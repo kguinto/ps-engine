@@ -1,0 +1,26 @@
+version: 2
+updates:
+  # Actions are pinned to commit hashes; this keeps the hashes up to date. The
+  # cooldown leaves time for a bad release to be noticed.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      rust:
+        patterns: ['*']
+    ignore:
+      # Moved by hand, because new data can change battle results.
+      - dependency-name: ps-data

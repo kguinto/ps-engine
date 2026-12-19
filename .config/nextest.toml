@@ -1,0 +1,6 @@
+# Used by CI: run every test even after a failure, and write a report.
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+path = "junit.xml"

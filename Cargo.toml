@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.94"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+ps-data = { git = "https://github.com/kguinto/ps-data", rev = "9c6d2431a734222936d8b1e68b2a1ecfae6f367e" }
+ps-engine = { path = "crates/ps-engine" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
