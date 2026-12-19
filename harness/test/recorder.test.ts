@@ -23,6 +23,7 @@ const set = (species: string, ability: string, moves: string[], more: Partial<Po
 
 const battle = (p1: PokemonSet[], p2: PokemonSet[], ...choices: [string, string][]): Scenario => ({
   about: 'a test',
+  expect: [],
   regulation: 'M-D',
   patch: null,
   seed: 'sodium,01',

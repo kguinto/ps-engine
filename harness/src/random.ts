@@ -217,6 +217,7 @@ export function randomScenario(showdown: Showdown, regulation: string, number: n
   const other = pick.chance(25) ? structuredClone(team) : randomTeam(pick, pool);
   const scenario: Scenario = {
     about: `random battle ${number}`,
+    expect: [],
     regulation,
     patch: null,
     seed: `sodium,${number.toString(16).padStart(32, '0')}`,

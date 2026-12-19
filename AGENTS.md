@@ -3,7 +3,7 @@
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
 with every random result decided by the caller. It is at an early stage:
-a battle can be set up but not played, and `parity` is still empty.
+a battle can be set up but not played.
 
 ## Layout
 
@@ -12,6 +12,9 @@ a battle can be set up but not played, and `parity` is still empty.
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
 | `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats and random number generators |
 | `harness` | TypeScript that runs inside Showdown and writes down what it does |
+| `parity/scenarios` | Battles to play on both Showdown and the engine |
+| `parity/recordings` | What Showdown did in each scenario. Written by `harness`; never edit them by hand |
+| `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/reference` | Showdown's output, for tests. Written by `harness`; never edit it by hand |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 | `showdown/commits.toml` | Which version of Showdown each game patch is checked against |
@@ -51,6 +54,18 @@ battles and checks that they play back the same.
 
 Showdown is built in `.cache/showdown/<commit>/`, which is also the easiest place to read
 Showdown's source.
+
+### Parity
+
+```sh
+cargo xtask parity record moves/protect   # after adding or changing a scenario
+cargo xtask parity record                 # every scenario, and 1,000 random battles
+cargo xtask parity check                  # compare the engine with the recordings
+cargo xtask parity check --write          # and update parity/status.md
+```
+
+The random battles are kept in `.cache/`, because their numbers are enough to make them
+again. A scenario that has matched must keep matching.
 
 ## Rules
 

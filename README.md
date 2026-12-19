@@ -4,6 +4,8 @@ A battle engine for Pokémon Champions, written in Rust. It aims to give the sam
 
 Early days: no battle can be played yet. A battle can be set up, which checks that everything in it exists in the game patch and works out stats and PP, but the first step returns an error.
 
+[parity/status.md](parity/status.md) shows how much of Showdown's behaviour it matches so far.
+
 The crate's documentation covers the interface: `cargo doc -p ps-engine --open`.
 
 ## Licence
