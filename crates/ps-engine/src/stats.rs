@@ -58,17 +58,39 @@ mod tests {
     }
 
     #[test]
-    fn the_largest_stat_fits() {
-        let most = StatsTable {
-            hp: 255,
-            atk: 255,
-            def: 255,
-            spa: 255,
-            spd: 255,
-            spe: 255,
+    fn the_largest_stats_fit() {
+        let all = |n| StatsTable {
+            hp: n,
+            atk: n,
+            def: n,
+            spa: n,
+            spd: n,
+            spe: n,
         };
-        for nature in ps_data::latest().natures.values() {
-            assert_eq!(stats(&most, &most, nature).hp, 585);
-        }
+        let with = |nature| stats(&all(255), &all(255), ps_data::latest().natures[nature]);
+        let neutral = StatsTable {
+            hp: 585,
+            ..all(530)
+        };
+        assert_eq!(with("serious"), neutral);
+        // Points past 255 don't count.
+        let serious = ps_data::latest().natures["serious"];
+        assert_eq!(stats(&all(255), &all(u16::MAX), serious), neutral);
+        assert_eq!(
+            with("adamant"),
+            StatsTable {
+                atk: 583,
+                spa: 477,
+                ..neutral
+            }
+        );
+        assert_eq!(
+            with("timid"),
+            StatsTable {
+                spe: 583,
+                atk: 477,
+                ..neutral
+            }
+        );
     }
 }

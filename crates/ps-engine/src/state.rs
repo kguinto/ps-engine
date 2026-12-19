@@ -321,6 +321,9 @@ fn find_species(id: SpeciesId, patch: &Patch) -> Result<&'static Species, SpecPr
 
 /// Showdown's name for a Pokémon: the nickname or the base species, cut to 20
 /// UTF-16 units, which is how JavaScript counts.
+///
+/// Showdown can cut a character such as an emoji in half. Rust's text can't hold
+/// half a character, so this leaves it out.
 fn name(set: &PokemonSet, species: &Species) -> String {
     let full = set
         .nickname

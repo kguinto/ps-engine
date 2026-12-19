@@ -260,6 +260,23 @@ fn a_cosmetic_forme_has_its_species_stats() {
 }
 
 #[test]
+fn names_are_cut_at_20_utf16_units() {
+    let name = |nickname: &str| {
+        let set = PokemonSet {
+            nickname: Some(nickname.to_owned()),
+            ..garchomp()
+        };
+        let state = BattleState::new(&spec(vec![set])).unwrap();
+        state.side(SideId::P1).pokemon()[0].name().to_owned()
+    };
+    // An accented letter is one unit, and an emoji is two.
+    assert_eq!(name("ééééééééééééééééééééé"), "é".repeat(20));
+    assert_eq!(name("eighteen letters!!🔥🔥"), "eighteen letters!!🔥");
+    // Half of the emoji would fit, so it's left out.
+    assert_eq!(name("nineteen letters!!!🔥"), "nineteen letters!!!");
+}
+
+#[test]
 fn the_first_step_takes_no_choices_and_isnt_supported() {
     let state = BattleState::new(&spec(vec![garchomp()])).unwrap();
     assert_eq!(state.phase(), Phase::NotStarted);

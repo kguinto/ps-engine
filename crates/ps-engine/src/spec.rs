@@ -41,8 +41,8 @@ pub struct PlayerSpec {
 /// always at level 50.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PokemonSet {
-    /// Its nickname, or `None` to use the species name. Only the first 20
-    /// characters are used.
+    /// Its nickname, or `None` to use the species name. It's cut to 20 UTF-16
+    /// units, as in Showdown, so most emoji count as two.
     pub nickname: Option<String>,
     /// Its species and forme.
     pub species: SpeciesId,

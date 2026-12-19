@@ -5,8 +5,8 @@
 //! returns the state at the next decision. The same inputs always give the same
 //! result, and the state passed in is never changed.
 //!
-//! **Nothing can be played yet.** A battle can be set up, which checks the teams
-//! and works out stats and PP, but the first step returns
+//! **Nothing can be played yet.** A battle can be set up, which checks that
+//! everything in it exists in the patch and works out stats and PP, but the first step returns
 //! [`StepError::Unported`].
 //!
 //! ```

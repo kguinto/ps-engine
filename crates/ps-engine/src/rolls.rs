@@ -27,7 +27,8 @@
 //!   happens.
 //! - **A repeat within a turn gets a number**, as when Dancer makes a Pokémon act
 //!   twice: `t3:p1a:quiverdance#2:…`, `t3:switch-in#2:effect-order`.
-//! - **Names are permanent.** Saved data refers to them.
+//! - **Names are permanent.** Saved data refers to them. The order they sort in
+//!   isn't: it can change when new ones are added.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
