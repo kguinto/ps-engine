@@ -11,6 +11,8 @@ a battle can be set up but not played, and `parity` is still empty.
 |---|---|
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
 | `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats and random number generators |
+| `harness` | TypeScript that runs inside Showdown and writes down what it does |
+| `parity/reference` | Showdown's output, for tests. Written by `harness`; never edit it by hand |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 | `showdown/commits.toml` | Which version of Showdown each game patch is checked against |
 
@@ -29,6 +31,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo check -p ps-engine --target wasm32-unknown-unknown --locked
 cargo deny check
 actionlint                               # after changing a workflow
+npm --prefix harness run typecheck       # after `npm ci --ignore-scripts` in harness/
 ```
 
 Run the checks before you call a change done; CI runs all of them too.

@@ -41,6 +41,8 @@ name = "parity"
 version = "0.0.0"
 dependencies = [
  "ps-engine",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -81,6 +81,22 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo check -p ps-engine --target wasm32-unknown-unknown --locked
 
+  harness:
+    name: Harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: harness/package.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: harness
+      - run: npm run typecheck
+        working-directory: harness
+
   dependencies:
     name: Dependencies
     runs-on: ubuntu-latest
@@ -120,7 +136,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [lint, test, wasm, dependencies, workflows]
+    needs: [lint, test, wasm, harness, dependencies, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

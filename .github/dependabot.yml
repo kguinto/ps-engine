@@ -12,6 +12,16 @@ updates:
       actions:
         patterns: ['*']
 
+  - package-ecosystem: npm
+    directory: /harness
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      harness:
+        patterns: ['*']
+
   - package-ecosystem: cargo
     directory: /
     schedule:
