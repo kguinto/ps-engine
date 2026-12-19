@@ -1,5 +1,6 @@
 //! Development commands, run as `cargo xtask <command>`.
 
+mod harness;
 mod showdown;
 
 use std::path::{Path, PathBuf};
@@ -10,7 +11,9 @@ usage: cargo xtask <command>
 
   showdown fetch [<patch>... | all]   download and build Showdown for game patches
                                       (the newest one if none is named)
-  showdown path [<patch>]             print where a patch's build is";
+  showdown path [<patch>]             print where a patch's build is
+  harness check [<count>]             record random battles on every Showdown that's
+                                      built, and check that they play back the same";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -19,6 +22,8 @@ fn main() -> ExitCode {
         ["showdown", "fetch", patches @ ..] => showdown::fetch(patches),
         ["showdown", "path"] => showdown::print_path(None),
         ["showdown", "path", patch] => showdown::print_path(Some(patch)),
+        ["harness", "check"] => harness::check("100"),
+        ["harness", "check", count] => harness::check(count),
         _ => Err(USAGE.to_owned()),
     };
     match result {

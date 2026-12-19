@@ -8,7 +8,8 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "node --test 'test/**/*.test.ts'"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

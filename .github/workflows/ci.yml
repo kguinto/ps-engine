@@ -96,6 +96,12 @@ jobs:
         working-directory: harness
       - run: npm run typecheck
         working-directory: harness
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo xtask showdown fetch
+      - run: npm test
+        working-directory: harness
+      - run: cargo xtask harness check 200
 
   dependencies:
     name: Dependencies

@@ -32,6 +32,7 @@ cargo check -p ps-engine --target wasm32-unknown-unknown --locked
 cargo deny check
 actionlint                               # after changing a workflow
 npm --prefix harness run typecheck       # after `npm ci --ignore-scripts` in harness/
+npm --prefix harness test                # after `cargo xtask showdown fetch`
 ```
 
 Run the checks before you call a change done; CI runs all of them too.
@@ -45,7 +46,10 @@ Node 22.18 or newer):
 cargo xtask showdown fetch        # the newest patch's version, or name a patch
 ```
 
-It's built in `.cache/showdown/<commit>/`, which is also the easiest place to read
+After changing the harness, also run `cargo xtask harness check`, which records random
+battles and checks that they play back the same.
+
+Showdown is built in `.cache/showdown/<commit>/`, which is also the easiest place to read
 Showdown's source.
 
 ## Rules

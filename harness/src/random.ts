@@ -1,0 +1,253 @@
+// Makes up battles: legal teams, and choices picked at random.
+
+import { RefusedChoice, Session } from './recorder.ts';
+import type { Choices, PokemonSet, Scenario, Stats } from './scenario.ts';
+import type { ActiveRequest, Prng, Request, Showdown, Validator } from './showdown.ts';
+import { formatOf } from './showdown.ts';
+
+/** Long enough for nearly every battle to finish. */
+const MAX_STEPS = 150;
+
+/** Picks at random, always the same way for the same battle number. */
+class Picker {
+  #prng: Prng;
+
+  constructor(showdown: Showdown, purpose: number, battle: number) {
+    const seed = [purpose, battle].map(n => n.toString(16).padStart(8, '0')).join('');
+    this.#prng = new showdown.PRNG(`gen5,${seed}`);
+    // The first numbers from similar seeds are similar.
+    for (let i = 0; i < 8; i++) this.#prng.random();
+  }
+
+  below(n: number): number {
+    return this.#prng.random(n);
+  }
+
+  chance(percent: number): boolean {
+    return this.below(100) < percent;
+  }
+
+  from<T>(items: readonly T[]): T {
+    if (items.length === 0) throw new Error('nothing to pick from');
+    return items[this.below(items.length)] as T;
+  }
+
+  shuffled<T>(items: readonly T[]): T[] {
+    const copy = [...items];
+    this.#prng.shuffle(copy);
+    return copy;
+  }
+}
+
+/** Everything that's legal in a regulation, according to Showdown. */
+class Pool {
+  readonly validator: Validator;
+  readonly species: string[];
+  readonly items: string[];
+  readonly natures: string[];
+
+  constructor(showdown: Showdown, regulation: string) {
+    this.validator = showdown.TeamValidator.get(formatOf(showdown, regulation).id);
+    const { dex } = this.validator;
+    this.natures = dex.natures.all().map(n => n.id);
+    const bare = (species: string, item: string | null): PokemonSet | null => {
+      const { abilities, gender } = dex.species.get(species);
+      const move = [...dex.species.getMovePool(species)][0];
+      if (!move) return null;
+      return {
+        nickname: null,
+        species,
+        gender: (gender || 'M') as PokemonSet['gender'],
+        shiny: false,
+        ability: toId(abilities['0'] as string),
+        item,
+        nature: 'serious',
+        stat_points: spread([], 0),
+        moves: [move],
+      };
+    };
+    const legal = (set: PokemonSet | null) => set !== null && this.problems(set) === null;
+    this.species = dex.species
+      .all()
+      .filter(s => !s.isNonstandard && !s.battleOnly && legal(bare(s.id, null)))
+      .map(s => s.id);
+    const holder = this.species[0] as string;
+    this.items = dex.items
+      .all()
+      .filter(i => !i.isNonstandard && legal(bare(holder, i.id)))
+      .map(i => i.id);
+    if (this.species.length < 100 || this.items.length < 50) {
+      throw new Error(`only ${this.species.length} species and ${this.items.length} items are legal`);
+    }
+  }
+
+  problems(set: PokemonSet): string[] | null {
+    return this.validator.validateSet(forValidator(set), {});
+  }
+}
+
+const toId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+const forValidator = (set: PokemonSet) => ({
+  name: set.species,
+  species: set.species,
+  gender: set.gender,
+  ability: set.ability,
+  item: set.item ?? '',
+  nature: set.nature,
+  level: 50,
+  // Showdown takes a set with no Stat Points at all for a mistake.
+  evs: Object.values(set.stat_points).some(n => n > 0) ? { ...set.stat_points } : { ...set.stat_points, hp: 1 },
+  moves: [...set.moves],
+});
+
+/** Puts up to 32 Stat Points in each stat, in order, until they run out. */
+function spread(order: (keyof Stats)[], total: number): Stats {
+  const stats: Stats = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+  for (const stat of order) {
+    stats[stat] = Math.min(32, total);
+    total -= stats[stat];
+  }
+  return stats;
+}
+
+function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
+  const { dex, ruleTable } = pool.validator;
+  const stones = new Map<string, string[]>();
+  for (const id of pool.items) {
+    for (const base of Object.keys(dex.items.get(id).megaStone ?? {})) {
+      stones.set(toId(base), [...(stones.get(toId(base)) ?? []), id]);
+    }
+  }
+  const plain = pool.items.filter(id => !dex.items.get(id).megaStone);
+  const team: PokemonSet[] = [];
+  const numbers = new Set<number>();
+  const held = new Set<string>();
+  for (let tries = 0; team.length < 6; tries++) {
+    if (tries > 1000) throw new Error("couldn't make a legal team");
+    const species = dex.species.get(pick.from(pool.species));
+    if (numbers.has(species.num)) continue;
+    const own = stones.get(species.id);
+    const item = own && pick.chance(50) ? pick.from(own) : pick.from(plain);
+    if (held.has(item)) continue;
+    const set: PokemonSet = {
+      nickname: null,
+      species: species.id,
+      gender: (species.gender || pick.from(['M', 'F'])) as PokemonSet['gender'],
+      shiny: pick.chance(10),
+      ability: toId(pick.from(Object.values(species.abilities))),
+      item,
+      nature: pick.from(pool.natures),
+      stat_points: spread(
+        pick.shuffled(['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const),
+        ruleTable.evLimit ?? 66,
+      ),
+      moves: pick.shuffled([...dex.species.getMovePool(species.id)]).slice(0, 4),
+    };
+    if (pool.problems(set)) continue;
+    team.push(set);
+    numbers.add(species.num);
+    held.add(item);
+  }
+  const problems = pool.validator.validateTeam(team.map(forValidator));
+  if (problems) throw new Error(`made an illegal team: ${problems.join('; ')}`);
+  return team;
+}
+
+/** Moves that need a target chosen, and the targets they can have. */
+function targets(kind: string | undefined, slot: number): string[] {
+  const ally = `-${2 - slot}`;
+  if (kind === 'normal' || kind === 'any') return ['1', '2', '1', '2', '1', '2', ally];
+  if (kind === 'adjacentFoe') return ['1', '2'];
+  if (kind === 'adjacentAlly') return [ally];
+  if (kind === 'adjacentAllyOrSelf') return ['-1', '-2'];
+  return [];
+}
+
+/** One side's choice. It may be refused, since some things only come out by trying. */
+function randomChoice(pick: Picker, request: Request): string {
+  const { pokemon } = request.side;
+  if (request.teamPreview) {
+    const order = pick.shuffled(pokemon.map((_, i) => i + 1));
+    return `team ${order.slice(0, request.maxChosenTeamSize ?? order.length).join('')}`;
+  }
+  const fainted = (i: number) => pokemon[i]?.condition.endsWith(' fnt') ?? true;
+  const bench = pick.shuffled(pokemon.map((_, i) => i).filter(i => !pokemon[i]?.active));
+  const healthy = bench.filter(i => !fainted(i));
+  const next = () => healthy.pop();
+
+  if (request.forceSwitch) {
+    const choices = request.forceSwitch.map((must, slot) => {
+      if (!must) return 'pass';
+      const i = pokemon[slot]?.reviving ? bench.find(fainted) : next();
+      return i === undefined ? 'pass' : `switch ${i + 1}`;
+    });
+    return choices.join(', ');
+  }
+
+  let mega = false;
+  const act = (active: ActiveRequest, slot: number) => {
+    if (fainted(slot) || pokemon[slot]?.commanding) return 'pass';
+    if (!active.trapped && !active.maybeTrapped && pick.chance(12)) {
+      const i = next();
+      if (i !== undefined) return `switch ${i + 1}`;
+    }
+    const usable = active.moves.map((_, i) => i).filter(i => !active.moves[i]?.disabled);
+    const i = usable.length > 0 ? pick.from(usable) : 0;
+    const aims = targets(active.moves[i]?.target, slot);
+    // A locked move takes no target.
+    const aim = aims.length > 0 && active.moves.length > 1 ? ` ${pick.from(aims)}` : '';
+    const evolve = active.canMegaEvo && !mega && pick.chance(60);
+    if (evolve) mega = true;
+    return `move ${i + 1}${aim}${evolve ? ' mega' : ''}`;
+  };
+  return (request.active ?? []).map(act).join(', ');
+}
+
+const pools = new Map<string, Pool>();
+
+/** Makes up a battle and plays it to find out what can be chosen. The same number
+ * always gives the same battle. */
+export function randomScenario(showdown: Showdown, regulation: string, number: number): Scenario {
+  const pool = pools.get(regulation) ?? new Pool(showdown, regulation);
+  pools.set(regulation, pool);
+  const pick = new Picker(showdown, 1, number);
+  const team = randomTeam(pick, pool);
+  // Mirror matches are full of speed ties.
+  const other = pick.chance(25) ? structuredClone(team) : randomTeam(pick, pool);
+  const scenario: Scenario = {
+    about: `random battle ${number}`,
+    regulation,
+    patch: null,
+    seed: `sodium,${number.toString(16).padStart(32, '0')}`,
+    players: [
+      { name: 'Red', team },
+      { name: 'Blue', team: other },
+    ],
+    choices: [],
+  };
+
+  let session = new Session(showdown, scenario);
+  while (!session.battle.ended && scenario.choices.length < MAX_STEPS) {
+    for (let tries = 0; ; tries++) {
+      const choices: Choices = {};
+      for (const side of ['p1', 'p2'] as const) {
+        const request = session.request(side);
+        if (request && !request.wait) {
+          choices[side] = tries < 20 ? randomChoice(pick, request) : 'default';
+        }
+      }
+      try {
+        session.choose(choices);
+        scenario.choices.push(choices);
+        break;
+      } catch (error) {
+        if (!(error instanceof RefusedChoice) || tries > 20) throw error;
+        // Being refused changed Showdown's state, so go back to before it.
+        session = new Session(showdown, scenario);
+        for (const earlier of scenario.choices) session.choose(earlier);
+      }
+    }
+  }
+  return scenario;
+}

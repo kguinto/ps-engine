@@ -27,6 +27,8 @@
 //!   happens.
 //! - **A repeat within a turn gets a number**, as when Dancer makes a Pokémon act
 //!   twice: `t3:p1a:quiverdance#2:…`, `t3:switch-in#2:effect-order`.
+//! - **Moments are counted whether or not there's a tie,** separately for each
+//!   question. So a tie early in a turn doesn't rename later ones.
 //! - **Names are permanent.** Saved data refers to them. The order they sort in
 //!   isn't: it can change when new ones are added.
 
@@ -173,7 +175,8 @@ pub struct RollId {
     pub turn: u16,
     /// When in the turn.
     pub moment: Moment,
-    /// Which time this moment has come up this turn, from 1.
+    /// Which time this moment has come up this turn for this question, from 1. For an
+    /// effect, which time its user has used it this turn.
     pub occurrence: u8,
     /// What it decides.
     pub question: Question,
@@ -345,6 +348,10 @@ questions! {
     MoveOrder = "move-order",
     /// Whose effects go first?
     EffectOrder = "effect-order",
+    /// Whose effects react to a change of weather first?
+    WeatherOrder = "weather-order",
+    /// Whose effects react to a change of terrain first?
+    TerrainOrder = "terrain-order",
     /// Which damage modifiers apply first?
     DamageOrder = "damage-order",
 
@@ -622,6 +629,8 @@ mod tests {
             "t3:switch-in#2:effect-order",
             "t3:end-10:effect-order",
             "t3:end:effect-order",
+            "t3:end-1#2:weather-order",
+            "t3:switch-in:terrain-order",
             "t3:p1a:rockslide:p2b:accuracy",
             "t3:p1a:tripleaxel:p2b:hit2:accuracy",
             "t3:p1a:bulletseed:hits",

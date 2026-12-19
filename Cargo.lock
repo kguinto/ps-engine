@@ -200,6 +200,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "ps-data",
+ "serde",
  "toml",
 ]
 
