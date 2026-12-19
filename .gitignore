@@ -1,2 +1,9 @@
 tmp/
 .DS_Store
+
+# Build output
+/target/
+
+# Cached Showdown builds
+/.cache/
+node_modules/
