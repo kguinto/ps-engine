@@ -12,4 +12,3 @@ workspace = true
 
 [dependencies]
 ps-engine.workspace = true
-ps-showdown.workspace = true

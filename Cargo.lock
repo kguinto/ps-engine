@@ -19,7 +19,6 @@ name = "parity"
 version = "0.0.0"
 dependencies = [
  "ps-engine",
- "ps-showdown",
 ]
 
 [[package]]
@@ -45,13 +44,6 @@ name = "ps-engine"
 version = "0.0.0"
 dependencies = [
  "ps-data",
-]
-
-[[package]]
-name = "ps-showdown"
-version = "0.0.0"
-dependencies = [
- "ps-engine",
 ]
 
 [[package]]

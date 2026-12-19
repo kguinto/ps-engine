@@ -10,8 +10,7 @@ crates are still empty.
 | Path | What it's for |
 |---|---|
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
-| `crates/ps-showdown` | Showdown's text formats: logs, requests, choices, teams, seeds |
-| `crates/parity` | Compares the engine with recordings of Showdown |
+| `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats and random number generators |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 
 Game data comes from [ps-data](https://github.com/kguinto/ps-data), pinned to a
@@ -53,6 +52,8 @@ CI runs all of these. `rust-toolchain.toml` sets the Rust version. `cargo nextes
 - **Say what isn't supported.** Return an error naming it rather than guessing.
 - **No `unsafe`.** The workspace forbids it.
 - **Champions only.** Don't add mechanics that Champions doesn't use.
+- **Only the battle engine.** App features, such as importing teams, showing logs
+  or loading replays, belong in the apps that use it.
 
 ## Code style
 
