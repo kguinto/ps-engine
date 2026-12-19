@@ -3,3 +3,6 @@ tmp/
 
 # Build output
 /target/
+
+# Downloaded Showdown builds
+/.cache/
