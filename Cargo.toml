@@ -12,6 +12,8 @@ publish = false
 [workspace.dependencies]
 ps-data = { git = "https://github.com/kguinto/ps-data", rev = "9c6d2431a734222936d8b1e68b2a1ecfae6f367e" }
 ps-engine = { path = "crates/ps-engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

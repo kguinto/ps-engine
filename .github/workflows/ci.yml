@@ -52,9 +52,7 @@ jobs:
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-nextest@0.9.152
-      # There are no tests yet. Drop --no-tests=pass with the first one, so that
-      # a run that finds none fails.
-      - run: cargo nextest run --workspace --locked --profile ci --no-tests=pass
+      - run: cargo nextest run --workspace --locked --profile ci
       - run: cargo test --workspace --doc --locked
       # PRs from forks and Dependabot get a read-only token and can't create
       # check runs, so they skip the report. The test steps still fail the job.
@@ -70,7 +68,6 @@ jobs:
           path: target/nextest/ci/junit.xml
           reporter: java-junit
           use-actions-summary: 'false' # a check run, not the job summary
-          fail-on-empty: 'false'
 
   wasm:
     name: WebAssembly build

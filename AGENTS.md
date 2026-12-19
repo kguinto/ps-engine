@@ -2,8 +2,8 @@
 
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
-with every random result decided by the caller. It is at an early stage: the
-crates are still empty.
+with every random result decided by the caller. It is at an early stage:
+a battle can be set up but not played, and `parity` and `xtask` are still empty.
 
 ## Layout
 
@@ -43,6 +43,8 @@ Run the checks before you call a change done; CI runs all of them too.
   line.
 - **Randomness is an input.** The engine never makes a random choice of its own,
   and never reads the clock, files or environment.
+- **Roll names are permanent.** Saved data refers to them, so don't rename or
+  remove one unless asked. `crates/ps-engine/src/rolls.rs` describes them.
 - **Same input, same output.** Don't iterate over a `HashMap` or `HashSet` where
   the order can reach a result. Use whole numbers, not floats.
 - **Say what isn't supported.** Return an error naming it rather than guessing.
