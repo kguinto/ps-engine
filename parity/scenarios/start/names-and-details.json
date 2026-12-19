@@ -1,0 +1,110 @@
+{
+  "about": "Nicknames, shiny Pokémon, genderless ones, and formes",
+  "expect": [
+    "Chompy",
+    "Garchomp, L50, M, shiny",
+    "Vivillon-Polar"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": "Chompy",
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": true,
+          "ability": "sandveil",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": "Émile 🔥🔥🔥🔥🔥🔥🔥🔥",
+          "species": "metagross",
+          "gender": "N",
+          "shiny": false,
+          "ability": "lightmetal",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "rotomwash",
+          "gender": "N",
+          "shiny": false,
+          "ability": "levitate",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "hydropump",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillonpolar",
+          "gender": "F",
+          "shiny": true,
+          "ability": "shielddust",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    }
+  ]
+}

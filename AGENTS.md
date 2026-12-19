@@ -64,6 +64,10 @@ cargo xtask parity check                  # compare the engine with the recordin
 cargo xtask parity check --write          # and update parity/status.md
 ```
 
+A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
+critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the
+recording afterwards to make sure it shows what the scenario is for.
+
 The random battles are kept in `.cache/`, because their numbers are enough to make them
 again. A scenario that has matched must keep matching.
 

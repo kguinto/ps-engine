@@ -101,7 +101,6 @@ jobs:
       - run: cargo xtask showdown fetch
       - run: npm test
         working-directory: harness
-      - run: cargo xtask harness check 200
 
   parity:
     name: Parity with Showdown
@@ -113,6 +112,13 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: harness/package.json
+      - run: cargo xtask showdown fetch
+      - run: cargo xtask parity record
+      # Recording again has to give what's in the repo.
+      - run: git add --intent-to-add parity && git diff --exit-code parity
       - run: cargo xtask parity check
 
   dependencies:
