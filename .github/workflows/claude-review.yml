@@ -54,11 +54,9 @@ jobs:
             Focus on:
             - Behaviour that differs from Showdown: rounding, the order things happen in,
               priority numbers, and which random rolls are made and when
-            - Effects that break the engine's rules: a hook that should only answer but
-              changes the battle, or state changed without a shared operation
-            - Changed or removed roll names, which saved data depends on
             - Results that could vary between runs, such as iterating over a `HashMap`
             - Missing or weak tests for changed behaviour
+            - Docs that no longer match the code
             - Comments or docs that refer to documents that aren't in the repo
             - Security issues, especially in workflow files
 
