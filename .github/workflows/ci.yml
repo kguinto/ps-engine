@@ -8,8 +8,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels the run before it. Each commit on main gets its own
+# group, so its run always finishes.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 env:

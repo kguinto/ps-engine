@@ -3,7 +3,3 @@ tmp/
 
 # Build output
 /target/
-
-# Cached Showdown builds
-/.cache/
-node_modules/
