@@ -1,0 +1,308 @@
+//! Setting up a battle, and what the first step does.
+
+use ps_engine::{
+    AbilityId, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, PatchId, Phase,
+    PlayerSpec, PokemonId, PokemonSet, RegulationId, Rolls, Seed, SideChoice, SideId, SpecError,
+    SpecProblem, SpeciesId, StatsTable, StepError, legal_choices, step,
+};
+
+const NO_POINTS: StatsTable = StatsTable {
+    hp: 0,
+    atk: 0,
+    def: 0,
+    spa: 0,
+    spd: 0,
+    spe: 0,
+};
+
+fn set(species: &str, ability: &str, nature: &str, moves: &[&str]) -> PokemonSet {
+    PokemonSet {
+        nickname: None,
+        species: SpeciesId::new(species).unwrap(),
+        gender: Some(Gender::M),
+        shiny: false,
+        ability: AbilityId::new(ability).unwrap(),
+        item: None,
+        nature: NatureId::new(nature).unwrap(),
+        stat_points: NO_POINTS,
+        moves: moves.iter().map(|id| MoveId::new(id).unwrap()).collect(),
+    }
+}
+
+fn garchomp() -> PokemonSet {
+    set(
+        "garchomp",
+        "roughskin",
+        "jolly",
+        &["earthquake", "protect", "rockslide", "dragonclaw"],
+    )
+}
+
+fn spec(team: Vec<PokemonSet>) -> BattleSpec {
+    BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        patch: None,
+        seed: Seed([0; 32]),
+        players: [
+            PlayerSpec {
+                name: "Red".to_owned(),
+                team,
+            },
+            PlayerSpec {
+                name: "Blue".to_owned(),
+                team: vec![garchomp()],
+            },
+        ],
+    }
+}
+
+fn patch(id: &str) -> PatchId {
+    id.parse().unwrap()
+}
+
+/// What's wrong with a team of one.
+fn problem(set: PokemonSet) -> SpecProblem {
+    match BattleState::new(&spec(vec![set])) {
+        Err(SpecError::Pokemon { id, problem }) => {
+            assert_eq!(
+                id,
+                PokemonId {
+                    side: SideId::P1,
+                    index: 0
+                }
+            );
+            problem
+        }
+        other => panic!("expected a problem with the Pokémon, got {other:?}"),
+    }
+}
+
+/// The expected values come from running Showdown at commit 24c80ee with the same
+/// sets.
+#[test]
+fn pokemon_match_showdowns() {
+    let points = |hp, atk, def, spa, spd, spe| StatsTable {
+        hp,
+        atk,
+        def,
+        spa,
+        spd,
+        spe,
+    };
+    let team = vec![
+        PokemonSet {
+            stat_points: points(2, 32, 0, 0, 0, 32),
+            ..garchomp()
+        },
+        PokemonSet {
+            nickname: Some("A very long nickname indeed".to_owned()),
+            gender: Some(Gender::F),
+            stat_points: points(32, 0, 20, 0, 12, 0),
+            ..set("milotic", "marvelscale", "bold", &["scald", "recover"])
+        },
+        PokemonSet {
+            gender: None,
+            stat_points: points(0, 0, 0, 32, 0, 0),
+            ..set("rotomwash", "levitate", "modest", &["hydropump"])
+        },
+        set("venusaur", "overgrow", "serious", &["sludgebomb"]),
+        PokemonSet {
+            gender: None,
+            stat_points: points(0, 32, 0, 0, 0, 32),
+            ..set("kangaskhan", "earlybird", "adamant", &["fakeout"])
+        },
+    ];
+    let state = BattleState::new(&spec(team)).unwrap();
+    let side = state.side(SideId::P1);
+    assert_eq!(side.name(), "Red");
+
+    let expected = [
+        (
+            "Garchomp",
+            Gender::M,
+            points(185, 182, 115, 90, 105, 169),
+            vec![12, 8, 12, 16],
+        ),
+        (
+            "A very long nickname",
+            Gender::F,
+            points(202, 72, 130, 120, 157, 101),
+            vec![16, 8],
+        ),
+        (
+            "Rotom",
+            Gender::N,
+            points(125, 76, 127, 172, 127, 106),
+            vec![8],
+        ),
+        (
+            "Venusaur",
+            Gender::M,
+            points(155, 102, 103, 120, 120, 100),
+            vec![12],
+        ),
+        (
+            "Kangaskhan",
+            Gender::F,
+            points(180, 161, 100, 54, 100, 142),
+            vec![12],
+        ),
+    ];
+    assert_eq!(side.pokemon().len(), expected.len());
+    for (pokemon, (name, gender, stats, pp)) in side.pokemon().iter().zip(expected) {
+        assert_eq!(pokemon.name(), name);
+        assert_eq!(pokemon.gender(), gender, "{name}");
+        assert_eq!(*pokemon.stats(), stats, "{name}");
+        assert_eq!(pokemon.hp(), stats.hp, "{name}");
+        let max_pp: Vec<_> = pokemon.moves().iter().map(|m| m.max_pp).collect();
+        assert_eq!(max_pp, pp, "{name}");
+        assert!(pokemon.moves().iter().all(|m| m.pp == m.max_pp));
+    }
+}
+
+#[test]
+fn the_patch_is_the_newest_the_regulation_is_played_in() {
+    let patch_for = |regulation, date: Option<&str>| {
+        BattleState::new(&BattleSpec {
+            regulation: RegulationId::new(regulation).unwrap(),
+            patch: date.map(patch),
+            ..spec(vec![garchomp()])
+        })
+        .map(|state| state.patch())
+    };
+    let newest = ps_data::latest().id;
+    assert_eq!(patch_for("M-D", None), Ok(newest));
+    assert_eq!(patch_for("M-A", None), Ok(patch("2026.4.11")));
+    assert_eq!(patch_for("M-B", None), Ok(patch("2026.6.17")));
+    assert_eq!(patch_for("M-B", Some("2026.6.17")), Ok(patch("2026.6.17")));
+    // A date between patches means the one before it.
+    assert_eq!(patch_for("M-B", Some("2026.7.1")), Ok(patch("2026.6.17")));
+    assert_eq!(patch_for("M-D", Some("2030.1.1")), Ok(newest));
+
+    assert_eq!(
+        patch_for("M-D", Some("2026.7.1")),
+        Err(SpecError::NotPlayed {
+            regulation: RegulationId::new("M-D").unwrap(),
+            patch: patch("2026.6.17"),
+        })
+    );
+    assert_eq!(
+        patch_for("M-A", Some("2020.1.1")),
+        Err(SpecError::PatchTooOld(patch("2020.1.1")))
+    );
+}
+
+#[test]
+fn teams_have_one_to_six_pokemon() {
+    for size in [0, 7] {
+        let error = BattleState::new(&spec(vec![garchomp(); size])).unwrap_err();
+        assert_eq!(error, SpecError::TeamSize { player: 1, size });
+    }
+    // Duplicates break the regulation's rules, but the engine can play them.
+    assert!(BattleState::new(&spec(vec![garchomp(); 6])).is_ok());
+}
+
+#[test]
+fn problems_with_a_pokemon_are_named() {
+    let no_gender = PokemonSet {
+        gender: None,
+        ..garchomp()
+    };
+    assert_eq!(problem(no_gender), SpecProblem::MissingGender);
+
+    for count in [0, 5] {
+        let set = PokemonSet {
+            moves: vec![MoveId::new("protect").unwrap(); count],
+            ..garchomp()
+        };
+        assert_eq!(problem(set), SpecProblem::MoveCount(count));
+    }
+}
+
+#[test]
+fn things_from_later_patches_are_refused() {
+    // Added in 2026.6.17. No species, item or move has been added since the first
+    // patch, so an ability is the only thing to test with.
+    let fire_mane = AbilityId::new("firemane").unwrap();
+    let in_regulation = |regulation| {
+        BattleState::new(&BattleSpec {
+            regulation: RegulationId::new(regulation).unwrap(),
+            ..spec(vec![PokemonSet {
+                ability: fire_mane,
+                ..garchomp()
+            }])
+        })
+    };
+    assert_eq!(
+        in_regulation("M-A"),
+        Err(SpecError::Pokemon {
+            id: PokemonId {
+                side: SideId::P1,
+                index: 0
+            },
+            problem: SpecProblem::Ability(fire_mane),
+        })
+    );
+    assert!(in_regulation("M-B").is_ok());
+}
+
+#[test]
+fn a_cosmetic_forme_has_its_species_stats() {
+    let vivillon = |id| set(id, "shielddust", "serious", &["protect"]);
+    let state = BattleState::new(&spec(vec![vivillon("vivillon"), vivillon("vivillonpolar")]));
+    let state = state.unwrap();
+    let [plain, polar] = state.side(SideId::P1).pokemon() else {
+        panic!("expected two Pokémon");
+    };
+    assert_eq!(polar.species().as_str(), "vivillonpolar");
+    assert_eq!(polar.name(), "Vivillon");
+    assert_eq!(polar.stats(), plain.stats());
+}
+
+#[test]
+fn names_are_cut_at_20_utf16_units() {
+    let name = |nickname: &str| {
+        let set = PokemonSet {
+            nickname: Some(nickname.to_owned()),
+            ..garchomp()
+        };
+        let state = BattleState::new(&spec(vec![set])).unwrap();
+        state.side(SideId::P1).pokemon()[0].name().to_owned()
+    };
+    // An accented letter is one unit, and an emoji is two.
+    assert_eq!(name("ééééééééééééééééééééé"), "é".repeat(20));
+    assert_eq!(name("eighteen letters!!🔥🔥"), "eighteen letters!!🔥");
+    // Half of the emoji would fit, so it's left out.
+    assert_eq!(name("nineteen letters!!!🔥"), "nineteen letters!!!");
+}
+
+#[test]
+fn the_first_step_takes_no_choices_and_isnt_supported() {
+    let state = BattleState::new(&spec(vec![garchomp()])).unwrap();
+    assert_eq!(state.phase(), Phase::NotStarted);
+    assert_eq!(legal_choices(&state, SideId::P1), Ok(vec![]));
+
+    let before = state.clone();
+    for rolls in [Rolls::generator(), Rolls::likeliest(), Rolls::list(&[7])] {
+        assert_eq!(
+            step(&state, &Choices::none(), rolls),
+            Err(StepError::Unported("battle start"))
+        );
+    }
+    let choices = Choices {
+        p1: Some(SideChoice::Team(vec![0])),
+        p2: None,
+    };
+    assert!(matches!(
+        step(&state, &choices, Rolls::likeliest()),
+        Err(StepError::InvalidChoice(_))
+    ));
+    assert_eq!(state, before);
+}
+
+#[test]
+fn a_battle_can_be_saved_and_loaded() {
+    let state = BattleState::new(&spec(vec![garchomp()])).unwrap();
+    let json = serde_json::to_string(&state).unwrap();
+    assert_eq!(serde_json::from_str::<BattleState>(&json).unwrap(), state);
+}

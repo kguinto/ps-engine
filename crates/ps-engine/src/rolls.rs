@@ -1,0 +1,704 @@
+//! Random results: what they're called, and how the caller decides them.
+//!
+//! Every random result in a battle is a *roll* with a [`RollId`]. The caller can
+//! set any roll by name, and says where the rest come from with [`Rest`]. The
+//! engine never makes up a result of its own.
+//!
+//! # Roll names
+//!
+//! A name says when a roll happens, who causes it, and what it decides. As text:
+//!
+//! ```text
+//! t3 : p1a : bulletseed : p2b : hit2 : crit
+//! │    │     │            │     │      └ what it decides: a Question
+//! │    │     │            │     └ which hit, for moves that hit more than once
+//! │    │     │            └ the target, if there is one; `self` for the user
+//! │    │     └ the move, ability, item or condition that rolls
+//! │    └ whose it is
+//! └ the turn; the first Pokémon come in on turn 0
+//! ```
+//!
+//! Speed ties are rolls too. They're named after the moment rather than the
+//! Pokémon involved: `t3:start:move-order`, `t3:after-p2a:move-order`,
+//! `t3:end-10:effect-order`. The number is the step of the end of the turn, as
+//! numbered by Showdown.
+//!
+//! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
+//!   happens.
+//! - **A repeat within a turn gets a number**, as when Dancer makes a Pokémon act
+//!   twice: `t3:p1a:quiverdance#2:…`, `t3:switch-in#2:effect-order`.
+//! - **Names are permanent.** Saved data refers to them. The order they sort in
+//!   isn't: it can change when new ones are added.
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::fmt;
+use std::str::FromStr;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{EffectName, MoveId, Position, StatusId, TypeName};
+
+/// Where a step's random results come from.
+#[derive(Clone, Copy, Debug)]
+pub struct Rolls<'a> {
+    /// Results set by name. One that doesn't come up, or whose value doesn't fit, is
+    /// reported in [`StepOutput::unused`](crate::StepOutput::unused).
+    pub chosen: &'a BTreeMap<RollId, RollValue>,
+    /// Where every other result comes from.
+    pub rest: Rest<'a>,
+}
+
+/// Where the results that weren't set by name come from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rest<'a> {
+    /// The battle's own generator, started from its seed.
+    Generator,
+    /// Always the most likely result.
+    Likeliest,
+    /// These numbers, in order, each turned into a result as Showdown would.
+    List(&'a [u32]),
+}
+
+static NOTHING_CHOSEN: BTreeMap<RollId, RollValue> = BTreeMap::new();
+
+impl<'a> Rolls<'a> {
+    /// Nothing chosen; everything comes from the battle's generator.
+    #[must_use]
+    pub const fn generator() -> Self {
+        Self::from_rest(Rest::Generator)
+    }
+
+    /// Nothing chosen; everything is the most likely result.
+    #[must_use]
+    pub const fn likeliest() -> Self {
+        Self::from_rest(Rest::Likeliest)
+    }
+
+    /// Nothing chosen; everything comes from a list of numbers.
+    #[must_use]
+    pub const fn list(numbers: &'a [u32]) -> Self {
+        Self::from_rest(Rest::List(numbers))
+    }
+
+    const fn from_rest(rest: Rest<'a>) -> Self {
+        Self {
+            chosen: &NOTHING_CHOSEN,
+            rest,
+        }
+    }
+}
+
+/// The result of a roll.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RollValue {
+    /// Whether something happens.
+    Happens(bool),
+    /// A damage roll, as a percentage from 85 to 100.
+    Damage(u8),
+    /// A number, such as how many times a move hits.
+    Number(u8),
+    /// One of several things.
+    Pick(Pick),
+    /// Who goes first, second and so on. Positions left out go last.
+    Order(Vec<Position>),
+    /// Which effects apply first, for [`Question::DamageOrder`].
+    EffectOrder(Vec<(Position, EffectName)>),
+}
+
+/// One of several things a roll can pick.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Pick {
+    /// None of them.
+    Nothing,
+    /// A position.
+    Position(Position),
+    /// A Pokémon, by its place in its team from 0.
+    TeamMember(u8),
+    /// A move.
+    Move(MoveId),
+    /// A type.
+    Type(TypeName),
+    /// A stat.
+    Stat(BoostStat),
+    /// A status condition.
+    Status(StatusId),
+}
+
+/// A roll that was made.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RollRecord {
+    /// Its name.
+    pub id: RollId,
+    /// Every result it could have had, and how likely each was.
+    pub options: Vec<RollOption>,
+    /// The result [`Rest::Likeliest`] gives.
+    pub default: RollValue,
+    /// The result it had.
+    pub value: RollValue,
+    /// Whether the caller set it by name.
+    pub chosen: bool,
+    /// Whether it could change anything. Showdown makes some rolls that can't, such
+    /// as the accuracy of a move that always hits.
+    pub matters: bool,
+    /// Numbers that give this result when supplied through [`Rest::List`].
+    pub numbers: Vec<u32>,
+}
+
+/// A possible result of a roll.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RollOption {
+    /// The result.
+    pub value: RollValue,
+    /// How likely it is.
+    pub odds: Odds,
+}
+
+/// An exact chance: `numerator` in `denominator`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Odds {
+    /// How many chances.
+    pub numerator: u32,
+    /// Out of how many.
+    pub denominator: u32,
+}
+
+/// A roll's name. See the module's description for how it's written as text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct RollId {
+    /// The turn. The first Pokémon come in on turn 0.
+    pub turn: u16,
+    /// When in the turn.
+    pub moment: Moment,
+    /// Which time this moment has come up this turn, from 1.
+    pub occurrence: u8,
+    /// What it decides.
+    pub question: Question,
+}
+
+/// When in a turn a roll happens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Moment {
+    /// The start of the turn, once everyone has chosen.
+    Start,
+    /// After Pokémon have switched in.
+    SwitchIn,
+    /// After whoever is in this position has acted.
+    After(Position),
+    /// A step of the end of the turn, by Showdown's number for it.
+    EndStep(u8),
+    /// Once the turn is over.
+    End,
+    /// While a move, ability, item or condition is doing something.
+    Effect(EffectMoment),
+}
+
+/// When in an effect a roll happens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct EffectMoment {
+    /// Whose effect it is.
+    pub user: Position,
+    /// The effect.
+    pub effect: EffectName,
+    /// Who it's being applied to.
+    pub target: Option<RollTarget>,
+    /// Which hit, from 1, for moves that hit more than once.
+    pub hit: Option<u8>,
+    /// Which part of the move, for rolls between its hits and the next action.
+    pub stage: Option<Stage>,
+}
+
+/// Who an effect is being applied to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RollTarget {
+    /// Its own user.
+    User,
+    /// Whoever is in this position.
+    Position(Position),
+}
+
+/// The parts of a move after its hits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Stage {
+    /// After the last hit.
+    AfterHits,
+    /// After everything else in the move.
+    AfterMove,
+}
+
+/// A stat that can be raised and lowered in battle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BoostStat {
+    /// Attack.
+    Atk,
+    /// Defense.
+    Def,
+    /// Special Attack.
+    Spa,
+    /// Special Defense.
+    Spd,
+    /// Speed.
+    Spe,
+    /// Accuracy.
+    Accuracy,
+    /// Evasion.
+    Evasion,
+}
+
+/// Whether a stat goes up or down.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Direction {
+    /// Up.
+    Up,
+    /// Down.
+    Down,
+}
+
+const BOOSTS: [(BoostStat, &str, &str); 7] = [
+    (BoostStat::Atk, "atk-up", "atk-down"),
+    (BoostStat::Def, "def-up", "def-down"),
+    (BoostStat::Spa, "spa-up", "spa-down"),
+    (BoostStat::Spd, "spd-up", "spd-down"),
+    (BoostStat::Spe, "spe-up", "spe-down"),
+    (BoostStat::Accuracy, "accuracy-up", "accuracy-down"),
+    (BoostStat::Evasion, "evasion-up", "evasion-down"),
+];
+
+macro_rules! questions {
+    ($($(#[$meta:meta])* $name:ident = $text:literal,)*) => {
+        /// What a roll decides.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub enum Question {
+            /// Does a side effect change this stat? Written `atk-up`, `spe-down`.
+            Boost(BoostStat, Direction),
+            $($(#[$meta])* #[doc = concat!(" Written `", $text, "`.")] $name,)*
+        }
+
+        impl Question {
+            /// Every question except [`Question::Boost`].
+            const PLAIN: &'static [Self] = &[$(Self::$name,)*];
+
+            /// The question as it's written in a roll's name.
+            #[must_use]
+            pub fn as_str(self) -> &'static str {
+                match self {
+                    Self::Boost(stat, direction) => {
+                        let (_, up, down) = BOOSTS[stat as usize];
+                        match direction {
+                            Direction::Up => up,
+                            Direction::Down => down,
+                        }
+                    }
+                    $(Self::$name => $text,)*
+                }
+            }
+        }
+    };
+}
+
+questions! {
+    /// Does it hit?
+    Accuracy = "accuracy",
+    /// Is it a critical hit?
+    Crit = "crit",
+    /// How much of its full damage does it do?
+    Damage = "damage",
+    /// How many times does it hit?
+    Hits = "hits",
+    /// Who does it hit or affect?
+    Target = "target",
+    /// Which target does the log name for a spread move?
+    ShownTarget = "shown-target",
+    /// Who does it bring in?
+    DraggedIn = "dragged-in",
+
+    /// Does a side effect burn?
+    Burn = "brn",
+    /// Does a side effect poison?
+    Poison = "psn",
+    /// Does a side effect badly poison?
+    Toxic = "tox",
+    /// Does a side effect paralyse?
+    Paralysis = "par",
+    /// Does a side effect freeze?
+    Freeze = "frz",
+    /// Does a side effect make the target flinch?
+    Flinch = "flinch",
+    /// Does a side effect confuse?
+    Confusion = "confusion",
+    /// Does a side effect raise every stat?
+    AllUp = "all-up",
+    /// Does some other side effect happen?
+    SideEffect = "effect",
+
+    /// Who switches first?
+    SwitchOrder = "switch-order",
+    /// Who Mega Evolves first?
+    MegaOrder = "mega-order",
+    /// Who shows their charge-up message first?
+    ChargeOrder = "charge-order",
+    /// Who moves next?
+    MoveOrder = "move-order",
+    /// Whose effects go first?
+    EffectOrder = "effect-order",
+    /// Which damage modifiers apply first?
+    DamageOrder = "damage-order",
+
+    /// Does a condition stop it from moving?
+    Stopped = "stopped",
+    /// Does it thaw out?
+    Thaw = "thaw",
+    /// How many turns does it last?
+    Turns = "turns",
+    /// Does confusion make it hurt itself?
+    HurtsItself = "hurts-itself",
+    /// Does a move that can fail when repeated work?
+    Works = "works",
+
+    /// Does it activate?
+    Activates = "activates",
+    /// What does it do?
+    Result = "result",
+    /// Which move?
+    Move = "move",
+    /// Which stat does it raise?
+    Raises = "raises",
+    /// Which stat does it lower?
+    Lowers = "lowers",
+    /// Whose item does it take?
+    TakesFrom = "from",
+    /// Does the target's Focus Band save it?
+    FocusBand = "focusband",
+
+    /// Which stat?
+    Stat = "stat",
+    /// Which type?
+    Type = "type",
+    /// Which status condition?
+    Status = "status",
+    /// Is its power doubled?
+    DoublePower = "double-power",
+    /// Is it physical rather than special?
+    Physical = "physical",
+}
+
+impl Question {
+    fn parse(s: &str) -> Option<Self> {
+        Self::PLAIN
+            .iter()
+            .copied()
+            .find(|question| question.as_str() == s)
+            .or_else(|| {
+                BOOSTS.iter().find_map(|&(stat, up, down)| {
+                    if s == up {
+                        Some(Self::Boost(stat, Direction::Up))
+                    } else if s == down {
+                        Some(Self::Boost(stat, Direction::Down))
+                    } else {
+                        None
+                    }
+                })
+            })
+    }
+}
+
+impl fmt::Display for RollId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "t{}:", self.turn)?;
+        match self.moment {
+            Moment::Start => f.write_str("start")?,
+            Moment::SwitchIn => f.write_str("switch-in")?,
+            Moment::After(position) => write!(f, "after-{position}")?,
+            Moment::EndStep(step) => write!(f, "end-{step}")?,
+            Moment::End => f.write_str("end")?,
+            Moment::Effect(EffectMoment { user, effect, .. }) => write!(f, "{user}:{effect}")?,
+        }
+        if self.occurrence != 1 {
+            write!(f, "#{}", self.occurrence)?;
+        }
+        if let Moment::Effect(EffectMoment {
+            target, hit, stage, ..
+        }) = self.moment
+        {
+            match target {
+                None => {}
+                Some(RollTarget::User) => f.write_str(":self")?,
+                Some(RollTarget::Position(position)) => write!(f, ":{position}")?,
+            }
+            if let Some(hit) = hit {
+                write!(f, ":hit{hit}")?;
+            }
+            match stage {
+                None => {}
+                Some(Stage::AfterHits) => f.write_str(":after-hits")?,
+                Some(Stage::AfterMove) => f.write_str(":after-move")?,
+            }
+        }
+        write!(f, ":{}", self.question.as_str())
+    }
+}
+
+/// Text that isn't a roll's name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParseRollIdError {
+    text: String,
+    problem: Cow<'static, str>,
+}
+
+impl fmt::Display for ParseRollIdError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "not a roll name: {:?}: {}", self.text, self.problem)
+    }
+}
+
+impl std::error::Error for ParseRollIdError {}
+
+impl FromStr for RollId {
+    type Err = ParseRollIdError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        parse(text).map_err(|problem| ParseRollIdError {
+            text: text.to_owned(),
+            problem,
+        })
+    }
+}
+
+impl TryFrom<String> for RollId {
+    type Error = ParseRollIdError;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        text.parse()
+    }
+}
+
+impl From<RollId> for String {
+    fn from(id: RollId) -> Self {
+        id.to_string()
+    }
+}
+
+fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
+    let mut parts: Vec<&str> = text.split(':').collect();
+    let question = parts.pop().unwrap_or_default();
+    let question =
+        Question::parse(question).ok_or_else(|| format!("nothing is called {question:?}"))?;
+    let mut parts = parts.into_iter().peekable();
+    let turn = parts
+        .next()
+        .and_then(|part| part.strip_prefix('t'))
+        .and_then(number)
+        .ok_or("it should start with a turn, such as t3")?;
+    let first = parts.next().ok_or("it doesn't say when in the turn")?;
+
+    let (moment, occurrence) = if let Ok(user) = first.parse() {
+        let effect = parts.next().ok_or("it doesn't say which effect")?;
+        let (effect, occurrence) = split_occurrence(effect)?;
+        let effect =
+            EffectName::new(effect).ok_or_else(|| format!("there's no effect {effect:?}"))?;
+        let target = parts.next_if(|part| *part == "self").map_or_else(
+            || {
+                parts
+                    .next_if(|part| part.parse::<Position>().is_ok())
+                    .and_then(|part| part.parse().ok())
+                    .map(RollTarget::Position)
+            },
+            |_| Some(RollTarget::User),
+        );
+        let hit = parts
+            .next_if(|part| hit_number(part).is_some())
+            .and_then(hit_number);
+        let stage = parts.peek().and_then(|part| match *part {
+            "after-hits" => Some(Stage::AfterHits),
+            "after-move" => Some(Stage::AfterMove),
+            _ => None,
+        });
+        if stage.is_some() {
+            parts.next();
+        }
+        let moment = EffectMoment {
+            user,
+            effect,
+            target,
+            hit,
+            stage,
+        };
+        (Moment::Effect(moment), occurrence)
+    } else {
+        let (name, occurrence) = split_occurrence(first)?;
+        let moment = match name {
+            "start" => Moment::Start,
+            "switch-in" => Moment::SwitchIn,
+            "end" => Moment::End,
+            _ => parse_numbered_moment(name)
+                .ok_or_else(|| format!("{name:?} isn't a moment or a position"))?,
+        };
+        (moment, occurrence)
+    };
+    if let Some(extra) = parts.next() {
+        return Err(format!("{extra:?} doesn't belong there").into());
+    }
+    Ok(RollId {
+        turn,
+        moment,
+        occurrence,
+        question,
+    })
+}
+
+fn parse_numbered_moment(name: &str) -> Option<Moment> {
+    if let Some(position) = name.strip_prefix("after-") {
+        position.parse().ok().map(Moment::After)
+    } else {
+        name.strip_prefix("end-")
+            .and_then(number)
+            .map(Moment::EndStep)
+    }
+}
+
+/// `hit2` is 2. Hits are counted from 1.
+fn hit_number(part: &str) -> Option<u8> {
+    part.strip_prefix("hit")
+        .and_then(number)
+        .filter(|hit| *hit > 0)
+}
+
+/// `earthquake#2` is the second `earthquake`. The first isn't numbered.
+fn split_occurrence(part: &str) -> Result<(&str, u8), &'static str> {
+    match part.split_once('#') {
+        None => Ok((part, 1)),
+        Some((name, n)) => number(n)
+            .filter(|n| *n > 1)
+            .map(|n| (name, n))
+            .ok_or("a repeat should be numbered from #2"),
+    }
+}
+
+/// A number written the one way [`fmt::Display`] writes it, so that each roll has
+/// only one name.
+fn number<T: FromStr>(s: &str) -> Option<T> {
+    let canonical = s.bytes().all(|b| b.is_ascii_digit()) && (s == "0" || !s.starts_with('0'));
+    canonical.then(|| s.parse().ok()).flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(text: &str) -> RollId {
+        text.parse().unwrap()
+    }
+
+    #[test]
+    fn a_name_has_every_part() {
+        let id = RollId {
+            turn: 3,
+            moment: Moment::Effect(EffectMoment {
+                user: Position::P1A,
+                effect: EffectName::new("bulletseed").unwrap(),
+                target: Some(RollTarget::Position(Position::P2B)),
+                hit: Some(2),
+                stage: None,
+            }),
+            occurrence: 1,
+            question: Question::Crit,
+        };
+        assert_eq!(id.to_string(), "t3:p1a:bulletseed:p2b:hit2:crit");
+        assert_eq!(parse("t3:p1a:bulletseed:p2b:hit2:crit"), id);
+    }
+
+    #[test]
+    fn names_survive_being_read_and_written() {
+        for text in [
+            "t0:switch-in:effect-order",
+            "t3:start:move-order",
+            "t3:start:mega-order",
+            "t3:after-p2a:move-order",
+            "t3:after-p2a#2:effect-order",
+            "t3:switch-in#2:effect-order",
+            "t3:end-10:effect-order",
+            "t3:end:effect-order",
+            "t3:p1a:rockslide:p2b:accuracy",
+            "t3:p1a:tripleaxel:p2b:hit2:accuracy",
+            "t3:p1a:bulletseed:hits",
+            "t3:p1a:bulletseed:hit2:effect-order",
+            "t3:p1a:bulletseed:after-hits:effect-order",
+            "t3:p1a:bulletseed:after-move:effect-order",
+            "t3:p1a:rockslide:shown-target",
+            "t3:p1a:meteormash:self:atk-up",
+            "t3:p1a:shadowball:p2b:spd-down",
+            "t3:p1a:earthquake#2:p2b:damage",
+            "t3:p1a:earthquake:p2b:damage-order",
+            "t3:p1a:confusion:turns",
+            "t3:p1a:partiallytrapped:turns",
+            "t3:p2a:effectspore:p1a:result",
+            "t3:p2a:bulletseed:p1a:hit2:focusband",
+            "t65535:p2b:quickclaw:activates",
+        ] {
+            assert_eq!(parse(text).to_string(), text);
+        }
+    }
+
+    #[test]
+    fn every_question_has_its_own_name() {
+        let boosts = BOOSTS.iter().flat_map(|&(stat, ..)| {
+            [Direction::Up, Direction::Down].map(|direction| Question::Boost(stat, direction))
+        });
+        let all: Vec<_> = Question::PLAIN.iter().copied().chain(boosts).collect();
+        for question in &all {
+            assert_eq!(Question::parse(question.as_str()), Some(*question));
+        }
+        let names: std::collections::BTreeSet<_> = all.iter().map(|q| q.as_str()).collect();
+        assert_eq!(names.len(), all.len());
+    }
+
+    #[test]
+    fn other_text_is_refused() {
+        for text in [
+            "",
+            "crit",
+            "t3:crit",
+            "3:start:move-order",
+            "t03:start:move-order",
+            "t+3:start:move-order",
+            "t3:middle:move-order",
+            "t3:start#1:move-order",
+            "t3:start:p1a:move-order",
+            "t3:p1a:crit",
+            "t3:p1a:nosuchmove:p2b:crit",
+            "t3:p1a:bulletseed:hit0:crit",
+            "t3:p1a:bulletseed:hit2:p2b:crit",
+            "t3:p1a:bulletseed:p2c:crit",
+            "t3:p1a:bulletseed:p2b:luck",
+        ] {
+            assert!(text.parse::<RollId>().is_err(), "{text:?} was accepted");
+        }
+    }
+
+    #[test]
+    fn chosen_rolls_can_be_saved() {
+        let chosen = BTreeMap::from([
+            (
+                parse("t3:p1a:earthquake:p2b:crit"),
+                RollValue::Happens(true),
+            ),
+            (
+                parse("t3:start:move-order"),
+                RollValue::Order(vec![Position::P2B, Position::P1A]),
+            ),
+        ]);
+        let json = serde_json::to_string(&chosen).unwrap();
+        assert_eq!(
+            json,
+            r#"{"t3:start:move-order":{"order":["p2b","p1a"]},"t3:p1a:earthquake:p2b:crit":{"happens":true}}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<BTreeMap<RollId, RollValue>>(&json).unwrap(),
+            chosen
+        );
+    }
+}

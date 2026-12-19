@@ -44,6 +44,8 @@ name = "ps-engine"
 version = "0.0.0"
 dependencies = [
  "ps-data",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

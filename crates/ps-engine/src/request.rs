@@ -1,0 +1,146 @@
+//! What each player is being asked to choose, and what they can see of their own
+//! side when choosing.
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    AbilityId, Gender, ItemId, MoveId, MoveTarget, SideId, SpeciesId, StatsTable, StatusId,
+};
+
+/// A request for each side.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Requests {
+    /// Player 1's.
+    pub p1: Request,
+    /// Player 2's.
+    pub p2: Request,
+}
+
+impl Requests {
+    /// One side's request.
+    #[must_use]
+    pub const fn side(&self, side: SideId) -> &Request {
+        match side {
+            SideId::P1 => &self.p1,
+            SideId::P2 => &self.p2,
+        }
+    }
+}
+
+/// What one player is being asked to choose.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Request {
+    /// Choose which Pokémon to bring.
+    TeamPreview {
+        /// How many to bring.
+        bring: u8,
+        /// The player's own side.
+        side: SideInfo,
+    },
+    /// Choose what each Pokémon on the field does.
+    Move {
+        /// The options for each slot.
+        active: Vec<ActiveOptions>,
+        /// The player's own side.
+        side: SideInfo,
+    },
+    /// Choose who to switch in.
+    Switch {
+        /// Whether each slot has to switch.
+        slots: Vec<bool>,
+        /// The player's own side.
+        side: SideInfo,
+    },
+    /// Nothing to choose: the other player is choosing.
+    Wait {
+        /// The player's own side.
+        side: SideInfo,
+    },
+}
+
+/// What one Pokémon on the field can do.
+///
+/// The `maybe_` fields are for things its player would only find out by trying,
+/// such as a foe's Shadow Tag before the ability has been revealed.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate fact, as in Showdown's requests"
+)]
+pub struct ActiveOptions {
+    /// The moves it can pick from.
+    pub moves: Vec<MoveOption>,
+    /// Whether it can Mega Evolve.
+    pub can_mega: bool,
+    /// It can't switch out.
+    pub trapped: bool,
+    /// It might not be able to switch out.
+    pub maybe_trapped: bool,
+    /// Some of its moves might be disabled.
+    pub maybe_disabled: bool,
+    /// It might be locked into a move.
+    pub maybe_locked: bool,
+}
+
+/// A move a Pokémon can pick.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MoveOption {
+    /// The move.
+    pub id: MoveId,
+    /// PP left and its maximum. `None` when PP doesn't apply, as for Struggle.
+    pub pp: Option<(u8, u8)>,
+    /// What it can target, which decides whether a target has to be chosen.
+    pub target: Option<MoveTarget>,
+    /// It can't be picked.
+    pub disabled: bool,
+}
+
+/// A side, as its own player sees it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SideInfo {
+    /// Which side.
+    pub id: SideId,
+    /// The player's name.
+    pub name: String,
+    /// Its Pokémon, with those on the field first. Choices to switch refer to this
+    /// order.
+    pub pokemon: Vec<PokemonInfo>,
+}
+
+/// A Pokémon, as its own player sees it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate fact, as in Showdown's requests"
+)]
+pub struct PokemonInfo {
+    /// Its name.
+    pub name: String,
+    /// Its species and forme.
+    pub species: SpeciesId,
+    /// Its gender.
+    pub gender: Gender,
+    /// Whether it's shiny.
+    pub shiny: bool,
+    /// HP left; 0 means it has fainted.
+    pub hp: u16,
+    /// Maximum HP and its other stats, without changes from battle.
+    pub stats: StatsTable,
+    /// Its status condition.
+    pub status: Option<StatusId>,
+    /// Whether it's on the field.
+    pub active: bool,
+    /// Its moves.
+    pub moves: Vec<MoveId>,
+    /// The ability it normally has.
+    pub base_ability: AbilityId,
+    /// The ability it has now.
+    pub ability: AbilityId,
+    /// Its item.
+    pub item: Option<ItemId>,
+    /// It's inside its partner's mouth, through Commander.
+    pub commanding: bool,
+    /// Its slot is choosing who to bring back with Revival Blessing.
+    pub reviving: bool,
+}
