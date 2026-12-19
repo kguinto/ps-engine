@@ -1,0 +1,25 @@
+# Dependency checks, run with `cargo deny check`.
+
+[graph]
+all-features = true
+
+[licenses]
+# Only licences that fit with this repo's MIT.
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+# Skips crates marked `publish = false`: this workspace's own, and ps-data.
+private = { ignore = true }
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+required-git-spec = "rev"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = ["https://github.com/kguinto/ps-data"]
+
+[advisories]
+yanked = "deny"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
