@@ -93,7 +93,7 @@ URL.
 - `## Summary`: one bullet per distinct change, leading with the part it touches.
 - `## Test plan`: a checklist of what was actually run, with results, not
   intentions. Leave an item unchecked, with a note, if it couldn't be run.
-- If an agent helped, end with a line saying so.
+- If an agent helped, end with a line saying so and what it did.
 
 For example:
 
@@ -109,7 +109,8 @@ For example:
 - [x] `cargo nextest run --workspace --locked` (12 pass)
 - [ ] `actionlint`: not run, no workflow changed
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+🤖 Co-written with [Claude Code](https://claude.com/claude-code): the licence
+change, checks and PR description
 ```
 
 ### Workflows
