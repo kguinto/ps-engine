@@ -3,14 +3,14 @@
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
 with every random result decided by the caller. It is at an early stage:
-a battle can be set up but not played, and `parity` is still empty.
+a battle can be set up but not played, and `parity` can't compare one yet.
 
 ## Layout
 
 | Path | What it's for |
 |---|---|
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
-| `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats and random number generators |
+| `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
 | `harness` | TypeScript that runs inside Showdown and writes down what it does |
 | `parity/reference` | Showdown's output, for tests. Written by `harness`; never edit it by hand |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
@@ -31,7 +31,9 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo check -p ps-engine --target wasm32-unknown-unknown --locked
 cargo deny check
 actionlint                               # after changing a workflow
-npm --prefix harness run typecheck       # after `npm ci --ignore-scripts` in harness/
+npm --prefix harness run format          # these three need `npm ci --ignore-scripts` in harness/
+npm --prefix harness run lint
+npm --prefix harness run typecheck
 npm --prefix harness test                # after `cargo xtask showdown fetch`
 ```
 
@@ -44,6 +46,8 @@ Node 22.18 or newer):
 
 ```sh
 cargo xtask showdown fetch        # the newest patch's version, or name a patch
+cargo xtask showdown fetch all    # every patch's version
+cargo xtask showdown path         # where the newest patch's build is, or name a patch
 ```
 
 After changing the harness, also run `cargo xtask harness check`, which records random
@@ -77,10 +81,24 @@ Showdown's source.
 
 - `rustfmt` defaults, and Clippy's pedantic lints. If a lint is wrong for a case,
   allow it there with a reason.
+- In `harness`, Prettier formats and Oxlint lints. Oxlint's rules are mostly ESLint's,
+  under the same names. It's used instead of ESLint because `typescript-eslint`
+  doesn't support TypeScript 7.
 - Every public item has a doc comment, and each module starts with a short one
   saying what it covers.
 - Comments explain why, not what. Only refer to things in this repo or public
   links.
+- The comment rules apply to the harness too:
+  - Each file starts with a `//` comment saying what it's for. Scripts follow it
+    with their usage lines.
+  - Every exported function, class, interface and constant has a `/** */` doc
+    comment.
+  - Doc comments follow [TSDoc](https://tsdoc.org): no types in them, since
+    TypeScript has those. Use tags such as `@param` only when they add something.
+  - `//` comments explain why, not what.
+
+  Oxlint checks the tags in doc comments, but it can't require doc comments, so
+  check for missing ones yourself.
 
 ## Commits and PRs
 
