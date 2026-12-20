@@ -40,10 +40,10 @@ const toShowdown = (set: PokemonSet) => ({
   moves: [...set.moves],
 });
 
-/** The log without lines about the server rather than the battle: the time, and the
- * buttons asking players whether to show their teams. */
-export function battleLines(log: string[]): string[] {
-  const lines: string[] = [];
+/** Which lines of the log are about the battle rather than the server: not the time,
+ * nor the buttons asking players whether to show their teams. */
+export function battleLineFlags(log: string[]): boolean[] {
+  const kept: boolean[] = [];
   let i = 0;
 
   while (i < log.length) {
@@ -51,17 +51,21 @@ export function battleLines(log: string[]): string[] {
 
     if (line.startsWith('|split|') && /^\|uhtml(change)?\|otsrequest\|/.test(log[i + 1] ?? '')) {
       // The split line and both of its halves.
+      kept.push(false, false, false);
       i += 3;
     } else {
-      if (!line.startsWith('|t:|')) {
-        lines.push(line);
-      }
-
+      kept.push(!line.startsWith('|t:|'));
       i += 1;
     }
   }
 
-  return lines;
+  return kept.slice(0, log.length);
+}
+
+/** The log without lines about the server rather than the battle. */
+export function battleLines(log: string[]): string[] {
+  const kept = battleLineFlags(log);
+  return log.filter((_, i) => kept[i]);
 }
 
 /** How many results `random(from, to)` can give. */
@@ -94,11 +98,17 @@ export class Session {
 
   #log: string[] = [];
 
-  /** With `tape`, numbers come from there instead of from the seed. */
+  /**
+   * With `tape`, numbers come from there instead of from the seed.
+   *
+   * @param watch - called with the battle and its names once the teams are in, before
+   * the battle starts, so that it can wrap more of Showdown's methods
+   */
   constructor(
     showdown: Showdown,
     scenario: Pick<Scenario, 'regulation' | 'seed' | 'players'>,
     tape?: Iterator<number>,
+    watch?: (battle: Battle, names: Names) => void,
   ) {
     const prng = new showdown.PRNG(scenario.seed);
     const draw = prng.rng.next.bind(prng.rng);
@@ -149,6 +159,7 @@ export class Session {
     add('p2', p2);
     this.#teams = this.battle.sides.map(side => [...side.pokemon]);
     this.setup = snapshot(this.battle, this.#teams);
+    watch?.(this.battle, this.#names);
     run();
   }
 

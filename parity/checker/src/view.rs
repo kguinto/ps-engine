@@ -1,0 +1,491 @@
+//! The parity viewer: one battle laid out step by step, for finding out why the
+//! engine and Showdown part ways.
+//!
+//! [`build`] puts a recording and its trace together into a [`View`]: for each step,
+//! the log lines in order, with everything that happened between them placed just
+//! above the line that followed it. That's rolls, ties and targets, effects that did
+//! something, the order moves were put in, and damage calculations step by step. The
+//! requests and state come at the end. A view is data, so it can be saved and drawn
+//! later: [`html`] makes a page and [`text`] a terminal view.
+//!
+//! The engine can't play a step yet, so a view has Showdown's side only, with the
+//! checker's verdict at the top. The engine's side, and marking where the two
+//! differ, come with the first step the engine can play.
+
+pub mod html;
+pub mod text;
+
+use ps_engine::{Pick, RollId, RollValue};
+use serde::{Deserialize, Serialize};
+
+use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot};
+use crate::trace::{ActionTrace, DamageTrace, EffectTrace, Event, Source, Trace};
+
+/// One battle, laid out step by step.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct View {
+    /// The scenario's name, such as `attack/life-orb`, or `random/0279`.
+    pub name: String,
+    /// What the scenario is for.
+    pub about: String,
+    /// The regulation.
+    pub regulation: String,
+    /// The game patch, or `None` for the newest.
+    pub patch: Option<String>,
+    /// The Showdown commit it was recorded on.
+    pub showdown: String,
+    /// The checker's verdict, as its first line.
+    pub verdict: String,
+    /// The rest of the checker's verdict, such as where the battles differ.
+    pub detail: Option<String>,
+    /// Each step.
+    pub steps: Vec<StepView>,
+}
+
+/// One step: what was chosen, then everything that followed.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepView {
+    /// What the players chose. The first step has no choices: it starts the battle.
+    pub choices: Choices,
+    /// What happened, in order.
+    pub rows: Vec<Row>,
+    /// How many times an effect ran and changed nothing. They aren't shown.
+    pub quiet: usize,
+}
+
+/// One row of a step.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Row {
+    /// A line of the log.
+    Line {
+        /// Its number in the step, from 1, as the checker counts them.
+        number: usize,
+        /// The line.
+        text: String,
+    },
+    /// A roll the engine makes too.
+    Roll {
+        /// Its number in the step, from 1, as the checker counts them.
+        number: usize,
+        /// How many results were possible.
+        possible: u32,
+        /// The number drawn.
+        drawn: u32,
+        /// The result.
+        result: u32,
+    },
+    /// Numbers Showdown drew for ties and targets. The engine is given those by name
+    /// instead, so it draws none.
+    Draws {
+        /// How many, for ties.
+        ties: usize,
+        /// How many, for targets.
+        targets: usize,
+    },
+    /// A tie's order or a random target, under the name the engine is given it by.
+    Named {
+        /// Its name.
+        id: RollId,
+        /// The order, or the target.
+        value: RollValue,
+    },
+    /// A tie that has no name.
+    Unnamed {
+        /// Showdown's event.
+        event: String,
+        /// What was tied, in Showdown's order.
+        order: Vec<String>,
+    },
+    /// An effect that did something.
+    Effect {
+        /// The effect, and what it did.
+        trace: EffectTrace,
+    },
+    /// The order Showdown put moves in.
+    Order {
+        /// The moves, first to last.
+        actions: Vec<ActionTrace>,
+    },
+    /// A damage calculation, where it ended.
+    Damage {
+        /// The calculation.
+        trace: DamageTrace,
+    },
+    /// What each side was asked next.
+    Requests {
+        /// The requests.
+        requests: Requests,
+    },
+    /// The state at the end of the step.
+    State {
+        /// The state.
+        state: Snapshot,
+    },
+}
+
+/// Where a scenario came from, for the top of the view.
+pub struct About<'a> {
+    /// Its name.
+    pub name: &'a str,
+    /// The checker's verdict, all of it.
+    pub verdict: &'a str,
+}
+
+/// Lays out a recording and its trace.
+///
+/// # Errors
+///
+/// If the trace isn't of this recording: a different number of steps, rolls that
+/// don't match, or events out of order.
+pub fn build(
+    about: &About<'_>,
+    scenario: &Scenario,
+    recording: &Recording,
+    trace: &Trace,
+) -> Result<View, String> {
+    if trace.showdown != recording.showdown {
+        return Err(format!(
+            "the trace is from Showdown {}, the recording from {}",
+            trace.showdown, recording.showdown
+        ));
+    }
+    if trace.steps.len() != recording.steps.len() {
+        return Err(format!(
+            "the trace has {} steps, the recording {}",
+            trace.steps.len(),
+            recording.steps.len()
+        ));
+    }
+    let steps = recording
+        .steps
+        .iter()
+        .zip(&trace.steps)
+        .enumerate()
+        .map(|(index, (step, traced))| {
+            let rows = rows(&step.log, &step.rolls, &traced.events)
+                .map_err(|why| format!("step {index}: {why}"))?;
+            let mut rows = rows;
+            rows.push(Row::Requests {
+                requests: step.requests.clone(),
+            });
+            rows.push(Row::State {
+                state: step.state.clone(),
+            });
+            Ok(StepView {
+                choices: step.choices.clone(),
+                rows,
+                quiet: traced.quiet,
+            })
+        })
+        .collect::<Result<_, String>>()?;
+    let mut verdict = about.verdict.lines();
+    let first = verdict.next().unwrap_or_default().to_owned();
+    let rest: Vec<_> = verdict.collect();
+    Ok(View {
+        name: about.name.to_owned(),
+        about: scenario.about.clone(),
+        regulation: scenario.regulation.to_string(),
+        patch: scenario.patch.map(|patch| patch.to_string()),
+        showdown: recording.showdown.clone(),
+        verdict: first,
+        detail: (!rest.is_empty()).then(|| rest.join("\n")),
+        steps,
+    })
+}
+
+/// A step's log, with its events placed above the lines that followed them.
+fn rows(log: &[String], rolls: &[Roll], events: &[Event]) -> Result<Vec<Row>, String> {
+    if events.windows(2).any(|pair| pair[0].at() > pair[1].at()) {
+        return Err("the trace's events are out of order".to_owned());
+    }
+    if let Some(event) = events.iter().find(|event| event.at() > log.len()) {
+        return Err(format!(
+            "an event is placed after line {}, past the end of the log",
+            event.at()
+        ));
+    }
+    let mut rows = Vec::new();
+    let mut events = events.iter().peekable();
+    for at in 0..=log.len() {
+        while let Some(event) = events.next_if(|event| event.at() == at) {
+            add(&mut rows, row(event, rolls)?);
+        }
+        if let Some(text) = log.get(at) {
+            rows.push(Row::Line {
+                number: at + 1,
+                text: text.clone(),
+            });
+        }
+    }
+    let used = rows
+        .iter()
+        .filter(|row| matches!(row, Row::Roll { .. }))
+        .count();
+    if used != rolls.len() {
+        return Err(format!(
+            "the trace has {used} rolls, the recording {}",
+            rolls.len()
+        ));
+    }
+    Ok(rows)
+}
+
+/// Adds a row, putting draws for ties and targets together with any just before.
+fn add(rows: &mut Vec<Row>, row: Row) {
+    if let (
+        Some(Row::Draws { ties, targets }),
+        Row::Draws {
+            ties: more_ties,
+            targets: more_targets,
+        },
+    ) = (rows.last_mut(), &row)
+    {
+        *ties += more_ties;
+        *targets += more_targets;
+    } else {
+        rows.push(row);
+    }
+}
+
+fn row(event: &Event, rolls: &[Roll]) -> Result<Row, String> {
+    Ok(match event {
+        Event::Draw {
+            source: Source::Roll,
+            roll,
+            possible,
+            result,
+            ..
+        } => {
+            let index = roll.ok_or("a roll without its number")?;
+            let Some(&Roll(recorded, drawn)) = rolls.get(index) else {
+                return Err(format!("roll {} isn't in the recording", index + 1));
+            };
+            if recorded != *possible {
+                return Err(format!(
+                    "roll {} had {possible} possible results, but {recorded} in the recording",
+                    index + 1
+                ));
+            }
+            Row::Roll {
+                number: index + 1,
+                possible: *possible,
+                drawn,
+                result: *result,
+            }
+        }
+        Event::Draw { source, .. } => Row::Draws {
+            ties: usize::from(*source == Source::Tie),
+            targets: usize::from(*source == Source::Target),
+        },
+        Event::Named { id, value, .. } => Row::Named {
+            id: *id,
+            value: value.clone(),
+        },
+        Event::Unnamed { event, order, .. } => Row::Unnamed {
+            event: event.clone(),
+            order: order.clone(),
+        },
+        Event::Effect { trace, .. } => Row::Effect {
+            trace: trace.clone(),
+        },
+        Event::Order { actions, .. } => Row::Order {
+            actions: actions.clone(),
+        },
+        Event::Damage { trace, .. } => Row::Damage {
+            trace: trace.clone(),
+        },
+    })
+}
+
+/// A modifier in 4096ths, as a fraction: `5324/4096`, or `1.5` where that's exact.
+#[must_use]
+pub fn modifier(in4096: u32) -> String {
+    match in4096 {
+        m if m % 4096 == 0 => (m / 4096).to_string(),
+        2048 => "0.5".to_owned(),
+        3072 => "0.75".to_owned(),
+        6144 => "1.5".to_owned(),
+        m => format!("{m}/4096"),
+    }
+}
+
+/// A roll's value in a few words, such as `p2b, p1a` for an order.
+#[must_use]
+pub fn roll_value(value: &RollValue) -> String {
+    match value {
+        RollValue::Order(order) => order
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", "),
+        RollValue::Pick(Pick::Position(position)) => position.to_string(),
+        RollValue::Pick(Pick::Nothing) => "nothing".to_owned(),
+        other => serde_json::to_string(other).unwrap_or_default(),
+    }
+}
+
+/// Showdown's draws for ties and targets, in a few words.
+#[must_use]
+pub fn draws(ties: usize, targets: usize) -> String {
+    let count = |n: usize, what: &str| match n {
+        0 => None,
+        1 => Some(format!("1 number for {what}")),
+        n => Some(format!("{n} numbers for {what}")),
+    };
+    [count(ties, "ties"), count(targets, "targets")]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// What an effect did, in a few words.
+#[must_use]
+pub fn effect_did(effect: &EffectTrace) -> String {
+    let mut did = Vec::new();
+    if let Some(m) = effect.modifier {
+        did.push(format!("modifier now ×{}", modifier(m)));
+    }
+    if let Some(returned) = &effect.returned {
+        did.push(format!("returned {returned}"));
+    }
+    if effect.wrote {
+        did.push("wrote to the log".to_owned());
+    }
+    if effect.drew {
+        did.push("drew a number".to_owned());
+    }
+    did.join(", ")
+}
+
+/// Who has an effect, for showing: `p1a`, `p1`, or `field`.
+#[must_use]
+pub fn holder(effect: &EffectTrace) -> &str {
+    effect.holder.as_deref().unwrap_or("field")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::recording::tests::example;
+
+    /// The example recording's trace, written by `parity/harness/src/view.ts` from
+    /// the files in `tests/example/`.
+    pub(crate) fn traced() -> (Scenario, Recording, Trace) {
+        let (scenario, recording) = example();
+        let trace = serde_json::from_str(include_str!("../tests/example/trace.json")).unwrap();
+        (scenario, recording, trace)
+    }
+
+    fn view() -> View {
+        let (scenario, recording, trace) = traced();
+        let about = About {
+            name: "example",
+            verdict: "unported: battle start",
+        };
+        build(&about, &scenario, &recording, &trace).unwrap()
+    }
+
+    #[test]
+    fn every_line_and_roll_is_kept_in_order() {
+        let (_, recording, _) = traced();
+        let view = view();
+        for (step, recorded) in view.steps.iter().zip(&recording.steps) {
+            let lines: Vec<_> = step
+                .rows
+                .iter()
+                .filter_map(|row| match row {
+                    Row::Line { text, .. } => Some(text.clone()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(lines, recorded.log);
+            let rolls: Vec<_> = step
+                .rows
+                .iter()
+                .filter_map(|row| match row {
+                    Row::Roll {
+                        possible, drawn, ..
+                    } => Some(Roll(*possible, *drawn)),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(rolls, recorded.rolls);
+            assert!(matches!(step.rows.last(), Some(Row::State { .. })));
+        }
+    }
+
+    #[test]
+    fn damage_comes_between_the_move_and_the_damage_line() {
+        let view = view();
+        let rows = &view.steps.last().unwrap().rows;
+        let at = rows
+            .iter()
+            .position(|row| matches!(row, Row::Damage { .. }))
+            .expect("the last step has damage");
+        let before = rows[..at].iter().rev().find_map(|row| match row {
+            Row::Line { text, .. } => Some(text.as_str()),
+            _ => None,
+        });
+        assert!(before.unwrap().starts_with("|move|"), "{before:?}");
+        let Row::Damage { trace } = &rows[at] else {
+            unreachable!()
+        };
+        assert!(trace.adds_up);
+        assert!(trace.steps.iter().any(|step| step.name == "random"));
+    }
+
+    #[test]
+    fn the_verdict_is_split_into_its_first_line_and_the_rest() {
+        let (scenario, recording, trace) = traced();
+        let about = About {
+            name: "example",
+            verdict: "mismatch: step 2, log 4\n    showdown: a\n    engine:   b",
+        };
+        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        assert_eq!(view.verdict, "mismatch: step 2, log 4");
+        assert_eq!(
+            view.detail.as_deref(),
+            Some("    showdown: a\n    engine:   b")
+        );
+    }
+
+    #[test]
+    fn a_trace_of_another_battle_is_refused() {
+        let (scenario, mut recording, trace) = traced();
+        let about = About {
+            name: "example",
+            verdict: "",
+        };
+        recording.steps.pop();
+        assert!(build(&about, &scenario, &recording, &trace).is_err());
+        let (_, mut recording, _) = traced();
+        let step = recording.steps.iter_mut().find(|s| !s.rolls.is_empty());
+        step.unwrap().rolls[0].0 += 1;
+        let why = build(&about, &scenario, &recording, &trace).unwrap_err();
+        assert!(why.contains("possible results"), "{why}");
+    }
+
+    #[test]
+    fn a_view_is_read_and_written_the_same() {
+        let view = view();
+        let text = serde_json::to_string(&view).unwrap();
+        assert_eq!(serde_json::from_str::<View>(&text).unwrap(), view);
+    }
+
+    #[test]
+    fn draws_are_counted_in_words() {
+        assert_eq!(draws(0, 2), "2 numbers for targets");
+        assert_eq!(draws(1, 3), "1 number for ties, 3 numbers for targets");
+    }
+
+    #[test]
+    fn modifiers_are_shown_as_fractions_of_4096() {
+        assert_eq!(modifier(5324), "5324/4096");
+        assert_eq!(modifier(6144), "1.5");
+        assert_eq!(modifier(4096), "1");
+    }
+}

@@ -6,6 +6,10 @@
 //! runs the `parity` crate's own program, built with the `parity` profile:
 //! optimised, but still checking for overflow. It's a separate program so that the
 //! other commands don't wait for the engine to compile.
+//!
+//! `view` traces a recording on Showdown with `parity/harness/src/view.ts`, has the
+//! `parity` program lay it out, and shows it in the terminal or writes a page. Its
+//! files go in `.cache/parity/views/`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -74,19 +78,67 @@ pub fn find_seed(names: &[&str]) -> Result<(), String> {
 /// Checks the engine. This is a separate program, so that the other commands don't
 /// have to wait for the engine to compile.
 pub fn check(args: &[&str]) -> Result<(), String> {
+    program(&[&["check"], args].concat()).map_err(|()| "the parity check failed".to_owned())
+}
+
+/// Shows one scenario, or a random battle such as `random/0279`, step by step: in the
+/// terminal, or with `--html` as a page. `--all` and `--step <n>` are passed on.
+pub fn view(args: &[&str]) -> Result<(), String> {
+    let (name, options) = args.split_first().ok_or("which scenario?")?;
+    let html = options.contains(&"--html");
+    let options: Vec<_> = options.iter().copied().filter(|o| *o != "--html").collect();
+    let versions = showdown::versions_json()?;
+    let base = root().join(".cache/parity/views").join(name);
+    let views = base.parent().unwrap_or(&base);
+    fs::create_dir_all(views).map_err(|e| format!("{}: {e}", views.display()))?;
+    let path = |extension: &str| base.with_extension(extension).display().to_string();
+    let (trace, data, page) = (path("trace.json"), path("json"), path("html"));
+    let exists = |file: PathBuf, what: &str| {
+        if file.exists() {
+            Ok(file.display().to_string())
+        } else {
+            Err(format!("there's no {what} {name}"))
+        }
+    };
+    if let Some(number) = name.strip_prefix("random/") {
+        let file = root()
+            .join(".cache/parity/random")
+            .join(format!("{number}.json"));
+        let battle = exists(file, "recorded random battle")?;
+        harness::node("view", &["random", &versions, &battle, &trace])?;
+    } else {
+        let scenario = exists(folder().join(format!("{name}.json")), "scenario")?;
+        let recording = root()
+            .join("parity/recordings")
+            .join(format!("{name}.json"));
+        let recording = exists(recording, "recording of")?;
+        harness::node(
+            "view",
+            &["scenario", &versions, &scenario, &recording, &trace],
+        )?;
+    }
+    let failed = |()| "the parity viewer failed".to_owned();
+    program(&["view", name, &trace, &data]).map_err(failed)?;
+    if html {
+        program(&[&["render", "html", &data, "--out", &page], &options[..]].concat())
+            .map_err(failed)?;
+        println!("{page}");
+        Ok(())
+    } else {
+        program(&[&["render", "text", &data], &options[..]].concat()).map_err(failed)
+    }
+}
+
+/// Runs the `parity` crate's program, built with the `parity` profile.
+fn program(args: &[&str]) -> Result<(), ()> {
     let status = Command::new("cargo")
         .args(["run", "--quiet", "--locked"])
-        .args(["--profile=parity", "--package=parity"])
-        .args(["--", "check"])
+        .args(["--profile=parity", "--package=parity", "--"])
         .args(args)
         .current_dir(root())
         .status()
-        .map_err(|e| format!("couldn't run cargo: {e}"))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err("the parity check failed".to_owned())
-    }
+        .map_err(|e| eprintln!("couldn't run cargo: {e}"))?;
+    if status.success() { Ok(()) } else { Err(()) }
 }
 
 fn folder() -> PathBuf {

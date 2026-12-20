@@ -92,6 +92,10 @@ export interface Action {
   pokemon?: Pokemon;
   move?: { id: string };
   targetLoc?: number;
+  /** For a move, its priority, with any fraction for going first or last. */
+  priority: number;
+  /** The speed it was sorted by. */
+  speed: number;
 }
 
 /** A handler as Showdown sorts them. */

@@ -128,6 +128,30 @@ stages the status files whenever a commit touches the engine, the checker, the
 scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
 can't be forgotten.
 
+### Viewing a battle
+
+To see why a battle goes the way it does, lay it out step by step:
+
+```sh
+cargo xtask parity view attack/life-orb            # in the terminal
+cargo xtask parity view attack/life-orb --step 2   # one step
+cargo xtask parity view attack/life-orb --html     # as a page in .cache/parity/views/
+cargo xtask parity view random/0279 --html --all   # a random battle, every step open
+```
+
+Each log line comes with what happened just before it: the rolls, with the number
+drawn for each; ties and random targets, under the names the engine is given them
+by; effects that did something, such as Life Orb changing the damage; the order
+moves were put in, with their priority and speed; and each damage calculation, step
+by step. The page also has each step's requests and state. The engine's verdict is at
+the top.
+
+`harness/src/trace.ts` gets these by playing the recording again on the Showdown it
+was made with, from its numbers, and checking it comes out exactly the same. So it
+works for any scenario, whatever its verdict, and recordings don't have to hold any
+of it. The `parity` crate then lays it out (`checker/src/view.rs`). The engine's side,
+and marking where the two differ, come once the engine can play a step.
+
 ## Working on the harness
 
 The harness is its own Node package. Install its tools once, without running any

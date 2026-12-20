@@ -1,0 +1,211 @@
+//! A view for the terminal.
+//!
+//! Each row is one line, tagged with what kind of row it is, and a damage calculation
+//! lists its steps below it. Requests and state are left out, since they're too big
+//! to read in a terminal; the page has them.
+
+use std::fmt::Write;
+
+use super::{Row, View, draws, effect_did, holder, modifier, roll_value};
+use crate::trace::DamageTrace;
+
+/// What to show.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Options {
+    /// Only this step, counted from 0.
+    pub step: Option<usize>,
+    /// Colour the tags, for a terminal.
+    pub color: bool,
+}
+
+/// The view as text.
+#[must_use]
+pub fn text(view: &View, options: Options) -> String {
+    let paint = Paint(options.color);
+    let mut out = String::new();
+    let patch = view.patch.as_deref().unwrap_or("newest");
+    let commit: String = view.showdown.chars().take(7).collect();
+    let _ = writeln!(out, "{}", paint.with("1", &view.name));
+    let _ = writeln!(out, "{}", view.about);
+    let _ = writeln!(
+        out,
+        "regulation {}, patch {patch}, Showdown {commit}",
+        view.regulation
+    );
+    let _ = writeln!(out, "engine: {}", view.verdict);
+    if let Some(detail) = &view.detail {
+        let _ = writeln!(out, "{detail}");
+    }
+    for (index, step) in view.steps.iter().enumerate() {
+        if options.step.is_some_and(|only| only != index) {
+            continue;
+        }
+        let choices = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
+            .iter()
+            .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
+            .collect::<Vec<_>>();
+        let choices = if choices.is_empty() {
+            "the battle starts".to_owned()
+        } else {
+            choices.join(", ")
+        };
+        let heading = format!("step {index}: {choices}");
+        let _ = writeln!(out, "\n{}", paint.with("1", &heading));
+        for line in step.rows.iter().filter_map(|row| row_text(row, paint)) {
+            let _ = writeln!(out, "{line}");
+        }
+        if step.quiet > 0 {
+            let quiet = format!("      and {} effects that changed nothing", step.quiet);
+            let _ = writeln!(out, "{}", paint.with("2", &quiet));
+        }
+    }
+    out
+}
+
+/// Colours text for a terminal, or leaves it alone.
+#[derive(Clone, Copy)]
+struct Paint(bool);
+
+impl Paint {
+    fn with(self, code: &str, text: &str) -> String {
+        if self.0 {
+            format!("\x1b[{code}m{text}\x1b[0m")
+        } else {
+            text.to_owned()
+        }
+    }
+}
+
+/// A row as text, or `None` for requests and state, which are left out.
+fn row_text(row: &Row, paint: Paint) -> Option<String> {
+    let tagged = |tag: &str, code: &str, text: &str| {
+        format!("      {} {text}", paint.with(code, &format!("{tag:<7}")))
+    };
+    Some(match row {
+        Row::Line { number, text } => format!("{number:>4}  {text}"),
+        Row::Roll {
+            number,
+            possible,
+            drawn,
+            result,
+        } => tagged(
+            "roll",
+            "34",
+            &format!("{number}: 1 of {possible} → {result}  ({drawn})"),
+        ),
+        Row::Draws { ties, targets } => tagged("draws", "2", &draws(*ties, *targets)),
+        Row::Named { id, value } => tagged("tie", "35", &format!("{id} = {}", roll_value(value))),
+        Row::Unnamed { event, order } => tagged(
+            "tie?",
+            "35",
+            &format!("no name, in {event}: {}", order.join(", ")),
+        ),
+        Row::Effect { trace } => tagged(
+            "effect",
+            "36",
+            &format!(
+                "{} ({}) on {}: {}",
+                trace.effect,
+                holder(trace),
+                trace.event,
+                effect_did(trace)
+            ),
+        ),
+        Row::Order { actions } => {
+            let order: Vec<_> = actions
+                .iter()
+                .map(|a| {
+                    format!(
+                        "{} {} (priority {}, speed {})",
+                        a.who, a.move_id, a.priority, a.speed
+                    )
+                })
+                .collect();
+            tagged("order", "36", &order.join(" → "))
+        }
+        Row::Damage { trace } => {
+            let mut text = tagged("damage", "33", &summary(trace));
+            for step in &trace.steps {
+                let _ = write!(text, "\n{}{}", " ".repeat(16), damage_step(step));
+            }
+            text
+        }
+        Row::Requests { .. } | Row::State { .. } => return None,
+    })
+}
+
+/// A damage calculation in one line.
+#[must_use]
+pub fn summary(trace: &DamageTrace) -> String {
+    let mut text = format!(
+        "{} {} → {}: {}",
+        trace.user, trace.move_id, trace.target, trace.result
+    );
+    if trace.crit {
+        text.push_str(", a critical hit");
+    }
+    if !trace.adds_up {
+        text.push_str(" (its steps don't add up)");
+    }
+    text
+}
+
+/// One step of a damage calculation in one line.
+#[must_use]
+pub fn damage_step(step: &crate::trace::DamageStep) -> String {
+    let mut text = format!("{:<14}", step.name);
+    if let Some(from) = step.from {
+        let _ = write!(text, "{from} → ");
+    }
+    let _ = write!(text, "{}", step.to);
+    if let Some(m) = step.modifier {
+        let _ = write!(text, "  ×{}", modifier(m));
+    }
+    if let Some(stage) = step.stage {
+        let _ = write!(text, "  stage {stage:+}");
+    }
+    for effect in &step.effects {
+        let _ = write!(
+            text,
+            "  [{} ({}): {}]",
+            effect.effect,
+            holder(effect),
+            effect_did(effect)
+        );
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::view::{About, build, tests::traced};
+
+    fn shown(step: Option<usize>) -> String {
+        let (scenario, recording, trace) = traced();
+        let about = About {
+            name: "example",
+            verdict: "unported: battle start",
+        };
+        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        text(&view, Options { step, color: false })
+    }
+
+    #[test]
+    fn it_has_the_verdict_lines_rolls_and_damage() {
+        let text = shown(None);
+        assert!(text.contains("engine: unported: battle start"));
+        assert!(text.contains("|move|"));
+        assert!(text.contains("roll    1: 1 of "));
+        assert!(text.contains("damage  "));
+        assert!(text.contains("random"));
+        assert!(!text.contains('\x1b'));
+    }
+
+    #[test]
+    fn one_step_can_be_shown_alone() {
+        let text = shown(Some(0));
+        assert!(text.contains("step 0: the battle starts"));
+        assert!(!text.contains("step 1:"));
+    }
+}

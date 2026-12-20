@@ -1,0 +1,316 @@
+//! A view as a web page.
+//!
+//! The page is one file with nothing loaded from elsewhere, so it can be opened from
+//! disk or from a CI artifact. Steps fold away, and checkboxes hide kinds of row. Those
+//! need the page's small script; folding works without it. Everything from the
+//! recording is escaped, since a log line can hold any text.
+
+use std::fmt::Write;
+
+use super::{Row, StepView, View, draws, effect_did, holder, modifier, roll_value};
+use crate::trace::{DamageStep, DamageTrace};
+
+/// What to show.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Options {
+    /// Open every step, rather than only those of a short battle.
+    pub all: bool,
+}
+
+/// Battles with this many steps or fewer have them all open.
+const OPEN_UP_TO: usize = 6;
+
+/// The view as a page.
+#[must_use]
+pub fn html(view: &View, options: Options) -> String {
+    let open = options.all || view.steps.len() <= OPEN_UP_TO;
+    let mut body = String::new();
+    for (index, step) in view.steps.iter().enumerate() {
+        step_html(&mut body, index, step, open);
+    }
+    let patch = view.patch.as_deref().unwrap_or("newest");
+    let commit: String = view.showdown.chars().take(7).collect();
+    let detail = view
+        .detail
+        .as_ref()
+        .map(|detail| format!("<pre>{}</pre>", escape(detail)))
+        .unwrap_or_default();
+    let filters = [
+        ("roll", "rolls"),
+        ("named", "ties and targets"),
+        ("effect", "effects"),
+        ("damage", "damage"),
+        ("order", "move order"),
+        ("draws", "Showdown's draws for ties and targets"),
+    ]
+    .iter()
+    .fold(String::new(), |mut out, (kind, label)| {
+        let _ = write!(
+            out,
+            "<label><input type=\"checkbox\" checked data-kind=\"{kind}\"> {label}</label>"
+        );
+        out
+    });
+    format!(
+        "<!DOCTYPE html>
+<html lang=\"en\"><head><meta charset=\"utf-8\">
+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
+<title>{name}: parity view</title>
+<style>{STYLE}</style></head><body>
+<h1>{name}</h1>
+<p class=\"meta\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
+<div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
+<div class=\"bar\"><span>Show:</span>{filters}</div>
+{body}
+<script>{SCRIPT}</script>
+</body></html>
+",
+        name = escape(&view.name),
+        about = escape(&view.about),
+        regulation = escape(&view.regulation),
+        patch = escape(patch),
+        commit = escape(&commit),
+        verdict = escape(&view.verdict),
+    )
+}
+
+fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
+    let choices: Vec<_> = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
+        .iter()
+        .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
+        .collect();
+    let choices = if choices.is_empty() {
+        "the battle starts".to_owned()
+    } else {
+        choices.join(" · ")
+    };
+    let _ = write!(
+        out,
+        "<details class=\"step\"{}><summary><b>Step {index}</b> <span class=\"choices\">{}</span></summary><table>",
+        if open { " open" } else { "" },
+        escape(&choices)
+    );
+    for row in &step.rows {
+        row_html(out, row);
+    }
+    if step.quiet > 0 {
+        let _ = write!(
+            out,
+            "<tr class=\"quiet\"><td></td><td>and {} effects that changed nothing</td></tr>",
+            step.quiet
+        );
+    }
+    out.push_str("</table></details>\n");
+}
+
+fn row_html(out: &mut String, row: &Row) {
+    let (kind, number, cell) = match row {
+        Row::Line { number, text } => (
+            "line",
+            number.to_string(),
+            format!("<span class=\"line\">{}</span>", escape(text)),
+        ),
+        Row::Roll {
+            number,
+            possible,
+            drawn,
+            result,
+        } => (
+            "roll",
+            String::new(),
+            format!(
+                "{}roll {number}: 1 of {possible} → <b>{result}</b> <span class=\"mute\">{drawn}</span>",
+                tag("roll", "roll")
+            ),
+        ),
+        Row::Draws { ties, targets } => (
+            "draws",
+            String::new(),
+            format!("{}{}", tag("draws", "draws"), draws(*ties, *targets)),
+        ),
+        Row::Named { id, value } => (
+            "named",
+            String::new(),
+            format!(
+                "{}<span class=\"id\">{}</span> = {}",
+                tag("named", "tie"),
+                escape(&id.to_string()),
+                escape(&roll_value(value))
+            ),
+        ),
+        Row::Unnamed { event, order } => (
+            "named",
+            String::new(),
+            format!(
+                "{}no name, in {}: {}",
+                tag("named", "tie?"),
+                escape(event),
+                escape(&order.join(", "))
+            ),
+        ),
+        Row::Effect { trace } => (
+            "effect",
+            String::new(),
+            format!(
+                "{}{} ({}) on {}: {}",
+                tag("effect", "effect"),
+                escape(&trace.effect),
+                escape(holder(trace)),
+                escape(&trace.event),
+                escape(&effect_did(trace))
+            ),
+        ),
+        Row::Order { actions } => {
+            let order: Vec<_> = actions
+                .iter()
+                .map(|a| {
+                    format!(
+                        "{} {} <span class=\"mute\">(priority {}, speed {})</span>",
+                        escape(&a.who),
+                        escape(&a.move_id),
+                        a.priority,
+                        a.speed
+                    )
+                })
+                .collect();
+            (
+                "order",
+                String::new(),
+                format!("{}{}", tag("order", "order"), order.join(" → ")),
+            )
+        }
+        Row::Damage { trace } => ("damage", String::new(), damage_html(trace)),
+        Row::Requests { requests } => (
+            "requests",
+            String::new(),
+            folded("requests", "Requests", requests),
+        ),
+        Row::State { state } => ("state", String::new(), folded("state", "State", state)),
+    };
+    let _ = write!(
+        out,
+        "<tr class=\"kind-{kind}\"><td class=\"n\">{number}</td><td>{cell}</td></tr>"
+    );
+}
+
+fn damage_html(trace: &DamageTrace) -> String {
+    let steps: String = trace.steps.iter().map(damage_step_html).collect();
+    format!(
+        "<details><summary>{}{}</summary><table class=\"calc\">{steps}</table></details>",
+        tag("damage", "damage"),
+        escape(&super::text::summary(trace))
+    )
+}
+
+fn damage_step_html(step: &DamageStep) -> String {
+    let from = step.from.map(|f| format!("{f} → ")).unwrap_or_default();
+    let mut how = Vec::new();
+    if let Some(m) = step.modifier {
+        how.push(format!("×{}", modifier(m)));
+    }
+    if let Some(stage) = step.stage {
+        how.push(format!("stage {stage:+}"));
+    }
+    let effects: Vec<_> = step
+        .effects
+        .iter()
+        .map(|e| format!("{} ({}): {}", e.effect, holder(e), effect_did(e)))
+        .collect();
+    format!(
+        "<tr><th>{}</th><td>{}<b>{}</b></td><td class=\"mute\">{}</td><td class=\"mute\">{}</td></tr>",
+        escape(&step.name),
+        escape(&from),
+        escape(&step.to.to_string()),
+        escape(&how.join(", ")),
+        escape(&effects.join("; "))
+    )
+}
+
+fn folded<T: serde::Serialize>(kind: &str, label: &str, value: &T) -> String {
+    let json = serde_json::to_string_pretty(value).unwrap_or_default();
+    format!(
+        "<details><summary>{}</summary><pre>{}</pre></details>",
+        tag(kind, label),
+        escape(&json)
+    )
+}
+
+fn tag(kind: &str, label: &str) -> String {
+    format!("<span class=\"tag {kind}\">{label}</span>")
+}
+
+/// Text made safe to put in a page.
+#[must_use]
+pub fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+const STYLE: &str = "
+:root{--bg:#fff;--fg:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--tag:#f2f2f7;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--mute:#98989d;--line:#38383a;--tag:#2c2c2e}}
+body{font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:20px 24px 80px}
+h1{font-size:20px;margin:0 0 4px}.meta{color:var(--mute);margin:0 0 12px}code,.line,.id,pre{font-family:var(--mono)}
+.verdict{border:1px solid var(--line);border-left:4px solid var(--mute);padding:8px 12px;margin:0 0 12px;border-radius:6px}
+.verdict pre{margin:6px 0 0;font-size:12.5px;white-space:pre-wrap}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+details.step{border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
+details.step>summary{padding:8px 12px;cursor:pointer;background:var(--tag)}
+.choices{font-family:var(--mono);font-size:12.5px;color:var(--mute);margin-left:8px}
+details.step table{width:100%;border-collapse:collapse;table-layout:fixed}
+details.step td{padding:2px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
+td.n{width:36px;color:var(--mute);font:11px var(--mono);text-align:right}
+.line{font-size:12.5px}.id{font-size:12px}.mute,.quiet td{color:var(--mute)}
+.tag{display:inline-block;font:600 10.5px/1.6 system-ui;text-transform:uppercase;letter-spacing:.03em;padding:0 6px;border-radius:4px;background:var(--tag);color:var(--mute);margin-right:6px}
+.tag.roll{color:#0a84ff}.tag.named{color:#bf5af2}.tag.effect{color:#30b0c7}.tag.damage{color:#ff9f0a}.tag.order{color:#5e9ed6}
+table.calc{border-collapse:collapse;margin:4px 0 8px;font-size:12.5px;width:auto}
+table.calc th,table.calc td{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}
+table.calc th{color:var(--mute);font-family:var(--mono)}
+pre{font-size:11.5px;max-height:320px;overflow:auto}
+body.hide-roll .kind-roll,body.hide-named .kind-named,body.hide-effect .kind-effect,body.hide-damage .kind-damage,body.hide-order .kind-order,body.hide-draws .kind-draws{display:none}
+";
+
+const SCRIPT: &str = "for(const c of document.querySelectorAll('.bar input'))c.onchange=()=>document.body.classList.toggle('hide-'+c.dataset.kind,!c.checked)";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::view::{About, build, tests::traced};
+
+    #[test]
+    fn text_from_the_recording_is_escaped() {
+        assert_eq!(
+            escape("|-message|<b>\"x\" & 'y'</b>"),
+            "|-message|&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;"
+        );
+    }
+
+    #[test]
+    fn the_page_has_every_step_and_nothing_from_elsewhere() {
+        let (scenario, recording, trace) = traced();
+        let about = About {
+            name: "example",
+            verdict: "unported: battle start",
+        };
+        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        let page = html(&view, Options::default());
+        assert!(page.starts_with("<!DOCTYPE html>"));
+        assert_eq!(
+            page.matches("<details class=\"step\" open>").count(),
+            view.steps.len()
+        );
+        assert!(page.contains("kind-damage"));
+        assert!(!page.contains("src="));
+        assert!(!page.contains("href="));
+    }
+}
