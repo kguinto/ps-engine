@@ -1,9 +1,11 @@
 //! Records scenarios on Showdown, and checks the engine against the recordings.
 //!
 //! Recording runs `parity/harness/src/record.ts` with the Showdown builds there
-//! are. `check` runs the `parity` crate's own program, built with the `parity`
-//! profile: optimised, but still checking for overflow. It's a separate program
-//! so that the other commands don't wait for the engine to compile.
+//! are. The random battles are split across one process per CPU core, each taking
+//! every nth battle, so the files don't depend on how the work was shared. `check`
+//! runs the `parity` crate's own program, built with the `parity` profile:
+//! optimised, but still checking for overflow. It's a separate program so that the
+//! other commands don't wait for the engine to compile.
 
 use std::fs;
 use std::path::{Path, PathBuf};

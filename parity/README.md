@@ -107,8 +107,9 @@ compares each step in order: the rolls, then ties, the log, the requests and the
 state. It reports the first difference, with what came just before.
 
 The random battles aren't committed: they're made again from their numbers, into
-`.cache/`. The check fails if a scenario that matched stops matching, if fewer
-random battles match, or if `status.md` is out of date.
+`.cache/`, split across processes. The check fails if a scenario that matched stops
+matching, if fewer random battles match, if `status.md` is out of date, or if a
+recording's scenario is gone, as happens when one is renamed or deleted.
 
 ## Working on the harness
 
