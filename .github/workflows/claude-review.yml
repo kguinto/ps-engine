@@ -37,7 +37,7 @@ jobs:
             Review this pull request. The repo is a Pokémon Champions battle engine in
             Rust that must give exactly the same results as smogon/pokemon-showdown,
             with every random result decided by the caller. AGENTS.md describes the
-            layout and the rules.
+            crates and the rules.
 
             Before writing anything:
             - List the changed files with `gh pr diff --name-only`, then open each one with

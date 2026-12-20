@@ -126,6 +126,32 @@ test("the order of one step of the end of a turn has Showdown's number", () => {
   assert.ok(names.includes('t1:end-5:effect-order'), names.join('\n'));
 });
 
+test('the order of effects reacting to new terrain is named, and the log follows it', () => {
+  const holder = set('snorlax', 'thickfat', ['protect'], { item: 'electricseed' });
+  const setter = set('pikachu', 'static', ['protect', 'electricterrain']);
+  const recording = record(
+    showdown,
+    battle(
+      [holder, setter],
+      [holder, setter],
+      ['team 12', 'team 12'],
+      ['move 1, move 2', 'move 1, move 2'],
+    ),
+    source,
+  );
+  const names = named(recording);
+  // Only the first Electric Terrain changes the terrain, so there's one name.
+  const terrain = Object.keys(names).filter(name => name.endsWith(':terrain-order'));
+  assert.equal(terrain.length, 1, terrain.join('\n'));
+  assert.match(terrain[0] ?? '', /^t1:p[12]b:electricterrain:terrain-order$/);
+  // Both Electric Seeds react, in the recorded order.
+  const seeds = orderIn(names, terrain[0] ?? '').filter(p => p.endsWith('a'));
+  const used = recording.steps[2]?.log
+    .filter(line => line.startsWith('|-enditem|') && line.endsWith('|Electric Seed'))
+    .map(line => line.split('|')[2]?.slice(0, 3));
+  assert.deepEqual(used, seeds);
+});
+
 test("Magician's choice of item is named", () => {
   const thief = set('delphox', 'magician', ['dazzlinggleam', 'heatwave']);
   const holder = (item: string) => set('snorlax', 'thickfat', ['protect', 'rest'], { item });
