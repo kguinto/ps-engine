@@ -53,7 +53,10 @@ export function battleLines(log: string[]): string[] {
       // The split line and both of its halves.
       i += 3;
     } else {
-      if (!line.startsWith('|t:|')) lines.push(line);
+      if (!line.startsWith('|t:|')) {
+        lines.push(line);
+      }
+
       i += 1;
     }
   }
@@ -63,7 +66,10 @@ export function battleLines(log: string[]): string[] {
 
 /** How many results `random(from, to)` can give. */
 function possibleResults(from?: number, to?: number): number {
-  if (from === undefined) return 0;
+  if (from === undefined) {
+    return 0;
+  }
+
   // Showdown treats a `to` of 0 as not given, so this does too.
   return to ? to - from : from;
 }
@@ -102,7 +108,11 @@ export class Session {
 
       if (tape) {
         const next = tape.next();
-        if (next.done === true) throw new Error('ran out of recorded numbers');
+
+        if (next.done === true) {
+          throw new Error('ran out of recorded numbers');
+        }
+
         number = next.value;
       } else {
         number = draw();
@@ -241,13 +251,19 @@ export function replay(
   const source = { showdown: recording.showdown, scenario: recording.scenario };
   // A different seed, so that a number from the wrong place can't go unnoticed.
   const again = record(showdown, { ...scenario, seed: 'sodium,0' }, source, tape);
-  if (!tape.next().done) return 'not every recorded number was used';
+
+  if (!tape.next().done) {
+    return 'not every recorded number was used';
+  }
+
   return difference(recording, again);
 }
 
 /** Where two values first differ, as a path. */
 export function difference(a: unknown, b: unknown, path = ''): string | null {
-  if (isDeepStrictEqual(a, b)) return null;
+  if (isDeepStrictEqual(a, b)) {
+    return null;
+  }
 
   if (a && b && typeof a === 'object' && typeof b === 'object') {
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
@@ -256,7 +272,10 @@ export function difference(a: unknown, b: unknown, path = ''): string | null {
         (b as Record<string, unknown>)[key],
         `${path}/${key}`,
       );
-      if (inner) return inner;
+
+      if (inner) {
+        return inner;
+      }
     }
 
     return `${path}: the same parts in a different order`;

@@ -59,7 +59,11 @@ class Pool {
     const bare = (species: string, item: string | null): PokemonSet | null => {
       const { abilities, gender } = dex.species.get(species);
       const move = [...dex.species.getMovePool(species)][0];
-      if (!move) return null;
+
+      if (!move) {
+        return null;
+      }
+
       return {
         nickname: null,
         species,
@@ -133,10 +137,18 @@ function randomSet(
 ): PokemonSet | null {
   const { dex, ruleTable } = pool.validator;
   const species = dex.species.get(pick.from(pool.species));
-  if (taken.species.has(species.num)) return null;
+
+  if (taken.species.has(species.num)) {
+    return null;
+  }
+
   const own = stones.get(species.id);
   const item = own && pick.chance(50) ? pick.from(own) : pick.from(plain);
-  if (taken.items.has(item)) return null;
+
+  if (taken.items.has(item)) {
+    return null;
+  }
+
   const set: PokemonSet = {
     nickname: null,
     species: species.id,
@@ -169,7 +181,10 @@ function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
   const taken: Taken = { species: new Set(), items: new Set() };
 
   for (let tries = 0; team.length < 6; tries += 1) {
-    if (tries > 1000) throw new Error("couldn't make a legal team");
+    if (tries > 1000) {
+      throw new Error("couldn't make a legal team");
+    }
+
     const set = randomSet(pick, pool, taken, stones, plain);
 
     if (set) {
@@ -180,17 +195,34 @@ function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
   }
 
   const problems = pool.validator.validateTeam(team.map(forValidator));
-  if (problems) throw new Error(`made an illegal team: ${problems.join('; ')}`);
+
+  if (problems) {
+    throw new Error(`made an illegal team: ${problems.join('; ')}`);
+  }
+
   return team;
 }
 
 /** Moves that need a target chosen, and the targets they can have. */
 function targets(kind: string | undefined, slot: number): string[] {
   const ally = `-${2 - slot}`;
-  if (kind === 'normal' || kind === 'any') return ['1', '2', '1', '2', '1', '2', ally];
-  if (kind === 'adjacentFoe') return ['1', '2'];
-  if (kind === 'adjacentAlly') return [ally];
-  if (kind === 'adjacentAllyOrSelf') return ['-1', '-2'];
+
+  if (kind === 'normal' || kind === 'any') {
+    return ['1', '2', '1', '2', '1', '2', ally];
+  }
+
+  if (kind === 'adjacentFoe') {
+    return ['1', '2'];
+  }
+
+  if (kind === 'adjacentAlly') {
+    return [ally];
+  }
+
+  if (kind === 'adjacentAllyOrSelf') {
+    return ['-1', '-2'];
+  }
+
   return [];
 }
 
@@ -210,7 +242,10 @@ function randomChoice(pick: Picker, request: Request): string {
 
   if (request.forceSwitch) {
     const choices = request.forceSwitch.map((must, slot) => {
-      if (!must) return 'pass';
+      if (!must) {
+        return 'pass';
+      }
+
       const i = pokemon[slot]?.reviving ? bench.find(fainted) : next();
       return i === undefined ? 'pass' : `switch ${i + 1}`;
     });
@@ -220,11 +255,16 @@ function randomChoice(pick: Picker, request: Request): string {
   let mega = false;
 
   const act = (active: ActiveRequest, slot: number) => {
-    if (fainted(slot) || pokemon[slot]?.commanding) return 'pass';
+    if (fainted(slot) || pokemon[slot]?.commanding) {
+      return 'pass';
+    }
 
     if (!active.trapped && !active.maybeTrapped && pick.chance(12)) {
       const i = next();
-      if (i !== undefined) return `switch ${i + 1}`;
+
+      if (i !== undefined) {
+        return `switch ${i + 1}`;
+      }
     }
 
     const usable = active.moves.map((_, i) => i).filter(i => !active.moves[i]?.disabled);
@@ -233,7 +273,11 @@ function randomChoice(pick: Picker, request: Request): string {
     // A locked move takes no target.
     const aim = aims.length > 0 && active.moves.length > 1 ? ` ${pick.from(aims)}` : '';
     const evolve = active.canMegaEvo && !mega && pick.chance(60);
-    if (evolve) mega = true;
+
+    if (evolve) {
+      mega = true;
+    }
+
     return `move ${i + 1}${aim}${evolve ? ' mega' : ''}`;
   };
 
@@ -283,10 +327,16 @@ export function randomScenario(showdown: Showdown, regulation: string, number: n
         scenario.choices.push(choices);
         break;
       } catch (error) {
-        if (!(error instanceof RefusedChoice) || tries > 20) throw error;
+        if (!(error instanceof RefusedChoice) || tries > 20) {
+          throw error;
+        }
+
         // Being refused changed Showdown's state, so go back to before it.
         session = new Session(showdown, scenario);
-        for (const earlier of scenario.choices) session.choose(earlier);
+
+        for (const earlier of scenario.choices) {
+          session.choose(earlier);
+        }
       }
     }
   }

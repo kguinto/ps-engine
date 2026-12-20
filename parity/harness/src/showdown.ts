@@ -200,6 +200,10 @@ export function formatOf(showdown: Showdown, regulation: string) {
     .find(
       f => f.mod === 'champions' && f.name.endsWith(` Reg ${regulation}`) && f.name.includes('VGC'),
     );
-  if (!format) throw new Error(`this version of Showdown has no VGC format for ${regulation}`);
+
+  if (!format) {
+    throw new Error(`this version of Showdown has no VGC format for ${regulation}`);
+  }
+
   return format;
 }

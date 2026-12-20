@@ -39,7 +39,11 @@ interface Version {
 function versionFor(versions: Version[], scenario: Scenario): Version {
   if (scenario.patch !== null) {
     const version = versions.find(v => v.patch === scenario.patch);
-    if (!version) throw new Error(`Showdown isn't built for patch ${scenario.patch}`);
+
+    if (!version) {
+      throw new Error(`Showdown isn't built for patch ${scenario.patch}`);
+    }
+
     return version;
   }
 
@@ -50,7 +54,11 @@ function versionFor(versions: Version[], scenario: Scenario): Version {
       return false;
     }
   });
-  if (!version) throw new Error(`no build of Showdown has regulation ${scenario.regulation}`);
+
+  if (!version) {
+    throw new Error(`no build of Showdown has regulation ${scenario.regulation}`);
+  }
+
   return version;
 }
 
@@ -78,7 +86,11 @@ function recordAndCheck(
 ) {
   const recording = record(showdown, scenario, source);
   const difference = replay(showdown, scenario, recording);
-  if (difference) throw new Error(`it doesn't play back the same: ${difference}`);
+
+  if (difference) {
+    throw new Error(`it doesn't play back the same: ${difference}`);
+  }
+
   return recording;
 }
 
@@ -106,7 +118,10 @@ if (command === 'scenario' || command === 'find-seed') {
       );
     }
 
-    if (!output) throw new Error('no file to write to');
+    if (!output) {
+      throw new Error('no file to write to');
+    }
+
     mkdirSync(dirname(output), { recursive: true });
     writeFileSync(output, format(recording));
   } else {
@@ -117,24 +132,40 @@ if (command === 'scenario' || command === 'find-seed') {
 
       try {
         const recording = record(showdown, { ...scenario, seed }, source);
-        if (missing(scenario, recording).length === 0) found = seed;
+
+        if (missing(scenario, recording).length === 0) {
+          found = seed;
+        }
       } catch (error) {
         // With other random results, the scenario's choices might not fit the battle.
-        if (!(error instanceof RefusedChoice || error instanceof UnplayableChoices)) throw error;
+        if (!(error instanceof RefusedChoice || error instanceof UnplayableChoices)) {
+          throw error;
+        }
       }
     }
 
-    if (!found) throw new Error(`${file}: no seed gives what it expects`);
+    if (!found) {
+      throw new Error(`${file}: no seed gives what it expects`);
+    }
+
     // Only the seed field changes, so the rest of the file keeps its layout.
     const field = `"seed": ${JSON.stringify(scenario.seed)}`;
-    if (text.split(field).length !== 2) throw new Error(`${file}: can't find its seed field`);
+
+    if (text.split(field).length !== 2) {
+      throw new Error(`${file}: can't find its seed field`);
+    }
+
     writeFileSync(file, text.replace(field, `"seed": ${JSON.stringify(found)}`));
     console.log(`${file}: ${found}`);
   }
 } else if (command === 'random') {
   const [count, folder] = args as [string, string];
   const version = versions.at(-1);
-  if (!version) throw new Error('no build of Showdown');
+
+  if (!version) {
+    throw new Error('no build of Showdown');
+  }
+
   const showdown = loadShowdown(version.dir);
   mkdirSync(folder, { recursive: true });
 
