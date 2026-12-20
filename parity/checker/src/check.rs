@@ -41,6 +41,10 @@ pub struct Outcome {
     pub lines: usize,
     /// Lines in the whole recording.
     pub of_lines: usize,
+    /// The step, from 0, that the verdict is about: where the engine stopped or first
+    /// differed. `None` if it matched, or went wrong before the battle or after its
+    /// last step.
+    pub step: Option<usize>,
 }
 
 /// Sets up a scenario on the engine.
@@ -75,19 +79,36 @@ pub fn patch(scenario: &Scenario) -> Result<PatchId, String> {
 /// compares each step.
 #[must_use]
 pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
-    let mut lines = 0;
-    let verdict = match play(scenario, recording, &mut lines) {
+    let mut progress = Progress::default();
+    let verdict = match play(scenario, recording, &mut progress) {
         Ok(()) => Verdict::Match,
         Err(verdict) => verdict,
     };
+    let step = (verdict != Verdict::Match)
+        .then_some(progress.step)
+        .flatten();
     Outcome {
         verdict,
-        lines,
+        lines: progress.lines,
         of_lines: recording.steps.iter().map(|step| step.log.len()).sum(),
+        step,
     }
 }
 
-fn play(scenario: &Scenario, recording: &Recording, lines: &mut usize) -> Result<(), Verdict> {
+/// How far a check has got.
+#[derive(Default)]
+struct Progress {
+    /// Lines of the log in the steps that matched.
+    lines: usize,
+    /// The step being played, if any.
+    step: Option<usize>,
+}
+
+fn play(
+    scenario: &Scenario,
+    recording: &Recording,
+    progress: &mut Progress,
+) -> Result<(), Verdict> {
     let mut state = set_up(scenario).map_err(Verdict::Mismatch)?;
     if let Some(difference) = check_setup(&recording.setup, &state) {
         return Err(Verdict::Mismatch(difference));
@@ -101,6 +122,7 @@ fn play(scenario: &Scenario, recording: &Recording, lines: &mut usize) -> Result
     let mut left = &numbers[..];
 
     for (index, expected) in recording.steps.iter().enumerate() {
+        progress.step = Some(index);
         let choices = read_choices(&expected.choices)
             .map_err(|e| Verdict::Mismatch(format!("step {index}: {e}")))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
@@ -110,8 +132,9 @@ fn play(scenario: &Scenario, recording: &Recording, lines: &mut usize) -> Result
         }
         state = next;
         left = &left[used..];
-        *lines += expected.log.len();
+        progress.lines += expected.log.len();
     }
+    progress.step = None;
     match (state.phase(), &recording.winner) {
         (Phase::Ended(_), Some(_)) | (Phase::Awaiting(_), None) => Ok(()),
         (_, winner) => Err(Verdict::Mismatch(format!(
@@ -275,6 +298,7 @@ mod tests {
             Verdict::Unported("battle start".to_owned())
         );
         assert_eq!(outcome.lines, 0);
+        assert_eq!(outcome.step, Some(0));
         assert!(outcome.of_lines > 20);
     }
 

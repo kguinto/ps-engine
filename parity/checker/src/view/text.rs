@@ -6,7 +6,7 @@
 
 use std::fmt::Write;
 
-use super::{Row, Setup, View, draws, effect_did, holder, modifier, roll_value};
+use super::{EngineStep, Row, Setup, View, draws, effect_did, holder, modifier, roll_value};
 use crate::trace::DamageTrace;
 
 /// What to show.
@@ -50,8 +50,14 @@ pub fn text(view: &View, options: Options) -> String {
         } else {
             choices.join(", ")
         };
-        let heading = format!("step {index}: {choices}");
+        let heading = format!("step {index}, turn {}: {choices}", step.turn);
         let _ = writeln!(out, "\n{}", paint.with("1", &heading));
+        let engine = format!("      engine: {}", step.engine.describe());
+        let code = match step.engine {
+            EngineStep::Stopped { .. } => "31",
+            _ => "2",
+        };
+        let _ = writeln!(out, "{}", paint.with(code, &engine));
         for line in step.rows.iter().filter_map(|row| row_text(row, paint)) {
             let _ = writeln!(out, "{line}");
         }
@@ -209,15 +215,10 @@ pub fn damage_step(step: &crate::trace::DamageStep) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::{About, build, tests::traced};
+    use crate::view::tests::view;
 
     fn shown(step: Option<usize>) -> String {
-        let (scenario, recording, trace) = traced();
-        let about = About {
-            name: "example",
-            verdict: "unported: battle start",
-        };
-        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        let view = view();
         text(&view, Options { step, color: false })
     }
 
@@ -244,7 +245,8 @@ mod tests {
     #[test]
     fn one_step_can_be_shown_alone() {
         let text = shown(Some(0));
-        assert!(text.contains("step 0: the battle starts"));
-        assert!(!text.contains("step 1:"));
+        assert!(text.contains("step 0, turn 0: the battle starts"));
+        assert!(text.contains("engine: stopped here: unported: battle start"));
+        assert!(!text.contains("step 1,"));
     }
 }

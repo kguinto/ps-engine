@@ -11,10 +11,10 @@
 //!
 //! Before the steps, a view shows each Pokémon as the battle begins, Showdown's and
 //! the engine's side by side: the stats, HP, PP, item and ability the engine works out
-//! when it sets a battle up. That's all the engine can do yet, so the steps have
-//! Showdown's side only, with the checker's verdict at the top. The engine's side of
-//! the steps, and marking where the two differ, come with the first step the engine
-//! can play.
+//! when it sets a battle up. That's all the engine can do yet. So each step says only
+//! what the engine did with it ([`EngineStep`]): played it, stopped there, or never got
+//! there. The engine's rows beside Showdown's, and marking where they differ, come
+//! with the first step the engine can play.
 
 pub mod html;
 pub mod index;
@@ -23,7 +23,7 @@ pub mod text;
 use ps_engine::{Pick, RollId, RollValue};
 use serde::{Deserialize, Serialize};
 
-use crate::check;
+use crate::check::{self, Outcome, Verdict};
 use crate::recording::{Choices, PokemonSnapshot, Recording, Requests, Roll, Scenario, Snapshot};
 use crate::trace::{ActionTrace, DamageTrace, EffectTrace, Event, Source, Trace};
 
@@ -114,12 +114,34 @@ impl SetupField {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StepView {
+    /// The turn it starts in. Leads come in on turn 0. A turn can take several steps,
+    /// when someone has to choose a Pokémon partway through, but a step never holds
+    /// more than one turn.
+    pub turn: u32,
     /// What the players chose. The first step has no choices: it starts the battle.
     pub choices: Choices,
+    /// What the engine did with the step.
+    pub engine: EngineStep,
     /// What happened, in order.
     pub rows: Vec<Row>,
     /// How many times an effect ran and changed nothing. They aren't shown.
     pub quiet: usize,
+}
+
+/// What the engine did with a step.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum EngineStep {
+    /// It played the step the same as Showdown. What it did isn't shown yet: that needs
+    /// its log, requests and state in Showdown's form.
+    Played,
+    /// It stopped here, or first differed here.
+    Stopped {
+        /// The checker's verdict.
+        why: String,
+    },
+    /// It stopped before this step.
+    NotReached,
 }
 
 /// One row of a step.
@@ -197,8 +219,36 @@ pub enum Row {
 pub struct About<'a> {
     /// Its name.
     pub name: &'a str,
-    /// The checker's verdict, all of it.
-    pub verdict: &'a str,
+    /// How the checker found it.
+    pub outcome: &'a Outcome,
+}
+
+/// A verdict as text: its first line says what kind it is.
+#[must_use]
+pub fn verdict_text(verdict: &Verdict) -> String {
+    match verdict {
+        Verdict::Match => "match".to_owned(),
+        Verdict::Mismatch(why) => format!("mismatch: {why}"),
+        Verdict::Unported(what) => format!("unported: {what}"),
+    }
+}
+
+/// What the engine did with each step, from where the checker's verdict is.
+fn engine_steps(outcome: &Outcome, verdict: &str, recording: &Recording) -> Vec<EngineStep> {
+    let count = recording.steps.len();
+    let played_all = outcome.lines == outcome.of_lines;
+    (0..count)
+        .map(|index| match (&outcome.verdict, outcome.step) {
+            (Verdict::Match, _) => EngineStep::Played,
+            (_, Some(at)) if index < at => EngineStep::Played,
+            (_, Some(at)) if index == at => EngineStep::Stopped {
+                why: verdict.to_owned(),
+            },
+            // Wrong only after the last step, such as only one of them being over.
+            (_, None) if played_all => EngineStep::Played,
+            _ => EngineStep::NotReached,
+        })
+        .collect()
 }
 
 /// Lays out a recording and its trace.
@@ -226,12 +276,15 @@ pub fn build(
             recording.steps.len()
         ));
     }
+    let verdict = verdict_text(&about.outcome.verdict);
+    let engine = engine_steps(about.outcome, &verdict, recording);
     let steps = recording
         .steps
         .iter()
         .zip(&trace.steps)
+        .zip(engine)
         .enumerate()
-        .map(|(index, (step, traced))| {
+        .map(|(index, ((step, traced), engine))| {
             let rows = rows(&step.log, &step.rolls, &traced.events)
                 .map_err(|why| format!("step {index}: {why}"))?;
             let mut rows = rows;
@@ -241,15 +294,20 @@ pub fn build(
             rows.push(Row::State {
                 state: step.state.clone(),
             });
+            let turn = index
+                .checked_sub(1)
+                .map_or(0, |before| recording.steps[before].state.turn);
             Ok(StepView {
+                turn,
                 choices: step.choices.clone(),
+                engine,
                 rows,
                 quiet: traced.quiet,
             })
         })
         .collect::<Result<_, String>>()?;
     let setup = setup(scenario, &recording.setup);
-    let mut verdict = about.verdict.lines();
+    let mut verdict = verdict.lines();
     let first = verdict.next().unwrap_or_default().to_owned();
     let rest: Vec<_> = verdict.collect();
     Ok(View {
@@ -439,6 +497,20 @@ fn row(event: &Event, rolls: &[Roll]) -> Result<Row, String> {
     })
 }
 
+impl EngineStep {
+    /// What the engine did, in a sentence.
+    #[must_use]
+    pub fn describe(&self) -> String {
+        match self {
+            Self::Played => "played, the same as Showdown. What it did will show here once \
+                             its log, requests and state can be printed in Showdown's form"
+                .to_owned(),
+            Self::Stopped { why } => format!("stopped here: {why}"),
+            Self::NotReached => "not reached: it stopped at an earlier step".to_owned(),
+        }
+    }
+}
+
 /// A modifier in 4096ths, as a fraction: `5324/4096`, or `1.5` where that's exact.
 #[must_use]
 pub fn modifier(in4096: u32) -> String {
@@ -519,13 +591,24 @@ mod tests {
         (scenario, recording, trace)
     }
 
-    fn view() -> View {
-        let (scenario, recording, trace) = traced();
+    /// A view of a battle, with the checker's verdict on it.
+    pub(crate) fn view_of(
+        scenario: &Scenario,
+        recording: &Recording,
+        trace: &Trace,
+    ) -> Result<View, String> {
+        let outcome = check::check(scenario, recording);
         let about = About {
             name: "example",
-            verdict: "unported: battle start",
+            outcome: &outcome,
         };
-        build(&about, &scenario, &recording, &trace).unwrap()
+        build(&about, scenario, recording, trace)
+    }
+
+    /// The view of the example.
+    pub(crate) fn view() -> View {
+        let (scenario, recording, trace) = traced();
+        view_of(&scenario, &recording, &trace).unwrap()
     }
 
     #[test]
@@ -580,9 +663,17 @@ mod tests {
     #[test]
     fn the_verdict_is_split_into_its_first_line_and_the_rest() {
         let (scenario, recording, trace) = traced();
+        let outcome = Outcome {
+            verdict: Verdict::Mismatch(
+                "step 2, log 4\n    showdown: a\n    engine:   b".to_owned(),
+            ),
+            lines: 0,
+            of_lines: 1,
+            step: Some(2),
+        };
         let about = About {
             name: "example",
-            verdict: "mismatch: step 2, log 4\n    showdown: a\n    engine:   b",
+            outcome: &outcome,
         };
         let view = build(&about, &scenario, &recording, &trace).unwrap();
         assert_eq!(view.verdict, "mismatch: step 2, log 4");
@@ -593,18 +684,47 @@ mod tests {
     }
 
     #[test]
-    fn a_trace_of_another_battle_is_refused() {
-        let (scenario, mut recording, trace) = traced();
+    fn each_step_says_what_the_engine_did_with_it() {
+        // The engine can't start a battle yet, so it stops at the first step.
+        let view = view();
+        assert_eq!(
+            view.steps[0].engine,
+            EngineStep::Stopped {
+                why: "unported: battle start".to_owned()
+            }
+        );
+        assert!(
+            view.steps[1..]
+                .iter()
+                .all(|step| step.engine == EngineStep::NotReached)
+        );
+        let (scenario, recording, trace) = traced();
+        let outcome = Outcome {
+            verdict: Verdict::Unported("Protect".to_owned()),
+            lines: 30,
+            of_lines: 60,
+            step: Some(1),
+        };
         let about = About {
             name: "example",
-            verdict: "",
+            outcome: &outcome,
         };
+        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        let engine: Vec<_> = view.steps.iter().map(|step| step.engine.clone()).collect();
+        assert_eq!(engine[0], EngineStep::Played);
+        assert!(matches!(&engine[1], EngineStep::Stopped { why } if why == "unported: Protect"));
+        assert_eq!(engine[2], EngineStep::NotReached);
+    }
+
+    #[test]
+    fn a_trace_of_another_battle_is_refused() {
+        let (scenario, mut recording, trace) = traced();
         recording.steps.pop();
-        assert!(build(&about, &scenario, &recording, &trace).is_err());
+        assert!(view_of(&scenario, &recording, &trace).is_err());
         let (_, mut recording, _) = traced();
         let step = recording.steps.iter_mut().find(|s| !s.rolls.is_empty());
         step.unwrap().rolls[0].0 += 1;
-        let why = build(&about, &scenario, &recording, &trace).unwrap_err();
+        let why = view_of(&scenario, &recording, &trace).unwrap_err();
         assert!(why.contains("possible results"), "{why}");
     }
 
@@ -624,11 +744,7 @@ mod tests {
         let (scenario, mut recording, trace) = traced();
         let pokemon = recording.setup.sides[1].pokemon[0].as_mut().unwrap();
         *pokemon.stats.get_mut("spe").unwrap() += 1;
-        let about = About {
-            name: "example",
-            verdict: "",
-        };
-        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        let view = view_of(&scenario, &recording, &trace).unwrap();
         let found: Vec<_> = view.setup.differences().collect();
         assert_eq!(found.len(), 1);
         let (pokemon, field) = found[0];

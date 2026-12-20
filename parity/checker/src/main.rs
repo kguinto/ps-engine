@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::{env, thread};
 
-use parity::check::{self, Outcome, Verdict};
+use parity::check::{self, Outcome};
 use parity::recording::{Recording, Scenario};
 use parity::report::{self, Random, Status};
 use parity::trace::Trace;
@@ -157,15 +157,11 @@ fn view(name: &str, trace: &str, output: &str) -> Result<(), String> {
 /// Lays out a battle from its trace, with the checker's verdict.
 fn make_view(files: &Files, name: &str, trace: &Path) -> Result<View, String> {
     let (scenario, recording) = files.load(name)?;
-    let verdict = match files.check(&scenario, &recording)?.verdict {
-        Verdict::Match => "match".to_owned(),
-        Verdict::Mismatch(why) => format!("mismatch: {why}"),
-        Verdict::Unported(what) => format!("unported: {what}"),
-    };
+    let outcome = files.check(&scenario, &recording)?;
     let trace: Trace = read_json(trace)?;
     let about = About {
         name,
-        verdict: &verdict,
+        outcome: &outcome,
     };
     view::build(&about, &scenario, &recording, &trace).map_err(|why| format!("{name}: {why}"))
 }

@@ -8,7 +8,9 @@
 
 use std::fmt::Write;
 
-use super::{Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value};
+use super::{
+    EngineStep, Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value,
+};
 use crate::trace::{DamageStep, DamageTrace};
 
 /// What to show.
@@ -134,14 +136,41 @@ fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
     } else {
         choices.join(" · ")
     };
+    let (pill, engine_class) = match step.engine {
+        EngineStep::Played => ("", "played"),
+        EngineStep::Stopped { .. } => (
+            "<span class=\"pill bad\">engine stopped here</span>",
+            "stopped",
+        ),
+        EngineStep::NotReached => (
+            "<span class=\"pill\">engine didn't get here</span>",
+            "unreached",
+        ),
+    };
     let _ = write!(
         out,
-        "<details class=\"step\"{}><summary><b>Step {index}</b> <span class=\"choices\">{}</span></summary><table>",
+        "<details class=\"step\"{}><summary><b>Step {index}</b>, turn {} \
+         <span class=\"choices\">{}</span> {pill}</summary><table>\
+         <colgroup><col class=\"n\"><col><col class=\"engine\"></colgroup>\
+         <tr class=\"head\"><td></td><th>Showdown</th><th>Engine</th></tr>",
         if open { " open" } else { "" },
+        step.turn,
         escape(&choices)
     );
-    for row in &step.rows {
-        row_html(out, row);
+    let quiet = usize::from(step.quiet > 0);
+    let engine = format!(
+        "<td class=\"engine {engine_class}\" rowspan=\"{}\">{}</td>",
+        step.rows.len() + quiet,
+        escape(&step.engine.describe())
+    );
+    for (i, row) in step.rows.iter().enumerate() {
+        let html = row_html(row);
+        if i == 0 {
+            // The engine's column is one cell beside every row, until it can play a step.
+            let _ = write!(out, "{}{engine}</tr>", html.trim_end_matches("</tr>"));
+        } else {
+            out.push_str(&html);
+        }
     }
     if step.quiet > 0 {
         let _ = write!(
@@ -153,7 +182,7 @@ fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
     out.push_str("</table></details>\n");
 }
 
-fn row_html(out: &mut String, row: &Row) {
+fn row_html(row: &Row) -> String {
     let (kind, number, cell) = match row {
         Row::Line { number, text } => (
             "line",
@@ -237,10 +266,7 @@ fn row_html(out: &mut String, row: &Row) {
         ),
         Row::State { state } => ("state", String::new(), folded("state", "State", state)),
     };
-    let _ = write!(
-        out,
-        "<tr class=\"kind-{kind}\"><td class=\"n\">{number}</td><td>{cell}</td></tr>"
-    );
+    format!("<tr class=\"kind-{kind}\"><td class=\"n\">{number}</td><td>{cell}</td></tr>")
 }
 
 fn damage_html(trace: &DamageTrace) -> String {
@@ -318,8 +344,13 @@ details.step{border:1px solid var(--line);border-radius:8px;margin:10px 0;overfl
 details.step>summary{padding:8px 12px;cursor:pointer;background:var(--tag)}
 .choices{font-family:var(--mono);font-size:12.5px;color:var(--mute);margin-left:8px}
 details.step table{width:100%;border-collapse:collapse;table-layout:fixed}
+details.step col.n{width:36px}details.step col.engine{width:30%}
+tr.head td,tr.head th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
+td.engine{vertical-align:top;border-left:1px solid var(--line);color:var(--mute);font-size:13px;padding:8px 12px}
+td.engine.stopped{color:#d70015;font-weight:600;background:rgba(215,0,21,.06)}td.engine.unreached{font-style:italic}
+.pill{font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--tag);color:var(--mute);margin-left:6px}.pill.bad{background:rgba(215,0,21,.12);color:#d70015}
 details.step td{padding:2px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
-td.n{width:36px;color:var(--mute);font:11px var(--mono);text-align:right}
+td.n{color:var(--mute);font:11px var(--mono);text-align:right}
 .line{font-size:12.5px}.id{font-size:12px}.mute,.quiet td{color:var(--mute)}
 .tag{display:inline-block;font:600 10.5px/1.6 system-ui;text-transform:uppercase;letter-spacing:.03em;padding:0 6px;border-radius:4px;background:var(--tag);color:var(--mute);margin-right:6px}
 .tag.roll{color:#0a84ff}.tag.named{color:#bf5af2}.tag.effect{color:#30b0c7}.tag.damage{color:#ff9f0a}.tag.order{color:#5e9ed6}
@@ -342,7 +373,7 @@ const SCRIPT: &str = "for(const c of document.querySelectorAll('.bar input'))c.o
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::{About, build, tests::traced};
+    use crate::view::tests::view;
 
     #[test]
     fn text_from_the_recording_is_escaped() {
@@ -354,12 +385,7 @@ mod tests {
 
     #[test]
     fn the_page_has_every_step_and_nothing_from_elsewhere() {
-        let (scenario, recording, trace) = traced();
-        let about = About {
-            name: "example",
-            verdict: "unported: battle start",
-        };
-        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        let view = view();
         let page = html(&view, Options::default());
         assert!(page.starts_with("<!DOCTYPE html>"));
         assert_eq!(
@@ -367,6 +393,9 @@ mod tests {
             view.steps.len()
         );
         assert!(page.contains("kind-damage"));
+        assert!(page.contains("<th>Engine</th>"));
+        assert!(page.contains("engine stopped here"));
+        assert!(page.contains("not reached: it stopped at an earlier step"));
         assert!(page.contains(
             "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
         ));
