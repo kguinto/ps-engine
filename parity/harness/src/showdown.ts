@@ -1,0 +1,209 @@
+// The parts of Showdown that the harness uses, and how to load a build of it.
+//
+// Showdown's build comes without types, so these are written by hand. They describe
+// only what the harness touches, and can fall behind if Showdown changes. A wrong
+// one shows up as a type check passing and the harness failing at run time.
+
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+
+/** Showdown's random number generator. */
+export interface Prng {
+  rng: { next(): number };
+  random(from?: number, to?: number): number;
+  shuffle(items: unknown[], start?: number, end?: number): void;
+}
+
+/** A move, ability, item or condition. */
+export interface Effect {
+  id: string;
+  name: string;
+  effectType: string;
+}
+
+/** What an effect in play remembers. */
+export interface EffectState {
+  id?: string;
+  target?: unknown;
+  duration?: number;
+  layers?: number;
+  isSlotCondition?: boolean;
+}
+
+/** A Pokémon in a battle. */
+export interface Pokemon {
+  side: Side;
+  species: { id: string };
+  position: number;
+  isActive: boolean;
+  fainted: boolean;
+  hp: number;
+  maxhp: number;
+  status: string;
+  item: string;
+  ability: string;
+  types: string[];
+  speed: number;
+  storedStats: Record<string, number>;
+  boosts: Record<string, number>;
+  volatiles: Record<string, EffectState>;
+  moveSlots: { id: string; pp: number; maxpp: number; disabled: boolean | string }[];
+  set: object;
+  getSlot(): string;
+}
+
+/** What a request offers for one Pokémon on the field. */
+export interface ActiveRequest {
+  moves: { move: string; id: string; target?: string; disabled?: boolean | string }[];
+  canMegaEvo?: boolean;
+  trapped?: boolean;
+  maybeTrapped?: boolean;
+}
+
+/** What a side is asked to choose, as Showdown sends it. */
+export interface Request {
+  wait?: boolean;
+  teamPreview?: boolean;
+  maxChosenTeamSize?: number;
+  forceSwitch?: boolean[];
+  active?: ActiveRequest[];
+  side: {
+    pokemon: { condition: string; active: boolean; commanding?: boolean; reviving?: boolean }[];
+  };
+}
+
+/** One player's side of the field. */
+export interface Side {
+  id: 'p1' | 'p2';
+  n: number;
+  pokemon: Pokemon[];
+  active: (Pokemon | null)[];
+  sideConditions: Record<string, EffectState>;
+  slotConditions: Record<string, EffectState>[];
+  activeRequest: Request | null;
+  choice: { error: string };
+  isChoiceDone(): boolean;
+}
+
+/** An action waiting in the queue. */
+export interface Action {
+  choice: string;
+  order: number;
+  pokemon?: Pokemon;
+  move?: { id: string };
+  targetLoc?: number;
+}
+
+/** A handler as Showdown sorts them. */
+export interface Handler {
+  effect: Effect;
+  effectHolder: unknown;
+  order: number | false;
+}
+
+/** A move as it's being used. */
+export interface ActiveMove {
+  id: string;
+  target: string;
+  multihit?: unknown;
+}
+
+type AnyFunction = (...args: never[]) => unknown;
+
+/** A battle being played. */
+export interface Battle {
+  turn: number;
+  midTurn: boolean;
+  ended: boolean;
+  winner?: string;
+  log: string[];
+  prng: Prng;
+  sides: Side[];
+  effect: Effect;
+  effectState: EffectState;
+  dex: { moves: { get(move: unknown): ActiveMove } };
+  queue: { list: Action[] } & Record<string, AnyFunction>;
+  actions: Record<string, AnyFunction>;
+  field: {
+    weather: string;
+    weatherState: EffectState;
+    terrain: string;
+    terrainState: EffectState;
+    pseudoWeather: Record<string, EffectState>;
+  };
+  setPlayer(side: string, options: object): void;
+  choose(side: string, choice: string): boolean;
+}
+
+interface DexTable<T> {
+  get(id: string): T;
+  all(): T[];
+}
+
+/** A species in the dex. */
+export interface Species {
+  id: string;
+  name: string;
+  num: number;
+  gender: string;
+  abilities: Record<string, string>;
+  isNonstandard: string | null;
+  battleOnly?: unknown;
+}
+
+/** An item in the dex. */
+export interface Item {
+  id: string;
+  name: string;
+  isNonstandard: string | null;
+  megaStone?: Record<string, string>;
+}
+
+/** Showdown's game data. */
+export interface Dex {
+  species: DexTable<Species> & { getMovePool(id: string): Set<string> };
+  items: DexTable<Item>;
+  natures: DexTable<{ id: string }>;
+  formats: DexTable<{ id: string; name: string; mod: string }>;
+  mod(id: string): Dex;
+}
+
+/** Checks teams against a format's rules. */
+export interface Validator {
+  dex: Dex;
+  ruleTable: { evLimit: number | null; pickedTeamSize: number };
+  validateSet(set: object, teamHas: object): string[] | null;
+  validateTeam(team: object[]): string[] | null;
+}
+
+/** What a build of Showdown exports. */
+export interface Showdown {
+  Battle: new (options: object) => Battle;
+  PRNG: new (seed: string) => Prng;
+  Dex: Dex;
+  TeamValidator: { get(format: string): Validator };
+}
+
+/** Loads a build made by `cargo xtask showdown fetch`. */
+export function loadShowdown(dir: string): Showdown {
+  const require = createRequire(import.meta.url);
+  const sim = resolve(dir, 'dist/sim');
+  // Showdown's build is loaded from a path that's only known when the harness runs.
+  // oxlint-disable-next-line import/no-dynamic-require
+  return { ...require(sim), ...require(`${sim}/team-validator`) } as Showdown;
+}
+
+/** The format for a regulation, such as "M-D". */
+export function formatOf(showdown: Showdown, regulation: string) {
+  const format = showdown.Dex.formats
+    .all()
+    .find(
+      f => f.mod === 'champions' && f.name.endsWith(` Reg ${regulation}`) && f.name.includes('VGC'),
+    );
+
+  if (!format) {
+    throw new Error(`this version of Showdown has no VGC format for ${regulation}`);
+  }
+
+  return format;
+}

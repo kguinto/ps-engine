@@ -10,14 +10,16 @@ a battle can be set up but not played.
 | Path | What it's for |
 |---|---|
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
-| `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats and random number generators |
-| `harness` | TypeScript that runs inside Showdown and writes down what it does |
+| `parity` | Everything for checking the engine against Showdown. Its README explains how |
+| `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
+| `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
+| `parity/checker/tests/example` | A scenario and its recording, for the checker's tests. The recording is written by `parity/harness`; never edit it by hand |
+| `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
 | `parity/scenarios` | Battles to play on both Showdown and the engine |
-| `parity/recordings` | What Showdown did in each scenario. Written by `harness`; never edit them by hand |
+| `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
 | `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
-| `parity/reference` | Showdown's output, for tests. Written by `harness`; never edit it by hand |
+| `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
-| `showdown/commits.toml` | Which version of Showdown each game patch is checked against |
 
 Game data comes from [ps-data](https://github.com/kguinto/ps-data), pinned to a
 commit in `Cargo.toml`. Don't copy its data into this repo, and don't move the
@@ -34,8 +36,10 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo check -p ps-engine --target wasm32-unknown-unknown --locked
 cargo deny check
 actionlint                               # after changing a workflow
-npm --prefix harness run typecheck       # after `npm ci --ignore-scripts` in harness/
-npm --prefix harness test                # after `cargo xtask showdown fetch`
+npm --prefix parity/harness run format   # these three need `npm ci --ignore-scripts` in parity/harness/
+npm --prefix parity/harness run lint
+npm --prefix parity/harness run typecheck
+npm --prefix parity/harness test         # after `cargo xtask showdown fetch`
 ```
 
 Run the checks before you call a change done; CI runs all of them too.
@@ -47,6 +51,8 @@ Node 22.18 or newer):
 
 ```sh
 cargo xtask showdown fetch        # the newest patch's version, or name a patch
+cargo xtask showdown fetch all    # every patch's version
+cargo xtask showdown path         # where the newest patch's build is, or name a patch
 ```
 
 After changing the harness, also run `cargo xtask harness check`, which records random
@@ -96,10 +102,35 @@ again. A scenario that has matched must keep matching.
 
 - `rustfmt` defaults, and Clippy's pedantic lints. If a lint is wrong for a case,
   allow it there with a reason.
-- Every public item has a doc comment, and each module starts with a short one
-  saying what it covers.
-- Comments explain why, not what. Only refer to things in this repo or public
-  links.
+- In `parity/harness`, Prettier formats and Oxlint lints. Oxlint's rules are
+  mostly ESLint's, under the same names. It's used instead of ESLint because
+  `typescript-eslint` doesn't support TypeScript 7. Airbnb's rules are on, plus
+  typescript-eslint's rules that use types, braces on every block, and a blank
+  line around every block that spans several lines. A rule is left out, or
+  allowed on a single line, only for a reason beyond taste, written next to it.
+  `npm run lint -- --fix` adds missing braces and blank lines; run
+  `npm run format` after it.
+- Every source file starts with a comment that lets someone decide whether they
+  need to read the rest. Say what the file is for, how it works in outline, and
+  anything that isn't obvious from the code: why it's done this way, what it
+  can't do, and what it relies on. Name what it reads and writes, and what runs
+  it, when that's not clear. Scripts end it with their usage lines. A few lines
+  is enough for a small file; a file that does something subtle needs a few
+  paragraphs.
+- Every public item has a doc comment.
+- Other comments explain why, not what. Only refer to things in this repo or
+  public links.
+- In the harness:
+  - The opening comment uses `//`.
+  - Every exported function, class, interface and constant has a `/** */` doc
+    comment.
+  - Doc comments follow [TSDoc](https://tsdoc.org): no types in them, since
+    TypeScript has those. Use tags such as `@param` only when they add something.
+
+Tools check some of this. In Rust, `missing_docs` requires doc comments on public
+items. In the harness, `npm run lint` checks the tags in doc comments. Nothing
+checks that a file's opening comment says enough, or finds a TypeScript export
+without a doc comment, so check those yourself.
 
 ## Commits and PRs
 

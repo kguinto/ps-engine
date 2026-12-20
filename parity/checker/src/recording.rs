@@ -1,0 +1,221 @@
+//! Scenarios and recordings, as the harness writes them.
+//!
+//! The types match those in `parity/harness/src/scenario.ts`. Both sides refuse fields they
+//! don't know, so the two can't drift apart unnoticed.
+
+use std::collections::BTreeMap;
+
+use ps_engine::{PokemonSet, RegulationId, RollId, RollValue};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// A battle to play: everything that decides what happens in it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scenario {
+    /// What it's for.
+    pub about: String,
+    /// Text that has to be in the log. The harness checks this when recording.
+    pub expect: Vec<String>,
+    /// The regulation it's played under.
+    pub regulation: RegulationId,
+    /// The game patch, or `None` for the newest.
+    pub patch: Option<ps_engine::PatchId>,
+    /// The seed for Showdown's random numbers.
+    pub seed: String,
+    /// Player 1, then player 2.
+    pub players: [Player; 2],
+    /// What both sides choose at each decision.
+    pub choices: Vec<Choices>,
+}
+
+/// A player and their team.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Player {
+    /// Their name.
+    pub name: String,
+    /// Their team.
+    pub team: Vec<PokemonSet>,
+}
+
+/// What both sides choose at one decision, in Showdown's syntax.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Choices {
+    /// Player 1's choice, if they were asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p1: Option<String>,
+    /// Player 2's choice, if they were asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p2: Option<String>,
+}
+
+/// What happened when Showdown played a scenario.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Recording {
+    /// The Showdown commit.
+    pub showdown: String,
+    /// The SHA-256 of the scenario's file.
+    pub scenario: String,
+    /// The battle before anything has happened.
+    pub setup: Snapshot,
+    /// What happened at each decision. The first has no choices: it starts the battle.
+    pub steps: Vec<Step>,
+    /// The winner's name, empty for a tie, or `None` if the battle isn't over.
+    pub winner: Option<String>,
+}
+
+/// What happened at one decision.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Step {
+    /// What the players chose.
+    pub choices: Choices,
+    /// Every number Showdown drew.
+    pub numbers: Vec<u32>,
+    /// The rolls the engine makes too.
+    pub rolls: Vec<Roll>,
+    /// Speed ties and random targets.
+    pub named: BTreeMap<RollId, RollValue>,
+    /// Ties the engine has no name for, because they shouldn't matter.
+    pub unnamed: Vec<UnnamedTie>,
+    /// The raw log, with both halves of lines that players see differently.
+    pub log: Vec<String>,
+    /// What each side was asked next.
+    pub requests: Requests,
+    /// The state afterwards.
+    pub state: Snapshot,
+}
+
+/// A roll: how many results were possible, and the number drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Roll(pub u32, pub u32);
+
+/// A tie that has no name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnnamedTie {
+    /// The Showdown event it happened in.
+    pub event: String,
+    /// What was tied, in the order Showdown settled on.
+    pub order: Vec<String>,
+}
+
+/// What each side was asked, as Showdown's JSON.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Requests {
+    /// Player 1's.
+    pub p1: Value,
+    /// Player 2's.
+    pub p2: Value,
+}
+
+/// Effects and how many turns they have left, or `None` if they don't run out.
+pub type Timed = BTreeMap<String, Option<u32>>;
+
+/// The parts of a battle's state that are compared.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Snapshot {
+    /// The turn.
+    pub turn: u32,
+    /// The weather.
+    pub weather: Timed,
+    /// The terrain.
+    pub terrain: Timed,
+    /// Other effects on the whole field, such as Trick Room.
+    pub field: Timed,
+    /// Player 1's side, then player 2's.
+    pub sides: [SideSnapshot; 2],
+}
+
+/// One side of a [`Snapshot`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SideSnapshot {
+    /// Effects on the side, such as Reflect and Spikes.
+    pub conditions: BTreeMap<String, SideCondition>,
+    /// Effects on each slot, such as Wish.
+    pub slots: Vec<Timed>,
+    /// Its Pokémon, by place in the team. `None` for those that weren't brought.
+    pub pokemon: Vec<Option<PokemonSnapshot>>,
+}
+
+/// An effect on a side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SideCondition {
+    /// How many turns it has left, if it runs out.
+    pub duration: Option<u32>,
+    /// How many times it has been used, for hazards.
+    pub layers: Option<u32>,
+}
+
+/// One Pokémon in a [`Snapshot`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PokemonSnapshot {
+    /// Its species and forme.
+    pub species: String,
+    /// Where it is on the field, if it is.
+    pub position: Option<String>,
+    /// HP left.
+    pub hp: u16,
+    /// Maximum HP.
+    pub maxhp: u16,
+    /// Its status condition.
+    pub status: Option<String>,
+    /// Its item.
+    pub item: Option<String>,
+    /// Its ability.
+    pub ability: String,
+    /// Its types.
+    pub types: Vec<String>,
+    /// Its stats other than HP, before anything in battle changes them.
+    pub stats: BTreeMap<String, u16>,
+    /// The stats that have been raised or lowered.
+    pub boosts: BTreeMap<String, i8>,
+    /// The speed Showdown last recorded for it. Trick Room makes it negative.
+    pub speed: i32,
+    /// Conditions on it, such as Substitute.
+    pub volatiles: Timed,
+    /// Each move, its PP and its maximum PP.
+    pub moves: Vec<(String, u8, u8)>,
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// A short battle between two Garchomp and Arcanine, recorded on Showdown.
+    pub fn example() -> (Scenario, Recording) {
+        let read = |text| serde_json::from_str::<Value>(text).unwrap();
+        let scenario = read(include_str!("../tests/example/scenario.json"));
+        let recording = read(include_str!("../tests/example/recording.json"));
+        (
+            serde_json::from_value(scenario).unwrap(),
+            serde_json::from_value(recording).unwrap(),
+        )
+    }
+
+    #[test]
+    fn a_recording_is_read_and_written_the_same() {
+        let text = include_str!("../tests/example/recording.json");
+        let recording: Recording = serde_json::from_str(text).unwrap();
+        assert_eq!(
+            serde_json::to_value(&recording).unwrap(),
+            serde_json::from_str::<Value>(text).unwrap()
+        );
+    }
+
+    #[test]
+    fn unknown_fields_are_refused() {
+        let text = include_str!("../tests/example/recording.json");
+        let mut recording: Value = serde_json::from_str(text).unwrap();
+        recording["steps"][0]["extra"] = Value::Null;
+        assert!(serde_json::from_value::<Recording>(recording).is_err());
+    }
+}

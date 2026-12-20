@@ -1,0 +1,127 @@
+# Parity with Showdown
+
+The engine has to give exactly the same results as
+[Pokémon Showdown](https://github.com/smogon/pokemon-showdown). This folder holds
+everything for checking that it does, against Showdown itself rather than against
+what we remember of the games.
+
+The idea is to play a battle on Showdown, write down everything that happened,
+then give the engine the same battle and compare. Showdown's random numbers are
+written down too, and the engine is given them, so luck can't explain a
+difference. Both halves exist, but the engine can't play a battle yet, so
+nothing matches so far: every battle stops at the start. `status.md` shows how far
+it's got.
+
+## What's here
+
+| Path | What it's for |
+|---|---|
+| `versions.toml` | The Showdown commit each game patch is checked against, and the newest regulation played in it |
+| `harness/` | TypeScript that runs inside a build of Showdown and writes down what it does |
+| `checker/` | The `parity` crate: plays each recording on the engine and finds the first difference |
+| `scenarios/` | Battles to play on both Showdown and the engine |
+| `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
+| `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
+
+### Showdown's versions
+
+Each game patch is checked against one Showdown commit, listed in
+`versions.toml`. Showdown is downloaded and built on demand, never copied into
+this repo:
+
+```sh
+cargo xtask showdown fetch        # the newest patch's version, or name a patch
+cargo xtask showdown fetch all    # every patch's version
+cargo xtask showdown path         # where the newest patch's build is, or name a patch
+```
+
+Builds go in `.cache/showdown/<commit>/`, which is also the easiest place to read
+Showdown's source. Building needs git and Node 22.18 or newer.
+
+### Random numbers
+
+Showdown never uses a random number directly: it draws a 32-bit number and turns
+it into a result, such as a damage roll from 16 options. The engine has to do the
+same with the same number, or the two battles part ways.
+
+`checker/src/arithmetic.rs` does that conversion. Its tests compare it with
+`checker/tests/arithmetic.json`, which `harness/src/arithmetic-reference.ts`
+writes by asking Showdown. That file is Showdown's output: don't edit it by hand.
+To write it again:
+
+```sh
+node parity/harness/src/arithmetic-reference.ts "$(cargo xtask showdown path)" \
+  > parity/checker/tests/arithmetic.json
+```
+
+### Recording a battle
+
+`harness/src/recorder.ts` plays a battle on Showdown one decision at a time. For
+each one it writes down the choices, every number Showdown drew, the log, what
+each side is asked next, and the parts of the battle's state that are compared.
+
+Showdown often breaks ties where the order can't matter, and the engine won't
+roll for those, so the two can't share one list of numbers for them. Instead,
+`harness/src/names.ts` records each tie's order, and each random target, under
+the engine's name for that roll, such as `t3:after-p2a:move-order`. The engine is
+given those by name. The names are described in the engine, in
+`crates/ps-engine/src/rolls.rs`.
+
+To check the harness itself, record random battles with legal teams on every
+Showdown that's built, play each one again from its recorded numbers, and expect
+exactly the same recording:
+
+```sh
+cargo xtask harness check         # 100 battles for each version, or give a number
+```
+
+It fails if a battle doesn't play back the same, or if it uses a name twice.
+
+### Scenarios
+
+A scenario is a battle written out in full: the regulation and patch, both teams,
+each choice in Showdown's syntax, and a seed for Showdown's random numbers. Its
+`expect` lists text the log has to have, so that it's known to show what it's
+for. Where that depends on luck, such as a critical hit, `find-seed` tries seeds
+until one gives it:
+
+```sh
+cargo xtask parity record moves/protect   # after adding or changing a scenario
+cargo xtask parity find-seed moves/protect
+```
+
+A recording notes the scenario it was made from and the Showdown it was made on.
+If either has changed since, the check fails until it's recorded again. Read a new
+recording afterwards to make sure it shows what the scenario is for.
+
+### Checking the engine
+
+```sh
+cargo xtask parity record                 # every scenario, and 1,000 random battles
+cargo xtask parity check                  # compare the engine with the recordings
+cargo xtask parity check --write          # and update status.md
+```
+
+The checker plays each recording on the engine with Showdown's random results, and
+compares each step in order: the rolls, then ties, the log, the requests and the
+state. It reports the first difference, with what came just before.
+
+The random battles aren't committed: they're made again from their numbers, into
+`.cache/`. The check fails if a scenario that matched stops matching, if fewer
+random battles match, or if `status.md` is out of date.
+
+## Working on the harness
+
+The harness is its own Node package. Install its tools once, without running any
+install scripts, then check it the same way CI does:
+
+```sh
+npm --prefix parity/harness ci --ignore-scripts
+npm --prefix parity/harness run format
+npm --prefix parity/harness run lint
+npm --prefix parity/harness run typecheck
+npm --prefix parity/harness test        # needs `cargo xtask showdown fetch` first
+```
+
+`AGENTS.md` at the top of the repo has the rules that apply to both the Rust and
+the TypeScript.

@@ -1,4 +1,9 @@
 //! Records scenarios on Showdown, and checks the engine against the recordings.
+//!
+//! Recording runs `parity/harness/src/record.ts` with the Showdown builds there
+//! are. `check` runs the `parity` crate's own program, built with the `parity`
+//! profile: optimised, but still checking for overflow. It's a separate program
+//! so that the other commands don't wait for the engine to compile.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -68,7 +73,8 @@ pub fn find_seed(names: &[&str]) -> Result<(), String> {
 /// have to wait for the engine to compile.
 pub fn check(args: &[&str]) -> Result<(), String> {
     let status = Command::new("cargo")
-        .args(["run", "--quiet", "--profile=parity", "--package=parity"])
+        .args(["run", "--quiet", "--locked"])
+        .args(["--profile=parity", "--package=parity"])
         .args(["--", "check"])
         .args(args)
         .current_dir(root())
@@ -97,6 +103,10 @@ fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
     let mut found = Vec::new();
     let mut folders = vec![folder()];
     while let Some(folder) = folders.pop() {
+        // Like the checker, treat a missing folder as having no scenarios.
+        if !folder.exists() {
+            continue;
+        }
         let entries = fs::read_dir(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
         for entry in entries {
             let path = entry.map_err(|e| e.to_string())?.path();

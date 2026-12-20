@@ -1,0 +1,425 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": { "typeAware": true },
+  "plugins": ["typescript", "unicorn", "oxc", "import", "node", "jsdoc"],
+  // Layout rules that Oxlint doesn't have built in, run from their ESLint plugin.
+  "jsPlugins": ["@stylistic/eslint-plugin"],
+  // The policy: Airbnb's rules are on, plus typescript-eslint's rules that use types. A rule
+  // is left out only for a reason beyond taste, written next to it below. Most of
+  // Airbnb's formatting rules aren't in Oxlint, and Prettier handles layout anyway; the
+  // ones for blank lines come from a plugin. Oxlint also has no rule for some of
+  // Airbnb's others, such as its ban on for...of loops. Where the repo goes further than
+  // Airbnb, as with braces and blank lines around blocks, the config says so.
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    // Airbnb: best practices. Mistakes that are easy to make and hard to spot, such as
+    // reassigning a parameter or comparing with `==`.
+    "array-callback-return": ["error", { "allowImplicit": true }],
+    "block-scoped-var": "error",
+    "class-methods-use-this": ["error", { "exceptMethods": [] }],
+    // Braces on every block, not only those over several lines: the repo's own choice,
+    // where Airbnb allows `if (x) return;`. With the blank-line rule below, every if
+    // then stands apart the same way.
+    "curly": ["error", "all"],
+    "default-case-last": "error",
+    "default-param-last": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "grouped-accessor-pairs": "error",
+    "guard-for-in": "error",
+    "max-classes-per-file": ["error", 1],
+    "no-alert": "error",
+    "no-caller": "error",
+    "no-case-declarations": "error",
+    "no-constructor-return": "error",
+    "no-else-return": ["error", { "allowElseIf": false }],
+    "no-empty-function": ["error", { "allow": ["arrowFunctions", "functions", "methods"] }],
+    "no-empty-pattern": "error",
+    "no-eval": "error",
+    "no-extend-native": "error",
+    "no-extra-bind": "error",
+    "no-extra-label": "error",
+    "no-fallthrough": "error",
+    "no-global-assign": ["error", { "exceptions": [] }],
+    "no-implied-eval": "error",
+    "no-iterator": "error",
+    "no-labels": ["error", { "allowLoop": false, "allowSwitch": false }],
+    "no-lone-blocks": "error",
+    "no-loop-func": "error",
+    "no-multi-str": "error",
+    "no-new": "error",
+    "no-new-func": "error",
+    "no-new-wrappers": "error",
+    "no-nonoctal-decimal-escape": "error",
+    "no-param-reassign": [
+      "error",
+      {
+        "props": true,
+        "ignorePropertyModificationsFor": [
+          "acc",
+          "accumulator",
+          "e",
+          "ctx",
+          "context",
+          "req",
+          "request",
+          "res",
+          "response",
+          "$scope",
+          "staticContext"
+        ]
+      }
+    ],
+    "no-proto": "error",
+    "no-restricted-properties": [
+      "error",
+      { "object": "arguments", "property": "callee", "message": "arguments.callee is deprecated" },
+      {
+        "object": "global",
+        "property": "isFinite",
+        "message": "Please use Number.isFinite instead"
+      },
+      { "object": "self", "property": "isFinite", "message": "Please use Number.isFinite instead" },
+      {
+        "object": "window",
+        "property": "isFinite",
+        "message": "Please use Number.isFinite instead"
+      },
+      { "object": "global", "property": "isNaN", "message": "Please use Number.isNaN instead" },
+      { "object": "self", "property": "isNaN", "message": "Please use Number.isNaN instead" },
+      { "object": "window", "property": "isNaN", "message": "Please use Number.isNaN instead" },
+      { "property": "__defineGetter__", "message": "Please use Object.defineProperty instead." },
+      { "property": "__defineSetter__", "message": "Please use Object.defineProperty instead." },
+      {
+        "object": "Math",
+        "property": "pow",
+        "message": "Use the exponentiation operator (**) instead."
+      }
+    ],
+    "no-return-assign": ["error", "always"],
+    "no-script-url": "error",
+    "no-self-assign": ["error", { "props": true }],
+    "no-self-compare": "error",
+    "no-sequences": "error",
+    "no-throw-literal": "error",
+    "no-unused-expressions": [
+      "error",
+      { "allowShortCircuit": false, "allowTernary": false, "allowTaggedTemplates": false }
+    ],
+    "no-unused-labels": "error",
+    "no-useless-catch": "error",
+    "no-useless-concat": "error",
+    "no-useless-escape": "error",
+    "no-useless-return": "error",
+    "no-void": "error",
+    "no-with": "error",
+    "prefer-promise-reject-errors": ["error", { "allowEmptyReject": true }],
+    "prefer-regex-literals": ["error", { "disallowRedundantWrapping": true }],
+    "radix": "error",
+    "vars-on-top": "error",
+    "yoda": "error",
+
+    // Airbnb: likely errors. Code that is almost always a mistake, such as `await` in a loop
+    // or an unreachable loop.
+    "for-direction": "error",
+    "getter-return": ["error", { "allowImplicit": true }],
+    "no-async-promise-executor": "error",
+    "no-await-in-loop": "error",
+    "no-compare-neg-zero": "error",
+    "no-cond-assign": ["error", "always"],
+    "no-constant-condition": "error",
+    "no-control-regex": "error",
+    "no-debugger": "error",
+    "no-dupe-else-if": "error",
+    "no-dupe-keys": "error",
+    "no-duplicate-case": "error",
+    "no-empty": "error",
+    "no-empty-character-class": "error",
+    "no-ex-assign": "error",
+    "no-extra-boolean-cast": "error",
+    "no-func-assign": "error",
+    "no-import-assign": "error",
+    "no-inner-declarations": "error",
+    "no-invalid-regexp": "error",
+    "no-irregular-whitespace": "error",
+    "no-loss-of-precision": "error",
+    "no-misleading-character-class": "error",
+    "no-obj-calls": "error",
+    "no-promise-executor-return": "error",
+    "no-prototype-builtins": "error",
+    "no-regex-spaces": "error",
+    "no-setter-return": "error",
+    "no-sparse-arrays": "error",
+    "no-template-curly-in-string": "error",
+    "no-unexpected-multiline": "error",
+    "no-unreachable": "error",
+    "no-unreachable-loop": ["error", { "ignore": [] }],
+    "no-unsafe-finally": "error",
+    "no-unsafe-negation": "error",
+    "no-unsafe-optional-chaining": ["error", { "disallowArithmeticOperators": true }],
+    "no-useless-backreference": "error",
+    "use-isnan": "error",
+    "valid-typeof": ["error", { "requireStringLiterals": true }],
+
+    // Airbnb: modern JavaScript. Use the newer, clearer form where there is one: `const`,
+    // template strings, destructuring.
+    "arrow-body-style": ["error", "as-needed", { "requireReturnForObjectLiteral": false }],
+    "constructor-super": "error",
+    "no-class-assign": "error",
+    "no-const-assign": "error",
+    "no-dupe-class-members": "error",
+    "no-restricted-exports": ["error", { "restrictedNamedExports": ["default", "then"] }],
+    "no-this-before-super": "error",
+    "no-useless-computed-key": "error",
+    "no-useless-constructor": "error",
+    "no-useless-rename": [
+      "error",
+      { "ignoreDestructuring": false, "ignoreImport": false, "ignoreExport": false }
+    ],
+    "no-var": "error",
+    "object-shorthand": ["error", "always", { "ignoreConstructors": false, "avoidQuotes": true }],
+    "prefer-arrow-callback": ["error", { "allowNamedFunctions": false, "allowUnboundThis": true }],
+    "prefer-const": ["error", { "destructuring": "any", "ignoreReadBeforeAssign": true }],
+    "prefer-destructuring": [
+      "error",
+      {
+        "VariableDeclarator": { "array": false, "object": true },
+        "AssignmentExpression": { "array": true, "object": false }
+      },
+      { "enforceForRenamedProperties": false }
+    ],
+    "prefer-numeric-literals": "error",
+    "prefer-rest-params": "error",
+    "prefer-spread": "error",
+    "prefer-template": "error",
+    "require-yield": "error",
+    "symbol-description": "error",
+
+    // Airbnb: imports. Keep the module graph simple: no cycles, no duplicates, imports
+    // first.
+    "import/export": "error",
+    "import/first": "error",
+    "import/named": "error",
+    "import/newline-after-import": "error",
+    "import/no-absolute-path": "error",
+    "import/no-amd": "error",
+    // Airbnb sets maxDepth to "∞", which Oxlint rejects. The default has no limit either.
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+    // On. showdown.ts allows it on the one line that loads Showdown's build.
+    "import/no-dynamic-require": "error",
+    "import/no-mutable-exports": "error",
+    "import/no-named-as-default": "error",
+    "import/no-named-as-default-member": "error",
+    "import/no-named-default": "error",
+    "import/no-self-import": "error",
+    "import/no-webpack-loader-syntax": "error",
+
+    // Airbnb: how code is written, not how it's laid out, which Prettier handles. For
+    // example no nested ternaries, `++` or `continue`.
+    "func-names": "error",
+    "new-cap": [
+      "error",
+      {
+        "newIsCap": true,
+        "newIsCapExceptions": [],
+        "capIsNew": false,
+        "capIsNewExceptions": ["Immutable.Map", "Immutable.Set", "Immutable.List"]
+      }
+    ],
+    "no-array-constructor": "error",
+    "no-bitwise": "error",
+    "no-continue": "error",
+    "no-lonely-if": "error",
+    "no-multi-assign": "error",
+    "no-nested-ternary": "error",
+    "no-plusplus": "error",
+    "no-underscore-dangle": [
+      "error",
+      {
+        "allow": [],
+        "allowAfterThis": false,
+        "allowAfterSuper": false,
+        "enforceInMethodNames": true
+      }
+    ],
+    "no-unneeded-ternary": ["error", { "defaultAssignment": false }],
+    "one-var": ["error", "never"],
+    "operator-assignment": ["error", "always"],
+    "prefer-exponentiation-operator": "error",
+    "prefer-object-spread": "error",
+    "unicode-bom": ["error", "never"],
+
+    // Airbnb: variables. No shadowing, no unused variables, no confusing globals.
+    "no-delete-var": "error",
+    "no-label-var": "error",
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "isFinite",
+        "message": "Use Number.isFinite instead https://github.com/airbnb/javascript#standard-library--isfinite"
+      },
+      {
+        "name": "isNaN",
+        "message": "Use Number.isNaN instead https://github.com/airbnb/javascript#standard-library--isnan"
+      },
+      "addEventListener",
+      "blur",
+      "close",
+      "closed",
+      "confirm",
+      "defaultStatus",
+      "defaultstatus",
+      "event",
+      "external",
+      "find",
+      "focus",
+      "frameElement",
+      "frames",
+      "history",
+      "innerHeight",
+      "innerWidth",
+      "length",
+      "location",
+      "locationbar",
+      "menubar",
+      "moveBy",
+      "moveTo",
+      "name",
+      "onblur",
+      "onerror",
+      "onfocus",
+      "onload",
+      "onresize",
+      "onunload",
+      "open",
+      "opener",
+      "opera",
+      "outerHeight",
+      "outerWidth",
+      "pageXOffset",
+      "pageYOffset",
+      "parent",
+      "print",
+      "removeEventListener",
+      "resizeBy",
+      "resizeTo",
+      "screen",
+      "screenLeft",
+      "screenTop",
+      "screenX",
+      "screenY",
+      "scroll",
+      "scrollbars",
+      "scrollBy",
+      "scrollTo",
+      "scrollX",
+      "scrollY",
+      "self",
+      "status",
+      "statusbar",
+      "stop",
+      "toolbar",
+      "top"
+    ],
+    "no-shadow": "error",
+    "no-shadow-restricted-names": "error",
+    "no-unused-vars": [
+      "error",
+      { "vars": "all", "args": "after-used", "ignoreRestSiblings": true }
+    ],
+    // `functions: false`, so a script's main code can come first with its helpers below.
+    // Airbnb's settings for classes and variables are kept.
+    "no-use-before-define": ["error", { "functions": false, "classes": true, "variables": true }],
+
+    // typescript-eslint, using types. Showdown is loaded without types, so the no-unsafe
+    // rules catch a value from it being used before it's given one. The rest catch promises
+    // used as if they were values, and mistakes only types reveal, such as a switch that
+    // misses a case.
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/require-await": "error",
+    "typescript/return-await": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "typescript/prefer-includes": "error",
+    // Off: Showdown is loaded without types, so what comes from it has to be given one.
+    "typescript/no-unsafe-type-assertion": "off",
+    // node:test waits for each test itself.
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          { "from": "package", "package": "node:test", "name": ["test", "describe", "it"] }
+        ]
+      }
+    ],
+
+    // Doc comments follow TSDoc. Oxlint can't require them, but it can check the tags.
+    "jsdoc/check-tag-names": [
+      "error",
+      { "typed": true, "definedTags": ["typeParam", "remarks", "privateRemarks"] }
+    ],
+    "jsdoc/no-defaults": "error",
+    "jsdoc/no-bad-blocks": "error",
+    "jsdoc/no-blank-blocks": "error",
+    "jsdoc/require-param-name": "error",
+    "jsdoc/require-param-description": "error",
+    "jsdoc/require-hyphen-before-param-description": "error",
+    "jsdoc/require-returns-description": "error",
+
+    // Blank lines, which Prettier keeps but never adds. These come from the @stylistic
+    // plugin, since Oxlint doesn't have them built in. Airbnb's rule for class members
+    // is on with its settings.
+    "@stylistic/lines-between-class-members": [
+      "error",
+      "always",
+      { "exceptAfterSingleLine": false }
+    ],
+    // The repo's own addition, beyond Airbnb, which turns this rule off: a blank line
+    // before and after any block that spans several lines, so that each one stands
+    // apart. Shorter statements are left to group as they read best.
+    "@stylistic/padding-line-between-statements": [
+      "error",
+      { "blankLine": "always", "prev": "*", "next": "multiline-block-like" },
+      { "blankLine": "always", "prev": "multiline-block-like", "next": "*" }
+    ],
+
+    // Left out, each for the reason given. Oxlint's own style category isn't turned on
+    // either: it isn't part of Airbnb or typescript-eslint, and Prettier handles layout.
+
+    // typescript-eslint says to turn it off for TypeScript, because tsc already checks this.
+    // It reports `process` and `console` by mistake.
+    "no-undef": "off",
+    // typescript-eslint says to turn it off for TypeScript too. It reports function
+    // overloads by mistake.
+    "no-redeclare": "off",
+    // It works against typescript/switch-exhaustiveness-check: a default branch hides the
+    // error when a new member is added to a union.
+    "default-case": "off",
+    // Airbnb's setting bans extensions in imports, but `nodenext` module resolution requires
+    // them.
+    "import/extensions": "off",
+    // The harness scripts are command-line tools, and printing is their output.
+    "no-console": "off",
+    // Named exports keep each name the same everywhere it's imported.
+    "import/prefer-default-export": "off",
+    // Reports nearly every parameter, including types from Showdown that can't be made read-
+    // only.
+    "typescript/prefer-readonly-parameter-types": "off",
+    // Reports every check of a string or number that may be empty, which is the usual way to
+    // write one.
+    "typescript/strict-boolean-expressions": "off",
+    // The repo's rule is that TSDoc uses tags only when they add something.
+    "jsdoc/require-param": "off",
+    // The repo's rule is that TSDoc uses tags only when they add something.
+    "jsdoc/require-returns": "off"
+  }
+}
