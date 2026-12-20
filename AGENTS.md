@@ -85,7 +85,9 @@ Showdown's source.
   allow it there with a reason.
 - In `parity/harness`, Prettier formats and Oxlint lints. Oxlint's rules are
   mostly ESLint's, under the same names. It's used instead of ESLint because
-  `typescript-eslint` doesn't support TypeScript 7.
+  `typescript-eslint` doesn't support TypeScript 7. Airbnb's rules are on, plus
+  typescript-eslint's rules that use types. A rule is left out, or allowed on a
+  single line, only for a reason beyond taste, written next to it.
 - Every source file starts with a comment that lets someone decide whether they
   need to read the rest. Say what the file is for, how it works in outline, and
   anything that isn't obvious from the code: why it's done this way, what it

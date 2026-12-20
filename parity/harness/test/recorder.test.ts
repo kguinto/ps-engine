@@ -46,7 +46,7 @@ const battle = (p1: PokemonSet[], p2: PokemonSet[], ...choices: [string, string]
 });
 
 const named = (recording: Recording): Record<string, RollValue> =>
-  Object.assign({}, ...recording.steps.map(s => s.named));
+  Object.fromEntries(recording.steps.flatMap(s => Object.entries(s.named)));
 
 /** The order recorded under `name`, which has to be there. */
 const orderIn = (names: Record<string, RollValue>, name: string): string[] => {
@@ -207,9 +207,10 @@ test('a recording plays again from its numbers, and any change is noticed', () =
   const log = alter(recording, r => r.steps[last]?.log.splice(0, 1, '|-crit|p1a: Nobody'));
   assert.match(replay(showdown, scenario, log) ?? '', new RegExp(`^/steps/${last}/log/0: `));
   const name = recording.steps.findIndex(s => Object.keys(s.named).length > 0);
-  const ties = alter(recording, r => {
-    (r.steps[name] as { named: object }).named = {};
-  });
+  const ties = structuredClone(recording);
+  const tied = ties.steps[name];
+  assert.ok(tied);
+  tied.named = {};
   assert.match(replay(showdown, scenario, ties) ?? '', new RegExp(`^/steps/${name}/named/`));
   const extra = alter(recording, r => r.steps[last]?.numbers.push(1));
   assert.equal(replay(showdown, scenario, extra), 'not every recorded number was used');

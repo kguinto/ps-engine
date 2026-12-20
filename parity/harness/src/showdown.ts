@@ -188,6 +188,8 @@ export interface Showdown {
 export function loadShowdown(dir: string): Showdown {
   const require = createRequire(import.meta.url);
   const sim = resolve(dir, 'dist/sim');
+  // Showdown's build is loaded from a path that's only known when the harness runs.
+  // oxlint-disable-next-line import/no-dynamic-require
   return { ...require(sim), ...require(`${sim}/team-validator`) } as Showdown;
 }
 

@@ -29,18 +29,18 @@ const add = (counts: Map<string, number>, key: string) =>
   counts.set(key, (counts.get(key) ?? 0) + 1);
 const started = performance.now();
 
-for (let n = Number(first); n < Number(first) + Number(count); n++) {
+for (let n = Number(first); n < Number(first) + Number(count); n += 1) {
   try {
     const scenario = randomScenario(showdown, regulation, n);
     const recording = record(showdown, scenario, { showdown: '', scenario: '' });
     const difference = replay(showdown, scenario, recording);
     if (difference) problems.push(`battle ${n}: ${difference}`);
-    if (recording.winner !== null) totals.finished++;
+    if (recording.winner !== null) totals.finished += 1;
     totals.turns += recording.steps.at(-1)?.state.turn ?? 0;
     // The engine is given each answer by name, so a name used twice would be ambiguous.
     const seen = new Set<string>();
     for (const step of recording.steps) {
-      totals.steps++;
+      totals.steps += 1;
       totals.numbers += step.numbers.length;
       totals.rolls += step.rolls.length;
       totals.named += Object.keys(step.named).length;

@@ -17,6 +17,7 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { Names } from './names.ts';
+import { RefusedChoice } from './refused-choice.ts';
 import type { Choices, Player, PokemonSet, Recording, Scenario, Step } from './scenario.ts';
 import type { Battle, Pokemon, Request, Showdown } from './showdown.ts';
 import { formatOf } from './showdown.ts';
@@ -42,16 +43,25 @@ const toShowdown = (set: PokemonSet) => ({
  * buttons asking players whether to show their teams. */
 export function battleLines(log: string[]): string[] {
   const lines: string[] = [];
-  for (let i = 0; i < log.length; i++) {
+  let i = 0;
+  while (i < log.length) {
     const line = log[i] as string;
-    if (line.startsWith('|t:|')) continue;
     if (line.startsWith('|split|') && /^\|uhtml(change)?\|otsrequest\|/.test(log[i + 1] ?? '')) {
-      i += 2;
-      continue;
+      // The split line and both of its halves.
+      i += 3;
+    } else {
+      if (!line.startsWith('|t:|')) lines.push(line);
+      i += 1;
     }
-    lines.push(line);
   }
   return lines;
+}
+
+/** How many results `random(from, to)` can give. */
+function possibleResults(from?: number, to?: number): number {
+  if (from === undefined) return 0;
+  // Showdown treats a `to` of 0 as not given, so this does too.
+  return to ? to - from : from;
 }
 
 /** A copy of a request, so that Showdown changing it later doesn't change the recording. */
@@ -79,9 +89,9 @@ export class Session {
     prng.rng.next = () => {
       let number;
       if (tape) {
-        const { value, done } = tape.next();
-        if (done) throw new Error('ran out of recorded numbers');
-        number = value;
+        const next = tape.next();
+        if (next.done === true) throw new Error('ran out of recorded numbers');
+        number = next.value;
       } else {
         number = draw();
       }
@@ -93,9 +103,7 @@ export class Session {
       const result = random(from, to);
       this.#names.drew();
       if (this.#names.source === 'roll') {
-        // Showdown treats a `to` of 0 as not given, so this does too.
-        const possible = from === undefined ? 0 : to ? to - from : from;
-        this.#rolls.push([possible, this.#numbers.at(-1) as number]);
+        this.#rolls.push([possibleResults(from, to), this.#numbers.at(-1) as number]);
       }
       return result;
     };
@@ -160,13 +168,6 @@ export class Session {
 
   get winner(): string | null {
     return this.battle.ended ? (this.battle.winner ?? '') : null;
-  }
-}
-
-/** A choice that Showdown refused. */
-export class RefusedChoice extends Error {
-  constructor(side: string, choice: string, reason: string) {
-    super(`${side} can't choose "${choice}": ${reason}`);
   }
 }
 
