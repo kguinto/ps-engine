@@ -1,0 +1,236 @@
+// Plays a battle on Showdown one decision at a time and writes down everything that
+// happens, as a recording the engine can be compared with.
+//
+// For each decision it keeps the choices, every number Showdown drew, the rolls the
+// engine makes too (how many results were possible, and the number), the names of
+// ties and random targets (from names.ts), the log, what each side is asked next,
+// and a snapshot of the state (from snapshot.ts). Lines about the server rather than
+// the battle, such as timestamps, are left out of the log.
+//
+// A recording can be played again from its numbers instead of a seed. That's how
+// the harness checks itself: the second recording must be identical, and every
+// number must be used.
+//
+// Showdown is driven directly through its Battle class. Its random number generator
+// is wrapped to see each number; nothing in Showdown is changed.
+
+import { isDeepStrictEqual } from 'node:util';
+
+import { Names } from './names.ts';
+import { RefusedChoice } from './refused-choice.ts';
+import type { Choices, Player, PokemonSet, Recording, Scenario, Step } from './scenario.ts';
+import type { Battle, Pokemon, Request, Showdown } from './showdown.ts';
+import { formatOf } from './showdown.ts';
+import { snapshot } from './snapshot.ts';
+
+const SIDES = ['p1', 'p2'] as const;
+
+/** A team member as Showdown wants it. Champions' Stat Points go where EVs do. */
+const toShowdown = (set: PokemonSet) => ({
+  name: set.nickname ?? '',
+  species: set.species,
+  gender: set.gender,
+  shiny: set.shiny,
+  ability: set.ability,
+  item: set.item ?? '',
+  nature: set.nature,
+  level: 50,
+  evs: { ...set.stat_points },
+  moves: [...set.moves],
+});
+
+/** The log without lines about the server rather than the battle: the time, and the
+ * buttons asking players whether to show their teams. */
+export function battleLines(log: string[]): string[] {
+  const lines: string[] = [];
+  let i = 0;
+  while (i < log.length) {
+    const line = log[i] as string;
+    if (line.startsWith('|split|') && /^\|uhtml(change)?\|otsrequest\|/.test(log[i + 1] ?? '')) {
+      // The split line and both of its halves.
+      i += 3;
+    } else {
+      if (!line.startsWith('|t:|')) lines.push(line);
+      i += 1;
+    }
+  }
+  return lines;
+}
+
+/** How many results `random(from, to)` can give. */
+function possibleResults(from?: number, to?: number): number {
+  if (from === undefined) return 0;
+  // Showdown treats a `to` of 0 as not given, so this does too.
+  return to ? to - from : from;
+}
+
+/** A copy of a request, so that Showdown changing it later doesn't change the recording. */
+const copyRequest = (request: Request | null) =>
+  request === null ? null : (JSON.parse(JSON.stringify(request)) as unknown);
+
+/** A battle on Showdown that's being recorded, one decision at a time. */
+export class Session {
+  readonly battle: Battle;
+  readonly setup;
+  #names: Names;
+  #numbers: number[] = [];
+  #rolls: [number, number][] = [];
+  #teams: Pokemon[][];
+  #log: string[] = [];
+
+  /** With `tape`, numbers come from there instead of from the seed. */
+  constructor(
+    showdown: Showdown,
+    scenario: Pick<Scenario, 'regulation' | 'seed' | 'players'>,
+    tape?: Iterator<number>,
+  ) {
+    const prng = new showdown.PRNG(scenario.seed);
+    const draw = prng.rng.next.bind(prng.rng);
+    prng.rng.next = () => {
+      let number;
+      if (tape) {
+        const next = tape.next();
+        if (next.done === true) throw new Error('ran out of recorded numbers');
+        number = next.value;
+      } else {
+        number = draw();
+      }
+      this.#numbers.push(number);
+      return number;
+    };
+    const random = prng.random.bind(prng);
+    prng.random = (from, to) => {
+      const result = random(from, to);
+      this.#names.drew();
+      if (this.#names.source === 'roll') {
+        this.#rolls.push([possibleResults(from, to), this.#numbers.at(-1) as number]);
+      }
+      return result;
+    };
+
+    const formatid = formatOf(showdown, scenario.regulation).id;
+    this.battle = new showdown.Battle({ formatid, prng });
+    this.#names = new Names(this.battle);
+    // Adding the second player starts the battle, so look at the Pokémon before then.
+    const [p1, p2] = scenario.players;
+    const add = (side: string, player: Player) =>
+      this.battle.setPlayer(side, { name: player.name, team: player.team.map(toShowdown) });
+    const start = this.battle as unknown as { start(): void };
+    const run = start.start.bind(start);
+    start.start = () => {};
+    add('p1', p1);
+    add('p2', p2);
+    this.#teams = this.battle.sides.map(side => [...side.pokemon]);
+    this.setup = snapshot(this.battle, this.#teams);
+    run();
+  }
+
+  request(side: 'p1' | 'p2'): Request | null {
+    return this.battle.sides[side === 'p1' ? 0 : 1]?.activeRequest ?? null;
+  }
+
+  /** Makes both sides' choices. Throws if Showdown refuses one, after which the session
+   * can't be used: Showdown changes its state when it refuses a choice. */
+  choose(choices: Choices) {
+    for (const side of SIDES) {
+      const choice = choices[side];
+      if (choice !== undefined && !this.battle.choose(side, choice)) {
+        const { error } = this.battle.sides[side === 'p1' ? 0 : 1]?.choice ?? {};
+        throw new RefusedChoice(side, choice, error ?? 'refused');
+      }
+    }
+  }
+
+  /** Everything since the last call. */
+  take(choices: Choices): Step {
+    const all = battleLines(this.battle.log);
+    // Showdown edits lines it wrote earlier, such as adding "[miss]". If it ever edited
+    // one from an earlier step, that step's recording would be wrong.
+    if (!isDeepStrictEqual(all.slice(0, this.#log.length), this.#log)) {
+      throw new Error('Showdown changed a line from an earlier step');
+    }
+    const log = all.slice(this.#log.length);
+    this.#log = all;
+    const numbers = this.#numbers;
+    const rolls = this.#rolls;
+    this.#numbers = [];
+    this.#rolls = [];
+    return {
+      choices,
+      numbers,
+      rolls,
+      ...this.#names.take(),
+      log,
+      requests: { p1: copyRequest(this.request('p1')), p2: copyRequest(this.request('p2')) },
+      state: snapshot(this.battle, this.#teams),
+    };
+  }
+
+  get winner(): string | null {
+    return this.battle.ended ? (this.battle.winner ?? '') : null;
+  }
+}
+
+/** Where a recording came from. */
+export interface Source {
+  /** The Showdown commit. */
+  showdown: string;
+  /** The scenario's hash. */
+  scenario: string;
+}
+
+/** Plays a scenario. With `tape`, uses those numbers rather than the seed. */
+export function record(
+  showdown: Showdown,
+  scenario: Scenario,
+  source: Source,
+  tape?: Iterator<number>,
+): Recording {
+  const session = new Session(showdown, scenario, tape);
+  const steps = [session.take({})];
+  for (const choices of scenario.choices) {
+    if (session.battle.ended) throw new Error('the scenario goes on after the battle is over');
+    const asked = SIDES.filter(side => !session.request(side)?.wait);
+    const chosen = SIDES.filter(side => choices[side] !== undefined);
+    if (!isDeepStrictEqual(asked, chosen)) {
+      throw new Error(
+        `step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
+      );
+    }
+    session.choose(choices);
+    steps.push(session.take(choices));
+  }
+  return { ...source, setup: session.setup, steps, winner: session.winner };
+}
+
+/** Plays a recording again from its numbers, and returns the first difference. */
+export function replay(
+  showdown: Showdown,
+  scenario: Scenario,
+  recording: Recording,
+): string | null {
+  const numbers = recording.steps.flatMap(step => step.numbers);
+  const tape = numbers[Symbol.iterator]();
+  const source = { showdown: recording.showdown, scenario: recording.scenario };
+  // A different seed, so that a number from the wrong place can't go unnoticed.
+  const again = record(showdown, { ...scenario, seed: 'sodium,0' }, source, tape);
+  if (!tape.next().done) return 'not every recorded number was used';
+  return difference(recording, again);
+}
+
+/** Where two values first differ, as a path. */
+export function difference(a: unknown, b: unknown, path = ''): string | null {
+  if (isDeepStrictEqual(a, b)) return null;
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const inner = difference(
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key],
+        `${path}/${key}`,
+      );
+      if (inner) return inner;
+    }
+    return `${path}: the same parts in a different order`;
+  }
+  return `${path}: ${JSON.stringify(a)} became ${JSON.stringify(b)}`;
+}

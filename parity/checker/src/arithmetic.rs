@@ -1,7 +1,9 @@
 //! How Showdown turns a random number into a result.
 //!
-//! Recordings hold the numbers Showdown drew, so its random number generators
-//! aren't needed here: only what it does with each number.
+//! Recordings hold the 32-bit numbers Showdown drew, so its random number
+//! generators aren't needed here: only what it does with each number. Showdown
+//! works in floating point; these use whole numbers and give the same results.
+//! The tests compare them with `tests/arithmetic.json`, which Showdown wrote.
 
 /// A result from 0 up to, but not including, `n`. Showdown's `random(n)`.
 ///
@@ -42,7 +44,7 @@ mod tests {
     use super::*;
     use serde::Deserialize;
 
-    /// Output from Showdown, written by `harness/src/arithmetic-reference.ts`.
+    /// Output from Showdown, written by `parity/harness/src/arithmetic-reference.ts`.
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Reference {
@@ -61,7 +63,7 @@ mod tests {
     }
 
     fn reference() -> Reference {
-        serde_json::from_str(include_str!("../../../parity/reference/arithmetic.json")).unwrap()
+        serde_json::from_str(include_str!("../tests/arithmetic.json")).unwrap()
     }
 
     /// Checks every result, and that there are some.

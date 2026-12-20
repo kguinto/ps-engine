@@ -3,18 +3,20 @@
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
 with every random result decided by the caller. It is at an early stage:
-a battle can be set up but not played, and `parity` can't compare one yet.
+a battle can be set up but not played, and the `parity` crate can't compare one
+yet.
 
 ## Layout
 
 | Path | What it's for |
 |---|---|
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
-| `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
-| `harness` | TypeScript that runs inside Showdown and writes down what it does |
-| `parity/reference` | Showdown's output, for tests. Written by `harness`; never edit it by hand |
+| `parity` | Everything for checking the engine against Showdown. Its README explains how |
+| `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
+| `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
+| `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
+| `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
-| `showdown/commits.toml` | Which version of Showdown each game patch is checked against |
 
 Game data comes from [ps-data](https://github.com/kguinto/ps-data), pinned to a
 commit in `Cargo.toml`. Don't copy its data into this repo, and don't move the
@@ -31,9 +33,10 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo check -p ps-engine --target wasm32-unknown-unknown --locked
 cargo deny check
 actionlint                               # after changing a workflow
-npm --prefix harness run format          # these three need `npm ci --ignore-scripts` in harness/
-npm --prefix harness run lint
-npm --prefix harness run typecheck
+npm --prefix parity/harness run format   # these three need `npm ci --ignore-scripts` in parity/harness/
+npm --prefix parity/harness run lint
+npm --prefix parity/harness run typecheck
+npm --prefix parity/harness test         # after `cargo xtask showdown fetch`
 ```
 
 Run the checks before you call a change done; CI runs all of them too.
@@ -49,7 +52,10 @@ cargo xtask showdown fetch all    # every patch's version
 cargo xtask showdown path         # where the newest patch's build is, or name a patch
 ```
 
-It's built in `.cache/showdown/<commit>/`, which is also the easiest place to read
+After changing the harness, also run `cargo xtask harness check`, which records random
+battles and checks that they play back the same.
+
+Showdown is built in `.cache/showdown/<commit>/`, which is also the easiest place to read
 Showdown's source.
 
 ## Rules
@@ -77,9 +83,11 @@ Showdown's source.
 
 - `rustfmt` defaults, and Clippy's pedantic lints. If a lint is wrong for a case,
   allow it there with a reason.
-- In `harness`, Prettier formats and Oxlint lints. Oxlint's rules are mostly ESLint's,
-  under the same names. It's used instead of ESLint because `typescript-eslint`
-  doesn't support TypeScript 7.
+- In `parity/harness`, Prettier formats and Oxlint lints. Oxlint's rules are
+  mostly ESLint's, under the same names. It's used instead of ESLint because
+  `typescript-eslint` doesn't support TypeScript 7. Airbnb's rules are on, plus
+  typescript-eslint's rules that use types. A rule is left out, or allowed on a
+  single line, only for a reason beyond taste, written next to it.
 - Every source file starts with a comment that lets someone decide whether they
   need to read the rest. Say what the file is for, how it works in outline, and
   anything that isn't obvious from the code: why it's done this way, what it
