@@ -1,3 +1,5 @@
+// Loads the Showdown build that the tests run on.
+
 import { execFileSync } from 'node:child_process';
 
 import { loadShowdown } from '../src/showdown.ts';

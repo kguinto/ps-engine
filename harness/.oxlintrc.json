@@ -7,6 +7,16 @@
     // Showdown is loaded without types, so what comes from it has to be given one.
     "typescript/no-unsafe-type-assertion": "off",
 
+    // node:test waits for each test itself.
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          { "from": "package", "package": "node:test", "name": ["test", "describe", "it"] }
+        ]
+      }
+    ],
+
     // Doc comments follow TSDoc. Oxlint can't require them, but it can check the tags.
     "jsdoc/check-tag-names": [
       "error",

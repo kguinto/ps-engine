@@ -70,6 +70,15 @@ function positionOf(holder: unknown): string | null {
 
 const effectId = (effect: Effect) => effect.id.replace(/^(ability|item|move):/, '');
 
+/** A handler as it's written in a tie that has no name. */
+const describe = (h: Handler) => `${positionOf(h.effectHolder) ?? 'field'} ${effectId(h.effect)}`;
+
+/** The step of the end of a turn that a handler runs in, by Showdown's number for it. */
+const stepOf = (h: Handler) => (h.order ? `end-${h.order}` : 'end');
+
+/** Where each action's Pokémon is. */
+const positionsOf = (actions: Action[]) => actions.map(a => a.pokemon?.getSlot() ?? 'field');
+
 /** A sorted list of effects as a roll's value, or null if it can't be written as one. */
 function orderOf(handlers: Handler[]): RollValue | null {
   const positions = handlers.map(h => positionOf(h.effectHolder));
@@ -80,6 +89,7 @@ function orderOf(handlers: Handler[]): RollValue | null {
   return { effect_order: handlers.map((h, i) => [order[i] as string, effectId(h.effect)]) };
 }
 
+/** Names the speed ties and random targets in one battle, as Showdown makes them. */
 export class Names {
   named: Record<string, RollValue> = {};
   unnamed: UnnamedTie[] = [];
@@ -232,22 +242,40 @@ export class Names {
     this.#wrap(
       battle,
       'runEvent',
-      (run, event: string, _target: never, source: never, _effect: never, _value: never, _on: never, fast: never) => {
+      (
+        run,
+        event: string,
+        _target: never,
+        source: never,
+        _effect: never,
+        _value: never,
+        _on: never,
+        fast: never,
+      ) => {
         if (UNSORTED.has(event) || fast) return run();
         let name: string | null = null;
         const use = this.#uses.at(-1);
-        if (event === 'AfterMove' && this.#lastUse) name = `${this.#lastUse.name}:after-move:effect-order`;
+        if (event === 'AfterMove' && this.#lastUse)
+          name = `${this.#lastUse.name}:after-move:effect-order`;
         else if (event === 'AfterMega') name = this.#now('effect-order');
         else if (event === 'ModifyDamage' && use && isPokemon(source)) {
           const hit = use.stage?.startsWith('hit') ? use.stage : null;
-          name = [use.name, (source as Pokemon).getSlot(), hit, 'damage-order'].filter(Boolean).join(':');
+          name = [use.name, (source as Pokemon).getSlot(), hit, 'damage-order']
+            .filter(Boolean)
+            .join(':');
         }
         return this.#sortingWith(this.#handlerSorting(event, name), run);
       },
     );
   }
 
-  /** The wrapped tie handler reports a list once, however many groups were tied. */
+  /**
+   * The wrapped tie handler reports a list once, however many groups were tied.
+   *
+   * @remarks
+   * Nothing is lost: every named handler records the order of the whole list, which
+   * settles every tied group in it.
+   */
   #once(sorting: Sorting): Sorting {
     let done = false;
     return {
@@ -260,7 +288,6 @@ export class Names {
   }
 
   #handlerSorting(event: string, name: string | null): Sorting {
-    const describe = (h: Handler) => `${positionOf(h.effectHolder) ?? 'field'} ${effectId(h.effect)}`;
     const sorting: Sorting = {
       tie: (list, start, end) => {
         const handlers = list as Handler[];
@@ -285,7 +312,6 @@ export class Names {
 
   /** Each step of the end of a turn is named by Showdown's number for it. */
   #endOfTurnSorting(): Sorting {
-    const stepOf = (h: Handler) => (h.order ? `end-${h.order}` : 'end');
     const names = new Map<string, string>();
     const done = new Set<string>();
     return {
@@ -308,8 +334,12 @@ export class Names {
         if (done.has(step)) return;
         done.add(step);
         const group = handlers.filter(h => stepOf(h) === step);
-        const tied = group.map(h => `${positionOf(h.effectHolder) ?? 'field'} ${effectId(h.effect)}`);
-        this.#set(names.get(step) as string, orderOf(group), `Residual ${step}`, tied);
+        this.#set(
+          names.get(step) as string,
+          orderOf(group),
+          `Residual ${step}`,
+          group.map(describe),
+        );
       },
     };
   }
@@ -335,13 +365,12 @@ export class Names {
       const done = new Set<string>();
       const tie = (_: unknown[], start: number, end: number) => {
         const question = this.#actionQuestion(list[start] as Action);
-        const positions = (actions: Action[]) => actions.map(a => a.pokemon?.getSlot() ?? 'field');
         if (!question) {
           const what = (list[start] as Action).choice;
-          this.unnamed.push({ event: `queue ${what}`, order: positions(list.slice(start, end)) });
+          this.unnamed.push({ event: `queue ${what}`, order: positionsOf(list.slice(start, end)) });
         } else if (!done.has(question)) {
           done.add(question);
-          const order = positions(list.filter(a => this.#actionQuestion(a) === question));
+          const order = positionsOf(list.filter(a => this.#actionQuestion(a) === question));
           this.#set(names.get(question) as string, { order }, 'queue', order);
         }
       };
@@ -491,7 +520,15 @@ export class Names {
     this.#wrap(
       battle.actions,
       'spreadMoveHit',
-      (run, _targets: never, _user: never, move: never, _data: never, secondary: never, self: never) => {
+      (
+        run,
+        _targets: never,
+        _user: never,
+        move: never,
+        _data: never,
+        secondary: never,
+        self: never,
+      ) => {
         const use = this.#uses.at(-1);
         const { multihit, hit } = move as ActiveMove & { hit?: number };
         // It's also used for side effects and effects on the user, which aren't hits.

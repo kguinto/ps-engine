@@ -40,6 +40,10 @@ export function battleLines(log: string[]): string[] {
   return lines;
 }
 
+/** A copy of a request, so that Showdown changing it later doesn't change the recording. */
+const copyRequest = (request: Request | null) =>
+  request === null ? null : (JSON.parse(JSON.stringify(request)) as unknown);
+
 /** A battle on Showdown that's being recorded, one decision at a time. */
 export class Session {
   readonly battle: Battle;
@@ -128,15 +132,13 @@ export class Session {
     const rolls = this.#rolls;
     this.#numbers = [];
     this.#rolls = [];
-    const copy = (request: Request | null) =>
-      request === null ? null : (JSON.parse(JSON.stringify(request)) as unknown);
     return {
       choices,
       numbers,
       rolls,
       ...this.#names.take(),
       log,
-      requests: { p1: copy(this.request('p1')), p2: copy(this.request('p2')) },
+      requests: { p1: copyRequest(this.request('p1')), p2: copyRequest(this.request('p2')) },
       state: snapshot(this.battle, this.#teams),
     };
   }
@@ -146,12 +148,14 @@ export class Session {
   }
 }
 
+/** A choice that Showdown refused. */
 export class RefusedChoice extends Error {
   constructor(side: string, choice: string, reason: string) {
     super(`${side} can't choose "${choice}": ${reason}`);
   }
 }
 
+/** Where a recording came from. */
 export interface Source {
   /** The Showdown commit. */
   showdown: string;
@@ -173,7 +177,9 @@ export function record(
     const asked = SIDES.filter(side => !session.request(side)?.wait);
     const chosen = SIDES.filter(side => choices[side] !== undefined);
     if (!isDeepStrictEqual(asked, chosen)) {
-      throw new Error(`step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`);
+      throw new Error(
+        `step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
+      );
     }
     session.choose(choices);
     steps.push(session.take(choices));
@@ -182,12 +188,16 @@ export function record(
 }
 
 /** Plays a recording again from its numbers, and returns the first difference. */
-export function replay(showdown: Showdown, scenario: Scenario, recording: Recording): string | null {
+export function replay(
+  showdown: Showdown,
+  scenario: Scenario,
+  recording: Recording,
+): string | null {
   const numbers = recording.steps.flatMap(step => step.numbers);
   const tape = numbers[Symbol.iterator]();
   const source = { showdown: recording.showdown, scenario: recording.scenario };
   // A different seed, so that a number from the wrong place can't go unnoticed.
-  const again = record(showdown, { ...scenario, seed: 'gen5,0000000000000000' }, source, tape);
+  const again = record(showdown, { ...scenario, seed: 'sodium,0' }, source, tape);
   if (!tape.next().done) return 'not every recorded number was used';
   return difference(recording, again);
 }

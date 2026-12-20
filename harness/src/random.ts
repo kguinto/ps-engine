@@ -77,7 +77,9 @@ class Pool {
       .filter(i => !i.isNonstandard && legal(bare(holder, i.id)))
       .map(i => i.id);
     if (this.species.length < 100 || this.items.length < 50) {
-      throw new Error(`only ${this.species.length} species and ${this.items.length} items are legal`);
+      throw new Error(
+        `only ${this.species.length} species and ${this.items.length} items are legal`,
+      );
     }
   }
 
@@ -97,7 +99,9 @@ const forValidator = (set: PokemonSet) => ({
   nature: set.nature,
   level: 50,
   // Showdown takes a set with no Stat Points at all for a mistake.
-  evs: Object.values(set.stat_points).some(n => n > 0) ? { ...set.stat_points } : { ...set.stat_points, hp: 1 },
+  evs: Object.values(set.stat_points).some(n => n > 0)
+    ? { ...set.stat_points }
+    : { ...set.stat_points, hp: 1 },
   moves: [...set.moves],
 });
 

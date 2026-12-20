@@ -4,18 +4,21 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
+/** Showdown's random number generator. */
 export interface Prng {
   rng: { next(): number };
   random(from?: number, to?: number): number;
   shuffle(items: unknown[], start?: number, end?: number): void;
 }
 
+/** A move, ability, item or condition. */
 export interface Effect {
   id: string;
   name: string;
   effectType: string;
 }
 
+/** What an effect in play remembers. */
 export interface EffectState {
   id?: string;
   target?: unknown;
@@ -24,6 +27,7 @@ export interface EffectState {
   isSlotCondition?: boolean;
 }
 
+/** A Pokémon in a battle. */
 export interface Pokemon {
   side: Side;
   species: { id: string };
@@ -45,6 +49,7 @@ export interface Pokemon {
   getSlot(): string;
 }
 
+/** What a request offers for one Pokémon on the field. */
 export interface ActiveRequest {
   moves: { move: string; id: string; target?: string; disabled?: boolean | string }[];
   canMegaEvo?: boolean;
@@ -52,6 +57,7 @@ export interface ActiveRequest {
   maybeTrapped?: boolean;
 }
 
+/** What a side is asked to choose, as Showdown sends it. */
 export interface Request {
   wait?: boolean;
   teamPreview?: boolean;
@@ -63,6 +69,7 @@ export interface Request {
   };
 }
 
+/** One player's side of the field. */
 export interface Side {
   id: 'p1' | 'p2';
   n: number;
@@ -75,6 +82,7 @@ export interface Side {
   isChoiceDone(): boolean;
 }
 
+/** An action waiting in the queue. */
 export interface Action {
   choice: string;
   order: number;
@@ -90,6 +98,7 @@ export interface Handler {
   order: number | false;
 }
 
+/** A move as it's being used. */
 export interface ActiveMove {
   id: string;
   target: string;
@@ -98,6 +107,7 @@ export interface ActiveMove {
 
 type AnyFunction = (...args: never[]) => unknown;
 
+/** A battle being played. */
 export interface Battle {
   turn: number;
   midTurn: boolean;
@@ -127,6 +137,7 @@ interface DexTable<T> {
   all(): T[];
 }
 
+/** A species in the dex. */
 export interface Species {
   id: string;
   name: string;
@@ -137,6 +148,7 @@ export interface Species {
   battleOnly?: unknown;
 }
 
+/** An item in the dex. */
 export interface Item {
   id: string;
   name: string;
@@ -144,6 +156,7 @@ export interface Item {
   megaStone?: Record<string, string>;
 }
 
+/** Showdown's game data. */
 export interface Dex {
   species: DexTable<Species> & { getMovePool(id: string): Set<string> };
   items: DexTable<Item>;
@@ -152,6 +165,7 @@ export interface Dex {
   mod(id: string): Dex;
 }
 
+/** Checks teams against a format's rules. */
 export interface Validator {
   dex: Dex;
   ruleTable: { evLimit: number | null; pickedTeamSize: number };
@@ -159,6 +173,7 @@ export interface Validator {
   validateTeam(team: object[]): string[] | null;
 }
 
+/** What a build of Showdown exports. */
 export interface Showdown {
   Battle: new (options: object) => Battle;
   PRNG: new (seed: string) => Prng;
@@ -177,7 +192,9 @@ export function loadShowdown(dir: string): Showdown {
 export function formatOf(showdown: Showdown, regulation: string) {
   const format = showdown.Dex.formats
     .all()
-    .find(f => f.mod === 'champions' && f.name.endsWith(` Reg ${regulation}`) && f.name.includes('VGC'));
+    .find(
+      f => f.mod === 'champions' && f.name.endsWith(` Reg ${regulation}`) && f.name.includes('VGC'),
+    );
   if (!format) throw new Error(`this version of Showdown has no VGC format for ${regulation}`);
   return format;
 }

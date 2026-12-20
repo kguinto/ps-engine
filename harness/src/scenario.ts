@@ -1,5 +1,6 @@
 // What goes into a battle, and what comes out. The Rust side reads both.
 
+/** A number for each stat. */
 export interface Stats {
   hp: number;
   atk: number;
@@ -22,6 +23,7 @@ export interface PokemonSet {
   moves: string[];
 }
 
+/** One side of a battle. */
 export interface Player {
   name: string;
   team: PokemonSet[];
@@ -50,9 +52,7 @@ export interface Scenario {
 
 /** The result of a named roll, in the same form as the engine's `RollValue`. */
 export type RollValue =
-  | { order: string[] }
-  | { effect_order: [string, string][] }
-  | { pick: { position: string } };
+  { order: string[] } | { effect_order: [string, string][] } | { pick: { position: string } };
 
 /** A tie that the engine's roll names don't cover. */
 export interface UnnamedTie {
@@ -62,6 +62,7 @@ export interface UnnamedTie {
   order: string[];
 }
 
+/** What happened at one decision: what was chosen, and everything that followed. */
 export interface Step {
   choices: Choices;
   /** Every number drawn, for replaying the step on Showdown. */
@@ -79,6 +80,7 @@ export interface Step {
   state: Snapshot;
 }
 
+/** A scenario as Showdown played it. */
 export interface Recording {
   /** The Showdown commit it was made with. */
   showdown: string;
@@ -94,6 +96,7 @@ export interface Recording {
 /** An effect and how long it has left, or null if it doesn't run out. */
 export type Timed = Record<string, number | null>;
 
+/** The parts of a Pokémon's state that are compared. */
 export interface PokemonSnapshot {
   species: string;
   /** "p1a", or null when it isn't on the field. */

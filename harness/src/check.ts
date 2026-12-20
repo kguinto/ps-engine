@@ -17,7 +17,8 @@ const totals = { finished: 0, steps: 0, turns: 0, numbers: 0, rolls: 0, named: 0
 const named = new Map<string, number>();
 const unnamed = new Map<string, number>();
 const problems: string[] = [];
-const add = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+const add = (counts: Map<string, number>, key: string) =>
+  counts.set(key, (counts.get(key) ?? 0) + 1);
 const started = performance.now();
 
 for (let n = Number(first); n < Number(first) + Number(count); n++) {
@@ -28,25 +29,39 @@ for (let n = Number(first); n < Number(first) + Number(count); n++) {
     if (difference) problems.push(`battle ${n}: ${difference}`);
     if (recording.winner !== null) totals.finished++;
     totals.turns += recording.steps.at(-1)?.state.turn ?? 0;
+    // The engine is given each answer by name, so a name used twice would be ambiguous.
+    const seen = new Set<string>();
     for (const step of recording.steps) {
       totals.steps++;
       totals.numbers += step.numbers.length;
       totals.rolls += step.rolls.length;
       totals.named += Object.keys(step.named).length;
       for (const name of Object.keys(step.named)) {
+        if (seen.has(name)) problems.push(`battle ${n}: ${name} is used twice`);
+        seen.add(name);
         const kind = name.split(':').slice(1);
-        const shape = kind.map(part => part.replace(/^p[12][ab]$/, 'POS').replace(/-p[12][ab]/, '-POS').replace(/\d+$/, 'N'));
+        const shape = kind.map(part =>
+          part
+            .replace(/^p[12][ab]$/, 'POS')
+            .replace(/-p[12][ab]/, '-POS')
+            .replace(/\d+$/, 'N'),
+        );
         if (shape[0] === 'POS' && shape.length > 2) shape[1] = 'EFFECT';
         add(named, shape.join(':'));
       }
-      for (const { event } of step.unnamed) add(unnamed, event.replace(/\(t.*\)/, '(used twice)'));
+      for (const { event } of step.unnamed) {
+        if (event.endsWith(' again)')) problems.push(`battle ${n}: ${event}`);
+        else add(unnamed, event);
+      }
     }
   } catch (error) {
-    problems.push(`battle ${n}: ${error instanceof Error ? error.message.split('\n')[0] : error}`);
+    problems.push(
+      `battle ${n}: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`,
+    );
   }
 }
 
-const sorted = (counts: Map<string, number>) => [...counts].sort(([, a], [, b]) => b - a);
+const sorted = (counts: Map<string, number>) => [...counts].toSorted(([, a], [, b]) => b - a);
 console.log(`${count} battles in ${((performance.now() - started) / 1000).toFixed(1)} s`, totals);
 if (process.env['VERBOSE']) {
   for (const [name, n] of sorted(named)) console.log(`  ${n}\t${name}`);
