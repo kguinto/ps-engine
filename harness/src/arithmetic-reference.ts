@@ -1,5 +1,23 @@
-// Writes what Showdown turns random numbers into, for the Rust version to be tested
-// against. The numbers are the ones on each side of where the result changes.
+// Records how Showdown turns a random number into a result.
+//
+// Showdown never uses a random number directly. It draws a 32-bit number and
+// converts it. For example:
+// - random(16) picks a damage roll from 16 options.
+// - randomChance(3, 10) decides whether a 30% chance happens.
+// - sample picks one item from a list.
+//
+// Recordings store the raw numbers Showdown drew. The engine replays them, so it
+// has to convert each number exactly as Showdown does. If it's off by one, the
+// same number can give a different damage roll, or a hit instead of a miss.
+//
+// This script tries the numbers where a result changes from one value to the
+// next, since that's where a mistake would show. It also tries the lowest and
+// highest numbers.
+//
+// The Rust tests in crates/parity/src/arithmetic.rs check the engine against
+// this output. The output is committed, so those tests don't need Node or
+// Showdown. Run this script again only if Showdown changes how it converts
+// numbers.
 //
 // usage: node harness/src/arithmetic-reference.ts "$(cargo xtask showdown path)" \
 //          > parity/reference/arithmetic.json
