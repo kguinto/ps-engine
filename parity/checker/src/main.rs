@@ -233,14 +233,26 @@ fn pages(folder: &Path, names: &[&str]) -> Result<(), String> {
 }
 
 /// Writes `index.html` in a folder of views, listing each one, including views from
-/// earlier runs.
+/// earlier runs. One made by an older version of the viewer can't be read, so it's
+/// left out, with a note saying how to make it again.
 fn index(folder: &Path) -> Result<(), String> {
     let mut entries = Vec::new();
     for path in json_files(folder)? {
-        let traced = path.to_string_lossy().ends_with(".trace.json");
-        if !traced {
-            let view: View = read_json(&path)?;
+        if path.to_string_lossy().ends_with(".trace.json") {
+            continue;
+        }
+        if let Ok(view) = read_json::<View>(&path) {
             entries.push(view::index::Entry::from(&view));
+        } else {
+            let name = path
+                .strip_prefix(folder)
+                .unwrap_or(&path)
+                .with_extension("");
+            let name = name.display();
+            eprintln!(
+                "left out of the index, as an older viewer made it: {name}. Run \
+                 `cargo xtask parity views {name}` to make it again"
+            );
         }
     }
     write_file(&folder.join("index.html"), &view::index::index(&entries))

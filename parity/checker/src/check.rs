@@ -41,6 +41,8 @@ pub struct Outcome {
     pub lines: usize,
     /// Lines in the whole recording.
     pub of_lines: usize,
+    /// How many steps, from the start, the engine played the same as Showdown.
+    pub steps: usize,
     /// The step, from 0, that the verdict is about: where the engine stopped or first
     /// differed. `None` if it matched, or went wrong before the battle or after its
     /// last step.
@@ -91,6 +93,7 @@ pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
         verdict,
         lines: progress.lines,
         of_lines: recording.steps.iter().map(|step| step.log.len()).sum(),
+        steps: progress.steps,
         step,
     }
 }
@@ -100,6 +103,8 @@ pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
 struct Progress {
     /// Lines of the log in the steps that matched.
     lines: usize,
+    /// Steps that matched.
+    steps: usize,
     /// The step being played, if any.
     step: Option<usize>,
 }
@@ -133,6 +138,7 @@ fn play(
         state = next;
         left = &left[used..];
         progress.lines += expected.log.len();
+        progress.steps += 1;
     }
     progress.step = None;
     match (state.phase(), &recording.winner) {
@@ -298,7 +304,7 @@ mod tests {
             Verdict::Unported("battle start".to_owned())
         );
         assert_eq!(outcome.lines, 0);
-        assert_eq!(outcome.step, Some(0));
+        assert_eq!((outcome.steps, outcome.step), (0, Some(0)));
         assert!(outcome.of_lines > 20);
     }
 

@@ -233,20 +233,20 @@ pub fn verdict_text(verdict: &Verdict) -> String {
     }
 }
 
-/// What the engine did with each step, from where the checker's verdict is.
-fn engine_steps(outcome: &Outcome, verdict: &str, recording: &Recording) -> Vec<EngineStep> {
-    let count = recording.steps.len();
-    let played_all = outcome.lines == outcome.of_lines;
+/// What the engine did with each step, from where the checker's verdict is. If it
+/// went wrong before the battle, it reached no step, and the reason is at the top.
+fn engine_steps(outcome: &Outcome, verdict: &str, count: usize) -> Vec<EngineStep> {
     (0..count)
-        .map(|index| match (&outcome.verdict, outcome.step) {
-            (Verdict::Match, _) => EngineStep::Played,
-            (_, Some(at)) if index < at => EngineStep::Played,
-            (_, Some(at)) if index == at => EngineStep::Stopped {
-                why: verdict.to_owned(),
-            },
-            // Wrong only after the last step, such as only one of them being over.
-            (_, None) if played_all => EngineStep::Played,
-            _ => EngineStep::NotReached,
+        .map(|index| {
+            if index < outcome.steps {
+                EngineStep::Played
+            } else if outcome.step == Some(index) {
+                EngineStep::Stopped {
+                    why: verdict.to_owned(),
+                }
+            } else {
+                EngineStep::NotReached
+            }
         })
         .collect()
 }
@@ -277,7 +277,7 @@ pub fn build(
         ));
     }
     let verdict = verdict_text(&about.outcome.verdict);
-    let engine = engine_steps(about.outcome, &verdict, recording);
+    let engine = engine_steps(about.outcome, &verdict, recording.steps.len());
     let steps = recording
         .steps
         .iter()
@@ -337,23 +337,7 @@ fn setup(scenario: &Scenario, showdown: &Snapshot) -> Setup {
                 .as_ref()
                 .and_then(|engine| engine[index].get(place))
                 .and_then(Option::as_ref);
-            let engine_fields = theirs.map(setup_fields);
-            let fields = setup_fields(ours)
-                .into_iter()
-                .map(|(field, showdown)| {
-                    let engine = engine_fields.as_ref().map(|fields| {
-                        fields
-                            .iter()
-                            .find(|(name, _)| *name == field)
-                            .map_or_else(|| "(nothing)".to_owned(), |(_, value)| value.clone())
-                    });
-                    SetupField {
-                        field,
-                        showdown,
-                        engine,
-                    }
-                })
-                .collect();
+            let fields = paired_fields(&setup_fields(ours), theirs.map(setup_fields).as_deref());
             pokemon.push(PokemonSetup {
                 side: format!("p{}", index + 1),
                 place: place + 1,
@@ -366,6 +350,39 @@ fn setup(scenario: &Scenario, showdown: &Snapshot) -> Setup {
         engine_error,
         pokemon,
     }
+}
+
+/// Showdown's fields beside the engine's, by name, in Showdown's order, then any the
+/// engine has that Showdown doesn't, such as an extra move.
+fn paired_fields(
+    showdown: &[(String, String)],
+    engine: Option<&[(String, String)]>,
+) -> Vec<SetupField> {
+    const NOTHING: &str = "(nothing)";
+    let find = |fields: &[(String, String)], name: &str| {
+        fields
+            .iter()
+            .find(|(field, _)| field == name)
+            .map_or_else(|| NOTHING.to_owned(), |(_, value)| value.clone())
+    };
+    let mut paired: Vec<_> = showdown
+        .iter()
+        .map(|(field, value)| SetupField {
+            field: field.clone(),
+            showdown: value.clone(),
+            engine: engine.map(|engine| find(engine, field)),
+        })
+        .collect();
+    for (field, value) in engine.unwrap_or_default() {
+        if !showdown.iter().any(|(name, _)| name == field) {
+            paired.push(SetupField {
+                field: field.clone(),
+                showdown: NOTHING.to_owned(),
+                engine: Some(value.clone()),
+            });
+        }
+    }
+    paired
 }
 
 /// The fields the engine works out before a battle, as text, in a fixed order.
@@ -605,6 +622,15 @@ mod tests {
         build(&about, scenario, recording, trace)
     }
 
+    /// The view of the example, where Showdown has the first of player 2's Pokémon
+    /// one point faster than the engine does.
+    pub(crate) fn view_with_a_different_speed() -> View {
+        let (scenario, mut recording, trace) = traced();
+        let pokemon = recording.setup.sides[1].pokemon[0].as_mut().unwrap();
+        *pokemon.stats.get_mut("spe").unwrap() += 1;
+        view_of(&scenario, &recording, &trace).unwrap()
+    }
+
     /// The view of the example.
     pub(crate) fn view() -> View {
         let (scenario, recording, trace) = traced();
@@ -669,6 +695,7 @@ mod tests {
             ),
             lines: 0,
             of_lines: 1,
+            steps: 2,
             step: Some(2),
         };
         let about = About {
@@ -703,6 +730,7 @@ mod tests {
             verdict: Verdict::Unported("Protect".to_owned()),
             lines: 30,
             of_lines: 60,
+            steps: 1,
             step: Some(1),
         };
         let about = About {
@@ -714,6 +742,23 @@ mod tests {
         assert_eq!(engine[0], EngineStep::Played);
         assert!(matches!(&engine[1], EngineStep::Stopped { why } if why == "unported: Protect"));
         assert_eq!(engine[2], EngineStep::NotReached);
+    }
+
+    #[test]
+    fn a_step_is_reached_only_if_the_battle_could_be_set_up() {
+        let outcome = |steps, step| Outcome {
+            verdict: Verdict::Mismatch("setup, p2's Pokémon 1 /stats/spe".to_owned()),
+            lines: 0,
+            of_lines: 60,
+            steps,
+            step,
+        };
+        // Wrong before the battle: no step was reached.
+        let engine = engine_steps(&outcome(0, None), "mismatch", 3);
+        assert!(engine.iter().all(|step| *step == EngineStep::NotReached));
+        // Wrong only after the last step, such as only one of them being over.
+        let engine = engine_steps(&outcome(3, None), "mismatch", 3);
+        assert!(engine.iter().all(|step| *step == EngineStep::Played));
     }
 
     #[test]
@@ -741,10 +786,7 @@ mod tests {
 
     #[test]
     fn a_different_stat_before_the_battle_is_found() {
-        let (scenario, mut recording, trace) = traced();
-        let pokemon = recording.setup.sides[1].pokemon[0].as_mut().unwrap();
-        *pokemon.stats.get_mut("spe").unwrap() += 1;
-        let view = view_of(&scenario, &recording, &trace).unwrap();
+        let view = view_with_a_different_speed();
         let found: Vec<_> = view.setup.differences().collect();
         assert_eq!(found.len(), 1);
         let (pokemon, field) = found[0];
@@ -753,6 +795,22 @@ mod tests {
             ("p2", 1, "spe")
         );
         assert_ne!(field.engine.as_deref(), Some(field.showdown.as_str()));
+    }
+
+    #[test]
+    fn a_field_only_the_engine_has_is_shown() {
+        let field = |name: &str, value: &str| (name.to_owned(), value.to_owned());
+        let showdown = [field("move 1", "protect 10/10")];
+        let engine = [
+            field("move 1", "protect 10/10"),
+            field("move 2", "tackle 35/35"),
+        ];
+        let paired = paired_fields(&showdown, Some(&engine));
+        assert_eq!(paired.len(), 2);
+        assert!(!paired[0].differs());
+        assert_eq!(paired[1].field, "move 2");
+        assert_eq!(paired[1].showdown, "(nothing)");
+        assert!(paired[1].differs());
     }
 
     #[test]

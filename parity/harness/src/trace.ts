@@ -12,7 +12,7 @@
 // only the lines the recording keeps. So an event at 0 came before the step's first
 // line.
 
-import { battleLineFlags, difference, Session } from './recorder.ts';
+import { battleLineFlags, difference, possibleResults, Session } from './recorder.ts';
 import type { Names } from './names.ts';
 import type { Choices, Recording, RollValue, Scenario } from './scenario.ts';
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
@@ -315,13 +315,7 @@ class Tracer {
       this.#poll();
       const { source } = this.#names;
       const result = random(from, to) as number;
-      const [f, t] = [from as number | undefined, to as number | undefined];
-      let possible = 0;
-
-      if (f !== undefined) {
-        possible = t ? t - f : f;
-      }
-
+      const possible = possibleResults(from as number | undefined, to as number | undefined);
       let roll = null;
 
       if (source === 'roll') {
@@ -675,7 +669,8 @@ class Tracer {
 }
 
 /** Whether each step of the damage itself starts where the one before ended, and the
- * last ends at the result. */
+ * last ends at the result. Every step after the base damage has to say what went in,
+ * so one that lost track of it doesn't pass unnoticed. */
 export function addsUp(steps: DamageStep[], result: number | boolean | null): boolean {
   const start = steps.findIndex(s => s.name === 'base-damage');
 
@@ -688,7 +683,7 @@ export function addsUp(steps: DamageStep[], result: number | boolean | null): bo
   for (let i = 1; i < chain.length; i += 1) {
     const { from } = chain[i] as DamageStep;
 
-    if (from !== null && from !== (chain[i - 1] as DamageStep).to) {
+    if (from === null || from !== (chain[i - 1] as DamageStep).to) {
       return false;
     }
   }

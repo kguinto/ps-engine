@@ -143,6 +143,8 @@ test('a calculation adds up only if each step starts where the last ended', () =
   assert.ok(addsUp(steps, 12));
   assert.ok(!addsUp(steps, 13));
   assert.ok(!addsUp([...steps, step('random', 11, 10)], 10));
+  // A step that doesn't say what went in doesn't pass.
+  assert.ok(!addsUp([...steps, step('random', null, 10)], 10));
   // Before the damage itself, steps aren't a chain.
   assert.ok(addsUp([step('base-power', 75, 90), step('base-damage', null, 10)], 10));
 });

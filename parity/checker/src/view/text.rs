@@ -73,7 +73,7 @@ pub fn text(view: &View, options: Options) -> String {
 fn setup_text(setup: &Setup, paint: Paint) -> String {
     let heading = paint.with("1", "before the battle");
     if let Some(why) = &setup.engine_error {
-        return format!("{heading}: {why}\n");
+        return format!("{heading}: {}\n", paint.with("31", why));
     }
     let differences: Vec<_> = setup.differences().collect();
     if differences.is_empty() {
@@ -82,7 +82,11 @@ fn setup_text(setup: &Setup, paint: Paint) -> String {
             setup.pokemon.len()
         );
     }
-    let mut out = format!("{heading}: {} differences\n", differences.len());
+    let count = match differences.len() {
+        1 => "1 difference".to_owned(),
+        n => format!("{n} differences"),
+    };
+    let mut out = format!("{heading}: {count}\n");
     for (pokemon, field) in differences {
         let line = format!(
             "      {}'s Pokémon {} ({}), {}: showdown {}, engine {}",
@@ -215,7 +219,7 @@ pub fn damage_step(step: &crate::trace::DamageStep) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::tests::view;
+    use crate::view::tests::{view, view_with_a_different_speed};
 
     fn shown(step: Option<usize>) -> String {
         let view = view();
@@ -240,6 +244,17 @@ mod tests {
             text.contains("before the battle: the engine has the same stats"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_setup_difference_is_listed() {
+        let shown = text(&view_with_a_different_speed(), Options::default());
+        assert!(
+            shown.contains("before the battle: 1 difference\n"),
+            "{shown}"
+        );
+        assert!(shown.contains("p2's Pokémon 1 ("), "{shown}");
+        assert!(shown.contains("), spe: showdown "), "{shown}");
     }
 
     #[test]

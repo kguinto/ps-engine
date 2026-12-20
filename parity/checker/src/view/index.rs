@@ -1,6 +1,7 @@
 //! The index of views: one page listing every battle that has a page, grouped by
 //! folder, with what each is for and the engine's verdict, linking to each. A box at
-//! the top filters the list; that needs the page's small script.
+//! the top filters the list, hiding folders with nothing left in them; that needs the
+//! page's small script.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -46,7 +47,7 @@ pub fn index(entries: &[Entry]) -> String {
         let title = if group.is_empty() { "Other" } else { group };
         let _ = write!(
             body,
-            "<h2>{}</h2><table><tr><th>Battle</th><th>What it's for</th><th>Engine</th><th>Steps</th></tr>",
+            "<section><h2>{}</h2><table><tr><th>Battle</th><th>What it's for</th><th>Engine</th><th>Steps</th></tr>",
             escape(title)
         );
         for entry in entries {
@@ -63,7 +64,7 @@ pub fn index(entries: &[Entry]) -> String {
                 steps = entry.steps,
             );
         }
-        body.push_str("</table>");
+        body.push_str("</table></section>");
     }
     format!(
         "<!DOCTYPE html>
@@ -96,7 +97,8 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 td.n{text-align:right;color:var(--mute)}td.match{color:var(--good)}td.mismatch{color:var(--bad);font-weight:600}td.unported{color:var(--mute)}
 ";
 
-const SCRIPT: &str = "const f=document.getElementById('filter');f.oninput=()=>{const q=f.value.toLowerCase();for(const r of document.querySelectorAll('tr:not(:first-child)'))r.hidden=q&&!r.textContent.toLowerCase().includes(q)}";
+/// Hides battles that don't match the filter, and folders with none left.
+const SCRIPT: &str = "const f=document.getElementById('filter');f.oninput=()=>{const q=f.value.toLowerCase();for(const s of document.querySelectorAll('section')){let any=false;for(const r of s.querySelectorAll('tr:not(:first-child)')){r.hidden=q&&!r.textContent.toLowerCase().includes(q);any||=!r.hidden}s.hidden=!any}}";
 
 #[cfg(test)]
 mod tests {
@@ -118,6 +120,7 @@ mod tests {
             entry("attack/miss", "mismatch: step 2, log 4"),
             entry("attack/crit", "match"),
         ]);
+        assert_eq!(page.matches("<section>").count(), 2);
         let attack = page.find("<h2>attack</h2>").unwrap();
         let turn = page.find("<h2>turn</h2>").unwrap();
         assert!(attack < turn);

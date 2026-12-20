@@ -161,7 +161,8 @@ works for any scenario, whatever its verdict, and recordings don't have to hold 
 of it. The `parity` crate then lays it out (`checker/src/view.rs`).
 
 Each step has an Engine column too. Until the engine can play a step, it says where the
-engine stopped, and which steps it never reached. What the engine did in each step, and
+engine stopped, and which steps it never reached. If it went wrong before the battle,
+it reached none, and the reason is at the top. What the engine did in each step, and
 marking where that differs from Showdown, come once it can play one. A step runs from
 one decision to the next, so a turn can take several steps, when someone has to choose
 a Pokémon partway through; each step says which turn it starts in.

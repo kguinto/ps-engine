@@ -13,6 +13,12 @@
 //
 // Showdown is driven directly through its Battle class. Its random number generator
 // is wrapped to see each number; nothing in Showdown is changed.
+//
+// The tracer (trace.ts) builds on this: a session's `watch` hook lets it wrap more of
+// the battle before it starts, and it counts positions in the log with
+// `battleLineFlags`, so that they count the same lines a recording keeps. It also
+// uses `possibleResults`, so a traced roll has the same number of results as the
+// recorded one.
 
 import { isDeepStrictEqual } from 'node:util';
 
@@ -69,7 +75,7 @@ export function battleLines(log: string[]): string[] {
 }
 
 /** How many results `random(from, to)` can give. */
-function possibleResults(from?: number, to?: number): number {
+export function possibleResults(from?: number, to?: number): number {
   if (from === undefined) {
     return 0;
   }

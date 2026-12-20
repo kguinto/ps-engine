@@ -164,13 +164,13 @@ fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
         escape(&step.engine.describe())
     );
     for (i, row) in step.rows.iter().enumerate() {
-        let html = row_html(row);
-        if i == 0 {
-            // The engine's column is one cell beside every row, until it can play a step.
-            let _ = write!(out, "{}{engine}</tr>", html.trim_end_matches("</tr>"));
-        } else {
-            out.push_str(&html);
-        }
+        let (kind, number, cell) = row_html(row);
+        // The engine's column is one cell beside every row, until it can play a step.
+        let engine = if i == 0 { engine.as_str() } else { "" };
+        let _ = write!(
+            out,
+            "<tr class=\"kind-{kind}\"><td class=\"n\">{number}</td><td>{cell}</td>{engine}</tr>"
+        );
     }
     if step.quiet > 0 {
         let _ = write!(
@@ -182,8 +182,10 @@ fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
     out.push_str("</table></details>\n");
 }
 
-fn row_html(row: &Row) -> String {
-    let (kind, number, cell) = match row {
+/// A row's kind, for hiding it, its line number, if it's a line of the log, and its
+/// cell.
+fn row_html(row: &Row) -> (&'static str, String, String) {
+    match row {
         Row::Line { number, text } => (
             "line",
             number.to_string(),
@@ -265,8 +267,7 @@ fn row_html(row: &Row) -> String {
             folded("requests", "Requests", requests),
         ),
         Row::State { state } => ("state", String::new(), folded("state", "State", state)),
-    };
-    format!("<tr class=\"kind-{kind}\"><td class=\"n\">{number}</td><td>{cell}</td></tr>")
+    }
 }
 
 fn damage_html(trace: &DamageTrace) -> String {
@@ -347,7 +348,7 @@ details.step table{width:100%;border-collapse:collapse;table-layout:fixed}
 details.step col.n{width:36px}details.step col.engine{width:30%}
 tr.head td,tr.head th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
 td.engine{vertical-align:top;border-left:1px solid var(--line);color:var(--mute);font-size:13px;padding:8px 12px}
-td.engine.stopped{color:#d70015;font-weight:600;background:rgba(215,0,21,.06)}td.engine.unreached{font-style:italic}
+td.engine.stopped{color:#d70015;font-weight:600;background:rgba(215,0,21,.06);white-space:pre-wrap}td.engine.unreached{font-style:italic}
 .pill{font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--tag);color:var(--mute);margin-left:6px}.pill.bad{background:rgba(215,0,21,.12);color:#d70015}
 details.step td{padding:2px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
 td.n{color:var(--mute);font:11px var(--mono);text-align:right}
@@ -373,7 +374,15 @@ const SCRIPT: &str = "for(const c of document.querySelectorAll('.bar input'))c.o
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::tests::view;
+    use crate::view::tests::{view, view_with_a_different_speed};
+
+    #[test]
+    fn a_setup_difference_opens_the_section_and_marks_the_row() {
+        let page = html(&view_with_a_different_speed(), Options::default());
+        assert!(page.contains("<details class=\"setup\" open>"));
+        assert!(page.contains("<b class=\"bad\">1 difference</b>"));
+        assert_eq!(page.matches("<tr class=\"diff\"><th>spe</th>").count(), 1);
+    }
 
     #[test]
     fn text_from_the_recording_is_escaped() {
