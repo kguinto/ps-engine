@@ -119,6 +119,10 @@ The random battles aren't committed: they're made again from their numbers, into
 matching, if fewer random battles match, if `status.md` is out of date, or if a
 recording's scenario is gone, as happens when one is renamed or deleted.
 
+On a pull request, CI comments with these numbers before and after the change,
+and which scenarios started or stopped matching, and updates the comment on each
+push. The same table is in the parity job's summary.
+
 After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
 stages the status files whenever a commit touches the engine, the checker, the
 scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page

@@ -21,14 +21,15 @@ use parity::report::{self, Random, Status};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-const USAGE: &str = "usage: parity check [--write]";
+const USAGE: &str = "usage: parity check [--write | --compare <before.json> <comparison.md>]";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     let result = match args[..] {
-        ["check"] => run(false),
-        ["check", "--write"] => run(true),
+        ["check"] => run(false, None),
+        ["check", "--write"] => run(true, None),
+        ["check", "--compare", before, output] => run(false, Some((before, output))),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -49,7 +50,12 @@ struct Files {
 
 /// Checks everything. With `write`, updates the status page; otherwise it's an error
 /// if the page is out of date.
-fn run(write: bool) -> Result<(), String> {
+///
+/// With `compare`, it also writes how the status compares with the one in the
+/// first file, as Markdown for a pull request, into the second. It's written even if
+/// the check fails, so that a regression shows up there too. A missing first file
+/// counts as an empty status.
+fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     let files = Files::find()?;
     let status_file = files.root.join("parity/status.json");
     let page_file = files.root.join("parity/status.md");
@@ -97,6 +103,15 @@ fn run(write: bool) -> Result<(), String> {
     let status = Status { scenarios, random };
     let page = status.to_markdown();
     print!("{}", page.split("\n## Scenarios").next().unwrap_or(&page));
+    if let Some((base, output)) = compare {
+        let base = Path::new(base);
+        let base: Status = if base.exists() {
+            read_json(base)?
+        } else {
+            Status::default()
+        };
+        write_file(Path::new(output), &status.comparison(&base))?;
+    }
     for worse in status.worse_than(&before) {
         problems.push(format!("this used to match: {worse}"));
     }
