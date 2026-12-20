@@ -1,0 +1,23 @@
+{
+  "name": "harness",
+  "description": "Runs inside Pokémon Showdown to record what it does",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

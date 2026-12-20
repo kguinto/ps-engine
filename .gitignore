@@ -6,3 +6,4 @@ tmp/
 
 # Downloaded Showdown builds
 /.cache/
+node_modules/
