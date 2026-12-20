@@ -104,8 +104,8 @@ again. A scenario that has matched must keep matching.
   typescript-eslint's rules that use types, braces on every block, and a blank
   line around every block that spans several lines. A rule is left out, or
   allowed on a single line, only for a reason beyond taste, written next to it.
-  `npm run lint -- --fix` adds missing braces and blank lines; run `npm run
-  format` after it.
+  `npm run lint -- --fix` adds missing braces and blank lines; run
+  `npm run format` after it.
 - Every source file starts with a comment that lets someone decide whether they
   need to read the rest. Say what the file is for, how it works in outline, and
   anything that isn't obvious from the code: why it's done this way, what it
