@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": { "typeAware": true },
+  "plugins": ["typescript", "unicorn", "oxc", "import", "node"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    // Showdown is loaded without types, so what comes from it has to be given one.
+    "typescript/no-unsafe-type-assertion": "off"
+  }
+}

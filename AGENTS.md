@@ -31,7 +31,9 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo check -p ps-engine --target wasm32-unknown-unknown --locked
 cargo deny check
 actionlint                               # after changing a workflow
-npm --prefix harness run typecheck       # after `npm ci --ignore-scripts` in harness/
+npm --prefix harness run format          # these three need `npm ci --ignore-scripts` in harness/
+npm --prefix harness run lint
+npm --prefix harness run typecheck
 ```
 
 Run the checks before you call a change done; CI runs all of them too.
@@ -75,6 +77,9 @@ Showdown's source.
 
 - `rustfmt` defaults, and Clippy's pedantic lints. If a lint is wrong for a case,
   allow it there with a reason.
+- In `harness`, Prettier formats and Oxlint lints. Oxlint's rules are mostly ESLint's,
+  under the same names. It's used instead of ESLint because `typescript-eslint`
+  doesn't support TypeScript 7.
 - Every public item has a doc comment, and each module starts with a short one
   saying what it covers.
 - Comments explain why, not what. Only refer to things in this repo or public
