@@ -1,4 +1,9 @@
 //! Runs the harness: the TypeScript in `parity/harness/` that drives Showdown.
+//!
+//! `cargo xtask harness check` runs `check.ts` once for each Showdown version
+//! that's built, with the newest regulation played in that version's patch.
+//! Versions that aren't built are skipped, so build them all with
+//! `cargo xtask showdown fetch all` to check every one.
 
 use std::process::Command;
 

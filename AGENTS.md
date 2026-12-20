@@ -86,21 +86,28 @@ Showdown's source.
 - In `parity/harness`, Prettier formats and Oxlint lints. Oxlint's rules are
   mostly ESLint's, under the same names. It's used instead of ESLint because
   `typescript-eslint` doesn't support TypeScript 7.
-- Every public item has a doc comment, and each module starts with a short one
-  saying what it covers.
-- Comments explain why, not what. Only refer to things in this repo or public
-  links.
-- The comment rules apply to the harness too:
-  - Each file starts with a `//` comment saying what it's for. Scripts follow it
-    with their usage lines.
+- Every source file starts with a comment that lets someone decide whether they
+  need to read the rest. Say what the file is for, how it works in outline, and
+  anything that isn't obvious from the code: why it's done this way, what it
+  can't do, and what it relies on. Name what it reads and writes, and what runs
+  it, when that's not clear. Scripts end it with their usage lines. A few lines
+  is enough for a small file; a file that does something subtle needs a few
+  paragraphs.
+- Every public item has a doc comment.
+- Other comments explain why, not what. Only refer to things in this repo or
+  public links.
+- In the harness:
+  - The opening comment uses `//`.
   - Every exported function, class, interface and constant has a `/** */` doc
     comment.
   - Doc comments follow [TSDoc](https://tsdoc.org): no types in them, since
     TypeScript has those. Use tags such as `@param` only when they add something.
-  - `//` comments explain why, not what.
 
-  Oxlint checks the tags in doc comments, but it can't require doc comments, so
-  check for missing ones yourself.
+Tools check some of this. In Rust, `missing_docs` requires doc comments on public
+items. In the harness, `npm run lint` checks the tags in doc comments, and that
+each file has an opening comment, with usage lines in a script. None of them can
+tell whether a comment says enough, or find a TypeScript export without a doc
+comment, so check those yourself.
 
 ## Commits and PRs
 

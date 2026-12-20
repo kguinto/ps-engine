@@ -1,5 +1,15 @@
 //! Downloads and builds the versions of Pokémon Showdown listed in
-//! `parity/versions.toml`.
+//! `parity/versions.toml`, for `cargo xtask showdown`.
+//!
+//! Each commit is fetched from GitHub on its own. Its dependencies are installed
+//! from its lockfile with install scripts turned off, and it's built in
+//! `.cache/showdown/<commit>/`. A marker file is written once a build finishes,
+//! so one that was interrupted is started again, and a lock beside each build
+//! makes a second run wait rather than build in the same place. Node 22.18 or
+//! newer is checked for first.
+//!
+//! The list also gives the newest regulation played in each patch, which random
+//! battles use.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, TryLockError};

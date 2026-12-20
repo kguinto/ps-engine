@@ -9,7 +9,7 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "lint": "oxlint",
+    "lint": "oxlint && node src/check-comments.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test 'test/**/*.test.ts'"

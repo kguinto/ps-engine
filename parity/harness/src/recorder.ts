@@ -93,6 +93,7 @@ export class Session {
       const result = random(from, to);
       this.#names.drew();
       if (this.#names.source === 'roll') {
+        // Showdown treats a `to` of 0 as not given, so this does too.
         const possible = from === undefined ? 0 : to ? to - from : from;
         this.#rolls.push([possible, this.#numbers.at(-1) as number]);
       }
