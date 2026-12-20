@@ -42,6 +42,7 @@ function versionFor(versions: Version[], scenario: Scenario): Version {
     if (!version) throw new Error(`Showdown isn't built for patch ${scenario.patch}`);
     return version;
   }
+
   const version = versions.findLast(v => {
     try {
       return formatOf(loadShowdown(v.dir), scenario.regulation);
@@ -94,21 +95,26 @@ if (command === 'scenario' || command === 'find-seed') {
     showdown: version.commit,
     scenario: createHash('sha256').update(text).digest('hex'),
   };
+
   if (command === 'scenario') {
     const recording = recordAndCheck(showdown, scenario, source);
     const absent = missing(scenario, recording);
+
     if (absent.length > 0) {
       throw new Error(
         `${file}: the log doesn't have ${absent.join(', ')}. Try \`cargo xtask parity find-seed\``,
       );
     }
+
     if (!output) throw new Error('no file to write to');
     mkdirSync(dirname(output), { recursive: true });
     writeFileSync(output, format(recording));
   } else {
     let found: string | undefined;
+
     for (let n = 1; n <= 20_000 && !found; n += 1) {
       const seed = `sodium,${n.toString(16).padStart(32, '0')}`;
+
       try {
         const recording = record(showdown, { ...scenario, seed }, source);
         if (missing(scenario, recording).length === 0) found = seed;
@@ -117,6 +123,7 @@ if (command === 'scenario' || command === 'find-seed') {
         if (!(error instanceof RefusedChoice || error instanceof UnplayableChoices)) throw error;
       }
     }
+
     if (!found) throw new Error(`${file}: no seed gives what it expects`);
     // Only the seed field changes, so the rest of the file keeps its layout.
     const field = `"seed": ${JSON.stringify(scenario.seed)}`;
@@ -130,6 +137,7 @@ if (command === 'scenario' || command === 'find-seed') {
   if (!version) throw new Error('no build of Showdown');
   const showdown = loadShowdown(version.dir);
   mkdirSync(folder, { recursive: true });
+
   for (let n = 1; n <= Number(count); n += 1) {
     const scenario = randomScenario(showdown, version.regulation, n);
     const recording = recordAndCheck(showdown, scenario, {

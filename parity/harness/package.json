@@ -15,6 +15,7 @@
     "test": "node --test 'test/**/*.test.ts'"
   },
   "devDependencies": {
+    "@stylistic/eslint-plugin": "^6.1.0",
     "@types/node": "^22.20.8",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",

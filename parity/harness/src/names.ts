@@ -129,19 +129,30 @@ function effectOrder(handlers: Handler[]): RollValue | null {
 /** Names the speed ties and random targets in one battle, as Showdown makes them. */
 export class Names {
   named: Record<string, RollValue> = {};
+
   unnamed: UnnamedTie[] = [];
+
   source: Source = 'roll';
 
   #battle: Battle;
+
   #moment = 'start';
+
   /** The end-of-turn step being run. */
   #step: string | null = null;
+
   #uses: Use[] = [];
+
   #counts = new Map<string, number>();
+
   #turn = 0;
+
   #sorting: Sorting | null = null;
+
   #shuffled: [number, number][] = [];
+
   #drew = false;
+
   /** Actions whose target Showdown picked when the choice was made. */
   #randomTargets = new WeakSet<Action>();
 
@@ -171,6 +182,7 @@ export class Names {
       this.#turn = this.#battle.turn;
       this.#counts.clear();
     }
+
     const n = (this.#counts.get(what) ?? 0) + 1;
     this.#counts.set(what, n);
     return n;
@@ -198,6 +210,7 @@ export class Names {
   #from<T>(source: Source, run: () => T): T {
     const before = this.source;
     this.source = source;
+
     try {
       return run();
     } finally {
@@ -224,6 +237,7 @@ export class Names {
   /** Runs something whose first sort is handled by `sorting`. */
   #sortingWith(sorting: Sorting, run: () => unknown) {
     this.#sorting = sorting;
+
     try {
       return run();
     } finally {
@@ -261,6 +275,7 @@ export class Names {
     wrap(battle, 'fieldEvent', (run, event: string) => {
       if (event !== 'Residual') return this.#sortingWith(this.#handlerSorting(event, null), run);
       const before = this.#step;
+
       try {
         return this.#sortingWith(this.#endOfTurnSorting(), run);
       } finally {
@@ -284,6 +299,7 @@ export class Names {
         if (UNSORTED.has(event) || fast) return run();
         let name: string | null = null;
         const use = this.#uses.at(-1);
+
         if (event === 'AfterMove' && this.#lastUse) {
           name = `${this.#lastUse.name}:after-move:effect-order`;
         } else if (event === 'AfterMega') name = this.#now('effect-order');
@@ -293,6 +309,7 @@ export class Names {
             .filter(Boolean)
             .join(':');
         }
+
         return this.#sortingWith(this.#handlerSorting(event, name), run);
       },
     );
@@ -302,10 +319,12 @@ export class Names {
     const sorting: Sorting = {
       tie: (list, start, end) => {
         const handlers = list as Handler[];
+
         if (!name) {
           this.unnamed.push({ event, order: handlers.slice(start, end).map(describe) });
           return;
         }
+
         const value: RollValue | null = name.endsWith('damage-order')
           ? effectOrder(handlers)
           : orderOf(handlers);
@@ -322,9 +341,11 @@ export class Names {
     return {
       prepare: list => {
         const handlers = list as Handler[];
+
         for (const step of new Set(handlers.map(stepOf))) {
           names.set(step, this.#numbered(step, 'effect-order'));
         }
+
         // Showdown takes effects off the front of this list as it runs them, which is the
         // only sign of which step it's on.
         handlers.shift = () => {
@@ -363,13 +384,17 @@ export class Names {
     wrap(battle.queue, 'sort', sort => {
       const { list } = battle.queue;
       const names = new Map<string, string>();
+
       for (const action of list) {
         const question = this.#actionQuestion(action);
         if (question && !names.has(question)) names.set(question, this.#now(question));
       }
+
       const done = new Set<string>();
+
       const tie = (_: unknown[], start: number, end: number) => {
         const question = this.#actionQuestion(list[start] as Action);
+
         if (!question) {
           const what = (list[start] as Action).choice;
           this.unnamed.push({ event: `queue ${what}`, order: positionsOf(list.slice(start, end)) });
@@ -379,6 +404,7 @@ export class Names {
           this.#set(names.get(question) as string, { order }, 'queue', order);
         }
       };
+
       try {
         return this.#sortingWith({ tie }, sort);
       } finally {
@@ -392,6 +418,7 @@ export class Names {
     wrap(battle.queue, 'insertChoice', run => {
       const before = inserting;
       inserting = true;
+
       try {
         return run();
       } finally {
@@ -407,6 +434,7 @@ export class Names {
       const action = choice as Action;
       const aimed = Boolean(action.targetLoc);
       this.#targetDrawn = false;
+
       try {
         const actions = run();
         if (!aimed && this.#targetDrawn) this.#randomTargets.add(action);
@@ -435,6 +463,7 @@ export class Names {
       const before = this.#moment;
       this.#moment = 'switch-in';
       const name = this.#now('effect-order');
+
       try {
         return this.#sortingWith(once(this.#pokemonSorting(name, 'switch-in')), run);
       } finally {
@@ -444,8 +473,11 @@ export class Names {
   }
 
   #lastUse: Use | null = null;
+
   #targetDrawn = false;
+
   #actionTargetRandom = false;
+
   /** A target picked before the move it's for has started. */
   #early: { move: string; target: string; spread: boolean } | null = null;
 
@@ -476,6 +508,7 @@ export class Names {
       const before = { last: this.#lastUse, early: this.#early };
       this.#lastUse = null;
       this.#early = null;
+
       try {
         return run();
       } finally {
@@ -492,15 +525,18 @@ export class Names {
       const name = n > 1 ? `${slot}:${id}#${n}` : `${slot}:${id}`;
       const use: Use = { user: slot, move: id, name, stage: null };
       const target = (options as { target?: unknown } | undefined)?.target;
+
       if (this.#early?.move === id) this.#setTarget(use, this.#early.target, this.#early.spread);
       else if (this.#actionTargetRandom && isPokemon(target)) {
         this.#setTarget(use, target.getSlot(), SPREAD.has(kind));
       }
+
       this.#actionTargetRandom = false;
       this.#early = null;
       const step = this.#step;
       this.#step = null;
       this.#uses.push(use);
+
       try {
         return run();
       } finally {
@@ -514,6 +550,7 @@ export class Names {
       const before = this.#hitLoop;
       const use = this.#uses.at(-1) ?? null;
       this.#hitLoop = use;
+
       try {
         return run();
       } finally {
@@ -548,14 +585,17 @@ export class Names {
     // Showdown checks for waiting effects after each hit, and once more after the last.
     wrap(battle, 'eachEvent', (run, event: string) => {
       const use = this.#uses.at(-1);
+
       if (event === 'Update' && use) {
         if (this.#afterHit === use) this.#afterHit = null;
         else if (this.#hitLoop === use) use.stage = 'after-hits';
       }
+
       return run();
     });
   }
 
   #afterHit: Use | null = null;
+
   #hitLoop: Use | null = null;
 }

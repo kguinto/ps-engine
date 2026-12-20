@@ -55,6 +55,7 @@ const orderIn = (names: Record<string, RollValue>, name: string): string[] => {
   assert.ok(value && 'order' in value, `no order named ${name}`);
   return value.order;
 };
+
 const alter = (recording: Recording, change: (copy: Recording) => void) => {
   const copy = structuredClone(recording);
   change(copy);

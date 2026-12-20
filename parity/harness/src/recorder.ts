@@ -45,8 +45,10 @@ const toShowdown = (set: PokemonSet) => ({
 export function battleLines(log: string[]): string[] {
   const lines: string[] = [];
   let i = 0;
+
   while (i < log.length) {
     const line = log[i] as string;
+
     if (line.startsWith('|split|') && /^\|uhtml(change)?\|otsrequest\|/.test(log[i + 1] ?? '')) {
       // The split line and both of its halves.
       i += 3;
@@ -55,6 +57,7 @@ export function battleLines(log: string[]): string[] {
       i += 1;
     }
   }
+
   return lines;
 }
 
@@ -72,11 +75,17 @@ const copyRequest = (request: Request | null) =>
 /** A battle on Showdown that's being recorded, one decision at a time. */
 export class Session {
   readonly battle: Battle;
+
   readonly setup;
+
   #names: Names;
+
   #numbers: number[] = [];
+
   #rolls: [number, number][] = [];
+
   #teams: Pokemon[][];
+
   #log: string[] = [];
 
   /** With `tape`, numbers come from there instead of from the seed. */
@@ -87,8 +96,10 @@ export class Session {
   ) {
     const prng = new showdown.PRNG(scenario.seed);
     const draw = prng.rng.next.bind(prng.rng);
+
     prng.rng.next = () => {
       let number;
+
       if (tape) {
         const next = tape.next();
         if (next.done === true) throw new Error('ran out of recorded numbers');
@@ -96,16 +107,21 @@ export class Session {
       } else {
         number = draw();
       }
+
       this.#numbers.push(number);
       return number;
     };
+
     const random = prng.random.bind(prng);
+
     prng.random = (from, to) => {
       const result = random(from, to);
       this.#names.drew();
+
       if (this.#names.source === 'roll') {
         this.#rolls.push([possibleResults(from, to), this.#numbers.at(-1) as number]);
       }
+
       return result;
     };
 
@@ -135,6 +151,7 @@ export class Session {
   choose(choices: Choices) {
     for (const side of SIDES) {
       const choice = choices[side];
+
       if (choice !== undefined && !this.battle.choose(side, choice)) {
         const { error } = this.battle.sides[side === 'p1' ? 0 : 1]?.choice ?? {};
         throw new RefusedChoice(side, choice, error ?? 'refused');
@@ -145,11 +162,13 @@ export class Session {
   /** Everything since the last call. */
   take(choices: Choices): Step {
     const all = battleLines(this.battle.log);
+
     // Showdown edits lines it wrote earlier, such as adding "[miss]". If it ever edited
     // one from an earlier step, that step's recording would be wrong.
     if (!isDeepStrictEqual(all.slice(0, this.#log.length), this.#log)) {
       throw new Error('Showdown changed a line from an earlier step');
     }
+
     const log = all.slice(this.#log.length);
     this.#log = all;
     const numbers = this.#numbers;
@@ -189,20 +208,25 @@ export function record(
 ): Recording {
   const session = new Session(showdown, scenario, tape);
   const steps = [session.take({})];
+
   for (const choices of scenario.choices) {
     if (session.battle.ended) {
       throw new UnplayableChoices('the scenario goes on after the battle is over');
     }
+
     const asked = SIDES.filter(side => !session.request(side)?.wait);
     const chosen = SIDES.filter(side => choices[side] !== undefined);
+
     if (!isDeepStrictEqual(asked, chosen)) {
       throw new UnplayableChoices(
         `step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
       );
     }
+
     session.choose(choices);
     steps.push(session.take(choices));
   }
+
   return { ...source, setup: session.setup, steps, winner: session.winner };
 }
 
@@ -224,6 +248,7 @@ export function replay(
 /** Where two values first differ, as a path. */
 export function difference(a: unknown, b: unknown, path = ''): string | null {
   if (isDeepStrictEqual(a, b)) return null;
+
   if (a && b && typeof a === 'object' && typeof b === 'object') {
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
       const inner = difference(
@@ -233,7 +258,9 @@ export function difference(a: unknown, b: unknown, path = ''): string | null {
       );
       if (inner) return inner;
     }
+
     return `${path}: the same parts in a different order`;
   }
+
   return `${path}: ${JSON.stringify(a)} became ${JSON.stringify(b)}`;
 }
