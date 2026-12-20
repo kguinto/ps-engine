@@ -108,4 +108,10 @@ mod tests {
     fn nothing_can_be_picked_from_an_empty_list() {
         assert_eq!(sample::<u8>(0, &[]), None);
     }
+
+    #[test]
+    #[should_panic(expected = "a range can't end before it starts")]
+    fn a_backwards_range_is_refused() {
+        let _ = random_range(0, 5, 2);
+    }
 }

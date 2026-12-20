@@ -3,6 +3,8 @@
 //
 // usage: node harness/src/arithmetic-reference.ts "$(cargo xtask showdown path)" \
 //          > parity/reference/arithmetic.json
+//
+// That's the newest patch's build. Every listed version gives the same output.
 
 import { createRequire } from 'node:module';
 
