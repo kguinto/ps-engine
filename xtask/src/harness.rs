@@ -1,4 +1,4 @@
-//! Runs the harness: the TypeScript in `harness/` that drives Showdown.
+//! Runs the harness: the TypeScript in `parity/harness/` that drives Showdown.
 
 use std::process::Command;
 
@@ -20,7 +20,7 @@ pub fn check(count: &str) -> Result<(), String> {
 /// Runs one of the harness's scripts, showing its output.
 fn node(script: &str, args: &[&str]) -> Result<(), String> {
     let status = Command::new("node")
-        .arg(root().join(format!("harness/src/{script}.ts")))
+        .arg(root().join(format!("parity/harness/src/{script}.ts")))
         .args(args)
         .status()
         .map_err(|e| format!("couldn't run node: {e}"))?;

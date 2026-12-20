@@ -13,7 +13,7 @@ updates:
         patterns: ['*']
 
   - package-ecosystem: npm
-    directory: /harness
+    directory: /parity/harness
     schedule:
       interval: weekly
     cooldown:

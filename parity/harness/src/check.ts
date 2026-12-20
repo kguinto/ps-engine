@@ -1,7 +1,7 @@
 // Checks the harness itself: records random battles, plays each one again from the
 // recorded numbers, and expects exactly the same recording.
 //
-// usage: node harness/src/check.ts <Showdown build> <regulation> [count] [first]
+// usage: node parity/harness/src/check.ts <Showdown build> <regulation> [count] [first]
 
 import { randomScenario } from './random.ts';
 import { record, replay } from './recorder.ts';
