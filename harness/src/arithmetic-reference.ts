@@ -22,7 +22,8 @@ const { PRNG } = createRequire(import.meta.url)(`${dir}/dist/sim/prng`) as {
   PRNG: new (seed: string) => Prng;
 };
 
-const prng = new PRNG('gen5,0000000000000000');
+// The seed doesn't matter: `record` replaces the generator's numbers with its own.
+const prng = new PRNG('sodium,0');
 
 /** The lowest and highest numbers, and those on each side of a change between `n` results. */
 const numbers = (n: number) => {
