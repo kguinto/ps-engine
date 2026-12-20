@@ -20,6 +20,7 @@ a battle can be set up but not played.
 | `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
+| `.githooks` | Git hooks, installed with `cargo xtask hooks install` |
 
 Game data comes from [ps-data](https://github.com/kguinto/ps-data), pinned to a
 commit in `Cargo.toml`. Don't copy its data into this repo, and don't move the
@@ -43,6 +44,9 @@ npm --prefix parity/harness test         # after `cargo xtask showdown fetch`
 ```
 
 Run the checks before you call a change done; CI runs all of them too.
+
+After cloning, run `cargo xtask hooks install` once. Its pre-commit hook updates
+`parity/status.md` when a commit touches the engine or the parity files.
 `rust-toolchain.toml` sets the Rust version. `cargo nextest`,
 `cargo deny` and `actionlint` are separate installs.
 

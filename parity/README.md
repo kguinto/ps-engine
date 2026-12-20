@@ -119,6 +119,10 @@ The random battles aren't committed: they're made again from their numbers, into
 matching, if fewer random battles match, if `status.md` is out of date, or if a
 recording's scenario is gone, as happens when one is renamed or deleted.
 
+After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
+stages the status files whenever a commit touches the engine, the checker, the
+scenarios or the recordings, so the page can't be forgotten.
+
 ## Working on the harness
 
 The harness is its own Node package. Install its tools once, without running any

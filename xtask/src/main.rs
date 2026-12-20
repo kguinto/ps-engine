@@ -1,6 +1,7 @@
 //! Development commands, run as `cargo xtask <command>`.
 
 mod harness;
+mod hooks;
 mod parity;
 mod showdown;
 
@@ -15,6 +16,7 @@ usage: cargo xtask <command>
   showdown path [<patch>]             print where a patch's build is
   harness check [<count>]             record random battles on every Showdown that's
                                       built, and check that they play back the same
+  hooks install                       have Git run the repo's hooks, in .githooks/
 
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
                                       the random battles
@@ -31,6 +33,7 @@ fn main() -> ExitCode {
         ["showdown", "path", patch] => showdown::print_path(Some(patch)),
         ["harness", "check"] => harness::check("100"),
         ["harness", "check", count] => harness::check(count),
+        ["hooks", "install"] => hooks::install(),
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "check", args @ ..] => parity::check(args),
