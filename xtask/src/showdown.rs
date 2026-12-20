@@ -1,5 +1,5 @@
 //! Downloads and builds the versions of Pokémon Showdown listed in
-//! `showdown/commits.toml`.
+//! `parity/versions.toml`.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, TryLockError};
@@ -21,22 +21,24 @@ struct Commits(Vec<(String, String)>);
 
 impl Commits {
     fn read() -> Result<Self, String> {
-        let path = root().join("showdown/commits.toml");
+        let path = root().join("parity/versions.toml");
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         Self::parse(&text)
     }
 
     fn parse(text: &str) -> Result<Self, String> {
         let commits: BTreeMap<String, String> =
-            toml::from_str(text).map_err(|e| format!("commits.toml: {e}"))?;
+            toml::from_str(text).map_err(|e| format!("versions.toml: {e}"))?;
         let mut commits: Vec<_> = commits.into_iter().collect();
         for (patch, commit) in &commits {
             if date(patch).is_none() {
-                return Err(format!("commits.toml: {patch:?} isn't a patch id"));
+                return Err(format!("versions.toml: {patch:?} isn't a patch id"));
             }
             // It becomes part of a path and of a command, so be strict.
             if commit.len() != 40 || !commit.bytes().all(|b| b.is_ascii_hexdigit()) {
-                return Err(format!("commits.toml: {commit:?} isn't a full commit hash"));
+                return Err(format!(
+                    "versions.toml: {commit:?} isn't a full commit hash"
+                ));
             }
         }
         // As text, 2026.12.2 would come before 2026.4.11.

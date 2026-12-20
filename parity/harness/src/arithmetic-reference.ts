@@ -14,13 +14,13 @@
 // next, since that's where a mistake would show. It also tries the lowest and
 // highest numbers.
 //
-// The Rust tests in crates/parity/src/arithmetic.rs check the engine against
+// The Rust tests in parity/checker/src/arithmetic.rs check the engine against
 // this output. The output is committed, so those tests don't need Node or
 // Showdown. Run this script again only if Showdown changes how it converts
 // numbers.
 //
-// usage: node harness/src/arithmetic-reference.ts "$(cargo xtask showdown path)" \
-//          > parity/reference/arithmetic.json
+// usage: node parity/harness/src/arithmetic-reference.ts "$(cargo xtask showdown path)" \
+//          > parity/checker/tests/arithmetic.json
 //
 // That's the newest patch's build. Every listed version gives the same output.
 

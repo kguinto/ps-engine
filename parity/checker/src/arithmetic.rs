@@ -42,7 +42,7 @@ mod tests {
     use super::*;
     use serde::Deserialize;
 
-    /// Output from Showdown, written by `harness/src/arithmetic-reference.ts`.
+    /// Output from Showdown, written by `parity/harness/src/arithmetic-reference.ts`.
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Reference {
@@ -61,7 +61,7 @@ mod tests {
     }
 
     fn reference() -> Reference {
-        serde_json::from_str(include_str!("../../../parity/reference/arithmetic.json")).unwrap()
+        serde_json::from_str(include_str!("../tests/arithmetic.json")).unwrap()
     }
 
     /// Checks every result, and that there are some.
