@@ -36,7 +36,7 @@ cargo xtask showdown path         # where the newest patch's build is, or name a
 ```
 
 Builds go in `.cache/showdown/<commit>/`, which is also the easiest place to read
-Showdown's source. Building needs git and Node 22.18 or newer.
+Showdown's source. Building needs git and Node 26 or newer.
 
 ### Random numbers
 

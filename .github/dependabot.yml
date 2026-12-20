@@ -18,6 +18,12 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # The Node types have to match the oldest Node the harness supports, or code
+    # could use something that Node doesn't have. Move them by hand, when
+    # `engines` in package.json moves.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       harness:
         patterns: ['*']
