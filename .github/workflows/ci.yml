@@ -152,8 +152,8 @@ jobs:
       - name: Show the comparison in the job's summary
         if: always()
         run: '[ ! -f "$RUNNER_TEMP/parity.md" ] || cat "$RUNNER_TEMP/parity.md" >> "$GITHUB_STEP_SUMMARY"'
-      # One comment, updated on each push. A PR from a fork gets a token that can't
-      # comment, so it only has the summary.
+      # One comment, updated on each push, found by the first line the checker writes.
+      # A PR from a fork gets a token that can't comment, so it only has the summary.
       - name: Comment on the PR
         if: >-
           always() && github.event_name == 'pull_request' &&
@@ -164,8 +164,16 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           [ -f "$RUNNER_TEMP/parity.md" ] || exit 0
-          gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/parity.md" \
-            --edit-last --create-if-none
+          marker=$(head -n 1 "$RUNNER_TEMP/parity.md")
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] |
+            select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
+            | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/parity.md" >/dev/null
+            echo "updated comment $id"
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/parity.md"
+          fi
 
   dependencies:
     name: Dependencies

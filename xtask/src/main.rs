@@ -22,7 +22,10 @@ usage: cargo xtask <command>
                                       the random battles
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity check [--write]              check the engine against the recordings; --write
-                                      updates parity/status.md";
+                                      updates parity/status.md
+  parity check --compare <before.json> <out.md>
+                                      and write how it compares with another status,
+                                      as CI does for a pull request";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

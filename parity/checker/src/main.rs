@@ -7,6 +7,9 @@
 //! a recording's scenario is gone, or if the status page is out of date. The random
 //! battles are only checked if they've been recorded; otherwise their last numbers
 //! are kept.
+//!
+//! With `--compare`, it also writes a Markdown table comparing the results with
+//! another `status.json`, which CI posts on each pull request.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
