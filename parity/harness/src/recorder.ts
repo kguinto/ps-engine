@@ -74,13 +74,20 @@ export function battleLines(log: string[]): string[] {
   return log.filter((_, i) => kept[i]);
 }
 
-/** How many results `random(from, to)` can give. */
+/**
+ * How many results `random(from, to)` can give.
+ *
+ * @remarks
+ * A `to` of 0 counts as not given, so `random(5, 0)` has 5 results, not -5. That's what
+ * Showdown does: `PRNG.random` in `sim/prng.ts` tests `!to`, not `to === undefined`.
+ * Testing for `undefined` here would look more careful, but would count differently
+ * from Showdown.
+ */
 export function possibleResults(from?: number, to?: number): number {
   if (from === undefined) {
     return 0;
   }
 
-  // Showdown treats a `to` of 0 as not given, so this does too.
   return to ? to - from : from;
 }
 

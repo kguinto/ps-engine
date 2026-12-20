@@ -3,13 +3,14 @@
 // Small battles check what a recording holds and how ties and targets are named:
 // move order, the end of a turn, weather and terrain, Magician, and Encore
 // replacing a move. A random battle checks that a recording plays back the same,
-// and that a changed log line, tie or number is noticed.
+// and that a changed log line, tie or number is noticed. A roll's possible results are
+// counted as Showdown counts them.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { randomScenario } from '../src/random.ts';
-import { battleLines, difference, record, replay } from '../src/recorder.ts';
+import { battleLines, difference, possibleResults, record, replay } from '../src/recorder.ts';
 import type { PokemonSet, Recording, RollValue, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 
@@ -253,4 +254,12 @@ test('a difference is found by its path', () => {
   assert.equal(difference({ a: [1, 2] }, { a: [1, 2] }), null);
   assert.equal(difference({ a: [1, 2] }, { a: [1, 3] }), '/a/1: 2 became 3');
   assert.equal(difference({ a: 1 }, {}), '/a: 1 became undefined');
+});
+
+test("a roll's possible results are counted as Showdown counts them", () => {
+  assert.equal(possibleResults(), 0);
+  assert.equal(possibleResults(16), 16);
+  assert.equal(possibleResults(1, 4), 3);
+  // Showdown treats a `to` of 0 as not given.
+  assert.equal(possibleResults(5, 0), 5);
 });
