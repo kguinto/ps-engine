@@ -8,7 +8,7 @@
 
 use std::fmt::Write;
 
-use super::{Row, StepView, View, draws, effect_did, holder, modifier, roll_value};
+use super::{Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value};
 use crate::trace::{DamageStep, DamageTrace};
 
 /// What to show.
@@ -62,6 +62,7 @@ pub fn html(view: &View, options: Options) -> String {
 <h1>{name}</h1>
 <p class=\"meta\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
 <div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
+{setup}
 <div class=\"bar\"><span>Show:</span>{filters}</div>
 {body}
 <script>{SCRIPT}</script>
@@ -74,6 +75,52 @@ pub fn html(view: &View, options: Options) -> String {
         patch = escape(patch),
         commit = escape(&commit),
         verdict = escape(&view.verdict),
+        setup = setup_html(&view.setup),
+    )
+}
+
+/// The Pokémon as the battle begins, side by side, open if anything differs.
+fn setup_html(setup: &Setup) -> String {
+    let differences = setup.differences().count();
+    let summary = match (&setup.engine_error, differences) {
+        (Some(why), _) => escape(why),
+        (None, 0) => format!(
+            "the engine has the same stats, HP, PP, items and abilities for all {} Pokémon",
+            setup.pokemon.len()
+        ),
+        (None, 1) => "<b class=\"bad\">1 difference</b>".to_owned(),
+        (None, n) => format!("<b class=\"bad\">{n} differences</b>"),
+    };
+    let mut tables = String::new();
+    for pokemon in &setup.pokemon {
+        let _ = write!(
+            tables,
+            "<table class=\"pokemon\"><caption>{} · {} · {}</caption>\
+             <tr><th></th><th>Showdown</th><th>Engine</th></tr>",
+            escape(&pokemon.side),
+            pokemon.place,
+            escape(&pokemon.species)
+        );
+        for field in &pokemon.fields {
+            let _ = write!(
+                tables,
+                "<tr{}><th>{}</th><td>{}</td><td>{}</td></tr>",
+                if field.differs() {
+                    " class=\"diff\""
+                } else {
+                    ""
+                },
+                escape(&field.field),
+                escape(&field.showdown),
+                escape(field.engine.as_deref().unwrap_or("—"))
+            );
+        }
+        tables.push_str("</table>");
+    }
+    format!(
+        "<details class=\"setup\"{}><summary><b>Before the battle:</b> {summary}</summary>\
+         <div class=\"pokemon\">{tables}</div></details>",
+        if differences > 0 { " open" } else { "" }
     )
 }
 
@@ -280,6 +327,13 @@ table.calc{border-collapse:collapse;margin:4px 0 8px;font-size:12.5px;width:auto
 table.calc th,table.calc td{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}
 table.calc th{color:var(--mute);font-family:var(--mono)}
 pre{font-size:11.5px;max-height:320px;overflow:auto}
+details.setup{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:8px 12px}
+details.setup summary{cursor:pointer}.bad{color:#d70015}
+div.pokemon{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+table.pokemon{border-collapse:collapse;font-size:12.5px}table.pokemon caption{text-align:left;font-weight:600;padding:2px 6px}
+table.pokemon th,table.pokemon td{padding:1px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}
+table.pokemon th{color:var(--mute)}table.pokemon td{font-family:var(--mono)}
+table.pokemon tr.diff td,table.pokemon tr.diff th{background:#ffe5e7;color:#d70015;font-weight:600}
 body.hide-roll .kind-roll,body.hide-named .kind-named,body.hide-effect .kind-effect,body.hide-damage .kind-damage,body.hide-order .kind-order,body.hide-draws .kind-draws{display:none}
 ";
 
@@ -313,6 +367,9 @@ mod tests {
             view.steps.len()
         );
         assert!(page.contains("kind-damage"));
+        assert!(page.contains(
+            "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
+        ));
         assert!(!page.contains("src="));
         assert!(!page.contains("http"));
         // `example` is at the top, beside the index.

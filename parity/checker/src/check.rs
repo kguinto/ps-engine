@@ -197,6 +197,42 @@ fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<String> {
     None
 }
 
+/// The fields of a Pokémon in a [`PokemonSnapshot`] that the engine works out before
+/// the battle starts. The rest are taken from Showdown's (see [`setup`]).
+pub const SETUP_FIELDS: [&str; 7] = [
+    "species", "hp", "maxhp", "ability", "item", "stats", "moves",
+];
+
+/// Each Pokémon as the engine has it before the battle starts, by side and place in
+/// its team, in the form of Showdown's snapshot of it, `showdown`. Only
+/// [`SETUP_FIELDS`] come from the engine; the rest are copied from Showdown's. A
+/// Pokémon Showdown's snapshot leaves out is `None`.
+///
+/// # Errors
+///
+/// If the engine can't set the battle up, or has a different number of Pokémon.
+pub fn setup(
+    scenario: &Scenario,
+    showdown: &Snapshot,
+) -> Result<[Vec<Option<PokemonSnapshot>>; 2], String> {
+    let state = set_up(scenario)?;
+    let side = |side: SideId, expected: &[Option<PokemonSnapshot>]| {
+        let ours = state.side(side).pokemon();
+        if ours.len() != expected.len() {
+            return Err(format!("the engine has {} Pokémon for {side}", ours.len()));
+        }
+        Ok(ours
+            .iter()
+            .zip(expected)
+            .map(|(ours, expected)| expected.as_ref().map(|e| pokemon_at_setup(ours, e)))
+            .collect())
+    };
+    Ok([
+        side(SideId::P1, &showdown.sides[0].pokemon)?,
+        side(SideId::P2, &showdown.sides[1].pokemon)?,
+    ])
+}
+
 /// The engine's version of a Pokémon. What the engine doesn't keep before the battle
 /// starts is taken from Showdown's: its position, types, status, stat stages, recorded
 /// speed and conditions.

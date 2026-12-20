@@ -6,7 +6,7 @@
 
 use std::fmt::Write;
 
-use super::{Row, View, draws, effect_did, holder, modifier, roll_value};
+use super::{Row, Setup, View, draws, effect_did, holder, modifier, roll_value};
 use crate::trace::DamageTrace;
 
 /// What to show.
@@ -36,6 +36,7 @@ pub fn text(view: &View, options: Options) -> String {
     if let Some(detail) = &view.detail {
         let _ = writeln!(out, "{detail}");
     }
+    let _ = write!(out, "\n{}", setup_text(&view.setup, paint));
     for (index, step) in view.steps.iter().enumerate() {
         if options.step.is_some_and(|only| only != index) {
             continue;
@@ -58,6 +59,35 @@ pub fn text(view: &View, options: Options) -> String {
             let quiet = format!("      and {} effects that changed nothing", step.quiet);
             let _ = writeln!(out, "{}", paint.with("2", &quiet));
         }
+    }
+    out
+}
+
+/// The Pokémon as the battle begins: only where the two sides differ.
+fn setup_text(setup: &Setup, paint: Paint) -> String {
+    let heading = paint.with("1", "before the battle");
+    if let Some(why) = &setup.engine_error {
+        return format!("{heading}: {why}\n");
+    }
+    let differences: Vec<_> = setup.differences().collect();
+    if differences.is_empty() {
+        return format!(
+            "{heading}: the engine has the same stats, HP, PP, items and abilities for all {} Pokémon\n",
+            setup.pokemon.len()
+        );
+    }
+    let mut out = format!("{heading}: {} differences\n", differences.len());
+    for (pokemon, field) in differences {
+        let line = format!(
+            "      {}'s Pokémon {} ({}), {}: showdown {}, engine {}",
+            pokemon.side,
+            pokemon.place,
+            pokemon.species,
+            field.field,
+            field.showdown,
+            field.engine.as_deref().unwrap_or_default()
+        );
+        let _ = writeln!(out, "{}", paint.with("31", &line));
     }
     out
 }
@@ -200,6 +230,15 @@ mod tests {
         assert!(text.contains("damage  "));
         assert!(text.contains("random"));
         assert!(!text.contains('\x1b'));
+    }
+
+    #[test]
+    fn the_setup_is_summed_up_when_it_matches() {
+        let text = shown(None);
+        assert!(
+            text.contains("before the battle: the engine has the same stats"),
+            "{text}"
+        );
     }
 
     #[test]

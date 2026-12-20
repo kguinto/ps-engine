@@ -151,13 +151,15 @@ drawn for each; ties and random targets, under the names the engine is given the
 by; effects that did something, such as Life Orb changing the damage; the order
 moves were put in, with their priority and speed; and each damage calculation, step
 by step. The page also has each step's requests and state. The engine's verdict is at
-the top.
+the top, followed by each Pokémon as the battle begins, Showdown's beside the
+engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
+battle up, with any difference marked.
 
 `harness/src/trace.ts` gets these by playing the recording again on the Showdown it
 was made with, from its numbers, and checking it comes out exactly the same. So it
 works for any scenario, whatever its verdict, and recordings don't have to hold any
-of it. The `parity` crate then lays it out (`checker/src/view.rs`). The engine's side,
-and marking where the two differ, come once the engine can play a step.
+of it. The `parity` crate then lays it out (`checker/src/view.rs`). The engine's side of
+each step, and marking where the two differ, come once the engine can play a step.
 
 ## Working on the harness
 
