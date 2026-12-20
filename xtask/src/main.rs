@@ -1,8 +1,39 @@
 //! Development commands, run as `cargo xtask <command>`.
 
+mod showdown;
+
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+const USAGE: &str = "\
+usage: cargo xtask <command>
+
+  showdown fetch [<patch>... | all]   download and build Showdown for game patches
+                                      (the newest one if none is named)
+  showdown path [<patch>]             print where a patch's build is";
+
 fn main() -> ExitCode {
-    eprintln!("No commands yet.");
-    ExitCode::FAILURE
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let result = match args.as_slice() {
+        ["showdown", "fetch", patches @ ..] => showdown::fetch(patches),
+        ["showdown", "path"] => showdown::print_path(None),
+        ["showdown", "path", patch] => showdown::print_path(Some(patch)),
+        _ => Err(USAGE.to_owned()),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The root of the repo.
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("xtask is in the repo")
+        .to_owned()
 }

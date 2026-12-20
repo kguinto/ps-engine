@@ -14,6 +14,7 @@ ps-data = { git = "https://github.com/kguinto/ps-data", rev = "9c6d2431a73422293
 ps-engine = { path = "crates/ps-engine" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

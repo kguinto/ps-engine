@@ -1,0 +1,12 @@
+# The versions of Pokémon Showdown that the engine is checked against. They're
+# downloaded and built with `cargo xtask showdown fetch`, and never copied into this
+# repo.
+#
+# Each game patch is checked against the last Showdown commit before the next patch
+# arrived. The newest patch uses the commit that ps-data was made from, so the two
+# have to move together; a test checks that.
+
+"2026.4.11" = "9e03ca09633b5348007b3f82ac44fc7fb303efb1"
+"2026.6.17" = "81c39fb3facd0c82bc6753295b2b079190fa3e6f"
+"2026.9.9" = "75b873fd929db7ebf13288ba446ed5acde2c80d4"
+"2026.12.2" = "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7"

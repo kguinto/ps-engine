@@ -3,7 +3,7 @@
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
 with every random result decided by the caller. It is at an early stage:
-a battle can be set up but not played, and `parity` and `xtask` are still empty.
+a battle can be set up but not played, and `parity` is still empty.
 
 ## Layout
 
@@ -12,6 +12,7 @@ a battle can be set up but not played, and `parity` and `xtask` are still empty.
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
 | `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats and random number generators |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
+| `showdown/commits.toml` | Which version of Showdown each game patch is checked against |
 
 Game data comes from [ps-data](https://github.com/kguinto/ps-data), pinned to a
 commit in `Cargo.toml`. Don't copy its data into this repo, and don't move the
@@ -33,6 +34,18 @@ actionlint                               # after changing a workflow
 Run the checks before you call a change done; CI runs all of them too.
 `rust-toolchain.toml` sets the Rust version. `cargo nextest`,
 `cargo deny` and `actionlint` are separate installs.
+
+To get the versions of Showdown the engine is checked against (needs git, and
+Node 22.18 or newer):
+
+```sh
+cargo xtask showdown fetch        # the newest patch's version, or name a patch
+cargo xtask showdown fetch all    # every patch's version
+cargo xtask showdown path         # where the newest patch's build is, or name a patch
+```
+
+It's built in `.cache/showdown/<commit>/`, which is also the easiest place to read
+Showdown's source.
 
 ## Rules
 
