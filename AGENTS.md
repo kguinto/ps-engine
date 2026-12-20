@@ -3,14 +3,14 @@
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
 with every random result decided by the caller. It is at an early stage:
-a battle can be set up but not played, and `parity` is still empty.
+a battle can be set up but not played, and `parity` can't compare one yet.
 
 ## Layout
 
 | Path | What it's for |
 |---|---|
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
-| `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats and random number generators |
+| `crates/parity` | Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
 | `harness` | TypeScript that runs inside Showdown and writes down what it does |
 | `parity/reference` | Showdown's output, for tests. Written by `harness`; never edit it by hand |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
