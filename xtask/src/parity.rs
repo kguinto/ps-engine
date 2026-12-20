@@ -119,7 +119,8 @@ pub fn views(names: &[&str]) -> Result<(), String> {
     if !scenario_names.is_empty() || random.is_empty() {
         all.extend(scenarios(&scenario_names)?.iter().map(|path| name(path)));
     }
-    println!("{} battles", all.len());
+    // On standard error, so that the index's path is all that goes to standard output.
+    eprintln!("{} battles", all.len());
     trace(&all)?;
     let folder = views_folder().display().to_string();
     let pages: Vec<&str> = all.iter().map(String::as_str).collect();
