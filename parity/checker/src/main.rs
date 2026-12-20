@@ -3,9 +3,13 @@
 //! `cargo xtask parity check`.
 //!
 //! It fails if a scenario that matched no longer does, if a scenario has no
-//! recording, or one made from an older version of it or on the wrong Showdown, or
-//! if the status page is out of date. The random battles are only checked if
-//! they've been recorded; otherwise their last numbers are kept.
+//! recording, or one made from an older version of it or on the wrong Showdown, if
+//! a recording's scenario is gone, or if the status page is out of date. The random
+//! battles are only checked if they've been recorded; otherwise their last numbers
+//! are kept.
+//!
+//! With `--compare`, it also writes a Markdown table comparing the results with
+//! another `status.json`, which CI posts on each pull request.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -20,14 +24,15 @@ use parity::report::{self, Random, Status};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-const USAGE: &str = "usage: parity check [--write]";
+const USAGE: &str = "usage: parity check [--write | --compare <before.json> <comparison.md>]";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     let result = match args[..] {
-        ["check"] => run(false),
-        ["check", "--write"] => run(true),
+        ["check"] => run(false, None),
+        ["check", "--write"] => run(true, None),
+        ["check", "--compare", before, output] => run(false, Some((before, output))),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -48,7 +53,12 @@ struct Files {
 
 /// Checks everything. With `write`, updates the status page; otherwise it's an error
 /// if the page is out of date.
-fn run(write: bool) -> Result<(), String> {
+///
+/// With `compare`, it also writes how the status compares with the one in the
+/// first file, as Markdown for a pull request, into the second. It's written even if
+/// the check fails, so that a regression shows up there too. A missing first file
+/// counts as an empty status.
+fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     let files = Files::find()?;
     let status_file = files.root.join("parity/status.json");
     let page_file = files.root.join("parity/status.md");
@@ -72,6 +82,13 @@ fn run(write: bool) -> Result<(), String> {
             Err(why) => problems.push(format!("{name}: {why}")),
         }
     }
+    // A recording left behind by a scenario that was renamed or deleted would never be
+    // checked, and recording again doesn't remove it.
+    for name in files.orphans()? {
+        problems.push(format!(
+            "parity/recordings/{name}.json has no scenario: delete it, or restore the scenario"
+        ));
+    }
 
     let random = if let Some(outcomes) = files.random()? {
         for (name, outcome) in &outcomes {
@@ -89,6 +106,15 @@ fn run(write: bool) -> Result<(), String> {
     let status = Status { scenarios, random };
     let page = status.to_markdown();
     print!("{}", page.split("\n## Scenarios").next().unwrap_or(&page));
+    if let Some((base, output)) = compare {
+        let base = Path::new(base);
+        let base: Status = if base.exists() {
+            read_json(base)?
+        } else {
+            Status::default()
+        };
+        write_file(Path::new(output), &status.comparison(&base))?;
+    }
     for worse in status.worse_than(&before) {
         problems.push(format!("this used to match: {worse}"));
     }
@@ -122,25 +148,22 @@ impl Files {
 
     /// Every scenario in the repo, in order.
     fn scenarios(&self) -> Result<Vec<PathBuf>, String> {
-        let mut found = Vec::new();
-        let mut folders = vec![self.root.join("parity/scenarios")];
-        while let Some(folder) = folders.pop() {
-            if !folder.exists() {
-                continue;
-            }
-            for path in list(&folder)? {
-                if path.is_dir() {
-                    folders.push(path);
-                } else if path.extension().is_some_and(|e| e == "json") {
-                    found.push(path);
-                }
-            }
-        }
-        found.sort();
-        Ok(found)
+        json_files(&self.root.join("parity/scenarios"))
     }
 
-    /// `moves/protect` for `parity/scenarios/moves/protect.json`.
+    /// Recordings whose scenario is gone, by the scenario's name.
+    fn orphans(&self) -> Result<Vec<String>, String> {
+        let recordings = self.root.join("parity/recordings");
+        let scenarios = self.root.join("parity/scenarios");
+        Ok(json_files(&recordings)?
+            .into_iter()
+            .filter_map(|path| path.strip_prefix(&recordings).ok().map(Path::to_path_buf))
+            .filter(|name| !scenarios.join(name).exists())
+            .map(|name| name.with_extension("").display().to_string())
+            .collect())
+    }
+
+    /// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
     fn name(&self, path: &Path) -> String {
         path.strip_prefix(self.root.join("parity/scenarios"))
             .unwrap_or(path)
@@ -216,6 +239,27 @@ impl Files {
         }
         Ok(check::check(scenario, recording))
     }
+}
+
+/// Every JSON file in a folder and the folders inside it, in order. A missing folder
+/// has none.
+fn json_files(top: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut found = Vec::new();
+    let mut folders = vec![top.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        if !folder.exists() {
+            continue;
+        }
+        for path in list(&folder)? {
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "json") {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
 }
 
 fn list(folder: &Path) -> Result<Vec<PathBuf>, String> {

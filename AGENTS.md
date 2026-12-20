@@ -20,6 +20,7 @@ a battle can be set up but not played.
 | `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
+| `.githooks` | Git hooks, installed with `cargo xtask hooks install` |
 
 Game data comes from [ps-data](https://github.com/kguinto/ps-data), pinned to a
 commit in `Cargo.toml`. Don't copy its data into this repo, and don't move the
@@ -46,6 +47,9 @@ Run the checks before you call a change done; CI runs all of them too.
 `rust-toolchain.toml` sets the Rust version. `cargo nextest`,
 `cargo deny` and `actionlint` are separate installs.
 
+After cloning, run `cargo xtask hooks install` once. Its pre-commit hook updates
+`parity/status.md` when a commit touches the engine or the parity files.
+
 To get the versions of Showdown the engine is checked against (needs git, and
 Node 22.18 or newer):
 
@@ -64,11 +68,15 @@ Showdown's source.
 ### Parity
 
 ```sh
-cargo xtask parity record moves/protect   # after adding or changing a scenario
-cargo xtask parity record                 # every scenario, and 1,000 random battles
-cargo xtask parity check                  # compare the engine with the recordings
-cargo xtask parity check --write          # and update parity/status.md
+cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
+cargo xtask parity record                               # every scenario, and 1,000 random battles
+cargo xtask parity check                                # compare the engine with the recordings
+cargo xtask parity check --write                        # and update parity/status.md
 ```
+
+A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
+critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the
+recording afterwards to make sure it shows what the scenario is for.
 
 The random battles are kept in `.cache/`, because their numbers are enough to make them
 again. A scenario that has matched must keep matching.

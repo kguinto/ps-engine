@@ -116,13 +116,64 @@ jobs:
     name: Parity with Showdown
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # the comment comparing parity with the base branch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo xtask parity check
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: parity/harness/package.json
+      # The same builds as the harness job, so one of the two restores what the other saved.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/showdown
+          key: showdown-${{ runner.os }}-${{ hashFiles('parity/versions.toml') }}
+      - run: cargo xtask showdown fetch all
+      - run: cargo xtask parity record
+      # Recording again has to give what's in the repo.
+      - run: git add --intent-to-add parity && git diff --exit-code parity
+      # The status to compare with: the PR's base, or for a push, the commit before.
+      # The checkout has neither, so it comes from the API. None at all counts as empty.
+      - name: Get the status to compare with
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >-
+          gh api "repos/$REPO/contents/parity/status.json?ref=$BASE"
+          -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/before.json"
+          || rm -f "$RUNNER_TEMP/before.json"
+      - run: cargo xtask parity check --compare "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/parity.md"
+      - name: Show the comparison in the job's summary
+        if: always()
+        run: '[ ! -f "$RUNNER_TEMP/parity.md" ] || cat "$RUNNER_TEMP/parity.md" >> "$GITHUB_STEP_SUMMARY"'
+      # One comment, updated on each push, found by the first line the checker writes.
+      # A PR from a fork gets a token that can't comment, so it only has the summary.
+      - name: Comment on the PR
+        if: >-
+          always() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          [ -f "$RUNNER_TEMP/parity.md" ] || exit 0
+          marker=$(head -n 1 "$RUNNER_TEMP/parity.md")
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] |
+            select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
+            | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/parity.md" >/dev/null
+            echo "updated comment $id"
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/parity.md"
+          fi
 
   dependencies:
     name: Dependencies

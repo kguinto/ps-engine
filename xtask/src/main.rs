@@ -1,6 +1,7 @@
 //! Development commands, run as `cargo xtask <command>`.
 
 mod harness;
+mod hooks;
 mod parity;
 mod showdown;
 
@@ -15,12 +16,16 @@ usage: cargo xtask <command>
   showdown path [<patch>]             print where a patch's build is
   harness check [<count>]             record random battles on every Showdown that's
                                       built, and check that they play back the same
+  hooks install                       have Git run the repo's hooks, in .githooks/
 
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
                                       the random battles
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity check [--write]              check the engine against the recordings; --write
-                                      updates parity/status.md";
+                                      updates parity/status.md
+  parity check --compare <before.json> <out.md>
+                                      and write how it compares with another status,
+                                      as CI does for a pull request";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -31,6 +36,7 @@ fn main() -> ExitCode {
         ["showdown", "path", patch] => showdown::print_path(Some(patch)),
         ["harness", "check"] => harness::check("100"),
         ["harness", "check", count] => harness::check(count),
+        ["hooks", "install"] => hooks::install(),
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "check", args @ ..] => parity::check(args),

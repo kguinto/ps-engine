@@ -103,6 +103,74 @@ impl Status {
         worse
     }
 
+    /// How this compares with an earlier status, for a pull request: the numbers
+    /// before and after, which scenarios started or stopped matching, and what stops
+    /// the most random battles.
+    #[must_use]
+    pub fn comparison(&self, before: &Self) -> String {
+        let scenarios = |status: &Self| {
+            let matched = status.scenarios.values().filter(|v| *v == MATCH).count();
+            format!("{matched} of {}", status.scenarios.len())
+        };
+        let battles = |random: &Random| format!("{} of {}", random.matched, random.battles);
+        let average = |random: &Random| format!("{}.{}%", random.average / 10, random.average % 10);
+        let mut page = format!(
+            "\
+<!-- Written by the parity job in CI, and updated on each push. -->
+
+### Parity with Showdown
+
+| | Before | After |
+|---|---|---|
+| Scenarios matched | {} | {} |
+| Random battles matched | {} | {} |
+| Average share of a random battle matched | {} | {} |
+",
+            scenarios(before),
+            scenarios(self),
+            battles(&before.random),
+            battles(&self.random),
+            average(&before.random),
+            average(&self.random),
+        );
+        let matched =
+            |status: &Self, path: &str| status.scenarios.get(path).is_some_and(|v| v == MATCH);
+        let names = |paths: Vec<&String>| {
+            let paths: Vec<_> = paths.iter().map(|path| format!("`{path}`")).collect();
+            paths.join(", ")
+        };
+        let started: Vec<_> = self
+            .scenarios
+            .keys()
+            .filter(|p| matched(self, p) && !matched(before, p))
+            .collect();
+        if !started.is_empty() {
+            writeln!(page, "\n**Now matching:** {}", names(started)).expect("writing to a string");
+        }
+        let stopped: Vec<_> = before
+            .scenarios
+            .keys()
+            .filter(|p| matched(before, p) && self.scenarios.contains_key(*p) && !matched(self, p))
+            .collect();
+        if !stopped.is_empty() {
+            writeln!(page, "\n**No longer matching:** {}", names(stopped))
+                .expect("writing to a string");
+        }
+        let top = self
+            .random
+            .stopped_by
+            .iter()
+            .max_by_key(|(reason, count)| (**count, std::cmp::Reverse(*reason)));
+        if let Some((reason, count)) = top {
+            writeln!(
+                page,
+                "\nWhat stops the most random battles: {reason} ({count})"
+            )
+            .expect("writing to a string");
+        }
+        page
+    }
+
     /// The status page.
     #[must_use]
     pub fn to_markdown(&self) -> String {
@@ -193,6 +261,40 @@ mod tests {
         assert_eq!(status(MATCH, 4).worse_than(&before).len(), 1);
         assert_eq!(status("unported: Protect", 5).worse_than(&before).len(), 1);
         assert!(before.worse_than(&status("mismatch: x", 5)).is_empty());
+    }
+
+    #[test]
+    fn a_comparison_shows_both_sides_and_what_changed() {
+        let mut before = status(MATCH, 1);
+        before.scenarios.insert("b".to_owned(), MATCH.to_owned());
+        before.scenarios.insert("gone".to_owned(), MATCH.to_owned());
+        let mut after = status("unported: Protect", 3);
+        after.scenarios.insert("b".to_owned(), MATCH.to_owned());
+        after.scenarios.insert("c".to_owned(), MATCH.to_owned());
+        after.random.average = 205;
+        after.random.stopped_by = BTreeMap::from([
+            ("unported: Protect".to_owned(), 5),
+            ("mismatch".to_owned(), 2),
+        ]);
+        let page = after.comparison(&before);
+        assert!(
+            page.contains("| Scenarios matched | 3 of 3 | 2 of 3 |"),
+            "{page}"
+        );
+        assert!(page.contains("| Random battles matched | 1 of 10 | 3 of 10 |"));
+        assert!(page.contains("| 0.0% | 20.5% |"));
+        assert!(page.contains("**Now matching:** `c`"));
+        // A scenario that's gone isn't counted as no longer matching.
+        assert!(page.contains("**No longer matching:** `a`\n"));
+        assert!(page.contains("What stops the most random battles: unported: Protect (5)"));
+    }
+
+    #[test]
+    fn a_comparison_with_nothing_changed_has_no_lists() {
+        let status = status("unported: battle start", 0);
+        let page = status.comparison(&status);
+        assert!(!page.contains("Now matching") && !page.contains("No longer"));
+        assert!(page.contains("| Scenarios matched | 0 of 1 | 0 of 1 |"));
     }
 
     #[test]

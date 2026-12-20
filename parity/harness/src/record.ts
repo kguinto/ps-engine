@@ -6,12 +6,17 @@
 //   expects. A scenario without a patch uses the newest build that has its regulation.
 // - `find-seed` tries seeds until the log has that text, and writes the first one
 //   into the scenario. Seeds whose battle goes too differently for the choices to fit
-//   are skipped; any other error stops the search.
-// - `random` records numbered random battles into a folder.
+//   are skipped; any other error stops the search. If none works, it says what went
+//   wrong with the last one.
+// - `random` records numbered random battles into a folder. Several processes can
+//   record them together, each doing one part, counted from 0.
+//
+// An error is printed with its stack but without Node's excerpt of the source, which
+// makes a failed recording in CI easier to read.
 //
 // usage: node parity/harness/src/record.ts scenario <versions> <scenario> <recording>
 //        node parity/harness/src/record.ts find-seed <versions> <scenario>
-//        node parity/harness/src/record.ts random <versions> <count> <folder>
+//        node parity/harness/src/record.ts random <versions> <count> <folder> <part> <parts>
 //
 // <versions> is JSON: the Showdown builds there are, oldest first.
 
@@ -94,6 +99,18 @@ function recordAndCheck(
   return recording;
 }
 
+/**
+ * The most seeds `find-seed` tries. No scenario has needed more than 19; past 1,000,
+ * the scenario most likely asks for something its choices can't produce, and failing
+ * sooner says so sooner.
+ */
+const MAX_SEEDS = 1000;
+
+process.on('uncaughtException', error => {
+  console.error(error.stack ?? error.message);
+  process.exitCode = 1;
+});
+
 const [command, versionsJson, ...args] = process.argv.slice(2);
 const versions = JSON.parse(versionsJson ?? '[]') as Version[];
 
@@ -126,26 +143,32 @@ if (command === 'scenario' || command === 'find-seed') {
     writeFileSync(output, format(recording));
   } else {
     let found: string | undefined;
+    let problem = '';
 
-    for (let n = 1; n <= 20_000 && !found; n += 1) {
+    for (let n = 1; n <= MAX_SEEDS && !found; n += 1) {
       const seed = `sodium,${n.toString(16).padStart(32, '0')}`;
 
       try {
         const recording = record(showdown, { ...scenario, seed }, source);
+        const absent = missing(scenario, recording);
 
-        if (missing(scenario, recording).length === 0) {
+        if (absent.length === 0) {
           found = seed;
+        } else {
+          problem = `the log doesn't have ${absent.join(', ')}`;
         }
       } catch (error) {
         // With other random results, the scenario's choices might not fit the battle.
         if (!(error instanceof RefusedChoice || error instanceof UnplayableChoices)) {
           throw error;
         }
+
+        problem = error.message;
       }
     }
 
     if (!found) {
-      throw new Error(`${file}: no seed gives what it expects`);
+      throw new Error(`${file}: no seed gives what it expects. With the last one, ${problem}`);
     }
 
     // Only the seed field changes, so the rest of the file keeps its layout.
@@ -159,7 +182,7 @@ if (command === 'scenario' || command === 'find-seed') {
     console.log(`${file}: ${found}`);
   }
 } else if (command === 'random') {
-  const [count, folder] = args as [string, string];
+  const [count, folder, part = '0', parts = '1'] = args as [string, string, string?, string?];
   const version = versions.at(-1);
 
   if (!version) {
@@ -169,7 +192,7 @@ if (command === 'scenario' || command === 'find-seed') {
   const showdown = loadShowdown(version.dir);
   mkdirSync(folder, { recursive: true });
 
-  for (let n = 1; n <= Number(count); n += 1) {
+  for (let n = 1 + Number(part); n <= Number(count); n += Number(parts)) {
     const scenario = randomScenario(showdown, version.regulation, n);
     const recording = recordAndCheck(showdown, scenario, {
       showdown: version.commit,

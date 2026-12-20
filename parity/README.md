@@ -86,9 +86,17 @@ for. Where that depends on luck, such as a critical hit, `find-seed` tries seeds
 until one gives it:
 
 ```sh
-cargo xtask parity record moves/protect   # after adding or changing a scenario
-cargo xtask parity find-seed moves/protect
+cargo xtask parity record attack/crit-ignores-defense-boost      # after adding or changing one
+cargo xtask parity find-seed attack/crit-ignores-defense-boost
 ```
+
+Scenarios are grouped by the part of a battle they test, in the order the engine
+is built: `start/`, then `turn/` for turns without attacks, then `attack/`. Each is
+named for what happens, subject first, so that the name says what it shows without
+opening the file: `turn/leftovers-fastest-first`, not `turn/leftovers`. One about a
+single effect starts with that effect's name. A scenario's recording has the same
+path under `recordings/`, so renaming one means moving both; recording again
+isn't needed, since a recording notes what the scenario says, not where it is.
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
@@ -107,8 +115,18 @@ compares each step in order: the rolls, then ties, the log, the requests and the
 state. It reports the first difference, with what came just before.
 
 The random battles aren't committed: they're made again from their numbers, into
-`.cache/`. The check fails if a scenario that matched stops matching, if fewer
-random battles match, or if `status.md` is out of date.
+`.cache/`, split across processes. The check fails if a scenario that matched stops
+matching, if fewer random battles match, if `status.md` is out of date, or if a
+recording's scenario is gone, as happens when one is renamed or deleted.
+
+On a pull request, CI comments with these numbers before and after the change,
+and which scenarios started or stopped matching, and updates the comment on each
+push. The same table is in the parity job's summary.
+
+After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
+stages the status files whenever a commit touches the engine, the checker, the
+scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
+can't be forgotten.
 
 ## Working on the harness
 

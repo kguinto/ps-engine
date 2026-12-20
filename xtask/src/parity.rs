@@ -1,13 +1,16 @@
 //! Records scenarios on Showdown, and checks the engine against the recordings.
 //!
 //! Recording runs `parity/harness/src/record.ts` with the Showdown builds there
-//! are. `check` runs the `parity` crate's own program, built with the `parity`
-//! profile: optimised, but still checking for overflow. It's a separate program
-//! so that the other commands don't wait for the engine to compile.
+//! are. The random battles are split across one process per CPU core, each taking
+//! every nth battle, so the files don't depend on how the work was shared. `check`
+//! runs the `parity` crate's own program, built with the `parity` profile:
+//! optimised, but still checking for overflow. It's a separate program so that the
+//! other commands don't wait for the engine to compile.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::thread;
 
 use crate::{harness, root, showdown};
 
@@ -32,7 +35,22 @@ pub fn record(names: &[&str]) -> Result<(), String> {
             fs::remove_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
         }
         let to = folder.display().to_string();
-        harness::node("record", &["random", &versions, RANDOM_BATTLES, &to])?;
+        let parts = thread::available_parallelism().map_or(1, usize::from);
+        let record = &|part: usize| {
+            let (part, parts) = (part.to_string(), parts.to_string());
+            harness::node(
+                "record",
+                &["random", &versions, RANDOM_BATTLES, &to, &part, &parts],
+            )
+        };
+        thread::scope(|scope| {
+            let workers: Vec<_> = (0..parts)
+                .map(|part| scope.spawn(move || record(part)))
+                .collect();
+            workers
+                .into_iter()
+                .try_for_each(|worker| worker.join().expect("a recording panicked"))
+        })?;
         fs::write(folder.join("done"), "").map_err(|e| format!("{to}: {e}"))?;
     }
     Ok(())
@@ -42,11 +60,15 @@ pub fn record(names: &[&str]) -> Result<(), String> {
 /// scenario.
 pub fn find_seed(names: &[&str]) -> Result<(), String> {
     let versions = showdown::versions_json()?;
+    let mut failed = 0;
     for scenario in scenarios(names)? {
         let from = scenario.display().to_string();
-        harness::node("record", &["find-seed", &versions, &from])?;
+        failed += usize::from(harness::node("record", &["find-seed", &versions, &from]).is_err());
     }
-    Ok(())
+    match failed {
+        0 => Ok(()),
+        n => Err(format!("no seed found for {n} scenarios")),
+    }
 }
 
 /// Checks the engine. This is a separate program, so that the other commands don't
@@ -71,7 +93,7 @@ fn folder() -> PathBuf {
     root().join("parity/scenarios")
 }
 
-/// `moves/protect` for `parity/scenarios/moves/protect.json`.
+/// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
 fn name(path: &Path) -> String {
     let name = path.strip_prefix(folder()).unwrap_or(path);
     name.with_extension("").display().to_string()
