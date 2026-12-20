@@ -112,6 +112,18 @@ jobs:
         working-directory: parity/harness
       - run: cargo xtask harness check 200
 
+  parity:
+    name: Parity with Showdown
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo xtask parity check
+
   dependencies:
     name: Dependencies
     runs-on: ubuntu-latest
@@ -151,7 +163,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [lint, test, wasm, harness, dependencies, workflows]
+    needs: [lint, test, wasm, harness, parity, dependencies, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

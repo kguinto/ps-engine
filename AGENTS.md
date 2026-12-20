@@ -3,8 +3,7 @@
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
 with every random result decided by the caller. It is at an early stage:
-a battle can be set up but not played, and the `parity` crate can't compare one
-yet.
+a battle can be set up but not played.
 
 ## Layout
 
@@ -14,7 +13,11 @@ yet.
 | `parity` | Everything for checking the engine against Showdown. Its README explains how |
 | `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
+| `parity/checker/tests/example` | A scenario and its recording, for the checker's tests. The recording is written by `parity/harness`; never edit it by hand |
 | `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
+| `parity/scenarios` | Battles to play on both Showdown and the engine |
+| `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
+| `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 
@@ -58,6 +61,18 @@ battles and checks that they play back the same.
 Showdown is built in `.cache/showdown/<commit>/`, which is also the easiest place to read
 Showdown's source.
 
+### Parity
+
+```sh
+cargo xtask parity record moves/protect   # after adding or changing a scenario
+cargo xtask parity record                 # every scenario, and 1,000 random battles
+cargo xtask parity check                  # compare the engine with the recordings
+cargo xtask parity check --write          # and update parity/status.md
+```
+
+The random battles are kept in `.cache/`, because their numbers are enough to make them
+again. A scenario that has matched must keep matching.
+
 ## Rules
 
 - **Match Showdown, even where it looks wrong.** Rounding, ordering, priority
@@ -86,8 +101,11 @@ Showdown's source.
 - In `parity/harness`, Prettier formats and Oxlint lints. Oxlint's rules are
   mostly ESLint's, under the same names. It's used instead of ESLint because
   `typescript-eslint` doesn't support TypeScript 7. Airbnb's rules are on, plus
-  typescript-eslint's rules that use types. A rule is left out, or allowed on a
-  single line, only for a reason beyond taste, written next to it.
+  typescript-eslint's rules that use types, braces on every block, and a blank
+  line around every block that spans several lines. A rule is left out, or
+  allowed on a single line, only for a reason beyond taste, written next to it.
+  `npm run lint -- --fix` adds missing braces and blank lines; run
+  `npm run format` after it.
 - Every source file starts with a comment that lets someone decide whether they
   need to read the rest. Say what the file is for, how it works in outline, and
   anything that isn't obvious from the code: why it's done this way, what it

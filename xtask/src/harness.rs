@@ -31,7 +31,7 @@ pub fn check(count: &str) -> Result<(), String> {
 }
 
 /// Runs one of the harness's scripts, showing its output.
-fn node(script: &str, args: &[&str]) -> Result<(), String> {
+pub fn node(script: &str, args: &[&str]) -> Result<(), String> {
     let status = Command::new("node")
         .arg(root().join(format!("parity/harness/src/{script}.ts")))
         .args(args)

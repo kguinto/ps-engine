@@ -117,7 +117,7 @@ id!(
 );
 
 /// Showdown's shared conditions that can come up in Champions.
-const CONDITIONS: [&str; 24] = [
+const CONDITIONS: [&str; 25] = [
     "brn",
     "choicelock",
     "commanded",
@@ -126,6 +126,7 @@ const CONDITIONS: [&str; 24] = [
     "flinch",
     "frz",
     "futuremove",
+    "gem",
     "healreplacement",
     "lockedmove",
     "mustrecharge",

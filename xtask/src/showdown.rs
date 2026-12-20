@@ -148,6 +148,25 @@ pub fn built() -> Result<Vec<(String, PathBuf)>, String> {
     Ok(built)
 }
 
+/// Every version that's been built, oldest first, as JSON for the harness.
+pub fn versions_json() -> Result<String, String> {
+    let versions: Vec<_> = Commits::read()?
+        .0
+        .into_iter()
+        .map(|(patch, version)| (directory(&version.commit), patch, version))
+        .filter(|(dir, ..)| dir.join(DONE).exists())
+        .map(|(dir, patch, Version { commit, regulation })| {
+            serde_json::json!({
+                "patch": patch, "commit": commit, "regulation": regulation, "dir": dir,
+            })
+        })
+        .collect();
+    if versions.is_empty() {
+        return Err("nothing is built yet: run `cargo xtask showdown fetch`".to_owned());
+    }
+    Ok(serde_json::Value::from(versions).to_string())
+}
+
 /// The start of a build's commit, for showing.
 pub fn short(dir: &Path) -> String {
     let name = dir.file_name().unwrap_or_default().to_string_lossy();

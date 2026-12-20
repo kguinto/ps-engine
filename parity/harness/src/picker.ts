@@ -14,8 +14,11 @@ export class Picker {
   constructor(showdown: Showdown, purpose: number, battle: number) {
     const seed = [purpose, battle].map(n => n.toString(16).padStart(8, '0')).join('');
     this.#prng = new showdown.PRNG(`gen5,${seed}`);
+
     // The first numbers from similar seeds are similar.
-    for (let i = 0; i < 8; i += 1) this.#prng.random();
+    for (let i = 0; i < 8; i += 1) {
+      this.#prng.random();
+    }
   }
 
   /** A number from 0 up to, but not including, `n`. */
@@ -30,7 +33,10 @@ export class Picker {
 
   /** One of `items`. */
   from<T>(items: readonly T[]): T {
-    if (items.length === 0) throw new Error('nothing to pick from');
+    if (items.length === 0) {
+      throw new Error('nothing to pick from');
+    }
+
     return items[this.below(items.length)] as T;
   }
 

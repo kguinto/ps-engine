@@ -46,6 +46,8 @@ export interface Choices {
 export interface Scenario {
   /** What the scenario is for. */
   about: string;
+  /** Text that has to be in the log, so that it's known to show what it's for. */
+  expect: string[];
   /** "M-D" */
   regulation: string;
   /** The game patch, or null for the newest. */

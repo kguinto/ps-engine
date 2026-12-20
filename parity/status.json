@@ -1,0 +1,13 @@
+{
+  "scenarios": {
+    "start/intimidate": "unported: battle start"
+  },
+  "random": {
+    "battles": 1000,
+    "matched": 0,
+    "average": 0,
+    "stopped_by": {
+      "unported: battle start": 1000
+    }
+  }
+}

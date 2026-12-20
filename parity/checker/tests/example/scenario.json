@@ -1,0 +1,124 @@
+{
+  "about": "Two attacking turns, for the checker's own tests",
+  "expect": [
+    "|-ability|p1b: Arcanine|Intimidate|boost",
+    "|-damage|"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "roughskin",
+          "item": "sitrusberry",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "earthquake",
+            "protect",
+            "rockslide",
+            "dragonclaw"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "F",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": "whiteherb",
+          "nature": "adamant",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "flareblitz",
+            "protect",
+            "extremespeed",
+            "crunch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "roughskin",
+          "item": "sitrusberry",
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "earthquake",
+            "protect",
+            "rockslide",
+            "dragonclaw"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "arcanine",
+          "gender": "F",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": "whiteherb",
+          "nature": "adamant",
+          "stat_points": {
+            "hp": 2,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "flareblitz",
+            "protect",
+            "extremespeed",
+            "crunch"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 3, move 3 1",
+      "p2": "move 1, move 4 2"
+    }
+  ]
+}

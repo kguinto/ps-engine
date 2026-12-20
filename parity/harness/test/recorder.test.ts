@@ -35,6 +35,7 @@ const set = (
 
 const battle = (p1: PokemonSet[], p2: PokemonSet[], ...choices: [string, string][]): Scenario => ({
   about: 'a test',
+  expect: [],
   regulation: 'M-D',
   patch: null,
   seed: 'sodium,01',
@@ -54,6 +55,7 @@ const orderIn = (names: Record<string, RollValue>, name: string): string[] => {
   assert.ok(value && 'order' in value, `no order named ${name}`);
   return value.order;
 };
+
 const alter = (recording: Recording, change: (copy: Recording) => void) => {
   const copy = structuredClone(recording);
   change(copy);

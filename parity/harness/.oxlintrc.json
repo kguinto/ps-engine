@@ -2,10 +2,14 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "options": { "typeAware": true },
   "plugins": ["typescript", "unicorn", "oxc", "import", "node", "jsdoc"],
+  // Layout rules that Oxlint doesn't have built in, run from their ESLint plugin.
+  "jsPlugins": ["@stylistic/eslint-plugin"],
   // The policy: Airbnb's rules are on, plus typescript-eslint's rules that use types. A rule
-  // is left out only for a reason beyond taste, written next to it below. Airbnb's
-  // formatting rules aren't in Oxlint, and Prettier handles layout anyway. Oxlint also has
-  // no rule for some of Airbnb's others, such as its ban on for...of loops.
+  // is left out only for a reason beyond taste, written next to it below. Most of
+  // Airbnb's formatting rules aren't in Oxlint, and Prettier handles layout anyway; the
+  // ones for blank lines come from a plugin. Oxlint also has no rule for some of
+  // Airbnb's others, such as its ban on for...of loops. Where the repo goes further than
+  // Airbnb, as with braces and blank lines around blocks, the config says so.
   "categories": { "correctness": "error", "suspicious": "error" },
   "rules": {
     // Airbnb: best practices. Mistakes that are easy to make and hard to spot, such as
@@ -13,7 +17,10 @@
     "array-callback-return": ["error", { "allowImplicit": true }],
     "block-scoped-var": "error",
     "class-methods-use-this": ["error", { "exceptMethods": [] }],
-    "curly": ["error", "multi-line"],
+    // Braces on every block, not only those over several lines: the repo's own choice,
+    // where Airbnb allows `if (x) return;`. With the blank-line rule below, every if
+    // then stands apart the same way.
+    "curly": ["error", "all"],
     "default-case-last": "error",
     "default-param-last": "error",
     "eqeqeq": ["error", "always", { "null": "ignore" }],
@@ -367,6 +374,23 @@
     "jsdoc/require-param-description": "error",
     "jsdoc/require-hyphen-before-param-description": "error",
     "jsdoc/require-returns-description": "error",
+
+    // Blank lines, which Prettier keeps but never adds. These come from the @stylistic
+    // plugin, since Oxlint doesn't have them built in. Airbnb's rule for class members
+    // is on with its settings.
+    "@stylistic/lines-between-class-members": [
+      "error",
+      "always",
+      { "exceptAfterSingleLine": false }
+    ],
+    // The repo's own addition, beyond Airbnb, which turns this rule off: a blank line
+    // before and after any block that spans several lines, so that each one stands
+    // apart. Shorter statements are left to group as they read best.
+    "@stylistic/padding-line-between-statements": [
+      "error",
+      { "blankLine": "always", "prev": "*", "next": "multiline-block-like" },
+      { "blankLine": "always", "prev": "multiline-block-like", "next": "*" }
+    ],
 
     // Left out, each for the reason given. Oxlint's own style category isn't turned on
     // either: it isn't part of Airbnb or typescript-eslint, and Prettier handles layout.

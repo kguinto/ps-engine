@@ -1,6 +1,7 @@
 //! Development commands, run as `cargo xtask <command>`.
 
 mod harness;
+mod parity;
 mod showdown;
 
 use std::path::{Path, PathBuf};
@@ -13,7 +14,13 @@ usage: cargo xtask <command>
                                       (the newest one if none is named)
   showdown path [<patch>]             print where a patch's build is
   harness check [<count>]             record random battles on every Showdown that's
-                                      built, and check that they play back the same";
+                                      built, and check that they play back the same
+
+  parity record [<scenario>...]       record scenarios on Showdown, or all of them and
+                                      the random battles
+  parity find-seed <scenario>...      find a seed that gives a scenario what it expects
+  parity check [--write]              check the engine against the recordings; --write
+                                      updates parity/status.md";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -24,6 +31,9 @@ fn main() -> ExitCode {
         ["showdown", "path", patch] => showdown::print_path(Some(patch)),
         ["harness", "check"] => harness::check("100"),
         ["harness", "check", count] => harness::check(count),
+        ["parity", "record", scenarios @ ..] => parity::record(scenarios),
+        ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
+        ["parity", "check", args @ ..] => parity::check(args),
         _ => Err(USAGE.to_owned()),
     };
     match result {

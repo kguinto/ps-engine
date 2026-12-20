@@ -1,0 +1,141 @@
+//! Reads choices in Showdown's syntax: `move 1 +2 mega, switch 3`.
+
+use ps_engine::{Position, SideChoice, SideId, Slot, SlotChoice};
+
+/// Reads one side's choice.
+///
+/// # Errors
+///
+/// If it isn't a choice in the form the harness writes. Showdown also accepts names,
+/// such as `move Protect`, but those aren't needed here.
+pub fn parse(side: SideId, text: &str) -> Result<SideChoice, String> {
+    let error = || format!("can't read the choice {text:?}");
+    if let Some(order) = text.strip_prefix("team ") {
+        let places = order.chars().map(|c| c.to_digit(10).and_then(from_one));
+        return places
+            .collect::<Option<_>>()
+            .map(SideChoice::Team)
+            .ok_or_else(error);
+    }
+    text.split(',')
+        .map(|part| parse_slot(side, part.trim()))
+        .collect::<Option<_>>()
+        .map(SideChoice::Slots)
+        .ok_or_else(error)
+}
+
+fn parse_slot(side: SideId, text: &str) -> Option<SlotChoice> {
+    let mut words = text.split(' ');
+    let choice = match words.next()? {
+        "pass" => SlotChoice::Pass,
+        "default" => SlotChoice::Default,
+        "switch" => SlotChoice::Switch(from_one(words.next()?.parse().ok()?)?),
+        "move" => {
+            let index = from_one(words.next()?.parse().ok()?)?;
+            let mut target = None;
+            let mut mega = false;
+            for word in words.by_ref() {
+                if word == "mega" && !mega {
+                    mega = true;
+                } else if target.is_none() && !mega {
+                    target = Some(parse_target(side, word)?);
+                } else {
+                    return None;
+                }
+            }
+            SlotChoice::Move {
+                index,
+                target,
+                mega,
+            }
+        }
+        _ => return None,
+    };
+    words.next().is_none().then_some(choice)
+}
+
+/// Showdown numbers targets from the user's point of view: 1 and 2 are the foe's
+/// slots, -1 and -2 the user's own side's.
+fn parse_target(side: SideId, text: &str) -> Option<Position> {
+    let (side, slot) = match text.parse().ok()? {
+        1 => (side.foe(), Slot::A),
+        2 => (side.foe(), Slot::B),
+        -1 => (side, Slot::A),
+        -2 => (side, Slot::B),
+        _ => return None,
+    };
+    Some(Position::new(side, slot))
+}
+
+/// Showdown counts from 1, and the engine from 0.
+fn from_one(n: u32) -> Option<u8> {
+    n.checked_sub(1).and_then(|n| n.try_into().ok())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn attack(index: u8, target: Option<Position>, mega: bool) -> SlotChoice {
+        SlotChoice::Move {
+            index,
+            target,
+            mega,
+        }
+    }
+
+    #[test]
+    fn choices_are_read() {
+        let read = |text| parse(SideId::P1, text).unwrap();
+        assert_eq!(read("team 3142"), SideChoice::Team(vec![2, 0, 3, 1]));
+        assert_eq!(
+            read("move 1, switch 3"),
+            SideChoice::Slots(vec![attack(0, None, false), SlotChoice::Switch(2)])
+        );
+        assert_eq!(
+            read("move 4 2 mega, move 2 -1"),
+            SideChoice::Slots(vec![
+                attack(3, Some(Position::P2B), true),
+                attack(1, Some(Position::P1A), false),
+            ])
+        );
+        assert_eq!(
+            read("pass, default"),
+            SideChoice::Slots(vec![SlotChoice::Pass, SlotChoice::Default])
+        );
+    }
+
+    #[test]
+    fn targets_depend_on_whose_choice_it_is() {
+        let target = |side, text| match parse(side, text) {
+            Ok(SideChoice::Slots(slots)) => match slots[..] {
+                [SlotChoice::Move { target, .. }] => target,
+                _ => None,
+            },
+            _ => None,
+        };
+        assert_eq!(target(SideId::P1, "move 1 1"), Some(Position::P2A));
+        assert_eq!(target(SideId::P2, "move 1 1"), Some(Position::P1A));
+        assert_eq!(target(SideId::P2, "move 1 -2"), Some(Position::P2B));
+    }
+
+    #[test]
+    fn other_text_is_refused() {
+        for text in [
+            "",
+            "move",
+            "move 0",
+            "move x",
+            "move 1 3",
+            "move 1 1 2",
+            "move 1 mega mega",
+            "switch",
+            "switch 1 2",
+            "pass 1",
+            "team 10",
+            "forfeit",
+        ] {
+            assert!(parse(SideId::P1, text).is_err(), "{text:?} was accepted");
+        }
+    }
+}

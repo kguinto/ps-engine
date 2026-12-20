@@ -35,7 +35,11 @@ interface Prng {
 }
 
 const [dir] = process.argv.slice(2);
-if (!dir) throw new Error('usage: arithmetic-reference.ts <Showdown build>');
+
+if (!dir) {
+  throw new Error('usage: arithmetic-reference.ts <Showdown build>');
+}
+
 const { PRNG } = createRequire(import.meta.url)(`${dir}/dist/sim/prng`) as {
   PRNG: new (seed: string) => Prng;
 };
