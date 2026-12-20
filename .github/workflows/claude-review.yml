@@ -37,7 +37,7 @@ jobs:
             Review this pull request. The repo is a Pokémon Champions battle engine in
             Rust that must give exactly the same results as smogon/pokemon-showdown,
             with every random result decided by the caller. AGENTS.md describes the
-            crates and the rules.
+            layout and the rules.
 
             Before writing anything:
             - List the changed files with `gh pr diff --name-only`, then open each one with
@@ -57,6 +57,9 @@ jobs:
             - Results that could vary between runs, such as iterating over a `HashMap`
             - Missing or weak tests for changed behaviour
             - Docs that no longer match the code
+            - Files whose opening comment doesn't say what the file is for, how it works
+              in outline, and what isn't obvious from the code, or no longer matches it.
+              Check this for new files and for files whose behaviour changed
             - Comments or docs that refer to documents that aren't in the repo
             - Security issues, especially in workflow files
 
