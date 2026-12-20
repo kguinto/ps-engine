@@ -124,6 +124,16 @@ pub fn print_path(patch: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+/// The patches whose version hasn't been built.
+pub fn not_built() -> Result<Vec<String>, String> {
+    Ok(Commits::read()?
+        .0
+        .into_iter()
+        .filter(|(_, version)| !directory(&version.commit).join(DONE).exists())
+        .map(|(patch, _)| patch)
+        .collect())
+}
+
 /// Every version that's been built, with the newest regulation played in its patch.
 pub fn built() -> Result<Vec<(String, PathBuf)>, String> {
     let built: Vec<_> = Commits::read()?

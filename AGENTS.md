@@ -104,10 +104,9 @@ Showdown's source.
     TypeScript has those. Use tags such as `@param` only when they add something.
 
 Tools check some of this. In Rust, `missing_docs` requires doc comments on public
-items. In the harness, `npm run lint` checks the tags in doc comments, and that
-each file has an opening comment, with usage lines in a script. None of them can
-tell whether a comment says enough, or find a TypeScript export without a doc
-comment, so check those yourself.
+items. In the harness, `npm run lint` checks the tags in doc comments. Nothing
+checks that a file's opening comment says enough, or finds a TypeScript export
+without a doc comment, so check those yourself.
 
 ## Commits and PRs
 
