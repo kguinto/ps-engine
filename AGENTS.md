@@ -64,7 +64,7 @@ Showdown's source.
 ### Parity
 
 ```sh
-cargo xtask parity record moves/protect   # after adding or changing a scenario
+cargo xtask parity record turn/leftovers-fastest-first   # after adding or changing one
 cargo xtask parity record                 # every scenario, and 1,000 random battles
 cargo xtask parity check                  # compare the engine with the recordings
 cargo xtask parity check --write          # and update parity/status.md

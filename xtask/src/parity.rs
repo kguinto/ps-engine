@@ -93,7 +93,7 @@ fn folder() -> PathBuf {
     root().join("parity/scenarios")
 }
 
-/// `moves/protect` for `parity/scenarios/moves/protect.json`.
+/// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
 fn name(path: &Path) -> String {
     let name = path.strip_prefix(folder()).unwrap_or(path);
     name.with_extension("").display().to_string()

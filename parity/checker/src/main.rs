@@ -145,7 +145,7 @@ impl Files {
             .collect())
     }
 
-    /// `moves/protect` for `parity/scenarios/moves/protect.json`.
+    /// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
     fn name(&self, path: &Path) -> String {
         path.strip_prefix(self.root.join("parity/scenarios"))
             .unwrap_or(path)
