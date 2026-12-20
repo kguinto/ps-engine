@@ -86,9 +86,17 @@ for. Where that depends on luck, such as a critical hit, `find-seed` tries seeds
 until one gives it:
 
 ```sh
-cargo xtask parity record moves/protect   # after adding or changing a scenario
-cargo xtask parity find-seed moves/protect
+cargo xtask parity record attack/crit-ignores-defense-boost      # after adding or changing one
+cargo xtask parity find-seed attack/crit-ignores-defense-boost
 ```
+
+Scenarios are grouped by the part of a battle they test, in the order the engine
+is built: `start/`, then `turn/` for turns without attacks, then `attack/`. Each is
+named for what happens, subject first, so that the name says what it shows without
+opening the file: `turn/leftovers-fastest-first`, not `turn/leftovers`. One about a
+single effect starts with that effect's name. A scenario's recording has the same
+path under `recordings/`, so renaming one means moving both; recording again
+isn't needed, since a recording notes what the scenario says, not where it is.
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
