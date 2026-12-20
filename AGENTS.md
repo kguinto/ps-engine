@@ -40,6 +40,8 @@ Node 22.18 or newer):
 
 ```sh
 cargo xtask showdown fetch        # the newest patch's version, or name a patch
+cargo xtask showdown fetch all    # every patch's version
+cargo xtask showdown path         # where the newest patch's build is, or name a patch
 ```
 
 It's built in `.cache/showdown/<commit>/`, which is also the easiest place to read
