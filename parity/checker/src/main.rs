@@ -108,9 +108,9 @@ impl Files {
             commit: String,
         }
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let text = read(&root.join("showdown/commits.toml"))?;
+        let text = read(&root.join("parity/versions.toml"))?;
         let commits: BTreeMap<String, Version> =
-            toml::from_str(&text).map_err(|e| format!("commits.toml: {e}"))?;
+            toml::from_str(&text).map_err(|e| format!("versions.toml: {e}"))?;
         let commits = commits.into_iter().map(|(p, v)| (p, v.commit)).collect();
         Ok(Self { root, commits })
     }

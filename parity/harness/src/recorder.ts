@@ -1,8 +1,23 @@
-// Plays a battle on Showdown and writes down everything that happens.
+// Plays a battle on Showdown one decision at a time and writes down everything that
+// happens, as a recording the engine can be compared with.
+//
+// For each decision it keeps the choices, every number Showdown drew, the rolls the
+// engine makes too (how many results were possible, and the number), the names of
+// ties and random targets (from names.ts), the log, what each side is asked next,
+// and a snapshot of the state (from snapshot.ts). Lines about the server rather than
+// the battle, such as timestamps, are left out of the log.
+//
+// A recording can be played again from its numbers instead of a seed. That's how
+// the harness checks itself: the second recording must be identical, and every
+// number must be used.
+//
+// Showdown is driven directly through its Battle class. Its random number generator
+// is wrapped to see each number; nothing in Showdown is changed.
 
 import { isDeepStrictEqual } from 'node:util';
 
 import { Names } from './names.ts';
+import { RefusedChoice } from './refused-choice.ts';
 import type { Choices, Player, PokemonSet, Recording, Scenario, Step } from './scenario.ts';
 import type { Battle, Pokemon, Request, Showdown } from './showdown.ts';
 import { formatOf } from './showdown.ts';
@@ -28,17 +43,30 @@ const toShowdown = (set: PokemonSet) => ({
  * buttons asking players whether to show their teams. */
 export function battleLines(log: string[]): string[] {
   const lines: string[] = [];
-  for (let i = 0; i < log.length; i++) {
+  let i = 0;
+  while (i < log.length) {
     const line = log[i] as string;
-    if (line.startsWith('|t:|')) continue;
     if (line.startsWith('|split|') && /^\|uhtml(change)?\|otsrequest\|/.test(log[i + 1] ?? '')) {
-      i += 2;
-      continue;
+      // The split line and both of its halves.
+      i += 3;
+    } else {
+      if (!line.startsWith('|t:|')) lines.push(line);
+      i += 1;
     }
-    lines.push(line);
   }
   return lines;
 }
+
+/** How many results `random(from, to)` can give. */
+function possibleResults(from?: number, to?: number): number {
+  if (from === undefined) return 0;
+  // Showdown treats a `to` of 0 as not given, so this does too.
+  return to ? to - from : from;
+}
+
+/** A copy of a request, so that Showdown changing it later doesn't change the recording. */
+const copyRequest = (request: Request | null) =>
+  request === null ? null : (JSON.parse(JSON.stringify(request)) as unknown);
 
 /** A battle on Showdown that's being recorded, one decision at a time. */
 export class Session {
@@ -61,9 +89,9 @@ export class Session {
     prng.rng.next = () => {
       let number;
       if (tape) {
-        const { value, done } = tape.next();
-        if (done) throw new Error('ran out of recorded numbers');
-        number = value;
+        const next = tape.next();
+        if (next.done === true) throw new Error('ran out of recorded numbers');
+        number = next.value;
       } else {
         number = draw();
       }
@@ -75,8 +103,7 @@ export class Session {
       const result = random(from, to);
       this.#names.drew();
       if (this.#names.source === 'roll') {
-        const possible = from === undefined ? 0 : to ? to - from : from;
-        this.#rolls.push([possible, this.#numbers.at(-1) as number]);
+        this.#rolls.push([possibleResults(from, to), this.#numbers.at(-1) as number]);
       }
       return result;
     };
@@ -128,15 +155,13 @@ export class Session {
     const rolls = this.#rolls;
     this.#numbers = [];
     this.#rolls = [];
-    const copy = (request: Request | null) =>
-      request === null ? null : (JSON.parse(JSON.stringify(request)) as unknown);
     return {
       choices,
       numbers,
       rolls,
       ...this.#names.take(),
       log,
-      requests: { p1: copy(this.request('p1')), p2: copy(this.request('p2')) },
+      requests: { p1: copyRequest(this.request('p1')), p2: copyRequest(this.request('p2')) },
       state: snapshot(this.battle, this.#teams),
     };
   }
@@ -146,12 +171,7 @@ export class Session {
   }
 }
 
-export class RefusedChoice extends Error {
-  constructor(side: string, choice: string, reason: string) {
-    super(`${side} can't choose "${choice}": ${reason}`);
-  }
-}
-
+/** Where a recording came from. */
 export interface Source {
   /** The Showdown commit. */
   showdown: string;
@@ -173,7 +193,9 @@ export function record(
     const asked = SIDES.filter(side => !session.request(side)?.wait);
     const chosen = SIDES.filter(side => choices[side] !== undefined);
     if (!isDeepStrictEqual(asked, chosen)) {
-      throw new Error(`step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`);
+      throw new Error(
+        `step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
+      );
     }
     session.choose(choices);
     steps.push(session.take(choices));
@@ -182,12 +204,16 @@ export function record(
 }
 
 /** Plays a recording again from its numbers, and returns the first difference. */
-export function replay(showdown: Showdown, scenario: Scenario, recording: Recording): string | null {
+export function replay(
+  showdown: Showdown,
+  scenario: Scenario,
+  recording: Recording,
+): string | null {
   const numbers = recording.steps.flatMap(step => step.numbers);
   const tape = numbers[Symbol.iterator]();
   const source = { showdown: recording.showdown, scenario: recording.scenario };
   // A different seed, so that a number from the wrong place can't go unnoticed.
-  const again = record(showdown, { ...scenario, seed: 'gen5,0000000000000000' }, source, tape);
+  const again = record(showdown, { ...scenario, seed: 'sodium,0' }, source, tape);
   if (!tape.next().done) return 'not every recorded number was used';
   return difference(recording, again);
 }

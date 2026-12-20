@@ -1,43 +1,45 @@
-// Makes up battles: legal teams, and choices picked at random.
+// Makes up battles for checking the harness: legal teams, and choices picked at
+// random.
+//
+// Teams are six different species with different items, built from everything
+// Showdown's validator allows in the regulation, and checked by it again as a
+// whole. A quarter of battles are mirror matches, which are full of speed ties.
+//
+// Choices are random but legal: team order, moves and targets, sometimes switching
+// or Mega Evolving. Showdown rejects some choices only once they're tried; then
+// the battle is played again up to that point and another choice is picked.
+//
+// Everything comes from the battle's number, so the same number always gives the
+// same battle, and a battle that goes wrong can be made again.
 
-import { RefusedChoice, Session } from './recorder.ts';
+import { Picker } from './picker.ts';
+import { Session } from './recorder.ts';
+import { RefusedChoice } from './refused-choice.ts';
 import type { Choices, PokemonSet, Scenario, Stats } from './scenario.ts';
-import type { ActiveRequest, Prng, Request, Showdown, Validator } from './showdown.ts';
+import type { ActiveRequest, Request, Showdown, Validator } from './showdown.ts';
 import { formatOf } from './showdown.ts';
 
 /** Long enough for nearly every battle to finish. */
 const MAX_STEPS = 150;
 
-/** Picks at random, always the same way for the same battle number. */
-class Picker {
-  #prng: Prng;
+/** A name as Showdown's id for it: lower case, letters and digits only. */
+const toId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-  constructor(showdown: Showdown, purpose: number, battle: number) {
-    const seed = [purpose, battle].map(n => n.toString(16).padStart(8, '0')).join('');
-    this.#prng = new showdown.PRNG(`gen5,${seed}`);
-    // The first numbers from similar seeds are similar.
-    for (let i = 0; i < 8; i++) this.#prng.random();
-  }
-
-  below(n: number): number {
-    return this.#prng.random(n);
-  }
-
-  chance(percent: number): boolean {
-    return this.below(100) < percent;
-  }
-
-  from<T>(items: readonly T[]): T {
-    if (items.length === 0) throw new Error('nothing to pick from');
-    return items[this.below(items.length)] as T;
-  }
-
-  shuffled<T>(items: readonly T[]): T[] {
-    const copy = [...items];
-    this.#prng.shuffle(copy);
-    return copy;
-  }
-}
+/** A set as Showdown's validator wants it. */
+const forValidator = (set: PokemonSet) => ({
+  name: set.species,
+  species: set.species,
+  gender: set.gender,
+  ability: set.ability,
+  item: set.item ?? '',
+  nature: set.nature,
+  level: 50,
+  // Showdown takes a set with no Stat Points at all for a mistake.
+  evs: Object.values(set.stat_points).some(n => n > 0)
+    ? { ...set.stat_points }
+    : { ...set.stat_points, hp: 1 },
+  moves: [...set.moves],
+});
 
 /** Everything that's legal in a regulation, according to Showdown. */
 class Pool {
@@ -77,7 +79,9 @@ class Pool {
       .filter(i => !i.isNonstandard && legal(bare(holder, i.id)))
       .map(i => i.id);
     if (this.species.length < 100 || this.items.length < 50) {
-      throw new Error(`only ${this.species.length} species and ${this.items.length} items are legal`);
+      throw new Error(
+        `only ${this.species.length} species and ${this.items.length} items are legal`,
+      );
     }
   }
 
@@ -86,33 +90,64 @@ class Pool {
   }
 }
 
-const toId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
-
-const forValidator = (set: PokemonSet) => ({
-  name: set.species,
-  species: set.species,
-  gender: set.gender,
-  ability: set.ability,
-  item: set.item ?? '',
-  nature: set.nature,
-  level: 50,
-  // Showdown takes a set with no Stat Points at all for a mistake.
-  evs: Object.values(set.stat_points).some(n => n > 0) ? { ...set.stat_points } : { ...set.stat_points, hp: 1 },
-  moves: [...set.moves],
-});
-
 /** Puts up to 32 Stat Points in each stat, in order, until they run out. */
 function spread(order: (keyof Stats)[], total: number): Stats {
   const stats: Stats = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+  let left = total;
   for (const stat of order) {
-    stats[stat] = Math.min(32, total);
-    total -= stats[stat];
+    stats[stat] = Math.min(32, left);
+    left -= stats[stat];
   }
   return stats;
 }
 
-function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
+/** What a team already has, which a new member can't repeat. */
+interface Taken {
+  /** Dex numbers, so that two formes of one species count as the same. */
+  species: Set<number>;
+  items: Set<string>;
+}
+
+/**
+ * A random set for a team, or null if it can't join: its species or item is
+ * already taken, or the validator rejects it.
+ *
+ * @remarks
+ * The picks are made in the same order whatever happens, so the same battle number
+ * always gives the same team.
+ */
+function randomSet(
+  pick: Picker,
+  pool: Pool,
+  taken: Taken,
+  stones: Map<string, string[]>,
+  plain: string[],
+): PokemonSet | null {
   const { dex, ruleTable } = pool.validator;
+  const species = dex.species.get(pick.from(pool.species));
+  if (taken.species.has(species.num)) return null;
+  const own = stones.get(species.id);
+  const item = own && pick.chance(50) ? pick.from(own) : pick.from(plain);
+  if (taken.items.has(item)) return null;
+  const set: PokemonSet = {
+    nickname: null,
+    species: species.id,
+    gender: (species.gender || pick.from(['M', 'F'])) as PokemonSet['gender'],
+    shiny: pick.chance(10),
+    ability: toId(pick.from(Object.values(species.abilities))),
+    item,
+    nature: pick.from(pool.natures),
+    stat_points: spread(
+      pick.shuffled(['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const),
+      ruleTable.evLimit ?? 66,
+    ),
+    moves: pick.shuffled([...dex.species.getMovePool(species.id)]).slice(0, 4),
+  };
+  return pool.problems(set) ? null : set;
+}
+
+function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
+  const { dex } = pool.validator;
   const stones = new Map<string, string[]>();
   for (const id of pool.items) {
     for (const base of Object.keys(dex.items.get(id).megaStone ?? {})) {
@@ -121,33 +156,15 @@ function randomTeam(pick: Picker, pool: Pool): PokemonSet[] {
   }
   const plain = pool.items.filter(id => !dex.items.get(id).megaStone);
   const team: PokemonSet[] = [];
-  const numbers = new Set<number>();
-  const held = new Set<string>();
-  for (let tries = 0; team.length < 6; tries++) {
+  const taken: Taken = { species: new Set(), items: new Set() };
+  for (let tries = 0; team.length < 6; tries += 1) {
     if (tries > 1000) throw new Error("couldn't make a legal team");
-    const species = dex.species.get(pick.from(pool.species));
-    if (numbers.has(species.num)) continue;
-    const own = stones.get(species.id);
-    const item = own && pick.chance(50) ? pick.from(own) : pick.from(plain);
-    if (held.has(item)) continue;
-    const set: PokemonSet = {
-      nickname: null,
-      species: species.id,
-      gender: (species.gender || pick.from(['M', 'F'])) as PokemonSet['gender'],
-      shiny: pick.chance(10),
-      ability: toId(pick.from(Object.values(species.abilities))),
-      item,
-      nature: pick.from(pool.natures),
-      stat_points: spread(
-        pick.shuffled(['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const),
-        ruleTable.evLimit ?? 66,
-      ),
-      moves: pick.shuffled([...dex.species.getMovePool(species.id)]).slice(0, 4),
-    };
-    if (pool.problems(set)) continue;
-    team.push(set);
-    numbers.add(species.num);
-    held.add(item);
+    const set = randomSet(pick, pool, taken, stones, plain);
+    if (set) {
+      team.push(set);
+      taken.species.add(dex.species.get(set.species).num);
+      taken.items.add(set.item ?? '');
+    }
   }
   const problems = pool.validator.validateTeam(team.map(forValidator));
   if (problems) throw new Error(`made an illegal team: ${problems.join('; ')}`);
@@ -230,7 +247,7 @@ export function randomScenario(showdown: Showdown, regulation: string, number: n
 
   let session = new Session(showdown, scenario);
   while (!session.battle.ended && scenario.choices.length < MAX_STEPS) {
-    for (let tries = 0; ; tries++) {
+    for (let tries = 0; ; tries += 1) {
       const choices: Choices = {};
       for (const side of ['p1', 'p2'] as const) {
         const request = session.request(side);

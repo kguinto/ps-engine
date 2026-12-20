@@ -1,8 +1,8 @@
 // Writes recordings. Run it with `cargo xtask parity record`.
 //
-// usage: node harness/src/record.ts scenario <versions> <scenario> <recording>
-//        node harness/src/record.ts find-seed <versions> <scenario>
-//        node harness/src/record.ts random <versions> <count> <folder>
+// usage: node parity/harness/src/record.ts scenario <versions> <scenario> <recording>
+//        node parity/harness/src/record.ts find-seed <versions> <scenario>
+//        node parity/harness/src/record.ts random <versions> <count> <folder>
 //
 // <versions> is JSON: the Showdown builds there are, oldest first.
 

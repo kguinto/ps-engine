@@ -1,4 +1,13 @@
 // Takes the parts of Showdown's state that are compared with the engine's.
+//
+// The log doesn't show everything: how many turns an effect has left, PP, or the
+// speed Showdown last worked out for each Pokémon. A snapshot after each decision
+// catches mistakes there. It holds the field, each side's conditions, and each
+// Pokémon's HP, status, item, ability, types, stats, stat changes, volatile effects
+// and moves.
+//
+// Pokémon are listed in the order their team was entered, because Showdown reorders
+// them. One that wasn't brought to the battle is null.
 
 import type { PokemonSnapshot, Snapshot, Timed } from './scenario.ts';
 import type { Battle, EffectState, Pokemon } from './showdown.ts';

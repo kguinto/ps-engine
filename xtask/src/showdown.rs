@@ -1,8 +1,18 @@
 //! Downloads and builds the versions of Pokémon Showdown listed in
-//! `showdown/commits.toml`.
+//! `parity/versions.toml`, for `cargo xtask showdown`.
+//!
+//! Each commit is fetched from GitHub on its own. Its dependencies are installed
+//! from its lockfile with install scripts turned off, and it's built in
+//! `.cache/showdown/<commit>/`. A marker file is written once a build finishes,
+//! so one that was interrupted is started again, and a lock beside each build
+//! makes a second run wait rather than build in the same place. Node 22.18 or
+//! newer is checked for first.
+//!
+//! The list also gives the newest regulation played in each patch, which random
+//! battles use.
 
 use std::collections::BTreeMap;
-use std::fs;
+use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -14,6 +24,9 @@ const REPOSITORY: &str = "https://github.com/smogon/pokemon-showdown.git";
 
 /// Written once a build has finished, so that one that was interrupted isn't used.
 const DONE: &str = ".built-by-xtask";
+
+/// The oldest Node, as major and minor version, that builds every listed commit.
+const OLDEST_NODE: (u32, u32) = (22, 18);
 
 /// The version of Showdown that a game patch is checked against.
 #[derive(Deserialize)]
@@ -29,22 +42,24 @@ struct Commits(Vec<(String, Version)>);
 
 impl Commits {
     fn read() -> Result<Self, String> {
-        let path = root().join("showdown/commits.toml");
+        let path = root().join("parity/versions.toml");
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         Self::parse(&text)
     }
 
     fn parse(text: &str) -> Result<Self, String> {
         let commits: BTreeMap<String, Version> =
-            toml::from_str(text).map_err(|e| format!("commits.toml: {e}"))?;
+            toml::from_str(text).map_err(|e| format!("versions.toml: {e}"))?;
         let mut commits: Vec<_> = commits.into_iter().collect();
         for (patch, Version { commit, .. }) in &commits {
             if date(patch).is_none() {
-                return Err(format!("commits.toml: {patch:?} isn't a patch id"));
+                return Err(format!("versions.toml: {patch:?} isn't a patch id"));
             }
             // It becomes part of a path and of a command, so be strict.
             if commit.len() != 40 || !commit.bytes().all(|b| b.is_ascii_hexdigit()) {
-                return Err(format!("commits.toml: {commit:?} isn't a full commit hash"));
+                return Err(format!(
+                    "versions.toml: {commit:?} isn't a full commit hash"
+                ));
             }
         }
         // As text, 2026.12.2 would come before 2026.4.11.
@@ -109,6 +124,16 @@ pub fn print_path(patch: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+/// The patches whose version hasn't been built.
+pub fn not_built() -> Result<Vec<String>, String> {
+    Ok(Commits::read()?
+        .0
+        .into_iter()
+        .filter(|(_, version)| !directory(&version.commit).join(DONE).exists())
+        .map(|(patch, _)| patch)
+        .collect())
+}
+
 /// Every version that's been built, with the newest regulation played in its patch.
 pub fn built() -> Result<Vec<(String, PathBuf)>, String> {
     let built: Vec<_> = Commits::read()?
@@ -157,6 +182,14 @@ fn build(commit: &str) -> Result<PathBuf, String> {
     if dir.join(DONE).exists() {
         return Ok(dir);
     }
+    check_node()?;
+
+    // Held until this returns, so that two runs can't build in the same directory.
+    let _lock = lock(&dir.with_extension("lock"))?;
+    if dir.join(DONE).exists() {
+        // Another run built it while this one waited.
+        return Ok(dir);
+    }
     if dir.exists() {
         // Left over from a build that didn't finish.
         fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -182,6 +215,48 @@ fn build(commit: &str) -> Result<PathBuf, String> {
     run(&dir, "node", &["build"])?;
     fs::write(dir.join(DONE), "").map_err(|e| format!("{}: {e}", dir.display()))?;
     Ok(dir)
+}
+
+/// Locks a file, waiting if another run has it. The system unlocks it when the run
+/// ends, even if it was interrupted.
+fn lock(path: &Path) -> Result<File, String> {
+    let error = |e| format!("{}: {e}", path.display());
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(error)?;
+    }
+    let file = File::create(path).map_err(error)?;
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => {
+            eprintln!("waiting for another run to finish building");
+            file.lock().map_err(error)?;
+        }
+        Err(TryLockError::Error(e)) => return Err(error(e)),
+    }
+    Ok(file)
+}
+
+/// Checks that Node is new enough to build Showdown.
+fn check_node() -> Result<(), String> {
+    let output = Command::new("node")
+        .arg("--version")
+        .output()
+        .map_err(|e| format!("couldn't run node: {e}"))?;
+    check_node_version(String::from_utf8_lossy(&output.stdout).trim())
+}
+
+/// Checks a version as Node prints it, such as `v22.18.0`.
+fn check_node_version(version: &str) -> Result<(), String> {
+    let (major, minor) = OLDEST_NODE;
+    let mut parts = version.trim_start_matches('v').split('.');
+    let mut next = || parts.next()?.parse::<u32>().ok();
+    match next().zip(next()) {
+        Some(found) if found >= OLDEST_NODE => Ok(()),
+        Some(_) => Err(format!(
+            "building Showdown needs Node {major}.{minor} or newer, but this is {version}"
+        )),
+        None => Err(format!("couldn't read Node's version from {version:?}")),
+    }
 }
 
 /// Runs a program, showing what it printed only if it fails.
@@ -247,6 +322,16 @@ mod tests {
         assert!(parse("april", hash).is_err());
         for commit in ["24c80ee", "../../../../../../../../../../../../tmp/x", ""] {
             assert!(parse("2026.4.11", commit).is_err());
+        }
+    }
+
+    #[test]
+    fn old_versions_of_node_are_refused() {
+        for version in ["v22.18.0", "v22.20.1", "v24.0.0"] {
+            assert_eq!(check_node_version(version), Ok(()));
+        }
+        for version in ["v22.17.9", "v20.19.0", "v9.99.0", "", "node"] {
+            assert!(check_node_version(version).is_err(), "{version}");
         }
     }
 }

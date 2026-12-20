@@ -1,6 +1,6 @@
 //! Scenarios and recordings, as the harness writes them.
 //!
-//! The types match those in `harness/src/scenario.ts`. Both sides refuse fields they
+//! The types match those in `parity/harness/src/scenario.ts`. Both sides refuse fields they
 //! don't know, so the two can't drift apart unnoticed.
 
 use std::collections::BTreeMap;

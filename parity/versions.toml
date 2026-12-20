@@ -6,6 +6,9 @@
 # arrived. The newest patch uses the commit that ps-data was made from, so the two
 # have to move together; a test checks that. The regulation is the newest one played in
 # the patch, which is what random battles use.
+#
+# To check a new patch, add its commit and regulation here, then run
+# `cargo xtask showdown fetch`.
 
 ["2026.4.11"]
 commit = "9e03ca09633b5348007b3f82ac44fc7fb303efb1"
