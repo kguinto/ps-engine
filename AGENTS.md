@@ -84,6 +84,17 @@ Showdown's source.
   saying what it covers.
 - Comments explain why, not what. Only refer to things in this repo or public
   links.
+- The comment rules apply to the harness too:
+  - Each file starts with a `//` comment saying what it's for. Scripts follow it
+    with their usage lines.
+  - Every exported function, class, interface and constant has a `/** */` doc
+    comment.
+  - Doc comments follow [TSDoc](https://tsdoc.org): no types in them, since
+    TypeScript has those. Use tags such as `@param` only when they add something.
+  - `//` comments explain why, not what.
+
+  Oxlint checks the tags in doc comments, but it can't require doc comments, so
+  check for missing ones yourself.
 
 ## Commits and PRs
 
