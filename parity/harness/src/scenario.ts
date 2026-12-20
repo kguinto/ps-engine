@@ -1,4 +1,10 @@
-// What goes into a battle, and what comes out. The Rust side reads both.
+// The shapes of the files the harness and the Rust side share: a scenario, which is
+// everything that decides a battle, and a recording, which is what Showdown did
+// with it.
+//
+// The Rust side reads these as JSON, so a change here needs a matching change
+// there. Fields that mirror the engine's own types, such as `stat_points`, keep the
+// engine's names.
 
 /** A number for each stat. */
 export interface Stats {

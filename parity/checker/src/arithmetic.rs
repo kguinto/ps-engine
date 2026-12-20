@@ -1,7 +1,9 @@
 //! How Showdown turns a random number into a result.
 //!
-//! Recordings hold the numbers Showdown drew, so its random number generators
-//! aren't needed here: only what it does with each number.
+//! Recordings hold the 32-bit numbers Showdown drew, so its random number
+//! generators aren't needed here: only what it does with each number. Showdown
+//! works in floating point; these use whole numbers and give the same results.
+//! The tests compare them with `tests/arithmetic.json`, which Showdown wrote.
 
 /// A result from 0 up to, but not including, `n`. Showdown's `random(n)`.
 ///

@@ -1,4 +1,5 @@
-// Loads the Showdown build that the tests run on.
+// Loads the Showdown build that the tests run on: the newest patch's, found with
+// `cargo xtask showdown path`. Run `cargo xtask showdown fetch` first.
 
 import { execFileSync } from 'node:child_process';
 

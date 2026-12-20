@@ -1,5 +1,9 @@
-// Tests the recorder: what it writes down, how it names ties, and that a recording
-// plays back the same.
+// Tests the recorder, on the newest Showdown that's built.
+//
+// Small battles check what a recording holds and how ties and targets are named:
+// move order, the end of a turn, weather and terrain, Magician, and Encore
+// replacing a move. A random battle checks that a recording plays back the same,
+// and that a changed log line, tie or number is noticed.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

@@ -1,5 +1,8 @@
-// The parts of Showdown that the harness uses. Its build comes without types, so
-// these describe only what's needed here.
+// The parts of Showdown that the harness uses, and how to load a build of it.
+//
+// Showdown's build comes without types, so these are written by hand. They describe
+// only what the harness touches, and can fall behind if Showdown changes. A wrong
+// one shows up as a type check passing and the harness failing at run time.
 
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';

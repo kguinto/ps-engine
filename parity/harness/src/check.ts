@@ -1,5 +1,13 @@
-// Checks the harness itself: records random battles, plays each one again from the
-// recorded numbers, and expects exactly the same recording.
+// Checks the harness itself. For each battle number, it makes up a random battle,
+// records it, plays it again from the recorded numbers, and expects exactly the
+// same recording.
+//
+// It fails if a battle doesn't play back the same, or if it gives the same roll
+// name twice: the engine is told each answer by name, so a repeated name would be
+// ambiguous. With VERBOSE set, it also counts each kind of name, and each tie that
+// has no name.
+//
+// `cargo xtask harness check` runs it on every Showdown version that's built.
 //
 // usage: node parity/harness/src/check.ts <Showdown build> <regulation> [count] [first]
 

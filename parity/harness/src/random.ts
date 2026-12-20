@@ -1,4 +1,16 @@
-// Makes up battles: legal teams, and choices picked at random.
+// Makes up battles for checking the harness: legal teams, and choices picked at
+// random.
+//
+// Teams are six different species with different items, built from everything
+// Showdown's validator allows in the regulation, and checked by it again as a
+// whole. A quarter of battles are mirror matches, which are full of speed ties.
+//
+// Choices are random but legal: team order, moves and targets, sometimes switching
+// or Mega Evolving. Showdown rejects some choices only once they're tried; then
+// the battle is played again up to that point and another choice is picked.
+//
+// Everything comes from the battle's number, so the same number always gives the
+// same battle, and a battle that goes wrong can be made again.
 
 import { RefusedChoice, Session } from './recorder.ts';
 import type { Choices, PokemonSet, Scenario, Stats } from './scenario.ts';

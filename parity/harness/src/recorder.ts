@@ -1,4 +1,18 @@
-// Plays a battle on Showdown and writes down everything that happens.
+// Plays a battle on Showdown one decision at a time and writes down everything that
+// happens, as a recording the engine can be compared with.
+//
+// For each decision it keeps the choices, every number Showdown drew, the rolls the
+// engine makes too (how many results were possible, and the number), the names of
+// ties and random targets (from names.ts), the log, what each side is asked next,
+// and a snapshot of the state (from snapshot.ts). Lines about the server rather than
+// the battle, such as timestamps, are left out of the log.
+//
+// A recording can be played again from its numbers instead of a seed. That's how
+// the harness checks itself: the second recording must be identical, and every
+// number must be used.
+//
+// Showdown is driven directly through its Battle class. Its random number generator
+// is wrapped to see each number; nothing in Showdown is changed.
 
 import { isDeepStrictEqual } from 'node:util';
 
