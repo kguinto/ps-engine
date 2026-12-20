@@ -88,27 +88,21 @@ Showdown's source.
   `typescript-eslint` doesn't support TypeScript 7. Airbnb's rules are on, plus
   typescript-eslint's rules that use types. A rule is left out, or allowed on a
   single line, only for a reason beyond taste, written next to it.
-- Every source file starts with a comment that lets someone decide whether they
-  need to read the rest. Say what the file is for, how it works in outline, and
-  anything that isn't obvious from the code: why it's done this way, what it
-  can't do, and what it relies on. Name what it reads and writes, and what runs
-  it, when that's not clear. Scripts end it with their usage lines. A few lines
-  is enough for a small file; a file that does something subtle needs a few
-  paragraphs.
-- Every public item has a doc comment.
-- Other comments explain why, not what. Only refer to things in this repo or
-  public links.
-- In the harness:
-  - The opening comment uses `//`.
+- Every public item has a doc comment, and each module starts with a short one
+  saying what it covers.
+- Comments explain why, not what. Only refer to things in this repo or public
+  links.
+- The comment rules apply to the harness too:
+  - Each file starts with a `//` comment saying what it's for. Scripts follow it
+    with their usage lines.
   - Every exported function, class, interface and constant has a `/** */` doc
     comment.
   - Doc comments follow [TSDoc](https://tsdoc.org): no types in them, since
     TypeScript has those. Use tags such as `@param` only when they add something.
+  - `//` comments explain why, not what.
 
-Tools check some of this. In Rust, `missing_docs` requires doc comments on public
-items. In the harness, `npm run lint` checks the tags in doc comments. Nothing
-checks that a file's opening comment says enough, or finds a TypeScript export
-without a doc comment, so check those yourself.
+  Oxlint checks the tags in doc comments, but it can't require doc comments, so
+  check for missing ones yourself.
 
 ## Commits and PRs
 
