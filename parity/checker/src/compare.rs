@@ -1,5 +1,10 @@
 //! Finds the first thing that differs between a step on Showdown and the same step on
 //! the engine.
+//!
+//! The parts are compared in order: the rolls, then ties, the log, the requests and
+//! the state. The first part to go wrong usually says most about why. A difference
+//! names the part and where in it, such as a line of the log or a path into the
+//! state, and shows what came just before.
 
 use std::fmt;
 
@@ -13,6 +18,12 @@ pub struct Played {
     /// The rolls it made from the list of numbers.
     pub rolls: Vec<Roll>,
     /// Ties it had to break that Showdown didn't have.
+    ///
+    /// Only this direction is checked. Showdown breaks ties where the order can't
+    /// matter, and the engine doesn't roll for those, so a tie only in the recording
+    /// is expected. A tie the engine does break is looked up by its name in the
+    /// recording, and played in Showdown's order; if the name isn't there, it lands
+    /// here.
     pub unexpected_ties: Vec<String>,
     /// The raw log.
     pub log: Vec<String>,

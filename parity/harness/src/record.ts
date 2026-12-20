@@ -1,4 +1,13 @@
-// Writes recordings. Run it with `cargo xtask parity record`.
+// Writes recordings: what Showdown did when it played a scenario. `cargo xtask parity`
+// runs it, with the Showdown builds there are as JSON.
+//
+// - `scenario` plays one scenario on the build for its patch, checks that it plays
+//   back the same from its numbers, and checks that the log has the text the scenario
+//   expects. A scenario without a patch uses the newest build that has its regulation.
+// - `find-seed` tries seeds until the log has that text, and writes the first one
+//   into the scenario. Seeds whose battle goes too differently for the choices to fit
+//   are skipped; any other error stops the search.
+// - `random` records numbered random battles into a folder.
 //
 // usage: node parity/harness/src/record.ts scenario <versions> <scenario> <recording>
 //        node parity/harness/src/record.ts find-seed <versions> <scenario>
@@ -15,7 +24,10 @@ import { record, replay } from './recorder.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { formatOf, loadShowdown } from './showdown.ts';
 import type { Showdown } from './showdown.ts';
+import { RefusedChoice } from './refused-choice.ts';
+import { UnplayableChoices } from './unplayable-choices.ts';
 
+/** A build of Showdown, as `cargo xtask` describes it. */
 interface Version {
   patch: string;
   commit: string;
@@ -58,7 +70,11 @@ function format({ steps, ...rest }: Recording): string {
 }
 
 /** Records a battle, and makes sure that it plays back the same. */
-function recordAndCheck(showdown: Showdown, scenario: Scenario, source: { showdown: string; scenario: string }) {
+function recordAndCheck(
+  showdown: Showdown,
+  scenario: Scenario,
+  source: { showdown: string; scenario: string },
+) {
   const recording = record(showdown, scenario, source);
   const difference = replay(showdown, scenario, recording);
   if (difference) throw new Error(`it doesn't play back the same: ${difference}`);
@@ -82,23 +98,30 @@ if (command === 'scenario' || command === 'find-seed') {
     const recording = recordAndCheck(showdown, scenario, source);
     const absent = missing(scenario, recording);
     if (absent.length > 0) {
-      throw new Error(`${file}: the log doesn't have ${absent.join(', ')}. Try \`cargo xtask parity find-seed\``);
+      throw new Error(
+        `${file}: the log doesn't have ${absent.join(', ')}. Try \`cargo xtask parity find-seed\``,
+      );
     }
     if (!output) throw new Error('no file to write to');
     mkdirSync(dirname(output), { recursive: true });
     writeFileSync(output, format(recording));
   } else {
     let found: string | undefined;
-    for (let n = 1; n <= 20_000 && !found; n++) {
+    for (let n = 1; n <= 20_000 && !found; n += 1) {
       const seed = `sodium,${n.toString(16).padStart(32, '0')}`;
       try {
-        if (missing(scenario, record(showdown, { ...scenario, seed }, source)).length === 0) found = seed;
-      } catch {
-        // With other random results, the scenario's choices might not be possible.
+        const recording = record(showdown, { ...scenario, seed }, source);
+        if (missing(scenario, recording).length === 0) found = seed;
+      } catch (error) {
+        // With other random results, the scenario's choices might not fit the battle.
+        if (!(error instanceof RefusedChoice || error instanceof UnplayableChoices)) throw error;
       }
     }
     if (!found) throw new Error(`${file}: no seed gives what it expects`);
-    writeFileSync(file, text.replace(JSON.stringify(scenario.seed), JSON.stringify(found)));
+    // Only the seed field changes, so the rest of the file keeps its layout.
+    const field = `"seed": ${JSON.stringify(scenario.seed)}`;
+    if (text.split(field).length !== 2) throw new Error(`${file}: can't find its seed field`);
+    writeFileSync(file, text.replace(field, `"seed": ${JSON.stringify(found)}`));
     console.log(`${file}: ${found}`);
   }
 } else if (command === 'random') {
@@ -107,10 +130,13 @@ if (command === 'scenario' || command === 'find-seed') {
   if (!version) throw new Error('no build of Showdown');
   const showdown = loadShowdown(version.dir);
   mkdirSync(folder, { recursive: true });
-  for (let n = 1; n <= Number(count); n++) {
+  for (let n = 1; n <= Number(count); n += 1) {
     const scenario = randomScenario(showdown, version.regulation, n);
-    const recording = recordAndCheck(showdown, scenario, { showdown: version.commit, scenario: '' });
-    const name = String(n).padStart(String(count).length, '0');
+    const recording = recordAndCheck(showdown, scenario, {
+      showdown: version.commit,
+      scenario: '',
+    });
+    const name = String(n).padStart(count.length, '0');
     writeFileSync(join(folder, `${name}.json`), JSON.stringify({ scenario, recording }));
   }
 } else {

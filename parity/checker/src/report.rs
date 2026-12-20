@@ -1,4 +1,9 @@
 //! The status page: how much of Showdown's behaviour the engine matches.
+//!
+//! `parity/status.json` keeps each scenario's verdict and a summary of the random
+//! battles, and `parity/status.md` shows them. Both are in the repo, so a change
+//! shows what it affected. A scenario that matched has to keep matching, and the
+//! number of random battles that match can't go down.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;

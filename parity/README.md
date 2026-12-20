@@ -8,8 +8,9 @@ what we remember of the games.
 The idea is to play a battle on Showdown, write down everything that happened,
 then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
-difference. The harness can record battles; the checker can't compare them with
-the engine yet. What exists so far is below.
+difference. Both halves exist, but the engine can't play a battle yet, so
+nothing matches so far: every battle stops at the start. `status.md` shows how far
+it's got.
 
 ## What's here
 
@@ -17,7 +18,10 @@ the engine yet. What exists so far is below.
 |---|---|
 | `versions.toml` | The Showdown commit each game patch is checked against, and the newest regulation played in it |
 | `harness/` | TypeScript that runs inside a build of Showdown and writes down what it does |
-| `checker/` | The `parity` crate: the Rust side, which reads what the harness writes |
+| `checker/` | The `parity` crate: plays each recording on the engine and finds the first difference |
+| `scenarios/` | Battles to play on both Showdown and the engine |
+| `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
+| `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
 
@@ -72,6 +76,39 @@ cargo xtask harness check         # 100 battles for each version, or give a numb
 ```
 
 It fails if a battle doesn't play back the same, or if it uses a name twice.
+
+### Scenarios
+
+A scenario is a battle written out in full: the regulation and patch, both teams,
+each choice in Showdown's syntax, and a seed for Showdown's random numbers. Its
+`expect` lists text the log has to have, so that it's known to show what it's
+for. Where that depends on luck, such as a critical hit, `find-seed` tries seeds
+until one gives it:
+
+```sh
+cargo xtask parity record moves/protect   # after adding or changing a scenario
+cargo xtask parity find-seed moves/protect
+```
+
+A recording notes the scenario it was made from and the Showdown it was made on.
+If either has changed since, the check fails until it's recorded again. Read a new
+recording afterwards to make sure it shows what the scenario is for.
+
+### Checking the engine
+
+```sh
+cargo xtask parity record                 # every scenario, and 1,000 random battles
+cargo xtask parity check                  # compare the engine with the recordings
+cargo xtask parity check --write          # and update status.md
+```
+
+The checker plays each recording on the engine with Showdown's random results, and
+compares each step in order: the rolls, then ties, the log, the requests and the
+state. It reports the first difference, with what came just before.
+
+The random battles aren't committed: they're made again from their numbers, into
+`.cache/`. The check fails if a scenario that matched stops matching, if fewer
+random battles match, or if `status.md` is out of date.
 
 ## Working on the harness
 

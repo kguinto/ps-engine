@@ -1,4 +1,14 @@
 //! Plays a scenario on the engine and compares it with Showdown's recording.
+//!
+//! The engine sets the battle up from the scenario, and its stats, HP, PP, items
+//! and abilities are compared with Showdown's before anything happens. Then each
+//! step is played with the recording's choices and random results: the rolls
+//! Showdown made, in order, and its tie orders and targets by name. The first step
+//! that differs is a mismatch. A step the engine can't play yet is unported, naming
+//! what it stopped at.
+//!
+//! The engine can't finish a step yet, so there's nothing to turn into Showdown's
+//! log, requests and state. Until it can, a finished step counts as unported too.
 
 use std::collections::BTreeMap;
 

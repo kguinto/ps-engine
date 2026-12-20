@@ -18,6 +18,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { Names } from './names.ts';
 import { RefusedChoice } from './refused-choice.ts';
+import { UnplayableChoices } from './unplayable-choices.ts';
 import type { Choices, Player, PokemonSet, Recording, Scenario, Step } from './scenario.ts';
 import type { Battle, Pokemon, Request, Showdown } from './showdown.ts';
 import { formatOf } from './showdown.ts';
@@ -189,11 +190,13 @@ export function record(
   const session = new Session(showdown, scenario, tape);
   const steps = [session.take({})];
   for (const choices of scenario.choices) {
-    if (session.battle.ended) throw new Error('the scenario goes on after the battle is over');
+    if (session.battle.ended) {
+      throw new UnplayableChoices('the scenario goes on after the battle is over');
+    }
     const asked = SIDES.filter(side => !session.request(side)?.wait);
     const chosen = SIDES.filter(side => choices[side] !== undefined);
     if (!isDeepStrictEqual(asked, chosen)) {
-      throw new Error(
+      throw new UnplayableChoices(
         `step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
       );
     }

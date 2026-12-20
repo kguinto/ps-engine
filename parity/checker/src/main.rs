@@ -1,6 +1,11 @@
 //! Checks the engine against the recordings in the repo and the random battles
 //! recorded in `.cache/`, and keeps the status page up to date. Run it with
 //! `cargo xtask parity check`.
+//!
+//! It fails if a scenario that matched no longer does, if a scenario has no
+//! recording, or one made from an older version of it or on the wrong Showdown, or
+//! if the status page is out of date. The random battles are only checked if
+//! they've been recorded; otherwise their last numbers are kept.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
