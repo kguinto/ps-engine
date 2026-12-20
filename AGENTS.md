@@ -64,10 +64,10 @@ Showdown's source.
 ### Parity
 
 ```sh
-cargo xtask parity record turn/leftovers-fastest-first   # after adding or changing one
-cargo xtask parity record                 # every scenario, and 1,000 random battles
-cargo xtask parity check                  # compare the engine with the recordings
-cargo xtask parity check --write          # and update parity/status.md
+cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
+cargo xtask parity record                               # every scenario, and 1,000 random battles
+cargo xtask parity check                                # compare the engine with the recordings
+cargo xtask parity check --write                        # and update parity/status.md
 ```
 
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
