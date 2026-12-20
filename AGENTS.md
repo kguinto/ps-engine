@@ -44,11 +44,11 @@ npm --prefix parity/harness test         # after `cargo xtask showdown fetch`
 ```
 
 Run the checks before you call a change done; CI runs all of them too.
+`rust-toolchain.toml` sets the Rust version. `cargo nextest`,
+`cargo deny` and `actionlint` are separate installs.
 
 After cloning, run `cargo xtask hooks install` once. Its pre-commit hook updates
 `parity/status.md` when a commit touches the engine or the parity files.
-`rust-toolchain.toml` sets the Rust version. `cargo nextest`,
-`cargo deny` and `actionlint` are separate installs.
 
 To get the versions of Showdown the engine is checked against (needs git, and
 Node 22.18 or newer):

@@ -121,7 +121,8 @@ recording's scenario is gone, as happens when one is renamed or deleted.
 
 After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
 stages the status files whenever a commit touches the engine, the checker, the
-scenarios or the recordings, so the page can't be forgotten.
+scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
+can't be forgotten.
 
 ## Working on the harness
 
