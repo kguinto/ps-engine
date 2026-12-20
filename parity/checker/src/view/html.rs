@@ -1,7 +1,8 @@
 //! A view as a web page.
 //!
 //! The page is one file with nothing loaded from elsewhere, so it can be opened from
-//! disk or from a CI artifact. Steps fold away, and checkboxes hide kinds of row. Those
+//! disk or from a CI artifact. It links to the index of views, in the folder above
+//! the views. Steps fold away, and checkboxes hide kinds of row. Those
 //! need the page's small script; folding works without it. Everything from the
 //! recording is escaped, since a log line can hold any text.
 
@@ -57,6 +58,7 @@ pub fn html(view: &View, options: Options) -> String {
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <title>{name}: parity view</title>
 <style>{STYLE}</style></head><body>
+<p class=\"back\"><a href=\"{index}index.html\">All views</a></p>
 <h1>{name}</h1>
 <p class=\"meta\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
 <div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
@@ -66,6 +68,7 @@ pub fn html(view: &View, options: Options) -> String {
 </body></html>
 ",
         name = escape(&view.name),
+        index = "../".repeat(view.name.matches('/').count()),
         about = escape(&view.about),
         regulation = escape(&view.regulation),
         patch = escape(patch),
@@ -260,7 +263,7 @@ const STYLE: &str = "
 :root{--bg:#fff;--fg:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--tag:#f2f2f7;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--mute:#98989d;--line:#38383a;--tag:#2c2c2e}}
 body{font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:20px 24px 80px}
-h1{font-size:20px;margin:0 0 4px}.meta{color:var(--mute);margin:0 0 12px}code,.line,.id,pre{font-family:var(--mono)}
+h1{font-size:20px;margin:0 0 4px}.back{margin:0 0 8px;font-size:13px}.back a{color:#0a66d8;text-decoration:none}.meta{color:var(--mute);margin:0 0 12px}code,.line,.id,pre{font-family:var(--mono)}
 .verdict{border:1px solid var(--line);border-left:4px solid var(--mute);padding:8px 12px;margin:0 0 12px;border-radius:6px}
 .verdict pre{margin:6px 0 0;font-size:12.5px;white-space:pre-wrap}
 .bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
@@ -311,6 +314,8 @@ mod tests {
         );
         assert!(page.contains("kind-damage"));
         assert!(!page.contains("src="));
-        assert!(!page.contains("href="));
+        assert!(!page.contains("http"));
+        // `example` is at the top, beside the index.
+        assert!(page.contains("<a href=\"index.html\">All views</a>"));
     }
 }

@@ -6,13 +6,15 @@
 //! above the line that followed it. That's rolls, ties and targets, effects that did
 //! something, the order moves were put in, and damage calculations step by step. The
 //! requests and state come at the end. A view is data, so it can be saved and drawn
-//! later: [`html`] makes a page and [`text`] a terminal view.
+//! later: [`html`] makes a page and [`text`] a terminal view. [`index`] lists every
+//! view that has a page.
 //!
 //! The engine can't play a step yet, so a view has Showdown's side only, with the
 //! checker's verdict at the top. The engine's side, and marking where the two
 //! differ, come with the first step the engine can play.
 
 pub mod html;
+pub mod index;
 pub mod text;
 
 use ps_engine::{Pick, RollId, RollValue};

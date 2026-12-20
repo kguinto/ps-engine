@@ -73,6 +73,7 @@ cargo xtask parity record                               # every scenario, and 1,
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
+cargo xtask parity views                                # a page for every scenario, and an index
 ```
 
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a

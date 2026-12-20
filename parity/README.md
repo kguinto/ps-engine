@@ -137,7 +137,14 @@ cargo xtask parity view attack/life-orb            # in the terminal
 cargo xtask parity view attack/life-orb --step 2   # one step
 cargo xtask parity view attack/life-orb --html     # as a page in .cache/parity/views/
 cargo xtask parity view random/0279 --html --all   # a random battle, every step open
+cargo xtask parity views                           # a page for every scenario, and an index
+cargo xtask parity views attack random/0279        # a folder of scenarios, and a random battle
 ```
+
+`views` traces every battle in one run of the harness and makes every page in one
+run of the `parity` program, so it's much quicker than viewing them one at a time.
+It prints where the index is: a page listing every page in `.cache/parity/views/`,
+grouped by folder, with each one's verdict. `view --html` updates the index too.
 
 Each log line comes with what happened just before it: the rolls, with the number
 drawn for each; ties and random targets, under the names the engine is given them

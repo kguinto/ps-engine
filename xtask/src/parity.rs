@@ -8,8 +8,10 @@
 //! other commands don't wait for the engine to compile.
 //!
 //! `view` traces a recording on Showdown with `parity/harness/src/view.ts`, has the
-//! `parity` program lay it out, and shows it in the terminal or writes a page. Its
-//! files go in `.cache/parity/views/`.
+//! `parity` program lay it out, and shows it in the terminal or writes a page. `views`
+//! does the same for many battles at once, tracing them all in one run of the harness
+//! and laying them out in one run of `parity`, which also writes an index of pages.
+//! Their files go in `.cache/parity/views/`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -82,51 +84,103 @@ pub fn check(args: &[&str]) -> Result<(), String> {
 }
 
 /// Shows one scenario, or a random battle such as `random/0279`, step by step: in the
-/// terminal, or with `--html` as a page. `--all` and `--step <n>` are passed on.
+/// terminal, or with `--html` as a page, which also updates the index of pages.
+/// `--all` and `--step <n>` are passed on.
 pub fn view(args: &[&str]) -> Result<(), String> {
     let (name, options) = args.split_first().ok_or("which scenario?")?;
     let html = options.contains(&"--html");
     let options: Vec<_> = options.iter().copied().filter(|o| *o != "--html").collect();
-    let versions = showdown::versions_json()?;
-    let base = root().join(".cache/parity/views").join(name);
-    let views = base.parent().unwrap_or(&base);
-    fs::create_dir_all(views).map_err(|e| format!("{}: {e}", views.display()))?;
+    trace(&[(*name).to_owned()])?;
+    let base = views_folder().join(name);
     let path = |extension: &str| base.with_extension(extension).display().to_string();
-    let (trace, data, page) = (path("trace.json"), path("json"), path("html"));
-    let exists = |file: PathBuf, what: &str| {
-        if file.exists() {
-            Ok(file.display().to_string())
-        } else {
-            Err(format!("there's no {what} {name}"))
-        }
-    };
-    if let Some(number) = name.strip_prefix("random/") {
-        let file = root()
-            .join(".cache/parity/random")
-            .join(format!("{number}.json"));
-        let battle = exists(file, "recorded random battle")?;
-        harness::node("view", &["random", &versions, &battle, &trace])?;
-    } else {
-        let scenario = exists(folder().join(format!("{name}.json")), "scenario")?;
-        let recording = root()
-            .join("parity/recordings")
-            .join(format!("{name}.json"));
-        let recording = exists(recording, "recording of")?;
-        harness::node(
-            "view",
-            &["scenario", &versions, &scenario, &recording, &trace],
-        )?;
-    }
     let failed = |()| "the parity viewer failed".to_owned();
-    program(&["view", name, &trace, &data]).map_err(failed)?;
     if html {
-        program(&[&["render", "html", &data, "--out", &page], &options[..]].concat())
-            .map_err(failed)?;
-        println!("{page}");
+        let folder = views_folder().display().to_string();
+        program(&["pages", &folder, name]).map_err(failed)?;
+        if !options.is_empty() {
+            let render = ["render", "html", &path("json"), "--out", &path("html")];
+            program(&[&render[..], &options[..]].concat()).map_err(failed)?;
+        }
+        println!("{}", path("html"));
         Ok(())
     } else {
-        program(&[&["render", "text", &data], &options[..]].concat()).map_err(failed)
+        program(&["view", name, &path("trace.json"), &path("json")]).map_err(failed)?;
+        program(&[&["render", "text", &path("json")], &options[..]].concat()).map_err(failed)
     }
+}
+
+/// Makes pages for the named scenarios and folders of them, and random battles such as
+/// `random/0279`, or for every scenario if none is named. Then writes an index of
+/// every page there is, and prints where it is.
+pub fn views(names: &[&str]) -> Result<(), String> {
+    let (random, scenario_names): (Vec<&str>, Vec<&str>) =
+        names.iter().partition(|name| name.starts_with("random/"));
+    let mut all: Vec<String> = random.iter().map(|name| (*name).to_owned()).collect();
+    if !scenario_names.is_empty() || random.is_empty() {
+        all.extend(scenarios(&scenario_names)?.iter().map(|path| name(path)));
+    }
+    println!("{} battles", all.len());
+    trace(&all)?;
+    let folder = views_folder().display().to_string();
+    let pages: Vec<&str> = all.iter().map(String::as_str).collect();
+    program(&[&["pages", &folder][..], &pages[..]].concat())
+        .map_err(|()| "the parity viewer failed".to_owned())?;
+    println!("{}", views_folder().join("index.html").display());
+    Ok(())
+}
+
+/// Where views go.
+fn views_folder() -> PathBuf {
+    root().join(".cache/parity/views")
+}
+
+/// Traces each named scenario or random battle on Showdown, into the views folder:
+/// scenarios in one run of the harness, random battles in another.
+fn trace(names: &[String]) -> Result<(), String> {
+    let versions = showdown::versions_json()?;
+    let (mut scenarios, mut random) = (Vec::new(), Vec::new());
+    for name in names {
+        let trace = views_folder()
+            .join(format!("{name}.trace.json"))
+            .display()
+            .to_string();
+        if let Some(number) = name.strip_prefix("random/") {
+            let battle = root()
+                .join(".cache/parity/random")
+                .join(format!("{number}.json"));
+            if !battle.exists() {
+                return Err(format!(
+                    "there's no random battle {number}: run `cargo xtask parity record`"
+                ));
+            }
+            random.extend([battle.display().to_string(), trace]);
+        } else {
+            let scenario = folder().join(format!("{name}.json"));
+            let recording = root()
+                .join("parity/recordings")
+                .join(format!("{name}.json"));
+            if !scenario.exists() {
+                return Err(format!("there's no scenario {name}"));
+            }
+            if !recording.exists() {
+                return Err(format!(
+                    "{name} isn't recorded: run `cargo xtask parity record {name}`"
+                ));
+            }
+            scenarios.extend([
+                scenario.display().to_string(),
+                recording.display().to_string(),
+                trace,
+            ]);
+        }
+    }
+    for (command, files) in [("scenario", scenarios), ("random", random)] {
+        if !files.is_empty() {
+            let files: Vec<&str> = files.iter().map(String::as_str).collect();
+            harness::node("view", &[&[command, &versions][..], &files[..]].concat())?;
+        }
+    }
+    Ok(())
 }
 
 /// Runs the `parity` crate's program, built with the `parity` profile.

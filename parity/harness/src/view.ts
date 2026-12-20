@@ -1,12 +1,13 @@
-// Traces a recording for the parity viewer. `cargo xtask parity view` runs it, with
-// the Showdown builds there are as JSON, and reads the trace it writes.
+// Traces recordings for the parity viewer. `cargo xtask parity view` and `views` run
+// it, with the Showdown builds there are as JSON, and read the traces it writes.
 //
-// The recording is played on the build of the Showdown commit it was made with, so a
+// Each recording is played on the build of the Showdown commit it was made with, so a
 // recording from an older patch is traced on that patch's Showdown. A random battle's
-// file holds both its scenario and its recording.
+// file holds both its scenario and its recording. One run can trace many, which saves
+// starting Node and loading Showdown for each.
 //
-// usage: node parity/harness/src/view.ts scenario <versions> <scenario> <recording> <trace>
-//        node parity/harness/src/view.ts random <versions> <battle> <trace>
+// usage: node parity/harness/src/view.ts scenario <versions> (<scenario> <recording> <trace>)...
+//        node parity/harness/src/view.ts random <versions> (<battle> <trace>)...
 //
 // <versions> is JSON: the Showdown builds there are, oldest first.
 
@@ -15,6 +16,7 @@ import { dirname } from 'node:path';
 
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
+import type { Showdown } from './showdown.ts';
 import { trace } from './trace.ts';
 
 /** A build of Showdown, as `cargo xtask` describes it. */
@@ -33,36 +35,43 @@ const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'
 
 const [command, versionsJson, ...args] = process.argv.slice(2);
 const versions = JSON.parse(versionsJson ?? '[]') as Version[];
-let scenario: Scenario;
-let recording: Recording;
-let output: string | undefined;
+const loaded = new Map<string, Showdown>();
 
-if (command === 'scenario') {
-  const [scenarioFile, recordingFile] = args as [string, string];
-  scenario = readJson(scenarioFile) as Scenario;
-  recording = readJson(recordingFile) as Recording;
-  [, , output] = args;
-} else if (command === 'random') {
-  const [file] = args as [string];
-  ({ scenario, recording } = readJson(file) as { scenario: Scenario; recording: Recording });
-  [, output] = args;
-} else {
-  throw new Error(`no such command: ${command}`);
+/** Traces one recording and writes the trace. */
+function traceInto(scenario: Scenario, recording: Recording, output: string) {
+  const version = versions.find(v => v.commit === recording.showdown);
+
+  if (!version) {
+    throw new Error(
+      `it was recorded on Showdown ${recording.showdown.slice(0, 7)}, which isn't built. ` +
+        'Run `cargo xtask showdown fetch all`',
+    );
+  }
+
+  const showdown = loaded.get(version.dir) ?? loadShowdown(version.dir);
+  loaded.set(version.dir, showdown);
+  const traced = trace(showdown, scenario, recording);
+  mkdirSync(dirname(output), { recursive: true });
+  writeFileSync(output, JSON.stringify(traced));
 }
 
-const version = versions.find(v => v.commit === recording.showdown);
+const size = { scenario: 3, random: 2 }[command ?? ''];
 
-if (!version) {
-  throw new Error(
-    `it was recorded on Showdown ${recording.showdown.slice(0, 7)}, which isn't built. ` +
-      'Run `cargo xtask showdown fetch all`',
-  );
+if (!size || args.length === 0 || args.length % size !== 0) {
+  throw new Error(`no such command, or the wrong number of files: ${command}`);
 }
 
-if (!output) {
-  throw new Error('no file to write to');
-}
+for (let i = 0; i < args.length; i += size) {
+  const [first, second, third] = args.slice(i, i + size) as [string, string, string?];
 
-const traced = trace(loadShowdown(version.dir), scenario, recording);
-mkdirSync(dirname(output), { recursive: true });
-writeFileSync(output, JSON.stringify(traced));
+  try {
+    if (command === 'scenario') {
+      traceInto(readJson(first) as Scenario, readJson(second) as Recording, third as string);
+    } else {
+      const battle = readJson(first) as { scenario: Scenario; recording: Recording };
+      traceInto(battle.scenario, battle.recording, second);
+    }
+  } catch (error) {
+    throw new Error(`${first}: ${(error as Error).message}`, { cause: error });
+  }
+}
