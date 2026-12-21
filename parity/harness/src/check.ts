@@ -104,6 +104,6 @@ for (const problem of problems.slice(0, 20)) {
 }
 
 if (problems.length > 0) {
-  console.log(`${problems.length} battles didn't replay`);
+  console.log(`problems found: ${problems.length}`);
   process.exitCode = 1;
 }
