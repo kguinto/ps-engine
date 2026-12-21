@@ -1,0 +1,211 @@
+# Publishes the parity views that CI made to Cloudflare Pages: a site for main with
+# every battle, and a preview for each PR with the battles whose views it changes.
+#
+# It's apart from CI because uploading needs a Cloudflare token, and CI runs a PR's own
+# code. A `workflow_run` workflow always runs main's copy of this file, on main's code.
+# So a PR decides what the data says, but not what's done with it: nothing from the PR
+# is checked out or run here, and parity/checker/src/site.rs treats the data as
+# untrusted. The token is in the `parity-site` environment, which only gives it to runs
+# on main, so a PR that adds a workflow can't ask for it either.
+#
+# A PR's preview is at pr-<number>, which can't clash with another branch's address or
+# be too long for one. PRs from forks and Dependabot get none.
+name: Parity site
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+env:
+  ARTIFACT: parity-view-data
+  PROJECT: ps-engine-parity # the Cloudflare Pages project, so also the address
+
+jobs:
+  source:
+    name: Find what to publish
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      (github.event.workflow_run.event == 'pull_request' ||
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      branch: ${{ steps.find.outputs.branch }} # for Cloudflare; empty if there's nothing to do
+      pr: ${{ steps.find.outputs.pr }}
+      main-run: ${{ steps.find.outputs.main-run }} # the CI run with main's latest data
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          has_data() {
+            count=$(gh api "repos/$REPO/actions/runs/$1/artifacts?name=$ARTIFACT" \
+              --jq '[.artifacts[] | select(.expired | not)] | length')
+            [ "$count" -gt 0 ]
+          }
+          nothing() {
+            echo "nothing to publish: $1"
+            exit 0
+          }
+
+          has_data "$RUN" || nothing "CI stopped before it wrote any views"
+
+          if [ "$EVENT" = push ]; then
+            # CI runs for two commits can finish in either order.
+            newest=$(gh api "repos/$REPO/commits/main" --jq .sha)
+            [ "$newest" = "$HEAD_SHA" ] || nothing "main has a newer commit, whose run will publish"
+            echo "branch=main" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The run's own list of PRs is empty once a PR closes, and the data isn't to be
+          # trusted, so ask GitHub.
+          pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="${REPO%%/*}:$HEAD_BRANCH" --jq '
+            [.[] | select(.head.sha == env.HEAD_SHA and .user.login != "dependabot[bot]")][0].number // empty')
+          [ -n "$pr" ] || nothing "no open PR is at this commit, or it's Dependabot's"
+
+          main_run=
+          runs=$(gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" \
+            -f branch=main -f event=push -f status=completed -F per_page=20 --jq '.workflow_runs[].id')
+          for run in $runs; do
+            if has_data "$run"; then
+              main_run=$run
+              break
+            fi
+          done
+          {
+            echo "branch=pr-$pr"
+            echo "pr=$pr"
+            echo "main-run=$main_run"
+          } >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish
+    needs: source
+    if: needs.source.outputs.branch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: parity-site # has the Cloudflare secrets, and only allows main
+    permissions:
+      actions: read # to download data from CI's runs
+      contents: read
+      pull-requests: write # the comment
+    # On this job, not the workflow, so that a run with nothing to publish can't cancel
+    # one that has.
+    concurrency:
+      group: parity-site-${{ needs.source.outputs.branch }}
+      cancel-in-progress: true
+    steps:
+      # main, whichever branch CI ran on.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ runner.temp }}/views
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.source.outputs.main-run != ''
+        continue-on-error: true # it can expire in between, which the comment explains
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ runner.temp }}/main-views
+          run-id: ${{ needs.source.outputs.main-run }}
+          github-token: ${{ github.token }}
+      # `upload` is Wrangler's own folder, outside the checkout, so that it finds no
+      # settings or code to deploy: only `upload/site` is published.
+      - name: Make the site
+        id: site
+        env:
+          BRANCH: ${{ needs.source.outputs.branch }}
+        run: |
+          mkdir "$RUNNER_TEMP/upload"
+          site="$RUNNER_TEMP/upload/site"
+          if [ "$BRANCH" = main ]; then
+            cargo xtask parity site main "$RUNNER_TEMP/views" "$site"
+          else
+            main_views=()
+            [ ! -d "$RUNNER_TEMP/main-views" ] || main_views=("$RUNNER_TEMP/main-views")
+            cargo xtask parity site preview "$RUNNER_TEMP/views" "$site" "$RUNNER_TEMP/comment.md" \
+              "https://$BRANCH.$PROJECT.pages.dev" "https://$PROJECT.pages.dev" "${main_views[@]}"
+          fi
+          # There's no site if main's code can't read the PR's data; the comment says so.
+          if [ -f "$site/index.html" ]; then
+            echo "made=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.site.outputs.made == 'true'
+        with:
+          node-version: 24 # Wrangler needs 22.19 or newer
+          package-manager-cache: false
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        if: steps.site.outputs.made == 'true'
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: 4.176.0
+          packageManager: npm
+          workingDirectory: ${{ runner.temp }}/upload
+          command: >-
+            pages deploy site
+            --project-name=${{ env.PROJECT }}
+            --branch=${{ needs.source.outputs.branch }}
+            --commit-hash=${{ github.event.workflow_run.head_sha }}
+      # Adds to the comment CI's parity job wrote, found by the first line the checker
+      # gives it (parity/checker/src/report.rs). CI writes the whole comment again on each
+      # push, so these links are only there once their preview is. If CI wrote none, this
+      # starts one that CI will find next time.
+      - name: Add the views to the PR's parity comment
+        if: needs.source.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ needs.source.outputs.pr }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          newest=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          if [ "$newest" != "$HEAD_SHA" ]; then
+            echo "the PR has a newer commit, whose run will add its own"
+            exit 0
+          fi
+          marker='<!-- Written by the parity job in CI, and updated on each push. -->'
+          section='<!-- Added by parity-site.yml, from here to the end. -->'
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] |
+            select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
+            | .id" | tail -n 1)
+          before=$marker
+          if [ -n "$id" ]; then
+            before=$(gh api "repos/$REPO/issues/comments/$id" --jq .body)
+          fi
+          comment="$RUNNER_TEMP/whole-comment.md"
+          {
+            # Without what an earlier run of this added, if it's run again.
+            printf '%s\n\n%s\n\n' "${before%%"$section"*}" "$section"
+            cat "$RUNNER_TEMP/comment.md"
+            printf '\n<sub>Views for %s.</sub>\n' "$HEAD_SHA"
+          } > "$comment"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$comment" >/dev/null
+            echo "updated comment $id"
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file "$comment"
+          fi

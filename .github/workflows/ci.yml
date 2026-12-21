@@ -148,11 +148,38 @@ jobs:
           gh api "repos/$REPO/contents/parity/status.json?ref=$BASE"
           -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/before.json"
           || rm -f "$RUNNER_TEMP/before.json"
-      - run: cargo xtask parity check --compare "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/parity.md"
-      - name: Show the comparison in the job's summary
+      - id: check
+        run: cargo xtask parity check --compare "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/parity"
+      - name: Show the comparison, and what differs, in the job's summary
         if: always()
-        run: '[ ! -f "$RUNNER_TEMP/parity.md" ] || cat "$RUNNER_TEMP/parity.md" >> "$GITHUB_STEP_SUMMARY"'
+        run: |
+          for report in comparison mismatches; do
+            file="$RUNNER_TEMP/parity/$report.md"
+            [ ! -f "$file" ] || cat "$file" >> "$GITHUB_STEP_SUMMARY"
+          done
+      # parity-site.yml publishes these as web pages, whether or not the check passed: a
+      # failure is when they're most use. This run only writes the data, because it's the
+      # PR's code. It has no Cloudflare secret, and must never be given one.
+      - name: Write the data for the parity views
+        id: views
+        if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
+        run: |
+          random=()
+          if [ -f "$RUNNER_TEMP/parity/random.txt" ]; then
+            mapfile -t random < "$RUNNER_TEMP/parity/random.txt"
+          fi
+          cargo xtask parity views --data "$RUNNER_TEMP/views" all "${random[@]}"
+      # A PR's previews are compared with the data from main, so that's kept for longer.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.views.outcome == 'success' }}
+        with:
+          name: parity-view-data
+          path: ${{ runner.temp }}/views
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
+          overwrite: true # when the job is run again
       # One comment, updated on each push, found by the first line the checker writes.
+      # parity-site.yml adds links to the PR's views to it once they're published.
       # A PR from a fork gets a token that can't comment, so it only has the summary.
       - name: Comment on the PR
         if: >-
@@ -163,16 +190,17 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          [ -f "$RUNNER_TEMP/parity.md" ] || exit 0
-          marker=$(head -n 1 "$RUNNER_TEMP/parity.md")
+          comment="$RUNNER_TEMP/parity/comparison.md"
+          [ -f "$comment" ] || exit 0
+          marker=$(head -n 1 "$comment")
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] |
             select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
             | .id" | tail -n 1)
           if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/parity.md" >/dev/null
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$comment" >/dev/null
             echo "updated comment $id"
           else
-            gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/parity.md"
+            gh pr comment "$PR" --repo "$REPO" --body-file "$comment"
           fi
 
   dependencies:

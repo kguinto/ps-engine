@@ -392,6 +392,46 @@ mod tests {
         );
     }
 
+    /// Puts `text` in place of each piece of text in a view, wherever it still makes a
+    /// view with it there, and counts how many it replaced.
+    fn replace_text(whole: &mut serde_json::Value, at: &str, text: &str) -> usize {
+        use serde_json::Value;
+        let inside: Vec<String> = match whole.pointer(at).unwrap() {
+            Value::Object(map) => map.keys().cloned().collect(),
+            Value::Array(list) => (0..list.len()).map(|i| i.to_string()).collect(),
+            Value::String(_) => {
+                let before = whole.pointer(at).unwrap().clone();
+                *whole.pointer_mut(at).unwrap() = text.into();
+                if serde_json::from_value::<View>(whole.clone()).is_ok() {
+                    return 1;
+                }
+                *whole.pointer_mut(at).unwrap() = before;
+                return 0;
+            }
+            _ => return 0,
+        };
+        let key = |key: &str| key.replace('~', "~0").replace('/', "~1");
+        inside
+            .iter()
+            .map(|k| replace_text(whole, &format!("{at}/{}", key(k)), text))
+            .sum()
+    }
+
+    #[test]
+    fn no_text_in_a_view_can_add_to_the_page() {
+        // A pull request decides what a view says, and `main` publishes the page.
+        let mut view = view_with_a_different_speed();
+        // Checking every replacement reads the whole view again, so keep it short.
+        view.steps.drain(..view.steps.len() - 1);
+        let mut json = serde_json::to_value(&view).unwrap();
+        let replaced = replace_text(&mut json, "", "\"'><img src=x>");
+        assert!(replaced > 100, "{replaced}");
+        let view = serde_json::from_value(json).unwrap();
+        let page = html(&view, Options { all: true });
+        assert!(page.contains("&quot;&#39;&gt;&lt;img src=x&gt;"));
+        assert!(!page.contains("<img") && !page.contains("\"'>"));
+    }
+
     #[test]
     fn the_page_has_every_step_and_nothing_from_elsewhere() {
         let view = view();

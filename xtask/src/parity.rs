@@ -12,6 +12,11 @@
 //! does the same for many battles at once, tracing them all in one run of the harness
 //! and laying them out in one run of `parity`, which also writes an index of pages.
 //! Their files go in `.cache/parity/views/`.
+//!
+//! CI publishes views as a website in two halves. `views --data` only writes each
+//! view's data, which needs Showdown and the engine. `site` only draws it, so it can run
+//! with other code, on another machine. `.github/workflows/parity-site.yml` says why
+//! they're apart.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -113,21 +118,55 @@ pub fn view(args: &[&str]) -> Result<(), String> {
 /// `random/0279`, or for every scenario if none is named. Then writes an index of
 /// every page there is, and prints where it is.
 pub fn views(names: &[&str]) -> Result<(), String> {
-    let (random, scenario_names): (Vec<&str>, Vec<&str>) =
-        names.iter().partition(|name| name.starts_with("random/"));
-    let mut all: Vec<String> = random.iter().map(|name| (*name).to_owned()).collect();
-    if !scenario_names.is_empty() || random.is_empty() {
-        all.extend(scenarios(&scenario_names)?.iter().map(|path| name(path)));
-    }
-    // On standard error, so that the index's path is all that goes to standard output.
-    eprintln!("{} battles", all.len());
-    trace(&all)?;
+    let all = trace_battles(names)?;
     let folder = views_folder().display().to_string();
     let pages: Vec<&str> = all.iter().map(String::as_str).collect();
     program(&[&["pages", &folder][..], &pages[..]].concat())
         .map_err(|()| "the parity viewer failed".to_owned())?;
     println!("{}", views_folder().join("index.html").display());
     Ok(())
+}
+
+/// Writes the views' data into a folder, as JSON, without drawing any pages. Names are
+/// as for [`views`].
+pub fn view_data(folder: &str, names: &[&str]) -> Result<(), String> {
+    let all = trace_battles(names)?;
+    let traces = views_folder().display().to_string();
+    let folder = std::path::absolute(folder).map_err(|e| format!("{folder}: {e}"))?;
+    let folder = folder.display().to_string();
+    let battles: Vec<&str> = all.iter().map(String::as_str).collect();
+    program(&[&["data", &traces, &folder][..], &battles[..]].concat())
+        .map_err(|()| "the parity viewer failed".to_owned())
+}
+
+/// Makes a website from a folder of view data.
+pub fn site(args: &[&str]) -> Result<(), String> {
+    program(&[&["site"], args].concat()).map_err(|()| "the site wasn't made".to_owned())
+}
+
+/// Traces the named battles, and gives their names in full.
+fn trace_battles(names: &[&str]) -> Result<Vec<String>, String> {
+    let all = battles(names)?;
+    // On standard error, so that a path is all that goes to standard output.
+    eprintln!("{} battles", all.len());
+    trace(&all)?;
+    Ok(all)
+}
+
+/// The full names of random battles, scenarios and folders of them. `all` is every
+/// scenario, and so is naming nothing.
+fn battles(names: &[&str]) -> Result<Vec<String>, String> {
+    let (random, mut wanted): (Vec<&str>, Vec<&str>) =
+        names.iter().partition(|name| name.starts_with("random/"));
+    let every = names.is_empty() || wanted.contains(&"all");
+    if every {
+        wanted.clear();
+    }
+    let mut all: Vec<String> = random.iter().map(|name| (*name).to_owned()).collect();
+    if every || !wanted.is_empty() {
+        all.extend(scenarios(&wanted)?.iter().map(|path| name(path)));
+    }
+    Ok(all)
 }
 
 /// Where views go.
@@ -236,4 +275,28 @@ fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
     }
     found.retain(|path| names.iter().any(|name| matches(path, name)));
     Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_is_every_scenario_as_well_as_the_random_battles_named() {
+        let every = battles(&[]).unwrap();
+        assert!(every.len() > 1);
+        assert_eq!(battles(&["all"]).unwrap(), every);
+        // As CI does, when random battles differ from Showdown.
+        let both = battles(&["all", "random/0007"]).unwrap();
+        assert_eq!(both[0], "random/0007");
+        assert_eq!(both[1..], every);
+    }
+
+    #[test]
+    fn only_what_is_named_is_viewed() {
+        assert_eq!(battles(&["random/0007"]).unwrap(), ["random/0007"]);
+        let attacks = battles(&["attack"]).unwrap();
+        assert!(!attacks.is_empty() && attacks.iter().all(|name| name.starts_with("attack/")));
+        assert!(battles(&["no-such-scenario"]).is_err());
+    }
 }

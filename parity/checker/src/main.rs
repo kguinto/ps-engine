@@ -8,36 +8,45 @@
 //! battles are only checked if they've been recorded; otherwise their last numbers
 //! are kept.
 //!
-//! With `--compare`, it also writes a Markdown table comparing the results with
-//! another `status.json`, which CI posts on each pull request.
+//! With `--compare`, which CI uses, it also writes a folder of reports:
+//! `comparison.md`, comparing the results with another `status.json`, for each pull
+//! request; `mismatches.md`, what differs, if anything does; and `random.txt`, the
+//! mismatching random battles worth viewing, one name on each line.
 //!
-//! `view` lays out one scenario or random battle for the parity viewer, from a trace
-//! the harness made, and saves it as JSON. `render` draws a saved view for the
-//! terminal or as a web page. `pages` makes pages for many battles at once, from
-//! traces in a folder, then writes `index.html` there, listing every view in the
-//! folder. `cargo xtask parity view` and `views` run them.
+//! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
+//!
+//! - `view` lays out one scenario or random battle, from a trace the harness made, and
+//!   saves it as JSON. `render` draws a saved view for the terminal or as a web page.
+//! - `pages` makes pages for many battles at once, from traces in a folder, then writes
+//!   `index.html` there, listing every view in the folder. `data` saves the same views
+//!   as JSON in another folder, without drawing them.
+//! - `site` makes the website CI publishes, from a folder `data` wrote, perhaps in
+//!   another branch's CI. `site.rs` in the library says why that folder isn't trusted.
 
 use std::collections::BTreeMap;
-use std::fmt::Write;
-use std::fs;
 use std::io::IsTerminal;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
-use std::{env, thread};
+use std::{env, fs, thread};
 
-use parity::check::{self, Outcome};
-use parity::recording::{Recording, Scenario};
+use parity::battle_files::BattleFiles;
+use parity::check;
+use parity::disk::{json_files, read_json, write_file};
+use parity::job_summary::{self, Mismatch};
 use parity::report::{self, Random, Status};
+use parity::site::{self, Addresses};
 use parity::trace::Trace;
 use parity::view::{self, About, View};
-use serde::Deserialize;
-use sha2::{Digest, Sha256};
 
 const USAGE: &str = "\
-usage: parity check [--write | --compare <before.json> <comparison.md>]
+usage: parity check [--write | --compare <before.json> <reports folder>]
        parity view <scenario> <trace.json> <view.json>
        parity render (text | html) <view.json> [--step <n>] [--all] [--out <file>]
-       parity pages <folder> <scenario>...";
+       parity pages <folder> <scenario>...
+       parity data <traces folder> <folder> <scenario>...
+       parity site main <data folder> <site folder>
+       parity site preview <data folder> <site folder> <comment.md> <its address>
+                           <main site's address> [<main's data folder>]";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -49,6 +58,26 @@ fn main() -> ExitCode {
         ["view", name, trace, output] => view(name, trace, output),
         ["render", format, input, ref options @ ..] => render(format, input, options),
         ["pages", folder, ref names @ ..] if !names.is_empty() => pages(Path::new(folder), names),
+        ["data", traces, folder, ref names @ ..] if !names.is_empty() => {
+            data(Path::new(traces), Path::new(folder), names)
+        }
+        ["site", "main", data, folder] => site::main(Path::new(data), Path::new(folder)),
+        [
+            "site",
+            "preview",
+            data,
+            folder,
+            comment,
+            preview,
+            main,
+            ref main_data @ ..,
+        ] if main_data.len() <= 1 => site::preview(
+            Path::new(data),
+            main_data.first().map(Path::new),
+            Path::new(folder),
+            Addresses { preview, main },
+        )
+        .and_then(|text| write_file(Path::new(comment), &text)),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -60,22 +89,15 @@ fn main() -> ExitCode {
     }
 }
 
-/// Where everything is.
-struct Files {
-    root: PathBuf,
-    /// The Showdown commit for each patch.
-    commits: BTreeMap<String, String>,
-}
-
 /// Checks everything. With `write`, updates the status page; otherwise it's an error
 /// if the page is out of date.
 ///
-/// With `compare`, it also writes how the status compares with the one in the
-/// first file, as Markdown for a pull request, into the second. It's written even if
-/// the check fails, so that a regression shows up there too. A missing first file
-/// counts as an empty status.
+/// With `compare`, it also writes reports into the folder: how the status compares with
+/// the one in the file, what differs, and which random battles to view. They're
+/// written even if the check fails, so that a regression shows up there too. A missing
+/// file counts as an empty status.
 fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
-    let files = Files::find()?;
+    let files = BattleFiles::find()?;
     let status_file = files.root.join("parity/status.json");
     let page_file = files.root.join("parity/status.md");
     let before: Status = if status_file.exists() {
@@ -85,6 +107,7 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     };
 
     let mut problems = Vec::new();
+    let (mut mismatches, mut random_mismatches) = (Vec::new(), Vec::new());
     let mut scenarios = BTreeMap::new();
     for path in files.scenarios()? {
         let name = files.name(&path);
@@ -92,6 +115,7 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
             Ok(outcome) => {
                 if let check::Verdict::Mismatch(why) = &outcome.verdict {
                     println!("{name}: mismatch\n  {why}");
+                    mismatches.push(Mismatch::new(&name, why));
                 }
                 scenarios.insert(name, report::short(&outcome.verdict));
             }
@@ -110,6 +134,7 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         for (name, outcome) in &outcomes {
             if let check::Verdict::Mismatch(why) = &outcome.verdict {
                 println!("random battle {name}: mismatch\n  {why}");
+                random_mismatches.push(Mismatch::new(&format!("random/{name}"), why));
             }
         }
         let outcomes: Vec<_> = outcomes.into_iter().map(|(_, o)| o).collect();
@@ -122,14 +147,23 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     let status = Status { scenarios, random };
     let page = status.to_markdown();
     print!("{}", page.split("\n## Scenarios").next().unwrap_or(&page));
-    if let Some((base, output)) = compare {
+    if let Some((base, reports)) = compare {
+        let reports = Path::new(reports);
         let base = Path::new(base);
         let base: Status = if base.exists() {
             read_json(base)?
         } else {
             Status::default()
         };
-        write_file(Path::new(output), &status.comparison(&base))?;
+        write_file(&reports.join("comparison.md"), &status.comparison(&base))?;
+        let random = job_summary::one_of_each_kind(&random_mismatches);
+        let names: Vec<_> = random.iter().map(|m| m.name.as_str()).collect();
+        write_file(&reports.join("random.txt"), &names.join("\n"))?;
+        let total = mismatches.len() + random_mismatches.len();
+        let shown: Vec<_> = mismatches.iter().chain(random).collect();
+        if let Some(text) = job_summary::summary(&shown, total) {
+            write_file(&reports.join("mismatches.md"), &text)?;
+        }
     }
     for worse in status.worse_than(&before) {
         problems.push(format!("this used to match: {worse}"));
@@ -150,12 +184,12 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
 
 /// Lays out a scenario, or a random battle such as `random/0279`, with its trace.
 fn view(name: &str, trace: &str, output: &str) -> Result<(), String> {
-    let view = make_view(&Files::find()?, name, Path::new(trace))?;
+    let view = make_view(&BattleFiles::find()?, name, Path::new(trace))?;
     write_file(Path::new(output), &to_json(&view))
 }
 
 /// Lays out a battle from its trace, with the checker's verdict.
-fn make_view(files: &Files, name: &str, trace: &Path) -> Result<View, String> {
+fn make_view(files: &BattleFiles, name: &str, trace: &Path) -> Result<View, String> {
     let (scenario, recording) = files.load(name)?;
     let outcome = files.check(&scenario, &recording)?;
     let trace: Trace = read_json(trace)?;
@@ -208,28 +242,48 @@ fn render(format: &str, input: &str, options: &[&str]) -> Result<(), String> {
 }
 
 /// Makes the page for each named battle from its trace in `folder`, saving its view
-/// beside it, then writes the index. The battles are shared across threads.
+/// beside it, then writes the index.
 fn pages(folder: &Path, names: &[&str]) -> Result<(), String> {
-    let files = Files::find()?;
-    let page = |name: &&str| -> Result<(), String> {
+    each_view(folder, names, |name, view| {
         let base = folder.join(name);
-        let view = make_view(&files, name, &base.with_extension("trace.json"))?;
-        write_file(&base.with_extension("json"), &to_json(&view))?;
-        let html = view::html::html(&view, view::html::Options::default());
+        write_file(&base.with_extension("json"), &to_json(view))?;
+        let html = view::html::html(view, view::html::Options::default());
         write_file(&base.with_extension("html"), &html)
+    })?;
+    index(folder)
+}
+
+/// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
+/// Nothing is drawn: `site` does that, perhaps on another machine.
+fn data(traces: &Path, folder: &Path, names: &[&str]) -> Result<(), String> {
+    each_view(traces, names, |name, view| {
+        write_file(&folder.join(format!("{name}.json")), &to_json(view))
+    })
+}
+
+/// Lays out each named battle from its trace in `traces`, and does something with it.
+/// The battles are shared across threads.
+fn each_view(
+    traces: &Path,
+    names: &[&str],
+    then: impl Fn(&str, &View) -> Result<(), String> + Sync,
+) -> Result<(), String> {
+    let files = BattleFiles::find()?;
+    let one = |name: &&str| -> Result<(), String> {
+        let trace = traces.join(format!("{name}.trace.json"));
+        then(name, &make_view(&files, name, &trace)?)
     };
     let threads = thread::available_parallelism().map_or(1, usize::from);
     let share = names.len().div_ceil(threads).max(1);
     thread::scope(|scope| {
         let workers: Vec<_> = names
             .chunks(share)
-            .map(|names| scope.spawn(move || names.iter().try_for_each(page)))
+            .map(|names| scope.spawn(|| names.iter().try_for_each(one)))
             .collect();
         workers
             .into_iter()
-            .try_for_each(|worker| worker.join().expect("a page panicked"))
-    })?;
-    index(folder)
+            .try_for_each(|worker| worker.join().expect("a view panicked"))
+    })
 }
 
 /// Writes `index.html` in a folder of views, listing each one, including views from
@@ -255,199 +309,8 @@ fn index(folder: &Path) -> Result<(), String> {
             );
         }
     }
-    write_file(&folder.join("index.html"), &view::index::index(&entries))
-}
-
-/// A random battle, as the harness saves it.
-#[derive(Deserialize)]
-struct Battle {
-    scenario: Scenario,
-    recording: Recording,
-}
-
-impl Files {
-    fn find() -> Result<Self, String> {
-        #[derive(Deserialize)]
-        struct Version {
-            commit: String,
-        }
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let text = read(&root.join("parity/versions.toml"))?;
-        let commits: BTreeMap<String, Version> =
-            toml::from_str(&text).map_err(|e| format!("versions.toml: {e}"))?;
-        let commits = commits.into_iter().map(|(p, v)| (p, v.commit)).collect();
-        Ok(Self { root, commits })
-    }
-
-    /// Every scenario in the repo, in order.
-    fn scenarios(&self) -> Result<Vec<PathBuf>, String> {
-        json_files(&self.root.join("parity/scenarios"))
-    }
-
-    /// Recordings whose scenario is gone, by the scenario's name.
-    fn orphans(&self) -> Result<Vec<String>, String> {
-        let recordings = self.root.join("parity/recordings");
-        let scenarios = self.root.join("parity/scenarios");
-        Ok(json_files(&recordings)?
-            .into_iter()
-            .filter_map(|path| path.strip_prefix(&recordings).ok().map(Path::to_path_buf))
-            .filter(|name| !scenarios.join(name).exists())
-            .map(|name| name.with_extension("").display().to_string())
-            .collect())
-    }
-
-    /// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
-    fn name(&self, path: &Path) -> String {
-        path.strip_prefix(self.root.join("parity/scenarios"))
-            .unwrap_or(path)
-            .with_extension("")
-            .display()
-            .to_string()
-    }
-
-    fn check_scenario(&self, path: &Path) -> Result<Outcome, String> {
-        let (scenario, recording) = self.scenario(path)?;
-        self.check(&scenario, &recording)
-    }
-
-    /// A scenario and its recording, which has to be up to date.
-    fn scenario(&self, path: &Path) -> Result<(Scenario, Recording), String> {
-        let text = read(path)?;
-        let scenario: Scenario = parse_json(path, &text)?;
-        let file = self
-            .root
-            .join("parity/recordings")
-            .join(self.name(path) + ".json");
-        if !file.exists() {
-            return Err("not recorded yet: run `cargo xtask parity record`".to_owned());
-        }
-        let recording: Recording = read_json(&file)?;
-        if recording.scenario != hash(&text) {
-            return Err(
-                "changed since it was recorded: run `cargo xtask parity record`".to_owned(),
-            );
-        }
-        Ok((scenario, recording))
-    }
-
-    /// A scenario by name, or a random battle such as `random/0279`, with its
-    /// recording.
-    fn load(&self, name: &str) -> Result<(Scenario, Recording), String> {
-        if let Some(number) = name.strip_prefix("random/") {
-            let path = self
-                .root
-                .join(".cache/parity/random")
-                .join(format!("{number}.json"));
-            if !path.exists() {
-                return Err(format!(
-                    "there's no random battle {number}: run `cargo xtask parity record`"
-                ));
-            }
-            let battle: Battle = read_json(&path)?;
-            return Ok((battle.scenario, battle.recording));
-        }
-        let path = self
-            .root
-            .join("parity/scenarios")
-            .join(format!("{name}.json"));
-        if !path.exists() {
-            return Err(format!("there's no scenario {name}"));
-        }
-        self.scenario(&path)
-    }
-
-    /// Every random battle, or `None` if they haven't been recorded.
-    fn random(&self) -> Result<Option<Vec<(String, Outcome)>>, String> {
-        let folder = self.root.join(".cache/parity/random");
-        // Written last, so an interrupted recording isn't used.
-        if !folder.join("done").exists() {
-            return Ok(None);
-        }
-        let mut paths = list(&folder)?;
-        paths.retain(|path| path.extension().is_some_and(|e| e == "json"));
-        paths.sort();
-        let check = |path: &PathBuf| {
-            let battle: Battle = read_json(path)?;
-            let name = path.file_stem().unwrap_or_default().to_string_lossy();
-            let outcome = self.check(&battle.scenario, &battle.recording)?;
-            Ok((name.into_owned(), outcome))
-        };
-        let threads = thread::available_parallelism().map_or(1, usize::from);
-        let share = paths.len().div_ceil(threads).max(1);
-        thread::scope(|scope| {
-            let workers: Vec<_> = paths
-                .chunks(share)
-                .map(|paths| scope.spawn(move || paths.iter().map(check).collect::<Vec<_>>()))
-                .collect();
-            workers
-                .into_iter()
-                .flat_map(|worker| worker.join().expect("a check panicked"))
-                .collect::<Result<Vec<_>, String>>()
-                .map(Some)
-        })
-    }
-
-    fn check(&self, scenario: &Scenario, recording: &Recording) -> Result<Outcome, String> {
-        // A scenario the engine can't set up is for `check` to report.
-        if let Ok(patch) = check::patch(scenario)
-            && self.commits.get(&patch.to_string()) != Some(&recording.showdown)
-        {
-            return Err(format!(
-                "recorded on a different Showdown than patch {patch} uses: run \
-                 `cargo xtask parity record`"
-            ));
-        }
-        Ok(check::check(scenario, recording))
-    }
-}
-
-/// Every JSON file in a folder and the folders inside it, in order. A missing folder
-/// has none.
-fn json_files(top: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut found = Vec::new();
-    let mut folders = vec![top.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        if !folder.exists() {
-            continue;
-        }
-        for path in list(&folder)? {
-            if path.is_dir() {
-                folders.push(path);
-            } else if path.extension().is_some_and(|e| e == "json") {
-                found.push(path);
-            }
-        }
-    }
-    found.sort();
-    Ok(found)
-}
-
-fn list(folder: &Path) -> Result<Vec<PathBuf>, String> {
-    fs::read_dir(folder)
-        .and_then(|entries| entries.map(|entry| Ok(entry?.path())).collect())
-        .map_err(|e| format!("{}: {e}", folder.display()))
-}
-
-fn read(path: &Path) -> Result<String, String> {
-    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
-    parse_json(path, &read(path)?)
-}
-
-fn parse_json<T: serde::de::DeserializeOwned>(path: &Path, text: &str) -> Result<T, String> {
-    serde_json::from_str(text).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn write_file(path: &Path, text: &str) -> Result<(), String> {
-    fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn hash(text: &str) -> String {
-    let digest = Sha256::digest(text);
-    digest.iter().fold(String::new(), |mut hex, byte| {
-        write!(hex, "{byte:02x}").expect("writing to a string");
-        hex
-    })
+    write_file(
+        &folder.join("index.html"),
+        &view::index::index(&entries, None),
+    )
 }
