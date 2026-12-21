@@ -11,15 +11,18 @@
 //!
 //! Before the steps, a view shows each Pokémon as the battle begins, Showdown's and
 //! the engine's side by side: the stats, HP, PP, item and ability the engine works out
-//! when it sets a battle up. That's [`Setup`], made in `view/setup.rs`. It's all the
-//! engine can do yet. So each step says only
-//! what the engine did with it ([`EngineStep`]): played it, stopped there, or never got
-//! there. The engine's rows beside Showdown's, and marking where they differ, come
-//! with the first step the engine can play.
+//! when it sets a battle up. That's [`Setup`], made in `view/setup.rs`.
+//!
+//! Each step says what the engine did with it ([`EngineStep`]): played it the same, stopped
+//! there or first differed there, perhaps with its own log, or never got there. A page shows
+//! that log beside Showdown's, with what differs marked. Until the engine can finish a step,
+//! there's none to show.
 
 pub mod html;
+mod log_diff;
 mod row_html;
 mod setup;
+mod step_html;
 pub mod summary;
 pub mod text;
 
@@ -78,13 +81,14 @@ pub struct StepView {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum EngineStep {
-    /// It played the step the same as Showdown. What it did isn't shown yet: that needs
-    /// its log, requests and state in Showdown's form.
+    /// It played the step the same as Showdown, so its log is the same too.
     Played,
     /// It stopped here, or first differed here.
     Stopped {
         /// The checker's verdict.
         why: String,
+        /// The engine's log of the step, if it finished it. Otherwise nothing is known.
+        log: Option<Vec<String>>,
     },
     /// It stopped before this step.
     NotReached,
@@ -189,6 +193,7 @@ fn engine_steps(outcome: &Outcome, verdict: &str, count: usize) -> Vec<EngineSte
             } else if outcome.step == Some(index) {
                 EngineStep::Stopped {
                     why: verdict.to_owned(),
+                    log: outcome.engine_log.clone(),
                 }
             } else {
                 EngineStep::NotReached
@@ -378,10 +383,8 @@ impl EngineStep {
     #[must_use]
     pub fn describe(&self) -> String {
         match self {
-            Self::Played => "played, the same as Showdown. What it did will show here once \
-                             its log, requests and state can be printed in Showdown's form"
-                .to_owned(),
-            Self::Stopped { why } => format!("stopped here: {why}"),
+            Self::Played => "the same as Showdown".to_owned(),
+            Self::Stopped { why, .. } => format!("stopped here: {why}"),
             Self::NotReached => "not reached: it stopped at an earlier step".to_owned(),
         }
     }
@@ -557,6 +560,7 @@ pub(crate) mod tests {
             of_lines: 1,
             steps: 2,
             step: Some(2),
+            engine_log: None,
         };
         let about = About {
             name: "example",
@@ -577,7 +581,8 @@ pub(crate) mod tests {
         assert_eq!(
             view.steps[0].engine,
             EngineStep::Stopped {
-                why: "unported: battle start".to_owned()
+                why: "unported: battle start".to_owned(),
+                log: None,
             }
         );
         assert!(
@@ -592,6 +597,7 @@ pub(crate) mod tests {
             of_lines: 60,
             steps: 1,
             step: Some(1),
+            engine_log: None,
         };
         let about = About {
             name: "example",
@@ -600,7 +606,9 @@ pub(crate) mod tests {
         let view = build(&about, &scenario, &recording, &trace).unwrap();
         let engine: Vec<_> = view.steps.iter().map(|step| step.engine.clone()).collect();
         assert_eq!(engine[0], EngineStep::Played);
-        assert!(matches!(&engine[1], EngineStep::Stopped { why } if why == "unported: Protect"));
+        assert!(
+            matches!(&engine[1], EngineStep::Stopped { why, .. } if why == "unported: Protect")
+        );
         assert_eq!(engine[2], EngineStep::NotReached);
     }
 
@@ -612,6 +620,7 @@ pub(crate) mod tests {
             of_lines: 60,
             steps,
             step,
+            engine_log: None,
         };
         // Wrong before the battle: no step was reached.
         let engine = engine_steps(&outcome(0, None), "mismatch", 3);

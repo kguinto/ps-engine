@@ -1,6 +1,6 @@
 // A battle's page: remembers how its log was last shown, switches between the summary and
-// the raw log with R, hides kinds of row, and shows a line that's linked to, which the
-// summary would hide.
+// the raw diff with R, hides kinds of row, unfolds lines that are the same, and shows a line
+// that's linked to, which could be hidden.
 {
   const ways = [...document.querySelectorAll('[name=way]')];
   const [summary, details, raw] = ways;
@@ -20,6 +20,9 @@
     }
     if (target.closest('.full') && summary.checked) {
       details.checked = true;
+    }
+    if (target.matches('.far')) {
+      target.closest('.rows').classList.add('whole');
     }
     const turn = target.closest('details.turn');
     if (turn) {
@@ -41,6 +44,9 @@
   }
   for (const box of document.querySelectorAll('.kinds input')) {
     box.onchange = () => document.body.classList.toggle(`hide-${box.dataset.kind}`, !box.checked);
+  }
+  for (const button of document.querySelectorAll('.fold button')) {
+    button.onclick = () => button.closest('.rows').classList.add('whole');
   }
   document.addEventListener('keydown', event => {
     const typing = /^(search|text)$/.test(event.target.type);

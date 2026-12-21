@@ -216,8 +216,9 @@ linked to as it's shown.
 A battle's page goes turn by turn, and shows each turn in one of three ways. **Summary**
 says what each move did. It leaves out blank lines, `|split|` lines and the public copy of
 each HP line, and is never compared with anything. **Details** has everything described
-below. **Raw log** has Showdown's lines exactly. R switches between the first and last. Every
-line has an address, such as `#s2-l18`: step 2, line 18.
+below. **Raw diff** has only the lines, exactly as they were written. The last two have
+Showdown's log on one side and the engine's on the other. R switches between the first and
+last. Every line has an address, such as `#s2-l18`: step 2, line 18.
 
 In the details, each log line comes with what happened just before it: the rolls, with the
 number drawn for each; ties and random targets, under the names the engine is given them
@@ -236,9 +237,10 @@ then lays it all out (`checker/src/view.rs`).
 
 Each step says what the engine did with it: played it, stopped there, or never reached it.
 If the engine went wrong before the battle, it reached none, and the reason is at the top.
-The line where it first differed is marked. The engine's own lines, and a diff of the raw
-logs, come once it can play a step. A step runs from one decision to the next, so a turn can
-take several, when someone has to choose a Pokémon partway through.
+The engine's side is empty for a step it didn't finish, which is every step until it can play
+one. For the step where it first differs, the two logs are lined up, with what differs marked.
+A step runs from one decision to the next, so a turn can take several, when someone has to
+choose a Pokémon partway through.
 
 ### Views online
 
