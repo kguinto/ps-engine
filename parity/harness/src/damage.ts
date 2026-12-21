@@ -14,8 +14,8 @@
 
 import type { DamageStep, EffectTrace } from './scenario.ts';
 import type { Pokemon } from './showdown.ts';
-import { asNumber, in4096, wrap } from './tracing.ts';
-import type { Tracing } from './tracing.ts';
+import { asNumber, in4096, wrap } from './calculation.ts';
+import type { Tracing } from './calculation.ts';
 
 /** Events the calculation runs, and the step each makes. */
 const DAMAGE_EVENTS: Record<string, string> = {

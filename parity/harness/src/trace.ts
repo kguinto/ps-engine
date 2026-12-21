@@ -25,8 +25,8 @@ import type {
   TraceEvent,
 } from './scenario.ts';
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
-import { in4096, wrap } from './tracing.ts';
-import type { Traced, Tracing } from './tracing.ts';
+import { in4096, wrap } from './calculation.ts';
+import type { Traced, Tracing } from './calculation.ts';
 
 interface Handler {
   callback?: unknown;
