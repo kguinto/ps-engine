@@ -53,7 +53,7 @@ After cloning, run `cargo xtask hooks install` once. Its pre-commit hook updates
 `parity/status.md` when a commit touches the engine or the parity files.
 
 To get the versions of Showdown the engine is checked against (needs git, and
-Node 22.18 or newer):
+Node 26 or newer):
 
 ```sh
 cargo xtask showdown fetch        # the newest patch's version, or name a patch

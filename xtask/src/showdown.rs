@@ -5,7 +5,7 @@
 //! from its lockfile with install scripts turned off, and it's built in
 //! `.cache/showdown/<commit>/`. A marker file is written once a build finishes,
 //! so one that was interrupted is started again, and a lock beside each build
-//! makes a second run wait rather than build in the same place. Node 22.18 or
+//! makes a second run wait rather than build in the same place. Node 26 or
 //! newer is checked for first.
 //!
 //! The list also gives the newest regulation played in each patch, which random
@@ -25,8 +25,9 @@ const REPOSITORY: &str = "https://github.com/smogon/pokemon-showdown.git";
 /// Written once a build has finished, so that one that was interrupted isn't used.
 const DONE: &str = ".built-by-xtask";
 
-/// The oldest Node, as major and minor version, that builds every listed commit.
-const OLDEST_NODE: (u32, u32) = (22, 18);
+/// The oldest Node, as major and minor version, that the harness supports. Keep it
+/// in step with `engines` in `parity/harness/package.json`.
+const OLDEST_NODE: (u32, u32) = (26, 0);
 
 /// The version of Showdown that a game patch is checked against.
 #[derive(Deserialize)]
@@ -251,7 +252,7 @@ fn check_node() -> Result<(), String> {
     check_node_version(String::from_utf8_lossy(&output.stdout).trim())
 }
 
-/// Checks a version as Node prints it, such as `v22.18.0`.
+/// Checks a version as Node prints it, such as `v26.0.0`.
 fn check_node_version(version: &str) -> Result<(), String> {
     let (major, minor) = OLDEST_NODE;
     let mut parts = version.trim_start_matches('v').split('.');
@@ -333,10 +334,10 @@ mod tests {
 
     #[test]
     fn old_versions_of_node_are_refused() {
-        for version in ["v22.18.0", "v22.20.1", "v24.0.0"] {
+        for version in ["v26.0.0", "v26.15.0", "v27.0.0"] {
             assert_eq!(check_node_version(version), Ok(()));
         }
-        for version in ["v22.17.9", "v20.19.0", "v9.99.0", "", "node"] {
+        for version in ["v25.9.0", "v24.12.0", "v9.99.0", "", "node"] {
             assert!(check_node_version(version).is_err(), "{version}");
         }
     }
