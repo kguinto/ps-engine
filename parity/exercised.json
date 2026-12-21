@@ -65,7 +65,7 @@
   "ability:grasspelt": {"scenarios":["ability/grass-pelt-in-grassy-terrain"],"random":6,"subject_of":["ability/grass-pelt-in-grassy-terrain"]},
   "ability:grassysurge": {"scenarios":["ability/grassy-surge-starts-terrain","move/grassy-terrain-from-grassy-surge"],"random":11,"subject_of":["ability/grassy-surge-starts-terrain","move/grassy-terrain-from-grassy-surge"]},
   "ability:guarddog": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"],"random":6,"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"]},
-  "ability:guts": {"scenarios":["ability/guts-boosts-when-burned","ability/mummy-spreads","ability/wandering-spirit-swaps"],"random":20,"subject_of":["ability/guts-boosts-when-burned"]},
+  "ability:guts": {"scenarios":["ability/guts-boosts-when-burned","ability/mummy-spreads","ability/wandering-spirit-swaps","attack/accuracy-raised-by-stages"],"random":20,"subject_of":["ability/guts-boosts-when-burned"]},
   "ability:harvest": {"scenarios":["ability/harvest-can-fail-without-sun","ability/harvest-can-work-without-sun","ability/harvest-regrows-berry-in-sun"],"random":20,"subject_of":["ability/harvest-can-fail-without-sun","ability/harvest-can-work-without-sun","ability/harvest-regrows-berry-in-sun"]},
   "ability:healer": {"scenarios":["ability/healer-can-fail","ability/healer-cures-ally","mega-stone/audinite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/healer-can-fail","ability/healer-cures-ally"]},
   "ability:heatproof": {"scenarios":["ability/heatproof-halves-burn","ability/heatproof-halves-fire"],"random":11,"subject_of":["ability/heatproof-halves-burn","ability/heatproof-halves-fire"]},
@@ -83,9 +83,9 @@
   "ability:imposter": {"scenarios":["ability/commander-copied-by-ditto","ability/forecast-only-castform","ability/imposter-becomes-foe","ability/mimicry-copied-by-ditto"],"random":17,"subject_of":["ability/imposter-becomes-foe"]},
   "ability:infiltrator": {"scenarios":["ability/disguise-infiltrator","ability/infiltrator-ignores-reflect","ability/infiltrator-passes-substitute","condition/future-move-with-infiltrator","item/babiri-berry-behind-substitute","item/charti-berry-behind-substitute","item/chilan-berry-behind-substitute","item/chople-berry-behind-substitute","item/coba-berry-behind-substitute","item/colbur-berry-behind-substitute","item/haban-berry-behind-substitute","item/kasib-berry-behind-substitute","item/kebia-berry-behind-substitute","item/occa-berry-behind-substitute","item/passho-berry-behind-substitute","item/payapa-berry-behind-substitute","item/rindo-berry-behind-substitute","item/roseli-berry-behind-substitute","item/shuca-berry-behind-substitute","item/tanga-berry-behind-substitute","item/wacan-berry-behind-substitute","item/yache-berry-behind-substitute","mega-stone/chandelurite-cannot-be-knocked-off","move/safeguard-ignored-by-infiltrator","move/substitute-does-not-stop-sound"],"random":20,"subject_of":["ability/infiltrator-ignores-reflect","ability/infiltrator-passes-substitute"]},
   "ability:innardsout": {"scenarios":["ability/innards-out-hurts-attacker","ability/innards-out-two-hits"],"random":8,"subject_of":["ability/innards-out-hurts-attacker","ability/innards-out-two-hits"]},
-  "ability:innerfocus": {"scenarios":["ability/aroma-veil-blocks-cute-charm","ability/inner-focus-blocks-intimidate","ability/inner-focus-stops-flinching","mega-stone/dragoninite-cannot-be-knocked-off","mega-stone/galladite-cannot-be-knocked-off","mega-stone/glalitite-cannot-be-knocked-off","move/ally-switch-fails-in-singles"],"random":20,"subject_of":["ability/inner-focus-blocks-intimidate","ability/inner-focus-stops-flinching"]},
+  "ability:innerfocus": {"scenarios":["ability/aroma-veil-blocks-cute-charm","ability/inner-focus-blocks-intimidate","ability/inner-focus-stops-flinching","attack/last-pokemon-of-both-sides-knocked-out-by-explosion","mega-stone/dragoninite-cannot-be-knocked-off","mega-stone/galladite-cannot-be-knocked-off","mega-stone/glalitite-cannot-be-knocked-off","move/ally-switch-fails-in-singles","turn/both-sides-faint-together-from-perish-song"],"random":20,"subject_of":["ability/inner-focus-blocks-intimidate","ability/inner-focus-stops-flinching"]},
   "ability:insomnia": {"scenarios":["ability/insomnia-blocks-sleep","ability/insomnia-wakes-up","mega-stone/banettite-cannot-be-knocked-off","move/rest-fails-with-insomnia","move/worry-seed-gives-insomnia"],"random":20,"subject_of":["ability/insomnia-blocks-sleep","ability/insomnia-wakes-up"]},
-  "ability:intimidate": {"scenarios":["ability/competitive-foe-lowers-stat","ability/defiant-foe-lowers-stat","ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","ability/oblivious-blocks-attract-taunt","ability/own-tempo-blocks-confusion","ability/rattled-raises-speed","ability/scrappy-blocks-intimidate","item/adrenaline-orb-kept-at-top-speed","item/adrenaline-orb-on-intimidate","item/mirror-herb-copies-a-boost-on-mega-evolving","item/mirror-herb-copies-a-boost-on-switching-in","item/white-herb-after-mega-intimidate","mega-stone/gyaradosite-cannot-be-knocked-off","mega-stone/manectite-cannot-be-knocked-off","mega-stone/salamencite-cannot-be-knocked-off","mega-stone/scraftinite-cannot-be-knocked-off","mega-stone/staraptite-cannot-be-knocked-off","start/intimidate-speed-tie","turn/white-herb-after-intimidate"],"random":20,"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","start/intimidate-speed-tie"]},
+  "ability:intimidate": {"scenarios":["ability/competitive-foe-lowers-stat","ability/defiant-foe-lowers-stat","ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","ability/oblivious-blocks-attract-taunt","ability/own-tempo-blocks-confusion","ability/rattled-raises-speed","ability/scrappy-blocks-intimidate","attack/crit-ignores-attackers-lowered-attack","item/adrenaline-orb-kept-at-top-speed","item/adrenaline-orb-on-intimidate","item/mirror-herb-copies-a-boost-on-mega-evolving","item/mirror-herb-copies-a-boost-on-switching-in","item/white-herb-after-mega-intimidate","mega-stone/gyaradosite-cannot-be-knocked-off","mega-stone/manectite-cannot-be-knocked-off","mega-stone/salamencite-cannot-be-knocked-off","mega-stone/scraftinite-cannot-be-knocked-off","mega-stone/staraptite-cannot-be-knocked-off","start/intimidate-speed-tie","turn/white-herb-after-intimidate"],"random":20,"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","start/intimidate-speed-tie"]},
   "ability:ironfist": {"scenarios":["ability/iron-fist-boosts-punches"],"random":20,"subject_of":["ability/iron-fist-boosts-punches"]},
   "ability:justified": {"scenarios":["ability/justified-dark-hit"],"random":20,"subject_of":["ability/justified-dark-hit"]},
   "ability:keeneye": {"scenarios":["ability/aroma-veil-blocks-taunt","ability/keen-eye-blocks-silently","ability/keen-eye-ignores-evasion","ability/keen-eye-stops-reflected-drop","mega-stone/meowsticite-cannot-be-knocked-off","mega-stone/pidgeotite-cannot-be-knocked-off","mega-stone/sablenite-cannot-be-knocked-off","mega-stone/skarmorite-cannot-be-knocked-off","move/quash-fails-in-singles"],"random":20,"subject_of":["ability/keen-eye-blocks-silently","ability/keen-eye-ignores-evasion","ability/keen-eye-stops-reflected-drop"]},
@@ -116,7 +116,7 @@
   "ability:multiscale": {"scenarios":["ability/multiscale-at-full-hp"],"random":13,"subject_of":["ability/multiscale-at-full-hp"]},
   "ability:mummy": {"scenarios":["ability/mummy-ability-cannot-be-replaced","ability/mummy-spreads"],"random":20,"subject_of":["ability/mummy-ability-cannot-be-replaced","ability/mummy-spreads"]},
   "ability:naturalcure": {"scenarios":["ability/natural-cure-switch-out"],"random":18,"subject_of":["ability/natural-cure-switch-out"]},
-  "ability:noguard": {"scenarios":["ability/battle-armor-blocks-critical-hits","ability/illuminate-stops-reflected-drop","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","ability/shell-armor-blocks-critical-hits","mega-stone/hawluchanite-cannot-be-knocked-off","mega-stone/pidgeotite-cannot-be-knocked-off","mega-stone/raichunitey-cannot-be-knocked-off","move/dig-hit-by-other-moves","move/dive-hit-by-other-moves","move/psychic-terrain-ignores-pokemon-in-the-air","move/reflect-halves-damage-in-singles","move/safeguard-stops-added-confusion"],"random":20,"subject_of":["ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air"]},
+  "ability:noguard": {"scenarios":["ability/battle-armor-blocks-critical-hits","ability/illuminate-stops-reflected-drop","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","ability/shell-armor-blocks-critical-hits","attack/crit-ignores-attackers-lowered-attack","attack/last-pokemon-knocked-out-ends-the-battle","mega-stone/hawluchanite-cannot-be-knocked-off","mega-stone/pidgeotite-cannot-be-knocked-off","mega-stone/raichunitey-cannot-be-knocked-off","move/dig-hit-by-other-moves","move/dive-hit-by-other-moves","move/psychic-terrain-ignores-pokemon-in-the-air","move/reflect-halves-damage-in-singles","move/safeguard-stops-added-confusion","start/default-choices"],"random":20,"subject_of":["ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air"]},
   "ability:oblivious": {"scenarios":["ability/oblivious-blocks-attract-taunt","ability/oblivious-cures-attract-taunt","ability/oblivious-ignores-cute-charm","mega-stone/slowbronite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/oblivious-blocks-attract-taunt","ability/oblivious-cures-attract-taunt","ability/oblivious-ignores-cute-charm"]},
   "ability:opportunist": {"scenarios":["ability/opportunist-against-opportunist","ability/opportunist-copies-end-of-turn-boost","ability/opportunist-copies-mega-boost","ability/opportunist-copies-move-boost","ability/opportunist-copies-switch-in-boost","item/mirror-herb-ignores-opportunist"],"random":10,"subject_of":["ability/opportunist-against-opportunist","ability/opportunist-copies-end-of-turn-boost","ability/opportunist-copies-mega-boost","ability/opportunist-copies-move-boost","ability/opportunist-copies-switch-in-boost"]},
   "ability:overcoat": {"scenarios":["ability/overcoat-blocks-powder","ability/overcoat-on-grass-type"],"random":20,"subject_of":["ability/overcoat-blocks-powder","ability/overcoat-on-grass-type"]},
@@ -132,7 +132,7 @@
   "ability:poisonpoint": {"scenarios":["ability/poison-point-poisons","condition/poison-from-poison-point","mega-stone/dragalgite-cannot-be-knocked-off","mega-stone/scolipite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/poison-point-poisons"]},
   "ability:poisontouch": {"scenarios":["ability/poison-touch-poisons"],"random":20,"subject_of":["ability/poison-touch-poisons"]},
   "ability:prankster": {"scenarios":["ability/armor-tail-allows-side-moves-and-self-moves","ability/armor-tail-blocks-prankster-perish-song","ability/prankster-status-moves-first","ability/queenly-majesty-allows-side-moves-and-self-moves","ability/queenly-majesty-blocks-prankster-perish-song","mega-stone/banettite-cannot-be-knocked-off","move/quick-guard-blocks-prankster","move/quick-guard-frees-locked-attacker"],"random":20,"subject_of":["ability/prankster-status-moves-first"]},
-  "ability:pressure": {"scenarios":["ability/pressure-uses-more-pp","attack/focus-sash","attack/triple-axel-stops-on-miss","mega-stone/absolite-cannot-be-knocked-off","mega-stone/absolitez-cannot-be-knocked-off"],"random":20,"subject_of":["ability/pressure-uses-more-pp"]},
+  "ability:pressure": {"scenarios":["ability/pressure-uses-more-pp","attack/focus-sash","attack/triple-axel-accuracy-with-lowered-accuracy","attack/triple-axel-accuracy-with-lowered-evasion","attack/triple-axel-accuracy-with-stages","attack/triple-axel-stops-on-miss","mega-stone/absolite-cannot-be-knocked-off","mega-stone/absolitez-cannot-be-knocked-off"],"random":20,"subject_of":["ability/pressure-uses-more-pp"]},
   "ability:protean": {"scenarios":["ability/protean-changes-type-once","ability/protean-waits-for-called-move","mega-stone/greninjite-cannot-be-knocked-off","move/curse-from-protean-hits-foe"],"random":20,"subject_of":["ability/protean-changes-type-once","ability/protean-waits-for-called-move"]},
   "ability:psychicsurge": {"scenarios":["ability/psychic-surge-starts-terrain","move/psychic-terrain-from-psychic-surge"],"random":16,"subject_of":["ability/psychic-surge-starts-terrain","move/psychic-terrain-from-psychic-surge"]},
   "ability:punkrock": {"scenarios":["ability/punk-rock-boosts-sound","ability/punk-rock-weakens-sound"],"random":16,"subject_of":["ability/punk-rock-boosts-sound","ability/punk-rock-weakens-sound"]},
@@ -150,7 +150,7 @@
   "ability:ripen": {"scenarios":["ability/ripen-doubles-resist-berry","ability/ripen-doubles-sitrus-berry","ability/ripen-mentions-leftovers","item/leppa-berry-stolen-with-bug-bite"],"random":14,"subject_of":["ability/ripen-doubles-resist-berry","ability/ripen-doubles-sitrus-berry","ability/ripen-mentions-leftovers"]},
   "ability:rivalry": {"scenarios":["ability/rivalry-depends-on-gender"],"random":12,"subject_of":["ability/rivalry-depends-on-gender"]},
   "ability:rockhead": {"scenarios":["ability/rock-head-no-recoil","mega-stone/aerodactylite-cannot-be-knocked-off","mega-stone/steelixite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/rock-head-no-recoil"]},
-  "ability:roughskin": {"scenarios":["ability/magic-guard-only-moves-hurt","attack/rough-skin-on-contact","item/eject-button-kept-when-attacker-leaves","mega-stone/sharpedonite-cannot-be-knocked-off"],"random":14,"subject_of":["attack/rough-skin-on-contact"]},
+  "ability:roughskin": {"scenarios":["ability/magic-guard-only-moves-hurt","attack/rough-skin-on-contact","attack/triple-axel-accuracy-with-lowered-accuracy","item/eject-button-kept-when-attacker-leaves","mega-stone/sharpedonite-cannot-be-knocked-off"],"random":14,"subject_of":["attack/rough-skin-on-contact"]},
   "ability:runaway": {"scenarios":["ability/run-away-escapes-mean-look","ability/run-away-escapes-shadow-tag"],"random":7,"subject_of":["ability/run-away-escapes-mean-look","ability/run-away-escapes-shadow-tag"]},
   "ability:sandforce": {"scenarios":["ability/sand-force-in-sandstorm","ability/sand-force-not-hurt-by-sand"],"random":20,"subject_of":["ability/sand-force-in-sandstorm","ability/sand-force-not-hurt-by-sand"]},
   "ability:sandrush": {"scenarios":["ability/piercing-drill-through-protect","ability/sand-rush-doubles-speed","mega-stone/excadrite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/sand-rush-doubles-speed"]},
@@ -171,7 +171,7 @@
   "ability:slowstart": {"scenarios":["ability/slow-start-again-after-switching","ability/slow-start-ends-with-gastro-acid","ability/slow-start-wears-off"],"random":20,"subject_of":["ability/slow-start-again-after-switching","ability/slow-start-ends-with-gastro-acid","ability/slow-start-wears-off"]},
   "ability:slushrush": {"scenarios":["ability/slush-rush-doubles-speed"],"random":8,"subject_of":["ability/slush-rush-doubles-speed"]},
   "ability:sniper": {"scenarios":["ability/sniper-strengthens-crits"],"random":20,"subject_of":["ability/sniper-strengthens-crits"]},
-  "ability:snowcloak": {"scenarios":["ability/snow-cloak-lowers-accuracy","ability/snow-cloak-not-from-sand","mega-stone/froslassite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/snow-cloak-lowers-accuracy","ability/snow-cloak-not-from-sand"]},
+  "ability:snowcloak": {"scenarios":["ability/snow-cloak-lowers-accuracy","ability/snow-cloak-not-from-sand","attack/sheer-cold-does-not-affect-ice-types","mega-stone/froslassite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/snow-cloak-lowers-accuracy","ability/snow-cloak-not-from-sand"]},
   "ability:snowwarning": {"scenarios":["ability/snow-warning-starts-snow","condition/snow-from-snow-warning","mega-stone/abomasite-cannot-be-knocked-off","mega-stone/froslassite-cannot-be-knocked-off","move/aurora-veil-does-not-add-to-screens","move/aurora-veil-halves-damage-in-singles","move/aurora-veil-ignored-by-critical-hit","move/aurora-veil-light-clay-lasts-longer","move/aurora-veil-weakens-both-kinds"],"random":20,"subject_of":["ability/snow-warning-starts-snow"]},
   "ability:solarpower": {"scenarios":["ability/solar-power-in-sandstorm","ability/solar-power-in-sun"],"random":16,"subject_of":["ability/solar-power-in-sandstorm","ability/solar-power-in-sun"]},
   "ability:solidrock": {"scenarios":["ability/solid-rock-weakens-super-effective"],"random":20,"subject_of":["ability/solid-rock-weakens-super-effective"]},
@@ -534,7 +534,7 @@
   "move:painsplit": {"scenarios":["move/pain-split-shares-hp"],"random":20,"subject_of":["move/pain-split-shares-hp"]},
   "move:partingshot": {"scenarios":["ability/clear-body-ignored-by-mold-breaker","move/parting-shot-lowers-stats-and-switches","move/parting-shot-no-switch-if-stats-stay","move/parting-shot-switches-against-mirror-armor"],"random":13,"subject_of":["move/parting-shot-lowers-stats-and-switches","move/parting-shot-no-switch-if-stats-stay","move/parting-shot-switches-against-mirror-armor"]},
   "move:payback": {"scenarios":["move/payback-on-target-switching-in","move/payback-stronger-after-target-moves"],"random":20,"subject_of":["move/payback-on-target-switching-in","move/payback-stronger-after-target-moves"]},
-  "move:perishsong": {"scenarios":["ability/armor-tail-blocks-prankster-perish-song","ability/queenly-majesty-blocks-prankster-perish-song","condition/partially-trapped-by-fainted-user","move/perish-song-counts-down","move/perish-song-misses-some"],"random":7,"subject_of":["move/perish-song-counts-down","move/perish-song-misses-some"]},
+  "move:perishsong": {"scenarios":["ability/armor-tail-blocks-prankster-perish-song","ability/queenly-majesty-blocks-prankster-perish-song","condition/partially-trapped-by-fainted-user","move/perish-song-counts-down","move/perish-song-misses-some","turn/both-sides-faint-together-from-perish-song"],"random":7,"subject_of":["move/perish-song-counts-down","move/perish-song-misses-some"]},
   "move:phantomforce": {"scenarios":["move/phantom-force-vanishes-then-hits"],"random":20,"subject_of":["move/phantom-force-vanishes-then-hits"]},
   "move:pluck": {"scenarios":["move/pluck-cannot-take-item","move/pluck-eats-berry","move/pluck-eats-leppa-berry"],"random":9,"subject_of":["move/pluck-cannot-take-item","move/pluck-eats-berry","move/pluck-eats-leppa-berry"]},
   "move:pollenpuff": {"scenarios":["move/heal-block-stops-healing-from-an-ally","move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"],"random":20,"subject_of":["move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"]},
@@ -581,7 +581,7 @@
   "move:spikes": {"scenarios":["ability/armor-tail-allows-side-moves-and-self-moves","ability/battle-bond-not-from-item","ability/magic-bounce-does-not-bounce-twice","ability/queenly-majesty-allows-side-moves-and-self-moves","move/ceaseless-edge-sets-spikes","move/ceaseless-edge-sets-spikes-through-substitute","move/defog-clears-both-sides","move/spikes-hurt-pokemon-switching-in","move/spikes-three-layers-at-most","move/tidy-up-clears-field","move/toxic-spikes-poison-pokemon-switching-in","move/toxic-spikes-removed-by-poison-type"],"random":20,"subject_of":["move/spikes-hurt-pokemon-switching-in","move/spikes-three-layers-at-most"]},
   "move:spikyshield": {"scenarios":["move/spiky-shield-does-not-block-some-moves","move/spiky-shield-ends-raging-fury-used-twice","move/spiky-shield-hurts-on-contact","move/spiky-shield-repeated-fails","move/spiky-shield-sends-dragon-darts-to-partner"],"random":3,"subject_of":["move/spiky-shield-does-not-block-some-moves","move/spiky-shield-ends-raging-fury-used-twice","move/spiky-shield-hurts-on-contact","move/spiky-shield-repeated-fails","move/spiky-shield-sends-dragon-darts-to-partner"]},
   "move:spiritshackle": {"scenarios":["move/spirit-shackle-cannot-trap-ghost","move/spirit-shackle-traps-target"],"random":0,"subject_of":["move/spirit-shackle-cannot-trap-ghost","move/spirit-shackle-traps-target"]},
-  "move:spite": {"scenarios":["move/disable-fails-without-pp","move/encore-ends-without-pp","move/spite-drains-pp","move/spite-has-no-effect-on-struggle"],"random":20,"subject_of":["move/spite-drains-pp","move/spite-has-no-effect-on-struggle"]},
+  "move:spite": {"scenarios":["move/disable-fails-without-pp","move/encore-ends-without-pp","move/spite-drains-pp","move/spite-has-no-effect-on-struggle","turn/chosen-move-runs-out-of-pp"],"random":20,"subject_of":["move/spite-drains-pp","move/spite-has-no-effect-on-struggle"]},
   "move:spitup": {"scenarios":["move/spit-up-fails-without-stockpile","move/spit-up-uses-stockpile"],"random":15,"subject_of":["move/spit-up-fails-without-stockpile","move/spit-up-uses-stockpile"]},
   "move:stealthrock": {"scenarios":["ability/disguise-stealth-rock","ability/magic-bounce-not-while-underground","ability/magic-bounce-returns-side-move","ability/sap-sipper-ignores-other-side-moves","move/court-change-swaps-sides","move/defog-clears-both-sides","move/stealth-rock-hurts-by-type","move/stone-axe-sets-stealth-rock","move/stone-axe-sets-stealth-rock-through-substitute","move/tidy-up-clears-field"],"random":20,"subject_of":["move/stealth-rock-hurts-by-type"]},
   "move:steelbeam": {"scenarios":["move/steel-beam-costs-hp","move/steel-beam-with-parental-bond"],"random":4,"subject_of":["move/steel-beam-costs-hp","move/steel-beam-with-parental-bond"]},
@@ -619,7 +619,7 @@
   "move:trick": {"scenarios":["item/choice-band-from-trick-unlocks","item/choice-scarf-from-trick-unlocks","item/choice-specs-from-trick-unlocks","move/trick-blocked-by-sticky-hold","move/trick-cannot-give-away-mega-stone","move/trick-cannot-give-mega-stone-to-its-owner","move/trick-cannot-receive-own-mega-stone","move/trick-cannot-take-mega-stone","move/trick-fails-without-items","move/trick-gives-item","move/trick-swaps-items","move/trick-takes-item"],"random":20,"subject_of":["move/trick-blocked-by-sticky-hold","move/trick-cannot-give-away-mega-stone","move/trick-cannot-give-mega-stone-to-its-owner","move/trick-cannot-receive-own-mega-stone","move/trick-cannot-take-mega-stone","move/trick-fails-without-items","move/trick-gives-item","move/trick-swaps-items","move/trick-takes-item"]},
   "move:trickortreat": {"scenarios":["move/trick-or-treat-adds-ghost-type","move/trick-or-treat-changes-curse"],"random":10,"subject_of":["move/trick-or-treat-adds-ghost-type","move/trick-or-treat-changes-curse"]},
   "move:trickroom": {"scenarios":["ability/analytic-boosts-when-last","move/trick-room-reverses-order","move/trick-room-used-again-ends-it"],"random":20,"subject_of":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it"]},
-  "move:tripleaxel": {"scenarios":["ability/skill-link-one-accuracy-check","attack/triple-axel-stops-on-miss"],"random":20,"subject_of":["attack/triple-axel-stops-on-miss"]},
+  "move:tripleaxel": {"scenarios":["ability/skill-link-one-accuracy-check","attack/triple-axel-accuracy-with-lowered-accuracy","attack/triple-axel-accuracy-with-lowered-evasion","attack/triple-axel-accuracy-with-stages","attack/triple-axel-stops-on-miss"],"random":20,"subject_of":["attack/triple-axel-stops-on-miss"]},
   "move:upperhand": {"scenarios":["move/upper-hand-beats-priority-move","move/upper-hand-fails-if-target-moved"],"random":20,"subject_of":["move/upper-hand-beats-priority-move","move/upper-hand-fails-if-target-moved"]},
   "move:uproar": {"scenarios":["move/uproar-ended-by-throat-chop","move/uproar-wakes-everyone"],"random":20,"subject_of":["move/uproar-ended-by-throat-chop","move/uproar-wakes-everyone"]},
   "move:venoshock": {"scenarios":["move/venoshock-stronger-on-poisoned"],"random":20,"subject_of":["move/venoshock-stronger-on-poisoned"]},
@@ -677,7 +677,6 @@
    "p2",
    "getPokemon",
    "tie",
-   "win",
    "checkEVBalance",
    "chain",
    "makeChoices",
@@ -765,6 +764,11 @@
     "continue;",
     "|| void 0",
     "continue; (2)"
+   ],
+   "win": [
+    "{ side = this.getSide(side); }",
+    "{ side = null; }",
+    "else { this.add(\"tie\"); }"
    ],
    "getRandomSwitchable": [
     ": null"
@@ -872,7 +876,6 @@
     "{ if (move.target === \"adjacentFoe\" || move.target === \"normal\" || move.target === \"randomNormal\") { const adjacentFoes …"
    ],
    "resolveFaints": [
-    "return;",
     "return true;",
     "{ this.faintQueue.unshift(this.faintQueue[this.faintQueue.length - 1]); this.faintQueue.pop(); }",
     "&& !pokemon.transformed",
@@ -880,12 +883,7 @@
     "{ pokemon.details = pokemon.getUpdatedDetails(); if (!illusion) this.add(\"detailschange\", pokemon, pokemon.details, \"[si…",
     "&& this.gen <= 2",
     "break;",
-    "&& this.gen <= 4",
-    "return true; (2)"
-   ],
-   "checkWin": [
-    "{ this.win(faintData && this.gen > 4 ? faintData.target.side : null); return true; }",
-    "{ this.win(side); return true; }"
+    "&& this.gen <= 4"
    ],
    "getActionSpeed": [
     "&& action.fractionalPriority < 0"
@@ -909,13 +907,12 @@
     "&& nextAction?.choice === \"instaswitch\"",
     "&& !!action.sourceEffect",
     "&& nextAction?.choice === \"runSwitch\"",
-    "return true;",
     "&& [\"move\", \"residual\"].includes(nextAction.choice)",
     "&& !!nextAction (2)",
     "&& nextAction.choice !== \"instaswitch\"",
     "&& this.queue.peek(true)?.choice === \"runSwitch\"",
     "{ this.eachEvent(\"Update\"); for (const [i, queuedAction] of this.queue.list.entries()) { if (queuedAction.pokemon === ac…",
-    "return true; (2)",
+    "return true;",
     "{ switches[i] = this.sides[i].active.some((sidePokemon) => sidePokemon && !!sidePokemon.switchFlag); }",
     "&& !isSwitch"
    ],
@@ -995,7 +992,6 @@
     "{ baseMove = this.dex.getActiveMove(changedMove); baseMove.priority = priority; if (pranksterBoosted) baseMove.prankster…",
     "&& pokemon.lastMove?.id === move.id",
     "{ pokemon.addVolatile(move.id); }",
-    "{ this.battle.add(\"cant\", pokemon, \"nopp\", move); this.battle.clearActiveMove(true); pokemon.moveThisTurnResult = false;…",
     "&& !pokemon.volatiles[\"lockedmove\"]",
     "{ if (pokemon.illusion) { this.battle.singleEvent(\"End\", this.dex.abilities.get(\"Illusion\"), pokemon.abilityState, pokem…",
     "?? null",
@@ -1038,12 +1034,6 @@
     "&& !this.dex.getImmunity(move.status, target)"
    ],
    "hitStepAccuracy": [
-    "&& this.battle.gen >= 7",
-    "&& !pokemon.hasType(\"Ice\")",
-    "{ accuracy = 20; }",
-    "|| !target.hasType(move.ohko)",
-    "else { this.battle.add(\"-immune\", target, \"[ohko]\"); hitResults[i] = false; continue; }",
-    "{ accuracy = this.battle.trunc(accuracy * (3 + boost) / 3); }",
     "{ move.smartTarget = false; }",
     "&& pokemon.useItem()",
     "{ this.battle.boost({ spe: 2 }, pokemon); }"
@@ -1068,12 +1058,8 @@
     "else { targetHits = this.battle.random(targetHits[0], targetHits[1] + 1); }",
     "targetHits -= this.battle.random(7);",
     "break;",
-    "break; (3)",
     "&& targets.length > 1",
     "{ targetsCopy = [targets[hit - 1]]; damage = [damage[hit - 1]]; }",
-    "{ accuracy *= boostTable[boost]; }",
-    "{ accuracy /= boostTable[boost]; }",
-    "{ accuracy *= boostTable[-boost]; }",
     "moveData.flags = {};",
     "{ moveDamage.push(...moveDamageThisHit); }",
     "&& i !== hit - 1",
@@ -1134,8 +1120,7 @@
     "&& // Hard move.basePower check for moves like Dragon Energy that have variable BP !((move.basePower === 0 || move.baseP…",
     "{ basePower = 60; }",
     "? target",
-    "? source",
-    "{ this.battle.debug(\"Negating (sp)atk boost/penalty.\"); atkBoosts = 0; }"
+    "? source"
    ],
    "modifyDamage": [
     "move.type = \"???\";",
@@ -1232,8 +1217,7 @@
    "getSlotCondition",
    "emitChoiceError",
    "updateDisabledRequest",
-   "updateRequestForPokemon",
-   "autoChoose"
+   "updateRequestForPokemon"
   ],
   "missed": {
    "constructor": [
@@ -1283,14 +1267,13 @@
    "chooseMove": [
     "{ return this.emitChoiceError(`Can't move: You need a ${this.requestState} response`); }",
     "{ return this.emitChoiceError(`Can't move: You sent more choices than unfainted Pok\\xE9mon.`); }",
-    "moveText = 1;",
     "{ return this.emitChoiceError(`Can't move: Your ${pokemon.name} doesn't have a move ${moveIndex + 1}`); }",
     "else { moveid = (0, import_dex.toID)(moveText); if (moveid.startsWith(\"hiddenpower\")) { moveid = \"hiddenpower\"; } for (c…",
-    "{ for (const [i, move2] of request.moves.entries()) { if (move2.disabled) continue; if (i < moves.length && move2.id ===…",
+    "continue;",
+    "continue; (2)",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
     "{ return this.emitChoiceError(`Can't move: You can't Z-move more than once per battle`); }",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }",
-    "{ targetLoc = 0; }",
     "{ return this.emitChoiceError(`Can't move: ${move.name} needs a target`); }",
     "{ return this.emitChoiceError(`Can't move: Invalid target for ${move.name}`); }",
     "{ return this.emitChoiceError(`Can't move: You can't choose a target for ${move.name}`); }",
@@ -1315,8 +1298,11 @@
    "chooseSwitch": [
     "{ return this.emitChoiceError(`Can't switch: You need a ${this.requestState} response`); }",
     "{ if (this.requestState === \"switch\") { return this.emitChoiceError(`Can't switch: You sent more switches than Pok\\xE9mo…",
-    "{ if (this.requestState !== \"switch\") { return this.emitChoiceError(`Can't switch: You need to select a Pok\\xE9mon to sw…",
-    "{ slot = -1; for (const [i, mon] of this.pokemon.entries()) { if (slotText.toLowerCase() === mon.name.toLowerCase() || (…",
+    "{ return this.emitChoiceError(`Can't switch: You need to select a Pok\\xE9mon to switch in`); }",
+    "{ slot = 0; while (!this.pokemon[slot].fainted) slot++; }",
+    "return this.choosePass();",
+    "slot++;",
+    "{ return this.emitChoiceError(`Can't switch: You do not have a Pok\\xE9mon named \"${slotText}\" to switch to`); }",
     "{ return this.emitChoiceError(`Can't switch: You do not have a Pok\\xE9mon in slot ${slot + 1} to switch to`); }",
     "&& !this.slotConditions[pokemon.position][\"revivalblessing\"]",
     "{ return this.emitChoiceError(`Can't switch: You can't switch to an active Pok\\xE9mon`); }",
@@ -1332,7 +1318,6 @@
     "{ return this.emitChoiceError(`Can't choose for Team Preview: You're not in a Team Preview phase`); }",
     "&& data.endsWith(\"]\")",
     "{ isBracketed = true; teamData = data.slice(1, -1).trim(); }",
-    ": [...this.pokemon.keys()]",
     "{ for (let i = 0; i < pickedTeamSize; i++) { if (!positions.includes(i)) positions.push(i); if (positions.length >= pick…",
     "{ return this.emitChoiceError(`Can't choose for Team Preview: You must choose exactly ${pickedTeamSize} Pok\\xE9mon`); }",
     "{ return this.emitChoiceError(`Can't choose for Team Preview: You do not have a Pok\\xE9mon in slot ${pos + 1}`); }",
@@ -1356,7 +1341,7 @@
     "return this.emitChoiceError(`Unrecognized data after \"pass\": ${data}`);",
     "return false; (4)",
     "case \"auto\":",
-    "case \"default\": if (!this.autoChoose()) return false; break;",
+    "return false; (5)",
     "default: this.emitChoiceError(`Unrecognized choice: ${choiceString}`); break;"
    ],
    "choosePass": [
@@ -1364,6 +1349,10 @@
     "{ return this.emitChoiceError(`Can't pass: You need to switch in a Pok\\xE9mon to replace ${pokemon.name}`); }",
     "{ return this.emitChoiceError(`Can't pass: Your ${pokemon.name} must make a move (or switch)`); }",
     "default: return this.emitChoiceError(`Can't pass: Not a move or switch request`);"
+   ],
+   "autoChoose": [
+    "throw new Error(`autoChoose switch crashed: ${this.choice.error}`);",
+    "throw new Error(`autoChoose failed: infinite looping`); (2)"
    ]
   }
  },
@@ -1448,9 +1437,6 @@
    "ignoringItem": [
     "return false;",
     "return true;"
-   ],
-   "deductPP": [
-    "return 0;"
    ],
    "getLastDamagedBy": [
     "return void 0;"

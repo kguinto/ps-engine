@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1268 |
+| Scenarios matched | 0 of 1281 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -392,7 +392,9 @@
 | ability/white-smoke-blocks-stat-drop | unported: battle start |
 | ability/zero-to-hero-comes-back-changed | unported: battle start |
 | attack/accuracy-miss | unported: battle start |
+| attack/accuracy-raised-by-stages | unported: battle start |
 | attack/burn-halves-attack | unported: battle start |
+| attack/crit-ignores-attackers-lowered-attack | unported: battle start |
 | attack/crit-ignores-defense-boost | unported: battle start |
 | attack/damage-with-stat-stages | unported: battle start |
 | attack/drain-heals-user | unported: battle start |
@@ -401,6 +403,8 @@
 | attack/focus-sash | unported: battle start |
 | attack/helping-hand | unported: battle start |
 | attack/hits-five-times | unported: battle start |
+| attack/last-pokemon-knocked-out-ends-the-battle | unported: battle start |
+| attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: singles |
 | attack/life-orb | unported: battle start |
 | attack/lowers-own-stats | unported: battle start |
 | attack/neutral-hit | unported: battle start |
@@ -410,6 +414,8 @@
 | attack/resisted-hit | unported: battle start |
 | attack/rough-skin-on-contact | unported: battle start |
 | attack/secondary-lowers-stat | unported: battle start |
+| attack/sheer-cold-does-not-affect-ice-types | unported: battle start |
+| attack/sheer-cold-less-accurate-for-other-types | unported: battle start |
 | attack/sitrus-berry-between-hits | unported: battle start |
 | attack/special-attack | unported: battle start |
 | attack/spread-hits-both-foes | unported: battle start |
@@ -417,6 +423,9 @@
 | attack/spread-one-misses | unported: battle start |
 | attack/stab-and-super-effective | unported: battle start |
 | attack/targets-partner | unported: battle start |
+| attack/triple-axel-accuracy-with-lowered-accuracy | unported: battle start |
+| attack/triple-axel-accuracy-with-lowered-evasion | unported: battle start |
+| attack/triple-axel-accuracy-with-stages | unported: battle start |
 | attack/triple-axel-stops-on-miss | unported: battle start |
 | condition/bad-poison-grows-until-switching | unported: battle start |
 | condition/burn-from-flame-body | unported: battle start |
@@ -1274,11 +1283,14 @@
 | move/yawn-fails-on-status | unported: battle start |
 | move/yawn-puts-target-to-sleep-later | unported: battle start |
 | start/bring-four-of-six | unported: battle start |
+| start/default-choices | unported: battle start |
 | start/intimidate-speed-tie | unported: battle start |
 | start/names-and-details | unported: battle start |
 | start/no-entry-effects | unported: battle start |
 | start/stat-points-and-natures | unported: battle start |
 | turn/agility-changes-order | unported: battle start |
+| turn/both-sides-faint-together-from-perish-song | unported: singles |
+| turn/chosen-move-runs-out-of-pp | unported: battle start |
 | turn/leftovers-fastest-first | unported: battle start |
 | turn/order-all-tied | unported: battle start |
 | turn/order-by-priority | unported: battle start |
@@ -1287,4 +1299,5 @@
 | turn/speed-changed-mid-turn | unported: battle start |
 | turn/stat-boosts-to-limit | unported: battle start |
 | turn/stat-drops-to-limit | unported: battle start |
+| turn/switch-chosen-by-name | unported: battle start |
 | turn/white-herb-after-intimidate | unported: battle start |
