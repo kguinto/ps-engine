@@ -29,9 +29,10 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, fs, thread};
 
+use parity::battle_files::BattleFiles;
 use parity::check;
-use parity::files::{Files, json_files, read_json, write_file};
-use parity::mismatches::{self, Mismatch};
+use parity::disk::{json_files, read_json, write_file};
+use parity::job_summary::{self, Mismatch};
 use parity::report::{self, Random, Status};
 use parity::site::{self, Addresses};
 use parity::trace::Trace;
@@ -96,7 +97,7 @@ fn main() -> ExitCode {
 /// written even if the check fails, so that a regression shows up there too. A missing
 /// file counts as an empty status.
 fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
-    let files = Files::find()?;
+    let files = BattleFiles::find()?;
     let status_file = files.root.join("parity/status.json");
     let page_file = files.root.join("parity/status.md");
     let before: Status = if status_file.exists() {
@@ -155,12 +156,12 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
             Status::default()
         };
         write_file(&reports.join("comparison.md"), &status.comparison(&base))?;
-        let random = mismatches::one_of_each_kind(&random_mismatches);
+        let random = job_summary::one_of_each_kind(&random_mismatches);
         let names: Vec<_> = random.iter().map(|m| m.name.as_str()).collect();
         write_file(&reports.join("random.txt"), &names.join("\n"))?;
         let total = mismatches.len() + random_mismatches.len();
         let shown: Vec<_> = mismatches.iter().chain(random).collect();
-        if let Some(text) = mismatches::summary(&shown, total) {
+        if let Some(text) = job_summary::summary(&shown, total) {
             write_file(&reports.join("mismatches.md"), &text)?;
         }
     }
@@ -183,12 +184,12 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
 
 /// Lays out a scenario, or a random battle such as `random/0279`, with its trace.
 fn view(name: &str, trace: &str, output: &str) -> Result<(), String> {
-    let view = make_view(&Files::find()?, name, Path::new(trace))?;
+    let view = make_view(&BattleFiles::find()?, name, Path::new(trace))?;
     write_file(Path::new(output), &to_json(&view))
 }
 
 /// Lays out a battle from its trace, with the checker's verdict.
-fn make_view(files: &Files, name: &str, trace: &Path) -> Result<View, String> {
+fn make_view(files: &BattleFiles, name: &str, trace: &Path) -> Result<View, String> {
     let (scenario, recording) = files.load(name)?;
     let outcome = files.check(&scenario, &recording)?;
     let trace: Trace = read_json(trace)?;
@@ -267,7 +268,7 @@ fn each_view(
     names: &[&str],
     then: impl Fn(&str, &View) -> Result<(), String> + Sync,
 ) -> Result<(), String> {
-    let files = Files::find()?;
+    let files = BattleFiles::find()?;
     let one = |name: &&str| -> Result<(), String> {
         let trace = traces.join(format!("{name}.trace.json"));
         then(name, &make_view(&files, name, &trace)?)

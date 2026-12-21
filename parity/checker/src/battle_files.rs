@@ -1,6 +1,5 @@
-//! Finds and reads what the checker works on: scenarios, their recordings, the random
-//! battles in `.cache/`, and the Showdown commit for each patch. It also has the
-//! reading and writing of files that the `parity` program's commands share.
+//! What the repo holds for the checker: scenarios, their recordings, the random battles
+//! in `.cache/`, and the Showdown commit for each patch.
 //!
 //! A scenario only counts as loaded if its recording is up to date: made from the
 //! scenario as it is now, on the Showdown its patch uses. Otherwise it's an error
@@ -8,7 +7,6 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::thread;
 
@@ -16,10 +14,11 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::check::{self, Outcome};
+use crate::disk::{json_files, list, parse_json, read, read_json};
 use crate::recording::{Recording, Scenario};
 
-/// Where everything is.
-pub struct Files {
+/// Finds and loads battles, given where the repo is.
+pub struct BattleFiles {
     /// The top of the repo.
     pub root: PathBuf,
     /// The Showdown commit for each patch.
@@ -33,7 +32,7 @@ struct Battle {
     recording: Recording,
 }
 
-impl Files {
+impl BattleFiles {
     /// Finds the repo this was built in, and reads which Showdown each patch uses.
     ///
     /// # Errors
@@ -203,66 +202,6 @@ impl Files {
         }
         Ok(check::check(scenario, recording))
     }
-}
-
-/// Every JSON file in a folder and the folders inside it, in order. A missing folder
-/// has none.
-///
-/// # Errors
-///
-/// If a folder can't be read.
-pub fn json_files(top: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut found = Vec::new();
-    let mut folders = vec![top.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        if !folder.exists() {
-            continue;
-        }
-        for path in list(&folder)? {
-            if path.is_dir() {
-                folders.push(path);
-            } else if path.extension().is_some_and(|e| e == "json") {
-                found.push(path);
-            }
-        }
-    }
-    found.sort();
-    Ok(found)
-}
-
-fn list(folder: &Path) -> Result<Vec<PathBuf>, String> {
-    fs::read_dir(folder)
-        .and_then(|entries| entries.map(|entry| Ok(entry?.path())).collect())
-        .map_err(|e| format!("{}: {e}", folder.display()))
-}
-
-fn read(path: &Path) -> Result<String, String> {
-    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-/// Reads a JSON file.
-///
-/// # Errors
-///
-/// If it can't be read, or isn't what's expected.
-pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
-    parse_json(path, &read(path)?)
-}
-
-fn parse_json<T: serde::de::DeserializeOwned>(path: &Path, text: &str) -> Result<T, String> {
-    serde_json::from_str(text).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-/// Writes a file, and the folders it's in if they're missing.
-///
-/// # Errors
-///
-/// If it can't be written.
-pub fn write_file(path: &Path, text: &str) -> Result<(), String> {
-    path.parent()
-        .map_or(Ok(()), fs::create_dir_all)
-        .and_then(|()| fs::write(path, text))
-        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn hash(text: &str) -> String {

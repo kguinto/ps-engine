@@ -22,7 +22,7 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use crate::files::write_file;
+use crate::disk::write_file;
 use crate::view::index::{Elsewhere, Entry, index};
 use crate::view::{View, html};
 use untrusted_views::{Views, load};
@@ -215,7 +215,7 @@ fn write_site<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::json_files;
+    use crate::disk::json_files;
     use crate::view::tests::view;
     use std::path::PathBuf;
 

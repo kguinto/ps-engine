@@ -15,11 +15,12 @@
 //! engine itself never has to.
 
 pub mod arithmetic;
+pub mod battle_files;
 pub mod check;
 pub mod choice;
 pub mod compare;
-pub mod files;
-pub mod mismatches;
+pub mod disk;
+pub mod job_summary;
 pub mod recording;
 pub mod report;
 pub mod site;

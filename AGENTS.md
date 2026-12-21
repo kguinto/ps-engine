@@ -72,6 +72,7 @@ cargo xtask parity record turn/leftovers-fastest-first  # after adding or changi
 cargo xtask parity record                               # every scenario, and 1,000 random battles
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
+cargo xtask parity check --compare <before.json> <folder>  # and write reports, as CI does
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
 cargo xtask parity views                                # a page for every scenario, and an index
 cargo xtask parity views --data <folder>                # only their data, as CI does

@@ -122,7 +122,10 @@ recording's scenario is gone, as happens when one is renamed or deleted.
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
 push. The same table is in the parity job's summary, followed by what differs from
-Showdown, if anything does: up to 20 differences, in the checker's words.
+Showdown, if anything does: up to 20 differences, in the checker's words. CI gets these
+from `check --compare`, which takes the `status.json` to compare with and a folder for the
+reports: `comparison.md` for the comment, `mismatches.md` for the rest of the summary, and
+`random.txt`, which names the random battles to publish views of.
 
 After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
 stages the status files whenever a commit touches the engine, the checker, the
