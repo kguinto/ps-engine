@@ -179,8 +179,9 @@ misspelt.
 
 The battle engine is under `engine`, by class, such as `pokemon`, with the same `not_run` and
 `missed`. Where Champions replaces a method, only the replacement counts. It has its own total,
-so that effects and the battle engine can't hide each other's gaps. Code about one effect,
-such as Klutz, counts only as the battle engine's.
+so that effects and the battle engine can't hide each other's gaps. Code that only
+runs once a check has found one effect counts towards that effect instead, under the method
+it's in, such as `engine:pokemon isGrounded`.
 
 A move that isn't in ps-data is listed for its condition alone, because something else can
 start that, as Psychic Noise does with Heal Block's.
