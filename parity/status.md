@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1327 |
+| Scenarios matched | 0 of 1330 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -461,6 +461,9 @@
 | attack/triple-axel-accuracy-with-stages | unported: battle start |
 | attack/triple-axel-stops-on-miss | unported: battle start |
 | attack/will-o-wisp-on-a-fire-type | unported: battle start |
+| choice/choices-that-can-never-work-are-refused | unported: battle start |
+| choice/move-blocked-by-imprison-is-refused | unported: battle start |
+| choice/switch-while-trapped-is-refused | unported: battle start |
 | condition/bad-poison-grows-until-switching | unported: battle start |
 | condition/burn-from-flame-body | unported: battle start |
 | condition/choice-lock-after-magic-room | unported: battle start |

@@ -161,7 +161,7 @@
   "ability:scrappy": {"scenarios":["ability/klutz-does-not-stop-mega-evolution","ability/scrappy-blocks-intimidate","ability/scrappy-hits-ghosts","attack/comeuppance-fails-without-damage-taken","mega-stone/lopunnite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/scrappy-blocks-intimidate","ability/scrappy-hits-ghosts"]},
   "ability:screencleaner": {"scenarios":["ability/screen-cleaner-removes-screens"],"random":7,"subject_of":["ability/screen-cleaner-removes-screens"]},
   "ability:seedsower": {"scenarios":["ability/seed-sower-starts-terrain"],"random":17,"subject_of":["ability/seed-sower-starts-terrain"]},
-  "ability:shadowtag": {"scenarios":["ability/run-away-escapes-shadow-tag","ability/shadow-tag-does-not-trap-shadow-tag","ability/shadow-tag-gone-after-skill-swap","ability/shadow-tag-traps-foes","mega-stone/gengarite-cannot-be-knocked-off"],"random":13,"subject_of":["ability/run-away-escapes-shadow-tag","ability/shadow-tag-does-not-trap-shadow-tag","ability/shadow-tag-gone-after-skill-swap","ability/shadow-tag-traps-foes"]},
+  "ability:shadowtag": {"scenarios":["ability/run-away-escapes-shadow-tag","ability/shadow-tag-does-not-trap-shadow-tag","ability/shadow-tag-gone-after-skill-swap","ability/shadow-tag-traps-foes","choice/switch-while-trapped-is-refused","mega-stone/gengarite-cannot-be-knocked-off"],"random":13,"subject_of":["ability/run-away-escapes-shadow-tag","ability/shadow-tag-does-not-trap-shadow-tag","ability/shadow-tag-gone-after-skill-swap","ability/shadow-tag-traps-foes"]},
   "ability:sharpness": {"scenarios":["ability/sharpness-boosts-slicing"],"random":20,"subject_of":["ability/sharpness-boosts-slicing"]},
   "ability:shedskin": {"scenarios":["ability/shed-skin-cures-status","mega-stone/scraftinite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/shed-skin-cures-status"]},
   "ability:sheerforce": {"scenarios":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","ability/sheer-force-trades-effect-for-power","mega-stone/cameruptite-cannot-be-knocked-off","move/stone-axe-with-sheer-force"],"random":20,"subject_of":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","ability/sheer-force-trades-effect-for-power"]},
@@ -500,7 +500,7 @@
   "move:highjumpkick": {"scenarios":["move/high-jump-kick-crashes"],"random":5,"subject_of":["move/high-jump-kick-crashes"]},
   "move:hurricane": {"scenarios":["ability/compound-eyes-hurricane-in-rain","move/bounce-avoids-most-moves","move/fly-avoids-most-moves","move/hurricane-in-rain","move/hurricane-in-sun"],"random":20,"subject_of":["move/hurricane-in-rain","move/hurricane-in-sun"]},
   "move:icespinner": {"scenarios":["move/ice-spinner-ends-terrain","move/ice-spinner-ends-terrain-through-substitute"],"random":20,"subject_of":["move/ice-spinner-ends-terrain","move/ice-spinner-ends-terrain-through-substitute"]},
-  "move:imprison": {"scenarios":["move/imprison-blocks-shared-moves"],"random":20,"subject_of":["move/imprison-blocks-shared-moves"]},
+  "move:imprison": {"scenarios":["choice/move-blocked-by-imprison-is-refused","move/imprison-blocks-shared-moves"],"random":20,"subject_of":["move/imprison-blocks-shared-moves"]},
   "move:infernalparade": {"scenarios":["move/infernal-parade-stronger-on-status"],"random":0,"subject_of":["move/infernal-parade-stronger-on-status"]},
   "move:ingrain": {"scenarios":["move/ingrain-heals-and-holds-ground"],"random":12,"subject_of":["move/ingrain-heals-and-holds-ground"],"missed":{"engine:pokemon isGrounded":["&& this.battle.gen >= 4","return true;"]}},
   "move:instruct": {"scenarios":["move/baneful-bunker-ends-repeated-raging-fury","move/fake-out-fails-when-repeated","move/first-impression-fails-when-repeated","move/helping-hand-fails-after-partner-moved","move/helping-hand-repeated-by-instruct","move/instruct-before-target-moves","move/instruct-cannot-repeat-recharge-move","move/instruct-repeats-move","move/kings-shield-ends-repeated-raging-fury","move/protect-ends-raging-fury-used-twice","move/spiky-shield-ends-raging-fury-used-twice"],"random":3,"subject_of":["move/instruct-before-target-moves","move/instruct-cannot-repeat-recharge-move","move/instruct-repeats-move"]},
@@ -916,7 +916,7 @@
     "this.requestState = \"\";"
    ],
    "choose": [
-    "{ if (!side.choice.error) { side.emitChoiceError(`Unknown error for choice: ${input}. If you're not using a custom clien…",
+    "{ side.emitChoiceError(`Unknown error for choice: ${input}. If you're not using a custom client, please report this as a…",
     "{ side.emitChoiceError(`Incomplete choice: ${input} - missing other pokemon`); return false; }"
    ],
    "allChoicesDone": [
@@ -1194,10 +1194,7 @@
   "not_run": [
    "randomFoe",
    "getSideConditionData",
-   "getSlotCondition",
-   "emitChoiceError",
-   "updateDisabledRequest",
-   "updateRequestForPokemon"
+   "getSlotCondition"
   ],
   "missed": {
    "constructor": [
@@ -1241,13 +1238,12 @@
    "removeSlotCondition": [
     "return false;"
    ],
-   "emitRequest": [
-    "this.activeRequest.update = true;"
+   "emitChoiceError": [
+    "throw new Error(`${type} ${message}`);"
    ],
    "chooseMove": [
     "{ return this.emitChoiceError(`Can't move: You need a ${this.requestState} response`); }",
     "{ return this.emitChoiceError(`Can't move: You sent more choices than unfainted Pok\\xE9mon.`); }",
-    "{ return this.emitChoiceError(`Can't move: Your ${pokemon.name} doesn't have a move ${moveIndex + 1}`); }",
     "else { moveid = (0, import_dex.toID)(moveText); if (moveid.startsWith(\"hiddenpower\")) { moveid = \"hiddenpower\"; } for (c…",
     "continue;",
     "continue; (2)",
@@ -1262,8 +1258,9 @@
     "{ if (pokemon.maybeLocked) this.choice.cantUndo = true; this.choice.actions.push({ choice: \"move\", pokemon, moveid: \"fig…",
     "this.choice.cantUndo = true; (2)",
     "{ if (!pokemon.maybeLocked) { return this.emitChoiceError(`Can't move: ${pokemon.name}'s Fight button is known to be saf…",
-    "else if (m.disabledSource) { disabledSource = m.disabledSource; }",
-    "{ if (autoChoose) throw new Error(`autoChoose chose a disabled move`); return this.emitChoiceError(`Can't move: ${pokemo…",
+    "{ disabledSource = m.disabledSource; }",
+    "throw new Error(`autoChoose chose a disabled move`);",
+    "{ m.disabled = true; updated = true; }",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't mega evolve`); }",
     "&& !pokemon.canMegaEvoX",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't mega evolve X`); }",
@@ -1274,6 +1271,14 @@
     "&& !mixandmega (2)",
     "&& this.battle.gen !== 9",
     "{ this.choice.cantUndo = true; }"
+   ],
+   "updateDisabledRequest": [
+    "{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…"
+   ],
+   "updateRequestForPokemon": [
+    "{ throw new Error(`Can't update a request without active Pokemon`); }",
+    "throw new Error(`Pokemon not found in request's active field`);",
+    "?? true"
    ],
    "chooseSwitch": [
     "{ return this.emitChoiceError(`Can't switch: You need a ${this.requestState} response`); }",
@@ -1286,10 +1291,8 @@
     "{ return this.emitChoiceError(`Can't switch: You do not have a Pok\\xE9mon in slot ${slot + 1} to switch to`); }",
     "&& !this.slotConditions[pokemon.position][\"revivalblessing\"]",
     "{ return this.emitChoiceError(`Can't switch: You can't switch to an active Pok\\xE9mon`); }",
-    "{ return this.emitChoiceError(`Can't switch: The Pok\\xE9mon in slot ${slot + 1} can only switch in once`); }",
     "{ return this.emitChoiceError(`Can't switch: You have to pass to a fainted Pok\\xE9mon`); }",
-    "{ return this.emitChoiceError(`Can't switch: You can't switch to a fainted Pok\\xE9mon`); }",
-    "{ return this.emitChoiceError(`Can't switch: The active Pok\\xE9mon is trapped`, { pokemon, update: (req) => { let update…"
+    "{ return this.emitChoiceError(`Can't switch: You can't switch to a fainted Pok\\xE9mon`); }"
    ],
    "pickedTeamSize": [
     "|| Infinity"
@@ -1316,12 +1319,10 @@
     "{ if (event) return error(); event = \"megax\"; data = data.slice(0, -6); }",
     "{ if (event) return error(); event = \"megay\"; data = data.slice(0, -6); }",
     "return false;",
-    "return false; (2)",
-    "return false; (3)",
     "return this.emitChoiceError(`Unrecognized data after \"pass\": ${data}`);",
-    "return false; (4)",
+    "return false; (2)",
     "case \"auto\":",
-    "return false; (5)",
+    "return false; (3)",
     "default: this.emitChoiceError(`Unrecognized choice: ${choiceString}`); break;"
    ],
    "choosePass": [

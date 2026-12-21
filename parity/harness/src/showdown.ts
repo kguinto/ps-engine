@@ -119,6 +119,8 @@ type AnyFunction = (...args: never[]) => unknown;
 /** A battle being played. */
 export interface Battle {
   turn: number;
+  /** Sends a message to the players, such as a refused choice's error. */
+  send: (type: string, data: string | string[]) => void;
   midTurn: boolean;
   ended: boolean;
   winner?: string;
