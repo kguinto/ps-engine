@@ -32,6 +32,7 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 
+import { newestBuild, readBuilds } from './builds.ts';
 import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { MOST_USES, reportEffects } from './effect-report.ts';
@@ -74,13 +75,7 @@ if (!versionsJson || !gameData || !parity || !randomFolder || !exclusions) {
   throw new Error('usage: coverage.ts <versions> <game data> <parity> <random> <exclusions>');
 }
 
-const version = (
-  JSON.parse(versionsJson) as { commit: string; dir: string; regulation: string }[]
-).at(-1);
-
-if (!version) {
-  throw new Error('no build of Showdown');
-}
+const version = newestBuild(readBuilds(versionsJson));
 
 const run = (job: Job) =>
   new Promise<Measured>((resolve, reject) => {

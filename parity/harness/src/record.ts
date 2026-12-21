@@ -27,49 +27,16 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { buildFor, newestBuild, readBuilds } from './builds.ts';
+import type { Build } from './builds.ts';
 import { randomScenario } from './random.ts';
 import { record, replay } from './recorder.ts';
 import { repeatedNames } from './repeated-names.ts';
 import type { Recording, Scenario } from './scenario.ts';
-import { formatOf, loadShowdown } from './showdown.ts';
+import { loadShowdown } from './showdown.ts';
 import type { Showdown } from './showdown.ts';
 import { RefusedChoice } from './refused-choice.ts';
 import { UnplayableChoices } from './unplayable-choices.ts';
-
-/** A build of Showdown, as `cargo xtask` describes it. */
-interface Version {
-  patch: string;
-  commit: string;
-  regulation: string;
-  dir: string;
-}
-
-/** The build for a scenario's patch, or the newest one that has its regulation. */
-function versionFor(versions: Version[], scenario: Scenario): Version {
-  if (scenario.patch !== null) {
-    const version = versions.find(v => v.patch === scenario.patch);
-
-    if (!version) {
-      throw new Error(`Showdown isn't built for patch ${scenario.patch}`);
-    }
-
-    return version;
-  }
-
-  const version = versions.findLast(v => {
-    try {
-      return formatOf(loadShowdown(v.dir), scenario.regulation);
-    } catch {
-      return false;
-    }
-  });
-
-  if (!version) {
-    throw new Error(`no build of Showdown has regulation ${scenario.regulation}`);
-  }
-
-  return version;
-}
 
 /** What a scenario expects to see but doesn't. */
 function missing(scenario: Scenario, recording: Recording): string[] {
@@ -110,10 +77,10 @@ function recordAndCheck(
 }
 
 /** Reads a scenario, and finds the build to play it on. */
-function open(versions: Version[], file: string) {
+function open(builds: Build[], file: string) {
   const text = readFileSync(file, 'utf8');
   const scenario = JSON.parse(text) as Scenario;
-  const version = versionFor(versions, scenario);
+  const version = buildFor(builds, scenario);
   const source = {
     showdown: version.commit,
     scenario: createHash('sha256').update(text).digest('hex'),
@@ -122,8 +89,8 @@ function open(versions: Version[], file: string) {
 }
 
 /** Records a scenario into a file, if its log has what it expects. */
-function recordInto(versions: Version[], file: string, output: string) {
-  const { scenario, showdown, source } = open(versions, file);
+function recordInto(builds: Build[], file: string, output: string) {
+  const { scenario, showdown, source } = open(builds, file);
   const recording = recordAndCheck(showdown, scenario, source);
   const absent = missing(scenario, recording);
 
@@ -150,7 +117,7 @@ process.on('uncaughtException', error => {
 });
 
 const [command, versionsJson, ...args] = process.argv.slice(2);
-const versions = JSON.parse(versionsJson ?? '[]') as Version[];
+const builds = readBuilds(versionsJson);
 
 if (command === 'scenario') {
   if (args.length === 0 || args.length % 2 !== 0) {
@@ -161,7 +128,7 @@ if (command === 'scenario') {
     const [file, output] = args.slice(i, i + 2) as [string, string];
 
     try {
-      recordInto(versions, file, output);
+      recordInto(builds, file, output);
     } catch (error) {
       console.error(`couldn't record ${file}: ${(error as Error).stack ?? String(error)}`);
       process.exitCode = 1;
@@ -169,7 +136,7 @@ if (command === 'scenario') {
   }
 } else if (command === 'find-seed') {
   const [file] = args as [string];
-  const { text, scenario, showdown, source } = open(versions, file);
+  const { text, scenario, showdown, source } = open(builds, file);
   let found: string | undefined;
   let problem = '';
 
@@ -210,12 +177,7 @@ if (command === 'scenario') {
   console.log(`${file}: ${found}`);
 } else if (command === 'random') {
   const [count, folder, part = '0', parts = '1'] = args as [string, string, string?, string?];
-  const version = versions.at(-1);
-
-  if (!version) {
-    throw new Error('no build of Showdown');
-  }
-
+  const version = newestBuild(builds);
   const showdown = loadShowdown(version.dir);
   mkdirSync(folder, { recursive: true });
 
