@@ -10,8 +10,9 @@
 //!
 //! With `--compare`, which CI uses, it also writes a folder of reports:
 //! `comparison.md`, comparing the results, and what the battles exercise, with another
-//! `status.json` and `exercised.json`, for each pull request; `mismatches.md`, what differs, if anything does; and `random.txt`, the
-//! mismatching random battles worth viewing, one name on each line.
+//! `status.json` and `exercised.json`, for each pull request; `mismatches.md`, what
+//! differs, if anything does; and `random.txt`, the mismatching random battles worth
+//! viewing, one name on each line.
 //!
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
 //!

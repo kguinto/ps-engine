@@ -1,4 +1,5 @@
-// Works out how much of each effect's code ran, as `parity/exercised.json` shows it.
+// Turns what `measure.ts` measured into each effect's entry in `parity/exercised.json`:
+// how many battles ran it, and which of its code never ran.
 
 import { readFileSync } from 'node:fs';
 
@@ -6,7 +7,7 @@ import { hasRun, missedBlocks } from './code-blocks.ts';
 import type { Measured, Uses } from './measure.ts';
 
 /** How one effect did. Written only with the parts that aren't empty. */
-export interface Exercised extends Uses {
+export interface EffectReport extends Uses {
   /** Callbacks that never ran at all. */
   not_run?: string[];
   /** For callbacks that did, the code of each block that never ran. */
@@ -17,14 +18,14 @@ export interface Exercised extends Uses {
 const MOST_USES = 20;
 
 /** Every effect, with how many battles it ran in and what never ran. */
-export function exercisedEffects({
+export function reportEffects({
   callbacks,
   generation,
   uses,
   ran,
-}: Measured): Record<string, Exercised> {
+}: Measured): Record<string, EffectReport> {
   const texts = new Map([...ran.keys()].map(file => [file, readFileSync(file, 'utf8')]));
-  const effects: Record<string, Exercised> = {};
+  const effects: Record<string, EffectReport> = {};
 
   for (const { effect, name, place } of callbacks) {
     const { scenarios, random } = uses.get(effect) ?? { scenarios: 0, random: 0 };

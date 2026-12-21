@@ -27,17 +27,17 @@ import { Worker } from 'node:worker_threads';
 
 import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
+import { reportEffects } from './effect-report.ts';
+import type { EffectReport } from './effect-report.ts';
 import { exclude } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
-import { exercisedEffects } from './exercised.ts';
-import type { Exercised } from './exercised.ts';
 import type { Battle, Job, Measured, Uses } from './measure.ts';
 import type { Recording } from './scenario.ts';
 
 interface Report {
   showdown: string;
   random_battles: number;
-  effects: Record<string, Exercised>;
+  effects: Record<string, EffectReport>;
 }
 
 /** A thread takes about a second to load Showdown, so more than this gains little. */
@@ -105,8 +105,10 @@ for (const result of results) {
 }
 
 const { callbacks, generation } = results[0] as Measured;
-const effects = exercisedEffects({ callbacks, generation, uses, ran });
-const problems = exclude(effects, JSON.parse(exclusions) as Exclusion[]);
+const { effects, problems } = exclude(
+  reportEffects({ callbacks, generation, uses, ran }),
+  JSON.parse(exclusions) as Exclusion[],
+);
 
 if (problems.length > 0) {
   throw new Error(`parity/coverage-excluded.toml is wrong:\n${problems.join('\n')}`);

@@ -13,25 +13,24 @@ const effects = () => ({
 const block = (code: string) => ({ effect: 'move:used', callback: 'onHit', code });
 
 test('excluded effects and blocks are left out', () => {
-  const left = effects();
   const reason = 'a test';
-  assert.deepEqual(
-    exclude(left, [
-      { reason, effects: ['ability:unused'], blocks: [] },
-      { reason, effects: [], blocks: [block('return;')] },
-    ]),
-    [],
-  );
-  assert.deepEqual(left, {
+  const all = effects();
+  const some = exclude(all, [
+    { reason, effects: ['ability:unused'], blocks: [] },
+    { reason, effects: [], blocks: [block('return;')] },
+  ]);
+  assert.deepEqual(some.problems, []);
+  assert.deepEqual(some.effects, {
     'move:used': { scenarios: 1, random: 0, missed: { onHit: ['return; (2)'] } },
   });
+  assert.deepEqual(all, effects());
   // With nothing left, the parts that would be empty go too.
-  exclude(left, [{ reason, effects: [], blocks: [block('return; (2)')] }]);
-  assert.deepEqual(left, { 'move:used': { scenarios: 1, random: 0 } });
+  const none = exclude(some.effects, [{ reason, effects: [], blocks: [block('return; (2)')] }]);
+  assert.deepEqual(none.effects, { 'move:used': { scenarios: 1, random: 0 } });
 });
 
 test('an exclusion that has run, or is gone, is reported', () => {
-  const problems = exclude(effects(), [
+  const { problems } = exclude(effects(), [
     { reason: 'a test', effects: ['move:used', 'item:gone'], blocks: [block('throw;')] },
   ]);
   assert.equal(problems.length, 3);

@@ -2,7 +2,7 @@
 // reach. An exclusion that's wrong is reported rather than ignored: one whose code has
 // run, or that Showdown no longer has.
 
-import type { Exercised } from './exercised.ts';
+import type { EffectReport } from './effect-report.ts';
 
 /** Code that doesn't count, and why. */
 export interface Exclusion {
@@ -13,13 +13,16 @@ export interface Exclusion {
   blocks: { effect: string; callback: string; code: string }[];
 }
 
-/** Removes what's excluded from `effects`, and returns what's wrong with the exclusions. */
-export function exclude(effects: Record<string, Exercised>, exclusions: Exclusion[]): string[] {
-  const all = effects;
+/** A copy of `all` without what's excluded, and what's wrong with the exclusions. */
+export function exclude(
+  all: Record<string, EffectReport>,
+  exclusions: Exclusion[],
+): { effects: Record<string, EffectReport>; problems: string[] } {
+  const effects = structuredClone(all);
   const problems: string[] = [];
 
   for (const { effect, callback, code } of exclusions.flatMap(e => e.blocks)) {
-    const entry = all[effect];
+    const entry = effects[effect];
     const missed = entry?.missed?.[callback];
 
     if (entry?.missed && missed?.includes(code)) {
@@ -40,16 +43,16 @@ export function exclude(effects: Record<string, Exercised>, exclusions: Exclusio
   }
 
   for (const effect of exclusions.flatMap(e => e.effects)) {
-    const entry = all[effect];
+    const entry = effects[effect];
 
     if (!entry) {
       problems.push(`there's no ${effect}, or it's excluded twice`);
     } else if (entry.scenarios + entry.random > 0) {
       problems.push(`${effect} has run`);
     } else {
-      delete all[effect];
+      delete effects[effect];
     }
   }
 
-  return problems;
+  return { effects, problems };
 }

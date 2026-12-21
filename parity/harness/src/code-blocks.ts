@@ -9,8 +9,12 @@
 // different values taking the same path.
 //
 // A block is named by its code, not its place in the file, so that a change elsewhere in
-// Showdown doesn't rename it. Blocks that only run in an older generation are left out:
-// Champions always runs as the newest.
+// Showdown doesn't rename it.
+//
+// Blocks that only run in an older generation are left out, because Champions always runs
+// as the newest. Only the body of a plain `if (this.gen <= 5)`, `<` or `===` is
+// recognised, which is every one there is in effects' own code today. An `else`, a
+// ternary or a longer condition isn't, so its block would show as never having run.
 
 import { readFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
