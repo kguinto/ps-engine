@@ -13,7 +13,7 @@ import { addsUp } from '../src/damage.ts';
 import { randomScenario } from '../src/random.ts';
 import { record } from '../src/recorder.ts';
 import type {
-  DamageStep,
+  CalculationStep,
   DamageTrace,
   PokemonSet,
   Recording,
@@ -164,14 +164,57 @@ test('a spread move asks each effect once', () => {
   );
 });
 
+test('a speed is shown when it changes, and an accuracy before its roll', () => {
+  const scenario = battle(
+    [
+      set('pelipper', 'keeneye', ['tailwind', 'trickroom']),
+      set('snorlax', 'thickfat', ['dynamicpunch', 'rest']),
+    ],
+    [set('snorlax', 'thickfat', ['doubleteam', 'rest']), set('snorlax', 'thickfat', ['rest'])],
+    ['team 12', 'team 12'],
+    ['move 1, move 2', 'move 1, move 1'],
+    ['move 2, move 1 1', 'move 2, move 1'],
+  );
+  const { steps } = trace(showdown, scenario, record(showdown, scenario, source));
+  const events = steps.flatMap(s => s.events);
+  const speeds = events.flatMap(e =>
+    e.kind === 'speed' && e.trace.who === 'p1b' ? [e.trace] : [],
+  );
+  assert.deepEqual(
+    speeds.map(s => [s.result, s.steps.map(({ name }) => name)]),
+    [
+      [50, ['stat']],
+      [100, ['stat', 'modifiers']],
+      [-100, ['stat', 'modifiers', 'trick-room']],
+    ],
+  );
+  assert.equal(speeds[1]?.steps[1]?.effects[0]?.effect, 'move:tailwind');
+
+  const at = events.findIndex(e => e.kind === 'accuracy' && e.trace.move === 'dynamicpunch');
+  const accuracy = events[at];
+  const roll = events.slice(at).find(e => e.kind === 'draw' && e.source === 'roll');
+  assert.ok(accuracy?.kind === 'accuracy' && accuracy.trace.adds_up);
+  assert.equal(accuracy.trace.result, 37);
+  assert.deepEqual(
+    accuracy.trace.steps.map(s => [s.name, s.to, s.stage]),
+    [
+      ['move', 50, null],
+      ['stage', 37, -1],
+    ],
+  );
+  assert.ok(roll?.kind === 'draw' && roll.possible === 100);
+});
+
 test('tracing random battles changes nothing, and every calculation adds up', () => {
   for (let n = 1; n <= 20; n += 1) {
     const scenario = randomScenario(showdown, 'M-D', n);
     const recording = record(showdown, scenario, source);
     const { steps } = trace(showdown, scenario, recording);
 
-    for (const calculation of steps.flatMap(s => damage(s.events))) {
-      assert.ok(calculation.adds_up, JSON.stringify(calculation));
+    for (const event of steps.flatMap(s => s.events)) {
+      if (event.kind === 'damage' || event.kind === 'speed' || event.kind === 'accuracy') {
+        assert.ok(event.trace.adds_up, JSON.stringify(event.trace));
+      }
     }
   }
 });
@@ -188,7 +231,7 @@ test('a recording that has been altered is refused', () => {
 });
 
 /** A step of a damage calculation, for testing whether steps add up. */
-const step = (name: string, from: number | null, to: number): DamageStep => ({
+const step = (name: string, from: number | null, to: number): CalculationStep => ({
   name,
   from,
   to,

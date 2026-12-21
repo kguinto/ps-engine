@@ -1,4 +1,4 @@
-// What a calculation's tracer, such as damage.ts, is given by the main tracer in
+// What a calculation's tracer (damage.ts, speed.ts or accuracy.ts) is given by the main tracer in
 // trace.ts, and the small helpers they share.
 //
 // The main tracer keeps track of where in the log Showdown is, how deep in events it
@@ -6,7 +6,7 @@
 // methods its calculation goes through, and asks the main tracer for those things
 // through `Tracing`, so neither file has to import the other.
 
-import type { EffectTrace, TraceEvent } from './scenario.ts';
+import type { CalculationStep, EffectTrace, TraceEvent } from './scenario.ts';
 import type { Battle, Pokemon } from './showdown.ts';
 
 /** The parts of a battle that tracing touches, beyond what `showdown.ts` describes. */
@@ -14,6 +14,7 @@ export interface Internals {
   log: string[];
   event: { modifier: number } | null;
   sides: { pokemon: Pokemon[] }[];
+  field: { pseudoWeather: Record<string, unknown> };
 }
 
 /** A battle being traced. */
@@ -55,3 +56,9 @@ export const in4096 = (modifier: number) => Math.trunc(modifier * 4096 + 0.5);
 
 /** A value if it's a number, or null. */
 export const asNumber = (value: unknown) => (typeof value === 'number' ? value : null);
+
+/** Whether each step starts where the one before ended, and the last ends at the result. A
+ * step that starts from nothing can only be the first. */
+export const chains = (steps: CalculationStep[], result: CalculationStep['to']) =>
+  steps.every((step, i) => i === 0 || step.from === steps[i - 1]?.to) &&
+  steps.at(-1)?.to === result;

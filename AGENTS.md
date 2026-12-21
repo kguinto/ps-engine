@@ -45,6 +45,7 @@ npm --prefix parity/harness run format   # these three need `npm ci --ignore-scr
 npm --prefix parity/harness run lint
 npm --prefix parity/harness run typecheck
 npm --prefix parity/harness test         # after `cargo xtask showdown fetch`
+VIEWS=<folder> npm --prefix parity/harness run test:browser  # after changing the site's pages; see parity/README.md
 ```
 
 Run the checks before you call a change done; CI runs all of them too.
