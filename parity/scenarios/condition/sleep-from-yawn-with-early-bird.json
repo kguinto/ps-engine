@@ -1,6 +1,6 @@
 {
   "about": "A Pokémon made drowsy by Yawn falls asleep, and wakes up sooner with Early Bird",
-  "subjects": ["condition:slp"],
+  "subjects": ["condition:slp", "ability:earlybird"],
   "expect": [
     "|-status|p2a: Kangaskhan|slp\n",
     "|cant|p2a: Kangaskhan|slp",

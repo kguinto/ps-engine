@@ -1,6 +1,6 @@
 {
   "about": "Snow lasts eight turns if the Pokémon that started it holds Icy Rock",
-  "subjects": ["condition:snowscape"],
+  "subjects": ["condition:snowscape", "item:icyrock"],
   "expect": [
     "|-weather|none\n|upkeep\n|turn|9"
   ],
