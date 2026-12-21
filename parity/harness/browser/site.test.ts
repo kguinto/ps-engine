@@ -71,6 +71,7 @@ function makeOneDiffer(data: string) {
   const index = view.steps.length - 1;
   const step = view.steps[index] as View['steps'][number];
   const log = step.rows.flatMap(row => (row.kind === 'line' ? [row.text ?? ''] : []));
+  assert.ok(log.length > 3, `the last step of ${DIFFERS} is too short to test with`);
   const at = log.length - 1;
   const wrong = '|a line only the engine has';
 
@@ -126,10 +127,11 @@ const way = () => chrome.run(`document.querySelector('[name=way]:checked').id`);
 test('the link to the first difference shows that line', async () => {
   await chrome.open(`${address}/${DIFFERS}.html`);
   assert.equal(await inSight(`#${line}`), false);
-  await chrome.run(
-    `[...document.links].find(a => a.textContent === 'Go to the first difference').click()`,
-  );
-  await chrome.run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
+  // The page's own listener was added first, so it has shown the line once this one runs.
+  await chrome.run(`new Promise(done => {
+    addEventListener('hashchange', () => done(), { once: true });
+    [...document.links].find(a => a.textContent === 'Go to the first difference').click();
+  })`);
   assert.equal(await inSight(`#${line}`), true);
   // A link from elsewhere does the same.
   await chrome.open(`${address}/${DIFFERS}.html#${line}`);
@@ -260,6 +262,9 @@ test('no link between pages is broken', () => {
     }
   }
 
-  assert.ok(pages.size > 1000);
+  // Every battle has a page, and so do the effects.
+  const battles = globSync('*/**/*.json', { cwd: views });
+  assert.ok(battles.length > 0);
+  assert.ok(pages.size > battles.length);
   assert.deepEqual(broken.slice(0, 20), []);
 });

@@ -287,7 +287,8 @@ cargo xtask parity site main /tmp/data /tmp/site    # the site for main; the fol
 ```
 
 The pages' scripts, for search, filters and the battle page, are tested in headless Chrome.
-CI's parity job does it with that run's data. To do it yourself, with Chrome installed:
+CI's parity job does it with that run's data. To do it yourself, with Chrome installed (set
+`CHROME` to its path if it isn't found):
 
 ```sh
 VIEWS=/tmp/data npm --prefix parity/harness run test:browser
