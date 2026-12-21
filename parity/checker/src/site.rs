@@ -1,6 +1,7 @@
 //! The website of views that CI publishes: one for `main`, with every battle, and one
 //! for each pull request, with the battles whose views it changes. The `parity-site.yml`
-//! workflow runs this through `cargo xtask parity site`.
+//! workflow runs this through `cargo xtask parity site`, and publishes `main`'s at
+//! <https://ps-engine-parity.pages.dev>.
 //!
 //! It works from a folder of views saved as JSON, which the CI run being published
 //! wrote. A pull request's CI runs the pull request's code, so nothing in that folder is

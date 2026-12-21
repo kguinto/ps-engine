@@ -2,6 +2,8 @@
 
 # Parity with Pokémon Showdown
 
+[See every scenario on `main` step by step](https://ps-engine-parity.pages.dev).
+
 | | |
 |---|---|
 | Scenarios matched | 0 of 42 |

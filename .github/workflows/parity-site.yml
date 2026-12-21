@@ -1,5 +1,6 @@
 # Publishes the parity views that CI made to Cloudflare Pages: a site for main with
-# every battle, and a preview for each PR with the battles whose views it changes.
+# every battle, at https://ps-engine-parity.pages.dev, and a preview for each PR with the
+# battles whose views it changes.
 #
 # It's apart from CI because uploading needs a Cloudflare token, and CI runs a PR's own
 # code. A `workflow_run` workflow always runs main's copy of this file, on main's code.

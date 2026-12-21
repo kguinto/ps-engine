@@ -10,7 +10,8 @@ then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
 difference. Both halves exist, but the engine can't play a battle yet, so
 nothing matches so far: every battle stops at the start. `status.md` shows how far
-it's got.
+it's got, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every
+scenario step by step.
 
 ## What's here
 
@@ -134,7 +135,9 @@ can't be forgotten.
 
 ### Viewing a battle
 
-To see why a battle goes the way it does, lay it out step by step:
+To see why a battle goes the way it does, lay it out step by step. Every scenario on
+`main` is already laid out at [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev)
+(see [Views online](#views-online)). To do it yourself:
 
 ```sh
 cargo xtask parity view attack/life-orb            # in the terminal
