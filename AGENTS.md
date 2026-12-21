@@ -121,6 +121,17 @@ again. A scenario that has matched must keep matching.
   it, when that's not clear. Scripts end it with their usage lines. A few lines
   is enough for a small file; a file that does something subtle needs a few
   paragraphs.
+- One job per file. When a file starts doing a second job, or is about to grow
+  by another of the same kind (another calculation, another command), split it
+  in the change that adds it, not later. Over about 400 lines of code, not
+  counting tests, check whether a file has more than one job. That's a prompt
+  to check, not a limit.
+- Name a file, module, command or type for what it holds. It shouldn't differ
+  from a neighbour only by a suffix or a letter (`trace.ts` and `tracing.ts`,
+  `view` and `views`). Don't use generic names such as `utils`, `helpers` or
+  `common`.
+- Look at the neighbours first. Before adding a file, read the names already in
+  its folder; before adding a command, read the usage list.
 - Every public item has a doc comment.
 - Other comments explain why, not what. Only refer to things in this repo or
   public links.
@@ -133,8 +144,9 @@ again. A scenario that has matched must keep matching.
 
 Tools check some of this. In Rust, `missing_docs` requires doc comments on public
 items. In the harness, `npm run lint` checks the tags in doc comments. Nothing
-checks that a file's opening comment says enough, or finds a TypeScript export
-without a doc comment, so check those yourself.
+checks that a file's opening comment says enough, that a file does one job, or
+that names can be told apart, or finds a TypeScript export without a doc
+comment, so check those yourself.
 
 ## Commits and PRs
 
