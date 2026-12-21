@@ -21,6 +21,11 @@ export interface Exclusion {
   blocks: { effect: string; callback: string; code?: string }[];
 }
 
+/** The blocks missed in a callback, or undefined if there are none. A method can be called
+ * `constructor`, which every object has, so only the report's own count. */
+const missedIn = (entry: EffectReport | undefined, callback: string) =>
+  entry?.missed && Object.hasOwn(entry.missed, callback) ? entry.missed[callback] : undefined;
+
 /**
  * What's wrong with the exclusions.
  *
@@ -39,7 +44,7 @@ export function exclusionProblems(
       if (!all[effect]?.not_run?.includes(callback)) {
         problems.push(`${effect} ${callback} has run, or no longer exists`);
       }
-    } else if (!all[effect]?.missed?.[callback]?.includes(code)) {
+    } else if (!missedIn(all[effect], callback)?.includes(code)) {
       problems.push(`${effect} ${callback} has run this block, or no longer has it: ${code}`);
     }
   }
@@ -107,10 +112,11 @@ export function withoutExcluded(
     }
 
     const missed = entry?.missed;
+    const blocks = missedIn(entry, callback);
 
     // There's nothing to take off if no scenario runs the callback.
-    if (missed?.[callback]) {
-      missed[callback] = missed[callback].filter(block => block !== code);
+    if (missed && blocks) {
+      missed[callback] = blocks.filter(block => block !== code);
 
       if (missed[callback].length === 0) {
         delete missed[callback];

@@ -74,6 +74,39 @@ test('blocks that never ran are named by their code, over several battles', asyn
   counter.stop();
 });
 
+/** What's missed in generation 9 if `code` never ran and what's before it did. */
+function missedAfter(before: string, code: string): string[] {
+  const text = `${before}${code}`;
+  const ran = new Uint8Array(text.length).fill(1, 0, before.length);
+  return missedBlocks(text, ran, { file: '', start: 0, end: text.length }, 9);
+}
+
+test('code that only runs in another generation is recognised after each kind of check', () => {
+  for (const [before, code] of [
+    ['if (this.gen <= 4) ', '{ old(); }'],
+    ['if (this.battle.gen === 4 && x) ', '{ old(); }'],
+    ['if (this.gen !== 9) ', 'return;'],
+    ['if (x && this.gen <= 4 ', '&& old'],
+    ['if (this.battle.gen >= 5 ', '|| old'],
+    ['y = this.gen < 6 ', '? old'],
+  ] as const) {
+    assert.deepEqual(missedAfter(before, code), [], before + code);
+  }
+
+  for (const [before, code] of [
+    ['if (this.gen >= 5) ', '{ now(); }'],
+    // Either half could make this true.
+    ['if (this.gen <= 4 || x) ', '{ now(); }'],
+    ['if (this.gen >= 5 ', '&& now'],
+    ['if (this.gen <= 4 ', '|| now'],
+    ['y = this.gen > 5 ', '? now'],
+    // Not a ternary.
+    ['y = this.gen <= 4 ', '?? now'],
+  ] as const) {
+    assert.deepEqual(missedAfter(before, code), [code], before + code);
+  }
+});
+
 test('an effect counts as used in the battles where its code runs', async () => {
   for (const [kind, ids] of Object.entries({
     abilities: ['roughskin', 'stickyhold'],
@@ -92,12 +125,14 @@ test('an effect counts as used in the battles where its code runs', async () => 
   });
   const {
     callbacks,
+    engine,
     uses,
     ranInScenarios: ran,
     generation,
   } = await measure({
     showdown: execFileSync('cargo', ['xtask', 'showdown', 'path'], { encoding: 'utf8' }).trim(),
     gameData: folder,
+    regulation: 'M-D',
     battles: [battle('attack/life-orb'), battle('turn/leftovers-fastest-first')],
   });
   assert.equal(generation, 9);
@@ -113,6 +148,18 @@ test('an effect counts as used in the battles where its code runs', async () => 
   assert.ok(names.includes('move:perishsong condition.onResidual'));
   // Conditions are all of Showdown's.
   assert.ok(names.includes('condition:brn onResidual'));
+
+  // The battle engine's methods are measured the same way, but apart from effects.
+  const method = (effect: string, name: string) =>
+    engine.find(m => m.effect === effect && m.name === name) as { place: Place };
+  assert.ok(hasRun(ran, method('engine:actions', 'getDamage').place));
+  assert.ok(!hasRun(ran, method('engine:pokemon', 'getNature').place));
+  assert.ok(hasRun(ran, method('engine:rules', 'teampreview.onTeamPreview').place));
+  // The class's own constructor, not the one every object inherits.
+  assert.ok(hasRun(ran, method('engine:pokemon', 'constructor').place));
+  // Champions' version of a method, not the one it replaces.
+  assert.match(method('engine:actions', 'modifyDamage').place.file, /champions.scripts\.js$/);
+  assert.ok(!engine.some(m => m.name.endsWith('onValidateTeam')));
 
   const leftovers = callbacks.find(c => c.effect === 'item:leftovers') as { place: Place };
   const { file } = leftovers.place;

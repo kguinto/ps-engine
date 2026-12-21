@@ -26,7 +26,7 @@ export function reportEffects({
   generation,
   uses,
   ran,
-}: Omit<Measured, 'ranInScenarios'>): Record<string, EffectReport> {
+}: Pick<Measured, 'callbacks' | 'generation' | 'uses' | 'ran'>): Record<string, EffectReport> {
   const texts = new Map([...ran.keys()].map(file => [file, readFileSync(file, 'utf8')]));
   const effects: Record<string, EffectReport> = {};
 
