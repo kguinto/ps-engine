@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1281 |
+| Scenarios matched | 0 of 1297 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -53,6 +53,8 @@
 | ability/clear-body-blocks-side-effects-silently | unported: battle start |
 | ability/clear-body-blocks-stat-drop | unported: battle start |
 | ability/clear-body-ignored-by-mold-breaker | unported: battle start |
+| ability/cloud-nine-keeps-weather-ball-normal | unported: battle start |
+| ability/cloud-nine-stops-swift-swim | unported: battle start |
 | ability/cloud-nine-stops-weather | unported: battle start |
 | ability/color-change-before-curse | unported: battle start |
 | ability/color-change-takes-type | unported: battle start |
@@ -173,6 +175,9 @@
 | ability/keen-eye-blocks-silently | unported: battle start |
 | ability/keen-eye-ignores-evasion | unported: battle start |
 | ability/keen-eye-stops-reflected-drop | unported: battle start |
+| ability/klutz-does-not-stop-mega-evolution | unported: battle start |
+| ability/klutz-ignores-choice-scarf | unported: battle start |
+| ability/klutz-ignores-life-orb | unported: battle start |
 | ability/klutz-item-does-nothing | unported: battle start |
 | ability/leaf-guard-blocks-side-effect-silently | unported: battle start |
 | ability/leaf-guard-blocks-status-in-sun | unported: battle start |
@@ -195,6 +200,8 @@
 | ability/magic-bounce-returns-side-move | unported: battle start |
 | ability/magic-bounce-returns-status-move | unported: battle start |
 | ability/magic-guard-only-moves-hurt | unported: battle start |
+| ability/magic-guard-stops-life-orb-recoil | unported: battle start |
+| ability/magic-guard-stops-poison-damage | unported: battle start |
 | ability/magician-faints-from-recoil | unported: battle start |
 | ability/magician-takes-item | unported: battle start |
 | ability/magma-armor-blocks-freeze | unported: battle start |
@@ -210,7 +217,11 @@
 | ability/mirror-armor-does-not-return-twice | unported: battle start |
 | ability/mirror-armor-returns-stat-drop | unported: battle start |
 | ability/mirror-armor-stops-at-lowest-stat | unported: battle start |
+| ability/mold-breaker-does-not-stop-rough-skin | unported: battle start |
 | ability/mold-breaker-hits-levitate | unported: battle start |
+| ability/mold-breaker-ignores-disguise | unported: battle start |
+| ability/mold-breaker-ignores-multiscale | unported: battle start |
+| ability/mold-breaker-ignores-sturdy | unported: battle start |
 | ability/moody-raises-and-lowers-stats | unported: battle start |
 | ability/moody-with-every-stat-highest | unported: battle start |
 | ability/moody-with-every-stat-lowest | unported: battle start |
@@ -294,6 +305,8 @@
 | ability/shadow-tag-traps-foes | unported: battle start |
 | ability/sharpness-boosts-slicing | unported: battle start |
 | ability/shed-skin-cures-status | unported: battle start |
+| ability/sheer-force-keeps-life-orb-recoil-on-plain-moves | unported: battle start |
+| ability/sheer-force-stops-life-orb-recoil | unported: battle start |
 | ability/sheer-force-trades-effect-for-power | unported: battle start |
 | ability/shell-armor-blocks-critical-hits | unported: battle start |
 | ability/shield-dust-blocks-added-effects | unported: battle start |
@@ -373,6 +386,7 @@
 | ability/unaware-ignores-stat-changes | unported: battle start |
 | ability/unburden-after-eating-berry | unported: battle start |
 | ability/unburden-ends-with-ability | unported: battle start |
+| ability/unnerve-does-not-stop-leftovers | unported: battle start |
 | ability/unnerve-stops-berries | unported: battle start |
 | ability/unseen-fist-through-protect | unported: battle start |
 | ability/vital-spirit-blocks-sleep | unported: battle start |
@@ -1178,12 +1192,14 @@
 | move/struggle-when-no-move-left | unported: battle start |
 | move/stuff-cheeks-eats-berry | unported: battle start |
 | move/stuff-cheeks-with-defense-maxed | unported: battle start |
+| move/substitute-blocks-will-o-wisp | unported: battle start |
 | move/substitute-broken-by-one-hit-knockout | unported: battle start |
 | move/substitute-does-not-stop-sound | unported: battle start |
 | move/substitute-fails-with-little-health | unported: battle start |
 | move/substitute-frees-user-from-wrap | unported: battle start |
 | move/substitute-left-by-shed-tail | unported: battle start |
 | move/substitute-recoil-and-drain | unported: battle start |
+| move/substitute-stops-intimidate | unported: battle start |
 | move/substitute-stops-transform | unported: battle start |
 | move/substitute-takes-damage | unported: battle start |
 | move/sucker-punch-fails-if-target-moved | unported: battle start |
