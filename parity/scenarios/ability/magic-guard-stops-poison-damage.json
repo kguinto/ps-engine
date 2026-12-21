@@ -1,7 +1,7 @@
 {
   "about": "Magic Guard stops poison hurting its holder at the end of the turn",
   "subjects": ["ability:magicguard", "condition:tox"],
-  "expect": ["|-status|p1a: Clefable|tox"],
+  "expect": ["|-status|p1a: Clefable|tox", "|-boost|p2b: Snorlax|spa|2\n|\n|upkeep"],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

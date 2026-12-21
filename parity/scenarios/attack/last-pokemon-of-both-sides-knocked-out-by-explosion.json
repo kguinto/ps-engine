@@ -1,6 +1,6 @@
 {
   "about": "Explosion knocks out its user and the last foe together, and Showdown still names a winner",
-  "expect": ["|win|"],
+  "expect": ["|win|Blue"],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,

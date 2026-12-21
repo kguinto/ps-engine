@@ -1,6 +1,6 @@
 {
   "about": "A lowered evasion stage makes each hit of Triple Axel likelier",
-  "expect": ["|-unboost|p2a: Snorlax|evasion|2"],
+  "expect": ["|-unboost|p2a: Snorlax|evasion|2", "|-hitcount|p2: Snorlax|3"],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { watchPairs } from '../src/pairs.ts';
+import { commonestEvent, PairCount, watchPairs } from '../src/pairs.ts';
 import { replay } from '../src/recorder.ts';
 import type { Recording, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
@@ -40,4 +40,23 @@ test('effects asked about the same event together are a pair, named as coverage 
 test('the format’s rules don’t count', () => {
   const pairs = [...pairsIn('ability/shell-armor-blocks-critical-hits')];
   assert.ok(!pairs.some(pair => /\b(format|rule|ruleset):/.test(pair)), pairs.join('\n'));
+});
+
+test('a pair counts once in each battle, with scenarios and random battles apart', () => {
+  const count = new PairCount();
+  const ab: [string, string] = ['ability:a', 'item:b'];
+  const first = count.battle('turn/x');
+  first(ab, 'ModifyDamage');
+  first(ab, 'ModifyDamage');
+  first(ab, 'BasePower');
+  count.battle(null)(ab, 'BasePower');
+  count.battle(null)(['ability:a', 'move:c'], 'TryHit');
+  assert.deepEqual(count.pairs(), [
+    { effects: ab, scenarios: ['turn/x'], random: 1, events: { ModifyDamage: 2, BasePower: 2 } },
+    { effects: ['ability:a', 'move:c'], scenarios: [], random: 1, events: { TryHit: 1 } },
+  ]);
+});
+
+test('the commonest event is chosen by name when two are as common', () => {
+  assert.equal(commonestEvent({ TryHit: 2, BasePower: 2, Damage: 1 }), 'BasePower');
 });
