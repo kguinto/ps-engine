@@ -14,6 +14,7 @@ pub(super) fn folder_title(folder: &str) -> &str {
         "start" => "Starting a battle",
         "turn" => "Turns without attacks",
         "attack" => "Attacks",
+        "mega-stone" => "Mega Stones",
         "random" => "Random battles that differ",
         folder => folder,
     }

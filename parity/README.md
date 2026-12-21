@@ -107,6 +107,16 @@ single effect starts with that effect's name. A scenario's recording has the sam
 path under `recordings/`, so renaming one means moving both; recording again
 isn't needed, since a recording notes what the scenario says, not where it is.
 
+Effects that all work the same way share a template, in `harness/src/templates/`, which
+writes a scenario for each into a folder of its own. So far there's `mega-stone/`: Knock Off
+can't take a Mega Stone from the Pokémon it's for. Don't edit those by hand. After changing a
+template, or when ps-data gains an effect, make them again and record them:
+
+```sh
+cargo xtask parity generate
+cargo xtask parity record mega-stone
+```
+
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
 recording afterwards to make sure it shows what the scenario is for.

@@ -15,7 +15,7 @@ a battle can be set up but not played.
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
 | `parity/checker/tests/example` | A scenario, its recording and the recording's trace, for the checker's tests. The recording and trace are written by `parity/harness`; never edit them by hand |
 | `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
-| `parity/scenarios` | Battles to play on both Showdown and the engine |
+| `parity/scenarios` | Battles to play on both Showdown and the engine. `mega-stone/` is written by a template: never edit it by hand |
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
 | `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, so it isn't counted. Everything else is: ask before adding to it |
@@ -70,6 +70,7 @@ Showdown's source.
 ### Parity
 
 ```sh
+cargo xtask parity generate                             # after changing a template, or ps-data
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
 cargo xtask parity coverage                             # update parity/exercised.json
