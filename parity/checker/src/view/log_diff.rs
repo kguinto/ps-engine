@@ -93,9 +93,9 @@ mod tests {
     use super::*;
 
     fn pairs(showdown: &str, engine: &str) -> Vec<(Option<usize>, Option<usize>)> {
-        let lines = |text: &'static str| text.split_terminator(' ').collect::<Vec<_>>();
-        let leak = |text: &str| -> &'static str { Box::leak(text.to_owned().into_boxed_str()) };
-        pair_up(&lines(leak(showdown)), &lines(leak(engine)))
+        let showdown: Vec<_> = showdown.split_terminator(' ').collect();
+        let engine: Vec<_> = engine.split_terminator(' ').collect();
+        pair_up(&showdown, &engine)
             .into_iter()
             .map(|pair| (pair.showdown, pair.engine))
             .collect()

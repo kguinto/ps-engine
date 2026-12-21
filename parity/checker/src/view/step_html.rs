@@ -174,6 +174,8 @@ impl<'a> Sides<'a> {
         if self.far[at] {
             class += " far";
         }
+        // An address counts Showdown's lines, so a line only the engine has gets none. If one is
+        // the first difference, the link to it goes to its step.
         let mut id = String::new();
         if let Some(line) = showdown {
             id = format!(" id=\"{}\"", line_id(step, line + 1));
