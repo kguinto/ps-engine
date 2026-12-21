@@ -206,6 +206,20 @@ or no longer in one.
 The [pages for viewing battles](#viewing-a-battle) show all of this, with a page for each
 effect.
 
+### Effects asked about one event together
+
+Testing every pair of effects isn't possible, so interactions are chosen by kind. To help
+choose, this counts which pairs Showdown asks about the same event at the same moment, in every
+scenario and random battle, and how often:
+
+```sh
+cargo xtask parity pairs     # writes .cache/parity/pairs.json, most battles first
+```
+
+It's a guide, not a measure of what interacts: Limber and Lum Berry are both asked about a
+status, and neither changes what the other does. Scenarios and random battles are counted
+apart, so a pair that only random battles have is one no scenario tests.
+
 ### Viewing a battle
 
 To see why a battle goes the way it does, lay it out step by step. Every scenario on

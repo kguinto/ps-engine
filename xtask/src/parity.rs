@@ -59,6 +59,28 @@ pub fn record(names: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
+/// Counts which pairs of effects Showdown asks about the same event together, in every
+/// scenario and random battle, and writes them to `.cache/parity/pairs.json`.
+pub fn pairs() -> Result<(), String> {
+    let repo = repo();
+    if !repo.random_battles_are_recorded() {
+        return Err(
+            "the random battles aren't recorded: run `cargo xtask parity record`".to_owned(),
+        );
+    }
+    let path = |path: PathBuf| path.display().to_string();
+    let output = path(repo.views().with_file_name("pairs.json"));
+    harness::node(
+        "pairs",
+        &[
+            &showdown::versions_json()?,
+            &path(root().join("parity")),
+            &path(repo.random_battles()),
+            &output,
+        ],
+    )
+}
+
 /// Records scenarios. If some fail, the rest are still recorded. The harness prints which
 /// ones failed and why, so the error doesn't repeat them.
 fn record_scenarios(versions: &str, scenarios: &[PathBuf]) -> Result<(), String> {
