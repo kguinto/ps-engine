@@ -1,5 +1,5 @@
 {
-  "about": "Tatsugiri's Future Sight lands on a foe with a Red Card, which can't drag Tatsugiri out of Dondozo's mouth",
+  "about": "Tatsugiri's Future Sight lands on a foe with a Red Card, which can't drag Tatsugiri out of Dondozo's mouth. Tatsugiri can't learn Future Sight, but no legal way to run this code is known",
   "subjects": ["condition:commanding"],
   "expect": [
     "|-activate|p1a: Tatsugiri|ability: Commander|[of] p1b: Dondozo",
