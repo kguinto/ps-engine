@@ -158,7 +158,8 @@ battle up, with any difference marked.
 `harness/src/trace.ts` gets these by playing the recording again on the Showdown it
 was made with, from its numbers, and checking it comes out exactly the same. So it
 works for any scenario, whatever its verdict, and recordings don't have to hold any
-of it. The `parity` crate then lays it out (`checker/src/view.rs`).
+of it. Damage calculations are traced in `harness/src/damage.ts`. The `parity` crate
+then lays it all out (`checker/src/view.rs`).
 
 Each step has an Engine column too. Until the engine can play a step, it says where the
 engine stopped, and which steps it never reached. If it went wrong before the battle,

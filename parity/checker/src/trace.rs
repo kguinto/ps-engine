@@ -3,7 +3,7 @@
 //! which effects did something, the order moves were put in, and each damage
 //! calculation step by step.
 //!
-//! The types match those in `parity/harness/src/trace.ts`. Both sides refuse fields
+//! The types match those in `parity/harness/src/scenario.ts`. Both sides refuse fields
 //! they don't know, so the two can't drift apart unnoticed.
 //!
 //! A position, `at`, is the number of the step's log lines written before the event,

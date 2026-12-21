@@ -8,11 +8,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { addsUp } from '../src/damage.ts';
 import { randomScenario } from '../src/random.ts';
 import { record } from '../src/recorder.ts';
-import type { PokemonSet, Recording, Scenario } from '../src/scenario.ts';
-import { addsUp, trace } from '../src/trace.ts';
-import type { DamageStep, DamageTrace, TraceEvent } from '../src/trace.ts';
+import type {
+  DamageStep,
+  DamageTrace,
+  PokemonSet,
+  Recording,
+  Scenario,
+  TraceEvent,
+} from '../src/scenario.ts';
+import { trace } from '../src/trace.ts';
 import { showdown } from './showdown.ts';
 
 const source = { showdown: 'test', scenario: 'test' };
