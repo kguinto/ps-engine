@@ -1,5 +1,6 @@
 {
   "about": "Triple Axel checks whether each hit lands, and stops early",
+  "subjects": ["move:tripleaxel"],
   "expect": [
     "|-hitcount|p2a: Snorlax|2"
   ],

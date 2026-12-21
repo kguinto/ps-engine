@@ -1,5 +1,6 @@
 {
   "about": "White Herb restores Attack after Intimidate",
+  "subjects": ["item:whiteherb"],
   "expect": [
     "|-enditem|p2a: Garchomp|White Herb"
   ],

@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "a771345f6ba4fbaaec1f0272a7638cc1f099aa131d19bfea60a884dbdb1a4839",
+"scenario": "61f422a3acc502bc98a847b0adc6094061b076090b98fa27c3a170b64b95d08d",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"garchomp","position":null,"hp":183,"maxhp":183,"status":null,"item":null,"ability":"sandveil","types":["Dragon","Ground"],"stats":{"atk":150,"def":115,"spa":100,"spd":105,"spe":122},"boosts":{},"speed":122,"volatiles":{},"moves":[["earthquake",12,12],["swordsdance",20,20],["nastyplot",20,20]]},{"species":"talonflame","position":null,"hp":153,"maxhp":153,"status":null,"item":null,"ability":"flamebody","types":["Fire","Flying"],"stats":{"atk":101,"def":91,"spa":94,"spd":89,"spe":146},"boosts":{},"speed":146,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"weavile","position":null,"hp":145,"maxhp":145,"status":null,"item":"focussash","ability":"pressure","types":["Dark","Ice"],"stats":{"atk":140,"def":85,"spa":65,"spd":105,"spe":145},"boosts":{},"speed":145,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"immunity","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

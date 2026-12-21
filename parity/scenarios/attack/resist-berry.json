@@ -1,5 +1,6 @@
 {
   "about": "Occa Berry weakens a Fire attack",
+  "subjects": ["item:occaberry"],
   "expect": [
     "|-enditem|p2a: Metagross|Occa Berry|[weaken]"
   ],

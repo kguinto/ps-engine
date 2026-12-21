@@ -9,7 +9,7 @@
 //! are kept.
 //!
 //! With `--compare`, which CI uses, it also writes a folder of reports:
-//! `comparison.md`, comparing the results, and what the battles exercise, with another
+//! `comparison.md`, comparing the results, and what the scenarios test, with another
 //! `status.json` and `exercised.json`, for each pull request; `mismatches.md`, what
 //! differs, if anything does; and `random.txt`, the mismatching random battles worth
 //! viewing, one name on each line.
@@ -95,7 +95,7 @@ fn main() -> ExitCode {
 /// if the page is out of date.
 ///
 /// With `compare`, it also writes reports into the second folder: how the status and what
-/// the battles exercise compare with the files in the first, what differs, and which
+/// the scenarios test compare with the files in the first, what differs, and which
 /// random battles to view. They're written even if the check fails, so that a regression
 /// shows up there too. A missing file counts as an empty one.
 fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
@@ -149,7 +149,12 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         let reports = Path::new(reports);
         let base = Path::new(base);
         let base_status: Status = read_or_empty(&base.join("status.json"))?;
-        let base_exercised: Exercised = read_or_empty(&base.join("exercised.json"))?;
+        // It's written by the base's code, which may write it in another form.
+        let base_exercised: Exercised =
+            read_or_empty(&base.join("exercised.json")).unwrap_or_else(|why| {
+                println!("what the scenarios tested before can't be compared with: {why}");
+                Exercised::default()
+            });
         let exercised: Exercised = read_or_empty(&files.root.join("parity/exercised.json"))?;
         let comparison = format!(
             "{}\n{}",

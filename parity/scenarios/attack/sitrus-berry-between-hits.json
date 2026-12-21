@@ -1,5 +1,6 @@
 {
   "about": "Sitrus Berry is eaten between the hits of a move",
+  "subjects": ["item:sitrusberry"],
   "expect": [
     "|-enditem|p2a: Milotic|Sitrus Berry|[eat]",
     "|-hitcount|p2a: Milotic|5"

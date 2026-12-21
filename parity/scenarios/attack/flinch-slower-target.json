@@ -1,5 +1,6 @@
 {
   "about": "Rock Slide makes a slower Pokémon flinch",
+  "subjects": ["condition:flinch"],
   "expect": [
     "|cant|p2a: Snorlax|flinch"
   ],

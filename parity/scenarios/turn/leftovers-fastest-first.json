@@ -1,5 +1,6 @@
 {
   "about": "Leftovers heals at the end of a turn, fastest holder first",
+  "subjects": ["item:leftovers"],
   "expect": [
     "|[from] item: Leftovers",
     "|-damage|p1a",
