@@ -1868,7 +1868,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "only Magic Room, Trick Room and Wonder Room call it, to end themselves while they're up"
+reason = "it's only called for a field condition that's up: by Magic Room, Trick Room and Wonder Room to end themselves, and when a field condition's turns run out"
 blocks = [
   { effect = "engine:field", callback = "removePseudoWeather", code = 'return false;' },
 ]
@@ -1967,6 +1967,8 @@ reason = "it needs Shedinja"
 needs = ["pokemon:shedinja"]
 blocks = [
   { effect = "engine:pokemon", callback = "setSpecies", code = 'stats.hp = this.species.maxHP;' },
+  { effect = "engine:pokemon", callback = "heal", code = 'return false; (3)' },
+  { effect = "engine:pokemon", callback = "sethp", code = 'd = 1;' },
 ]
 
 
@@ -2024,10 +2026,8 @@ blocks = [
   { effect = "engine:pokemon", callback = "damage", code = 'd = 1;' },
   { effect = "engine:pokemon", callback = "heal", code = 'return false;' },
   { effect = "engine:pokemon", callback = "heal", code = 'return false; (2)' },
-  { effect = "engine:pokemon", callback = "heal", code = 'return false; (3)' },
   { effect = "engine:pokemon", callback = "sethp", code = 'return 0;' },
   { effect = "engine:pokemon", callback = "sethp", code = 'return;' },
-  { effect = "engine:pokemon", callback = "sethp", code = 'd = 1;' },
 ]
 
 [[excluded]]
@@ -2080,7 +2080,8 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "every caller checks for such an ability first"
+reason = "only Gulp Missile can't be suppressed yet lacks the flags that Trace, Receiver, Role Play, Doodle and Entrainment check, and no Pokémon in ps-data has it"
+needs = ["ability:gulpmissile"]
 blocks = [
   { effect = "engine:pokemon", callback = "setAbility", code = 'return false; (2)' },
 ]
