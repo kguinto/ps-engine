@@ -10,6 +10,7 @@ use super::levels;
 use super::{Contents, Entry, Main};
 use crate::exercised::{Coverage, Effect};
 use crate::frame::{Page, Section, escape};
+use crate::verdict::{Kind, Verdict};
 
 /// How many of each thing it lists before leaving the rest to the full list.
 const MOST: usize = 20;
@@ -32,8 +33,11 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
 
 const TWO: &str = ".two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px}@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}";
 
-fn of_kind<'a>(battles: &'a [Entry], kind: &str) -> Vec<&'a Entry> {
-    battles.iter().filter(|e| e.kind() == kind).collect()
+fn of_kind(battles: &[Entry], kind: Kind) -> Vec<&Entry> {
+    battles
+        .iter()
+        .filter(|e| e.verdict.kind() == kind)
+        .collect()
 }
 
 fn plural(count: usize, one: &str, many: &str) -> String {
@@ -57,9 +61,9 @@ fn section(contents: &Contents<'_>, title: &str, entries: &[&Entry]) -> String {
 
 /// Where things stand.
 fn state(contents: &Contents<'_>) -> String {
-    let differs = of_kind(contents.battles, "mismatch");
-    let matches = of_kind(contents.battles, "match").len();
-    let unported = of_kind(contents.battles, "unported").len();
+    let differs = of_kind(contents.battles, Kind::Mismatch);
+    let matches = of_kind(contents.battles, Kind::Match).len();
+    let unported = of_kind(contents.battles, Kind::Unported).len();
     let title = match (differs.len(), matches) {
         (0, 0) => "No battle can be played to the end yet".to_owned(),
         (0, _) => "Nothing differs from Showdown".to_owned(),
@@ -98,14 +102,16 @@ fn blockers(contents: &Contents<'_>) -> String {
     let mut reasons: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     for entry in contents.battles {
         // Random battles are in the numbers below.
-        if entry.kind() == "unported" && entry.folder() != "random" {
-            reasons.entry(&entry.verdict).or_default().0 += 1;
+        if let Verdict::Unported(what) = &entry.verdict
+            && entry.folder() != "random"
+        {
+            reasons.entry(what).or_default().0 += 1;
         }
     }
     if let Some(coverage) = contents.coverage {
         for (reason, count) in &coverage.random.stopped_by {
-            if reason.starts_with("unported") {
-                reasons.entry(reason).or_default().1 += count;
+            if let Some((Kind::Unported, what)) = Kind::read(reason) {
+                reasons.entry(what).or_default().1 += count;
             }
         }
     }
@@ -113,14 +119,13 @@ fn blockers(contents: &Contents<'_>) -> String {
         return String::new();
     }
     let mut reasons: Vec<_> = reasons.into_iter().collect();
-    reasons.sort_by_key(|(reason, (scenarios, random))| {
-        (std::cmp::Reverse((*random, *scenarios)), *reason)
+    reasons.sort_by_key(|(what, (scenarios, random))| {
+        (std::cmp::Reverse((*random, *scenarios)), *what)
     });
     let mut out = "<div><h2>What stops the most battles</h2><table class=\"list\"><tr><th>Not \
                    ported</th><th class=\"r\">Scenarios</th><th class=\"r\">Random battles</th></tr>"
         .to_owned();
-    for (reason, (scenarios, random)) in reasons.into_iter().take(MOST) {
-        let what = reason.strip_prefix("unported: ").unwrap_or(reason);
+    for (what, (scenarios, random)) in reasons.into_iter().take(MOST) {
         let _ = write!(
             out,
             "<tr><td>{}</td><td class=\"r\">{scenarios}</td><td class=\"r\">{random}</td></tr>",
@@ -163,12 +168,13 @@ fn untested(coverage: &Coverage) -> String {
 fn changes(contents: &Contents<'_>, main: Main<'_>) -> String {
     let before = |name: &str| main.battles.iter().find(|entry| entry.name == name);
     let changed: Vec<_> = contents.battles.iter().filter(|entry| entry.here).collect();
-    let now = |kind: &str| -> Vec<&Entry> {
-        let new =
-            |e: &&&Entry| e.kind() == kind && before(&e.name).is_some_and(|b| b.kind() != kind);
+    let now = |kind: Kind| -> Vec<&Entry> {
+        let new = |e: &&&Entry| {
+            e.verdict.kind() == kind && before(&e.name).is_some_and(|b| b.verdict.kind() != kind)
+        };
         changed.iter().filter(new).copied().collect()
     };
-    let (differs, matches) = (now("mismatch"), now("match"));
+    let (differs, matches) = (now(Kind::Mismatch), now(Kind::Match));
     let added: Vec<_> = changed
         .iter()
         .filter(|entry| before(&entry.name).is_none())
@@ -244,14 +250,15 @@ mod tests {
     use super::*;
     use crate::exercised::tests::coverage;
     use crate::pages::tests::entry;
+    use crate::verdict::tests::{failed, line_differs, unported};
 
     #[test]
     fn it_starts_with_what_differs_then_what_to_do_next() {
         let coverage = coverage();
         let battles = [
-            entry("attack/crit", "match", true),
-            entry("attack/miss", "mismatch: step 2, log 4", true),
-            entry("turn/heal", "unported: rain", true),
+            entry("attack/crit", Verdict::Match, true),
+            entry("attack/miss", line_differs(2, 4, "a", "b"), true),
+            entry("turn/heal", unported("rain"), true),
         ];
         let page = page(&Contents {
             battles: &battles,
@@ -274,18 +281,18 @@ mod tests {
         let drizzle = before.exercised.effects.get_mut("ability:drizzle").unwrap();
         drizzle.subject_of.clear();
         let battles = [
-            entry("attack/a", "match", true),
-            entry("attack/b", "mismatch: x", true),
-            entry("attack/new", "match", true),
-            entry("attack/other", "match", true),
-            entry("attack/same", "match", false),
+            entry("attack/a", Verdict::Match, true),
+            entry("attack/b", failed(None, "x"), true),
+            entry("attack/new", Verdict::Match, true),
+            entry("attack/other", Verdict::Match, true),
+            entry("attack/same", Verdict::Match, false),
         ];
         let main = [
-            entry("attack/a", "unported: rain", true),
-            entry("attack/b", "match", true),
-            entry("attack/gone", "match", false),
-            entry("attack/other", "match", true),
-            entry("attack/same", "match", true),
+            entry("attack/a", unported("rain"), true),
+            entry("attack/b", Verdict::Match, true),
+            entry("attack/gone", Verdict::Match, false),
+            entry("attack/other", Verdict::Match, true),
+            entry("attack/same", Verdict::Match, true),
         ];
         let page = page(&Contents {
             battles: &battles,

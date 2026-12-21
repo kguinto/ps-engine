@@ -32,8 +32,8 @@ pub fn text(view: &View, options: Options) -> String {
         "regulation {}, patch {patch}, Showdown {commit}",
         view.regulation
     );
-    let _ = writeln!(out, "engine: {}", view.verdict);
-    if let Some(detail) = &view.detail {
+    let _ = writeln!(out, "engine: {}", view.verdict.headline());
+    if let Some(detail) = view.verdict.detail() {
         let _ = writeln!(out, "{detail}");
     }
     let _ = write!(out, "\n{}", setup_text(&view.setup, paint));
@@ -52,7 +52,7 @@ pub fn text(view: &View, options: Options) -> String {
         };
         let heading = format!("step {index}, turn {}: {choices}", step.turn);
         let _ = writeln!(out, "\n{}", paint.with("1", &heading));
-        let engine = format!("      engine: {}", step.engine.describe());
+        let engine = format!("      engine: {}", step.engine.describe(&view.verdict));
         let code = match step.engine {
             EngineStep::Stopped { .. } => "31",
             _ => "2",

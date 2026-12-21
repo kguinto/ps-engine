@@ -11,13 +11,14 @@ use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 
-use crate::check::{Outcome, Verdict};
+use crate::check::Outcome;
+use crate::verdict::{Kind, Verdict};
 
 /// How every scenario went. Kept in the repo, so that a change shows what it affected.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Status {
-    /// Each scenario's verdict, by its path.
+    /// The first line of each scenario's verdict, by its path.
     pub scenarios: BTreeMap<String, String>,
     /// The random battles, taken together.
     pub random: Random,
@@ -34,25 +35,17 @@ pub struct Random {
     /// How much of a battle's log matches before something goes wrong, on average, in
     /// tenths of a percent.
     pub average: usize,
-    /// What stopped the others, and how many.
+    /// What stopped the others, and how many: `unported: Protect`, or `mismatch` for all of
+    /// those together.
     pub stopped_by: BTreeMap<String, usize>,
 }
-
-const MATCH: &str = "match";
 
 /// The site for `main`, which `parity-site.yml` publishes.
 const SITE: &str = "https://ps-engine-parity.pages.dev";
 
-/// The first line of a verdict, which is all the status page keeps.
-#[must_use]
-pub fn short(verdict: &Verdict) -> String {
-    match verdict {
-        Verdict::Match => MATCH.to_owned(),
-        Verdict::Mismatch(why) => {
-            format!("mismatch: {}", why.lines().next().unwrap_or_default())
-        }
-        Verdict::Unported(what) => format!("unported: {what}"),
-    }
+/// Whether a scenario's text in [`Status`] is a match.
+fn is_match(headline: &str) -> bool {
+    matches!(Kind::read(headline), Some((Kind::Match, _)))
 }
 
 impl Random {
@@ -69,11 +62,12 @@ impl Random {
             match &outcome.verdict {
                 Verdict::Match => random.matched += 1,
                 // Where each one went wrong is different, so only count them.
-                Verdict::Mismatch(_) => {
-                    *random.stopped_by.entry("mismatch".to_owned()).or_default() += 1;
+                verdict @ Verdict::Mismatch(_) => {
+                    let name = verdict.kind().name().to_owned();
+                    *random.stopped_by.entry(name).or_default() += 1;
                 }
                 verdict @ Verdict::Unported(_) => {
-                    *random.stopped_by.entry(short(verdict)).or_default() += 1;
+                    *random.stopped_by.entry(verdict.headline()).or_default() += 1;
                 }
             }
         }
@@ -90,10 +84,10 @@ impl Status {
         let mut worse: Vec<_> = before
             .scenarios
             .iter()
-            .filter(|(_, verdict)| *verdict == MATCH)
+            .filter(|(_, headline)| is_match(headline))
             .filter_map(|(path, _)| {
                 let now = self.scenarios.get(path)?;
-                (now != MATCH).then(|| format!("{path}: {now}"))
+                (!is_match(now)).then(|| format!("{path}: {now}"))
             })
             .collect();
         if self.random.battles == before.random.battles
@@ -116,7 +110,7 @@ impl Status {
     #[must_use]
     pub fn comparison(&self, before: &Self) -> String {
         let scenarios = |status: &Self| {
-            let matched = status.scenarios.values().filter(|v| *v == MATCH).count();
+            let matched = status.scenarios.values().filter(|v| is_match(v)).count();
             format!("{matched} of {}", status.scenarios.len())
         };
         let battles = |random: &Random| format!("{} of {}", random.matched, random.battles);
@@ -141,7 +135,7 @@ impl Status {
             average(&self.random),
         );
         let matched =
-            |status: &Self, path: &str| status.scenarios.get(path).is_some_and(|v| v == MATCH);
+            |status: &Self, path: &str| status.scenarios.get(path).is_some_and(|v| is_match(v));
         let names = |paths: Vec<&String>| {
             let paths: Vec<_> = paths.iter().map(|path| format!("`{path}`")).collect();
             paths.join(", ")
@@ -182,7 +176,7 @@ impl Status {
     #[must_use]
     pub fn to_markdown(&self) -> String {
         let total = self.scenarios.len();
-        let matched = self.scenarios.values().filter(|v| *v == MATCH).count();
+        let matched = self.scenarios.values().filter(|v| is_match(v)).count();
         let Random {
             battles,
             matched: won,
@@ -227,6 +221,9 @@ impl Status {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::verdict::tests::{line_differs, unported};
+
+    const MATCH: &str = "match";
 
     fn outcome(verdict: Verdict, lines: usize) -> Outcome {
         Outcome {
@@ -254,9 +251,9 @@ mod tests {
     fn random_battles_are_summed_up() {
         let random = Random::new(&[
             outcome(Verdict::Match, 200),
-            outcome(Verdict::Unported("Protect".to_owned()), 50),
-            outcome(Verdict::Unported("Protect".to_owned()), 25),
-            outcome(Verdict::Mismatch("step 3, log 7".to_owned()), 0),
+            outcome(unported("Protect"), 50),
+            outcome(unported("Protect"), 25),
+            outcome(line_differs(3, 7, "a", "b"), 0),
         ]);
         assert_eq!((random.battles, random.matched), (4, 1));
         // (100% + 25% + 12.5% + 0%) / 4

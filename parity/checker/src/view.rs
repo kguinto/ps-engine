@@ -31,9 +31,10 @@ pub use setup::{PokemonSetup, Setup, SetupField};
 use ps_engine::{Pick, RollId, RollValue};
 use serde::{Deserialize, Serialize};
 
-use crate::check::{Outcome, Verdict};
+use crate::check::Outcome;
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot};
 use crate::trace::{ActionTrace, DamageTrace, EffectTrace, Event, Source, Trace};
+use crate::verdict::Verdict;
 
 /// One battle, laid out step by step.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,10 +50,8 @@ pub struct View {
     pub patch: Option<String>,
     /// The Showdown commit it was recorded on.
     pub showdown: String,
-    /// The checker's verdict, as its first line.
-    pub verdict: String,
-    /// The rest of the checker's verdict, such as where the battles differ.
-    pub detail: Option<String>,
+    /// The checker's verdict.
+    pub verdict: Verdict,
     /// Each Pokémon as the battle begins, on both sides.
     pub setup: Setup,
     /// Each step.
@@ -83,10 +82,8 @@ pub struct StepView {
 pub enum EngineStep {
     /// It played the step the same as Showdown, so its log is the same too.
     Played,
-    /// It stopped here, or first differed here.
+    /// It stopped here, or first differed here. The view's verdict says why.
     Stopped {
-        /// The checker's verdict.
-        why: String,
         /// The engine's log of the step, if it finished it. Otherwise nothing is known.
         log: Option<Vec<String>>,
     },
@@ -173,26 +170,15 @@ pub struct About<'a> {
     pub outcome: &'a Outcome,
 }
 
-/// A verdict as text: its first line says what kind it is.
-#[must_use]
-pub fn verdict_text(verdict: &Verdict) -> String {
-    match verdict {
-        Verdict::Match => "match".to_owned(),
-        Verdict::Mismatch(why) => format!("mismatch: {why}"),
-        Verdict::Unported(what) => format!("unported: {what}"),
-    }
-}
-
 /// What the engine did with each step, from where the checker's verdict is. If it
 /// went wrong before the battle, it reached no step, and the reason is at the top.
-fn engine_steps(outcome: &Outcome, verdict: &str, count: usize) -> Vec<EngineStep> {
+fn engine_steps(outcome: &Outcome, count: usize) -> Vec<EngineStep> {
     (0..count)
         .map(|index| {
             if index < outcome.steps {
                 EngineStep::Played
             } else if outcome.step == Some(index) {
                 EngineStep::Stopped {
-                    why: verdict.to_owned(),
                     log: outcome.engine_log.clone(),
                 }
             } else {
@@ -227,8 +213,7 @@ pub fn build(
             recording.steps.len()
         ));
     }
-    let verdict = verdict_text(&about.outcome.verdict);
-    let engine = engine_steps(about.outcome, &verdict, recording.steps.len());
+    let engine = engine_steps(about.outcome, recording.steps.len());
     let steps = recording
         .steps
         .iter()
@@ -258,17 +243,13 @@ pub fn build(
         })
         .collect::<Result<_, String>>()?;
     let setup = setup::setup(scenario, &recording.setup);
-    let mut verdict = verdict.lines();
-    let first = verdict.next().unwrap_or_default().to_owned();
-    let rest: Vec<_> = verdict.collect();
     Ok(View {
         name: about.name.to_owned(),
         about: scenario.about.clone(),
         regulation: scenario.regulation.to_string(),
         patch: scenario.patch.map(|patch| patch.to_string()),
         showdown: recording.showdown.clone(),
-        verdict: first,
-        detail: (!rest.is_empty()).then(|| rest.join("\n")),
+        verdict: about.outcome.verdict.clone(),
         setup,
         steps,
     })
@@ -379,12 +360,12 @@ fn row(event: &Event, rolls: &[Roll]) -> Result<Row, String> {
 }
 
 impl EngineStep {
-    /// What the engine did, in a sentence.
+    /// What the engine did, in a sentence. `verdict` is the view's.
     #[must_use]
-    pub fn describe(&self) -> String {
+    pub fn describe(&self, verdict: &Verdict) -> String {
         match self {
             Self::Played => "the same as Showdown".to_owned(),
-            Self::Stopped { why, .. } => format!("stopped here: {why}"),
+            Self::Stopped { .. } => format!("stopped here: {verdict}"),
             Self::NotReached => "not reached: it stopped at an earlier step".to_owned(),
         }
     }
@@ -462,6 +443,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::check;
     use crate::recording::tests::example;
+    use crate::verdict::tests::{failed, unported};
 
     /// The example recording's trace, written by `parity/harness/src/view.ts` from
     /// the files in `tests/example/`.
@@ -550,40 +532,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_verdict_is_split_into_its_first_line_and_the_rest() {
-        let (scenario, recording, trace) = traced();
-        let outcome = Outcome {
-            verdict: Verdict::Mismatch(
-                "step 2, log 4\n    showdown: a\n    engine:   b".to_owned(),
-            ),
-            lines: 0,
-            of_lines: 1,
-            steps: 2,
-            step: Some(2),
-            engine_log: None,
-        };
-        let about = About {
-            name: "example",
-            outcome: &outcome,
-        };
-        let view = build(&about, &scenario, &recording, &trace).unwrap();
-        assert_eq!(view.verdict, "mismatch: step 2, log 4");
-        assert_eq!(
-            view.detail.as_deref(),
-            Some("    showdown: a\n    engine:   b")
-        );
-    }
-
-    #[test]
     fn each_step_says_what_the_engine_did_with_it() {
         // The engine can't start a battle yet, so it stops at the first step.
         let view = view();
+        assert_eq!(view.steps[0].engine, EngineStep::Stopped { log: None });
+        assert_eq!(view.verdict, unported("battle start"));
         assert_eq!(
-            view.steps[0].engine,
-            EngineStep::Stopped {
-                why: "unported: battle start".to_owned(),
-                log: None,
-            }
+            view.steps[0].engine.describe(&view.verdict),
+            "stopped here: unported: battle start"
         );
         assert!(
             view.steps[1..]
@@ -592,7 +548,7 @@ pub(crate) mod tests {
         );
         let (scenario, recording, trace) = traced();
         let outcome = Outcome {
-            verdict: Verdict::Unported("Protect".to_owned()),
+            verdict: unported("Protect"),
             lines: 30,
             of_lines: 60,
             steps: 1,
@@ -606,16 +562,14 @@ pub(crate) mod tests {
         let view = build(&about, &scenario, &recording, &trace).unwrap();
         let engine: Vec<_> = view.steps.iter().map(|step| step.engine.clone()).collect();
         assert_eq!(engine[0], EngineStep::Played);
-        assert!(
-            matches!(&engine[1], EngineStep::Stopped { why, .. } if why == "unported: Protect")
-        );
+        assert_eq!(engine[1], EngineStep::Stopped { log: None });
         assert_eq!(engine[2], EngineStep::NotReached);
     }
 
     #[test]
     fn a_step_is_reached_only_if_the_battle_could_be_set_up() {
         let outcome = |steps, step| Outcome {
-            verdict: Verdict::Mismatch("setup, p2's Pokémon 1 /stats/spe".to_owned()),
+            verdict: failed(None, "the engine can't set it up"),
             lines: 0,
             of_lines: 60,
             steps,
@@ -623,10 +577,10 @@ pub(crate) mod tests {
             engine_log: None,
         };
         // Wrong before the battle: no step was reached.
-        let engine = engine_steps(&outcome(0, None), "mismatch", 3);
+        let engine = engine_steps(&outcome(0, None), 3);
         assert!(engine.iter().all(|step| *step == EngineStep::NotReached));
         // Wrong only after the last step, such as only one of them being over.
-        let engine = engine_steps(&outcome(3, None), "mismatch", 3);
+        let engine = engine_steps(&outcome(3, None), 3);
         assert!(engine.iter().all(|step| *step == EngineStep::Played));
     }
 

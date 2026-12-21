@@ -30,11 +30,12 @@ mod tests {
     use super::*;
     use crate::exercised::tests::coverage;
     use crate::pages::tests::entry;
+    use crate::verdict::Verdict;
 
     #[test]
     fn search_has_every_effect_and_battle() {
         let coverage = coverage();
-        let battles = [entry("attack/a", "match", true)];
+        let battles = [entry("attack/a", Verdict::Match, true)];
         let script = script(&Contents {
             battles: &battles,
             coverage: Some(&coverage),

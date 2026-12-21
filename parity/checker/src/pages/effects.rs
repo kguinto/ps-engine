@@ -287,11 +287,12 @@ mod tests {
     use super::*;
     use crate::exercised::tests::coverage;
     use crate::pages::tests::entry;
+    use crate::verdict::Verdict;
 
     #[test]
     fn an_effects_page_separates_what_tests_it_from_what_runs_it() {
         let coverage = coverage();
-        let battles = [entry("turn/rain", "match", true)];
+        let battles = [entry("turn/rain", Verdict::Match, true)];
         let contents = Contents {
             battles: &battles,
             coverage: Some(&coverage),

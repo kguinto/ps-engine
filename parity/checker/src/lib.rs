@@ -4,7 +4,7 @@
 //! Showdown and writes a [`Recording`](recording::Recording) of what happened.
 //! [`check::check`] plays the same scenario on the engine, giving it the recorded
 //! random results, and finds the first thing that differs: the rolls, then the
-//! log and requests, then the state. [`arithmetic`] is how Showdown turns a random
+//! log and requests, then the state. Its answer is a [`verdict`]. [`arithmetic`] is how Showdown turns a random
 //! number into a result, which the engine has to match exactly.
 //!
 //! [`view`] lays one battle out step by step, for finding out why the two part
@@ -32,4 +32,5 @@ pub mod recording;
 pub mod report;
 pub mod site;
 pub mod trace;
+pub mod verdict;
 pub mod view;

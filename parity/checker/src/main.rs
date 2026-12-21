@@ -31,14 +31,14 @@ use std::process::ExitCode;
 use std::{env, fs, thread};
 
 use parity::battle_files::BattleFiles;
-use parity::check;
 use parity::disk::{json_files, read_json, write_file};
 use parity::exercised::{Coverage, Exercised};
-use parity::job_summary::{self, Mismatch};
+use parity::job_summary::{self, Differing};
 use parity::pages::{self, Contents, Entry};
-use parity::report::{self, Random, Status};
+use parity::report::{Random, Status};
 use parity::site::{self, Addresses};
 use parity::trace::Trace;
+use parity::verdict::Verdict;
 use parity::view::{self, About, View};
 
 const USAGE: &str = "\
@@ -114,11 +114,11 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         let name = files.name(&path);
         match files.check_scenario(&path) {
             Ok(outcome) => {
-                if let check::Verdict::Mismatch(why) = &outcome.verdict {
-                    println!("{name}: mismatch\n  {why}");
-                    mismatches.push(Mismatch::new(&name, why));
+                scenarios.insert(name.clone(), outcome.verdict.headline());
+                if let Verdict::Mismatch(mismatch) = outcome.verdict {
+                    println!("{name}: mismatch\n  {mismatch}");
+                    mismatches.push(Differing { name, mismatch });
                 }
-                scenarios.insert(name, report::short(&outcome.verdict));
             }
             Err(why) => problems.push(format!("{name}: {why}")),
         }
@@ -133,9 +133,12 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
 
     let random = if let Some(outcomes) = files.random()? {
         for (name, outcome) in &outcomes {
-            if let check::Verdict::Mismatch(why) = &outcome.verdict {
-                println!("random battle {name}: mismatch\n  {why}");
-                random_mismatches.push(Mismatch::new(&format!("random/{name}"), why));
+            if let Verdict::Mismatch(mismatch) = &outcome.verdict {
+                println!("random battle {name}: mismatch\n  {mismatch}");
+                random_mismatches.push(Differing {
+                    name: format!("random/{name}"),
+                    mismatch: mismatch.clone(),
+                });
             }
         }
         let outcomes: Vec<_> = outcomes.into_iter().map(|(_, o)| o).collect();

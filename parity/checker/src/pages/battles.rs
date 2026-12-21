@@ -6,6 +6,7 @@ use std::fmt::Write;
 use super::list_filter::{self, button};
 use super::{Contents, Entry};
 use crate::frame::{Page, Section, escape, verdict};
+use crate::verdict::Kind;
 
 /// A folder's name in words. An unknown one keeps its name.
 pub(super) fn folder_title(folder: &str) -> &str {
@@ -24,23 +25,28 @@ pub(super) fn folder_title(folder: &str) -> &str {
     }
 }
 
-/// Kinds of verdict, as they're ordered and labelled.
-pub(super) const VERDICTS: [(&str, &str); 3] = [
-    ("mismatch", "Differs"),
-    ("unported", "Not ported"),
-    ("match", "Matches"),
-];
+/// What a kind of verdict is called on a page.
+fn label(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Mismatch => "Differs",
+        Kind::Unported => "Not ported",
+        Kind::Match => "Matches",
+    }
+}
 
 pub(super) fn page(contents: &Contents<'_>) -> String {
     let folders: BTreeSet<_> = contents.battles.iter().map(Entry::folder).collect();
-    let count = |kind: &str| contents.battles.iter().filter(|e| e.kind() == kind).count();
+    let count = |kind| {
+        let battles = contents.battles.iter();
+        battles.filter(|e| e.verdict.kind() == kind).count()
+    };
     let mut body = "<h1>Battles</h1><p class=\"mute\">Each is played on Showdown and on the \
                     engine. Most are scenarios, written to test something.</p>\
                     <div class=\"chips\" role=\"group\">"
         .to_owned();
     body += &button("is", "", "All", Some(contents.battles.len()));
-    for (kind, label) in VERDICTS {
-        body += &button("is", kind, label, Some(count(kind)));
+    for kind in Kind::ALL {
+        body += &button("is", kind.name(), label(kind), Some(count(kind)));
     }
     if contents.main.is_some() {
         let here = contents.battles.iter().filter(|e| e.here).count();
@@ -67,14 +73,6 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
     .html()
 }
 
-/// Where a kind of verdict comes in a list.
-pub(super) fn rank(kind: &str) -> usize {
-    VERDICTS
-        .iter()
-        .position(|(k, _)| *k == kind)
-        .unwrap_or(VERDICTS.len())
-}
-
 /// Battles as a table, for a page whose way back to the top is `top`.
 pub(super) fn table(contents: &Contents<'_>, entries: &[&Entry], top: &str) -> String {
     let mut out = "<div class=\"scroll\"><table class=\"list\"><tr><th>Battle</th>\
@@ -89,7 +87,7 @@ pub(super) fn table(contents: &Contents<'_>, entries: &[&Entry], top: &str) -> S
         let _ = write!(
             out,
             "<tr data-row data-is=\"{}{}\"><td class=\"mono\">{link}</td><td class=\"wide\">{}</td><td>{}</td></tr>",
-            escape(entry.kind()),
+            entry.verdict.kind().name(),
             if entry.here { " changed" } else { "" },
             escape(&entry.about),
             verdict(&entry.verdict)
@@ -102,13 +100,15 @@ pub(super) fn table(contents: &Contents<'_>, entries: &[&Entry], top: &str) -> S
 mod tests {
     use super::*;
     use crate::pages::tests::entry;
+    use crate::verdict::Verdict;
+    use crate::verdict::tests::{line_differs, unported};
 
     #[test]
     fn battles_are_grouped_by_folder_with_differences_first() {
         let battles = [
-            entry("attack/crit", "match", true),
-            entry("attack/miss", "mismatch: step 2, log 4", true),
-            entry("turn/heal", "unported: battle start", true),
+            entry("attack/crit", Verdict::Match, true),
+            entry("attack/miss", line_differs(2, 4, "a", "b"), true),
+            entry("turn/heal", unported("battle start"), true),
         ];
         let contents = Contents {
             battles: &battles,
