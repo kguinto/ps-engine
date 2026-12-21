@@ -23,19 +23,23 @@ export const MOST_USES = 20;
 /** Every effect, with the battles it ran in and what never ran. */
 export function reportEffects({
   callbacks,
+  withoutCode = [],
   generation,
   uses,
   ran,
-}: Omit<Measured, 'ranInScenarios'>): Record<string, EffectReport> {
+}: Pick<Measured, 'callbacks' | 'generation' | 'uses' | 'ran'> &
+  Partial<Pick<Measured, 'withoutCode'>>): Record<string, EffectReport> {
   const texts = new Map([...ran.keys()].map(file => [file, readFileSync(file, 'utf8')]));
   const effects: Record<string, EffectReport> = {};
+  const unused: Uses = { scenarios: [], random: 0 };
+
+  const entryFor = (effect: string): EffectReport => {
+    const { scenarios, random } = uses.get(effect) ?? unused;
+    return { scenarios: scenarios.toSorted(), random: Math.min(random, MOST_USES) };
+  };
 
   for (const { effect, name, place } of callbacks) {
-    const { scenarios, random } = uses.get(effect) ?? { scenarios: [], random: 0 };
-    const entry = effects[effect] ?? {
-      scenarios: scenarios.toSorted(),
-      random: Math.min(random, MOST_USES),
-    };
+    const entry = effects[effect] ?? entryFor(effect);
     effects[effect] = entry;
     const marks = ran.get(place.file);
 
@@ -48,6 +52,10 @@ export function reportEffects({
     } else {
       (entry.not_run ??= []).push(name);
     }
+  }
+
+  for (const effect of withoutCode) {
+    effects[effect] = entryFor(effect);
   }
 
   return effects;

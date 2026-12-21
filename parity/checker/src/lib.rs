@@ -31,6 +31,7 @@ pub mod pages;
 pub mod recording;
 pub mod report;
 pub mod site;
+pub mod starting_pokemon;
 pub mod trace;
 pub mod verdict;
 pub mod view;

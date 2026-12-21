@@ -1,6 +1,6 @@
 {
   "about": "Light Clay makes Aurora Veil last eight turns instead of five",
-  "subjects": ["move:auroraveil"],
+  "subjects": ["move:auroraveil", "item:lightclay"],
   "expect": [
     "|-sidestart|p1: Red|move: Aurora Veil",
     "|-sideend|p1: Red|move: Aurora Veil"

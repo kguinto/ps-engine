@@ -1,12 +1,15 @@
 //! The list of effects, and a page for each: which scenarios are written to test it, which
-//! others run it, and the code none of them runs. The list ends with what isn't counted.
+//! others run it, and the code none of them runs. The list ends with Showdown's battle engine
+//! (`engine.rs`) and what isn't counted.
 //!
 //! How many random battles ran an effect is on its page, but changes no status: they run it by
 //! chance rather than to test it.
 
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::battles::table;
+use super::engine;
 use super::levels::{self, Level};
 use super::list_filter::{self, button};
 use super::{Contents, KINDS, effect_file};
@@ -54,7 +57,7 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
     for (kind, title) in KINDS {
         body += &table_of_kind(contents, coverage, kind, title);
     }
-    body + &excluded_html(&coverage.excluded)
+    body + &engine::section(&coverage.exercised) + &excluded_html(&coverage.excluded)
 }
 
 /// The buttons and box that filter the list, with how many effects each button shows.
@@ -235,11 +238,16 @@ fn missed(effect: &Effect) -> String {
     if effect.blocks_missed() == 0 {
         return "<p>None: scenarios run all of it.</p>".to_owned();
     }
+    missed_code(&effect.not_run, &effect.missed)
+}
+
+/// The functions that no scenario runs, and the blocks of the others that none does.
+pub(super) fn missed_code(not_run: &[String], missed: &BTreeMap<String, Vec<String>>) -> String {
     let mut out = String::new();
-    for callback in &effect.not_run {
+    for callback in not_run {
         let _ = write!(out, "<p><code>{}</code>: all of it</p>", escape(callback));
     }
-    for (callback, blocks) in &effect.missed {
+    for (callback, blocks) in missed {
         let _ = write!(out, "<p><code>{}</code>:</p>", escape(callback));
         for block in blocks {
             let _ = write!(out, "<pre>{}</pre>", escape(block));

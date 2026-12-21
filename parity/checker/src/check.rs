@@ -13,13 +13,14 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    BattleSpec, BattleState, PatchId, Phase, PlayerSpec, Pokemon, Rest, RollId, RollValue, Rolls,
-    Seed, SideId, StepError,
+    BattleSpec, BattleState, PatchId, Phase, PlayerSpec, Rest, RollId, RollValue, Rolls, Seed,
+    SideId, StepError,
 };
 
 use crate::choice;
 use crate::compare;
-use crate::recording::{Choices, PokemonSnapshot, Recording, Roll, Scenario, Snapshot};
+use crate::recording::{Choices, Recording, Roll, Scenario, Snapshot};
+use crate::starting_pokemon::{self, StartingPokemon};
 use crate::verdict::{Difference, Failure, Mismatch, Place, Verdict};
 
 /// How a scenario went, and how far it got.
@@ -204,7 +205,7 @@ fn read_choices(choices: &Choices) -> Result<ps_engine::Choices, String> {
 fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<Mismatch> {
     let failure = |why| Some(Mismatch::Failure(Failure { step: None, why }));
     for (side, expected) in SideId::ALL.into_iter().zip(&expected.sides) {
-        let ours = state.side(side).pokemon();
+        let ours = starting_pokemon::on_engine(state, side);
         if ours.len() != expected.pokemon.len() {
             return failure(format!("setup: {side} has {} Pokémon", ours.len()));
         }
@@ -215,7 +216,7 @@ fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<Mismatch> {
                     "setup: the recording leaves out {side}'s Pokémon {pokemon}"
                 ));
             };
-            let found = compare::values(expected, &pokemon_at_setup(ours, expected));
+            let found = compare::values(&StartingPokemon::on_showdown(expected), ours);
             if let Some((path, found)) = found {
                 return Some(Mismatch::Difference(Difference {
                     place: Place::Setup {
@@ -231,70 +232,6 @@ fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<Mismatch> {
         }
     }
     None
-}
-
-/// The fields of a Pokémon in a [`PokemonSnapshot`] that the engine works out before
-/// the battle starts. The rest are taken from Showdown's (see [`setup`]).
-pub const SETUP_FIELDS: [&str; 7] = [
-    "species", "hp", "maxhp", "ability", "item", "stats", "moves",
-];
-
-/// Each Pokémon as the engine has it before the battle starts, by side and place in
-/// its team, in the form of Showdown's snapshot of it, `showdown`. Only
-/// [`SETUP_FIELDS`] come from the engine; the rest are copied from Showdown's. A
-/// Pokémon Showdown's snapshot leaves out is `None`.
-///
-/// # Errors
-///
-/// If the engine can't set the battle up, or has a different number of Pokémon.
-pub fn setup(
-    scenario: &Scenario,
-    showdown: &Snapshot,
-) -> Result<[Vec<Option<PokemonSnapshot>>; 2], String> {
-    let state = set_up(scenario)?;
-    let side = |side: SideId, expected: &[Option<PokemonSnapshot>]| {
-        let ours = state.side(side).pokemon();
-        if ours.len() != expected.len() {
-            return Err(format!("the engine has {} Pokémon for {side}", ours.len()));
-        }
-        Ok(ours
-            .iter()
-            .zip(expected)
-            .map(|(ours, expected)| expected.as_ref().map(|e| pokemon_at_setup(ours, e)))
-            .collect())
-    };
-    Ok([
-        side(SideId::P1, &showdown.sides[0].pokemon)?,
-        side(SideId::P2, &showdown.sides[1].pokemon)?,
-    ])
-}
-
-/// The engine's version of a Pokémon. What the engine doesn't keep before the battle
-/// starts is taken from Showdown's: its position, types, status, stat stages, recorded
-/// speed and conditions.
-fn pokemon_at_setup(pokemon: &Pokemon, showdown: &PokemonSnapshot) -> PokemonSnapshot {
-    let stats = pokemon.stats();
-    let stat = |name: &str, value| (name.to_owned(), value);
-    PokemonSnapshot {
-        species: pokemon.species().to_string(),
-        hp: pokemon.hp(),
-        maxhp: stats.hp,
-        item: pokemon.item().map(|item| item.to_string()),
-        ability: pokemon.ability().to_string(),
-        stats: BTreeMap::from([
-            stat("atk", stats.atk),
-            stat("def", stats.def),
-            stat("spa", stats.spa),
-            stat("spd", stats.spd),
-            stat("spe", stats.spe),
-        ]),
-        moves: pokemon
-            .moves()
-            .iter()
-            .map(|slot| (slot.id.to_string(), slot.pp, slot.max_pp))
-            .collect(),
-        ..showdown.clone()
-    }
 }
 
 #[cfg(test)]

@@ -12,9 +12,10 @@
 // Showdown doesn't rename it.
 //
 // Blocks that only run in an older generation are left out, because Champions always runs
-// as the newest. Only the body of a plain `if (this.gen <= 5)`, `<` or `===` is
-// recognised, which is every one there is in effects' own code today. An `else`, a
-// ternary or a longer condition isn't, so its block would show as never having run.
+// as the newest. What's recognised is what comes straight after a check such as
+// `this.gen <= 5`: the body of an `if`, the rest of a condition, or a ternary's first
+// half. An `else` isn't, nor a ternary's second half, nor code that something before the check
+// can lead to by itself, so its block shows as never having run.
 
 import { readFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
@@ -162,8 +163,12 @@ export function addRan(total: Ran, more: Ran) {
     const sum = total.get(file);
 
     if (sum) {
-      for (let i = 0; i < sum.length; i += 1) {
-        sum[i] = Math.max(sum[i] as number, marks[i] as number);
+      // Most code either ran in both or in neither, so go from one marked stretch to the next.
+      for (let from = marks.indexOf(1); from >= 0;) {
+        const end = marks.indexOf(0, from);
+        const to = end < 0 ? marks.length : end;
+        sum.fill(1, from, to);
+        from = marks.indexOf(1, to);
       }
     } else {
       total.set(file, marks.slice());
@@ -171,21 +176,44 @@ export function addRan(total: Ran, more: Ran) {
   }
 }
 
-/** Whether the code after `before` is an `if` body that this generation never reaches. */
-function olderGeneration(before: string, generation: number): boolean {
-  const check = /\bif \(this(?:\.battle)?\.gen (<=?|===) (\d+)\) \{?\s*$/.exec(before);
+/** Whether a check of the generation is true for this one. */
+function holds(generation: number, operator: string, limit: number): boolean {
+  switch (operator) {
+    case '<':
+      return generation < limit;
+    case '<=':
+      return generation <= limit;
+    case '>':
+      return generation > limit;
+    case '>=':
+      return generation >= limit;
+    case '===':
+      return generation === limit;
+    default:
+      return generation !== limit;
+  }
+}
 
-  if (!check) {
-    return false;
+/** Whether a check of the generation, just before this code, means it never runs. */
+function otherGeneration(before: string, code: string, generation: number): boolean {
+  const check = String.raw`\bthis(?:\.battle)?\.gen (<=?|>=?|===|!==) (\d+)`;
+  // The rest of a condition, or a ternary's first half, straight after the check.
+  const joined = new RegExp(String.raw`${check}\s*$`).exec(before);
+  const joiner = /^(&&|\|\||\?(?![.?]))/.exec(code)?.[1];
+
+  if (joined && joiner) {
+    const [, operator = '', limit] = joined;
+    const line = before.slice(before.lastIndexOf('\n', joined.index) + 1, joined.index);
+    // Something earlier can lead here whatever the check says: `x && check || code` when x is
+    // false, and `x || check ? code` when it's true. `x || check && code` always needs it.
+    const bypassed =
+      (joiner === '||' && /&&\s*$/.test(line)) || (joiner === '?' && line.includes('||'));
+    return !bypassed && holds(generation, operator, Number(limit)) === (joiner === '||');
   }
 
-  const limit = Number(check[2]);
-
-  if (check[1] === '===') {
-    return generation !== limit;
-  }
-
-  return check[1] === '<' ? generation >= limit : generation > limit;
+  // An `if` that starts with the check, and needs it to be true.
+  const body = new RegExp(String.raw`\bif \(${check}(?: && [^\n|]*)?\) \{?\s*$`).exec(before);
+  return body !== null && !holds(generation, body[1] ?? '', Number(body[2]));
 }
 
 /**
@@ -214,7 +242,11 @@ export function missedBlocks(
     const code = text.slice(from, to).replace(/\s+/g, ' ').trim();
 
     // What's left between two blocks can be only a bracket.
-    if (!ran[from] && /\w/.test(code) && !olderGeneration(text.slice(start, from), generation)) {
+    if (
+      !ran[from] &&
+      /\w/.test(code) &&
+      !otherGeneration(text.slice(start, from), code, generation)
+    ) {
       const short = code.length > MAX_LENGTH ? `${code.slice(0, MAX_LENGTH)}…` : code;
       const number = (seen.get(short) ?? 0) + 1;
       seen.set(short, number);

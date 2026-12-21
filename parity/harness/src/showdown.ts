@@ -191,6 +191,8 @@ export interface Showdown {
   PRNG: new (seed: string) => Prng;
   Dex: Dex;
   TeamValidator: { get(format: string): Validator };
+  /** A name in the form of an id: `Light Clay` is `lightclay`. */
+  toID(name: unknown): string;
 }
 
 /** Loads a build made by `cargo xtask showdown fetch`. */
@@ -202,13 +204,17 @@ export function loadShowdown(dir: string): Showdown {
   return { ...require(sim), ...require(`${sim}/team-validator`) } as Showdown;
 }
 
-/** The format for a regulation, such as "M-D". */
-export function formatOf(showdown: Showdown, regulation: string) {
-  const format = showdown.Dex.formats
+/** The format for a regulation, such as "M-D", if this version has it. */
+export const findFormat = (showdown: Showdown, regulation: string) =>
+  showdown.Dex.formats
     .all()
     .find(
       f => f.mod === 'champions' && f.name.endsWith(` Reg ${regulation}`) && f.name.includes('VGC'),
     );
+
+/** The format for a regulation, which this version has to have. */
+export function formatOf(showdown: Showdown, regulation: string) {
+  const format = findFormat(showdown, regulation);
 
   if (!format) {
     throw new Error(`this version of Showdown has no VGC format for ${regulation}`);
