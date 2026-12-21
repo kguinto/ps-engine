@@ -8,7 +8,7 @@ import { buildFor, buildOf, newestBuild } from '../src/builds.ts';
 import type { Build } from '../src/builds.ts';
 import type { Showdown } from '../src/showdown.ts';
 
-/** Regulations that each build has. The one in `broken` can't be loaded. */
+/** The regulations that each build has. A build that isn't listed here can't be loaded. */
 const regulations: Record<string, string[]> = {
   old: ['M-A'],
   middle: ['M-A', 'M-B'],
