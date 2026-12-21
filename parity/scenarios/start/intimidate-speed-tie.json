@@ -1,5 +1,6 @@
 {
   "about": "Four Pokémon come in, and two with Intimidate and the same Speed act in either order",
+  "subjects": ["ability:intimidate"],
   "expect": [
     "|-ability|p1b: Arcanine|Intimidate|boost",
     "|-ability|p2b: Arcanine|Intimidate|boost",

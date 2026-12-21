@@ -13,46 +13,77 @@ export interface Exclusion {
   blocks: { effect: string; callback: string; code: string }[];
 }
 
-/** A copy of `all` without what's excluded, and what's wrong with the exclusions. */
-export function exclude(
+/**
+ * What's wrong with the exclusions.
+ *
+ * @param all - what ran in any battle, random ones included: if one reaches excluded code,
+ * the reason for excluding it is wrong
+ */
+export function exclusionProblems(
   all: Record<string, EffectReport>,
   exclusions: Exclusion[],
-): { effects: Record<string, EffectReport>; problems: string[] } {
-  const effects = structuredClone(all);
+): string[] {
+  const seen = new Set<string>();
   const problems: string[] = [];
 
   for (const { effect, callback, code } of exclusions.flatMap(e => e.blocks)) {
-    const entry = effects[effect];
-    const missed = entry?.missed?.[callback];
-
-    if (entry?.missed && missed?.includes(code)) {
-      const left = missed.filter(block => block !== code);
-
-      if (left.length > 0) {
-        entry.missed[callback] = left;
-      } else {
-        delete entry.missed[callback];
-      }
-
-      if (Object.keys(entry.missed).length === 0) {
-        delete entry.missed;
-      }
-    } else {
+    if (!all[effect]?.missed?.[callback]?.includes(code)) {
       problems.push(`${effect} ${callback} has run this block, or no longer has it: ${code}`);
     }
   }
 
   for (const effect of exclusions.flatMap(e => e.effects)) {
-    const entry = effects[effect];
+    const entry = all[effect];
 
     if (!entry) {
-      problems.push(`there's no ${effect}, or it's excluded twice`);
-    } else if (entry.scenarios + entry.random > 0) {
+      problems.push(`there's no ${effect}`);
+    } else if (entry.scenarios.length + entry.random > 0) {
       problems.push(`${effect} has run`);
-    } else {
-      delete effects[effect];
+    } else if (seen.has(effect)) {
+      problems.push(`${effect} is excluded twice`);
+    }
+
+    seen.add(effect);
+  }
+
+  return problems;
+}
+
+/**
+ * A copy of `all` without what's excluded.
+ *
+ * @remarks
+ * A callback that no scenario runs counts as one thing missed, whatever is in it, so a block
+ * excluded inside it is neither counted nor taken off. That's right even if the block is all
+ * the callback does, as for Heat Crash and Dynamax: the effect still needs a scenario, and
+ * once one runs the callback, nothing is left to count.
+ */
+export function withoutExcluded(
+  all: Record<string, EffectReport>,
+  exclusions: Exclusion[],
+): Record<string, EffectReport> {
+  const effects = structuredClone(all);
+
+  for (const { effect, callback, code } of exclusions.flatMap(e => e.blocks)) {
+    const missed = effects[effect]?.missed;
+
+    // There's nothing to take off if no scenario runs the callback.
+    if (missed?.[callback]) {
+      missed[callback] = missed[callback].filter(block => block !== code);
+
+      if (missed[callback].length === 0) {
+        delete missed[callback];
+      }
+
+      if (Object.keys(missed).length === 0) {
+        delete effects[effect]?.missed;
+      }
     }
   }
 
-  return { effects, problems };
+  for (const effect of exclusions.flatMap(e => e.effects)) {
+    delete effects[effect];
+  }
+
+  return effects;
 }

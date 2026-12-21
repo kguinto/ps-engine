@@ -1,5 +1,6 @@
 {
   "about": "Life Orb raises damage and hurts its holder once, even for a spread move",
+  "subjects": ["item:lifeorb"],
   "expect": [
     "|[from] item: Life Orb"
   ],

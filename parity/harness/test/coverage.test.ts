@@ -86,17 +86,26 @@ test('an effect counts as used in the battles where its code runs', async () => 
 
   const parity = join(import.meta.dirname, '../..');
   const battle = (name: string) => ({
+    name,
     scenario: join(parity, 'scenarios', `${name}.json`),
     recording: join(parity, 'recordings', `${name}.json`),
   });
-  const { callbacks, uses, ran, generation } = await measure({
+  const {
+    callbacks,
+    uses,
+    ranInScenarios: ran,
+    generation,
+  } = await measure({
     showdown: execFileSync('cargo', ['xtask', 'showdown', 'path'], { encoding: 'utf8' }).trim(),
     gameData: folder,
     battles: [battle('attack/life-orb'), battle('turn/leftovers-fastest-first')],
   });
   assert.equal(generation, 9);
-  assert.deepEqual(uses.get('item:lifeorb'), { scenarios: 1, random: 0 });
-  assert.deepEqual(uses.get('item:leftovers'), { scenarios: 1, random: 0 });
+  assert.deepEqual(uses.get('item:lifeorb'), { scenarios: ['attack/life-orb'], random: 0 });
+  assert.deepEqual(uses.get('item:leftovers'), {
+    scenarios: ['turn/leftovers-fastest-first'],
+    random: 0,
+  });
   assert.equal(uses.get('ability:stickyhold'), undefined);
   // Listed even so, including a function inside another object.
   const names = callbacks.map(c => `${c.effect} ${c.name}`);

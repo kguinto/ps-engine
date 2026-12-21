@@ -1,17 +1,23 @@
-// Writes `parity/exercised.json`: which effects' code the recorded battles run on
-// Showdown, and which blocks of it they never reach. `cargo xtask parity coverage` runs
+// Writes `parity/exercised.json`: which effects' code the scenarios run on Showdown, and
+// which blocks of it they never reach. `cargo xtask parity coverage` runs
 // it, and so does recording everything.
 //
-// It says what the battles exercise, not whether the engine gets it right. Only
-// Showdown is involved: if no battle reaches some code, matching every battle says
+// It says what the scenarios exercise, not whether the engine gets it right. Only
+// Showdown is involved: if no scenario reaches some code, matching every one says
 // nothing about it.
 //
-// The battles are the scenarios and the random ones, on the newest version of Showdown.
-// A scenario recorded on an older one isn't counted. They're shared between threads, and
+// Random battles are played too, but don't count: they run an effect by chance, not to test
+// it. The file has how many ran each effect, as a place to look for an example. They also
+// check the exclusions, which are wrong if any battle at all reaches one.
+//
+// Each effect also has the scenarios that name it as a subject, rather than only running
+// it. It fails if a scenario names an effect that doesn't run in it.
+//
+// Only battles on the newest version of Showdown are counted. They're shared between threads, and
 // the result doesn't depend on how many there are.
 //
-// It then prints totals, and the effects that no longer run in any scenario, or in any
-// battle, compared with the file it replaces.
+// It then prints totals, and the effects that no longer run in any scenario, compared with
+// the file it replaces.
 //
 // usage: node parity/harness/src/coverage.ts <versions> <game data> <parity folder>
 //          <random folder> <exclusions>
@@ -27,16 +33,19 @@ import { Worker } from 'node:worker_threads';
 
 import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
-import { reportEffects } from './effect-report.ts';
+import { MOST_USES, reportEffects } from './effect-report.ts';
 import type { EffectReport } from './effect-report.ts';
-import { exclude } from './exclusions.ts';
+import { exclusionProblems, withoutExcluded } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
 import type { Battle, Job, Measured, Uses } from './measure.ts';
-import type { Recording } from './scenario.ts';
+import type { Recording, Scenario } from './scenario.ts';
+import { withSubjects } from './subjects.ts';
 
 interface Report {
   showdown: string;
   random_battles: number;
+  /** Where counting an effect's random battles stops. */
+  random_counted_to: number;
   effects: Record<string, EffectReport>;
 }
 
@@ -67,20 +76,21 @@ const run = (job: Job) =>
     worker.once('error', reject);
   });
 
-const scenarios: Battle[] = globSync('scenarios/**/*.json', { cwd: parity })
+const everyScenario = globSync('scenarios/**/*.json', { cwd: parity })
   .toSorted()
   .map(file => ({
+    name: file.replace(/^scenarios.(.*)\.json$/, '$1').replaceAll('\\', '/'),
     scenario: join(parity, file),
     recording: join(parity, file.replace(/^scenarios/, 'recordings')),
-  }))
-  .filter(({ recording }) => {
-    const { showdown } = JSON.parse(readFileSync(recording, 'utf8')) as Recording;
-    return showdown === version.commit;
-  });
+  }));
+const scenarios = everyScenario.filter(({ recording }) => {
+  const { showdown } = JSON.parse(readFileSync(recording, 'utf8')) as Recording;
+  return showdown === version.commit;
+});
 const random: Battle[] = globSync('*.json', { cwd: randomFolder })
   .toSorted()
   .map(file => ({ random: join(randomFolder, file) }));
-const battles = [...scenarios, ...random];
+const battles: Battle[] = [...scenarios, ...random];
 const threads = Math.min(availableParallelism(), MOST_THREADS);
 const results = await Promise.all(
   Array.from({ length: threads }, (_, part) =>
@@ -93,25 +103,41 @@ const results = await Promise.all(
 );
 
 const ran: Ran = new Map();
+const ranInScenarios: Ran = new Map();
 const uses = new Map<string, Uses>();
 
 for (const result of results) {
   addRan(ran, result.ran);
+  addRan(ranInScenarios, result.ranInScenarios);
 
   for (const [effect, more] of result.uses) {
-    const { scenarios: s, random: r } = uses.get(effect) ?? { scenarios: 0, random: 0 };
-    uses.set(effect, { scenarios: s + more.scenarios, random: r + more.random });
+    const { scenarios: s, random: r } = uses.get(effect) ?? { scenarios: [], random: 0 };
+    uses.set(effect, { scenarios: [...s, ...more.scenarios], random: r + more.random });
   }
 }
 
 const { callbacks, generation } = results[0] as Measured;
-const { effects, problems } = exclude(
-  reportEffects({ callbacks, generation, uses, ran }),
-  JSON.parse(exclusions) as Exclusion[],
-);
+const excluded = JSON.parse(exclusions) as Exclusion[];
+const problems = exclusionProblems(reportEffects({ callbacks, generation, uses, ran }), excluded);
 
 if (problems.length > 0) {
   throw new Error(`parity/coverage-excluded.toml is wrong:\n${problems.join('\n')}`);
+}
+
+// Including those for older patches, whose subjects can't be checked, so they're reported.
+const subjects = new Map(
+  everyScenario.map(({ name, scenario }) => {
+    const { subjects: names } = JSON.parse(readFileSync(scenario, 'utf8')) as Scenario;
+    return [name, names ?? []];
+  }),
+);
+const { effects, problems: wrongSubjects } = withSubjects(
+  withoutExcluded(reportEffects({ callbacks, generation, uses, ran: ranInScenarios }), excluded),
+  subjects,
+);
+
+if (wrongSubjects.length > 0) {
+  throw new Error(`some scenarios have the wrong subjects:\n${wrongSubjects.join('\n')}`);
 }
 
 const output = join(parity, 'exercised.json');
@@ -125,26 +151,22 @@ const lines = Object.entries(effects).map(
 writeFileSync(
   output,
   `{\n"showdown": ${JSON.stringify(version.commit)},\n"random_battles": ${random.length},\n` +
-    `"effects": {\n${lines.join(',\n')}\n}\n}\n`,
+    `"random_counted_to": ${MOST_USES},\n"effects": {\n${lines.join(',\n')}\n}\n}\n`,
 );
 
 const all = Object.values(effects);
-const exercised = all.filter(e => e.scenarios + e.random > 0);
+const tested = all.filter(e => e.scenarios.length > 0);
 const blocks = all
   .map(e => (e.not_run?.length ?? 0) + Object.values(e.missed ?? {}).flat().length)
   .reduce((a, b) => a + b, 0);
 console.log(
-  `${exercised.length} of ${all.length} effects ran, and ${blocks} blocks of code didn't`,
+  `${tested.length} of ${all.length} effects run in a scenario, and ${blocks} blocks of code don't`,
 );
 
-const lost = (kind: keyof Uses) =>
-  Object.keys(before).filter(e => before[e]?.[kind] && effects[e] && !effects[e][kind]);
+const lost = Object.keys(before).filter(
+  e => before[e]?.scenarios.length && effects[e]?.scenarios.length === 0,
+);
 
-for (const [kind, where] of [
-  ['scenarios', 'any scenario'],
-  ['random', 'any random battle'],
-] as const) {
-  if (lost(kind).length > 0) {
-    console.log(`no longer in ${where}: ${lost(kind).join(', ')}`);
-  }
+if (lost.length > 0) {
+  console.log(`no longer in any scenario: ${lost.join(', ')}`);
 }

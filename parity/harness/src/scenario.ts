@@ -47,6 +47,8 @@ export interface Choices {
 export interface Scenario {
   /** What the scenario is for. */
   about: string;
+  /** The effects it's written to test, such as `item:leftovers`. Others can run in it too. */
+  subjects?: string[];
   /** Text that has to be in the log, so that it's known to show what it's for. */
   expect: string[];
   /** "M-D" */

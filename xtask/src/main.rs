@@ -20,10 +20,10 @@ usage: cargo xtask <command>
   hooks install                       have Git run the repo's hooks, in .githooks/
 
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
-                                      the random battles, and what they exercise
+                                      the random battles, and what scenarios test
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity coverage                     update parity/exercised.json: which effects' code
-                                      the recorded battles run on Showdown
+                                      the scenarios run on Showdown
   parity check [--write]              check the engine against the recordings; --write
                                       updates parity/status.md
   parity check --compare <before> <folder>

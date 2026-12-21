@@ -1,5 +1,6 @@
 {
   "about": "Helping Hand strengthens a partner's attack",
+  "subjects": ["move:helpinghand"],
   "expect": [
     "|-singleturn|p1b: Kangaskhan|Helping Hand"
   ],
