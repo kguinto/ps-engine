@@ -12,7 +12,7 @@
 // name a step wrongly. `addsUp` catches that: every calculation's steps have to lead
 // from one to the next, to the damage `getDamage` gave.
 
-import type { DamageStep, EffectTrace } from './scenario.ts';
+import type { CalculationStep, EffectTrace } from './scenario.ts';
 import type { Pokemon } from './showdown.ts';
 import { asNumber, in4096, wrap } from './calculation.ts';
 import type { Tracing } from './calculation.ts';
@@ -45,9 +45,9 @@ interface Frame {
   user: string;
   move: string;
   target: string;
-  steps: DamageStep[];
+  steps: CalculationStep[];
   /** A step whose value out is only known from what goes into the next one. */
-  pending: DamageStep | null;
+  pending: CalculationStep | null;
   /** The last step that `battle.modify` calls can follow. */
   after: string | null;
   /** The same-type bonus, from its event, until the bonus is applied. */
@@ -55,7 +55,11 @@ interface Frame {
 }
 
 /** A step with only a value in and out. */
-const plain = (name: string, from: number | null, to: number | boolean | null): DamageStep => ({
+const plain = (
+  name: string,
+  from: number | null,
+  to: number | boolean | null,
+): CalculationStep => ({
   name,
   from,
   to,
@@ -77,7 +81,7 @@ function fill(frame: Frame, value: number | null) {
 /** Whether each step of the damage itself starts where the one before ended, and the
  * last ends at the result. Every step after the base damage has to say what went in,
  * so one that lost track of it doesn't pass unnoticed. */
-export function addsUp(steps: DamageStep[], result: number | boolean | null): boolean {
+export function addsUp(steps: CalculationStep[], result: number | boolean | null): boolean {
   const start = steps.findIndex(s => s.name === 'base-damage');
 
   if (start < 0 || typeof result !== 'number') {
@@ -87,9 +91,9 @@ export function addsUp(steps: DamageStep[], result: number | boolean | null): bo
   const chain = steps.slice(start);
 
   for (let i = 1; i < chain.length; i += 1) {
-    const { from } = chain[i] as DamageStep;
+    const { from } = chain[i] as CalculationStep;
 
-    if (from === null || from !== (chain[i - 1] as DamageStep).to) {
+    if (from === null || from !== (chain[i - 1] as CalculationStep).to) {
       return false;
     }
   }

@@ -152,6 +152,9 @@ test('an effect counts as used in the battles where its code runs', async () => 
   const names = callbacks.map(c => `${c.effect} ${c.name}`);
   assert.ok(names.includes('ability:stickyhold onTakeItem'));
   assert.ok(names.includes('move:perishsong condition.onResidual'));
+  // A move that isn't in ps-data has only its condition, which something else can start.
+  assert.ok(names.includes('move:healblock condition.onTryHeal'));
+  assert.ok(!names.includes('move:pursuit beforeTurnCallback'));
   // Conditions are all of Showdown's.
   assert.ok(names.includes('condition:brn onResidual'));
 

@@ -1,7 +1,8 @@
 // Plays a recording again on Showdown and writes down more than the recording keeps,
 // for the parity viewer: where in the log each number was drawn and each tie was
 // named, which effects did something (from effect-calls.ts), the order moves were put
-// in, and each damage calculation step by step (from damage.ts).
+// in, and each calculation step by step: damage, speed and accuracy (from damage.ts,
+// speed.ts and accuracy.ts).
 //
 // It plays from the recording's numbers, not its seed, and checks that the battle
 // comes out exactly as recorded, so the trace is certain to be of the same battle.
@@ -12,6 +13,7 @@
 // only the lines the recording keeps. So an event at 0 came before the step's first
 // line. The trace's shapes are in scenario.ts, since the Rust side reads them too.
 
+import { watchAccuracy } from './accuracy.ts';
 import { watchDamage } from './damage.ts';
 import { watchEffects } from './effect-calls.ts';
 import type { EffectCall } from './effect-calls.ts';
@@ -27,6 +29,7 @@ import type {
   TraceEvent,
 } from './scenario.ts';
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
+import { watchSpeed } from './speed.ts';
 import { in4096, wrap } from './calculation.ts';
 import type { Traced, Tracing } from './calculation.ts';
 
@@ -91,7 +94,10 @@ class Tracer {
     this.#watchNumbers();
     // Before the calculations, whose wrappers of `runEvent` have to go around this one's.
     this.#watchEffects();
-    watchDamage(this.#tracing());
+    const tracing = this.#tracing();
+    watchDamage(tracing);
+    watchSpeed(tracing);
+    watchAccuracy(tracing);
     this.#watchOrder();
   }
 

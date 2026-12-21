@@ -2,7 +2,8 @@
 //
 // An effect here is a move, ability, item or condition with at least one function, such
 // as `onResidual`. Moves, abilities and items are those in ps-data, which are all a legal
-// team can bring in some patch; conditions are all of Showdown's. The functions come from
+// team can bring in some patch; conditions are all of Showdown's, including those that belong
+// to a move that isn't in ps-data. The functions come from
 // Showdown's data as Champions sees it, so one that Champions replaces isn't listed.
 //
 // ps-data can't give the list by itself: it leaves out plain functions, so an effect such
@@ -72,7 +73,15 @@ export function effectCallbacks(showdown: Showdown, gameData: string): Callback[
     ['condition', data.Conditions, Object.keys(data.Conditions)],
   ];
 
-  return kinds.flatMap(([kind, table, ids]) =>
+  const moves = new Set(listed('moves'));
+  // Something else can start the condition of a move that isn't in ps-data, as Psychic Noise
+  // does with Heal Block's. The rest of such a move can't run.
+  const conditions = Object.entries(data.Moves)
+    .filter(([id]) => !moves.has(id))
+    .flatMap(([id, move]) => callbacksIn(`move:${id}`, move))
+    .filter(({ name }) => name.startsWith('condition.'));
+
+  const callbacks = kinds.flatMap(([kind, table, ids]) =>
     ids.toSorted().flatMap(id => {
       const entry = table[id];
 
@@ -83,6 +92,7 @@ export function effectCallbacks(showdown: Showdown, gameData: string): Callback[
       return callbacksIn(`${kind}:${id}`, entry);
     }),
   );
+  return [...callbacks, ...conditions];
 }
 
 const owners = new WeakMap<object, Map<unknown, string[]>>();

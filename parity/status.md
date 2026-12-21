@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1258 |
+| Scenarios matched | 0 of 1261 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -918,6 +918,9 @@
 | move/heal-bell-does-not-reach-good-as-gold | unported: battle start |
 | move/heal-bell-does-not-reach-soundproof | unported: battle start |
 | move/heal-bell-fails-with-nothing-to-cure | unported: battle start |
+| move/heal-block-stops-and-disables-healing-moves | unported: battle start |
+| move/heal-block-stops-healing-from-an-ally | unported: battle start |
+| move/heal-block-stops-healing-move-called-by-sleep-talk | unported: battle start |
 | move/heal-pulse-heals-foe | unported: battle start |
 | move/heal-pulse-heals-target | unported: battle start |
 | move/heal-pulse-with-mega-launcher | unported: battle start |
