@@ -1,9 +1,10 @@
 //! Records scenarios on Showdown, and checks the engine against the recordings.
 //!
 //! Recording runs `parity/harness/src/record.ts` with the Showdown builds there
-//! are, in one process per CPU core. Each process takes every nth scenario, and then every
-//! nth random battle. They share processes because starting Node and loading Showdown takes
-//! far longer than playing a battle. The files don't depend on how the work was shared.
+//! are, in one process per CPU core, each taking every nth scenario. Once those are done, a
+//! new set of processes does the same for the random battles. Battles share processes
+//! because starting Node and loading Showdown takes far longer than playing one. The files
+//! don't depend on how the work was shared.
 //!
 //! `check` runs the `parity` crate's own program, built with the `parity` profile:
 //! optimised, but still checking for overflow. It's a separate program so that the
