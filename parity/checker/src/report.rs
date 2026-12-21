@@ -235,6 +235,7 @@ mod tests {
             of_lines: 200,
             steps: 0,
             step: None,
+            engine_log: None,
         }
     }
 
