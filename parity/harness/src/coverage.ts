@@ -37,6 +37,7 @@ import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { MOST_USES, reportEffects } from './effect-report.ts';
 import { ENGINE } from './engine-code.ts';
+import { creditEffects } from './engine-effects.ts';
 import type { EffectReport } from './effect-report.ts';
 import { exclusionProblems, unknownNeeds, withoutExcluded } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
@@ -158,15 +159,14 @@ if (wrongSubjects.length > 0) {
   throw new Error(`some scenarios have the wrong subjects:\n${wrongSubjects.join('\n')}`);
 }
 
-const engineReports = Object.entries(
-  withoutExcluded(
-    reportEffects({ callbacks: methods, generation, uses, ran: ranInScenarios }),
-    // An excluded effect isn't here to be left out.
-    excluded.map(e => ({ ...e, blocks: e.blocks.filter(b => b.effect.startsWith(ENGINE)) })),
-  ),
+const engineReports = withoutExcluded(
+  reportEffects({ callbacks: methods, generation, uses, ran: ranInScenarios }),
+  // An excluded effect isn't here to be left out.
+  excluded.map(e => ({ ...e, blocks: e.blocks.filter(b => b.effect.startsWith(ENGINE)) })),
 );
+creditEffects(engineReports, effects, { engine: methods, generation, ranInScenarios });
 const engine: Report['engine'] = Object.fromEntries(
-  engineReports.map(([name, { not_run, missed }]) => [
+  Object.entries(engineReports).map(([name, { not_run, missed }]) => [
     name.slice(ENGINE.length),
     {
       methods: methods.filter(m => m.effect === name).length,
