@@ -14,6 +14,11 @@
 // Showdown is driven directly through its Battle class. Its random number generator
 // is wrapped to see each number; nothing in Showdown is changed.
 //
+// A scenario can list choices that Showdown refuses before a step's real ones. Each is tried
+// and has to be refused: the recording keeps what Showdown said, whether the choice was
+// invalid or unavailable, and the request afterwards. Showdown says which kind in the error it
+// sends the player, so that's where it's read from.
+//
 // The tracer (trace.ts) builds on this: a session's `watch` hook lets it wrap more of
 // the battle before it starts, and it counts positions in the log with
 // `battleLineFlags`, so that they count the same lines a recording keeps. It also
@@ -25,7 +30,15 @@ import { isDeepStrictEqual } from 'node:util';
 import { Names } from './names.ts';
 import { RefusedChoice } from './refused-choice.ts';
 import { UnplayableChoices } from './unplayable-choices.ts';
-import type { Choices, Player, PokemonSet, Recording, Scenario, Step } from './scenario.ts';
+import type {
+  Choices,
+  Player,
+  PokemonSet,
+  Recording,
+  Refusal,
+  Scenario,
+  Step,
+} from './scenario.ts';
 import type { Battle, Pokemon, Request, Showdown } from './showdown.ts';
 import { formatOf } from './showdown.ts';
 import { snapshot } from './snapshot.ts';
@@ -111,6 +124,11 @@ export class Session {
 
   #log: string[] = [];
 
+  #refused: Refusal[] = [];
+
+  /** The kind of the last choice Showdown refused, from the error it sent. */
+  #lastError: Refusal['kind'] | null = null;
+
   /**
    * With `tape`, numbers come from there instead of from the seed.
    *
@@ -172,6 +190,19 @@ export class Session {
     add('p2', p2);
     this.#teams = this.battle.sides.map(side => [...side.pokemon]);
     this.setup = snapshot(this.battle, this.#teams);
+    // Showdown sends a refused choice's error to its player, saying which kind it is.
+    const send = this.battle.send.bind(this.battle);
+
+    this.battle.send = (type, data) => {
+      const kind = /\|error\|\[(\w+) choice\]/.exec(String(data))?.[1]?.toLowerCase();
+
+      if (type === 'sideupdate' && (kind === 'invalid' || kind === 'unavailable')) {
+        this.#lastError = kind;
+      }
+
+      send(type, data);
+    };
+
     watch?.(this.battle, this.#names);
     run();
   }
@@ -180,9 +211,45 @@ export class Session {
     return this.battle.sides[side === 'p1' ? 0 : 1]?.activeRequest ?? null;
   }
 
-  /** Makes both sides' choices. Throws if Showdown refuses one, after which the session
-   * can't be used: Showdown changes its state when it refuses a choice. */
+  /** Tries the choices a scenario says Showdown refuses, then makes both sides' choices.
+   * Throws if Showdown accepts one it should refuse, or refuses one it should accept. The
+   * session can't be used afterwards, since Showdown has changed its state. */
   choose(choices: Choices) {
+    for (const refused of choices.refused ?? []) {
+      const tried = SIDES.flatMap(side => {
+        const choice = refused[side];
+        return choice === undefined ? [] : [{ side, choice }];
+      });
+
+      if (tried.length !== 1) {
+        throw new UnplayableChoices("each refused choice is one side's");
+      }
+
+      const [{ side, choice }] = tried as [{ side: 'p1' | 'p2'; choice: string }];
+      this.#lastError = null;
+
+      if (this.battle.choose(side, choice)) {
+        throw new UnplayableChoices(`Showdown accepted ${side}'s "${choice}"`);
+      }
+
+      const kind = this.#lastError;
+
+      // Showdown says which kind in its error's text, so if that changes, stop rather than
+      // guess.
+      if (kind === null) {
+        throw new UnplayableChoices(`Showdown refused ${side}'s "${choice}" without saying how`);
+      }
+
+      const error = this.battle.sides[side === 'p1' ? 0 : 1]?.choice.error ?? '';
+      this.#refused.push({
+        side,
+        choice,
+        kind,
+        error,
+        request: copyRequest(this.request(side)),
+      });
+    }
+
     for (const side of SIDES) {
       const choice = choices[side];
 
@@ -207,8 +274,10 @@ export class Session {
     this.#log = all;
     const numbers = this.#numbers;
     const rolls = this.#rolls;
+    const refused = this.#refused;
     this.#numbers = [];
     this.#rolls = [];
+    this.#refused = [];
     return {
       choices,
       numbers,
@@ -217,6 +286,7 @@ export class Session {
       log,
       requests: { p1: copyRequest(this.request('p1')), p2: copyRequest(this.request('p2')) },
       state: snapshot(this.battle, this.#teams),
+      ...(refused.length > 0 && { refused }),
     };
   }
 

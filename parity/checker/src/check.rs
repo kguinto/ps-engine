@@ -5,7 +5,8 @@
 //! step is played with the recording's choices and random results: the rolls
 //! Showdown made, in order, and its tie orders and targets by name. The first step
 //! that differs is a mismatch. A step the engine can't play yet is unported, naming
-//! what it stopped at.
+//! what it stopped at. Before each step, the choices Showdown refused there are tried
+//! on the engine, which has to refuse them too; [`refusals`] does that.
 //!
 //! The engine can't finish a step yet, so there's nothing to turn into Showdown's
 //! log, requests and state. Until it can, a finished step counts as unported too.
@@ -20,6 +21,7 @@ use ps_engine::{
 use crate::choice;
 use crate::compare;
 use crate::recording::{Choices, GameType, Recording, Roll, Scenario, Snapshot};
+use crate::refusals;
 use crate::starting_pokemon::{self, StartingPokemon};
 use crate::verdict::{Difference, Failure, Mismatch, Place, Verdict};
 
@@ -128,6 +130,7 @@ fn play(
         if scenario.game_type == GameType::Singles {
             return Err(Verdict::Unported("singles".to_owned()));
         }
+        refusals::try_refusals(index, &state, expected, left)?;
         let choices = read_choices(&expected.choices).map_err(|why| failure(Some(index), why))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
@@ -151,7 +154,7 @@ fn play(
 }
 
 /// The engine went wrong in a step, or outside one, with nothing to compare.
-fn failure(step: Option<usize>, why: String) -> Verdict {
+pub(crate) fn failure(step: Option<usize>, why: String) -> Verdict {
     Verdict::Mismatch(Mismatch::Failure(Failure { step, why }))
 }
 
@@ -192,7 +195,8 @@ fn take_step(
     }
 }
 
-fn read_choices(choices: &Choices) -> Result<ps_engine::Choices, String> {
+/// Reads a step's choices into the engine's terms.
+pub(crate) fn read_choices(choices: &Choices) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
         choice
             .as_deref()

@@ -59,6 +59,7 @@ impl Differing {
                 Part::Line(_) => ("line", ""),
                 Part::Requests(path) => ("requests", path.as_str()),
                 Part::State(path) => ("state", path.as_str()),
+                Part::Refusal(_) => ("refusal", ""),
             },
         };
         let side = |value: &Value| match value {

@@ -30,6 +30,7 @@ pub mod gate;
 pub mod job_summary;
 pub mod pages;
 pub mod recording;
+pub mod refusals;
 pub mod report;
 pub mod site;
 pub mod starting_pokemon;
