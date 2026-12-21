@@ -173,6 +173,8 @@ fn controls() -> String {
         ("named", "ties and targets"),
         ("effect", "effects"),
         ("damage", "damage"),
+        ("accuracy", "accuracy"),
+        ("speed", "speed"),
         ("order", "move order"),
         ("draws", "Showdown's draws for ties and targets"),
     ] {
@@ -353,14 +355,14 @@ body:has(#way-raw:checked) .rows tr:not(.kind-line,.head,.fold){display:none}
 .fold button{width:100%;background:var(--panel);border:0;color:var(--mute);min-height:30px}body:not(:has(#way-raw:checked)) .fold,.rows.whole .fold{display:none}body:has(#way-raw:checked) .rows:not(.whole) .far{display:none}
 .full section{scroll-margin-top:60px}.rows{width:100%;min-width:640px;table-layout:fixed}.rows col.n{width:40px}.rows td{padding:3px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:14px}.rows td.n{padding:3px 4px;color:var(--mute);font:12px/1.8 var(--mono);text-align:right}.rows tr{scroll-margin-top:120px}tr:target{background:var(--panel)}.words .first{background:var(--badbg)}.words p.first{margin:0}.rows tr.first{outline:2px solid var(--bad);outline-offset:-1px}
 .line,.id{font-family:var(--mono);font-size:13px}.quiet td{color:var(--mute)}
-.tag{display:inline-block;font:600 12px/1.6 system-ui;padding:0 6px;border-radius:4px;background:var(--panel);color:var(--mute);margin-right:6px}.tag.effect,.tag.named{color:var(--link)}.tag.damage,.tag.order{color:var(--warn)}.tag.roll{color:var(--fg)}
+.tag{display:inline-block;font:600 12px/1.6 system-ui;padding:0 6px;border-radius:4px;background:var(--panel);color:var(--mute);margin-right:6px}.tag.effect,.tag.named{color:var(--link)}.tag.damage,.tag.accuracy,.tag.speed,.tag.order{color:var(--warn)}.tag.roll{color:var(--fg)}
 table.calc{margin:4px 0 8px;font-size:13px}table.calc th,table.calc td{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}table.calc th{font-family:var(--mono)}
 .rows pre{max-height:320px;overflow:auto;font-size:12px}
 details.setup{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:9px 14px}b.bad{color:var(--bad)}
 div.pokemon{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}table.pokemon{font-size:13px}table.pokemon caption{text-align:left;font-weight:600;padding:2px 6px}
 table.pokemon th,table.pokemon td{padding:1px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}table.pokemon td{font-family:var(--mono)}
 table.pokemon tr.diff td,table.pokemon tr.diff th{background:var(--badbg);color:var(--bad);font-weight:600}
-body.hide-roll .kind-roll,body.hide-named .kind-named,body.hide-effect .kind-effect,body.hide-damage .kind-damage,body.hide-order .kind-order,body.hide-draws .kind-draws{display:none}
+body.hide-roll .kind-roll,body.hide-named .kind-named,body.hide-effect .kind-effect,body.hide-damage .kind-damage,body.hide-accuracy .kind-accuracy,body.hide-speed .kind-speed,body.hide-order .kind-order,body.hide-draws .kind-draws{display:none}
 @media(max-width:760px){.battle{grid-template-columns:minmax(0,1fr);gap:6px}.turns{position:static;display:flex;max-height:none}.turns a{flex:none;max-width:200px}}
 ";
 

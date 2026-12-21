@@ -230,7 +230,8 @@ last. Every line has an address, such as `#s2-l18`: step 2, line 18.
 In the details, each log line comes with what happened just before it: the rolls, with the
 number drawn for each; ties and random targets, under the names the engine is given them
 by; effects that did something, such as Life Orb changing the damage; the order moves were
-put in, with their priority and speed; and each damage calculation, step by step. The page
+put in, with their priority and speed; and how damage, accuracy and speed were worked out,
+step by step. A speed is shown only when it changes. The page
 also has each step's requests and state. The engine's verdict is at
 the top, followed by each Pokémon as the battle begins, Showdown's beside the
 engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
@@ -239,7 +240,8 @@ battle up, with any difference marked.
 `harness/src/trace.ts` gets these by playing the recording again on the Showdown it
 was made with, from its numbers, and checking it comes out exactly the same. So it
 works for any scenario, whatever its verdict, and recordings don't have to hold any
-of it. Damage calculations are traced in `harness/src/damage.ts`, and effects, by the names
+of it. Damage, speed and accuracy are traced in `harness/src/damage.ts`,
+`speed.ts` and `accuracy.ts`, and effects, by the names
 coverage uses, in `harness/src/effect-calls.ts`. The `parity` crate
 then lays it all out (`checker/src/view.rs`).
 
