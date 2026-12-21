@@ -4,7 +4,8 @@
 //
 // It says what the scenarios exercise, not whether the engine gets it right. Only
 // Showdown is involved: if no scenario reaches some code, matching every one says
-// nothing about it.
+// nothing about it. The battle engine's code that's about one effect counts towards that
+// effect (engine-effects.ts).
 //
 // Random battles are played too, but don't count: they run an effect by chance, not to test
 // it. The file has how many ran each effect, as a place to look for an example. They also

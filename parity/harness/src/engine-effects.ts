@@ -31,6 +31,9 @@ const CHECKS: [RegExp, string[]][] = [
   [/\.pseudoWeather\["([^"]+)"\]/g, ['move']],
 ];
 
+/** What binds less tightly than `&&`, or ends a statement. `?.` does neither. */
+const LOOSER = /\|\||\?\?|\?(?!\.)|[:,;{}]/g;
+
 /** The start of the last condition open at the end of `line`, and what's outside brackets in
  * it, with everything inside brackets blanked out. */
 function openCondition(line: string): { text: string; outside: string } {
@@ -78,32 +81,33 @@ export function effectBehind(
 
   if (code.startsWith('&&')) {
     condition = openCondition(line);
-    // `a || b && code` needs b, whatever a is.
-    const from = condition.outside.lastIndexOf('||') + 1;
+    // `a || b && code` needs b, whatever a is, and so does `a ? c : b && code`.
+    const last = [...condition.outside.matchAll(LOOSER)].at(-1);
+    const from = last ? last.index + last[0].length : 0;
     condition = { text: condition.text.slice(from), outside: condition.outside.slice(from) };
   } else if (/\bif \(.*\)$/.test(line)) {
     const [, inside = ''] = /\bif \((.*)\)$/.exec(line) ?? [];
     condition = openCondition(inside);
   }
 
-  if (!condition || condition.outside.includes('||')) {
+  // In an `if`, the other side of an operator like that could be what led here.
+  if (!condition || condition.outside.search(LOOSER) !== -1) {
     return null;
   }
 
   const found = new Set<string>();
 
   for (const part of split(condition)) {
-    // `!(...)`, `!x` and `?.y === ...` don't say that the effect is there.
-    if (!part.startsWith('!')) {
-      for (const [check, kinds] of CHECKS) {
-        for (const { 1: name = '', index, 0: all } of part.matchAll(check)) {
-          const id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-          const effect = kinds.map(kind => `${kind}:${id}`).find(listed);
-          const whole = index + all.length === part.length;
+    for (const [check, kinds] of CHECKS) {
+      for (const { 1: name = '', index, 0: all } of part.matchAll(check)) {
+        const id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const effect = kinds.map(kind => `${kind}:${id}`).find(listed);
+        const whole = index + all.length === part.length;
+        // `return !x` and `y === x` don't say that the effect is there.
+        const plain = !/!|==/.test(part.slice(0, index));
 
-          if (effect && whole) {
-            found.add(effect);
-          }
+        if (effect && whole && plain) {
+          found.add(effect);
         }
       }
     }
