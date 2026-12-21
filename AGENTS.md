@@ -74,7 +74,12 @@ cargo xtask parity check                                # compare the engine wit
 cargo xtask parity check --write                        # and update parity/status.md
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
 cargo xtask parity views                                # a page for every scenario, and an index
+cargo xtask parity views --data <folder>                # only their data, as CI does
+cargo xtask parity site main <data> <folder>            # the website of views, from that data
 ```
+
+`.github/workflows/parity-site.yml` publishes the website, and a preview for each PR. It
+runs with a Cloudflare token, so it must never check out or run a PR's code.
 
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
 critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the

@@ -9,6 +9,7 @@
 //!
 //! [`view`] lays one battle out step by step, for finding out why the two part
 //! ways. It uses a [`trace`] of the recording that the harness makes on Showdown.
+//! [`site`] makes the website of views that CI publishes.
 //!
 //! This crate also reads and writes the text formats that this needs, so the
 //! engine itself never has to.
@@ -17,7 +18,10 @@ pub mod arithmetic;
 pub mod check;
 pub mod choice;
 pub mod compare;
+pub mod files;
+pub mod mismatches;
 pub mod recording;
 pub mod report;
+pub mod site;
 pub mod trace;
 pub mod view;

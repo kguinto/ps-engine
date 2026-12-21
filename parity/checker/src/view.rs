@@ -454,7 +454,7 @@ pub fn holder(effect: &EffectTrace) -> &str {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::check;
     use crate::recording::tests::example;

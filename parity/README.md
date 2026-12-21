@@ -121,7 +121,8 @@ recording's scenario is gone, as happens when one is renamed or deleted.
 
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
-push. The same table is in the parity job's summary.
+push. The same table is in the parity job's summary, followed by what differs from
+Showdown, if anything does: up to 20 differences, in the checker's words.
 
 After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
 stages the status files whenever a commit touches the engine, the checker, the
@@ -167,6 +168,41 @@ it reached none, and the reason is at the top. What the engine did in each step,
 marking where that differs from Showdown, come once it can play one. A step runs from
 one decision to the next, so a turn can take several steps, when someone has to choose
 a Pokémon partway through; each step says which turn it starts in.
+
+### Views online
+
+CI publishes the same pages with Cloudflare Pages:
+
+- [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) has every scenario on
+  `main`.
+- Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
+  only the battles whose views differ from `main`'s, and its index links to `main`'s site
+  for the rest. A comment on the pull request links to it, and is updated on each push.
+
+Both also have up to five of the random battles that differ from Showdown, one for each
+kind of difference. They're public. Pull requests from forks and Dependabot don't get a
+preview.
+
+It takes two workflows, because a pull request's code mustn't be able to reach the token
+for uploading, or decide what goes on the site:
+
+1. The parity job in `ci.yml` writes each view's data as JSON, whether or not the check
+   passed, and keeps it as an artifact, `parity-view-data`.
+2. `parity-site.yml` starts when CI finishes. It always runs `main`'s code, which draws
+   the pages from that data without trusting it (`checker/src/site.rs`), uploads them, and
+   comments.
+
+So a preview shows what a pull request changes in the views' data, drawn as `main` draws
+it. A change to how pages look doesn't show until it's merged. If a pull request changes
+what a view holds, `main`'s code can't read it, and the comment says so; use
+`cargo xtask parity views` on the branch instead.
+
+To make the sites locally:
+
+```sh
+cargo xtask parity views --data /tmp/data           # every scenario's data, not drawn
+cargo xtask parity site main /tmp/data /tmp/site    # the site for main; the folder has to be empty
+```
 
 ## Working on the harness
 
