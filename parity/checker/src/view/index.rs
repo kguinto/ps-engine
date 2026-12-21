@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::View;
-use super::html::{REPO, escape};
 use crate::coverage_page;
 use crate::exercised::Exercised;
+use crate::page::{REPO, escape};
 
 /// One battle in the index.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,7 +84,7 @@ pub fn index(
     };
     let coverage = exercised.map_or_else(String::new, |exercised| {
         format!(
-            "<p><a href=\"{}\">What the battles exercise</a>: {} effects ran on Showdown</p>\n",
+            "<p><a href=\"{}\">What the scenarios test</a>: {} effects run in a scenario</p>\n",
             coverage_page::FILE,
             exercised.total()
         )

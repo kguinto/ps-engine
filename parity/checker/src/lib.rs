@@ -27,6 +27,7 @@ pub mod coverage_page;
 pub mod disk;
 pub mod exercised;
 pub mod job_summary;
+pub mod page;
 pub mod recording;
 pub mod report;
 pub mod site;

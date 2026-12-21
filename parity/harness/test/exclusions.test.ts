@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { exclude } from '../src/exclusions.ts';
+import { exclusionProblems, withoutExcluded } from '../src/exclusions.ts';
 
 const effects = () => ({
   'ability:unused': { scenarios: [], random: 0, not_run: ['onStart'] },
@@ -19,26 +19,40 @@ const block = (code: string) => ({ effect: 'move:used', callback: 'onHit', code 
 test('excluded effects and blocks are left out', () => {
   const reason = 'a test';
   const all = effects();
-  const some = exclude(all, [
+  const exclusions = [
     { reason, effects: ['ability:unused'], blocks: [] },
     { reason, effects: [], blocks: [block('return;')] },
-  ]);
-  assert.deepEqual(some.problems, []);
-  assert.deepEqual(some.effects, {
+  ];
+  assert.deepEqual(exclusionProblems(all, exclusions), []);
+  const some = withoutExcluded(all, exclusions);
+  assert.deepEqual(some, {
     'move:used': { scenarios: ['attack/a'], random: 0, missed: { onHit: ['return; (2)'] } },
   });
   assert.deepEqual(all, effects());
   // With nothing left, the parts that would be empty go too.
-  const none = exclude(some.effects, [{ reason, effects: [], blocks: [block('return; (2)')] }]);
-  assert.deepEqual(none.effects, { 'move:used': { scenarios: ['attack/a'], random: 0 } });
+  const none = withoutExcluded(some, [{ reason, effects: [], blocks: [block('return; (2)')] }]);
+  assert.deepEqual(none, { 'move:used': { scenarios: ['attack/a'], random: 0 } });
 });
 
-test('an exclusion that has run, or is gone, is reported', () => {
-  const { problems } = exclude(effects(), [
-    { reason: 'a test', effects: ['move:used', 'item:gone'], blocks: [block('throw;')] },
+test('an excluded block of a callback that no scenario runs is left alone', () => {
+  const all = { 'move:used': { scenarios: [], random: 3, not_run: ['onHit'] } };
+  const exclusions = [{ reason: 'a test', effects: [], blocks: [block('return;')] }];
+  assert.deepEqual(withoutExcluded(all, exclusions), all);
+});
+
+test('an exclusion that has run, even in a random battle, or is gone, is reported', () => {
+  const all = { ...effects(), 'item:by-chance': { scenarios: [], random: 1 } };
+  const problems = exclusionProblems(all, [
+    {
+      reason: 'a test',
+      effects: ['move:used', 'item:by-chance', 'item:gone', 'ability:unused', 'ability:unused'],
+      blocks: [block('throw;')],
+    },
   ]);
-  assert.equal(problems.length, 3);
+  assert.equal(problems.length, 5);
   assert.ok(problems.some(p => p.includes('move:used has run')));
+  assert.ok(problems.some(p => p.includes('item:by-chance has run')));
   assert.ok(problems.some(p => p.includes("there's no item:gone")));
+  assert.ok(problems.some(p => p.includes('ability:unused is excluded twice')));
   assert.ok(problems.some(p => p.includes('throw;')));
 });

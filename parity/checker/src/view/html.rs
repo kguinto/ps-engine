@@ -11,10 +11,9 @@ use std::fmt::Write;
 use super::{
     EngineStep, Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value,
 };
+use crate::coverage_page;
+use crate::page::{REPO, escape};
 use crate::trace::{DamageStep, DamageTrace};
-
-/// Where the code is, for the pages to link to.
-pub const REPO: &str = "https://github.com/kguinto/ps-engine";
 
 /// What to show.
 #[derive(Clone, Copy, Debug, Default)]
@@ -98,10 +97,7 @@ fn effects_html(effects: &[&str], top: &str) -> String {
         .iter()
         .map(|name| {
             let name = escape(name);
-            format!(
-                "<a href=\"{top}{}#{name}\">{name}</a>",
-                crate::coverage_page::FILE
-            )
+            format!("<a href=\"{top}{}#{name}\">{name}</a>", coverage_page::FILE)
         })
         .collect();
     format!(
@@ -345,23 +341,6 @@ fn tag(kind: &str, label: &str) -> String {
     format!("<span class=\"tag {kind}\">{label}</span>")
 }
 
-/// Text made safe to put in a page.
-#[must_use]
-pub fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
 const STYLE: &str = "
 :root{--bg:#fff;--fg:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--tag:#f2f2f7;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--mute:#98989d;--line:#38383a;--tag:#2c2c2e}}
@@ -411,14 +390,6 @@ mod tests {
         assert!(page.contains("<details class=\"setup\" open>"));
         assert!(page.contains("<b class=\"bad\">1 difference</b>"));
         assert_eq!(page.matches("<tr class=\"diff\"><th>spe</th>").count(), 1);
-    }
-
-    #[test]
-    fn text_from_the_recording_is_escaped() {
-        assert_eq!(
-            escape("|-message|<b>\"x\" & 'y'</b>"),
-            "|-message|&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;"
-        );
     }
 
     /// Puts `text` in place of each piece of text in a view, wherever it still makes a

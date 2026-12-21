@@ -1,5 +1,6 @@
-//! The coverage page: every effect with code in Showdown, which scenarios and how many
-//! random battles run it, and the code that never runs. Then what's excluded, and why.
+//! The coverage page: every effect with code in Showdown, the scenarios that run it, and the
+//! code none of them runs. Then what's excluded, and why. It also says how many random
+//! battles ran each effect, but that's by chance, so it changes no total and no status.
 //!
 //! It's one file with nothing loaded from elsewhere, like the views it links to. Each
 //! effect's row has its name as its anchor, such as `coverage.html#ability:drizzle`, which
@@ -12,7 +13,7 @@
 use std::fmt::Write;
 
 use crate::exercised::{Coverage, Effect, Exclusion};
-use crate::view::html::{REPO, escape};
+use crate::page::{REPO, escape};
 
 /// The page's file name, beside the index.
 pub const FILE: &str = "coverage.html";
@@ -41,10 +42,9 @@ pub fn page(coverage: &Coverage, address: &dyn Fn(&str) -> Option<String>) -> St
         let _ = write!(
             totals,
             "<tr><td>{title}</td><td class=\"n\">{}</td><td class=\"n\">{}</td>\
-             <td class=\"n\">{}</td><td class=\"n\">{}</td><td class=\"n\">{}</td></tr>",
+             <td class=\"n\">{}</td><td class=\"n\">{}</td></tr>",
             effects.len(),
-            count(&Effect::ran),
-            count(&|e| !e.scenarios.is_empty()),
+            count(&Effect::in_a_scenario),
             count(&|e| e.blocks_missed() == 0),
             effects
                 .iter()
@@ -54,7 +54,7 @@ pub fn page(coverage: &Coverage, address: &dyn Fn(&str) -> Option<String>) -> St
         let _ = write!(
             sections,
             "<section><h2>{title}</h2><table class=\"effects\"><tr><th>Effect</th>\
-             <th>Scenarios</th><th>Random battles</th><th>Code that never ran</th></tr>"
+             <th>Scenarios</th><th>Code no scenario runs</th><th>Random battles, by chance</th></tr>"
         );
         for (name, effect) in effects {
             row(&mut sections, name, effect, address);
@@ -69,16 +69,16 @@ pub fn page(coverage: &Coverage, address: &dyn Fn(&str) -> Option<String>) -> St
 <title>Parity coverage</title>
 <style>{STYLE}</style></head><body>
 <p class=\"back\"><a href=\"index.html\">All views</a> · <a href=\"{REPO}\">GitHub</a></p>
-<h1>What the battles exercise</h1>
-<p class=\"meta\">Which effects' code Showdown <code>{commit}</code> ran in the scenarios and {random} \
-random battles. It says nothing about whether the engine gets them right: effects verified against the \
-engine aren't counted yet.</p>
-<table class=\"totals\"><tr><th></th><th>Effects</th><th>Ran</th><th>In a scenario</th><th>All code ran</th>\
-<th>Blocks that never ran</th></tr>{totals}</table>
+<h1>What the scenarios test</h1>
+<p class=\"meta\">Which effects' code the scenarios run on Showdown <code>{commit}</code>. It says nothing \
+about whether the engine gets them right: effects verified against the engine aren't counted yet. The \
+{random} random battles look for problems nobody thought to test, so running in one doesn't count.</p>
+<table class=\"totals\"><tr><th></th><th>Effects</th><th>In a scenario</th><th>All code run</th>\
+<th>Blocks no scenario runs</th></tr>{totals}</table>
 <div class=\"bar\"><input id=\"filter\" type=\"search\" placeholder=\"Filter by effect, scenario or code\">
-<select id=\"show\"><option value=\"\">Every effect</option><option value=\"never\">Never ran</option>\
-<option value=\"partly\">Ran, with code missed</option><option value=\"all\">All code ran</option>\
-<option value=\"unscripted\">Not in any scenario</option></select></div>
+<select id=\"show\"><option value=\"\">Every effect</option><option value=\"none\">In no scenario</option>\
+<option value=\"partly\">In a scenario, with code missed</option><option value=\"all\">In a scenario, all code run</option>\
+<option value=\"never\">In no battle at all</option></select></div>
 {sections}
 {excluded}
 <script>{SCRIPT}</script>
@@ -91,8 +91,9 @@ engine aren't counted yet.</p>
 }
 
 fn row(out: &mut String, name: &str, effect: &Effect, address: &dyn Fn(&str) -> Option<String>) {
-    let state = match (effect.ran(), effect.blocks_missed()) {
-        (false, _) => "never",
+    let state = match (effect.in_a_scenario(), effect.blocks_missed()) {
+        (false, _) if effect.random == 0 => "none never",
+        (false, _) => "none",
         (true, 0) => "all",
         (true, _) => "partly",
     };
@@ -121,20 +122,15 @@ fn row(out: &mut String, name: &str, effect: &Effect, address: &dyn Fn(&str) -> 
     let id = name.split_once(':').map_or(name, |(_, id)| id);
     let _ = write!(
         out,
-        "<tr id=\"{name}\" class=\"{state}{unscripted}\"><td>{id}</td><td>{scenarios}</td>\
-         <td>{random}</td><td>{missed}</td></tr>",
+        "<tr id=\"{name}\" class=\"{state}\"><td>{id}</td><td>{scenarios}</td>\
+         <td>{missed}</td><td>{random}</td></tr>",
         name = escape(name),
-        unscripted = if effect.scenarios.is_empty() {
-            " unscripted"
-        } else {
-            ""
-        },
         id = escape(id),
         missed = missed_html(effect),
     );
 }
 
-/// What never ran, folded away unless the whole effect is one short list.
+/// What no scenario runs, folded away unless the whole effect is one short list.
 fn missed_html(effect: &Effect) -> String {
     let mut parts = String::new();
     for callback in &effect.not_run {
@@ -192,9 +188,9 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}.back{margi
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}code,pre{font-family:var(--mono);font-size:12.5px}
 table{border-collapse:collapse}th{text-align:left;color:var(--mute);font-weight:600;font-size:12px}th,td{padding:4px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .totals th:not(:first-child),td.n{text-align:right}
-table.effects{width:100%;table-layout:fixed}table.effects th:nth-child(1){width:20%}table.effects th:nth-child(2){width:26%}table.effects th:nth-child(3){width:12%}
+table.effects{width:100%;table-layout:fixed}table.effects th:nth-child(1){width:20%}table.effects th:nth-child(2){width:26%}table.effects th:nth-child(4){width:14%}
 table.effects td{overflow-wrap:anywhere}table.effects td:first-child{font-family:var(--mono);font-size:13px;border-left:3px solid var(--line)}
-tr.never td:first-child{border-left-color:var(--bad)}tr.all td:first-child{border-left-color:var(--good)}
+tr.none td:first-child{border-left-color:var(--bad)}tr.all td:first-child{border-left-color:var(--good)}
 tr:target{background:var(--tag)}tr[id]{scroll-margin-top:60px}
 .bar{position:sticky;top:0;background:var(--bg);padding:10px 0;margin-top:12px;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;z-index:1}
 #filter{flex:1;max-width:420px}#filter,#show{padding:6px 10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
@@ -210,7 +206,7 @@ mod tests {
     use crate::exercised::tests::coverage;
 
     #[test]
-    fn each_effect_says_what_ran_it_and_what_never_ran() {
+    fn each_effect_says_what_runs_it_and_what_nothing_does() {
         let page = page(&coverage(), &|name| {
             (name == "turn/rain").then(|| "https://main.example/turn/rain.html".to_owned())
         });
@@ -218,18 +214,18 @@ mod tests {
         assert!(
             page.contains(
                 "<tr id=\"ability:drizzle\" class=\"partly\"><td>drizzle</td><td>gone/x<br>\
-             <a href=\"https://main.example/turn/rain.html\">turn/rain</a></td><td>20 or more</td>"
+             <a href=\"https://main.example/turn/rain.html\">turn/rain</a></td><td><details>"
             ),
             "{page}"
         );
         assert!(page.contains("<code>onEnd</code>:</p><pre>return;</pre>"));
-        assert!(page.contains("<tr id=\"item:unused\" class=\"never unscripted\">"));
+        assert!(page.contains("<tr id=\"item:unused\" class=\"none never\">"));
         assert!(page.contains("<code>onTakeItem</code>: all of it"));
         assert!(page.contains("<summary>1: nothing has it</summary><p>ability:airlock</p>"));
-        // Effects, ran, in a scenario, all code ran, blocks.
+        // Effects, in a scenario, all code run, blocks.
         assert!(page.contains(
             "<tr><td>Items</td><td class=\"n\">1</td><td class=\"n\">0</td><td class=\"n\">0</td>\
-             <td class=\"n\">0</td><td class=\"n\">1</td></tr>"
+             <td class=\"n\">1</td></tr>"
         ));
     }
 

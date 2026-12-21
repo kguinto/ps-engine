@@ -13,6 +13,7 @@
 //! A view that can't be read stops a site being made: publishing the rest would look
 //! complete. That happens when a pull request changes what a view holds, since `main`'s
 //! code reads it, so for a pull request it isn't a failure. The comment explains it.
+//! Coverage that can't be read only costs a pull request its coverage page.
 //!
 //! Both have a coverage page (`coverage_page.rs`) if the folder has the data for it. A pull
 //! request's shows everything, not only what changed.
@@ -49,9 +50,10 @@ pub struct Addresses<'a> {
 ///
 /// # Errors
 ///
-/// If a view can't be read, there are none, or `folder` already has something in it.
+/// If a view or the coverage can't be read, there are no views, or `folder` already has something in it.
 pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
     let Data { views, coverage } = load(data)?;
+    let coverage = coverage.transpose()?;
     write_site(folder, views.values(), None, coverage.as_ref())
 }
 
@@ -78,6 +80,13 @@ pub fn preview(
             return Ok(UNREADABLE.to_owned());
         }
     };
+    let (coverage, unreadable) = match coverage {
+        Some(Err(why)) => {
+            println!("no coverage page: {why}");
+            (None, true)
+        }
+        coverage => (coverage.and_then(Result::ok), false),
+    };
     let main = main_data.and_then(|data| {
         load(data)
             .map_err(|why| println!("main's views can't be compared with: {why}"))
@@ -85,7 +94,11 @@ pub fn preview(
     });
     let Some(main) = main else {
         write_site(folder, views.values(), None, coverage.as_ref())?;
-        return Ok(comment_without_main(&views, addresses));
+        let mut comment = comment_without_main(&views, addresses);
+        if unreadable {
+            comment += NO_COVERAGE;
+        }
+        return Ok(comment);
     };
     let changes = Changes::new(&views, &main.views);
     let entries = |views: &[&View]| views.iter().copied().map(Entry::from).collect::<Vec<_>>();
@@ -101,10 +114,12 @@ pub fn preview(
         coverage.as_ref(),
     )?;
     let mut comment = changes.comment(&main.views, addresses);
-    if coverage.is_some() && coverage != main.coverage {
+    if unreadable {
+        comment += NO_COVERAGE;
+    } else if coverage.is_some() && coverage != main.coverage.and_then(Result::ok) {
         let _ = writeln!(
             comment,
-            "\n[What the battles exercise]({}/{}) isn't the same as on `main`.",
+            "\n[What the scenarios test]({}/{}) isn't the same as on `main`.",
             addresses.preview,
             coverage_page::FILE
         );
@@ -191,6 +206,11 @@ since CI ran here, running CI again fixes it. Otherwise, this workflow run's log
 it couldn't read. To see the views, run `cargo xtask parity views` on the branch.
 
 If an earlier push has a preview, it's still up, but it's out of date.
+";
+
+const NO_COVERAGE: &str = "
+There's no coverage page: `main`'s code can't read the coverage data this pull request's CI \
+made. That's expected if this pull request changes what it holds.
 ";
 
 /// The comment when there's nothing to compare with.
@@ -365,6 +385,19 @@ mod tests {
         assert!(page.contains(">gone/x<br>"));
         assert!(read("index.html").contains("coverage.html"));
         assert!(read("attack/a.html").contains("../coverage.html#ability:drizzle"));
+
+        // In another form, only the coverage page is lost.
+        fs::write(data.join("coverage.json"), "{}").unwrap();
+        let site = folder.0.join("form");
+        for main in [Some(main.as_path()), None] {
+            let _ = fs::remove_dir_all(&site);
+            let comment = preview(&data, main, &site, ADDRESSES).unwrap();
+            assert!(comment.contains("no coverage page"), "{comment}");
+            assert!(site.join("attack/a.html").exists());
+            assert!(!site.join("coverage.html").exists());
+        }
+        assert!(super::main(&data, &folder.0.join("main-site")).is_err());
+        fs::write(data.join("coverage.json"), &json).unwrap();
 
         // With the same on main, the comment doesn't mention it.
         fs::write(main.join("coverage.json"), &json).unwrap();

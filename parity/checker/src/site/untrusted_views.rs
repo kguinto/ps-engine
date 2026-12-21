@@ -1,4 +1,4 @@
-//! Reads the views a site is made from, and what the battles exercise, without trusting
+//! Reads the views a site is made from, and what the scenarios test, without trusting
 //! them.
 //!
 //! The folder comes from a CI run, and a pull request's CI runs the pull request's code.
@@ -11,9 +11,9 @@
 //!   mistake is explained, rather than using up the workflow's time or memory.
 //! - Errors are quoted, since a line GitHub reads as a command could be hidden in one.
 //!
-//! `coverage.json` at the top holds what the battles exercise. Every other file is a view.
+//! `coverage.json` at the top holds what the scenarios test. Every other file is a view.
 //!
-//! One bad file refuses the whole folder. What the views say isn't checked, so whatever
+//! One bad view refuses the whole folder. What the views say isn't checked, so whatever
 //! uses them has to treat it as text.
 
 use std::collections::BTreeMap;
@@ -46,15 +46,16 @@ const LIMITS: Limits = Limits {
 /// Views by name.
 pub(super) type Views = BTreeMap<String, View>;
 
-/// The file with what the battles exercise, without `.json`. No view can have this name.
+/// The file with what the scenarios test, without `.json`. No view can have this name.
 const COVERAGE: &str = "coverage";
 
 /// What a folder holds.
 #[derive(Default)]
 pub(super) struct Data {
     pub(super) views: Views,
-    /// Older runs of CI didn't write it.
-    pub(super) coverage: Option<Coverage>,
+    /// Older runs of CI didn't write it. If it can't be read, this says why, and the views
+    /// are still used: a pull request can change what it holds.
+    pub(super) coverage: Option<Result<Coverage, String>>,
 }
 
 /// Whether a view's name can be used as a path and in an address: folders and a name,
@@ -126,7 +127,7 @@ fn load_folder(
             .checked_sub(size)
             .ok_or("the views are too big, taken together")?;
         if name == COVERAGE {
-            data.coverage = Some(read_json(&entry.path()).map_err(|e| format!("{e:?}"))?);
+            data.coverage = Some(read_json(&entry.path()).map_err(|e| format!("{e:?}")));
             continue;
         }
         let view: View = read_json(&entry.path()).map_err(|e| format!("{e:?}"))?;
@@ -202,7 +203,7 @@ mod tests {
         let json = serde_json::to_string(&coverage()).unwrap();
         fs::write(data.join("coverage.json"), &json).unwrap();
         let loaded = load(&data).unwrap();
-        assert_eq!(loaded.coverage, Some(coverage()));
+        assert_eq!(loaded.coverage, Some(Ok(coverage())));
         assert_eq!(loaded.views.len(), 1);
         // Anywhere else it's taken for a view, which it isn't.
         fs::rename(
@@ -211,6 +212,17 @@ mod tests {
         )
         .unwrap();
         assert!(load(&data).is_err());
+    }
+
+    #[test]
+    fn coverage_in_another_form_keeps_the_views() {
+        let folder = Folder::new("coverage-form");
+        let data = folder.data("data", &[("attack/a", "")]);
+        fs::write(data.join("coverage.json"), "{\"x\\n::error::x\":1}").unwrap();
+        let loaded = load(&data).unwrap();
+        assert_eq!(loaded.views.len(), 1);
+        let why = loaded.coverage.unwrap().unwrap_err();
+        assert!(why.contains("::error::") && !why.contains('\n'), "{why}");
     }
 
     #[test]

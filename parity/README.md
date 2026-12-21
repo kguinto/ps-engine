@@ -23,7 +23,7 @@ scenario step by step.
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
-| `exercised.json` | Which effects' code the battles run on Showdown. Written by `cargo xtask parity coverage` |
+| `exercised.json` | Which effects' code the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
@@ -136,11 +136,11 @@ stages the status files whenever a commit touches the engine, the checker, the
 scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
 can't be forgotten.
 
-### What the battles exercise
+### What the scenarios test
 
-If no battle reaches some of Showdown's code, matching every battle says nothing about it.
-`exercised.json` says which code the scenarios and random battles run, for each move,
-ability, item and condition that has functions of its own in Showdown:
+If no scenario reaches some of Showdown's code, matching every one says nothing about it.
+`exercised.json` says which code the scenarios run, for each move, ability, item and
+condition that has functions of its own in Showdown:
 
 ```sh
 cargo xtask parity coverage      # after adding or changing a scenario
@@ -149,27 +149,30 @@ cargo xtask parity coverage      # after adding or changing a scenario
 Recording everything does it too. For each effect the file has:
 
 - `scenarios`: the scenarios its code ran in;
-- `random`: how many random battles it ran in, counted up to 20;
-- `not_run`: its functions that never ran;
-- `missed`: for its other functions, the code of each block that never ran.
+- `not_run`: its functions that no scenario runs;
+- `missed`: for its other functions, the code of each block that no scenario runs;
+- `random`: how many random battles it also ran in, counted up to 20.
 
-It says what Showdown ran, not what the engine gets right. Everything counts,
-except code for older generations and what's in `coverage-excluded.toml`. Each exclusion is
-the maintainer's decision, with a reason, for code that no Champions battle can reach. The
-command fails if any of it ever runs. Effects that only
-Showdown's battle engine handles, such as Levitate, aren't listed yet, and neither is the
-battle engine itself.
+**Only scenarios count.** A scenario is written to test something. A random battle runs an
+effect by chance, among many others, so it's for finding problems nobody thought to test.
+`random` changes no total: it only says whether there's a battle to take an example from.
+
+It says what Showdown ran, not what the engine gets right. Everything counts, except code
+for older generations and what's in `coverage-excluded.toml`. Each exclusion is the
+maintainer's decision, with a reason, for code that no Champions battle can reach. The
+command fails if any battle, even a random one, runs it. Effects that only Showdown's battle
+engine handles, such as Levitate, aren't listed yet, and neither is the battle engine itself.
 
 `harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
 or different values taking the same path.
 
 CI records everything again, so it fails if the file is out of date. A pull request's
-comment has the totals before and after, and names the effects that are newly reached or no
-longer are.
+comment has the totals before and after, and names the effects that are newly in a scenario
+or no longer in one.
 
 `cargo xtask parity views` shows the file as a page, `coverage.html`, beside the index: every
-effect, the scenarios that run it, and the code that never runs, then what's excluded. Each
+effect, the scenarios that run it, and the code none of them runs, then what's excluded. Each
 scenario's page lists the effects it ran. The website has both too.
 
 ### Viewing a battle
@@ -232,8 +235,8 @@ preview.
 It takes two workflows, because a pull request's code mustn't be able to reach the token
 for uploading, or decide what goes on the site:
 
-1. The parity job in `ci.yml` writes each view's data as JSON, and what the battles
-   exercise as `coverage.json` beside them. It does so whether or not the check passed, and
+1. The parity job in `ci.yml` writes each view's data as JSON, and what the scenarios
+   test as `coverage.json` beside them. It does so whether or not the check passed, and
    keeps them as an artifact, `parity-view-data`.
 2. `parity-site.yml` starts when CI finishes. It always runs `main`'s code, which draws
    the pages from that data without trusting it (`checker/src/site.rs`), uploads them, and

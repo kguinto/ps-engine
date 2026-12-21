@@ -9,7 +9,7 @@
 //! are kept.
 //!
 //! With `--compare`, which CI uses, it also writes a folder of reports:
-//! `comparison.md`, comparing the results, and what the battles exercise, with another
+//! `comparison.md`, comparing the results, and what the scenarios test, with another
 //! `status.json` and `exercised.json`, for each pull request; `mismatches.md`, what
 //! differs, if anything does; and `random.txt`, the mismatching random battles worth
 //! viewing, one name on each line.
@@ -19,8 +19,8 @@
 //! - `view` lays out one scenario or random battle, from a trace the harness made, and
 //!   saves it as JSON. `render` draws a saved view for the terminal or as a web page.
 //! - `pages` makes pages for many battles at once, from traces in a folder, then writes
-//!   `index.html` there, listing every view in the folder, and `coverage.html`. `data` saves the same views
-//!   as JSON in another folder, without drawing them.
+//!   `index.html` there, listing every view in the folder, and `coverage.html`. `data`
+//!   saves the same views as JSON in another folder, without drawing them.
 //! - `site` makes the website CI publishes, from a folder `data` wrote, perhaps in
 //!   another branch's CI. `site.rs` in the library says why that folder isn't trusted.
 
@@ -96,7 +96,7 @@ fn main() -> ExitCode {
 /// if the page is out of date.
 ///
 /// With `compare`, it also writes reports into the second folder: how the status and what
-/// the battles exercise compare with the files in the first, what differs, and which
+/// the scenarios test compare with the files in the first, what differs, and which
 /// random battles to view. They're written even if the check fails, so that a regression
 /// shows up there too. A missing file counts as an empty one.
 fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
@@ -153,7 +153,7 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         // It's written by the base's code, which may write it in another form.
         let base_exercised: Exercised =
             read_or_empty(&base.join("exercised.json")).unwrap_or_else(|why| {
-                println!("what the battles exercised before can't be compared with: {why}");
+                println!("what the scenarios tested before can't be compared with: {why}");
                 Exercised::default()
             });
         let exercised: Exercised = read_or_empty(&files.root.join("parity/exercised.json"))?;
@@ -279,7 +279,7 @@ fn pages(folder: &Path, names: &[&str]) -> Result<(), String> {
 }
 
 /// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
-/// `coverage.json` there has what the battles exercise. Nothing is drawn: `site` does
+/// `coverage.json` there has what the scenarios test. Nothing is drawn: `site` does
 /// that, perhaps on another machine.
 fn data(traces: &Path, folder: &Path, names: &[&str]) -> Result<(), String> {
     let coverage = Coverage::read(&BattleFiles::find()?.root)?;

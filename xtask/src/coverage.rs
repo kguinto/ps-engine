@@ -1,4 +1,4 @@
-//! Updates `parity/exercised.json`: which effects' code the recorded battles run on
+//! Updates `parity/exercised.json`: which effects' code the scenarios run on
 //! Showdown, for `cargo xtask parity coverage`.
 //!
 //! `parity/harness/src/coverage.ts` does the measuring. This finds what it needs: the

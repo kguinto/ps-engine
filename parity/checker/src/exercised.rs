@@ -1,10 +1,12 @@
-//! Which effects' code the recorded battles run on Showdown, from
+//! Which effects' code the scenarios run on Showdown, from
 //! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
 //! what isn't counted, from `parity/coverage-excluded.toml`, for the coverage page
 //! (`coverage_page.rs`).
 //!
-//! `parity/harness/src/coverage.ts` writes the file. It says what the battles reach, not
-//! whether the engine gets it right: the engine isn't involved.
+//! `parity/harness/src/coverage.ts` writes the file. It says what the scenarios reach, not
+//! whether the engine gets it right: the engine isn't involved. Random battles are counted
+//! beside that but never change a total, since they run an effect by chance rather than to
+//! test it.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -14,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::disk::{read, read_json};
 
-/// What the battles exercise.
+/// What the scenarios test.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exercised {
@@ -32,36 +34,36 @@ pub struct Exercised {
 pub struct Effect {
     /// The scenarios it ran in, by name.
     pub scenarios: Vec<String>,
-    /// How many random battles it ran in, up to 20.
+    /// How many random battles it also ran in, up to 20. They don't count as testing it.
     pub random: usize,
-    /// Its functions that never ran.
+    /// Its functions that no scenario runs.
     #[serde(default)]
     pub not_run: Vec<String>,
-    /// For its other functions, the code of each block that never ran.
+    /// For its other functions, the code of each block that no scenario runs.
     #[serde(default)]
     pub missed: BTreeMap<String, Vec<String>>,
 }
 
 impl Effect {
-    /// Whether any of its code ran in any battle.
+    /// Whether a scenario runs any of its code.
     #[must_use]
-    pub fn ran(&self) -> bool {
-        !self.scenarios.is_empty() || self.random > 0
+    pub fn in_a_scenario(&self) -> bool {
+        !self.scenarios.is_empty()
     }
 
-    /// Blocks that never ran. A function that never ran is one.
+    /// Blocks that no scenario runs. A function that none runs is one.
     #[must_use]
     pub fn blocks_missed(&self) -> usize {
         self.not_run.len() + self.missed.values().map(Vec::len).sum::<usize>()
     }
 }
 
-/// What the battles exercise, with what isn't counted. The site's data has it as
+/// What the scenarios test, with what isn't counted. The site's data has it as
 /// `coverage.json`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Coverage {
-    /// What the battles exercise.
+    /// What the scenarios test.
     pub exercised: Exercised,
     /// What isn't counted.
     pub excluded: Vec<Exclusion>,
@@ -127,11 +129,11 @@ impl Exercised {
             .collect()
     }
 
-    /// How many effects ran, such as `589 of 651`.
+    /// How many effects run in a scenario, such as `20 of 651`.
     #[must_use]
     pub fn total(&self) -> String {
-        let ran = self.effects.values().filter(|e| e.ran()).count();
-        format!("{ran} of {}", self.effects.len())
+        let tested = self.effects.values().filter(|e| e.in_a_scenario()).count();
+        format!("{tested} of {}", self.effects.len())
     }
 
     /// How this compares with an earlier version, for the comment on a pull request: the
@@ -154,12 +156,12 @@ impl Exercised {
         };
         let mut page = format!(
             "\
-#### What the battles exercise on Showdown
+#### What the scenarios test
 
 | | Before | After |
 |---|---|---|
-| Effects whose code ran | {} | {} |
-| Blocks of their code that never ran | {} | {} |
+| Effects in a scenario | {} | {} |
+| Blocks of their code no scenario runs | {} | {} |
 ",
             ran(before),
             ran(self),
@@ -180,12 +182,11 @@ impl Exercised {
                         .expect("writing to a string");
                 }
             };
-            list("Newly exercised", &|before, now| !before.ran() && now.ran());
-            list("No longer in any scenario", &|before, now| {
-                !before.scenarios.is_empty() && now.scenarios.is_empty()
+            list("Newly in a scenario", &|before, now| {
+                !before.in_a_scenario() && now.in_a_scenario()
             });
-            list("No longer in any random battle", &|before, now| {
-                before.random > 0 && now.random == 0
+            list("No longer in any scenario", &|before, now| {
+                before.in_a_scenario() && !now.in_a_scenario()
             });
         }
         page += "\nThis is what Showdown ran, not what the engine gets right. Effects verified \
@@ -259,13 +260,14 @@ pub(crate) mod tests {
         let before = exercised(&[("a", 1, 1), ("b", 0, 1), ("c", 0, 0), ("gone", 1, 1)]);
         let page = exercised(&[("a", 0, 1), ("b", 0, 0), ("c", 1, 0)]).comparison(&before);
         assert!(
-            page.contains("| Effects whose code ran | 3 of 4 | 2 of 3 |"),
+            page.contains("| Effects in a scenario | 2 of 4 | 1 of 3 |"),
             "{page}"
         );
-        assert!(page.contains("never ran | 8 | 6 |"));
-        assert!(page.contains("**Newly exercised:** `c`\n"));
+        assert!(page.contains("no scenario runs | 8 | 6 |"));
+        assert!(page.contains("**Newly in a scenario:** `c`\n"));
         assert!(page.contains("**No longer in any scenario:** `a`\n"));
-        assert!(page.contains("**No longer in any random battle:** `b`\n"));
+        // Only a random battle ran it, so losing that says nothing.
+        assert!(!page.contains("`b`"));
     }
 
     #[test]

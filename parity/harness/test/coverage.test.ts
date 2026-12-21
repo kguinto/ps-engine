@@ -90,7 +90,12 @@ test('an effect counts as used in the battles where its code runs', async () => 
     scenario: join(parity, 'scenarios', `${name}.json`),
     recording: join(parity, 'recordings', `${name}.json`),
   });
-  const { callbacks, uses, ran, generation } = await measure({
+  const {
+    callbacks,
+    uses,
+    ranInScenarios: ran,
+    generation,
+  } = await measure({
     showdown: execFileSync('cargo', ['xtask', 'showdown', 'path'], { encoding: 'utf8' }).trim(),
     gameData: folder,
     battles: [battle('attack/life-orb'), battle('turn/leftovers-fastest-first')],
