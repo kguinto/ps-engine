@@ -1,8 +1,9 @@
 //! A battle in words: what each move did, turn by turn.
 //!
-//! It's read from Showdown's log, for finding the right place quickly. It leaves out blank
-//! lines, `|split|` lines, the public copy of each HP line, and some details, such as whose
-//! ability did it. It shows any line it has no words for as it is. Nothing is compared here: the exact lines are one click away.
+//! It's read from Showdown's log, for finding the right place quickly. It leaves out
+//! blank lines, `|split|` lines, the public copy of each HP line, and some details, such
+//! as whose ability did it. It shows any line it has no words for as it is. Nothing is
+//! compared here: the exact lines are one click away.
 
 use super::{Row, View};
 
@@ -151,6 +152,13 @@ fn say(kind: &str, fields: &[&str]) -> Option<String> {
             None => format!("{text} HP"),
         },
     };
+    // These aren't about a Pokémon. Every other line starts with one.
+    match (kind, field(0)?) {
+        ("-weather", "none") => return Some("The weather clears".to_owned()),
+        ("-weather", weather) => return Some(format!("Weather: {weather}{from}")),
+        ("win", player) => return Some(format!("{player} wins")),
+        _ => {}
+    }
     let pokemon = who(field(0)?);
     Some(match kind {
         "switch" | "drag" => format!("{pokemon} comes in, {}", hp(field(2)?)),
@@ -174,11 +182,6 @@ fn say(kind: &str, fields: &[&str]) -> Option<String> {
         "-ability" => format!("{pokemon} shows {}", field(1)?),
         "-item" => format!("{pokemon} has {}{from}", field(1)?),
         "-enditem" => format!("{pokemon} loses {}{from}", field(1)?),
-        "-weather" => match field(0)? {
-            "none" => "The weather clears".to_owned(),
-            weather => format!("Weather: {weather}{from}"),
-        },
-        "win" => format!("{} wins", field(0)?),
         _ => return None,
     })
 }
@@ -265,6 +268,15 @@ mod tests {
         assert_eq!(parts[0].1[0].1, "|-something|p1a: Snorlax");
         // One with a part missing, too.
         assert_eq!(parts[0].1[1].1, "|-damage|p1a: Snorlax");
+    }
+
+    #[test]
+    fn a_line_that_is_not_about_a_pokemon_has_words_too() {
+        assert_eq!(say("win", &["Red"]).unwrap(), "Red wins");
+        assert_eq!(say("-weather", &["none"]).unwrap(), "The weather clears");
+        let rain = say("-weather", &["RainDance", "[from] ability: Drizzle"]);
+        assert_eq!(rain.unwrap(), "Weather: RainDance (ability: Drizzle)");
+        assert_eq!(say("win", &[]), None);
     }
 
     #[test]
