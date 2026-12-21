@@ -1,9 +1,11 @@
 //! The pages around the battles' own: an overview, a list of battles, a list of effects and
 //! a page for each effect. They're the same for `cargo xtask parity views` and the website.
 //!
-//! [`Contents`] says what a site holds. A pull request's site only has pages for battles
-//! that differ from `main`'s, so the rest link there ([`Main`]), and its overview shows what
-//! the pull request changes.
+//! [`write_site`] is the one place that decides which battles get a page and where the rest
+//! link, for all three kinds of site: the local viewer's, `main`'s and a pull request's. A
+//! pull request's only has pages for battles that differ from `main`'s, so the rest link there
+//! ([`OnMain`]), and its overview shows what the pull request changes. The pages themselves
+//! are drawn from `Contents`, which has those decisions in it.
 //!
 //! In CI, what's in here can come from a pull request, and `main` publishes the pages. So all
 //! text is escaped, and an address is only made from a name that's known to be plain: a
@@ -18,6 +20,7 @@ mod list_filter;
 mod overview;
 mod search;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::disk::write_file;
@@ -27,23 +30,78 @@ use crate::verdict::Verdict;
 use crate::view::View;
 use crate::view::html::{Around, html};
 
+/// What `main` has, to make a pull request's site from.
+#[derive(Clone, Copy, Debug)]
+pub struct OnMain<'a> {
+    /// Its site's address, without a slash at the end.
+    pub site: &'a str,
+    /// Its views, by name.
+    pub views: &'a BTreeMap<String, View>,
+    /// What its scenarios test, if that's known.
+    pub coverage: Option<&'a Coverage>,
+}
+
+impl OnMain<'_> {
+    /// Whether `main` has this view, exactly the same. Then its page there will do.
+    #[must_use]
+    pub fn has(&self, view: &View) -> bool {
+        self.views.get(&view.name) == Some(view)
+    }
+}
+
+/// Writes a whole site into a folder: a page for each view, unless `main` has the same one,
+/// and the pages around them, which link to wherever each battle's page is.
+///
+/// # Errors
+///
+/// If a page can't be written.
+pub fn write_site(
+    folder: &Path,
+    views: &[&View],
+    coverage: Option<&Coverage>,
+    main: Option<OnMain<'_>>,
+) -> Result<(), String> {
+    let gets_a_page = |view: &View| !main.is_some_and(|main| main.has(view));
+    let battles: Vec<_> = views
+        .iter()
+        .map(|view| Entry::new(view, gets_a_page(view)))
+        .collect();
+    let main_battles: Vec<_> = main
+        .iter()
+        .flat_map(|main| main.views.values())
+        .map(|view| Entry::new(view, false))
+        .collect();
+    let contents = Contents {
+        battles: &battles,
+        coverage,
+        main: main.map(|main| Main {
+            site: main.site,
+            battles: &main_battles,
+            coverage: main.coverage,
+        }),
+    };
+    for view in views.iter().filter(|view| gets_a_page(view)) {
+        write_battle(folder, view, &contents)?;
+    }
+    write_around(folder, &contents)
+}
+
 /// One battle, for lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Entry {
+struct Entry {
     /// Its name, such as `attack/life-orb`. Its page is at this path, with `.html`.
-    pub name: String,
+    name: String,
     /// What it's for.
-    pub about: String,
+    about: String,
     /// How it went on the engine.
-    pub verdict: Verdict,
-    /// Whether its page is here, rather than on `main`'s site.
-    pub here: bool,
+    verdict: Verdict,
+    /// Whether its page is here, rather than on `main`'s site. Only [`write_site`] decides.
+    here: bool,
 }
 
 impl Entry {
     /// A battle for a list.
-    #[must_use]
-    pub fn new(view: &View, here: bool) -> Self {
+    fn new(view: &View, here: bool) -> Self {
         Self {
             name: view.name.clone(),
             about: view.about.clone(),
@@ -58,36 +116,27 @@ impl Entry {
     }
 }
 
-/// What `main` has, for a pull request's site.
+/// [`OnMain`], with its battles as they're listed.
 #[derive(Clone, Copy, Debug)]
-pub struct Main<'a> {
-    /// Its site's address, without a slash at the end.
-    pub site: &'a str,
-    /// Its battles.
-    pub battles: &'a [Entry],
-    /// What its scenarios test, if that's known.
-    pub coverage: Option<&'a Coverage>,
+struct Main<'a> {
+    site: &'a str,
+    battles: &'a [Entry],
+    coverage: Option<&'a Coverage>,
 }
 
 /// What a site holds.
 #[derive(Clone, Copy, Debug)]
-pub struct Contents<'a> {
+struct Contents<'a> {
     /// Every battle, in order, including those whose page is on `main`'s site.
-    pub battles: &'a [Entry],
+    battles: &'a [Entry],
     /// What the scenarios test, if that's known.
-    pub coverage: Option<&'a Coverage>,
+    coverage: Option<&'a Coverage>,
     /// What to compare with, for a pull request.
-    pub main: Option<Main<'a>>,
+    main: Option<Main<'a>>,
 }
 
 impl Contents<'_> {
     /// Where a battle's page is, from a page whose way back to the top is `top`.
-    #[must_use]
-    pub fn battle(&self, name: &str, top: &str) -> Option<String> {
-        let entry = self.battles.iter().find(|entry| entry.name == name)?;
-        self.address(entry, top)
-    }
-
     fn address(&self, entry: &Entry, top: &str) -> Option<String> {
         if entry.here {
             Some(format!("{top}{}.html", entry.name))
@@ -110,8 +159,7 @@ impl Contents<'_> {
     }
 
     /// The battles before and after this one in its folder, as they're listed.
-    #[must_use]
-    pub fn neighbours(&self, name: &str, top: &str) -> [Option<String>; 2] {
+    fn neighbours(&self, name: &str, top: &str) -> [Option<String>; 2] {
         let Some(this) = self.battles.iter().find(|entry| entry.name == name) else {
             return [None, None];
         };
@@ -125,8 +173,7 @@ impl Contents<'_> {
     }
 
     /// An effect as a link, or only its name if it has no page.
-    #[must_use]
-    pub fn effect(&self, effect: &str, top: &str) -> String {
+    fn effect(&self, effect: &str, top: &str) -> String {
         let name = escape(self.coverage.map_or(effect, |c| c.name(effect)));
         let known = self
             .coverage
@@ -160,11 +207,7 @@ pub fn effect_file(effect: &str) -> Option<String> {
 }
 
 /// Writes a battle's page, with links to the effects it ran and the battles near it.
-///
-/// # Errors
-///
-/// If it can't be written.
-pub fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(), String> {
+fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(), String> {
     let top = "../".repeat(view.name.matches('/').count());
     let effects = contents
         .coverage
@@ -183,11 +226,7 @@ pub fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Resu
 }
 
 /// Writes every page but the battles' own, and the list that search uses.
-///
-/// # Errors
-///
-/// If one can't be written.
-pub fn write(folder: &Path, contents: &Contents<'_>) -> Result<(), String> {
+fn write_around(folder: &Path, contents: &Contents<'_>) -> Result<(), String> {
     let write = |file: &str, text: &str| write_file(&folder.join(file), text);
     write("index.html", &overview::page(contents))?;
     write("battles.html", &battles::page(contents))?;
@@ -206,7 +245,7 @@ pub(crate) mod tests {
     use crate::exercised::tests::coverage;
     use crate::verdict::tests::unported;
 
-    pub(crate) fn entry(name: &str, verdict: Verdict, here: bool) -> Entry {
+    pub(super) fn entry(name: &str, verdict: Verdict, here: bool) -> Entry {
         Entry {
             name: name.to_owned(),
             about: format!("about {name}"),
@@ -231,13 +270,9 @@ pub(crate) mod tests {
                 coverage: None,
             }),
         };
-        let address = |name| contents.battle(name, "../");
-        assert_eq!(address("attack/a").unwrap(), "../attack/a.html");
-        assert_eq!(
-            address("attack/b").unwrap(),
-            "https://main.example/attack/b.html"
-        );
-        assert_eq!(address("attack/gone"), None);
+        let address = |at: usize| contents.address(&battles[at], "../");
+        assert_eq!(address(0).unwrap(), "../attack/a.html");
+        assert_eq!(address(1).unwrap(), "https://main.example/attack/b.html");
         // Only within a folder.
         assert_eq!(
             contents.neighbours("attack/b", "../"),

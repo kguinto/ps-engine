@@ -27,7 +27,8 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use crate::pages::{self, Contents, Entry, Main};
+use crate::exercised::Coverage;
+use crate::pages::{self, OnMain};
 use crate::view::View;
 use untrusted_views::{Data, Views, load};
 
@@ -52,13 +53,7 @@ pub struct Addresses<'a> {
 pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
     let Data { views, coverage } = load(data)?;
     let coverage = coverage.transpose()?;
-    let battles: Vec<_> = views.values().map(|view| Entry::new(view, true)).collect();
-    let contents = Contents {
-        battles: &battles,
-        coverage: coverage.as_ref(),
-        main: None,
-    };
-    write_site(folder, views.values(), &contents)
+    write_into_empty(folder, &views, coverage.as_ref(), None)
 }
 
 /// Makes a pull request's site in `folder`, from the views in `data`, and gives the
@@ -97,36 +92,21 @@ pub fn preview(
             .ok()
     });
     let Some(main) = main else {
-        let battles: Vec<_> = views.values().map(|view| Entry::new(view, true)).collect();
-        let contents = Contents {
-            battles: &battles,
-            coverage: coverage.as_ref(),
-            main: None,
-        };
-        write_site(folder, views.values(), &contents)?;
+        write_into_empty(folder, &views, coverage.as_ref(), None)?;
         let mut comment = comment_without_main(&views, addresses);
         if unreadable {
             comment += NO_COVERAGE;
         }
         return Ok(comment);
     };
-    let changes = Changes::new(&views, &main.views);
     let main_coverage = main.coverage.and_then(Result::ok);
-    let main_battles: Vec<_> = main.views.values().map(|v| Entry::new(v, false)).collect();
-    let battles: Vec<_> = views
-        .values()
-        .map(|view| Entry::new(view, changes.different.contains(&view)))
-        .collect();
-    let contents = Contents {
-        battles: &battles,
-        coverage: coverage.as_ref(),
-        main: Some(Main {
-            site: addresses.main,
-            battles: &main_battles,
-            coverage: main_coverage.as_ref(),
-        }),
+    let on_main = OnMain {
+        site: addresses.main,
+        views: &main.views,
+        coverage: main_coverage.as_ref(),
     };
-    write_site(folder, changes.different.iter().copied(), &contents)?;
+    write_into_empty(folder, &views, coverage.as_ref(), Some(on_main))?;
+    let changes = Changes::new(&views, on_main);
     let mut comment = changes.comment(&main.views, addresses);
     if unreadable {
         comment += NO_COVERAGE;
@@ -151,11 +131,10 @@ struct Changes<'a> {
 }
 
 impl<'a> Changes<'a> {
-    fn new(views: &'a Views, main: &'a Views) -> Self {
-        let (same, different) = views
-            .values()
-            .partition(|view| main.get(&view.name) == Some(*view));
+    fn new(views: &'a Views, main: OnMain<'a>) -> Self {
+        let (same, different) = views.values().partition(|view| main.has(view));
         let gone = main
+            .views
             .values()
             .filter(|view| !views.contains_key(&view.name))
             .collect();
@@ -247,20 +226,19 @@ fn list(text: &mut String, views: &[&View], item: impl Fn(&str) -> String) {
     }
 }
 
-/// Writes a page for each view, and the pages around them.
-fn write_site<'a>(
+/// Writes a site into a folder that has nothing in it yet.
+fn write_into_empty(
     folder: &Path,
-    views: impl Iterator<Item = &'a View>,
-    contents: &Contents<'_>,
+    views: &Views,
+    coverage: Option<&Coverage>,
+    main: Option<OnMain<'_>>,
 ) -> Result<(), String> {
     // Anything already there would be published too.
     if fs::read_dir(folder).is_ok_and(|mut files| files.next().is_some()) {
         return Err(format!("{} isn't empty", folder.display()));
     }
-    for view in views {
-        pages::write_battle(folder, view, contents)?;
-    }
-    pages::write(folder, contents)
+    let views: Vec<_> = views.values().collect();
+    pages::write_site(folder, &views, coverage, main)
 }
 
 #[cfg(test)]
@@ -270,18 +248,24 @@ pub(crate) mod tests {
     use crate::exercised::tests::coverage;
     use crate::view::tests::view;
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     const ADDRESSES: Addresses<'_> = Addresses {
         preview: "https://pr-7.example",
         main: "https://example",
     };
 
+    /// How many folders this process has made. Tests can share a process, and give the same
+    /// name.
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+
     /// A folder of its own for a test, deleted afterwards.
     pub(crate) struct Folder(pub(crate) PathBuf);
 
     impl Folder {
         pub(crate) fn new(test: &str) -> Self {
-            let name = format!("parity-site-{}-{test}", std::process::id());
+            let number = MADE.fetch_add(1, Ordering::Relaxed);
+            let name = format!("parity-site-{}-{number}-{test}", std::process::id());
             let folder = std::env::temp_dir().join(name);
             fs::create_dir_all(&folder).unwrap();
             Self(folder)
@@ -443,5 +427,112 @@ pub(crate) mod tests {
         // For main, it's a failure.
         assert!(main(&data, &folder.site()).is_err());
         assert!(!folder.site().exists());
+    }
+
+    /// Every link in a site's pages, and the page it's on, as paths from the top of the site.
+    /// One to another site keeps its address.
+    fn links(site: &Path) -> Vec<(String, String)> {
+        let mut found = Vec::new();
+        let mut folders = vec![site.to_path_buf()];
+        while let Some(folder) = folders.pop() {
+            for path in crate::disk::list(&folder).unwrap() {
+                if path.is_dir() {
+                    folders.push(path);
+                    continue;
+                }
+                let page = path.strip_prefix(site).unwrap().display().to_string();
+                let text = fs::read_to_string(&path).unwrap();
+                // Links in pages, and addresses in the list for search, which are from the top.
+                let (marks, end) = if page == "search.js" {
+                    (["\"battle\",\"", "\"ability\",\""], '"')
+                } else {
+                    (["href=\"", "src=\""], '"')
+                };
+                for link in marks.iter().flat_map(|mark| text.split(mark).skip(1)) {
+                    let link = link.split([end, '#', '?']).next().unwrap();
+                    let depth = page.matches('/').count();
+                    let up = link.matches("../").count();
+                    let link = if link.starts_with("https://") {
+                        link.to_owned()
+                    } else if link.is_empty() {
+                        page.clone()
+                    } else {
+                        assert!(up <= depth, "{page} links above the site: {link}");
+                        let folders: Vec<_> = page.split('/').take(depth - up).collect();
+                        let rest = link.trim_start_matches("../");
+                        [folders.join("/").as_str(), rest]
+                            .join("/")
+                            .trim_start_matches('/')
+                            .to_owned()
+                    };
+                    found.push((page.clone(), link));
+                }
+            }
+        }
+        found
+    }
+
+    /// Links that lead nowhere. Those to `main`'s site are looked for in `main`.
+    fn dead_links(site: &Path, main: &Path) -> Vec<(String, String)> {
+        let mut links = links(site);
+        assert!(!links.is_empty());
+        links.retain(|(_, link)| {
+            let on_main = link.strip_prefix(ADDRESSES.main);
+            let file = match on_main {
+                Some(path) => main.join(path.trim_start_matches('/')),
+                None if link.starts_with("https://") => return false,
+                None => site.join(link),
+            };
+            let file = if file.is_dir() {
+                file.join("index.html")
+            } else {
+                file
+            };
+            !file.exists()
+        });
+        links
+    }
+
+    #[test]
+    fn every_link_leads_to_a_page() {
+        let folder = Folder::new("links");
+        let main_data = [
+            ("attack/a", ""),
+            ("attack/b", "before"),
+            ("turn/rain", ""),
+            ("turn/gone", ""),
+        ];
+        let main_data = folder.data("main-data", &main_data);
+        let data = [
+            ("attack/a", ""),
+            ("attack/b", "after"),
+            ("attack/new", ""),
+            ("turn/rain", ""),
+        ];
+        let data = folder.data("data", &data);
+        let coverage = serde_json::to_string(&coverage()).unwrap();
+        for data in [&main_data, &data] {
+            fs::write(data.join("coverage.json"), &coverage).unwrap();
+        }
+        let none: Vec<(String, String)> = Vec::new();
+        let main_site = folder.0.join("main");
+        main(&main_data, &main_site).unwrap();
+        assert_eq!(dead_links(&main_site, &main_site), none);
+        // With and without what main has.
+        for (name, with) in [("some", Some(main_data.as_path())), ("all", None)] {
+            let site = folder.0.join(name);
+            preview(&data, with, &site, ADDRESSES).unwrap();
+            assert_eq!(dead_links(&site, &main_site), none, "{name}");
+        }
+        // It would notice one, here or on main.
+        fs::remove_file(folder.0.join("some/attack/b.html")).unwrap();
+        fs::remove_file(main_site.join("turn/rain.html")).unwrap();
+        let dead = dead_links(&folder.0.join("some"), &main_site);
+        for gone in ["attack/b.html", "https://example/turn/rain.html"] {
+            assert!(
+                dead.iter().any(|(_, link)| link == gone),
+                "{gone}: {dead:?}"
+            );
+        }
     }
 }
