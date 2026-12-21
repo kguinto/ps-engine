@@ -315,9 +315,9 @@ fn each_view(
     })
 }
 
-/// Writes `index.html` and the coverage page in a folder of views, listing each one, including views from
-/// earlier runs. One made by an older version of the viewer can't be read, so it's
-/// left out, with a note saying how to make it again.
+/// Writes the coverage page and `index.html` in a folder of views. The index lists each
+/// one, including views from earlier runs. One made by an older version of the viewer
+/// can't be read, so it's left out, with a note saying how to make it again.
 fn index(folder: &Path, coverage: &Coverage) -> Result<(), String> {
     let mut entries = Vec::new();
     for path in json_files(folder)? {
