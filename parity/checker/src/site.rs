@@ -49,7 +49,8 @@ pub struct Addresses<'a> {
 ///
 /// # Errors
 ///
-/// If a view or the coverage can't be read, there are no views, or `folder` already has something in it.
+/// If a view or the coverage can't be read, there are no views, or `folder` already has
+/// something in it.
 pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
     let Data { views, coverage } = load(data)?;
     let coverage = coverage.transpose()?;

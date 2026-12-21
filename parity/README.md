@@ -204,8 +204,9 @@ The pages are in three sections:
 - **Overview**: the battles that differ from Showdown, what stops the most battles, and
   how many effects no scenario tests. A pull request's shows what it changes instead.
 - **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
-  each has got. The last two aren't counted yet. Then a page for each effect, with the scenarios written to test it, the others that
-  run it, and the code none of them runs. The list ends with what's excluded.
+  each has got. The last two aren't counted yet. Each effect has a page, with the scenarios
+  written to test it, the others that run it, and the code none of them runs. The list ends
+  with what's excluded.
 - **Battles**: a page for each scenario, and for any random battles asked for.
 
 The box at the top finds either by name. A list's filters are in its address, so it can be
@@ -218,9 +219,8 @@ below. **Raw diff** has only the lines, exactly as they were written. The last t
 Showdown's log on one side and the engine's on the other. R switches between the first and
 last. Every line has an address, such as `#s2-l18`: step 2, line 18.
 
-In the details, each log line comes with what happened just before it: the rolls, with the number
-drawn for each; ties and random targets, under the names the engine is given them
-by; effects that did something, such as Life Orb changing the damage; the order
+In the details, each log line comes with what happened just before it: the rolls, with the
+number drawn for each; ties and random targets, under the names the engine is given them by; effects that did something, such as Life Orb changing the damage; the order
 moves were put in, with their priority and speed; and each damage calculation, step
 by step. The page also has each step's requests and state. The engine's verdict is at
 the top, followed by each Pokémon as the battle begins, Showdown's beside the
@@ -236,8 +236,9 @@ then lays it all out (`checker/src/view.rs`).
 Each step says what the engine did with it: played it, stopped there, or never reached it.
 If the engine went wrong before the battle, it reached none, and the reason is at the top.
 The engine's side is empty for a step it didn't finish, which is every step until it can play
-one. For the step where it first differs, the two logs are lined up, with what differs marked. A step runs from one decision to the next, so a turn can
-take several, when someone has to choose a Pokémon partway through.
+one. For the step where it first differs, the two logs are lined up, with what differs marked.
+A step runs from one decision to the next, so a turn can take several, when someone has to
+choose a Pokémon partway through.
 
 ### Views online
 
@@ -247,8 +248,8 @@ CI publishes the same pages with Cloudflare Pages:
   `main`.
 - Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
   only the battles whose views differ from `main`'s, and links to `main`'s site for the rest.
-  Every effect has a page. Once it's up, a link to it is added to the comment with the parity numbers,
-  even if no view differs.
+  Every effect has a page. Once it's up, a link to it is added to the comment with the parity
+  numbers, even if no view differs.
 
 Both also have up to five of the random battles that differ from Showdown, one for each
 kind of difference. They're public. Pull requests from forks and Dependabot don't get a
