@@ -224,6 +224,8 @@ mod tests {
             verdict,
             lines,
             of_lines: 200,
+            steps: 0,
+            step: None,
         }
     }
 

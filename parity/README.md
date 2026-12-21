@@ -128,6 +128,46 @@ stages the status files whenever a commit touches the engine, the checker, the
 scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
 can't be forgotten.
 
+### Viewing a battle
+
+To see why a battle goes the way it does, lay it out step by step:
+
+```sh
+cargo xtask parity view attack/life-orb            # in the terminal
+cargo xtask parity view attack/life-orb --step 2   # one step
+cargo xtask parity view attack/life-orb --html     # as a page in .cache/parity/views/
+cargo xtask parity view random/0279 --html --all   # a random battle, every step open
+cargo xtask parity views                           # a page for every scenario, and an index
+cargo xtask parity views attack random/0279        # a folder of scenarios, and a random battle
+```
+
+`views` traces every battle in one run of the harness and makes every page in one
+run of the `parity` program, so it's much quicker than viewing them one at a time.
+It prints where the index is: a page listing every page in `.cache/parity/views/`,
+grouped by folder, with each one's verdict. `view --html` updates the index too.
+
+Each log line comes with what happened just before it: the rolls, with the number
+drawn for each; ties and random targets, under the names the engine is given them
+by; effects that did something, such as Life Orb changing the damage; the order
+moves were put in, with their priority and speed; and each damage calculation, step
+by step. The page also has each step's requests and state. The engine's verdict is at
+the top, followed by each Pokémon as the battle begins, Showdown's beside the
+engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
+battle up, with any difference marked.
+
+`harness/src/trace.ts` gets these by playing the recording again on the Showdown it
+was made with, from its numbers, and checking it comes out exactly the same. So it
+works for any scenario, whatever its verdict, and recordings don't have to hold any
+of it. Damage calculations are traced in `harness/src/damage.ts`. The `parity` crate
+then lays it all out (`checker/src/view.rs`).
+
+Each step has an Engine column too. Until the engine can play a step, it says where the
+engine stopped, and which steps it never reached. If it went wrong before the battle,
+it reached none, and the reason is at the top. What the engine did in each step, and
+marking where that differs from Showdown, come once it can play one. A step runs from
+one decision to the next, so a turn can take several steps, when someone has to choose
+a Pokémon partway through; each step says which turn it starts in.
+
 ## Working on the harness
 
 The harness is its own Node package. Install its tools once, without running any

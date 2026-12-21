@@ -7,6 +7,9 @@
 //! log and requests, then the state. [`arithmetic`] is how Showdown turns a random
 //! number into a result, which the engine has to match exactly.
 //!
+//! [`view`] lays one battle out step by step, for finding out why the two part
+//! ways. It uses a [`trace`] of the recording that the harness makes on Showdown.
+//!
 //! This crate also reads and writes the text formats that this needs, so the
 //! engine itself never has to.
 
@@ -16,3 +19,5 @@ pub mod choice;
 pub mod compare;
 pub mod recording;
 pub mod report;
+pub mod trace;
+pub mod view;

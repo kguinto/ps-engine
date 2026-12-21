@@ -13,7 +13,7 @@ a battle can be set up but not played.
 | `parity` | Everything for checking the engine against Showdown. Its README explains how |
 | `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
-| `parity/checker/tests/example` | A scenario and its recording, for the checker's tests. The recording is written by `parity/harness`; never edit it by hand |
+| `parity/checker/tests/example` | A scenario, its recording and the recording's trace, for the checker's tests. The recording and trace are written by `parity/harness`; never edit them by hand |
 | `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
 | `parity/scenarios` | Battles to play on both Showdown and the engine |
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
@@ -72,11 +72,14 @@ cargo xtask parity record turn/leftovers-fastest-first  # after adding or changi
 cargo xtask parity record                               # every scenario, and 1,000 random battles
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
+cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
+cargo xtask parity views                                # a page for every scenario, and an index
 ```
 
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a
 critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the
-recording afterwards to make sure it shows what the scenario is for.
+recording afterwards, with `cargo xtask parity view`, to make sure it shows what the scenario
+is for.
 
 The random battles are kept in `.cache/`, because their numbers are enough to make them
 again. A scenario that has matched must keep matching.

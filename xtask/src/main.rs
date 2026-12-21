@@ -25,7 +25,14 @@ usage: cargo xtask <command>
                                       updates parity/status.md
   parity check --compare <before.json> <out.md>
                                       and write how it compares with another status,
-                                      as CI does for a pull request";
+                                      as CI does for a pull request
+  parity view <scenario> [--html] [--all] [--step <n>]
+                                      show a scenario, or a random battle such as
+                                      random/0279, step by step; --html writes a page
+                                      in .cache/parity/views/
+  parity views [<scenario>...]        write pages for scenarios, folders of them or
+                                      random battles (every scenario if none is
+                                      named), and an index of every page";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -40,6 +47,8 @@ fn main() -> ExitCode {
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "check", args @ ..] => parity::check(args),
+        ["parity", "view", args @ ..] => parity::view(args),
+        ["parity", "views", names @ ..] => parity::views(names),
         _ => Err(USAGE.to_owned()),
     };
     match result {
