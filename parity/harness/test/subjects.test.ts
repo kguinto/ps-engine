@@ -35,6 +35,13 @@ test('a name that is unknown, or does not run in the scenario, is reported', () 
   assert.ok(problems.some(p => p.includes("item:leftover, which isn't an effect")));
 });
 
+test('a scenario that is not played on the newest Showdown cannot have a subject', () => {
+  // Nothing says what ran in it, as for a scenario for an older patch.
+  const { problems } = withSubjects(all, new Map([['turn/older', ['item:leftovers']]]));
+  assert.equal(problems.length, 1);
+  assert.ok(problems[0]?.includes('turn/older names item:leftovers'));
+});
+
 test('an excluded effect cannot be a subject', () => {
   const exclusions = [{ reason: 'a test', effects: ['item:leftovers'], blocks: [] }];
   const { problems } = withSubjects(

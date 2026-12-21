@@ -76,17 +76,17 @@ const run = (job: Job) =>
     worker.once('error', reject);
   });
 
-const scenarios = globSync('scenarios/**/*.json', { cwd: parity })
+const everyScenario = globSync('scenarios/**/*.json', { cwd: parity })
   .toSorted()
   .map(file => ({
     name: file.replace(/^scenarios.(.*)\.json$/, '$1').replaceAll('\\', '/'),
     scenario: join(parity, file),
     recording: join(parity, file.replace(/^scenarios/, 'recordings')),
-  }))
-  .filter(({ recording }) => {
-    const { showdown } = JSON.parse(readFileSync(recording, 'utf8')) as Recording;
-    return showdown === version.commit;
-  });
+  }));
+const scenarios = everyScenario.filter(({ recording }) => {
+  const { showdown } = JSON.parse(readFileSync(recording, 'utf8')) as Recording;
+  return showdown === version.commit;
+});
 const random: Battle[] = globSync('*.json', { cwd: randomFolder })
   .toSorted()
   .map(file => ({ random: join(randomFolder, file) }));
@@ -124,8 +124,9 @@ if (problems.length > 0) {
   throw new Error(`parity/coverage-excluded.toml is wrong:\n${problems.join('\n')}`);
 }
 
+// Including those for older patches, whose subjects can't be checked, so they're reported.
 const subjects = new Map(
-  scenarios.map(({ name, scenario }) => {
+  everyScenario.map(({ name, scenario }) => {
     const { subjects: names } = JSON.parse(readFileSync(scenario, 'utf8')) as Scenario;
     return [name, names ?? []];
   }),

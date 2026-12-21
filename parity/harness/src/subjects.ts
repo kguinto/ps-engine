@@ -4,7 +4,7 @@
 // it happens to have it. So a scenario names the effects it's written to test. A name is
 // reported if it's wrong: an effect that doesn't run in that scenario, or that isn't
 // counted at all. Effects are only counted on the newest version of Showdown, so a scenario
-// for an older patch can't name one: it isn't played there.
+// for an older patch can't name one: it isn't played there, so that's reported too.
 
 import type { EffectReport } from './effect-report.ts';
 
@@ -28,7 +28,7 @@ export function withSubjects(
       if (!entry) {
         problems.push(`${scenario} names ${name}, which isn't an effect with code that counts`);
       } else if (!entry.scenarios.includes(scenario)) {
-        problems.push(`${scenario} names ${name}, which doesn't run in it`);
+        problems.push(`${scenario} names ${name}, which doesn't run in it on the newest Showdown`);
       } else {
         entry.subject_of = [...(entry.subject_of ?? []), scenario].toSorted();
       }

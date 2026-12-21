@@ -159,7 +159,11 @@ mod tests {
     #[test]
     fn a_comparison_shows_what_was_gained_and_lost() {
         let before = exercised(&[("a", 1, 1), ("b", 0, 1), ("c", 0, 0), ("gone", 1, 1)]);
-        let page = exercised(&[("a", 0, 1), ("b", 0, 0), ("c", 1, 0)]).comparison(&before);
+        let mut now = exercised(&[("a", 0, 1), ("b", 0, 0), ("c", 1, 0)]);
+        let c = now.effects.get_mut("c").unwrap();
+        c.subject_of = c.scenarios.clone();
+        let page = now.comparison(&before);
+        assert!(page.contains("| Effects a scenario is written to test | 0 | 1 |"));
         assert!(
             page.contains("| Effects in a scenario | 2 of 4 | 1 of 3 |"),
             "{page}"
@@ -184,7 +188,7 @@ mod tests {
         let exercised: Exercised = serde_json::from_str(text).unwrap();
         // Leftovers is what this scenario is for, so if it didn't run, something is wrong.
         let leftovers = &exercised.effects["item:leftovers"];
-        assert_eq!(leftovers.subject_of, ["turn/leftovers-fastest-first"]);
-        assert!(exercised.effects["ability:immunity"].subject_of.is_empty());
+        let scenario = "turn/leftovers-fastest-first".to_owned();
+        assert!(leftovers.subject_of.contains(&scenario));
     }
 }

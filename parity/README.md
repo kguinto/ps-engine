@@ -96,7 +96,8 @@ cargo xtask parity find-seed attack/crit-ignores-defense-boost
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
 because Snorlax is in them. A scenario about a rule, such as turn order, has no subjects.
-`cargo xtask parity coverage` fails if a subject doesn't run in its scenario.
+`cargo xtask parity coverage` fails if a subject doesn't run in its scenario on the newest
+Showdown, so a scenario for an older patch can't have any.
 
 Scenarios are grouped by the part of a battle they test, in the order the engine
 is built: `start/`, then `turn/` for turns without attacks, then `attack/`. Each is
