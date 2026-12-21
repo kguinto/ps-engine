@@ -1,0 +1,137 @@
+{
+  "about": "Move choices that give two targets, a target out of range, a target to a move that takes none, no target to one that needs it, more Pokémon than there are, or a Mega Evolution that can't happen, are refused; a move named rather than numbered is accepted",
+  "expect": ["|move|p1a: Snorlax|Nasty Plot|p1a: Snorlax"],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot", "bodyslam"]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot", "bodyslam"]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot", "bodyslam"]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot", "bodyslam"]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot", "bodyslam"]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 12"
+    },
+    {
+      "refused": [
+        {
+          "p1": "move 2 1 2, move 1"
+        },
+        {
+          "p1": "move 1 mega mega, move 1"
+        },
+        {
+          "p1": "move 2 3, move 1"
+        },
+        {
+          "p1": "move 1 1, move 1"
+        },
+        {
+          "p1": "move 2, move 1"
+        },
+        {
+          "p1": "move 1, move 1, move 1"
+        },
+        {
+          "p1": "move 1 1"
+        },
+        {
+          "p1": "move 1 mega, move 1"
+        },
+        {
+          "p1": "move 1 megax, move 1"
+        },
+        {
+          "p1": "move 1 megay, move 1"
+        },
+        {
+          "p1": "testfight, move 1"
+        },
+        {
+          "p1": "pass, move 1"
+        },
+        {
+          "p1": "pass 1, move 1"
+        },
+        {
+          "p1": "switch, move 1"
+        },
+        {
+          "p1": "switch nosuchname, move 1"
+        },
+        {
+          "p1": "switch 7, move 1"
+        },
+        {
+          "p1": "switch 1, move 1"
+        }
+      ],
+      "p1": "move nastyplot, move 1",
+      "p2": "default"
+    }
+  ]
+}
