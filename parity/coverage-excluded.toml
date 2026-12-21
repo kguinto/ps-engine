@@ -1385,7 +1385,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "a guard that can't fail: every format has a game type"
+reason = "a guard that can't fail: Showdown gives every format a game type when it loads it, singles if the format names none"
 blocks = [
   { effect = "engine:battle", callback = "constructor", code = '|| "singles"' },
 ]
@@ -1413,7 +1413,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "only spreadMoveHit passes `true` as damage, for a target behind a Substitute, which it has already taken out"
+reason = "only spreadMoveHit passes `true` as damage: for a target behind a Substitute, which it has already taken out, and getSpreadDamage replaces it for every other target"
 blocks = [
   { effect = "engine:battle", callback = "spreadDamage", code = '? void 0' },
 ]
@@ -1495,7 +1495,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "every side starts with Pokémon: Showdown won't start a battle otherwise"
+reason = "every side starts with Pokémon: the harness always sends a team, and Showdown's team validator rejects an empty one"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = '{ side.active[i] = side.pokemon[i]; side.active[i].fainted = true; side.active[i].hp = 0; }' },
 ]
@@ -1545,7 +1545,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "Showdown runs it when it loads Champions' data, not during a battle"
+reason = "Showdown runs it when it loads Champions' data, not as a step of a battle"
 blocks = [
   { effect = "engine:battle", callback = "init" },
 ]
@@ -1764,7 +1764,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "a move aimed at a side or the field always has a Pokémon to aim at: its user, or a foe in its place, fainted or not"
+reason = "a move aimed at a side or the field always has a Pokémon to aim at: a foe in its place, fainted or not, or its user, which still has HP when it moves"
 blocks = [
   { effect = "engine:actions", callback = "spreadMoveHit", code = '|| null' },
   { effect = "engine:actions", callback = "spreadMoveHit", code = '|| null (2)' },
