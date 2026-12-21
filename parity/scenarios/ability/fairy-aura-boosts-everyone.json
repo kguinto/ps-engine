@@ -1,0 +1,124 @@
+{
+  "about": "Fairy Aura strengthens the Fairy moves of every Pokémon: here Floette's own Draining Kiss and a foe's Moonblast, but not Psychic",
+  "subjects": ["ability:fairyaura"],
+  "expect": [
+    "|-ability|p1a: Floette|Fairy Aura",
+    "|move|p1a: Floette|Psychic|p2b",
+    "|move|p2a: Clefable|Moonblast|p1b"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "floetteeternal",
+          "gender": "F",
+          "shiny": false,
+          "ability": "flowerveil",
+          "item": "floettite",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "calmmind",
+            "drainingkiss",
+            "psychic"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "moonblast"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 2, move 1"
+    },
+    {
+      "p1": "move 2 2 mega, move 1",
+      "p2": "move 1 2, move 1"
+    },
+    {
+      "p1": "move 3 2, move 1",
+      "p2": "move 1 2, move 1"
+    }
+  ]
+}
