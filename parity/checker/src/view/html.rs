@@ -1,26 +1,25 @@
 //! A view as a web page.
 //!
-//! The page is one file with nothing loaded from elsewhere, so it can be opened from
-//! disk or from a CI artifact. It links to the index of views, in the folder above
-//! the views, and to the repo. Steps fold away, and checkboxes hide kinds of row. Those
-//! need the page's small script; folding works without it. Everything from the
-//! recording is escaped, since a log line can hold any text.
+//! It's in the frame every page shares (`frame.rs`). Opened by itself, from disk or a CI
+//! artifact, everything but the search box and the links to other pages works. Steps fold
+//! away, and checkboxes hide kinds of row. Those need the page's small script; folding works
+//! without it. Everything from the recording is escaped, since a log line can hold any text.
 
 use std::fmt::Write;
 
 use super::{
     EngineStep, Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value,
 };
+use crate::frame::{Page, Section, escape, trail};
 use crate::trace::{DamageStep, DamageTrace};
 
-/// Where the code is, for the pages to link to.
-pub const REPO: &str = "https://github.com/kguinto/ps-engine";
-
-/// What to show.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Options {
-    /// Open every step, rather than only those of a short battle.
-    pub all: bool,
+/// The battles near this one.
+#[derive(Clone, Debug, Default)]
+pub struct Around {
+    /// The address of the battle before it.
+    pub previous: Option<String>,
+    /// The address of the battle after it.
+    pub next: Option<String>,
 }
 
 /// Battles with this many steps or fewer have them all open.
@@ -28,11 +27,15 @@ const OPEN_UP_TO: usize = 6;
 
 /// The view as a page.
 #[must_use]
-pub fn html(view: &View, options: Options) -> String {
-    let open = options.all || view.steps.len() <= OPEN_UP_TO;
-    let mut body = String::new();
+pub fn html(view: &View, around: &Around) -> String {
+    let open = view.steps.len() <= OPEN_UP_TO;
+    let top = "../".repeat(view.name.matches('/').count());
+    let mut parts = vec![format!("<a href=\"{top}battles.html\">Battles</a>")];
+    parts.extend(view.name.split('/').map(escape));
+    let trail = trail(&parts, around.previous.as_deref(), around.next.as_deref());
+    let mut steps = String::new();
     for (index, step) in view.steps.iter().enumerate() {
-        step_html(&mut body, index, step, open);
+        step_html(&mut steps, index, step, open);
     }
     let patch = view.patch.as_deref().unwrap_or("newest");
     let commit: String = view.showdown.chars().take(7).collect();
@@ -57,31 +60,30 @@ pub fn html(view: &View, options: Options) -> String {
         );
         out
     });
-    format!(
-        "<!DOCTYPE html>
-<html lang=\"en\"><head><meta charset=\"utf-8\">
-<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-<title>{name}: parity view</title>
-<style>{STYLE}</style></head><body>
-<p class=\"back\"><a href=\"{index}index.html\">All views</a> · <a href=\"{REPO}\">GitHub</a></p>
-<h1>{name}</h1>
-<p class=\"meta\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
+    let body = format!(
+        "{trail}<h1>{name}</h1>
+<p class=\"mute\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
 <div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
 {setup}
 <div class=\"bar\"><span>Show:</span>{filters}</div>
-{body}
-<script>{SCRIPT}</script>
-</body></html>
-",
+{steps}",
         name = escape(&view.name),
-        index = "../".repeat(view.name.matches('/').count()),
         about = escape(&view.about),
         regulation = escape(&view.regulation),
         patch = escape(patch),
         commit = escape(&commit),
         verdict = escape(&view.verdict),
         setup = setup_html(&view.setup),
-    )
+    );
+    Page {
+        title: &format!("{}: parity", view.name),
+        section: Section::Battles,
+        top: &top,
+        body: &body,
+        style: STYLE,
+        script: SCRIPT,
+    }
+    .html()
 }
 
 /// The Pokémon as the battle begins, side by side, open if anything differs.
@@ -319,56 +321,35 @@ fn tag(kind: &str, label: &str) -> String {
     format!("<span class=\"tag {kind}\">{label}</span>")
 }
 
-/// Text made safe to put in a page.
-#[must_use]
-pub fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#39;"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
 const STYLE: &str = "
-:root{--bg:#fff;--fg:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--tag:#f2f2f7;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--mute:#98989d;--line:#38383a;--tag:#2c2c2e}}
-body{font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:20px 24px 80px}
-h1{font-size:20px;margin:0 0 4px}.back{margin:0 0 8px;font-size:13px}.back a{color:#0a66d8;text-decoration:none}.meta{color:var(--mute);margin:0 0 12px}code,.line,.id,pre{font-family:var(--mono)}
 .verdict{border:1px solid var(--line);border-left:4px solid var(--mute);padding:8px 12px;margin:0 0 12px;border-radius:6px}
 .verdict pre{margin:6px 0 0;font-size:12.5px;white-space:pre-wrap}
-.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}.bar input{min-height:0}
 details.step{border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
-details.step>summary{padding:8px 12px;cursor:pointer;background:var(--tag)}
+details.step>summary{padding:8px 12px;cursor:pointer;background:var(--panel)}
 .choices{font-family:var(--mono);font-size:12.5px;color:var(--mute);margin-left:8px}
 details.step table{width:100%;border-collapse:collapse;table-layout:fixed}
 details.step col.n{width:36px}details.step col.engine{width:30%}
 tr.head td,tr.head th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
 td.engine{vertical-align:top;border-left:1px solid var(--line);color:var(--mute);font-size:13px;padding:8px 12px}
-td.engine.stopped{color:#d70015;font-weight:600;background:rgba(215,0,21,.06);white-space:pre-wrap}td.engine.unreached{font-style:italic}
-.pill{font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--tag);color:var(--mute);margin-left:6px}.pill.bad{background:rgba(215,0,21,.12);color:#d70015}
+td.engine.stopped{color:var(--bad);font-weight:600;background:var(--badbg);white-space:pre-wrap}td.engine.unreached{font-style:italic}
+.pill{font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--panel);color:var(--mute);margin-left:6px}.pill.bad{background:var(--badbg);color:var(--bad)}
 details.step td{padding:2px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
 td.n{color:var(--mute);font:11px var(--mono);text-align:right}
-.line{font-size:12.5px}.id{font-size:12px}.mute,.quiet td{color:var(--mute)}
-.tag{display:inline-block;font:600 10.5px/1.6 system-ui;text-transform:uppercase;letter-spacing:.03em;padding:0 6px;border-radius:4px;background:var(--tag);color:var(--mute);margin-right:6px}
-.tag.roll{color:#0a84ff}.tag.named{color:#bf5af2}.tag.effect{color:#30b0c7}.tag.damage{color:#ff9f0a}.tag.order{color:#5e9ed6}
+.line,.id{font-family:var(--mono)}.line{font-size:12.5px}.id{font-size:12px}.mute,.quiet td{color:var(--mute)}
+.tag{display:inline-block;font:600 10.5px/1.6 system-ui;text-transform:uppercase;letter-spacing:.03em;padding:0 6px;border-radius:4px;background:var(--panel);color:var(--mute);margin-right:6px}
+.tag.effect,.tag.named{color:var(--link)}.tag.damage,.tag.order{color:var(--warn)}.tag.roll{color:var(--fg)}
 table.calc{border-collapse:collapse;margin:4px 0 8px;font-size:12.5px;width:auto}
 table.calc th,table.calc td{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}
 table.calc th{color:var(--mute);font-family:var(--mono)}
 pre{font-size:11.5px;max-height:320px;overflow:auto}
 details.setup{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:8px 12px}
-details.setup summary{cursor:pointer}.bad{color:#d70015}
+details.setup summary{cursor:pointer}.bad{color:var(--bad)}
 div.pokemon{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
 table.pokemon{border-collapse:collapse;font-size:12.5px}table.pokemon caption{text-align:left;font-weight:600;padding:2px 6px}
 table.pokemon th,table.pokemon td{padding:1px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}
 table.pokemon th{color:var(--mute)}table.pokemon td{font-family:var(--mono)}
-table.pokemon tr.diff td,table.pokemon tr.diff th{background:#ffe5e7;color:#d70015;font-weight:600}
+table.pokemon tr.diff td,table.pokemon tr.diff th{background:var(--badbg);color:var(--bad);font-weight:600}
 body.hide-roll .kind-roll,body.hide-named .kind-named,body.hide-effect .kind-effect,body.hide-damage .kind-damage,body.hide-order .kind-order,body.hide-draws .kind-draws{display:none}
 ";
 
@@ -381,18 +362,10 @@ mod tests {
 
     #[test]
     fn a_setup_difference_opens_the_section_and_marks_the_row() {
-        let page = html(&view_with_a_different_speed(), Options::default());
+        let page = html(&view_with_a_different_speed(), &Around::default());
         assert!(page.contains("<details class=\"setup\" open>"));
         assert!(page.contains("<b class=\"bad\">1 difference</b>"));
         assert_eq!(page.matches("<tr class=\"diff\"><th>spe</th>").count(), 1);
-    }
-
-    #[test]
-    fn text_from_the_recording_is_escaped() {
-        assert_eq!(
-            escape("|-message|<b>\"x\" & 'y'</b>"),
-            "|-message|&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;"
-        );
     }
 
     /// Puts `text` in place of each piece of text in a view, wherever it still makes a
@@ -430,7 +403,7 @@ mod tests {
         let replaced = replace_text(&mut json, "", "\"'><img src=x>");
         assert!(replaced > 100, "{replaced}");
         let view = serde_json::from_value(json).unwrap();
-        let page = html(&view, Options { all: true });
+        let page = html(&view, &Around::default());
         assert!(page.contains("&quot;&#39;&gt;&lt;img src=x&gt;"));
         assert!(!page.contains("<img") && !page.contains("\"'>"));
     }
@@ -438,7 +411,11 @@ mod tests {
     #[test]
     fn the_page_has_every_step_and_nothing_from_elsewhere() {
         let view = view();
-        let page = html(&view, Options::default());
+        let around = Around {
+            next: Some("next.html".to_owned()),
+            ..Around::default()
+        };
+        let page = html(&view, &around);
         assert!(page.starts_with("<!DOCTYPE html>"));
         assert_eq!(
             page.matches("<details class=\"step\" open>").count(),
@@ -451,14 +428,9 @@ mod tests {
         assert!(page.contains(
             "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
         ));
-        assert!(!page.contains("src="));
-        assert!(!page.contains("<link"));
         assert!(!STYLE.contains("http") && !SCRIPT.contains("http"));
-        // The only link elsewhere is to the repo. A log line can hold an address, but not
-        // this, since its quotes are escaped.
-        assert_eq!(page.matches("href=\"http").count(), 1);
-        assert!(page.contains(&format!("<a href=\"{REPO}\">GitHub</a>")));
-        // `example` is at the top, beside the index.
-        assert!(page.contains("<a href=\"index.html\">All views</a>"));
+        assert!(page.contains("<a href=\"next.html\">Next →</a>") && !page.contains("Previous"));
+        // `example` is at the top, beside the list.
+        assert!(page.contains("<a href=\"battles.html\">Battles</a>"));
     }
 }

@@ -188,15 +188,23 @@ To see why a battle goes the way it does, lay it out step by step. Every scenari
 cargo xtask parity view attack/life-orb            # in the terminal
 cargo xtask parity view attack/life-orb --step 2   # one step
 cargo xtask parity view attack/life-orb --html     # as a page in .cache/parity/views/
-cargo xtask parity view random/0279 --html --all   # a random battle, every step open
-cargo xtask parity views                           # a page for every scenario, and an index
+cargo xtask parity view random/0279 --html         # a random battle
+cargo xtask parity views                           # the whole site, with every scenario
 cargo xtask parity views attack random/0279        # a folder of scenarios, and a random battle
 ```
 
 `views` traces every battle in one run of the harness and makes every page in one
 run of the `parity` program, so it's much quicker than viewing them one at a time.
-It prints where the index is: a page listing every page in `.cache/parity/views/`,
-grouped by folder, with each one's verdict. `view --html` updates the index too.
+It prints where the first page is. `view --html` updates the pages around the battle too.
+
+The pages are in two sections:
+
+- **Overview**: the battles that differ from Showdown, and what stops the most battles. A
+  pull request's shows what it changes instead.
+- **Battles**: a page for each scenario, and for any random battles asked for.
+
+The box at the top finds a battle by name. A list's filters are in its address, so it can be
+linked to as it's shown.
 
 Each log line comes with what happened just before it: the rolls, with the number
 drawn for each; ties and random targets, under the names the engine is given them
@@ -227,9 +235,9 @@ CI publishes the same pages with Cloudflare Pages:
 - [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) has every scenario on
   `main`.
 - Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
-  only the battles whose views differ from `main`'s, and its index links to `main`'s site
-  for the rest. Once it's up, a link to it is added to the comment with the parity numbers,
-  even if no view differs.
+  only the battles whose views differ from `main`'s, and links to `main`'s site for the rest.
+  Once it's up, a link to it is added to the comment with the parity numbers, even if no view
+  differs.
 
 Both also have up to five of the random battles that differ from Showdown, one for each
 kind of difference. They're public. Pull requests from forks and Dependabot don't get a

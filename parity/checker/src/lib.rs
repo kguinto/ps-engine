@@ -13,7 +13,7 @@
 //! <https://ps-engine-parity.pages.dev>.
 //!
 //! [`exercised`] reads which effects the recorded battles use on Showdown, whatever the
-//! engine does.
+//! engine does. [`pages`] are the web pages around the battles' own.
 //!
 //! This crate also reads and writes the text formats that this needs, so the
 //! engine itself never has to.
@@ -25,7 +25,9 @@ pub mod choice;
 pub mod compare;
 pub mod disk;
 pub mod exercised;
+pub mod frame;
 pub mod job_summary;
+pub mod pages;
 pub mod recording;
 pub mod report;
 pub mod site;

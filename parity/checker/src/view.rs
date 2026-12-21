@@ -6,8 +6,7 @@
 //! above the line that followed it. That's rolls, ties and targets, effects that did
 //! something, the order moves were put in, and damage calculations step by step. The
 //! requests and state come at the end. A view is data, so it can be saved and drawn
-//! later: [`html`] makes a page and [`text`] a terminal view. [`index`] lists every
-//! view that has a page.
+//! later: [`html`] makes a page and [`text`] a terminal view.
 //!
 //! Before the steps, a view shows each Pokémon as the battle begins, Showdown's and
 //! the engine's side by side: the stats, HP, PP, item and ability the engine works out
@@ -18,7 +17,6 @@
 //! with the first step the engine can play.
 
 pub mod html;
-pub mod index;
 mod setup;
 pub mod text;
 
