@@ -99,14 +99,16 @@ because Snorlax is in them. A scenario about a rule, such as turn order, has no 
 `cargo xtask parity coverage` fails if a subject doesn't run in its scenario on the newest
 Showdown, so a scenario for an older patch can't have any.
 
-Scenarios are grouped by the part of a battle they test, in the order the engine
-is built: `start/`, then `turn/` for turns without attacks, then `attack/`. A large group of
-effects that work the same way has its own folder, such as `mega-stone/`. Each is
-named for what happens, subject first, so that the name says what it shows without
-opening the file: `turn/leftovers-fastest-first`, not `turn/leftovers`. One about a
-single effect starts with that effect's name. A scenario's recording has the same
-path under `recordings/`, so renaming one means moving both; recording again
-isn't needed, since a recording notes what the scenario says, not where it is.
+Scenarios are grouped by the part of a battle they test, in the order the engine is
+built: `start/`, then `turn/` for turns without attacks, then `attack/`. One written to
+test a single effect goes in the folder for its kind: `item/`, `ability/`, `move/` or
+`condition/`. A large group of effects that work the same way has its own folder, such
+as `mega-stone/`. Each is named for what happens, subject first, so that the name says
+what it shows without opening the file: `turn/leftovers-fastest-first`, not
+`turn/leftovers`. One about a single effect starts with that effect's name. A scenario's
+recording has the same path under `recordings/`, so renaming one means moving both;
+recording again isn't needed, since a recording notes what the scenario says, not where
+it is.
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
