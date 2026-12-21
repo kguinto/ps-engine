@@ -53,7 +53,7 @@ pub struct Addresses<'a> {
 pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
     let Data { views, coverage } = load(data)?;
     let coverage = coverage.transpose()?;
-    write_site(folder, &views, coverage.as_ref(), None)
+    write_into_empty(folder, &views, coverage.as_ref(), None)
 }
 
 /// Makes a pull request's site in `folder`, from the views in `data`, and gives the
@@ -92,7 +92,7 @@ pub fn preview(
             .ok()
     });
     let Some(main) = main else {
-        write_site(folder, &views, coverage.as_ref(), None)?;
+        write_into_empty(folder, &views, coverage.as_ref(), None)?;
         let mut comment = comment_without_main(&views, addresses);
         if unreadable {
             comment += NO_COVERAGE;
@@ -105,7 +105,7 @@ pub fn preview(
         views: &main.views,
         coverage: main_coverage.as_ref(),
     };
-    write_site(folder, &views, coverage.as_ref(), Some(on_main))?;
+    write_into_empty(folder, &views, coverage.as_ref(), Some(on_main))?;
     let changes = Changes::new(&views, on_main);
     let mut comment = changes.comment(&main.views, addresses);
     if unreadable {
@@ -227,7 +227,7 @@ fn list(text: &mut String, views: &[&View], item: impl Fn(&str) -> String) {
 }
 
 /// Writes a site into a folder that has nothing in it yet.
-fn write_site(
+fn write_into_empty(
     folder: &Path,
     views: &Views,
     coverage: Option<&Coverage>,
@@ -248,18 +248,24 @@ pub(crate) mod tests {
     use crate::exercised::tests::coverage;
     use crate::view::tests::view;
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     const ADDRESSES: Addresses<'_> = Addresses {
         preview: "https://pr-7.example",
         main: "https://example",
     };
 
+    /// How many folders this process has made. Tests can share a process, and give the same
+    /// name.
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+
     /// A folder of its own for a test, deleted afterwards.
     pub(crate) struct Folder(pub(crate) PathBuf);
 
     impl Folder {
         pub(crate) fn new(test: &str) -> Self {
-            let name = format!("parity-site-{}-{test}", std::process::id());
+            let number = MADE.fetch_add(1, Ordering::Relaxed);
+            let name = format!("parity-site-{}-{number}-{test}", std::process::id());
             let folder = std::env::temp_dir().join(name);
             fs::create_dir_all(&folder).unwrap();
             Self(folder)

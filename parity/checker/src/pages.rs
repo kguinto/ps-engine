@@ -5,7 +5,7 @@
 //! link, for all three kinds of site: the local viewer's, `main`'s and a pull request's. A
 //! pull request's only has pages for battles that differ from `main`'s, so the rest link there
 //! ([`OnMain`]), and its overview shows what the pull request changes. The pages themselves
-//! are drawn from [`Contents`], which has those decisions in it.
+//! are drawn from `Contents`, which has those decisions in it.
 //!
 //! In CI, what's in here can come from a pull request, and `main` publishes the pages. So all
 //! text is escaped, and an address is only made from a name that's known to be plain: a
