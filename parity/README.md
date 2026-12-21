@@ -20,6 +20,7 @@ scenario step by step.
 | `versions.toml` | The Showdown commit each game patch is checked against, and the newest regulation played in it |
 | `harness/` | TypeScript that runs inside a build of Showdown and writes down what it does |
 | `checker/` | The `parity` crate: plays each recording on the engine and finds the first difference |
+| `files/` | The `parity-files` crate: where all of this is kept, and how to read `versions.toml` and `coverage-excluded.toml`. `cargo xtask` and the checker share it |
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
