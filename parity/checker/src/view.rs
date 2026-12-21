@@ -11,7 +11,8 @@
 //!
 //! Before the steps, a view shows each Pokémon as the battle begins, Showdown's and
 //! the engine's side by side: the stats, HP, PP, item and ability the engine works out
-//! when it sets a battle up. That's all the engine can do yet. So each step says only
+//! when it sets a battle up. That's [`Setup`], made in `view/setup.rs`. It's all the
+//! engine can do yet. So each step says only
 //! what the engine did with it ([`EngineStep`]): played it, stopped there, or never got
 //! there. The engine's rows beside Showdown's, and marking where they differ, come
 //! with the first step the engine can play.
