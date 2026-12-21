@@ -20,17 +20,7 @@ use ps_engine::{
 use crate::choice;
 use crate::compare;
 use crate::recording::{Choices, PokemonSnapshot, Recording, Roll, Scenario, Snapshot};
-
-/// How a scenario went.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Verdict {
-    /// Everything is the same.
-    Match,
-    /// Something is different, described here.
-    Mismatch(String),
-    /// The engine stopped at something it doesn't support yet.
-    Unported(String),
-}
+use crate::verdict::{Difference, Failure, Mismatch, Place, Verdict};
 
 /// How a scenario went, and how far it got.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,9 +109,9 @@ fn play(
     recording: &Recording,
     progress: &mut Progress,
 ) -> Result<(), Verdict> {
-    let mut state = set_up(scenario).map_err(Verdict::Mismatch)?;
-    if let Some(difference) = check_setup(&recording.setup, &state) {
-        return Err(Verdict::Mismatch(difference));
+    let mut state = set_up(scenario).map_err(|why| failure(None, why))?;
+    if let Some(mismatch) = check_setup(&recording.setup, &state) {
+        return Err(Verdict::Mismatch(mismatch));
     }
     let numbers: Vec<u32> = recording
         .steps
@@ -133,13 +123,12 @@ fn play(
 
     for (index, expected) in recording.steps.iter().enumerate() {
         progress.step = Some(index);
-        let choices = read_choices(&expected.choices)
-            .map_err(|e| Verdict::Mismatch(format!("step {index}: {e}")))?;
+        let choices = read_choices(&expected.choices).map_err(|why| failure(Some(index), why))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
         if let Some(difference) = compare::step(index, expected, &played) {
             progress.engine_log = Some(played.log);
-            return Err(Verdict::Mismatch(difference.to_string()));
+            return Err(Verdict::Mismatch(Mismatch::Difference(difference)));
         }
         state = next;
         left = &left[used..];
@@ -149,10 +138,16 @@ fn play(
     progress.step = None;
     match (state.phase(), &recording.winner) {
         (Phase::Ended(_), Some(_)) | (Phase::Awaiting(_), None) => Ok(()),
-        (_, winner) => Err(Verdict::Mismatch(format!(
-            "only one of them is over: Showdown has {winner:?}"
-        ))),
+        (_, winner) => Err(failure(
+            None,
+            format!("only one of them is over: Showdown has {winner:?}"),
+        )),
     }
+}
+
+/// The engine went wrong in a step, or outside one, with nothing to compare.
+fn failure(step: Option<usize>, why: String) -> Verdict {
+    Verdict::Mismatch(Mismatch::Failure(Failure { step, why }))
 }
 
 /// Why a step couldn't be compared.
@@ -165,7 +160,7 @@ impl Stop {
     fn verdict(self, step: usize) -> Verdict {
         match self {
             Self::Unported(what) => Verdict::Unported(what),
-            Self::Failed(error) => Verdict::Mismatch(format!("step {step}: {error}")),
+            Self::Failed(error) => failure(Some(step), error.to_string()),
         }
     }
 }
@@ -206,26 +201,32 @@ fn read_choices(choices: &Choices) -> Result<ps_engine::Choices, String> {
 }
 
 /// Compares what the engine has worked out before the battle starts.
-fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<String> {
+fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<Mismatch> {
+    let failure = |why| Some(Mismatch::Failure(Failure { step: None, why }));
     for (side, expected) in SideId::ALL.into_iter().zip(&expected.sides) {
         let ours = state.side(side).pokemon();
         if ours.len() != expected.pokemon.len() {
-            return Some(format!("setup: {side} has {} Pokémon", ours.len()));
+            return failure(format!("setup: {side} has {} Pokémon", ours.len()));
         }
         for (i, (ours, expected)) in ours.iter().zip(&expected.pokemon).enumerate() {
+            let pokemon = i + 1;
             let Some(expected) = expected else {
-                let place = i + 1;
-                return Some(format!(
-                    "setup: the recording leaves out {side}'s Pokémon {place}"
+                return failure(format!(
+                    "setup: the recording leaves out {side}'s Pokémon {pokemon}"
                 ));
             };
             let found = compare::values(expected, &pokemon_at_setup(ours, expected));
-            if let Some((place, showdown, engine, _)) = found {
-                return Some(format!(
-                    "setup, {side}'s Pokémon {} {place}\n    showdown: {showdown}\n    \
-                     engine:   {engine}",
-                    i + 1
-                ));
+            if let Some((path, found)) = found {
+                return Some(Mismatch::Difference(Difference {
+                    place: Place::Setup {
+                        side,
+                        pokemon,
+                        path,
+                    },
+                    showdown: found.showdown,
+                    engine: found.engine,
+                    before: found.before,
+                }));
             }
         }
     }
@@ -319,13 +320,17 @@ mod tests {
         let (scenario, mut recording) = example();
         let pokemon = recording.setup.sides[1].pokemon[0].as_mut().unwrap();
         *pokemon.stats.get_mut("spe").unwrap() += 1;
-        let Verdict::Mismatch(difference) = check(&scenario, &recording).verdict else {
-            panic!("expected a mismatch");
+        let verdict = check(&scenario, &recording).verdict;
+        let Verdict::Mismatch(Mismatch::Difference(difference)) = verdict else {
+            panic!("expected a difference: {verdict}");
         };
-        assert!(
-            difference.starts_with("setup, p2's Pokémon 1 /stats/spe\n"),
-            "{difference}"
-        );
+        let place = Place::Setup {
+            side: SideId::P2,
+            pokemon: 1,
+            path: "/stats/spe".to_owned(),
+        };
+        assert_eq!(difference.place, place);
+        assert_ne!(difference.showdown, difference.engine);
     }
 
     #[test]
@@ -333,7 +338,8 @@ mod tests {
         let (scenario, mut recording) = example();
         recording.setup.sides[0].pokemon[1] = None;
         let verdict = check(&scenario, &recording).verdict;
-        assert!(matches!(verdict, Verdict::Mismatch(why) if why.contains("p1's Pokémon 2")));
+        let expected = "mismatch: setup: the recording leaves out p1's Pokémon 2";
+        assert_eq!(verdict.to_string(), expected);
     }
 
     #[test]

@@ -25,6 +25,7 @@ use super::summary::{Turn, turns};
 use super::{EngineStep, Row, Setup, View};
 use crate::exercised::EffectsIn;
 use crate::frame::{Page, Section, escape, trail, verdict};
+use crate::verdict::{Kind, Mismatch, Part, Place, Verdict};
 
 /// What the page says about the battle that isn't in its view.
 #[derive(Clone, Debug, Default)]
@@ -108,7 +109,7 @@ pub fn html(view: &View, around: &Around) -> String {
 
 /// The engine's verdict, with where to look if it differs.
 fn verdict_html(view: &View) -> String {
-    let differs = view.verdict.starts_with("mismatch");
+    let differs = view.verdict.kind() == Kind::Mismatch;
     let stopped = view
         .steps
         .iter()
@@ -124,9 +125,9 @@ fn verdict_html(view: &View) -> String {
         _ => String::new(),
     };
     let detail = view
-        .detail
-        .as_ref()
-        .map(|detail| format!("<pre>{}</pre>", escape(detail)))
+        .verdict
+        .detail()
+        .map(|detail| format!("<pre>{}</pre>", escape(&detail)))
         .unwrap_or_default();
     format!(
         "<div class=\"verdict{}\">{} {link}{detail}</div>",
@@ -138,14 +139,19 @@ fn verdict_html(view: &View) -> String {
 /// The line of the log where the engine first differed, as its step and number. There's none
 /// if something else did, such as a roll, or if Showdown has no line there.
 fn differing_line(view: &View) -> Option<(usize, usize)> {
-    let place = view.verdict.strip_prefix("mismatch: step ")?;
-    let (step, rest) = place.split_once(", log ")?;
-    let digits = rest.split(|c: char| !c.is_ascii_digit()).next()?;
-    let step: usize = step.parse().ok()?;
-    let line: usize = digits.parse().ok()?;
+    let Verdict::Mismatch(Mismatch::Difference(difference)) = &view.verdict else {
+        return None;
+    };
+    let Place::Step {
+        index,
+        part: Part::Line(line),
+    } = difference.place
+    else {
+        return None;
+    };
     let has = |row: &Row| matches!(row, Row::Line { number, .. } if *number == line);
-    let found = view.steps.get(step)?.rows.iter().any(has);
-    found.then_some((step, line))
+    let found = view.steps.get(index)?.rows.iter().any(has);
+    found.then_some((index, line))
 }
 
 /// The three ways to show a turn, and what the details can hide.
@@ -187,7 +193,7 @@ fn turn_name(turn: &Turn) -> String {
 
 /// Whether the engine first differed from Showdown in this turn.
 fn differs_in(view: &View, turn: &Turn) -> bool {
-    view.verdict.starts_with("mismatch")
+    view.verdict.kind() == Kind::Mismatch
         && turn
             .steps
             .iter()
@@ -281,7 +287,7 @@ fn turn_html(out: &mut String, view: &View, turn: &Turn, only: bool) {
     }
     out.push_str("</div><div class=\"full\">");
     for step in &turn.steps {
-        step_html(out, *step, &view.steps[*step], differs);
+        step_html(out, *step, &view.steps[*step], &view.verdict, differs);
     }
     out.push_str("</div></details>\n");
 }
@@ -363,7 +369,11 @@ const SCRIPT: &str = include_str!("../scripts/battle.js");
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::tests::{view, view_with_a_different_speed};
+    use crate::check::Outcome;
+    use crate::compare::{self, tests::perfect};
+    use crate::verdict::tests::line_differs;
+    use crate::view::tests::{traced, view, view_with_a_different_speed};
+    use crate::view::{About, build};
 
     #[test]
     fn a_setup_difference_opens_the_section_and_marks_the_row() {
@@ -449,7 +459,7 @@ mod tests {
     #[test]
     fn a_difference_is_linked_to_and_marked() {
         let mut view = view();
-        view.verdict = "mismatch: step 0, log 1".to_owned();
+        view.verdict = line_differs(0, 1, "a", "b");
         let page = html(&view, &Around::default());
         assert!(page.contains("<a href=\"#s0-l1\">Go to the first difference</a>"));
         assert!(page.contains("<span class=\"differs\"></span>Setup"));
@@ -464,20 +474,54 @@ mod tests {
         for step in &mut view.steps {
             step.engine = EngineStep::Played;
         }
-        view.steps[last].engine = EngineStep::Stopped {
-            why: String::new(),
-            log: None,
-        };
-        view.verdict = format!("mismatch: step {last}, log {line}");
+        view.steps[last].engine = EngineStep::Stopped { log: None };
+        view.verdict = line_differs(last, line, "a", "b");
         let page = html(&view, &Around::default());
         let id = line_id(last, line);
         assert!(page.contains(&format!("<a href=\"#{id}\">Go to the first difference</a>")));
         assert!(page.contains(&format!("<li class=\"first\"><a href=\"#{id}\">")));
         assert!(page.contains(&format!("<tr class=\"kind-line first\" id=\"{id}\">")));
         // A line Showdown doesn't have can't be linked to, so its step is.
-        view.verdict = format!("mismatch: step {last}, log 999");
+        view.verdict = line_differs(last, 999, "a", "b");
         let page = html(&view, &Around::default());
         assert!(page.contains(&format!("<a href=\"#step-{last}\">Go to the first")));
+        // A view can come from a pull request, so its step may not be there either.
+        view.verdict = line_differs(999, 1, "a", "b");
+        let page = html(&view, &Around::default());
+        assert!(page.contains(&format!("<a href=\"#step-{last}\">Go to the first")));
+    }
+
+    /// The whole way from comparing a step to the page, as `check` and `parity views` do it.
+    #[test]
+    fn what_the_checker_finds_is_what_the_page_links_to() {
+        let (scenario, recording, trace) = traced();
+        let last = recording.steps.len() - 1;
+        let expected = &recording.steps[last];
+        let mut played = perfect(expected);
+        let at = expected.log.iter().position(|l| l.contains("-damage"));
+        let at = at.unwrap();
+        played.log[at] = "|-miss|p1a: Garchomp".to_owned();
+        let difference = compare::step(last, expected, &played).unwrap();
+        let outcome = Outcome {
+            verdict: Verdict::Mismatch(Mismatch::Difference(difference)),
+            lines: 0,
+            of_lines: 1,
+            steps: last,
+            step: Some(last),
+            engine_log: Some(played.log),
+        };
+        let about = About {
+            name: "example",
+            outcome: &outcome,
+        };
+        let view = build(&about, &scenario, &recording, &trace).unwrap();
+        // CI saves the view, and draws it on another machine.
+        let view = serde_json::from_str(&serde_json::to_string(&view).unwrap()).unwrap();
+        let page = html(&view, &Around::default());
+        let id = line_id(last, at + 1);
+        assert!(page.contains(&format!("<a href=\"#{id}\">Go to the first difference</a>")));
+        assert!(page.contains(&format!("<tr class=\"kind-line first\" id=\"{id}\">")));
+        assert!(page.contains("<b>Engine:</b> <code>|-miss|p1a: Garchomp</code>"));
     }
 
     /// The example, with the engine finishing its last step with another log.
@@ -495,11 +539,8 @@ mod tests {
             })
             .collect();
         change(&mut log);
-        view.steps[last].engine = EngineStep::Stopped {
-            why: "log 2".to_owned(),
-            log: Some(log),
-        };
-        view.verdict = format!("mismatch: step {last}, log 2");
+        view.steps[last].engine = EngineStep::Stopped { log: Some(log) };
+        view.verdict = line_differs(last, 2, "a", "b");
         (view, last)
     }
 

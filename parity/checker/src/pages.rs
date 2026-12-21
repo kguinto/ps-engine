@@ -22,6 +22,7 @@ use std::path::Path;
 use crate::disk::write_file;
 use crate::exercised::Coverage;
 use crate::frame::escape;
+use crate::verdict::Verdict;
 use crate::view::View;
 use crate::view::html::{Around, html};
 
@@ -32,8 +33,8 @@ pub struct Entry {
     pub name: String,
     /// What it's for.
     pub about: String,
-    /// The engine's verdict, as its first line.
-    pub verdict: String,
+    /// How it went on the engine.
+    pub verdict: Verdict,
     /// Whether its page is here, rather than on `main`'s site.
     pub here: bool,
 }
@@ -48,11 +49,6 @@ impl Entry {
             verdict: view.verdict.clone(),
             here,
         }
-    }
-
-    /// `match`, `mismatch` or `unported`.
-    fn kind(&self) -> &str {
-        self.verdict.split(':').next().unwrap_or_default()
     }
 
     /// The folder it's in, or nothing.
@@ -108,7 +104,7 @@ impl Contents<'_> {
             .iter()
             .filter(|entry| entry.folder() == folder)
             .collect();
-        entries.sort_by_key(|entry| (battles::rank(entry.kind()), entry.name.as_str()));
+        entries.sort_by_key(|entry| (entry.verdict.kind(), entry.name.as_str()));
         entries
     }
 
@@ -207,12 +203,13 @@ pub fn write(folder: &Path, contents: &Contents<'_>) -> Result<(), String> {
 pub(crate) mod tests {
     use super::*;
     use crate::exercised::tests::coverage;
+    use crate::verdict::tests::unported;
 
-    pub(crate) fn entry(name: &str, verdict: &str, here: bool) -> Entry {
+    pub(crate) fn entry(name: &str, verdict: Verdict, here: bool) -> Entry {
         Entry {
             name: name.to_owned(),
             about: format!("about {name}"),
-            verdict: verdict.to_owned(),
+            verdict,
             here,
         }
     }
@@ -220,9 +217,9 @@ pub(crate) mod tests {
     #[test]
     fn a_battle_links_to_whichever_site_has_it() {
         let battles = [
-            entry("attack/a", "match", true),
-            entry("attack/b", "match", false),
-            entry("turn/c", "match", true),
+            entry("attack/a", Verdict::Match, true),
+            entry("attack/b", Verdict::Match, false),
+            entry("turn/c", Verdict::Match, true),
         ];
         let contents = Contents {
             battles: &battles,
@@ -292,8 +289,7 @@ pub(crate) mod tests {
         let coverage: Coverage = serde_json::from_str(&text).unwrap();
         let battles = [Entry {
             about: bad.to_owned(),
-            verdict: bad.to_owned(),
-            ..entry("turn/rain", "", true)
+            ..entry("turn/rain", unported(bad), true)
         }];
         let main = Main {
             site: "https://main.example",

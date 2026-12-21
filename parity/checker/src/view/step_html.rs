@@ -11,17 +11,20 @@ use super::log_diff::{Pair, pair_up, split_difference};
 use super::row_html::row_html;
 use super::{EngineStep, Row, StepView};
 use crate::frame::escape;
+use crate::verdict::Verdict;
 
 /// What a line's row is called, to link to.
 pub(super) fn line_id(step: usize, line: usize) -> String {
     format!("s{step}-l{line}")
 }
 
-/// Writes a step. `differs` is the step and line where the engine first differed.
+/// Writes a step. `verdict` is the view's, and `differs` is the step and line where the engine
+/// first differed.
 pub(super) fn step_html(
     out: &mut String,
     index: usize,
     step: &StepView,
+    verdict: &Verdict,
     differs: Option<(usize, usize)>,
 ) {
     let choices: Vec<_> = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
@@ -43,7 +46,7 @@ pub(super) fn step_html(
          <div class=\"scroll\"><table class=\"rows\"><colgroup><col class=\"n\"><col><col class=\"n\"><col></colgroup>\
          <tr class=\"head\"><th></th><th>Showdown</th><th></th><th>Engine: <span class=\"{class}\">{}</span></th></tr>",
         escape(&choices),
-        escape(&step.engine.describe())
+        escape(&step.engine.describe(verdict))
     );
     let sides = Sides::new(step);
     let mut pairs = sides.pairs.iter().enumerate().peekable();

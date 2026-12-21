@@ -7,6 +7,8 @@
 
 use std::fmt::Write;
 
+use crate::verdict::Verdict;
+
 /// Where the code is, for the pages to link to.
 pub const REPO: &str = "https://github.com/kguinto/ps-engine";
 
@@ -99,15 +101,13 @@ pub fn trail(parts: &[String], previous: Option<&str>, next: Option<&str>) -> St
     )
 }
 
-/// How an engine's verdict is shown: a class, which gives its colour and mark, and words.
-/// `verdict` starts with `match`, `mismatch` or `unported`.
+/// How a verdict is shown: a class, which gives its colour and mark, and words.
 #[must_use]
-pub fn verdict(verdict: &str) -> String {
-    let (class, words) = match verdict.split_once(": ") {
-        Some(("mismatch", at)) => ("differs", format!("Differs: {at}")),
-        Some(("unported", what)) => ("unported", format!("Not ported: {what}")),
-        _ if verdict == "match" => ("matches", "Matches".to_owned()),
-        _ => ("unported", verdict.to_owned()),
+pub fn verdict(verdict: &Verdict) -> String {
+    let (class, words) = match verdict {
+        Verdict::Match => ("matches", "Matches".to_owned()),
+        Verdict::Mismatch(mismatch) => ("differs", format!("Differs: {}", mismatch.headline())),
+        Verdict::Unported(what) => ("unported", format!("Not ported: {what}")),
     };
     format!("<span class=\"status {class}\">{}</span>", escape(&words))
 }
@@ -158,6 +158,7 @@ const SEARCH: &str = include_str!("scripts/search.js");
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::verdict::tests::{line_differs, unported};
 
     #[test]
     fn text_cannot_add_to_a_page() {
@@ -191,9 +192,11 @@ mod tests {
 
     #[test]
     fn each_verdict_has_its_own_look() {
-        assert!(verdict("match").contains("\"status matches\">Matches<"));
-        assert!(verdict("mismatch: step 2, log 4").contains("differs\">Differs: step 2, log 4<"));
-        assert!(verdict("unported: battle start").contains("unported\">Not ported: battle start<"));
-        assert!(verdict("<b>").contains("&lt;b&gt;"));
+        assert!(verdict(&Verdict::Match).contains("\"status matches\">Matches<"));
+        let differs = verdict(&line_differs(2, 4, "a", "b"));
+        assert!(differs.contains("differs\">Differs: step 2, log 4<"));
+        let stopped = verdict(&unported("battle start"));
+        assert!(stopped.contains("unported\">Not ported: battle start<"));
+        assert!(verdict(&unported("<b>")).contains("&lt;b&gt;"));
     }
 }

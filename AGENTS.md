@@ -9,6 +9,7 @@ a battle can be set up but not played.
 
 | Path | What it's for |
 |---|---|
+| `GLOSSARY.md` | What the project's own terms mean, such as *mismatch* and *unported*. Use them in code and docs, and add a term when it's settled |
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
 | `parity` | Everything for checking the engine against Showdown. Its README explains how |
 | `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |

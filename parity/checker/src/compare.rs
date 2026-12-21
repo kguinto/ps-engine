@@ -2,15 +2,14 @@
 //! the engine.
 //!
 //! The parts are compared in order: the rolls, then ties, the log, the requests and
-//! the state. The first part to go wrong usually says most about why. A difference
+//! the state. The first part to go wrong usually says most about why. A [`Difference`]
 //! names the part and where in it, such as a line of the log or a path into the
-//! state, and shows what came just before.
+//! state, and has what came just before. `verdict.rs` turns it into text.
 
-use std::fmt;
-
-use serde_json::Value;
+use serde_json::Value as Json;
 
 use crate::recording::{Requests, Roll, Snapshot, Step};
+use crate::verdict::{Difference, Part, Place, Value};
 
 /// What the engine did in one step, in the form the recordings use.
 #[derive(Clone, Debug)]
@@ -33,125 +32,70 @@ pub struct Played {
     pub state: Snapshot,
 }
 
-/// The first thing that differs.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Difference {
-    /// Which step, from 0. `None` for the setup.
-    pub step: Option<usize>,
-    /// What kind of thing.
-    pub part: Part,
-    /// Where in it, such as a line of the log or a path into the state.
-    pub place: String,
-    /// What Showdown has.
-    pub showdown: String,
-    /// What the engine has.
-    pub engine: String,
-    /// What came just before, the same on both sides.
-    pub before: Vec<String>,
-}
-
-/// The parts of a step, in the order they're compared: the first to go wrong says the
-/// most about why.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Part {
-    /// The random numbers it used, and for what.
-    Rolls,
-    /// Speed ties.
-    Ties,
-    /// The log.
-    Log,
-    /// What the players were asked.
-    Requests,
-    /// The state.
-    State,
-}
-
-impl fmt::Display for Part {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Rolls => "rolls",
-            Self::Ties => "ties",
-            Self::Log => "log",
-            Self::Requests => "requests",
-            Self::State => "state",
-        })
-    }
-}
-
-impl fmt::Display for Difference {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.step {
-            Some(step) => writeln!(f, "step {step}, {} {}", self.part, self.place)?,
-            None => writeln!(f, "setup, {} {}", self.part, self.place)?,
-        }
-        for line in &self.before {
-            writeln!(f, "              {line}")?;
-        }
-        writeln!(f, "    showdown: {}", self.showdown)?;
-        write!(f, "    engine:   {}", self.engine)
-    }
-}
-
 /// How many lines to show before a difference.
 const CONTEXT: usize = 4;
-const NOTHING: &str = "(nothing)";
 
-/// Compares one step. `index` is only used for describing a difference.
+/// Compares one step. `index` is only used for saying where a difference is.
 #[must_use]
 pub fn step(index: usize, expected: &Step, played: &Played) -> Option<Difference> {
-    let difference = |part, (place, showdown, engine, before)| Difference {
-        step: Some(index),
-        part,
-        place,
-        showdown,
-        engine,
-        before,
-    };
-    let log = || lists(&expected.log, &played.log, String::clone);
-    let rolls = || {
-        lists(&expected.rolls, &played.rolls, |Roll(possible, number)| {
-            format!("1 of {possible}, from {number}")
-        })
-    };
-    let ties = || {
-        let tie = played.unexpected_ties.first()?;
-        let place = tie.clone();
-        Some((place, "no tie".to_owned(), "a tie".to_owned(), Vec::new()))
+    let difference = |part, found: Found| Difference {
+        place: Place::Step { index, part },
+        showdown: found.showdown,
+        engine: found.engine,
+        before: found.before,
     };
     // A wrong log line is easier to understand than the wrong rolls behind it, so when
     // rolls differ, show how far the log agreed.
-    if let Some(mut found) = rolls() {
+    if let Some((number, mut found)) =
+        lists(&expected.rolls, &played.rolls, |roll| Value::Roll(*roll))
+    {
         let same = expected.log.iter().zip(&played.log);
         let same = same.take_while(|(a, b)| a == b).count();
-        found.3 = tail(&expected.log[..same]);
-        return Some(difference(Part::Rolls, found));
+        found.before = tail(&expected.log[..same]);
+        return Some(difference(Part::Roll(number), found));
     }
-    ties()
-        .map(|found| difference(Part::Ties, found))
-        .or_else(|| log().map(|found| difference(Part::Log, found)))
-        .or_else(|| {
-            values(&expected.requests, &played.requests)
-                .map(|found| difference(Part::Requests, found))
-        })
-        .or_else(|| {
-            values(&expected.state, &played.state).map(|found| difference(Part::State, found))
-        })
+    if let Some(tie) = played.unexpected_ties.first() {
+        let found = Found {
+            showdown: Value::Text("no tie".to_owned()),
+            engine: Value::Text("a tie".to_owned()),
+            before: Vec::new(),
+        };
+        return Some(difference(Part::Tie(tie.clone()), found));
+    }
+    if let Some((number, mut found)) =
+        lists(&expected.log, &played.log, |line| Value::Text(line.clone()))
+    {
+        found.before = tail(&expected.log[..number - 1]);
+        return Some(difference(Part::Line(number), found));
+    }
+    if let Some((path, found)) = values(&expected.requests, &played.requests) {
+        return Some(difference(Part::Requests(path), found));
+    }
+    values(&expected.state, &played.state).map(|(path, found)| difference(Part::State(path), found))
 }
 
-/// A place, what's there on each side, and what came before it.
-type Found = (String, String, String, Vec<String>);
+/// What's on each side of a difference, and what came before it.
+pub(crate) struct Found {
+    pub(crate) showdown: Value,
+    pub(crate) engine: Value,
+    pub(crate) before: Vec<String>,
+}
 
-fn lists<T: PartialEq>(showdown: &[T], engine: &[T], show: impl Fn(&T) -> String) -> Option<Found> {
+/// The first place, from 1, where two lists differ.
+fn lists<T: PartialEq>(
+    showdown: &[T],
+    engine: &[T],
+    show: impl Fn(&T) -> Value,
+) -> Option<(usize, Found)> {
     let longest = showdown.len().max(engine.len());
     let at = (0..longest).find(|&i| showdown.get(i) != engine.get(i))?;
-    let item = |list: &[T]| list.get(at).map_or_else(|| NOTHING.to_owned(), &show);
-    let before: Vec<_> = showdown[..at].iter().map(&show).collect();
-    Some((
-        (at + 1).to_string(),
-        item(showdown),
-        item(engine),
-        tail(&before),
-    ))
+    let item = |list: &[T]| list.get(at).map_or(Value::Nothing, &show);
+    let found = Found {
+        showdown: item(showdown),
+        engine: item(engine),
+        before: Vec::new(),
+    };
+    Some((at + 1, found))
 }
 
 fn tail(lines: &[String]) -> Vec<String> {
@@ -160,44 +104,50 @@ fn tail(lines: &[String]) -> Vec<String> {
 
 /// Compares two values of the same type by their JSON, to get a path to the first
 /// difference.
-pub(crate) fn values<T: serde::Serialize>(showdown: &T, engine: &T) -> Option<Found> {
+pub(crate) fn values<T: serde::Serialize>(showdown: &T, engine: &T) -> Option<(String, Found)> {
     let json = |value: &T| serde_json::to_value(value).expect("recordings can be written");
     let (path, showdown, engine) = json_difference(&json(showdown), &json(engine))?;
-    Some((path, showdown, engine, Vec::new()))
+    let found = Found {
+        showdown,
+        engine,
+        before: Vec::new(),
+    };
+    Some((path, found))
 }
 
-fn json_difference(a: &Value, b: &Value) -> Option<(String, String, String)> {
+fn json_difference(a: &Json, b: &Json) -> Option<(String, Value, Value)> {
     if a == b {
         return None;
     }
-    let inside = |key: String, a: Option<&Value>, b: Option<&Value>| match (a, b) {
+    let show = |value: &Json| Value::Text(value.to_string());
+    let inside = |key: String, a: Option<&Json>, b: Option<&Json>| match (a, b) {
         (Some(a), Some(b)) => {
             json_difference(a, b).map(|(path, a, b)| (format!("/{key}{path}"), a, b))
         }
         (a, b) => {
-            let show = |v: Option<&Value>| v.map_or_else(|| NOTHING.to_owned(), Value::to_string);
+            let show = |value: Option<&Json>| value.map_or(Value::Nothing, show);
             Some((format!("/{key}"), show(a), show(b)))
         }
     };
     match (a, b) {
-        (Value::Object(x), Value::Object(y)) => x
+        (Json::Object(x), Json::Object(y)) => x
             .keys()
             .chain(y.keys().filter(|key| !x.contains_key(*key)))
             .find_map(|key| inside(key.clone(), x.get(key), y.get(key))),
-        (Value::Array(x), Value::Array(y)) => {
+        (Json::Array(x), Json::Array(y)) => {
             (0..x.len().max(y.len())).find_map(|i| inside(i.to_string(), x.get(i), y.get(i)))
         }
-        _ => Some((String::new(), a.to_string(), b.to_string())),
+        _ => Some((String::new(), show(a), show(b))),
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::recording::tests::example;
 
     /// An engine that gets everything right: it repeats what Showdown did.
-    fn perfect(step: &Step) -> Played {
+    pub(crate) fn perfect(step: &Step) -> Played {
         Played {
             rolls: step.rolls.clone(),
             unexpected_ties: Vec::new(),
@@ -226,87 +176,80 @@ mod tests {
         }
     }
 
+    fn text(text: &str) -> Value {
+        Value::Text(text.to_owned())
+    }
+
+    /// Where a difference is in the step that [`found`] compares.
+    fn at(part: Part) -> Place {
+        Place::Step { index: 2, part }
+    }
+
     #[test]
     fn a_changed_line_is_found() {
         let expected = last();
-        let at = expected
+        let line = expected
             .log
             .iter()
             .position(|l| l.contains("-damage"))
             .unwrap();
-        let difference = found(|played| played.log[at] = "|-miss|p1a: Garchomp".to_owned());
-        assert_eq!(difference.part, Part::Log);
-        assert_eq!(difference.place, (at + 1).to_string());
-        assert_eq!(difference.showdown, expected.log[at]);
-        assert_eq!(difference.engine, "|-miss|p1a: Garchomp");
-        assert_eq!(difference.before.last(), Some(&expected.log[at - 1]));
+        let difference = found(|played| played.log[line] = "|-miss|p1a: Garchomp".to_owned());
+        assert_eq!(difference.place, at(Part::Line(line + 1)));
+        assert_eq!(difference.showdown, text(&expected.log[line]));
+        assert_eq!(difference.engine, text("|-miss|p1a: Garchomp"));
+        let before = &expected.log[line.saturating_sub(CONTEXT)..line];
+        assert_eq!(difference.before, before);
     }
 
     #[test]
     fn missing_and_extra_lines_are_found() {
         let length = last().log.len();
         let missing = found(|played| drop(played.log.pop()));
-        assert_eq!(
-            (missing.part, missing.engine.as_str()),
-            (Part::Log, NOTHING)
-        );
-        assert_eq!(missing.place, length.to_string());
+        assert_eq!(missing.place, at(Part::Line(length)));
+        assert_eq!(missing.engine, Value::Nothing);
         let extra = found(|played| played.log.push("|turn|9".to_owned()));
-        assert_eq!((extra.part, extra.showdown.as_str()), (Part::Log, NOTHING));
-        assert_eq!(extra.place, (length + 1).to_string());
+        assert_eq!(extra.place, at(Part::Line(length + 1)));
+        assert_eq!(extra.showdown, Value::Nothing);
     }
 
     #[test]
     fn a_roll_for_something_else_is_found_before_its_effect_on_the_log() {
+        let expected = last();
         let difference = found(|played| {
             played.rolls[1].0 += 1;
-            played.log.clear();
+            played.log.truncate(1);
         });
-        assert_eq!(difference.part, Part::Rolls);
-        assert_eq!(difference.place, "2");
+        assert_eq!(difference.place, at(Part::Roll(2)));
+        assert_eq!(difference.showdown, Value::Roll(expected.rolls[1]));
+        // How far the log agreed, not the rolls before it.
+        assert_eq!(difference.before, expected.log[..1]);
         let missing = found(|played| played.rolls.truncate(played.rolls.len() - 1));
-        assert_eq!((missing.part, &*missing.engine), (Part::Rolls, NOTHING));
+        assert_eq!(missing.place, at(Part::Roll(expected.rolls.len())));
+        assert_eq!(missing.engine, Value::Nothing);
     }
 
     #[test]
     fn a_tie_showdown_didnt_have_is_found() {
         let tie = "t1:start:move-order".to_owned();
         let difference = found(|played| played.unexpected_ties.push(tie.clone()));
-        assert_eq!((difference.part, difference.place), (Part::Ties, tie));
+        assert_eq!(difference.place, at(Part::Tie(tie)));
     }
 
     #[test]
     fn changes_to_requests_and_state_are_found_by_path() {
         let difference = found(|played| played.requests.p2["side"]["name"] = "Green".into());
-        assert_eq!(difference.part, Part::Requests);
-        assert_eq!(difference.place, "/p2/side/name");
-        assert_eq!(difference.engine, "\"Green\"");
+        assert_eq!(
+            difference.place,
+            at(Part::Requests("/p2/side/name".to_owned()))
+        );
+        assert_eq!(difference.engine, text("\"Green\""));
 
         let difference = found(|played| {
             let pokemon = played.state.sides[1].pokemon[0].as_mut().unwrap();
             pokemon.volatiles.insert("substitute".to_owned(), None);
         });
-        assert_eq!(difference.part, Part::State);
-        assert_eq!(difference.place, "/sides/1/pokemon/0/volatiles/substitute");
-        assert_eq!(difference.showdown, NOTHING);
-    }
-
-    #[test]
-    fn a_difference_is_shown_with_what_came_before() {
-        let difference = Difference {
-            step: Some(2),
-            part: Part::Log,
-            place: "7".to_owned(),
-            showdown: "|-crit|p2a: Arcanine".to_owned(),
-            engine: "|-damage|p2a: Arcanine|60/197".to_owned(),
-            before: vec!["|move|p1a: Garchomp|Earthquake|p2a: Arcanine".to_owned()],
-        };
-        assert_eq!(
-            difference.to_string(),
-            "step 2, log 7\n              \
-             |move|p1a: Garchomp|Earthquake|p2a: Arcanine\n    \
-             showdown: |-crit|p2a: Arcanine\n    \
-             engine:   |-damage|p2a: Arcanine|60/197"
-        );
+        let path = "/sides/1/pokemon/0/volatiles/substitute";
+        assert_eq!(difference.place, at(Part::State(path.to_owned())));
+        assert_eq!(difference.showdown, Value::Nothing);
     }
 }
