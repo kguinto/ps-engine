@@ -161,9 +161,9 @@ export interface EffectTrace {
   drew: boolean;
 }
 
-/** One step of a damage calculation. */
-export interface DamageStep {
-  /** Such as `base-power` or `final`. The engine uses the same names. */
+/** One step of a calculation: damage, speed or accuracy. */
+export interface CalculationStep {
+  /** Such as `base-power` or `final`. For damage, the engine uses the same names. */
   name: string;
   /** The value going in, where the step changes one. */
   from: number | null;
@@ -194,8 +194,28 @@ export interface DamageTrace {
   /** False or null when the move did nothing to this target. */
   result: number | boolean | null;
   crit: boolean;
-  steps: DamageStep[];
+  steps: CalculationStep[];
   /** Whether each step starts where the last one ended, and the last gives the result. */
+  adds_up: boolean;
+}
+
+/** How a Pokémon's speed was worked out, when it changed. */
+export interface SpeedTrace {
+  who: string;
+  /** The speed it's sorted by, which Trick Room makes negative. */
+  result: number;
+  steps: CalculationStep[];
+  adds_up: boolean;
+}
+
+/** How a move's accuracy against one target was worked out. */
+export interface AccuracyTrace {
+  user: string;
+  move: string;
+  target: string;
+  /** Out of 100, or true when it can't miss. */
+  result: number | true;
+  steps: CalculationStep[];
   adds_up: boolean;
 }
 
@@ -216,7 +236,10 @@ export type TraceEvent =
   | { kind: 'effect'; at: number; trace: EffectTrace }
   | { kind: 'order'; at: number; actions: ActionTrace[] }
   /** Placed where the calculation ended. */
-  | { kind: 'damage'; at: number; trace: DamageTrace };
+  | { kind: 'damage'; at: number; trace: DamageTrace }
+  | { kind: 'speed'; at: number; trace: SpeedTrace }
+  /** Placed before the number drawn for it. */
+  | { kind: 'accuracy'; at: number; trace: AccuracyTrace };
 
 /** One step's events. */
 export interface StepTrace {

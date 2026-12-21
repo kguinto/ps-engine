@@ -1,9 +1,10 @@
 //! One row of a step as HTML: a line of the log, or something that led to one, such as a roll,
 //! an effect or a damage calculation. `view/html.rs` puts them in a battle's page.
 
+use super::text::{accuracy_summary, damage_summary, speed_summary};
 use super::{Row, draws, effect_did, holder, modifier, roll_value};
 use crate::frame::escape;
-use crate::trace::{DamageStep, DamageTrace};
+use crate::trace::CalculationStep;
 
 /// A row's kind, for hiding it, its line number, if it's a line of the log, and its
 /// cell.
@@ -83,7 +84,21 @@ pub(super) fn row_html(row: &Row) -> (&'static str, String, String) {
                 format!("{}{}", tag("order", "order"), order.join(" → ")),
             )
         }
-        Row::Damage { trace } => ("damage", String::new(), damage_html(trace)),
+        Row::Damage { trace } => (
+            "damage",
+            String::new(),
+            calculation_html("damage", &damage_summary(trace), &trace.steps),
+        ),
+        Row::Speed { trace } => (
+            "speed",
+            String::new(),
+            calculation_html("speed", &speed_summary(trace), &trace.steps),
+        ),
+        Row::Accuracy { trace } => (
+            "accuracy",
+            String::new(),
+            calculation_html("accuracy", &accuracy_summary(trace), &trace.steps),
+        ),
         Row::Requests { requests } => (
             "requests",
             String::new(),
@@ -93,17 +108,22 @@ pub(super) fn row_html(row: &Row) -> (&'static str, String, String) {
     }
 }
 
-fn damage_html(trace: &DamageTrace) -> String {
-    let steps: String = trace.steps.iter().map(damage_step_html).collect();
-    format!(
-        "<details><summary>{}{}</summary><table class=\"calc\">{steps}</table></details>",
-        tag("damage", "damage"),
-        escape(&super::text::summary(trace))
-    )
+/// A calculation, with its steps folded. One with a single step is only its result.
+fn calculation_html(kind: &str, summary: &str, steps: &[CalculationStep]) -> String {
+    let summary = format!("{}{}", tag(kind, kind), escape(summary));
+    if steps.len() < 2 {
+        return summary;
+    }
+    let steps: String = steps.iter().map(step_html).collect();
+    format!("<details><summary>{summary}</summary><table class=\"calc\">{steps}</table></details>")
 }
 
-fn damage_step_html(step: &DamageStep) -> String {
-    let from = step.from.map(|f| format!("{f} → ")).unwrap_or_default();
+fn step_html(step: &CalculationStep) -> String {
+    let from = step
+        .from
+        .as_ref()
+        .map(|f| format!("{f} → "))
+        .unwrap_or_default();
     let mut how = Vec::new();
     if let Some(m) = step.modifier {
         how.push(format!("×{}", modifier(m)));
