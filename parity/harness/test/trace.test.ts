@@ -2,10 +2,9 @@
 //
 // A spread move with Life Orb checks where events are placed in the log, and that a
 // damage calculation shows each step with the effects that changed it. Effects that
-// Showdown runs in each of its other ways are shown, once each, by coverage's names.
-// Random battles
-// check that tracing doesn't change what Showdown does and that every calculation
-// adds up. A recording that's been altered is refused.
+// Showdown runs without `runEvent` are shown once each, under the names coverage uses.
+// Random battles check that tracing doesn't change what Showdown does and that every
+// calculation adds up. A recording that's been altered is refused.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
