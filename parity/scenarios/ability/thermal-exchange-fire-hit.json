@@ -1,0 +1,121 @@
+{
+  "about": "A Fire move raises the Attack of a Pokémon with Thermal Exchange, and it can't be burned",
+  "subjects": ["ability:thermalexchange"],
+  "expect": [
+    "|-immune|p1a: Baxcalibur|[from] ability: Thermal Exchange",
+    "|-ability|p1a: Baxcalibur|Thermal Exchange|boost",
+    "|-boost|p1a: Baxcalibur|atk|1",
+    "|-status|p1a: Baxcalibur|par"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "baxcalibur",
+          "gender": "M",
+          "shiny": false,
+          "ability": "thermalexchange",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "swordsdance"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "willowisp",
+            "thunderwave"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "heatran",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "flamethrower",
+            "irondefense"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 1, move 1 1"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 2 1, move 2"
+    }
+  ]
+}

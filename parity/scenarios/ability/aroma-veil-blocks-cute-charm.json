@@ -1,0 +1,120 @@
+{
+  "about": "Aroma Veil silently stops its holder's ally becoming infatuated by a foe's Cute Charm",
+  "subjects": ["ability:aromaveil", "ability:cutecharm"],
+  "expect": [
+    "|move|p1b: Lucario|Bullet Punch|p2a: Milotic"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000003",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "aromatisse",
+          "gender": "M",
+          "shiny": false,
+          "ability": "aromaveil",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "lucario",
+          "gender": "M",
+          "shiny": false,
+          "ability": "innerfocus",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulletpunch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "milotic",
+          "gender": "F",
+          "shiny": false,
+          "ability": "cutecharm",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

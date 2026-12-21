@@ -1,7 +1,8 @@
 //! The status page: how much of Showdown's behaviour the engine matches.
 //!
 //! `parity/status.json` keeps each scenario's verdict and a summary of the random
-//! battles, and `parity/status.md` shows them. Both are in the repo, so a change
+//! battles, and `parity/status.md` shows them, with a link to the site that shows each
+//! scenario step by step. Both are in the repo, so a change
 //! shows what it affected. A scenario that matched has to keep matching, and the
 //! number of random battles that match can't go down.
 
@@ -38,6 +39,9 @@ pub struct Random {
 }
 
 const MATCH: &str = "match";
+
+/// The site for `main`, which `parity-site.yml` publishes.
+const SITE: &str = "https://ps-engine-parity.pages.dev";
 
 /// The first line of a verdict, which is all the status page keeps.
 #[must_use]
@@ -106,6 +110,9 @@ impl Status {
     /// How this compares with an earlier status, for a pull request: the numbers
     /// before and after, which scenarios started or stopped matching, and what stops
     /// the most random battles.
+    ///
+    /// Two workflows find the comment by its first line, and `parity-site.yml` has a copy
+    /// of that line, so change both together.
     #[must_use]
     pub fn comparison(&self, before: &Self) -> String {
         let scenarios = |status: &Self| {
@@ -188,6 +195,8 @@ impl Status {
 
 # Parity with Pokémon Showdown
 
+[See every scenario on `main` step by step]({SITE}).
+
 | | |
 |---|---|
 | Scenarios matched | {matched} of {total} |
@@ -224,6 +233,9 @@ mod tests {
             verdict,
             lines,
             of_lines: 200,
+            steps: 0,
+            step: None,
+            engine_log: None,
         }
     }
 
@@ -287,6 +299,10 @@ mod tests {
         // A scenario that's gone isn't counted as no longer matching.
         assert!(page.contains("**No longer matching:** `a`\n"));
         assert!(page.contains("What stops the most random battles: unported: Protect (5)"));
+        // Otherwise the site's workflow would start a second comment.
+        let workflow = include_str!("../../../.github/workflows/parity-site.yml");
+        let first = page.lines().next().unwrap();
+        assert!(workflow.contains(&format!("marker='{first}'")), "{first}");
     }
 
     #[test]
@@ -309,6 +325,14 @@ mod tests {
         assert!(page.contains("| Scenarios matched | 0 of 1 |"), "{page}");
         assert!(page.contains("| Random battles matched | 1 of 10 |"));
         assert!(page.contains("matched | 12.3% |"));
+        // The link goes where the workflow publishes.
+        let workflow = include_str!("../../../.github/workflows/parity-site.yml");
+        let project = SITE
+            .strip_prefix("https://")
+            .and_then(|site| site.strip_suffix(".pages.dev"))
+            .unwrap();
+        assert!(page.contains(&format!("]({SITE})")));
+        assert!(workflow.contains(&format!("PROJECT: {project} ")));
         // The commonest reason first.
         assert!(page.contains("| unported: Protect | 7 |\n| mismatch | 2 |"));
     }

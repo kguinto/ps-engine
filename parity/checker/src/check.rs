@@ -41,6 +41,14 @@ pub struct Outcome {
     pub lines: usize,
     /// Lines in the whole recording.
     pub of_lines: usize,
+    /// How many steps, from the start, the engine played the same as Showdown.
+    pub steps: usize,
+    /// The step, from 0, that the verdict is about: where the engine stopped or first
+    /// differed. `None` if it matched, or went wrong before the battle or after its
+    /// last step.
+    pub step: Option<usize>,
+    /// The engine's log of that step, if it finished the step but something differs.
+    pub engine_log: Option<Vec<String>>,
 }
 
 /// Sets up a scenario on the engine.
@@ -75,19 +83,42 @@ pub fn patch(scenario: &Scenario) -> Result<PatchId, String> {
 /// compares each step.
 #[must_use]
 pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
-    let mut lines = 0;
-    let verdict = match play(scenario, recording, &mut lines) {
+    let mut progress = Progress::default();
+    let verdict = match play(scenario, recording, &mut progress) {
         Ok(()) => Verdict::Match,
         Err(verdict) => verdict,
     };
+    let step = (verdict != Verdict::Match)
+        .then_some(progress.step)
+        .flatten();
     Outcome {
         verdict,
-        lines,
+        lines: progress.lines,
         of_lines: recording.steps.iter().map(|step| step.log.len()).sum(),
+        steps: progress.steps,
+        step,
+        engine_log: progress.engine_log,
     }
 }
 
-fn play(scenario: &Scenario, recording: &Recording, lines: &mut usize) -> Result<(), Verdict> {
+/// How far a check has got.
+#[derive(Default)]
+struct Progress {
+    /// Lines of the log in the steps that matched.
+    lines: usize,
+    /// Steps that matched.
+    steps: usize,
+    /// The step being played, if any.
+    step: Option<usize>,
+    /// The engine's log of a step that differs.
+    engine_log: Option<Vec<String>>,
+}
+
+fn play(
+    scenario: &Scenario,
+    recording: &Recording,
+    progress: &mut Progress,
+) -> Result<(), Verdict> {
     let mut state = set_up(scenario).map_err(Verdict::Mismatch)?;
     if let Some(difference) = check_setup(&recording.setup, &state) {
         return Err(Verdict::Mismatch(difference));
@@ -101,17 +132,21 @@ fn play(scenario: &Scenario, recording: &Recording, lines: &mut usize) -> Result
     let mut left = &numbers[..];
 
     for (index, expected) in recording.steps.iter().enumerate() {
+        progress.step = Some(index);
         let choices = read_choices(&expected.choices)
             .map_err(|e| Verdict::Mismatch(format!("step {index}: {e}")))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
         if let Some(difference) = compare::step(index, expected, &played) {
+            progress.engine_log = Some(played.log);
             return Err(Verdict::Mismatch(difference.to_string()));
         }
         state = next;
         left = &left[used..];
-        *lines += expected.log.len();
+        progress.lines += expected.log.len();
+        progress.steps += 1;
     }
+    progress.step = None;
     match (state.phase(), &recording.winner) {
         (Phase::Ended(_), Some(_)) | (Phase::Awaiting(_), None) => Ok(()),
         (_, winner) => Err(Verdict::Mismatch(format!(
@@ -197,6 +232,42 @@ fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<String> {
     None
 }
 
+/// The fields of a Pokémon in a [`PokemonSnapshot`] that the engine works out before
+/// the battle starts. The rest are taken from Showdown's (see [`setup`]).
+pub const SETUP_FIELDS: [&str; 7] = [
+    "species", "hp", "maxhp", "ability", "item", "stats", "moves",
+];
+
+/// Each Pokémon as the engine has it before the battle starts, by side and place in
+/// its team, in the form of Showdown's snapshot of it, `showdown`. Only
+/// [`SETUP_FIELDS`] come from the engine; the rest are copied from Showdown's. A
+/// Pokémon Showdown's snapshot leaves out is `None`.
+///
+/// # Errors
+///
+/// If the engine can't set the battle up, or has a different number of Pokémon.
+pub fn setup(
+    scenario: &Scenario,
+    showdown: &Snapshot,
+) -> Result<[Vec<Option<PokemonSnapshot>>; 2], String> {
+    let state = set_up(scenario)?;
+    let side = |side: SideId, expected: &[Option<PokemonSnapshot>]| {
+        let ours = state.side(side).pokemon();
+        if ours.len() != expected.len() {
+            return Err(format!("the engine has {} Pokémon for {side}", ours.len()));
+        }
+        Ok(ours
+            .iter()
+            .zip(expected)
+            .map(|(ours, expected)| expected.as_ref().map(|e| pokemon_at_setup(ours, e)))
+            .collect())
+    };
+    Ok([
+        side(SideId::P1, &showdown.sides[0].pokemon)?,
+        side(SideId::P2, &showdown.sides[1].pokemon)?,
+    ])
+}
+
 /// The engine's version of a Pokémon. What the engine doesn't keep before the battle
 /// starts is taken from Showdown's: its position, types, status, stat stages, recorded
 /// speed and conditions.
@@ -239,6 +310,7 @@ mod tests {
             Verdict::Unported("battle start".to_owned())
         );
         assert_eq!(outcome.lines, 0);
+        assert_eq!((outcome.steps, outcome.step), (0, Some(0)));
         assert!(outcome.of_lines > 20);
     }
 

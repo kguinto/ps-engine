@@ -40,11 +40,14 @@ jobs:
             layout and the rules.
 
             Before writing anything:
-            - List the changed files with `gh pr diff --name-only`, then open each one with
-              the Read tool, tests included. Skip recordings and other generated files. Use
-              `gh pr diff` to see what changed, but don't rely on it alone: long output
-              is cut off, and the tests come last. The checkout is shallow, so `git diff`
-              against the base branch fails.
+            - List the changed files with `gh pr diff --name-only`. Before reading them,
+              list the folders they touch and look at what's already in each. Note each
+              new file beside its neighbours, and each new command beside the ones
+              already in its usage list.
+            - Open each changed file with the Read tool, tests included. Skip recordings
+              and other generated files. Use `gh pr diff` to see what changed, but don't
+              rely on it alone: long output is cut off, and the tests come last. The
+              checkout is shallow, so `git diff` against the base branch fails.
             - Before saying that a test or a check is missing, search for it with Grep. If
               it exists, don't raise the point.
             - Read the earlier comments with `gh pr view --comments`. Check each earlier
@@ -60,6 +63,12 @@ jobs:
             - Files whose opening comment doesn't say what the file is for, how it works
               in outline, and what isn't obvious from the code, or no longer matches it.
               Check this for new files and for files whose behaviour changed
+            - Structure: a file that does more than one job, or that this change makes
+              much longer, where a split would read better. Note how long each changed
+              file is when you read it
+            - Names of new files, modules, commands and types: does each say what it
+              holds, and can it be told apart from its neighbours? Flag names that differ
+              only by a suffix or a letter, and generic names such as utils or helpers
             - Comments or docs that refer to documents that aren't in the repo
             - Security issues, especially in workflow files
 

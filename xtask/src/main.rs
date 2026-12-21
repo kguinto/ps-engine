@@ -1,5 +1,6 @@
 //! Development commands, run as `cargo xtask <command>`.
 
+mod coverage;
 mod harness;
 mod hooks;
 mod parity;
@@ -19,13 +20,33 @@ usage: cargo xtask <command>
   hooks install                       have Git run the repo's hooks, in .githooks/
 
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
-                                      the random battles
+                                      the random battles, and what scenarios test
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
+  parity coverage                     update parity/exercised.json: which effects' code
+                                      the scenarios run on Showdown
   parity check [--write]              check the engine against the recordings; --write
                                       updates parity/status.md
-  parity check --compare <before.json> <out.md>
-                                      and write how it compares with another status,
-                                      as CI does for a pull request";
+  parity check --compare <before> <folder>
+                                      and write reports for CI: how it compares with
+                                      the status.json and exercised.json in the folder
+                                      <before>, what differs from Showdown, and
+                                      random battles to view
+  parity view <scenario> [--html | --step <n>]
+                                      show a scenario, or a random battle such as
+                                      random/0279, step by step; --html writes a page
+                                      in .cache/parity/views/
+  parity views [<scenario>...]        write pages for scenarios, folders of them or
+                                      random battles (every scenario if none is
+                                      named), and for every effect
+  parity views --data <folder> [all] [<scenario>...]
+                                      write only the views' data, as JSON, for `site`;
+                                      `all` is every scenario, to name random battles
+                                      as well
+  parity site main <data> <folder>    make the website for main from a folder of data
+  parity site preview <data> <folder> <comment.md> <its address> <main's address>
+                      [<main's data>]
+                                      make a pull request's website, with only what
+                                      differs from main, and the comment for it";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -39,7 +60,12 @@ fn main() -> ExitCode {
         ["hooks", "install"] => hooks::install(),
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
+        ["parity", "coverage"] => coverage::write(),
         ["parity", "check", args @ ..] => parity::check(args),
+        ["parity", "view", args @ ..] => parity::view(args),
+        ["parity", "views", "--data", folder, names @ ..] => parity::view_data(folder, names),
+        ["parity", "views", names @ ..] => parity::views(names),
+        ["parity", "site", args @ ..] => parity::site(args),
         _ => Err(USAGE.to_owned()),
     };
     match result {

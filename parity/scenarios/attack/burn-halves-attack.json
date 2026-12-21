@@ -1,5 +1,6 @@
 {
   "about": "Flamethrower burns, which then halves an attack and hurts at the end of the turn",
+  "subjects": ["condition:brn"],
   "expect": [
     "|-status|p2a: Snorlax|brn",
     "|[from] brn"

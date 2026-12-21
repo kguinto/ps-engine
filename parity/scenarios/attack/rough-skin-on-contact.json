@@ -1,5 +1,6 @@
 {
   "about": "Rough Skin hurts a Pokémon that makes contact",
+  "subjects": ["ability:roughskin"],
   "expect": [
     "|[from] ability: Rough Skin"
   ],

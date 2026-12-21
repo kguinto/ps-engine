@@ -15,6 +15,10 @@ use serde_json::Value;
 pub struct Scenario {
     /// What it's for.
     pub about: String,
+    /// The effects it's written to test, such as `item:leftovers`. Others can run in it
+    /// too. The harness checks that these do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subjects: Vec<String>,
     /// Text that has to be in the log. The harness checks this when recording.
     pub expect: Vec<String>,
     /// The regulation it's played under.

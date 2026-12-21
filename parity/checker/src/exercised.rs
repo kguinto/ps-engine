@@ -1,0 +1,417 @@
+//! Which effects' code the scenarios run on Showdown, from
+//! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
+//! what isn't counted, from `parity/coverage-excluded.toml`, and effects' names, for the
+//! site's pages (`pages/effects.rs`).
+//!
+//! `parity/harness/src/coverage.ts` writes the file. It says what the scenarios reach, not
+//! whether the engine gets it right: the engine isn't involved. Random battles are counted
+//! beside that but never change a total, since they run an effect by chance rather than to
+//! test it.
+
+use std::collections::BTreeMap;
+use std::fmt::Write;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::disk::{read, read_json};
+use crate::report::{Random, Status};
+
+/// What the scenarios test.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Exercised {
+    /// The Showdown commit it was measured on.
+    pub showdown: String,
+    /// How many random battles there were.
+    pub random_battles: usize,
+    /// Where counting an effect's random battles stops.
+    pub random_counted_to: usize,
+    /// Every effect with code of its own, such as `ability:drizzle`.
+    pub effects: BTreeMap<String, Effect>,
+}
+
+/// How much of one effect's code ran.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Effect {
+    /// The scenarios written to test it, by name. It's in `scenarios` too.
+    #[serde(default)]
+    pub subject_of: Vec<String>,
+    /// The scenarios it ran in, by name.
+    pub scenarios: Vec<String>,
+    /// How many random battles it also ran in, up to [`Exercised::random_counted_to`]. They don't count as testing it.
+    pub random: usize,
+    /// Its functions that no scenario runs.
+    #[serde(default)]
+    pub not_run: Vec<String>,
+    /// For its other functions, the code of each block that no scenario runs.
+    #[serde(default)]
+    pub missed: BTreeMap<String, Vec<String>>,
+}
+
+impl Effect {
+    /// Whether a scenario runs any of its code.
+    #[must_use]
+    pub fn in_a_scenario(&self) -> bool {
+        !self.scenarios.is_empty()
+    }
+
+    /// How well scenarios test it: `none` runs it, one only `runs` it, one is written to test
+    /// it but they run it `partly`, or they run `all` of it.
+    #[must_use]
+    pub fn state(&self) -> &'static str {
+        match (self.subject_of.is_empty(), self.blocks_missed()) {
+            _ if !self.in_a_scenario() => "none",
+            (true, _) => "runs",
+            (false, 0) => "all",
+            (false, _) => "partly",
+        }
+    }
+
+    /// Blocks that no scenario runs. A function that none runs is one.
+    #[must_use]
+    pub fn blocks_missed(&self) -> usize {
+        self.not_run.len() + self.missed.values().map(Vec::len).sum::<usize>()
+    }
+}
+
+/// What the scenarios test, with what isn't counted. The site's data has it as
+/// `coverage.json`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Coverage {
+    /// What the scenarios test.
+    pub exercised: Exercised,
+    /// What isn't counted.
+    pub excluded: Vec<Exclusion>,
+    /// What people call the effects, from ps-data. A condition only has an id.
+    pub names: BTreeMap<String, Name>,
+    /// How the random battles went when `parity/status.json` was last written.
+    pub random: Random,
+}
+
+/// What people call an effect.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Name {
+    /// Such as `Leftovers`.
+    pub name: String,
+    /// What it does, in a sentence.
+    pub about: String,
+}
+
+/// The effects whose code ran in one battle.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EffectsIn<'a> {
+    /// Those it's written to test.
+    pub subjects: Vec<&'a str>,
+    /// The rest, which are only there.
+    pub others: Vec<&'a str>,
+}
+
+/// Code that isn't counted, and why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Exclusion {
+    /// Why no battle can reach it.
+    pub reason: String,
+    /// Whole effects.
+    #[serde(default)]
+    pub effects: Vec<String>,
+    /// Single blocks of code.
+    #[serde(default)]
+    pub blocks: Vec<Block>,
+    /// What would let a battle reach it, if ps-data ever had it. A test in `xtask` uses it,
+    /// and the site's data leaves it out.
+    #[serde(default, skip_serializing)]
+    pub needs: Vec<String>,
+}
+
+/// One block of an effect's code, or a whole function.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Block {
+    /// The effect.
+    pub effect: String,
+    /// The function it's in.
+    pub callback: String,
+    /// Its code, perhaps cut short. Empty for a whole function.
+    #[serde(default)]
+    pub code: String,
+}
+
+impl Coverage {
+    /// Reads the repo's files, given where it is.
+    ///
+    /// # Errors
+    ///
+    /// If one can't be read.
+    pub fn read(root: &Path) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct File {
+            excluded: Vec<Exclusion>,
+        }
+        let file = root.join("parity/coverage-excluded.toml");
+        let File { excluded } =
+            toml::from_str(&read(&file)?).map_err(|e| format!("{}: {e}", file.display()))?;
+        let exercised: Exercised = read_json(&root.join("parity/exercised.json"))?;
+        let status: Status = read_json(&root.join("parity/status.json"))?;
+        let names = exercised
+            .effects
+            .keys()
+            .filter_map(|effect| Some((effect.clone(), name(effect)?)))
+            .collect();
+        Ok(Self {
+            exercised,
+            excluded,
+            names,
+            random: status.random,
+        })
+    }
+
+    /// What people call an effect, or its id.
+    #[must_use]
+    pub fn name<'a>(&'a self, effect: &'a str) -> &'a str {
+        self.names.get(effect).map_or_else(
+            || effect.split_once(':').map_or(effect, |(_, id)| id),
+            |name| &name.name,
+        )
+    }
+}
+
+/// An effect's name in the newest patch.
+fn name(effect: &str) -> Option<Name> {
+    let (kind, id) = effect.split_once(':')?;
+    let patch = ps_data::latest();
+    let (name, about) = match kind {
+        "ability" => patch.abilities.get(id).map(|a| (&a.name, &a.short_desc)),
+        "item" => patch.items.get(id).map(|i| (&i.name, &i.short_desc)),
+        "move" => patch.moves.get(id).map(|m| (&m.name, &m.short_desc)),
+        _ => None,
+    }?;
+    Some(Name {
+        name: name.clone(),
+        about: about.clone(),
+    })
+}
+
+impl Exercised {
+    /// The effects whose code ran in a scenario. For a random battle, which the file only
+    /// counts, there are none.
+    #[must_use]
+    pub fn effects_in(&self, scenario: &str) -> EffectsIn<'_> {
+        let named = |names: &[String]| names.iter().any(|name| name == scenario);
+        let mut found = EffectsIn::default();
+        for (name, effect) in &self.effects {
+            if named(&effect.subject_of) {
+                found.subjects.push(name);
+            } else if named(&effect.scenarios) {
+                found.others.push(name);
+            }
+        }
+        found
+    }
+
+    /// How many effects run in a scenario, such as `20 of 651`.
+    #[must_use]
+    pub fn total(&self) -> String {
+        let tested = self.effects.values().filter(|e| e.in_a_scenario()).count();
+        format!("{tested} of {}", self.effects.len())
+    }
+
+    /// How this compares with an earlier version, for the comment on a pull request: the
+    /// numbers before and after, and which effects started or stopped being reached.
+    ///
+    /// `before` is `None` if there's an earlier version that can't be read, which the comment
+    /// says. One with no effects is taken for there being none.
+    #[must_use]
+    pub fn comparison(&self, before: Option<&Self>) -> String {
+        let cell = |exercised: Option<&Self>, number: &dyn Fn(&Self) -> String| match exercised {
+            None => "couldn't be read".to_owned(),
+            Some(exercised) if exercised.effects.is_empty() => "not measured".to_owned(),
+            Some(exercised) => number(exercised),
+        };
+        let missed = |exercised: &Self| {
+            let blocks = exercised.effects.values().map(Effect::blocks_missed);
+            blocks.sum::<usize>().to_string()
+        };
+        let subjects = |exercised: &Self| {
+            let effects = exercised.effects.values();
+            let about = effects.filter(|e| !e.subject_of.is_empty());
+            about.count().to_string()
+        };
+        let mut page = format!(
+            "\
+#### What the scenarios test
+
+| | Before | After |
+|---|---|---|
+| Effects in a scenario | {} | {} |
+| Effects a scenario is written to test | {} | {} |
+| Blocks of their code no scenario runs | {} | {} |
+",
+            cell(before, &Self::total),
+            cell(Some(self), &Self::total),
+            cell(before, &subjects),
+            cell(Some(self), &subjects),
+            cell(before, &missed),
+            cell(Some(self), &missed),
+        );
+        if let Some(before) = before.filter(|before| !before.effects.is_empty()) {
+            let mut list = |title: &str, changed: &dyn Fn(&Effect, &Effect) -> bool| {
+                let none = Effect::default();
+                let names: Vec<_> = self
+                    .effects
+                    .iter()
+                    .filter(|(name, now)| changed(before.effects.get(*name).unwrap_or(&none), now))
+                    .map(|(name, _)| format!("`{name}`"))
+                    .collect();
+                if !names.is_empty() {
+                    writeln!(page, "\n**{title}:** {}", names.join(", "))
+                        .expect("writing to a string");
+                }
+            };
+            list("Newly in a scenario", &|before, now| {
+                !before.in_a_scenario() && now.in_a_scenario()
+            });
+            list("No longer in any scenario", &|before, now| {
+                before.in_a_scenario() && !now.in_a_scenario()
+            });
+        }
+        page += "\nThis is what Showdown ran, not what the engine gets right. Effects verified \
+                 against the engine aren't counted yet.\n";
+        page
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// An ability that ran, with a block missed, an item that never ran, and exclusions.
+    pub(crate) fn coverage() -> Coverage {
+        let drizzle = Effect {
+            subject_of: vec!["turn/rain".to_owned()],
+            scenarios: vec!["gone/x".to_owned(), "turn/rain".to_owned()],
+            random: 20,
+            missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
+            ..Effect::default()
+        };
+        let unused = Effect {
+            not_run: vec!["onTakeItem".to_owned()],
+            ..Effect::default()
+        };
+        Coverage {
+            exercised: Exercised {
+                showdown: "abc1234".to_owned(),
+                random_battles: 1000,
+                random_counted_to: 20,
+                effects: BTreeMap::from([
+                    ("ability:drizzle".to_owned(), drizzle),
+                    ("item:unused".to_owned(), unused),
+                ]),
+            },
+            excluded: vec![
+                Exclusion {
+                    reason: "nothing has it".to_owned(),
+                    effects: vec!["ability:airlock".to_owned()],
+                    blocks: vec![],
+                    needs: vec![],
+                },
+                Exclusion {
+                    reason: "no Z-Moves".to_owned(),
+                    effects: vec![],
+                    blocks: vec![
+                        Block {
+                            effect: "move:taunt".to_owned(),
+                            callback: "onHit".to_owned(),
+                            code: "throw;".to_owned(),
+                        },
+                        Block {
+                            effect: "move:curse".to_owned(),
+                            callback: "onEnd".to_owned(),
+                            code: String::new(),
+                        },
+                    ],
+                    needs: vec![],
+                },
+            ],
+            names: BTreeMap::from([(
+                "ability:drizzle".to_owned(),
+                Name {
+                    name: "Drizzle".to_owned(),
+                    about: "Sets rain".to_owned(),
+                },
+            )]),
+            random: Random {
+                battles: 10,
+                matched: 3,
+                average: 0,
+                stopped_by: BTreeMap::from([("unported: rain".to_owned(), 7)]),
+            },
+        }
+    }
+
+    fn exercised(effects: &[(&str, usize, usize)]) -> Exercised {
+        let effect = |&(name, scenarios, random): &(&str, usize, usize)| {
+            let effect = Effect {
+                subject_of: vec![],
+                scenarios: (0..scenarios).map(|n| format!("attack/{n}")).collect(),
+                random,
+                not_run: vec!["onStart".to_owned()],
+                missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
+            };
+            (name.to_owned(), effect)
+        };
+        Exercised {
+            effects: effects.iter().map(effect).collect(),
+            ..Exercised::default()
+        }
+    }
+
+    #[test]
+    fn a_comparison_shows_what_was_gained_and_lost() {
+        let before = exercised(&[("a", 1, 1), ("b", 0, 1), ("c", 0, 0), ("gone", 1, 1)]);
+        let mut now = exercised(&[("a", 0, 1), ("b", 0, 0), ("c", 1, 0)]);
+        let c = now.effects.get_mut("c").unwrap();
+        c.subject_of = c.scenarios.clone();
+        let page = now.comparison(Some(&before));
+        assert!(page.contains("| Effects a scenario is written to test | 0 | 1 |"));
+        assert!(
+            page.contains("| Effects in a scenario | 2 of 4 | 1 of 3 |"),
+            "{page}"
+        );
+        assert!(page.contains("no scenario runs | 8 | 6 |"));
+        assert!(page.contains("**Newly in a scenario:** `c`\n"));
+        assert!(page.contains("**No longer in any scenario:** `a`\n"));
+        // Only a random battle ran it, so losing that says nothing.
+        assert!(!page.contains("`b`"));
+    }
+
+    #[test]
+    fn with_nothing_to_compare_with_it_lists_nothing() {
+        let page = exercised(&[("a", 1, 1)]).comparison(Some(&Exercised::default()));
+        assert!(page.contains("| not measured | 1 of 1 |"), "{page}");
+        assert!(!page.contains("**"));
+        // An earlier version that's there but can't be read isn't the same.
+        let page = exercised(&[("a", 1, 1)]).comparison(None);
+        assert!(page.contains("| couldn't be read | 1 of 1 |"), "{page}");
+        assert!(!page.contains("not measured") && !page.contains("**"));
+    }
+
+    #[test]
+    fn the_files_in_the_repo_can_be_read() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let coverage = Coverage::read(&root).unwrap();
+        assert!(!coverage.excluded.is_empty());
+        assert_eq!(coverage.name("item:leftovers"), "Leftovers");
+        assert_eq!(coverage.name("condition:brn"), "brn");
+        let exercised = coverage.exercised;
+        // Leftovers is what this scenario is for, so if it didn't run, something is wrong.
+        let effects = exercised.effects_in("turn/leftovers-fastest-first");
+        assert!(effects.subjects.contains(&"item:leftovers"));
+        assert!(!effects.others.contains(&"item:leftovers"));
+    }
+}

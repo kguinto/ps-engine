@@ -1,0 +1,228 @@
+// Finds which blocks of a function's code have run, using Node's own coverage.
+//
+// Node's inspector counts how often each block of each loaded script runs, without
+// changing the script. Counting has to start before Showdown is loaded, or functions that
+// were compiled earlier are only counted whole. It counts since it was last asked, so
+// asking after every battle tells the battles apart.
+//
+// What it can't see: an `if` with no `else` whose condition was always true, and
+// different values taking the same path.
+//
+// A block is named by its code, not its place in the file, so that a change elsewhere in
+// Showdown doesn't rename it.
+//
+// Blocks that only run in an older generation are left out, because Champions always runs
+// as the newest. Only the body of a plain `if (this.gen <= 5)`, `<` or `===` is
+// recognised, which is every one there is in effects' own code today. An `else`, a
+// ternary or a longer condition isn't, so its block would show as never having run.
+
+import { readFileSync } from 'node:fs';
+import { Session } from 'node:inspector/promises';
+import type { Profiler } from 'node:inspector';
+import { fileURLToPath } from 'node:url';
+
+/** Where a function is in a script, as character positions. */
+export interface Place {
+  /** The script's path. */
+  file: string;
+  start: number;
+  end: number;
+}
+
+/** Where the inspector says a function is. Node's types leave this out. */
+interface Location {
+  scriptId: string;
+  lineNumber: number;
+  columnNumber?: number;
+}
+
+/** For each script, a 1 for each character of code that has run. */
+export type Ran = Map<string, Uint8Array>;
+
+/** Longer code is cut short: it only has to be recognised. */
+const MAX_LENGTH = 120;
+
+const pathOf = (url: string) => (url.startsWith('file:') ? fileURLToPath(url) : url);
+
+/** Counts which code runs. Make one before loading the code to count. */
+export class BlockCounter {
+  readonly #session = new Session();
+
+  /** The scripts to count, once {@link BlockCounter.locate} has found them. */
+  readonly #texts = new Map<string, string>();
+
+  private constructor() {
+    this.#session.connect();
+  }
+
+  static async start(): Promise<BlockCounter> {
+    const counter = new BlockCounter();
+    await counter.#session.post('Profiler.enable');
+    await counter.#session.post('Profiler.startPreciseCoverage', {
+      callCount: true,
+      detailed: true,
+    });
+    return counter;
+  }
+
+  async #take(): Promise<Profiler.ScriptCoverage[]> {
+    return (await this.#session.post('Profiler.takePreciseCoverage')).result;
+  }
+
+  /** Where each function is. Only the scripts they're in are counted afterwards. */
+  async locate(functions: object[]): Promise<Place[]> {
+    const scripts = new Map((await this.#take()).map(script => [script.scriptId, script]));
+    const lines = new Map<string, number[]>();
+
+    return (await this.#locationsOf(functions)).map(({ scriptId, lineNumber, columnNumber }) => {
+      const script = scripts.get(scriptId);
+
+      if (!script) {
+        throw new Error('a function is in a script that was loaded before counting started');
+      }
+
+      const file = pathOf(script.url);
+      const text = this.#texts.get(file) ?? readFileSync(file, 'utf8');
+      this.#texts.set(file, text);
+      const starts = lines.get(file) ?? [0, ...[...text.matchAll(/\n/g)].map(m => m.index + 1)];
+      lines.set(file, starts);
+      const at = (starts[lineNumber] as number) + (columnNumber ?? 0);
+      // The position is inside the function, after its name. Functions come outermost first.
+      const range = script.functions
+        .map(f => f.ranges[0] as Profiler.CoverageRange)
+        .findLast(r => r.startOffset <= at && at < r.endOffset);
+
+      if (!range || range.startOffset === 0) {
+        throw new Error(`${file}:${lineNumber + 1}: can't find the function here`);
+      }
+
+      return { file, start: range.startOffset, end: range.endOffset };
+    });
+  }
+
+  async #locationsOf(functions: object[]): Promise<Location[]> {
+    // The inspector can only be handed values through a global.
+    const holder = globalThis as { inspected?: object[] };
+    holder.inspected = functions;
+    const locations = await Promise.all(
+      functions.map(async (_, i) => {
+        const expression = `inspected[${i}]`;
+        const { result } = await this.#session.post('Runtime.evaluate', { expression });
+        const { internalProperties = [] } = await this.#session.post('Runtime.getProperties', {
+          objectId: result.objectId as string,
+          ownProperties: true,
+        });
+        const location = internalProperties.find(p => p.name === '[[FunctionLocation]]');
+        return location?.value?.value as Location;
+      }),
+    );
+    delete holder.inspected;
+    return locations;
+  }
+
+  /** What has run since this was last asked, in the scripts of the functions located. */
+  async ran(): Promise<Ran> {
+    const ran: Ran = new Map();
+
+    for (const script of await this.#take()) {
+      const file = pathOf(script.url);
+      const text = this.#texts.get(file);
+
+      if (text !== undefined) {
+        const marks = new Uint8Array(text.length);
+
+        // Outer ranges come before the ones inside them, which correct them.
+        for (const { startOffset, endOffset, count } of script.functions.flatMap(f => f.ranges)) {
+          // The whole script "runs" when it's loaded, which says nothing about a battle.
+          if (startOffset > 0) {
+            marks.fill(count > 0 ? 1 : 0, startOffset, endOffset);
+          }
+        }
+
+        ran.set(file, marks);
+      }
+    }
+
+    return ran;
+  }
+
+  stop() {
+    this.#session.disconnect();
+  }
+}
+
+/** Whether any of a function ran. */
+export function hasRun(ran: Ran, { file, start, end }: Place): boolean {
+  return ran.get(file)?.subarray(start, end).includes(1) ?? false;
+}
+
+/** Adds what ran in `more` to `total`. */
+export function addRan(total: Ran, more: Ran) {
+  for (const [file, marks] of more) {
+    const sum = total.get(file);
+
+    if (sum) {
+      for (let i = 0; i < sum.length; i += 1) {
+        sum[i] = Math.max(sum[i] as number, marks[i] as number);
+      }
+    } else {
+      total.set(file, marks.slice());
+    }
+  }
+}
+
+/** Whether the code after `before` is an `if` body that this generation never reaches. */
+function olderGeneration(before: string, generation: number): boolean {
+  const check = /\bif \(this(?:\.battle)?\.gen (<=?|===) (\d+)\) \{?\s*$/.exec(before);
+
+  if (!check) {
+    return false;
+  }
+
+  const limit = Number(check[2]);
+
+  if (check[1] === '===') {
+    return generation !== limit;
+  }
+
+  return check[1] === '<' ? generation >= limit : generation > limit;
+}
+
+/**
+ * The code of each block in a function that hasn't run, in order. Blocks with the same
+ * code are numbered from the second on.
+ *
+ * @param text - the whole script the function is in
+ */
+export function missedBlocks(
+  text: string,
+  ran: Uint8Array,
+  { start, end }: Place,
+  generation: number,
+): string[] {
+  const missed: string[] = [];
+  const seen = new Map<string, number>();
+  let from = start;
+
+  while (from < end) {
+    let to = from;
+
+    while (to < end && ran[to] === ran[from]) {
+      to += 1;
+    }
+
+    const code = text.slice(from, to).replace(/\s+/g, ' ').trim();
+
+    // What's left between two blocks can be only a bracket.
+    if (!ran[from] && /\w/.test(code) && !olderGeneration(text.slice(start, from), generation)) {
+      const short = code.length > MAX_LENGTH ? `${code.slice(0, MAX_LENGTH)}…` : code;
+      const number = (seen.get(short) ?? 0) + 1;
+      seen.set(short, number);
+      missed.push(number > 1 ? `${short} (${number})` : short);
+    }
+
+    from = to;
+  }
+
+  return missed;
+}

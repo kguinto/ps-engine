@@ -92,6 +92,10 @@ export interface Action {
   pokemon?: Pokemon;
   move?: { id: string };
   targetLoc?: number;
+  /** For a move, its priority, with any fraction for going first or last. */
+  priority: number;
+  /** The speed it was sorted by. */
+  speed: number;
 }
 
 /** A handler as Showdown sorts them. */
@@ -159,8 +163,13 @@ export interface Item {
   megaStone?: Record<string, string>;
 }
 
+/** One kind of thing in Showdown's game data, by id, with its functions. */
+export type DataTable = Record<string, object>;
+
 /** Showdown's game data. */
 export interface Dex {
+  gen: number;
+  data: Record<'Abilities' | 'Items' | 'Moves' | 'Pokedex' | 'Conditions', DataTable>;
   species: DexTable<Species> & { getMovePool(id: string): Set<string> };
   items: DexTable<Item>;
   natures: DexTable<{ id: string }>;

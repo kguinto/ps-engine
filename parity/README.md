@@ -10,7 +10,8 @@ then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
 difference. Both halves exist, but the engine can't play a battle yet, so
 nothing matches so far: every battle stops at the start. `status.md` shows how far
-it's got.
+it's got, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every
+scenario step by step.
 
 ## What's here
 
@@ -21,6 +22,8 @@ it's got.
 | `checker/` | The `parity` crate: plays each recording on the engine and finds the first difference |
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
+| `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
+| `exercised.json` | Which effects' code the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
@@ -90,13 +93,22 @@ cargo xtask parity record attack/crit-ignores-defense-boost      # after adding 
 cargo xtask parity find-seed attack/crit-ignores-defense-boost
 ```
 
-Scenarios are grouped by the part of a battle they test, in the order the engine
-is built: `start/`, then `turn/` for turns without attacks, then `attack/`. Each is
-named for what happens, subject first, so that the name says what it shows without
-opening the file: `turn/leftovers-fastest-first`, not `turn/leftovers`. One about a
-single effect starts with that effect's name. A scenario's recording has the same
-path under `recordings/`, so renaming one means moving both; recording again
-isn't needed, since a recording notes what the scenario says, not where it is.
+If a scenario is written to test particular effects, its `subjects` name them, such as
+`["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
+because Snorlax is in them. A scenario about a rule, such as turn order, has no subjects.
+`cargo xtask parity coverage` fails if a subject doesn't run in its scenario on the newest
+Showdown, so a scenario for an older patch can't have any.
+
+Scenarios are grouped by the part of a battle they test, in the order the engine is
+built: `start/`, then `turn/` for turns without attacks, then `attack/`. One written to
+test a single effect goes in the folder for its kind: `item/`, `ability/`, `move/` or
+`condition/`. A large group of effects that work the same way has its own folder, such
+as `mega-stone/`. Each is named for what happens, subject first, so that the name says
+what it shows without opening the file: `turn/leftovers-fastest-first`, not
+`turn/leftovers`. One about a single effect starts with that effect's name. A scenario's
+recording has the same path under `recordings/`, so renaming one means moving both;
+recording again isn't needed, since a recording notes what the scenario says, not where
+it is.
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
@@ -121,12 +133,158 @@ recording's scenario is gone, as happens when one is renamed or deleted.
 
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
-push. The same table is in the parity job's summary.
+push. The same table is in the parity job's summary, followed by what differs from
+Showdown, if anything does: up to 20 differences, in the checker's words. CI gets these
+from `check --compare`, which takes a folder with the `status.json` and `exercised.json` to
+compare with, and a folder for the reports: `comparison.md` for the comment,
+`mismatches.md` for the rest of the summary, and `random.txt`, which names the random
+battles to publish views of.
 
 After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
 stages the status files whenever a commit touches the engine, the checker, the
 scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
 can't be forgotten.
+
+### What the scenarios test
+
+If no scenario reaches some of Showdown's code, matching every one says nothing about it.
+`exercised.json` says which code the scenarios run, for each move, ability, item and
+condition that has functions of its own in Showdown:
+
+```sh
+cargo xtask parity coverage      # after adding or changing a scenario
+```
+
+Recording everything does it too. For each effect the file has:
+
+- `subject_of`: the scenarios written to test it, from their `subjects`;
+- `scenarios`: every scenario its code ran in;
+- `not_run`: its functions that no scenario runs;
+- `missed`: for its other functions, the code of each block that no scenario runs;
+- `random`: how many random battles it also ran in, counted up to 20.
+
+**Only scenarios count.** A scenario is written to test something. A random battle runs an
+effect by chance, among many others, so it's for finding problems nobody thought to test.
+`random` changes no total: it only says whether there's a battle to take an example from.
+
+It says what Showdown ran, not what the engine gets right. Everything counts, except code
+for older generations and what's in `coverage-excluded.toml`. Each exclusion is the
+maintainer's decision, with a reason, for code that no Champions battle can reach, singles
+included. The command fails if any battle, even a random one, runs it. Where the reason is
+that Champions doesn't have something, such as an item, a test fails if ps-data gets it.
+The command also fails if Showdown doesn't know the name of what's missing, as when it's
+misspelt.
+Effects that only Showdown's battle engine handles, such as Levitate, aren't listed yet, and
+neither is the battle engine itself.
+
+`harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
+changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
+or different values taking the same path.
+
+CI records everything again, so it fails if the file is out of date. A pull request's
+comment has the totals before and after, and names the effects that are newly in a scenario
+or no longer in one.
+
+The [pages for viewing battles](#viewing-a-battle) show all of this, with a page for each
+effect.
+
+### Viewing a battle
+
+To see why a battle goes the way it does, lay it out step by step. Every scenario on
+`main` is already laid out at [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev)
+(see [Views online](#views-online)). To do it yourself:
+
+```sh
+cargo xtask parity view attack/life-orb            # in the terminal
+cargo xtask parity view attack/life-orb --step 2   # one step
+cargo xtask parity view attack/life-orb --html     # as a page in .cache/parity/views/
+cargo xtask parity view random/0279 --html         # a random battle
+cargo xtask parity views                           # the whole site, with every scenario
+cargo xtask parity views attack random/0279        # a folder of scenarios, and a random battle
+```
+
+`views` traces every battle in one run of the harness and makes every page in one
+run of the `parity` program, so it's much quicker than viewing them one at a time.
+It prints where the first page is. `view --html` updates the pages around the battle too.
+
+The pages are in three sections:
+
+- **Overview**: the battles that differ from Showdown, what stops the most battles, and
+  how many effects no scenario tests. A pull request's shows what it changes instead.
+- **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
+  each has got. The last two aren't counted yet. Each effect has a page, with the scenarios
+  written to test it, the others that run it, and the code none of them runs. The list ends
+  with what's excluded.
+- **Battles**: a page for each scenario, and for any random battles asked for.
+
+The box at the top finds either by name. A list's filters are in its address, so it can be
+linked to as it's shown.
+
+A battle's page goes turn by turn, and shows each turn in one of three ways. **Summary**
+says what each move did. It leaves out blank lines, `|split|` lines and the public copy of
+each HP line, and is never compared with anything. **Details** has everything described
+below. **Raw diff** has only the lines, exactly as they were written. The last two have
+Showdown's log on one side and the engine's on the other. R switches between the first and
+last. Every line has an address, such as `#s2-l18`: step 2, line 18.
+
+In the details, each log line comes with what happened just before it: the rolls, with the
+number drawn for each; ties and random targets, under the names the engine is given them
+by; effects that did something, such as Life Orb changing the damage; the order moves were
+put in, with their priority and speed; and each damage calculation, step by step. The page
+also has each step's requests and state. The engine's verdict is at
+the top, followed by each Pokémon as the battle begins, Showdown's beside the
+engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
+battle up, with any difference marked.
+
+`harness/src/trace.ts` gets these by playing the recording again on the Showdown it
+was made with, from its numbers, and checking it comes out exactly the same. So it
+works for any scenario, whatever its verdict, and recordings don't have to hold any
+of it. Damage calculations are traced in `harness/src/damage.ts`. The `parity` crate
+then lays it all out (`checker/src/view.rs`).
+
+Each step says what the engine did with it: played it, stopped there, or never reached it.
+If the engine went wrong before the battle, it reached none, and the reason is at the top.
+The engine's side is empty for a step it didn't finish, which is every step until it can play
+one. For the step where it first differs, the two logs are lined up, with what differs marked.
+A step runs from one decision to the next, so a turn can take several, when someone has to
+choose a Pokémon partway through.
+
+### Views online
+
+CI publishes the same pages with Cloudflare Pages:
+
+- [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) has every scenario on
+  `main`.
+- Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
+  only the battles whose views differ from `main`'s, and links to `main`'s site for the rest.
+  Every effect has a page. Once it's up, a link to it is added to the comment with the parity
+  numbers, even if no view differs.
+
+Both also have up to five of the random battles that differ from Showdown, one for each
+kind of difference. They're public. Pull requests from forks and Dependabot don't get a
+preview.
+
+It takes two workflows, because a pull request's code mustn't be able to reach the token
+for uploading, or decide what goes on the site:
+
+1. The parity job in `ci.yml` writes each view's data as JSON, and what the scenarios
+   test as `coverage.json` beside them. It does so whether or not the check passed, and
+   keeps them as an artifact, `parity-view-data`.
+2. `parity-site.yml` starts when CI finishes. It always runs `main`'s code, which draws
+   the pages from that data without trusting it (`checker/src/site.rs`), uploads them, and
+   adds to the comment.
+
+So a preview shows what a pull request changes in the views' data, drawn as `main` draws
+it. A change to how pages look doesn't show until it's merged. If a pull request changes
+what a view holds, `main`'s code can't read it, and the comment says so; use
+`cargo xtask parity views` on the branch instead.
+
+To make the sites locally:
+
+```sh
+cargo xtask parity views --data /tmp/data           # every scenario's data, not drawn
+cargo xtask parity site main /tmp/data /tmp/site    # the site for main; the folder has to be empty
+```
 
 ## Working on the harness
 

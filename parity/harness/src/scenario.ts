@@ -1,6 +1,7 @@
 // The shapes of the files the harness and the Rust side share: a scenario, which is
-// everything that decides a battle, and a recording, which is what Showdown did
-// with it.
+// everything that decides a battle; a recording, which is what Showdown did with it;
+// and a trace, which is more of what Showdown did, written down for the parity
+// viewer (trace.ts).
 //
 // The Rust side reads these as JSON, so a change here needs a matching change
 // there. Fields that mirror the engine's own types, such as `stat_points`, keep the
@@ -46,6 +47,8 @@ export interface Choices {
 export interface Scenario {
   /** What the scenario is for. */
   about: string;
+  /** The effects it's written to test, such as `item:leftovers`. Others can run in it too. */
+  subjects?: string[];
   /** Text that has to be in the log, so that it's known to show what it's for. */
   expect: string[];
   /** "M-D" */
@@ -138,4 +141,93 @@ export interface Snapshot {
     /** By place in the team, from 0. Null for Pokémon that weren't brought. */
     pokemon: (PokemonSnapshot | null)[];
   }[];
+}
+
+/** What an effect's handler did. Handlers that did none of these aren't kept. */
+export interface EffectTrace {
+  /** Such as `item:lifeorb` or `condition:tailwind`. */
+  effect: string;
+  /** Where its holder is, such as `p1a`; `p1` for a side; null for the field. */
+  holder: string | null;
+  /** Showdown's event, such as `ModifyDamage`. */
+  event: string;
+  /** The event's modifier once the handler had run, in 4096ths, if it changed it. */
+  modifier: number | null;
+  /** What it returned, as JSON, if that was something new. */
+  returned: string | null;
+  /** Whether it wrote to the log. */
+  wrote: boolean;
+  /** Whether it drew a number. */
+  drew: boolean;
+}
+
+/** One step of a damage calculation. */
+export interface DamageStep {
+  /** Such as `base-power` or `final`. The engine uses the same names. */
+  name: string;
+  /** The value going in, where the step changes one. */
+  from: number | null;
+  /** The value coming out. Usually a number, but Showdown sometimes gives `false`. */
+  to: number | boolean | null;
+  /** The multiplier, in 4096ths, for steps that multiply. */
+  modifier: number | null;
+  /** A stat stage, or for `type`, how many times damage was doubled (negative: halved). */
+  stage: number | null;
+  /** Effects that changed this step. */
+  effects: EffectTrace[];
+}
+
+/** One move in the order Showdown put them in. */
+export interface ActionTrace {
+  who: string;
+  move: string;
+  /** With any fraction for going first or last, such as Quick Claw's 0.1. */
+  priority: number;
+  speed: number;
+}
+
+/** A damage calculation. */
+export interface DamageTrace {
+  user: string;
+  move: string;
+  target: string;
+  /** False or null when the move did nothing to this target. */
+  result: number | boolean | null;
+  crit: boolean;
+  steps: DamageStep[];
+  /** Whether each step starts where the last one ended, and the last gives the result. */
+  adds_up: boolean;
+}
+
+/** Something that happened during a step, at a position in its log. */
+export type TraceEvent =
+  | {
+      kind: 'draw';
+      at: number;
+      /** What the number was for: a roll the engine makes too, or a tie or target. */
+      source: 'roll' | 'tie' | 'target';
+      possible: number;
+      result: number;
+      /** For a roll, its place in the step's rolls. */
+      roll: number | null;
+    }
+  | { kind: 'named'; at: number; id: string; value: RollValue }
+  | { kind: 'unnamed'; at: number; event: string; order: string[] }
+  | { kind: 'effect'; at: number; trace: EffectTrace }
+  | { kind: 'order'; at: number; actions: ActionTrace[] }
+  /** Placed where the calculation ended. */
+  | { kind: 'damage'; at: number; trace: DamageTrace };
+
+/** One step's events. */
+export interface StepTrace {
+  events: TraceEvent[];
+  /** Handler calls that changed nothing, and so weren't kept. */
+  quiet: number;
+}
+
+/** A recording, traced. */
+export interface Trace {
+  /** The Showdown commit it was traced on. */
+  showdown: string;
+  steps: StepTrace[];
 }

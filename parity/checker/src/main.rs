@@ -8,23 +8,48 @@
 //! battles are only checked if they've been recorded; otherwise their last numbers
 //! are kept.
 //!
-//! With `--compare`, it also writes a Markdown table comparing the results with
-//! another `status.json`, which CI posts on each pull request.
+//! With `--compare`, which CI uses, it also writes a folder of reports:
+//! `comparison.md`, comparing the results, and what the scenarios test, with another
+//! `status.json` and `exercised.json`, for each pull request; `mismatches.md`, what
+//! differs, if anything does; and `random.txt`, the mismatching random battles worth
+//! viewing, one name on each line.
+//!
+//! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
+//!
+//! - `view` lays out one scenario or random battle, from a trace the harness made, and
+//!   saves it as JSON. `render` prints a saved view in the terminal.
+//! - `pages` lays out many battles at once, from traces in a folder, then draws the pages
+//!   of every view there and the ones around them. `data` saves the same views as JSON in
+//!   another folder, without drawing them.
+//! - `site` makes the website CI publishes, from a folder `data` wrote, perhaps in
+//!   another branch's CI. `site.rs` in the library says why that folder isn't trusted.
 
 use std::collections::BTreeMap;
-use std::fmt::Write;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::io::IsTerminal;
+use std::path::Path;
 use std::process::ExitCode;
-use std::{env, thread};
+use std::{env, fs, thread};
 
-use parity::check::{self, Outcome};
-use parity::recording::{Recording, Scenario};
+use parity::battle_files::BattleFiles;
+use parity::check;
+use parity::disk::{json_files, read_json, write_file};
+use parity::exercised::{Coverage, Exercised};
+use parity::job_summary::{self, Mismatch};
+use parity::pages::{self, Contents, Entry};
 use parity::report::{self, Random, Status};
-use serde::Deserialize;
-use sha2::{Digest, Sha256};
+use parity::site::{self, Addresses};
+use parity::trace::Trace;
+use parity::view::{self, About, View};
 
-const USAGE: &str = "usage: parity check [--write | --compare <before.json> <comparison.md>]";
+const USAGE: &str = "\
+usage: parity check [--write | --compare <before folder> <reports folder>]
+       parity view <scenario> <trace.json> <view.json>
+       parity render <view.json> [--step <n>]
+       parity pages <folder> <scenario>...
+       parity data <traces folder> <folder> <scenario>...
+       parity site main <data folder> <site folder>
+       parity site preview <data folder> <site folder> <comment.md> <its address>
+                           <main site's address> [<main's data folder>]";
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -33,6 +58,31 @@ fn main() -> ExitCode {
         ["check"] => run(false, None),
         ["check", "--write"] => run(true, None),
         ["check", "--compare", before, output] => run(false, Some((before, output))),
+        ["view", name, trace, output] => view(name, trace, output),
+        ["render", input, ref options @ ..] => render(input, options),
+        ["pages", folder, ref names @ ..] if !names.is_empty() => {
+            write_pages(Path::new(folder), names)
+        }
+        ["data", traces, folder, ref names @ ..] if !names.is_empty() => {
+            data(Path::new(traces), Path::new(folder), names)
+        }
+        ["site", "main", data, folder] => site::main(Path::new(data), Path::new(folder)),
+        [
+            "site",
+            "preview",
+            data,
+            folder,
+            comment,
+            preview,
+            main,
+            ref main_data @ ..,
+        ] if main_data.len() <= 1 => site::preview(
+            Path::new(data),
+            main_data.first().map(Path::new),
+            Path::new(folder),
+            Addresses { preview, main },
+        )
+        .and_then(|text| write_file(Path::new(comment), &text)),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -44,31 +94,21 @@ fn main() -> ExitCode {
     }
 }
 
-/// Where everything is.
-struct Files {
-    root: PathBuf,
-    /// The Showdown commit for each patch.
-    commits: BTreeMap<String, String>,
-}
-
 /// Checks everything. With `write`, updates the status page; otherwise it's an error
 /// if the page is out of date.
 ///
-/// With `compare`, it also writes how the status compares with the one in the
-/// first file, as Markdown for a pull request, into the second. It's written even if
-/// the check fails, so that a regression shows up there too. A missing first file
-/// counts as an empty status.
+/// With `compare`, it also writes reports into the second folder: how the status and what
+/// the scenarios test compare with the files in the first, what differs, and which
+/// random battles to view. They're written even if the check fails, so that a regression
+/// shows up there too. A missing file counts as an empty one.
 fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
-    let files = Files::find()?;
+    let files = BattleFiles::find()?;
     let status_file = files.root.join("parity/status.json");
     let page_file = files.root.join("parity/status.md");
-    let before: Status = if status_file.exists() {
-        read_json(&status_file)?
-    } else {
-        Status::default()
-    };
+    let before: Status = read_or_empty(&status_file)?;
 
     let mut problems = Vec::new();
+    let (mut mismatches, mut random_mismatches) = (Vec::new(), Vec::new());
     let mut scenarios = BTreeMap::new();
     for path in files.scenarios()? {
         let name = files.name(&path);
@@ -76,6 +116,7 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
             Ok(outcome) => {
                 if let check::Verdict::Mismatch(why) = &outcome.verdict {
                     println!("{name}: mismatch\n  {why}");
+                    mismatches.push(Mismatch::new(&name, why));
                 }
                 scenarios.insert(name, report::short(&outcome.verdict));
             }
@@ -94,6 +135,7 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         for (name, outcome) in &outcomes {
             if let check::Verdict::Mismatch(why) = &outcome.verdict {
                 println!("random battle {name}: mismatch\n  {why}");
+                random_mismatches.push(Mismatch::new(&format!("random/{name}"), why));
             }
         }
         let outcomes: Vec<_> = outcomes.into_iter().map(|(_, o)| o).collect();
@@ -106,14 +148,30 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     let status = Status { scenarios, random };
     let page = status.to_markdown();
     print!("{}", page.split("\n## Scenarios").next().unwrap_or(&page));
-    if let Some((base, output)) = compare {
+    if let Some((base, reports)) = compare {
+        let reports = Path::new(reports);
         let base = Path::new(base);
-        let base: Status = if base.exists() {
-            read_json(base)?
-        } else {
-            Status::default()
-        };
-        write_file(Path::new(output), &status.comparison(&base))?;
+        let base_status: Status = read_or_empty(&base.join("status.json"))?;
+        // It's written by the base's code, which may write it in another form. That's not a
+        // reason to fail, but the comment says so, in case the file is damaged.
+        let base_exercised: Option<Exercised> = read_or_empty(&base.join("exercised.json"))
+            .map_err(|why| println!("what the scenarios tested before can't be read: {why}"))
+            .ok();
+        let exercised: Exercised = read_or_empty(&files.root.join("parity/exercised.json"))?;
+        let comparison = format!(
+            "{}\n{}",
+            status.comparison(&base_status),
+            exercised.comparison(base_exercised.as_ref())
+        );
+        write_file(&reports.join("comparison.md"), &comparison)?;
+        let random = job_summary::one_of_each_kind(&random_mismatches);
+        let names: Vec<_> = random.iter().map(|m| m.name.as_str()).collect();
+        write_file(&reports.join("random.txt"), &names.join("\n"))?;
+        let total = mismatches.len() + random_mismatches.len();
+        let shown: Vec<_> = mismatches.iter().chain(random).collect();
+        if let Some(text) = job_summary::summary(&shown, total) {
+            write_file(&reports.join("mismatches.md"), &text)?;
+        }
     }
     for worse in status.worse_than(&before) {
         problems.push(format!("this used to match: {worse}"));
@@ -132,162 +190,134 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     }
 }
 
-impl Files {
-    fn find() -> Result<Self, String> {
-        #[derive(Deserialize)]
-        struct Version {
-            commit: String,
-        }
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let text = read(&root.join("parity/versions.toml"))?;
-        let commits: BTreeMap<String, Version> =
-            toml::from_str(&text).map_err(|e| format!("versions.toml: {e}"))?;
-        let commits = commits.into_iter().map(|(p, v)| (p, v.commit)).collect();
-        Ok(Self { root, commits })
-    }
-
-    /// Every scenario in the repo, in order.
-    fn scenarios(&self) -> Result<Vec<PathBuf>, String> {
-        json_files(&self.root.join("parity/scenarios"))
-    }
-
-    /// Recordings whose scenario is gone, by the scenario's name.
-    fn orphans(&self) -> Result<Vec<String>, String> {
-        let recordings = self.root.join("parity/recordings");
-        let scenarios = self.root.join("parity/scenarios");
-        Ok(json_files(&recordings)?
-            .into_iter()
-            .filter_map(|path| path.strip_prefix(&recordings).ok().map(Path::to_path_buf))
-            .filter(|name| !scenarios.join(name).exists())
-            .map(|name| name.with_extension("").display().to_string())
-            .collect())
-    }
-
-    /// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
-    fn name(&self, path: &Path) -> String {
-        path.strip_prefix(self.root.join("parity/scenarios"))
-            .unwrap_or(path)
-            .with_extension("")
-            .display()
-            .to_string()
-    }
-
-    fn check_scenario(&self, path: &Path) -> Result<Outcome, String> {
-        let text = read(path)?;
-        let scenario: Scenario = parse_json(path, &text)?;
-        let file = self
-            .root
-            .join("parity/recordings")
-            .join(self.name(path) + ".json");
-        if !file.exists() {
-            return Err("not recorded yet: run `cargo xtask parity record`".to_owned());
-        }
-        let recording: Recording = read_json(&file)?;
-        if recording.scenario != hash(&text) {
-            return Err(
-                "changed since it was recorded: run `cargo xtask parity record`".to_owned(),
-            );
-        }
-        self.check(&scenario, &recording)
-    }
-
-    /// Every random battle, or `None` if they haven't been recorded.
-    fn random(&self) -> Result<Option<Vec<(String, Outcome)>>, String> {
-        #[derive(Deserialize)]
-        struct Battle {
-            scenario: Scenario,
-            recording: Recording,
-        }
-        let folder = self.root.join(".cache/parity/random");
-        // Written last, so an interrupted recording isn't used.
-        if !folder.join("done").exists() {
-            return Ok(None);
-        }
-        let mut paths = list(&folder)?;
-        paths.retain(|path| path.extension().is_some_and(|e| e == "json"));
-        paths.sort();
-        let check = |path: &PathBuf| {
-            let battle: Battle = read_json(path)?;
-            let name = path.file_stem().unwrap_or_default().to_string_lossy();
-            let outcome = self.check(&battle.scenario, &battle.recording)?;
-            Ok((name.into_owned(), outcome))
-        };
-        let threads = thread::available_parallelism().map_or(1, usize::from);
-        let share = paths.len().div_ceil(threads).max(1);
-        thread::scope(|scope| {
-            let workers: Vec<_> = paths
-                .chunks(share)
-                .map(|paths| scope.spawn(move || paths.iter().map(check).collect::<Vec<_>>()))
-                .collect();
-            workers
-                .into_iter()
-                .flat_map(|worker| worker.join().expect("a check panicked"))
-                .collect::<Result<Vec<_>, String>>()
-                .map(Some)
-        })
-    }
-
-    fn check(&self, scenario: &Scenario, recording: &Recording) -> Result<Outcome, String> {
-        // A scenario the engine can't set up is for `check` to report.
-        if let Ok(patch) = check::patch(scenario)
-            && self.commits.get(&patch.to_string()) != Some(&recording.showdown)
-        {
-            return Err(format!(
-                "recorded on a different Showdown than patch {patch} uses: run \
-                 `cargo xtask parity record`"
-            ));
-        }
-        Ok(check::check(scenario, recording))
+/// Reads a JSON file, or gives an empty value if there isn't one.
+fn read_or_empty<T: Default + serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
+    if path.exists() {
+        read_json(path)
+    } else {
+        Ok(T::default())
     }
 }
 
-/// Every JSON file in a folder and the folders inside it, in order. A missing folder
-/// has none.
-fn json_files(top: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut found = Vec::new();
-    let mut folders = vec![top.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        if !folder.exists() {
+/// Lays out a scenario, or a random battle such as `random/0279`, with its trace.
+fn view(name: &str, trace: &str, output: &str) -> Result<(), String> {
+    let view = make_view(&BattleFiles::find()?, name, Path::new(trace))?;
+    write_file(Path::new(output), &to_json(&view))
+}
+
+/// Lays out a battle from its trace, with the checker's verdict.
+fn make_view(files: &BattleFiles, name: &str, trace: &Path) -> Result<View, String> {
+    let (scenario, recording) = files.load(name)?;
+    let outcome = files.check(&scenario, &recording)?;
+    let trace: Trace = read_json(trace)?;
+    let about = About {
+        name,
+        outcome: &outcome,
+    };
+    view::build(&about, &scenario, &recording, &trace).map_err(|why| format!("{name}: {why}"))
+}
+
+fn to_json(view: &View) -> String {
+    serde_json::to_string(view).expect("a view can be written")
+}
+
+/// Prints a saved view, or one step of it, in colour if it goes to a terminal.
+fn render(input: &str, options: &[&str]) -> Result<(), String> {
+    let view: View = read_json(Path::new(input))?;
+    let step = match *options {
+        [] => None,
+        ["--step", n] => Some(n.parse().map_err(|_| format!("not a step: {n}"))?),
+        _ => return Err(USAGE.to_owned()),
+    };
+    if step.is_some_and(|n| n >= view.steps.len()) {
+        return Err(format!("there are only {} steps", view.steps.len()));
+    }
+    let color = std::io::stdout().is_terminal() && env::var_os("NO_COLOR").is_none();
+    print!(
+        "{}",
+        view::text::text(&view, view::text::Options { step, color })
+    );
+    Ok(())
+}
+
+/// Saves the view of each named battle from its trace in `folder`, beside it, then writes
+/// the pages for every view there.
+fn write_pages(folder: &Path, names: &[&str]) -> Result<(), String> {
+    each_view(folder, names, |name, view| {
+        write_file(&folder.join(format!("{name}.json")), &to_json(view))
+    })?;
+    write_site(folder)
+}
+
+/// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
+/// `coverage.json` there has what the scenarios test. Nothing is drawn: `site` does
+/// that, perhaps on another machine.
+fn data(traces: &Path, folder: &Path, names: &[&str]) -> Result<(), String> {
+    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
+    let json = serde_json::to_string(&coverage).expect("coverage can be written");
+    write_file(&folder.join("coverage.json"), &json)?;
+    each_view(traces, names, |name, view| {
+        write_file(&folder.join(format!("{name}.json")), &to_json(view))
+    })
+}
+
+/// Lays out each named battle from its trace in `traces`, and does something with it.
+/// The battles are shared across threads.
+fn each_view(
+    traces: &Path,
+    names: &[&str],
+    then: impl Fn(&str, &View) -> Result<(), String> + Sync,
+) -> Result<(), String> {
+    let files = BattleFiles::find()?;
+    let one = |name: &&str| -> Result<(), String> {
+        let trace = traces.join(format!("{name}.trace.json"));
+        then(name, &make_view(&files, name, &trace)?)
+    };
+    let threads = thread::available_parallelism().map_or(1, usize::from);
+    let share = names.len().div_ceil(threads).max(1);
+    thread::scope(|scope| {
+        let workers: Vec<_> = names
+            .chunks(share)
+            .map(|names| scope.spawn(|| names.iter().try_for_each(one)))
+            .collect();
+        workers
+            .into_iter()
+            .try_for_each(|worker| worker.join().expect("a view panicked"))
+    })
+}
+
+/// Writes the pages of every view in a folder, including views from earlier runs, and the
+/// pages around them. A view made by an older version of the viewer can't be read, so it's
+/// left out, with a note saying how to make it again.
+fn write_site(folder: &Path) -> Result<(), String> {
+    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
+    let mut views = Vec::new();
+    for path in json_files(folder)? {
+        if path.to_string_lossy().ends_with(".trace.json") {
             continue;
         }
-        for path in list(&folder)? {
-            if path.is_dir() {
-                folders.push(path);
-            } else if path.extension().is_some_and(|e| e == "json") {
-                found.push(path);
-            }
+        if let Ok(view) = read_json::<View>(&path) {
+            views.push(view);
+        } else {
+            let name = path
+                .strip_prefix(folder)
+                .unwrap_or(&path)
+                .with_extension("");
+            let name = name.display();
+            eprintln!(
+                "left out, as an older viewer made it: {name}. Run \
+                 `cargo xtask parity views {name}` to make it again"
+            );
         }
     }
-    found.sort();
-    Ok(found)
-}
-
-fn list(folder: &Path) -> Result<Vec<PathBuf>, String> {
-    fs::read_dir(folder)
-        .and_then(|entries| entries.map(|entry| Ok(entry?.path())).collect())
-        .map_err(|e| format!("{}: {e}", folder.display()))
-}
-
-fn read(path: &Path) -> Result<String, String> {
-    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
-    parse_json(path, &read(path)?)
-}
-
-fn parse_json<T: serde::de::DeserializeOwned>(path: &Path, text: &str) -> Result<T, String> {
-    serde_json::from_str(text).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn write_file(path: &Path, text: &str) -> Result<(), String> {
-    fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn hash(text: &str) -> String {
-    let digest = Sha256::digest(text);
-    digest.iter().fold(String::new(), |mut hex, byte| {
-        write!(hex, "{byte:02x}").expect("writing to a string");
-        hex
-    })
+    let battles: Vec<_> = views.iter().map(|view| Entry::new(view, true)).collect();
+    let contents = Contents {
+        battles: &battles,
+        coverage: Some(&coverage),
+        main: None,
+    };
+    for view in &views {
+        pages::write_battle(folder, view, &contents)?;
+    }
+    pages::write(folder, &contents)
 }
