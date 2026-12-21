@@ -1,10 +1,11 @@
 {
-  "about": "Piercing Drill lets Drill Run hit a protected foe for a quarter of the damage, but not Rock Blast, which makes no contact",
+  "about": "Piercing Drill lets Drill Run hit a protected foe for a quarter of the damage, but not Rock Blast, which makes no contact. The log uses the message for a Z-Move breaking through",
   "subjects": ["ability:piercingdrill"],
   "expect": [
     "|-mega|p1a: Excadrill",
     "|-damage|p2a: Snorlax",
-    "|-activate|p2b: Snorlax|move: Protect"
+    "|-activate|p2b: Snorlax|move: Protect",
+    "|-zbroken|p2a: Snorlax"
   ],
   "regulation": "M-D",
   "patch": null,

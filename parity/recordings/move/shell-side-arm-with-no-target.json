@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "b3a2467a558eb985242505a38bbe9e3517f270447cc5ff1a9132b3603ad711e8",
+"scenario": "9a1ac1663bad3a6c60ef123b06ca8379e41566991f5ed9958599dda712bb413b",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"slowbrogalar","position":null,"hp":170,"maxhp":170,"status":null,"item":null,"ability":"honeygather","types":["Poison","Psychic"],"stats":{"atk":120,"def":115,"spa":120,"spd":90,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["shellsidearm",12,12]]},{"species":"gengar","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"honeygather","types":["Ghost","Poison"],"stats":{"atk":85,"def":80,"spa":150,"spd":95,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["allyswitch",16,16]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

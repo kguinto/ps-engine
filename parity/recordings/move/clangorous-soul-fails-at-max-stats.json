@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "89ec3b2dc6f0176205a8af268f3ae313b25e7d1ef6cdcc40fb1ed820e542a66e",
+"scenario": "49e1ed1ca1e3d63e9e6d7914fbbfec9543119195dd2adba51716a7457f03ae9e",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"kommoo","position":null,"hp":150,"maxhp":150,"status":null,"item":null,"ability":"honeygather","types":["Dragon","Fighting"],"stats":{"atk":130,"def":145,"spa":120,"spd":125,"spe":105},"boosts":{},"speed":105,"volatiles":{},"moves":[["clangoroussoul",8,8]]},{"species":"audino","position":null,"hp":178,"maxhp":178,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":80,"def":106,"spa":72,"spd":106,"spe":112},"boosts":{},"speed":112,"volatiles":{},"moves":[["simplebeam",16,16],["nastyplot",20,20],["healpulse",12,12]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

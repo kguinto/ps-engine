@@ -1,5 +1,5 @@
 {
-  "about": "Gastro Acid ends Slow Start early, so the second Facade does twice as much",
+  "about": "Gastro Acid ends Slow Start early, so the second Facade does twice as much. The log marks this end as silent, while switching out logs nothing",
   "subjects": ["ability:slowstart"],
   "expect": [
     "|-endability|p1a: Regigigas",

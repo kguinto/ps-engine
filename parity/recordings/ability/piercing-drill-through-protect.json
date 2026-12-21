@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "f80849320dbd0ffef1debe0bd39057818436c3ae8f5090cf180b6c1f7b7f323e",
+"scenario": "6f7a009bcab8cd9936de4b5a39fe08afd501a99aaa9bc43ae0646c597ff966c6",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"excadrill","position":null,"hp":185,"maxhp":185,"status":null,"item":"excadrite","ability":"sandrush","types":["Ground","Steel"],"stats":{"atk":155,"def":80,"spa":70,"spd":85,"spe":140},"boosts":{},"speed":140,"volatiles":{},"moves":[["drillrun",12,12],["rockblast",12,12]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["protect",8,8],["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["protect",8,8],["nastyplot",20,20]]}]}]},
 "steps": [

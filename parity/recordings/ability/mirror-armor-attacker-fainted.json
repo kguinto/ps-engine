@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "b3b7ff7676b30f64589455dd73eb45b062cfae4d810365b0a978c050a305365a",
+"scenario": "6f72c1722a94ab3821ed8819ce089feb0bcbb9896e91dc7e5c15b88d7fc98cdc",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"corviknight","position":null,"hp":173,"maxhp":173,"status":null,"item":null,"ability":"mirrorarmor","types":["Flying","Steel"],"stats":{"atk":139,"def":125,"spa":73,"spd":105,"spe":87},"boosts":{},"speed":87,"volatiles":{},"moves":[["bravebird",16,16]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"goodra","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"gooey","types":["Dragon"],"stats":{"atk":120,"def":90,"spa":130,"spd":170,"spe":100},"boosts":{},"speed":100,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

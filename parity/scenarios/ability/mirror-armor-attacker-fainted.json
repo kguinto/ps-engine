@@ -1,9 +1,10 @@
 {
-  "about": "Mirror Armor stops Gooey's Speed drop when the Goodra it just knocked out can't have it back",
+  "about": "Mirror Armor stops Gooey's Speed drop when the Goodra it just knocked out can't have it back, without a message from Mirror Armor",
   "subjects": ["ability:mirrorarmor", "ability:gooey"],
   "expect": [
     "|faint|p2a: Goodra",
-    "|-ability|p1a: Corviknight|Mirror Armor"
+    "|-ability|p1a: Corviknight|Mirror Armor",
+    "|-damage|p2a: Goodra|0 fnt\n|-ability|p2a: Goodra|Gooey\n|faint|p2a: Goodra"
   ],
   "regulation": "M-D",
   "patch": null,
