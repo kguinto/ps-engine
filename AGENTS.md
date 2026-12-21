@@ -20,7 +20,7 @@ a battle can be set up but not played.
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
 | `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, so it isn't counted. Everything else is: ask before adding to it |
-| `parity/exercised.json` | Which effects' code the scenarios run on Showdown, and what they miss. Random battles don't count. Written by `cargo xtask parity coverage` |
+| `parity/exercised.json` | Which code of effects, and of Showdown's battle engine, the scenarios run, and what they miss. Random battles don't count. Written by `cargo xtask parity coverage` |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 | `.githooks` | Git hooks, installed with `cargo xtask hooks install` |

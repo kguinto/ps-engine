@@ -191,6 +191,8 @@ export interface Showdown {
   PRNG: new (seed: string) => Prng;
   Dex: Dex;
   TeamValidator: { get(format: string): Validator };
+  /** A name in the form of an id: `Light Clay` is `lightclay`. */
+  toID(name: unknown): string;
 }
 
 /** Loads a build made by `cargo xtask showdown fetch`. */

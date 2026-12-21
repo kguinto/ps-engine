@@ -1,6 +1,6 @@
-// Writes `parity/exercised.json`: which effects' code the scenarios run on Showdown, and
-// which blocks of it they never reach. `cargo xtask parity coverage` runs
-// it, and so does recording everything.
+// Writes `parity/exercised.json`: which code of effects, and of Showdown's battle engine,
+// the scenarios run, and which blocks of it they never reach. `cargo xtask parity coverage`
+// runs it, and so does recording everything.
 //
 // It says what the scenarios exercise, not whether the engine gets it right. Only
 // Showdown is involved: if no scenario reaches some code, matching every one says
@@ -35,6 +35,7 @@ import { Worker } from 'node:worker_threads';
 import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { MOST_USES, reportEffects } from './effect-report.ts';
+import { ENGINE } from './engine-code.ts';
 import type { EffectReport } from './effect-report.ts';
 import { exclusionProblems, unknownNeeds, withoutExcluded } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
@@ -49,6 +50,14 @@ interface Report {
   /** Where counting an effect's random battles stops. */
   random_counted_to: number;
   effects: Record<string, EffectReport>;
+  /** Showdown's battle engine, by class, such as `pokemon`. */
+  engine: Record<string, EngineReport>;
+}
+
+/** How one of the battle engine's classes did. Which scenarios ran it isn't kept: they all do. */
+interface EngineReport extends Pick<EffectReport, 'not_run' | 'missed'> {
+  /** How many methods it has, excluded ones too. */
+  methods: number;
 }
 
 /** A thread takes about a second to load Showdown, so more than this gains little. */
@@ -65,7 +74,9 @@ if (!versionsJson || !gameData || !parity || !randomFolder || !exclusions) {
   throw new Error('usage: coverage.ts <versions> <game data> <parity> <random> <exclusions>');
 }
 
-const version = (JSON.parse(versionsJson) as { commit: string; dir: string }[]).at(-1);
+const version = (
+  JSON.parse(versionsJson) as { commit: string; dir: string; regulation: string }[]
+).at(-1);
 
 if (!version) {
   throw new Error('no build of Showdown');
@@ -99,6 +110,7 @@ const results = await Promise.all(
     run({
       showdown: version.dir,
       gameData,
+      regulation: version.regulation,
       battles: battles.filter((_battle, i) => i % threads === part),
     }),
   ),
@@ -118,11 +130,14 @@ for (const result of results) {
   }
 }
 
-const { callbacks, generation } = results[0] as Measured;
+const { callbacks, withoutCode, engine: methods, generation } = results[0] as Measured;
 const excluded = JSON.parse(exclusions) as Exclusion[];
 const problems = [
   ...unknownNeeds(loadShowdown(version.dir).Dex.mod('champions'), excluded),
-  ...exclusionProblems(reportEffects({ callbacks, generation, uses, ran }), excluded),
+  ...exclusionProblems(
+    reportEffects({ callbacks: [...callbacks, ...methods], withoutCode, generation, uses, ran }),
+    excluded,
+  ),
 ];
 
 if (problems.length > 0) {
@@ -137,13 +152,34 @@ const subjects = new Map(
   }),
 );
 const { effects, problems: wrongSubjects } = withSubjects(
-  withoutExcluded(reportEffects({ callbacks, generation, uses, ran: ranInScenarios }), excluded),
+  withoutExcluded(
+    reportEffects({ callbacks, withoutCode, generation, uses, ran: ranInScenarios }),
+    excluded,
+  ),
   subjects,
 );
 
 if (wrongSubjects.length > 0) {
   throw new Error(`some scenarios have the wrong subjects:\n${wrongSubjects.join('\n')}`);
 }
+
+const engineReports = Object.entries(
+  withoutExcluded(
+    reportEffects({ callbacks: methods, generation, uses, ran: ranInScenarios }),
+    // An excluded effect isn't here to be left out.
+    excluded.map(e => ({ ...e, blocks: e.blocks.filter(b => b.effect.startsWith(ENGINE)) })),
+  ),
+);
+const engine: Report['engine'] = Object.fromEntries(
+  engineReports.map(([name, { not_run, missed }]) => [
+    name.slice(ENGINE.length),
+    {
+      methods: methods.filter(m => m.effect === name).length,
+      ...(not_run && { not_run }),
+      ...(missed && { missed }),
+    },
+  ]),
+);
 
 const output = join(parity, 'exercised.json');
 const before = existsSync(output)
@@ -153,19 +189,25 @@ const before = existsSync(output)
 const lines = Object.entries(effects).map(
   ([effect, entry]) => `  ${JSON.stringify(effect)}: ${JSON.stringify(entry)}`,
 );
+// The battle engine's methods are long, so each block of code has its own line.
+const engineText = JSON.stringify(engine, null, 1);
 writeFileSync(
   output,
   `{\n"showdown": ${JSON.stringify(version.commit)},\n"random_battles": ${random.length},\n` +
-    `"random_counted_to": ${MOST_USES},\n"effects": {\n${lines.join(',\n')}\n}\n}\n`,
+    `"random_counted_to": ${MOST_USES},\n"effects": {\n${lines.join(',\n')}\n},\n"engine": ${engineText}\n}\n`,
 );
 
 const all = Object.values(effects);
 const tested = all.filter(e => e.scenarios.length > 0);
-const blocks = all
-  .map(e => (e.not_run?.length ?? 0) + Object.values(e.missed ?? {}).flat().length)
-  .reduce((a, b) => a + b, 0);
+const blocksIn = (reports: Pick<EffectReport, 'not_run' | 'missed'>[]) =>
+  reports
+    .map(e => (e.not_run?.length ?? 0) + Object.values(e.missed ?? {}).flat().length)
+    .reduce((a, b) => a + b, 0);
 console.log(
-  `${tested.length} of ${all.length} effects run in a scenario, and ${blocks} blocks of code don't`,
+  `${tested.length} of ${all.length} effects run in a scenario, and ${blocksIn(all)} blocks of code don't`,
+);
+console.log(
+  `${blocksIn(Object.values(engine))} blocks of the battle engine don't run in a scenario`,
 );
 
 const lost = Object.keys(before).filter(

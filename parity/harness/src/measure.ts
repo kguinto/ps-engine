@@ -1,7 +1,7 @@
-// Plays recordings again and measures which effects' code runs in them. `coverage.ts`
-// runs it in several threads, each with some of the battles, and puts the results
-// together. It can also be called directly, but only once in a process, before Showdown is
-// loaded: code loaded earlier can't be counted.
+// Plays recordings again and measures which code of effects, and of the battle engine,
+// runs in them. `coverage.ts` runs it in several threads, each with some of the battles, and
+// puts the results together. It can also be called directly, but only once in a process,
+// before Showdown is loaded: code loaded earlier can't be counted.
 //
 // Every battle has to come out exactly as recorded, so what's measured is what the
 // recordings hold.
@@ -11,7 +11,10 @@ import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 import { addRan, BlockCounter, hasRun } from './code-blocks.ts';
 import type { Place, Ran } from './code-blocks.ts';
-import { effectCallbacks } from './effects.ts';
+import { abilitiesAndItems, effectCallbacks } from './effects.ts';
+import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
+import type { Callback } from './effects.ts';
+import { engineCallbacks } from './engine-code.ts';
 import { replay } from './recorder.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
@@ -25,6 +28,8 @@ export interface Job {
   showdown: string;
   /** ps-data's `data` folder. */
   gameData: string;
+  /** The regulation whose rules count, such as `M-D`. */
+  regulation: string;
   battles: Battle[];
 }
 
@@ -34,11 +39,18 @@ export interface Uses {
   random: number;
 }
 
+/** A function that's measured, and where it is. */
+export type Located = Omit<Callback, 'run'> & { place: Place };
+
 /** What ran, over all of a job's battles. */
 export interface Measured {
   generation: number;
   /** Every callback of every effect, whether or not it ran. */
-  callbacks: { effect: string; name: string; place: Place }[];
+  callbacks: Located[];
+  /** Abilities and items with no function of their own, such as `ability:levitate`. */
+  withoutCode: string[];
+  /** Every method of the battle engine, whether or not it ran. */
+  engine: Located[];
   /** Only effects whose code ran. */
   uses: Map<string, Uses>;
   /** The code that ran in any battle. */
@@ -64,20 +76,28 @@ function load(battle: Battle): { scenario: Scenario; recording: Recording } {
 export async function measure(job: Job): Promise<Measured> {
   const counter = await BlockCounter.start();
   const showdown = loadShowdown(job.showdown);
-  const functions = effectCallbacks(showdown, job.gameData);
+  const effects = effectCallbacks(showdown, job.gameData);
+  const functions = [...effects, ...engineCallbacks(showdown, job.regulation)];
+  // All at once: afterwards, the inspector only knows of functions that have run since.
   const places = await counter.locate(functions.map(f => f.run));
-  const callbacks = functions.map(({ effect, name }, i) => ({
+  const located = functions.map(({ effect, name }, i) => ({
     effect,
     name,
     place: places[i] as Place,
   }));
+  const callbacks = located.slice(0, effects.length);
+  const engine = located.slice(effects.length);
+  const withoutCode = effectsWithoutCode(abilitiesAndItems(job.gameData), effects);
   const uses: Measured['uses'] = new Map();
   const total: Ran = new Map();
   const inScenarios: Ran = new Map();
 
   for (const battle of job.battles) {
     const { scenario, recording } = load(battle);
-    const difference = replay(showdown, scenario, recording);
+    const mattered = new Set<string>();
+    const difference = replay(showdown, scenario, recording, played =>
+      watchUses(played, showdown, withoutCode, effect => mattered.add(effect)),
+    );
 
     if (difference) {
       const file = 'random' in battle ? battle.random : battle.scenario;
@@ -93,7 +113,10 @@ export async function measure(job: Job): Promise<Measured> {
       addRan(inScenarios, ran);
     }
 
-    const used = new Set(callbacks.filter(c => hasRun(ran, c.place)).map(c => c.effect));
+    const used = new Set([
+      ...callbacks.filter(c => hasRun(ran, c.place)).map(c => c.effect),
+      ...mattered,
+    ]);
 
     for (const effect of used) {
       const count = uses.get(effect) ?? { scenarios: [], random: 0 };
@@ -112,6 +135,8 @@ export async function measure(job: Job): Promise<Measured> {
   return {
     generation: showdown.Dex.mod('champions').gen,
     callbacks,
+    withoutCode: [...withoutCode],
+    engine,
     uses,
     ran: total,
     ranInScenarios: inScenarios,

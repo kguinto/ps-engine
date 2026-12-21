@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1254 |
+| Scenarios matched | 0 of 1258 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -37,6 +37,7 @@
 | ability/aroma-veil-blocks-cute-charm | unported: battle start |
 | ability/aroma-veil-blocks-taunt | unported: battle start |
 | ability/aura-guard-halves-contact | unported: battle start |
+| ability/battle-armor-blocks-critical-hits | unported: battle start |
 | ability/battle-bond-boosts-once | unported: battle start |
 | ability/battle-bond-not-from-item | unported: battle start |
 | ability/battle-bond-water-shuriken | unported: battle start |
@@ -64,6 +65,7 @@
 | ability/compound-eyes-helps-accuracy | unported: battle start |
 | ability/compound-eyes-hurricane-in-rain | unported: battle start |
 | ability/contrary-reverses-stat-changes | unported: battle start |
+| ability/corrosion-poisons-steel-type | unported: battle start |
 | ability/costar-copies-boosts | unported: battle start |
 | ability/costar-copies-focus-energy | unported: battle start |
 | ability/costar-no-partner | unported: battle start |
@@ -292,6 +294,7 @@
 | ability/sharpness-boosts-slicing | unported: battle start |
 | ability/shed-skin-cures-status | unported: battle start |
 | ability/sheer-force-trades-effect-for-power | unported: battle start |
+| ability/shell-armor-blocks-critical-hits | unported: battle start |
 | ability/shield-dust-blocks-added-effects | unported: battle start |
 | ability/simple-doubles-stat-changes | unported: battle start |
 | ability/skill-link-always-five-hits | unported: battle start |
@@ -314,6 +317,7 @@
 | ability/spicy-spray-burns-attacker | unported: battle start |
 | ability/stakeout-doubles-physical | unported: battle start |
 | ability/stakeout-doubles-special | unported: battle start |
+| ability/stall-moves-last | unported: battle start |
 | ability/stalwart-hits-through-substitute | unported: battle start |
 | ability/stalwart-ignores-follow-me | unported: battle start |
 | ability/stamina-raises-defense | unported: battle start |

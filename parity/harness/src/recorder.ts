@@ -233,14 +233,16 @@ export interface Source {
   scenario: string;
 }
 
-/** Plays a scenario. With `tape`, uses those numbers rather than the seed. */
+/** Plays a scenario. With `tape`, uses those numbers rather than the seed. `watch` is called
+ * before the battle starts, as in {@link Session}. */
 export function record(
   showdown: Showdown,
   scenario: Scenario,
   source: Source,
   tape?: Iterator<number>,
+  watch?: (battle: Battle) => void,
 ): Recording {
-  const session = new Session(showdown, scenario, tape);
+  const session = new Session(showdown, scenario, tape, watch);
   const steps = [session.take({})];
 
   for (const choices of scenario.choices) {
@@ -269,12 +271,13 @@ export function replay(
   showdown: Showdown,
   scenario: Scenario,
   recording: Recording,
+  watch?: (battle: Battle) => void,
 ): string | null {
   const numbers = recording.steps.flatMap(step => step.numbers);
   const tape = numbers[Symbol.iterator]();
   const source = { showdown: recording.showdown, scenario: recording.scenario };
   // A different seed, so that a number from the wrong place can't go unnoticed.
-  const again = record(showdown, { ...scenario, seed: 'sodium,0' }, source, tape);
+  const again = record(showdown, { ...scenario, seed: 'sodium,0' }, source, tape, watch);
 
   if (!tape.next().done) {
     return 'not every recorded number was used';

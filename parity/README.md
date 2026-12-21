@@ -23,7 +23,7 @@ scenario step by step.
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
-| `exercised.json` | Which effects' code the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
+| `exercised.json` | Which code of effects and of the battle engine the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
@@ -149,8 +149,8 @@ can't be forgotten.
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.
-`exercised.json` says which code the scenarios run, for each move, ability, item and
-condition that has functions of its own in Showdown:
+`exercised.json` says which code the scenarios run: for each ability and item, for each move
+and condition that has functions of its own in Showdown, and for Showdown's battle engine:
 
 ```sh
 cargo xtask parity coverage      # after adding or changing a scenario
@@ -175,8 +175,16 @@ included. The command fails if any battle, even a random one, runs it. Where the
 that Champions doesn't have something, such as an item, a test fails if ps-data gets it.
 The command also fails if Showdown doesn't know the name of what's missing, as when it's
 misspelt.
-Effects that only Showdown's battle engine handles, such as Levitate, aren't listed yet, and
-neither is the battle engine itself.
+
+The battle engine is under `engine`, by class, such as `pokemon`, with the same `not_run` and
+`missed`. Where Champions replaces a method, only the replacement counts. It has its own total,
+so that effects and the battle engine can't hide each other's gaps. Code about one effect,
+such as Klutz, counts only as the battle engine's.
+
+Some abilities and items have no function of their own, such as Levitate, Light Clay and
+Battle Armor. They're listed too, and count as run in a battle when Showdown asks whether a
+Pokémon has one and it does, or uses its fixed value. Which code that leads to is counted
+where the code is.
 
 `harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
