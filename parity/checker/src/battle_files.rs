@@ -5,11 +5,11 @@
 //! scenario as it is now, on the Showdown its patch uses. Otherwise it's an error
 //! saying to record it again.
 
-use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::thread;
 
+use parity_files::{Repo, Versions};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -19,10 +19,10 @@ use crate::recording::{Recording, Scenario};
 
 /// Finds and loads battles, given where the repo is.
 pub struct BattleFiles {
-    /// The top of the repo.
-    pub root: PathBuf,
+    /// Where everything is.
+    pub repo: Repo,
     /// The Showdown commit for each patch.
-    commits: BTreeMap<String, String>,
+    versions: Versions,
 }
 
 /// A random battle, as the harness saves it.
@@ -48,18 +48,9 @@ impl BattleFiles {
     ///
     /// If its `parity/versions.toml` can't be read.
     pub fn at(root: &Path) -> Result<Self, String> {
-        #[derive(Deserialize)]
-        struct Version {
-            commit: String,
-        }
-        let text = read(&root.join("parity/versions.toml"))?;
-        let commits: BTreeMap<String, Version> =
-            toml::from_str(&text).map_err(|e| format!("versions.toml: {e}"))?;
-        let commits = commits.into_iter().map(|(p, v)| (p, v.commit)).collect();
-        Ok(Self {
-            root: root.to_path_buf(),
-            commits,
-        })
+        let repo = Repo::at(root);
+        let versions = Versions::read(&repo)?;
+        Ok(Self { repo, versions })
     }
 
     /// Every scenario in the repo, in order.
@@ -68,7 +59,7 @@ impl BattleFiles {
     ///
     /// If the folder can't be read.
     pub fn scenarios(&self) -> Result<Vec<PathBuf>, String> {
-        json_files(&self.root.join("parity/scenarios"))
+        json_files(&self.repo.scenarios())
     }
 
     /// Recordings whose scenario is gone, by the scenario's name.
@@ -77,8 +68,8 @@ impl BattleFiles {
     ///
     /// If the folder can't be read.
     pub fn orphans(&self) -> Result<Vec<String>, String> {
-        let recordings = self.root.join("parity/recordings");
-        let scenarios = self.root.join("parity/scenarios");
+        let recordings = self.repo.recordings();
+        let scenarios = self.repo.scenarios();
         Ok(json_files(&recordings)?
             .into_iter()
             .filter_map(|path| path.strip_prefix(&recordings).ok().map(Path::to_path_buf))
@@ -90,11 +81,7 @@ impl BattleFiles {
     /// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
     #[must_use]
     pub fn name(&self, path: &Path) -> String {
-        path.strip_prefix(self.root.join("parity/scenarios"))
-            .unwrap_or(path)
-            .with_extension("")
-            .display()
-            .to_string()
+        self.repo.scenario_name(path)
     }
 
     /// Checks the scenario in a file.
@@ -111,10 +98,7 @@ impl BattleFiles {
     fn scenario(&self, path: &Path) -> Result<(Scenario, Recording), String> {
         let text = read(path)?;
         let scenario: Scenario = parse_json(path, &text)?;
-        let file = self
-            .root
-            .join("parity/recordings")
-            .join(self.name(path) + ".json");
+        let file = self.repo.recording(&self.name(path));
         if !file.exists() {
             return Err("not recorded yet: run `cargo xtask parity record`".to_owned());
         }
@@ -135,10 +119,7 @@ impl BattleFiles {
     /// If there's none by that name, or its recording is missing or out of date.
     pub fn load(&self, name: &str) -> Result<(Scenario, Recording), String> {
         if let Some(number) = name.strip_prefix("random/") {
-            let path = self
-                .root
-                .join(".cache/parity/random")
-                .join(format!("{number}.json"));
+            let path = self.repo.random_battle(number);
             if !path.exists() {
                 return Err(format!(
                     "there's no random battle {number}: run `cargo xtask parity record`"
@@ -147,10 +128,7 @@ impl BattleFiles {
             let battle: Battle = read_json(&path)?;
             return Ok((battle.scenario, battle.recording));
         }
-        let path = self
-            .root
-            .join("parity/scenarios")
-            .join(format!("{name}.json"));
+        let path = self.repo.scenario(name);
         if !path.exists() {
             return Err(format!("there's no scenario {name}"));
         }
@@ -167,12 +145,10 @@ impl BattleFiles {
     ///
     /// If checking one does.
     pub fn random(&self) -> Result<Option<Vec<(String, Outcome)>>, String> {
-        let folder = self.root.join(".cache/parity/random");
-        // Written last, so an interrupted recording isn't used.
-        if !folder.join("done").exists() {
+        if !self.repo.random_battles_are_recorded() {
             return Ok(None);
         }
-        let mut paths = list(&folder)?;
+        let mut paths = list(&self.repo.random_battles())?;
         paths.retain(|path| path.extension().is_some_and(|e| e == "json"));
         paths.sort();
         let check = |path: &PathBuf| {
@@ -204,7 +180,7 @@ impl BattleFiles {
     pub fn check(&self, scenario: &Scenario, recording: &Recording) -> Result<Outcome, String> {
         // A scenario the engine can't set up is for `check` to report.
         if let Ok(patch) = check::patch(scenario)
-            && self.commits.get(&patch.to_string()) != Some(&recording.showdown)
+            && self.versions.commit(Some(&patch.to_string())) != Ok(&recording.showdown)
         {
             return Err(format!(
                 "recorded on a different Showdown than patch {patch} uses: run \
