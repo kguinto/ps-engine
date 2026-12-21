@@ -24,7 +24,7 @@ use parity::battle_files::BattleFiles;
 use parity::disk::{json_files, read_json, write_file};
 use parity::exercised::Coverage;
 use parity::gate::{self, Mode};
-use parity::pages::{self, Contents, Entry};
+use parity::pages;
 use parity::site::{self, Addresses};
 use parity::trace::Trace;
 use parity::view::{self, About, View};
@@ -201,14 +201,6 @@ fn write_site(folder: &Path) -> Result<(), String> {
             );
         }
     }
-    let battles: Vec<_> = views.iter().map(|view| Entry::new(view, true)).collect();
-    let contents = Contents {
-        battles: &battles,
-        coverage: Some(&coverage),
-        main: None,
-    };
-    for view in &views {
-        pages::write_battle(folder, view, &contents)?;
-    }
-    pages::write(folder, &contents)
+    let views: Vec<_> = views.iter().collect();
+    pages::write_site(folder, &views, Some(&coverage), None)
 }
