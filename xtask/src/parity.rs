@@ -1,10 +1,9 @@
 //! Records scenarios on Showdown, and checks the engine against the recordings.
 //!
 //! Recording runs `parity/harness/src/record.ts` with the Showdown builds there
-//! are, as many at a time as there are CPU cores. Each scenario has a process of its
-//! own, started when an earlier one finishes. The random battles are split between one
-//! process per core, each taking every nth battle. Either way, the files don't depend on
-//! how the work was shared.
+//! are, in one process per CPU core. Each process takes every nth scenario, and then every
+//! nth random battle. They share processes because starting Node and loading Showdown takes
+//! far longer than playing a battle. The files don't depend on how the work was shared.
 //!
 //! `check` runs the `parity` crate's own program, built with the `parity` profile:
 //! optimised, but still checking for overflow. It's a separate program so that the
@@ -24,7 +23,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 use crate::{coverage, harness, root, showdown};
@@ -45,21 +43,12 @@ pub fn record(names: &[&str]) -> Result<(), String> {
             fs::remove_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
         }
         let to = folder.display().to_string();
-        let parts = thread::available_parallelism().map_or(1, usize::from);
-        let record = &|part: usize| {
+        in_parts(cores(), |part, parts| {
             let (part, parts) = (part.to_string(), parts.to_string());
             harness::node(
                 "record",
                 &["random", &versions, RANDOM_BATTLES, &to, &part, &parts],
             )
-        };
-        thread::scope(|scope| {
-            let workers: Vec<_> = (0..parts)
-                .map(|part| scope.spawn(move || record(part)))
-                .collect();
-            workers
-                .into_iter()
-                .try_for_each(|worker| worker.join().expect("a recording panicked"))
         })?;
         fs::write(folder.join("done"), "").map_err(|e| format!("{to}: {e}"))?;
         coverage::write()?;
@@ -69,41 +58,50 @@ pub fn record(names: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
-/// Records scenarios, as many at a time as there are CPU cores. If some fail, the rest are
-/// still recorded. The harness prints why each one failed, so the error only names them.
+/// Records scenarios. If some fail, the rest are still recorded. The harness prints which
+/// ones failed and why, so the error doesn't repeat them.
 fn record_scenarios(versions: &str, scenarios: &[PathBuf]) -> Result<(), String> {
     println!("{} scenarios", scenarios.len());
-    let next = AtomicUsize::new(0);
-    let work = || {
-        let mut failed = Vec::new();
-        while let Some(scenario) = scenarios.get(next.fetch_add(1, Ordering::Relaxed)) {
-            let name = name(scenario);
-            let output = root()
-                .join("parity/recordings")
-                .join(format!("{name}.json"));
-            let (from, to) = (scenario.display().to_string(), output.display().to_string());
-            if harness::node("record", &["scenario", versions, &from, &to]).is_err() {
-                failed.push(name);
-            }
-        }
-        failed
-    };
-    let mut failed: Vec<_> = thread::scope(|scope| {
-        let cores = thread::available_parallelism().map_or(1, usize::from);
-        let workers: Vec<_> = (0..cores.min(scenarios.len()))
-            .map(|_| scope.spawn(work))
+    let recordings = root().join("parity/recordings");
+    in_parts(cores().min(scenarios.len()), |part, parts| {
+        let files: Vec<String> = scenarios
+            .iter()
+            .skip(part)
+            .step_by(parts)
+            .flat_map(|scenario| {
+                let output = recordings.join(format!("{}.json", name(scenario)));
+                [scenario.display().to_string(), output.display().to_string()]
+            })
+            .collect();
+        let files: Vec<&str> = files.iter().map(String::as_str).collect();
+        harness::node(
+            "record",
+            &[&["scenario", versions][..], &files[..]].concat(),
+        )
+    })
+    .map_err(|_| "couldn't record every scenario: the errors are above".to_owned())
+}
+
+/// How many processes to record with.
+fn cores() -> usize {
+    thread::available_parallelism().map_or(1, usize::from)
+}
+
+/// Runs `work` for each part at the same time, giving it the part, counted from 0, and how
+/// many there are. Every part finishes, even if another fails.
+fn in_parts(
+    parts: usize,
+    work: impl Fn(usize, usize) -> Result<(), String> + Sync,
+) -> Result<(), String> {
+    let work = &work;
+    thread::scope(|scope| {
+        let workers: Vec<_> = (0..parts)
+            .map(|part| scope.spawn(move || work(part, parts)))
             .collect();
         workers
             .into_iter()
-            .flat_map(|worker| worker.join().expect("a recording panicked"))
-            .collect()
-    });
-    failed.sort();
-    if failed.is_empty() {
-        Ok(())
-    } else {
-        Err(format!("couldn't record {}", failed.join(", ")))
-    }
+            .try_for_each(|worker| worker.join().expect("a recording panicked"))
+    })
 }
 
 /// Finds a seed that gives each named scenario what it expects, and puts it in the
