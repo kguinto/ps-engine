@@ -1,4 +1,4 @@
-//! Which effects' code the scenarios run on Showdown, from
+//! Which code of effects, and of Showdown's battle engine, the scenarios run, from
 //! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
 //! what isn't counted, from `parity/coverage-excluded.toml`, and effects' names, for the
 //! site's pages (`pages/effects.rs`).
@@ -29,6 +29,32 @@ pub struct Exercised {
     pub random_counted_to: usize,
     /// Every effect with code of its own, such as `ability:drizzle`.
     pub effects: BTreeMap<String, Effect>,
+    /// Showdown's battle engine, by class, such as `pokemon`. Empty in a file from before it
+    /// was measured.
+    #[serde(default)]
+    pub engine: BTreeMap<String, EngineClass>,
+}
+
+/// How much of one of the battle engine's classes ran.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EngineClass {
+    /// How many methods it has, excluded ones too.
+    pub methods: usize,
+    /// Its methods that no scenario runs.
+    #[serde(default)]
+    pub not_run: Vec<String>,
+    /// For its other methods, the code of each block that no scenario runs.
+    #[serde(default)]
+    pub missed: BTreeMap<String, Vec<String>>,
+}
+
+impl EngineClass {
+    /// Blocks that no scenario runs. A method that none runs is one.
+    #[must_use]
+    pub fn blocks_missed(&self) -> usize {
+        self.not_run.len() + self.missed.values().map(Vec::len).sum::<usize>()
+    }
 }
 
 /// How much of one effect's code ran.
@@ -214,6 +240,12 @@ impl Exercised {
         found
     }
 
+    /// Blocks of the battle engine that no scenario runs.
+    #[must_use]
+    pub fn engine_blocks_missed(&self) -> usize {
+        self.engine.values().map(EngineClass::blocks_missed).sum()
+    }
+
     /// How many effects run in a scenario, such as `20 of 651`.
     #[must_use]
     pub fn total(&self) -> String {
@@ -237,6 +269,12 @@ impl Exercised {
             let blocks = exercised.effects.values().map(Effect::blocks_missed);
             blocks.sum::<usize>().to_string()
         };
+        let engine = |exercised: &Self| {
+            if exercised.engine.is_empty() {
+                return "not measured".to_owned();
+            }
+            exercised.engine_blocks_missed().to_string()
+        };
         let subjects = |exercised: &Self| {
             let effects = exercised.effects.values();
             let about = effects.filter(|e| !e.subject_of.is_empty());
@@ -251,6 +289,7 @@ impl Exercised {
 | Effects in a scenario | {} | {} |
 | Effects a scenario is written to test | {} | {} |
 | Blocks of their code no scenario runs | {} | {} |
+| Blocks of the battle engine no scenario runs | {} | {} |
 ",
             cell(before, &Self::total),
             cell(Some(self), &Self::total),
@@ -258,6 +297,8 @@ impl Exercised {
             cell(Some(self), &subjects),
             cell(before, &missed),
             cell(Some(self), &missed),
+            cell(before, &engine),
+            cell(Some(self), &engine),
         );
         if let Some(before) = before.filter(|before| !before.effects.is_empty()) {
             let mut list = |title: &str, changed: &dyn Fn(&Effect, &Effect) -> bool| {
@@ -303,6 +344,11 @@ pub(crate) mod tests {
             not_run: vec!["onTakeItem".to_owned()],
             ..Effect::default()
         };
+        let pokemon = EngineClass {
+            methods: 97,
+            not_run: vec!["getNature".to_owned()],
+            missed: BTreeMap::from([("heal".to_owned(), vec!["return <b>;".to_owned()])]),
+        };
         Coverage {
             exercised: Exercised {
                 showdown: "abc1234".to_owned(),
@@ -312,6 +358,7 @@ pub(crate) mod tests {
                     ("ability:drizzle".to_owned(), drizzle),
                     ("item:unused".to_owned(), unused),
                 ]),
+                engine: BTreeMap::from([("pokemon".to_owned(), pokemon)]),
             },
             excluded: vec![
                 Exclusion {
@@ -377,6 +424,7 @@ pub(crate) mod tests {
         let mut now = exercised(&[("a", 0, 1), ("b", 0, 0), ("c", 1, 0)]);
         let c = now.effects.get_mut("c").unwrap();
         c.subject_of = c.scenarios.clone();
+        now.engine = coverage().exercised.engine;
         let page = now.comparison(Some(&before));
         assert!(page.contains("| Effects a scenario is written to test | 0 | 1 |"));
         assert!(
@@ -384,6 +432,7 @@ pub(crate) mod tests {
             "{page}"
         );
         assert!(page.contains("no scenario runs | 8 | 6 |"));
+        assert!(page.contains("battle engine no scenario runs | not measured | 2 |"));
         assert!(page.contains("**Newly in a scenario:** `c`\n"));
         assert!(page.contains("**No longer in any scenario:** `a`\n"));
         // Only a random battle ran it, so losing that says nothing.
@@ -396,7 +445,9 @@ pub(crate) mod tests {
         assert!(page.contains("| not measured | 1 of 1 |"), "{page}");
         assert!(!page.contains("**"));
         // An earlier version that's there but can't be read isn't the same.
-        let page = exercised(&[("a", 1, 1)]).comparison(None);
+        let mut now = exercised(&[("a", 1, 1)]);
+        now.engine = coverage().exercised.engine;
+        let page = now.comparison(None);
         assert!(page.contains("| couldn't be read | 1 of 1 |"), "{page}");
         assert!(!page.contains("not measured") && !page.contains("**"));
     }
