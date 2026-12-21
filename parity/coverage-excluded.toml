@@ -15,6 +15,10 @@
 # tests pass. They can't tell that a `needs` list is missing something new, such as another
 # item that does what Power Herb does, or that a reason about how Showdown works, such as
 # "no move but Body Press", is no longer true.
+#
+# Some entries rest on what the harness gives Showdown rather than on Showdown itself: the
+# formats it plays (Champions' VGC and BSS) and what its teams set. Read those again when
+# either changes.
 
 [[excluded]]
 reason = "no Pokémon in ps-data has the ability"
@@ -1464,7 +1468,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "Pokémon are only marked fainted between hits, and Skill Swap and Wandering Spirit act during one"
+reason = "a Pokémon is only marked fainted once a move's hits are over, or between actions, and Skill Swap and Wandering Spirit act during a hit"
 blocks = [
   { effect = "engine:battle", callback = "skillSwap", code = 'return false;' },
 ]
@@ -1476,7 +1480,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "it runs before any move of the turn, when nothing has yet made the Pokémon faint or leave"
+reason = "it runs before any move of the turn: nothing before it can make the Pokémon faint, and one made to leave has its actions taken out of the queue"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'return false; (2)' },
   { effect = "engine:battle", callback = "runAction", code = 'return false; (3)' },
@@ -1485,7 +1489,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "Counter and Mirror Coat always find a target: with no place chosen, the first foe's place is used, and it's never empty"
+reason = "Counter and Mirror Coat always find a target: with no place chosen, a foe with HP is picked, or else the first foe's place, and it's never empty"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'return false; (4)' },
 ]
