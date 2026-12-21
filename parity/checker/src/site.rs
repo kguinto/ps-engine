@@ -264,7 +264,7 @@ fn write_site<'a>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::disk::{json_files, write_file};
     use crate::exercised::tests::coverage;
@@ -277,10 +277,10 @@ mod tests {
     };
 
     /// A folder of its own for a test, deleted afterwards.
-    pub(super) struct Folder(pub(super) PathBuf);
+    pub(crate) struct Folder(pub(crate) PathBuf);
 
     impl Folder {
-        pub(super) fn new(test: &str) -> Self {
+        pub(crate) fn new(test: &str) -> Self {
             let name = format!("parity-site-{}-{test}", std::process::id());
             let folder = std::env::temp_dir().join(name);
             fs::create_dir_all(&folder).unwrap();
