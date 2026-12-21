@@ -1,0 +1,77 @@
+{
+  "about": "Sweet Veil and Electric Terrain would both stop Spore",
+  "subjects": [
+    "ability:sweetveil",
+    "move:electricterrain"
+  ],
+  "expect": ["|-fieldstart|move: Electric Terrain|[from] ability: Electric Surge|[of] p1b: Pincurchin", "|-block|p2a: Snorlax|ability: Sweet Veil|[of] p2b: Slurpuff"],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["spore"]
+        },
+        {
+          "nickname": null,
+          "species": "pincurchin",
+          "gender": "M",
+          "shiny": false,
+          "ability": "electricsurge",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        },
+        {
+          "nickname": null,
+          "species": "slurpuff",
+          "gender": "M",
+          "shiny": false,
+          "ability": "sweetveil",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}
