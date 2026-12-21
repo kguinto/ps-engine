@@ -1,6 +1,6 @@
 {
   "about": "Rain lasts eight turns if the Pokémon that started it holds Damp Rock",
-  "subjects": ["condition:raindance"],
+  "subjects": ["condition:raindance", "item:damprock"],
   "expect": [
     "|-weather|none\n|upkeep\n|turn|9"
   ],

@@ -1,6 +1,6 @@
 {
   "about": "Light Clay makes Reflect last eight turns instead of five",
-  "subjects": ["move:reflect"],
+  "subjects": ["move:reflect", "item:lightclay"],
   "expect": [
     "|-sidestart|p1: Red|Reflect",
     "|-sideend|p1: Red|Reflect"

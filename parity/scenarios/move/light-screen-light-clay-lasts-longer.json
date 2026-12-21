@@ -1,6 +1,6 @@
 {
   "about": "Light Clay makes Light Screen last eight turns instead of five",
-  "subjects": ["move:lightscreen"],
+  "subjects": ["move:lightscreen", "item:lightclay"],
   "expect": [
     "|-sidestart|p1: Red|move: Light Screen",
     "|-sideend|p1: Red|move: Light Screen"

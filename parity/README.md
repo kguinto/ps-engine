@@ -148,8 +148,8 @@ can't be forgotten.
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.
-`exercised.json` says which code the scenarios run: for each move, ability, item and
-condition that has functions of its own in Showdown, and for Showdown's battle engine:
+`exercised.json` says which code the scenarios run: for each ability and item, for each move
+and condition that has functions of its own in Showdown, and for Showdown's battle engine:
 
 ```sh
 cargo xtask parity coverage      # after adding or changing a scenario
@@ -177,9 +177,13 @@ misspelt.
 
 The battle engine is under `engine`, by class, such as `pokemon`, with the same `not_run` and
 `missed`. Where Champions replaces a method, only the replacement counts. It has its own total,
-so that effects and the battle engine can't hide each other's gaps. Effects that only the
-battle engine handles, such as Levitate, aren't listed as effects yet, and code about one
-effect, such as Klutz, counts only as the battle engine's.
+so that effects and the battle engine can't hide each other's gaps. Code about one effect,
+such as Klutz, counts only as the battle engine's.
+
+Some abilities and items have no function of their own, such as Levitate, Light Clay and
+Battle Armor. They're listed too, and count as run in a battle when Showdown asks whether a
+Pokémon has one and it does, or uses its fixed value. Which code that leads to is counted
+where the code is.
 
 `harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
