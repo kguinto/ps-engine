@@ -44,7 +44,8 @@ export function reportEffects({
     const marks = ran.get(place.file);
 
     if (marks && hasRun(ran, place)) {
-      const missed = missedBlocks(texts.get(place.file) as string, marks, place, generation);
+      const text = texts.get(place.file) as string;
+      const missed = missedBlocks(text, marks, place, generation).map(block => block.name);
 
       if (missed.length > 0) {
         (entry.missed ??= {})[name] = missed;

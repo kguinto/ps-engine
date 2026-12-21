@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "parity/checker", "xtask"]
+members = ["crates/*", "parity/checker", "parity/files", "xtask"]
 
 [workspace.package]
 version = "0.0.0"
@@ -10,6 +10,7 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+parity-files = { path = "parity/files" }
 ps-data = { git = "https://github.com/kguinto/ps-data", rev = "9c6d2431a734222936d8b1e68b2a1ecfae6f367e" }
 ps-engine = { path = "crates/ps-engine" }
 serde = { version = "1", features = ["derive"] }

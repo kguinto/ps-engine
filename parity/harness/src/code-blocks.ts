@@ -216,8 +216,17 @@ function otherGeneration(before: string, code: string, generation: number): bool
   return body !== null && !holds(generation, body[1] ?? '', Number(body[2]));
 }
 
+/** A block that hasn't run. */
+export interface Missed {
+  /** Its code, perhaps cut short, with a number if it's not the first with that code. */
+  name: string;
+  code: string;
+  /** Where it starts in the script. */
+  start: number;
+}
+
 /**
- * The code of each block in a function that hasn't run, in order. Blocks with the same
+ * Each block in a function that hasn't run, in order. Blocks with the same
  * code are numbered from the second on.
  *
  * @param text - the whole script the function is in
@@ -227,8 +236,8 @@ export function missedBlocks(
   ran: Uint8Array,
   { start, end }: Place,
   generation: number,
-): string[] {
-  const missed: string[] = [];
+): Missed[] {
+  const missed: Missed[] = [];
   const seen = new Map<string, number>();
   let from = start;
 
@@ -250,7 +259,7 @@ export function missedBlocks(
       const short = code.length > MAX_LENGTH ? `${code.slice(0, MAX_LENGTH)}…` : code;
       const number = (seen.get(short) ?? 0) + 1;
       seen.set(short, number);
-      missed.push(number > 1 ? `${short} (${number})` : short);
+      missed.push({ name: number > 1 ? `${short} (${number})` : short, code, start: from });
     }
 
     from = to;

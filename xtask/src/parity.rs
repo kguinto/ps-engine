@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
 
-use crate::{coverage, harness, root, showdown};
+use crate::{coverage, harness, repo, root, showdown};
 
 /// How many random battles there are. They're made from their numbers, so they don't
 /// have to be kept in the repo.
@@ -39,7 +39,7 @@ pub fn record(names: &[&str]) -> Result<(), String> {
     record_scenarios(&versions, &scenarios(names)?)?;
     if names.is_empty() {
         println!("{RANDOM_BATTLES} random battles");
-        let folder = root().join(".cache/parity/random");
+        let folder = repo().random_battles();
         if folder.exists() {
             fs::remove_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
         }
@@ -51,7 +51,7 @@ pub fn record(names: &[&str]) -> Result<(), String> {
                 &["random", &versions, RANDOM_BATTLES, &to, &part, &parts],
             )
         })?;
-        fs::write(folder.join("done"), "").map_err(|e| format!("{to}: {e}"))?;
+        repo().mark_random_battles_recorded()?;
         coverage::write()?;
     } else {
         println!("to update parity/exercised.json too, run `cargo xtask parity coverage`");
@@ -63,14 +63,14 @@ pub fn record(names: &[&str]) -> Result<(), String> {
 /// ones failed and why, so the error doesn't repeat them.
 fn record_scenarios(versions: &str, scenarios: &[PathBuf]) -> Result<(), String> {
     println!("{} scenarios", scenarios.len());
-    let recordings = root().join("parity/recordings");
+    let repo = repo();
     in_parts(cores().min(scenarios.len()), |part, parts| {
         let files: Vec<String> = scenarios
             .iter()
             .skip(part)
             .step_by(parts)
             .flat_map(|scenario| {
-                let output = recordings.join(format!("{}.json", name(scenario)));
+                let output = repo.recording(&repo.scenario_name(scenario));
                 [scenario.display().to_string(), output.display().to_string()]
             })
             .collect();
@@ -135,11 +135,11 @@ pub fn view(args: &[&str]) -> Result<(), String> {
         return Err("--html shows every step, so it can't go with other options".to_owned());
     }
     trace(&[(*name).to_owned()])?;
-    let base = views_folder().join(name);
+    let base = repo().views().join(name);
     let path = |extension: &str| base.with_extension(extension).display().to_string();
     let failed = |()| "the parity viewer failed".to_owned();
     if *options == ["--html"] {
-        let folder = views_folder().display().to_string();
+        let folder = repo().views().display().to_string();
         program(&["pages", &folder, name]).map_err(failed)?;
         println!("{}", path("html"));
         Ok(())
@@ -154,11 +154,11 @@ pub fn view(args: &[&str]) -> Result<(), String> {
 /// pages around them, and prints where the first one is.
 pub fn views(names: &[&str]) -> Result<(), String> {
     let all = trace_battles(names)?;
-    let folder = views_folder().display().to_string();
+    let folder = repo().views().display().to_string();
     let pages: Vec<&str> = all.iter().map(String::as_str).collect();
     program(&[&["pages", &folder][..], &pages[..]].concat())
         .map_err(|()| "the parity viewer failed".to_owned())?;
-    println!("{}", views_folder().join("index.html").display());
+    println!("{}", repo().views().join("index.html").display());
     Ok(())
 }
 
@@ -166,7 +166,7 @@ pub fn views(names: &[&str]) -> Result<(), String> {
 /// as for [`views`].
 pub fn view_data(folder: &str, names: &[&str]) -> Result<(), String> {
     let all = trace_battles(names)?;
-    let traces = views_folder().display().to_string();
+    let traces = repo().views().display().to_string();
     let folder = std::path::absolute(folder).map_err(|e| format!("{folder}: {e}"))?;
     let folder = folder.display().to_string();
     let battles: Vec<&str> = all.iter().map(String::as_str).collect();
@@ -199,14 +199,13 @@ fn battles(names: &[&str]) -> Result<Vec<String>, String> {
     }
     let mut all: Vec<String> = random.iter().map(|name| (*name).to_owned()).collect();
     if every || !wanted.is_empty() {
-        all.extend(scenarios(&wanted)?.iter().map(|path| name(path)));
+        all.extend(
+            scenarios(&wanted)?
+                .iter()
+                .map(|path| repo().scenario_name(path)),
+        );
     }
     Ok(all)
-}
-
-/// Where views go.
-fn views_folder() -> PathBuf {
-    root().join(".cache/parity/views")
 }
 
 /// Traces each named scenario or random battle on Showdown, into the views folder:
@@ -215,14 +214,13 @@ fn trace(names: &[String]) -> Result<(), String> {
     let versions = showdown::versions_json()?;
     let (mut scenarios, mut random) = (Vec::new(), Vec::new());
     for name in names {
-        let trace = views_folder()
+        let trace = repo()
+            .views()
             .join(format!("{name}.trace.json"))
             .display()
             .to_string();
         if let Some(number) = name.strip_prefix("random/") {
-            let battle = root()
-                .join(".cache/parity/random")
-                .join(format!("{number}.json"));
+            let battle = repo().random_battle(number);
             if !battle.exists() {
                 return Err(format!(
                     "there's no random battle {number}: run `cargo xtask parity record`"
@@ -230,10 +228,7 @@ fn trace(names: &[String]) -> Result<(), String> {
             }
             random.extend([battle.display().to_string(), trace]);
         } else {
-            let scenario = folder().join(format!("{name}.json"));
-            let recording = root()
-                .join("parity/recordings")
-                .join(format!("{name}.json"));
+            let (scenario, recording) = (repo().scenario(name), repo().recording(name));
             if !scenario.exists() {
                 return Err(format!("there's no scenario {name}"));
             }
@@ -270,21 +265,11 @@ fn program(args: &[&str]) -> Result<(), ()> {
     if status.success() { Ok(()) } else { Err(()) }
 }
 
-fn folder() -> PathBuf {
-    root().join("parity/scenarios")
-}
-
-/// `turn/leftovers-fastest-first` for `parity/scenarios/turn/leftovers-fastest-first.json`.
-fn name(path: &Path) -> String {
-    let name = path.strip_prefix(folder()).unwrap_or(path);
-    name.with_extension("").display().to_string()
-}
-
 /// The files of the named scenarios, or of all of them. A folder's name means
 /// everything in it.
 fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
     let mut found = Vec::new();
-    let mut folders = vec![folder()];
+    let mut folders = vec![repo().scenarios()];
     while let Some(folder) = folders.pop() {
         // Like the checker, treat a missing folder as having no scenarios.
         if !folder.exists() {
@@ -304,7 +289,8 @@ fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
     if names.is_empty() {
         return Ok(found);
     }
-    let matches = |path: &Path, wanted: &str| Path::new(&name(path)).starts_with(wanted);
+    let matches =
+        |path: &Path, wanted: &str| Path::new(&repo().scenario_name(path)).starts_with(wanted);
     if let Some(unknown) = names.iter().find(|n| !found.iter().any(|p| matches(p, n))) {
         return Err(format!("there's no scenario {unknown}"));
     }

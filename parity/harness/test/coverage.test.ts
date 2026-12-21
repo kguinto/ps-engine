@@ -56,7 +56,8 @@ test('blocks that never ran are named by their code, over several battles', asyn
   assert.ok(script.slice(unused.start, unused.end).startsWith('unused() {'));
 
   const total: Ran = new Map();
-  const missed = () => missedBlocks(script, total.get(choose.file) as Uint8Array, choose, 9);
+  const missed = () =>
+    missedBlocks(script, total.get(choose.file) as Uint8Array, choose, 9).map(b => b.name);
   code.choose(1);
   addRan(total, await counter.ran());
   assert.ok(hasRun(total, choose));
@@ -78,7 +79,7 @@ test('blocks that never ran are named by their code, over several battles', asyn
 function missedAfter(before: string, code: string): string[] {
   const text = `${before}${code}`;
   const ran = new Uint8Array(text.length).fill(1, 0, before.length);
-  return missedBlocks(text, ran, { file: '', start: 0, end: text.length }, 9);
+  return missedBlocks(text, ran, { file: '', start: 0, end: text.length }, 9).map(b => b.name);
 }
 
 test('code that only runs in another generation is recognised after each kind of check', () => {

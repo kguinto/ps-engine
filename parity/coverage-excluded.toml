@@ -908,6 +908,7 @@ blocks = [
   { effect = "engine:actions", callback = "terastallize" },
   { effect = "engine:actions", callback = "runMove", code = '{ move = this.getActiveZMove(baseMove, pokemon); }' },
   { effect = "engine:actions", callback = "runMove", code = '{ move = this.getActiveMaxMove(baseMove, pokemon); }' },
+  { effect = "engine:actions", callback = "useMoveInner", code = '{ this.battle.singleEvent("ModifyType", move, null, pokemon, target, move, move); if (move.type !== "Normal") sourceEffe…' },
   { effect = "engine:actions", callback = "useMoveInner", code = '{ move = this.getActiveZMove(move, pokemon); }' },
   { effect = "engine:actions", callback = "useMoveInner", code = '{ move = this.getActiveMaxMove(move, pokemon); }' },
   { effect = "engine:actions", callback = "useMoveInner", code = '&& move.isZ === true' },

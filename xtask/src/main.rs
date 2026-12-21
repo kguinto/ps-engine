@@ -9,6 +9,8 @@ mod showdown;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use parity_files::Repo;
+
 const USAGE: &str = "\
 usage: cargo xtask <command>
 
@@ -75,6 +77,11 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Where parity's files are.
+fn repo() -> Repo {
+    Repo::at(&root())
 }
 
 /// The root of the repo.

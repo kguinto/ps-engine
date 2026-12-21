@@ -8,12 +8,14 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use parity_files::Exclusion;
+
 use super::battles::table;
 use super::engine;
 use super::levels::{self, Level};
 use super::list_filter::{self, button};
 use super::{Contents, KINDS, effect_file};
-use crate::exercised::{Coverage, Effect, Exclusion};
+use crate::exercised::{Coverage, Effect};
 use crate::frame::{Page, Section, escape, trail};
 
 /// Statuses, from least tested to most, with words for each.
@@ -275,10 +277,12 @@ fn excluded_html(excluded: &[Exclusion]) -> String {
         }
         for block in &exclusion.blocks {
             let (effect, callback) = (escape(&block.effect), escape(&block.callback));
-            let _ = if block.code.is_empty() {
+            // Data from before `code` could be left out has an empty one instead.
+            let code = block.code.as_deref().unwrap_or_default();
+            let _ = if code.is_empty() {
                 write!(out, "<p>{effect} <code>{callback}</code>: all of it</p>")
             } else {
-                let code = escape(&block.code);
+                let code = escape(code);
                 write!(
                     out,
                     "<p>{effect} <code>{callback}</code>:</p><pre>{code}</pre>"
