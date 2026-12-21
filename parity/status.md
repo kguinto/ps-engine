@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1317 |
+| Scenarios matched | 0 of 1331 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -1317,10 +1317,24 @@
 | move/yawn-puts-target-to-sleep-later | unported: battle start |
 | start/bring-four-of-six | unported: battle start |
 | start/default-choices | unported: battle start |
+| start/drought-and-drizzle-p1-faster | unported: battle start |
+| start/drought-and-drizzle-p2-faster | unported: battle start |
+| start/drought-and-drizzle-tied | unported: battle start |
+| start/electric-surge-and-psychic-surge-p1-faster | unported: battle start |
+| start/electric-surge-and-psychic-surge-p2-faster | unported: battle start |
+| start/electric-surge-and-psychic-surge-tied | unported: battle start |
+| start/intimidate-and-intimidate-p1-faster | unported: battle start |
+| start/intimidate-and-intimidate-p2-faster | unported: battle start |
 | start/intimidate-speed-tie | unported: battle start |
 | start/names-and-details | unported: battle start |
 | start/no-entry-effects | unported: battle start |
+| start/sand-stream-and-snow-warning-p1-faster | unported: battle start |
+| start/sand-stream-and-snow-warning-p2-faster | unported: battle start |
+| start/sand-stream-and-snow-warning-tied | unported: battle start |
 | start/stat-points-and-natures | unported: battle start |
+| start/trace-and-intimidate-p1-faster | unported: singles |
+| start/trace-and-intimidate-p2-faster | unported: singles |
+| start/trace-and-intimidate-tied | unported: singles |
 | turn/agility-changes-order | unported: battle start |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
 | turn/both-slots-switch | unported: battle start |
