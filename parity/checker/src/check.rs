@@ -47,6 +47,8 @@ pub struct Outcome {
     /// differed. `None` if it matched, or went wrong before the battle or after its
     /// last step.
     pub step: Option<usize>,
+    /// The engine's log of that step, if it finished the step but something differs.
+    pub engine_log: Option<Vec<String>>,
 }
 
 /// Sets up a scenario on the engine.
@@ -95,6 +97,7 @@ pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
         of_lines: recording.steps.iter().map(|step| step.log.len()).sum(),
         steps: progress.steps,
         step,
+        engine_log: progress.engine_log,
     }
 }
 
@@ -107,6 +110,8 @@ struct Progress {
     steps: usize,
     /// The step being played, if any.
     step: Option<usize>,
+    /// The engine's log of a step that differs.
+    engine_log: Option<Vec<String>>,
 }
 
 fn play(
@@ -133,6 +138,7 @@ fn play(
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
         if let Some(difference) = compare::step(index, expected, &played) {
+            progress.engine_log = Some(played.log);
             return Err(Verdict::Mismatch(difference.to_string()));
         }
         state = next;
