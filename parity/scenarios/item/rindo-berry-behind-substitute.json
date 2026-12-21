@@ -1,0 +1,125 @@
+{
+  "about": "Rindo Berry isn't eaten when a substitute takes the Grass attack, but is when a Pokémon with Infiltrator gets past the substitute",
+  "subjects": ["item:rindoberry"],
+  "expect": [
+    "|move|p1a: Sceptile|Leaf Blade|p2a",
+    "|move|p1b: Whimsicott|Energy Ball|",
+    "|-start|p2a: Blastoise|Substitute",
+    "|-enditem|p2a: Blastoise|Rindo Berry|[weaken]"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "sceptile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "leafblade",
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "whimsicott",
+          "gender": "M",
+          "shiny": false,
+          "ability": "infiltrator",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "energyball",
+            "irondefense"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "blastoise",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "rindoberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "substitute"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 2, move 1 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}
