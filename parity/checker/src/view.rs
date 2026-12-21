@@ -11,11 +11,12 @@
 //!
 //! Before the steps, a view shows each Pokémon as the battle begins, Showdown's and
 //! the engine's side by side: the stats, HP, PP, item and ability the engine works out
-//! when it sets a battle up. That's [`Setup`], made in `view/setup.rs`. It's all the
-//! engine can do yet. So each step says only
-//! what the engine did with it ([`EngineStep`]): played it, stopped there, or never got
-//! there. The engine's rows beside Showdown's, and marking where they differ, come
-//! with the first step the engine can play.
+//! when it sets a battle up. That's [`Setup`], made in `view/setup.rs`.
+//!
+//! Each step says what the engine did with it ([`EngineStep`]): played it the same, stopped
+//! there or first differed there, perhaps with its own log, or never got there. A page shows
+//! that log beside Showdown's, with what differs marked. Until the engine can finish a step,
+//! there's none to show.
 
 pub mod html;
 mod log_diff;
