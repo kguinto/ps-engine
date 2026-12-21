@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1376 |
+| Scenarios matched | 0 of 1386 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -1363,6 +1363,9 @@
 | start/electric-surge-and-psychic-surge-p1-faster | unported: battle start |
 | start/electric-surge-and-psychic-surge-p2-faster | unported: battle start |
 | start/electric-surge-and-psychic-surge-tied | unported: battle start |
+| start/grassy-surge-and-electric-surge-p1-faster | unported: battle start |
+| start/grassy-surge-and-electric-surge-p2-faster | unported: battle start |
+| start/grassy-surge-and-electric-surge-tied | unported: battle start |
 | start/intimidate-and-intimidate-p1-faster | unported: battle start |
 | start/intimidate-and-intimidate-p2-faster | unported: battle start |
 | start/intimidate-on-a-pokemon-at-minus-six | unported: battle start |
@@ -1384,6 +1387,7 @@
 | turn/future-sight-ends-the-battle | unported: singles |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | unported: battle start |
 | turn/leftovers-fastest-first | unported: battle start |
+| turn/mega-evolution-speed-counts-this-turn | unported: battle start |
 | turn/mega-evolved-pokemon-faints | unported: battle start |
 | turn/order-all-tied | unported: battle start |
 | turn/order-by-priority | unported: battle start |
@@ -1395,4 +1399,10 @@
 | turn/stat-drops-to-limit | unported: battle start |
 | turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: battle start |
 | turn/switch-chosen-by-name | unported: battle start |
+| turn/switches-under-trick-room | unported: battle start |
+| turn/trick-room-and-prankster | unported: battle start |
+| turn/trick-room-and-priority | unported: battle start |
+| turn/trick-room-and-quick-claw | unported: battle start |
+| turn/trick-room-and-stall | unported: battle start |
+| turn/trick-room-and-tailwind | unported: battle start |
 | turn/white-herb-after-intimidate | unported: battle start |
