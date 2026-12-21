@@ -122,11 +122,11 @@ pub enum Source {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectTrace {
-    /// Such as `item:lifeorb`.
+    /// Such as `item:lifeorb` or `move:tailwind`: the names coverage uses.
     pub effect: String,
     /// Where its holder is, such as `p1a`; `p1` for a side; `None` for the field.
     pub holder: Option<String>,
-    /// Showdown's event, such as `ModifyDamage`.
+    /// Showdown's event, such as `ModifyDamage`, or a callback, such as `damageCallback`.
     pub event: String,
     /// The event's modifier once the handler had run, in 4096ths, if it changed.
     pub modifier: Option<u32>,
