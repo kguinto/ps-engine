@@ -6,13 +6,13 @@ A battle engine for Pok√©mon Champions, and the tools that check it against Pok√
 
 **Verdict**:
 What the checker says about one battle played on both Showdown and the engine: a **match**, a **mismatch** or **unported**.
-_Avoid_: result, outcome
+_Avoid_: result
 
 **Match**:
 The **verdict** when everything the checker compares is the same from start to end.
 
 **Mismatch**:
-The **verdict** when the engine did something wrong. It's always a bug, and is either a **difference** or a **failure**. The site says "Differs".
+The **verdict** when the engine and the recording disagree, or the engine fails. It's usually a bug in the engine, and is either a **difference** or a **failure**. The site says "Differs".
 
 **Unported**:
 The **verdict** when the engine stopped at something it doesn't support yet, and named it. It isn't a bug. The site says "Not ported".
