@@ -1480,7 +1480,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "it runs before any move of the turn: nothing before it can make the Pokémon faint, and one made to leave has its actions taken out of the queue"
+reason = "it runs before any move of the turn, or straight after an Instruct aimed at this Pokémon: nothing before it can make the Pokémon faint, and one made to leave has its actions taken out of the queue"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'return false; (2)' },
   { effect = "engine:battle", callback = "runAction", code = 'return false; (3)' },
