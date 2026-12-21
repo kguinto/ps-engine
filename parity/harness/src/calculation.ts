@@ -22,7 +22,7 @@ export type Traced = Battle & Internals;
 /** What the main tracer gives a calculation's tracer. */
 export interface Tracing {
   battle: Traced;
-  /** How deep in `runEvent` calls Showdown is: 0 outside any event. */
+  /** How deep in events Showdown is: 0 outside any event. */
   depth(): number;
   /** Adds an event, placed before the next line of the log. Its `at` is replaced. */
   push(event: TraceEvent): void;
