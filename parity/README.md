@@ -213,11 +213,17 @@ The pages are in three sections:
 The box at the top finds either by name. A list's filters are in its address, so it can be
 linked to as it's shown.
 
-Each log line comes with what happened just before it: the rolls, with the number
-drawn for each; ties and random targets, under the names the engine is given them
-by; effects that did something, such as Life Orb changing the damage; the order
-moves were put in, with their priority and speed; and each damage calculation, step
-by step. The page also has each step's requests and state. The engine's verdict is at
+A battle's page goes turn by turn, and shows each turn in one of three ways. **Summary**
+says what each move did. It leaves out blank lines, `|split|` lines and the public copy of
+each HP line, and is never compared with anything. **Details** has everything described
+below. **Raw log** has Showdown's lines exactly. R switches between the first and last. Every
+line has an address, such as `#s2-l18`: step 2, line 18.
+
+In the details, each log line comes with what happened just before it: the rolls, with the
+number drawn for each; ties and random targets, under the names the engine is given them
+by; effects that did something, such as Life Orb changing the damage; the order moves were
+put in, with their priority and speed; and each damage calculation, step by step. The page
+also has each step's requests and state. The engine's verdict is at
 the top, followed by each Pokémon as the battle begins, Showdown's beside the
 engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
 battle up, with any difference marked.
@@ -228,12 +234,11 @@ works for any scenario, whatever its verdict, and recordings don't have to hold 
 of it. Damage calculations are traced in `harness/src/damage.ts`. The `parity` crate
 then lays it all out (`checker/src/view.rs`).
 
-Each step has an Engine column too. Until the engine can play a step, it says where the
-engine stopped, and which steps it never reached. If it went wrong before the battle,
-it reached none, and the reason is at the top. What the engine did in each step, and
-marking where that differs from Showdown, come once it can play one. A step runs from
-one decision to the next, so a turn can take several steps, when someone has to choose
-a Pokémon partway through; each step says which turn it starts in.
+Each step says what the engine did with it: played it, stopped there, or never reached it.
+If the engine went wrong before the battle, it reached none, and the reason is at the top.
+The line where it first differed is marked. The engine's own lines, and a diff of the raw
+logs, come once it can play a step. A step runs from one decision to the next, so a turn can
+take several, when someone has to choose a Pokémon partway through.
 
 ### Views online
 
