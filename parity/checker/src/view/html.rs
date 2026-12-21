@@ -1,113 +1,268 @@
-//! A view as a web page.
+//! A battle's own page.
 //!
-//! The page is one file with nothing loaded from elsewhere, so it can be opened from
-//! disk or from a CI artifact. It links to the index of views, in the folder above
-//! the views, and to the repo. Steps fold away, and checkboxes hide kinds of row. Those
-//! need the page's small script; folding works without it. Everything from the
-//! recording is escaped, since a log line can hold any text.
+//! It goes turn by turn, with the turns listed beside it. Each turn can be shown three ways,
+//! chosen at the top:
+//!
+//! - **Summary** says what each move did, from `view/summary.rs`. Each line links to itself
+//!   in the details.
+//! - **Details** has every line of the log with what led to it: rolls, ties, effects, move
+//!   order and damage. Checkboxes hide kinds of row.
+//! - **Raw log** has only the lines, exactly as Showdown wrote them. Once the engine can play
+//!   a step, its lines go beside them, as a diff.
+//!
+//! Details and the raw log are the same table with rows hidden, so nothing is in the page
+//! twice. Choosing works without a script; the page's small one remembers the choice, and
+//! opens the details for a link to a line. Everything from the recording is escaped, since a
+//! log line can hold any text.
 
 use std::fmt::Write;
 
-use super::{
-    EngineStep, Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value,
-};
-use crate::coverage_page;
+use super::row_html::row_html;
+use super::summary::{Turn, turns};
+use super::{EngineStep, Row, Setup, StepView, View};
 use crate::exercised::EffectsIn;
-use crate::page::{REPO, escape};
-use crate::trace::{DamageStep, DamageTrace};
+use crate::page::{Page, Section, escape, trail, verdict};
 
-/// What to show.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Options {
-    /// Open every step, rather than only those of a short battle.
-    pub all: bool,
+/// What the page says about the battle that isn't in its view.
+#[derive(Clone, Debug, Default)]
+pub struct Around {
+    /// The effects it's written to test, each as HTML.
+    pub subjects: Vec<String>,
+    /// The other effects that ran, each as HTML.
+    pub others: Vec<String>,
+    /// The address of the battle before it.
+    pub previous: Option<String>,
+    /// The address of the battle after it.
+    pub next: Option<String>,
 }
 
-/// Battles with this many steps or fewer have them all open.
-const OPEN_UP_TO: usize = 6;
-
-/// The view as a page. `effects` are those whose code Showdown ran in the battle, if
-/// that's known. They link to the coverage page, beside the index.
-#[must_use]
-pub fn html(view: &View, effects: &EffectsIn<'_>, options: Options) -> String {
-    let open = options.all || view.steps.len() <= OPEN_UP_TO;
-    let mut body = String::new();
-    for (index, step) in view.steps.iter().enumerate() {
-        step_html(&mut body, index, step, open);
+impl Around {
+    /// The effects, once `link` has made each one HTML, and no neighbours.
+    #[must_use]
+    pub fn effects(effects: &EffectsIn<'_>, link: impl Fn(&str) -> String) -> Self {
+        let links = |names: &[&str]| names.iter().map(|name| link(name)).collect();
+        Self {
+            subjects: links(&effects.subjects),
+            others: links(&effects.others),
+            ..Self::default()
+        }
     }
+}
+
+/// The view as a page.
+#[must_use]
+pub fn html(view: &View, around: &Around) -> String {
     let top = "../".repeat(view.name.matches('/').count());
+    let mut parts = vec![format!("<a href=\"{top}battles.html\">Battles</a>")];
+    parts.extend(view.name.split('/').map(escape));
+    let mut body = trail(&parts, around.previous.as_deref(), around.next.as_deref());
     let patch = view.patch.as_deref().unwrap_or("newest");
     let commit: String = view.showdown.chars().take(7).collect();
+    let title = if view.about.is_empty() {
+        &view.name
+    } else {
+        &view.about
+    };
+    let _ = write!(
+        body,
+        "<h1>{}</h1><p class=\"mute\">Regulation {}, patch {}, Showdown <code>{}</code></p>",
+        escape(title),
+        escape(&view.regulation),
+        escape(patch),
+        escape(&commit)
+    );
+    for (title, effects) in [
+        ("Written to test", &around.subjects),
+        ("Other effects that ran", &around.others),
+    ] {
+        if !effects.is_empty() {
+            let _ = write!(body, "<p><b>{title}:</b> {}</p>", effects.join(", "));
+        }
+    }
+    body += &verdict_html(view);
+    body += &setup_html(&view.setup);
+    body += &controls();
+    let turns = turns(view);
+    body += "<div class=\"battle\"><nav class=\"turns\" aria-label=\"Turns\">";
+    for turn in &turns {
+        body += &turn_link(view, turn);
+    }
+    body += "</nav><div>";
+    for turn in &turns {
+        turn_html(&mut body, view, turn, turns.len() == 1);
+    }
+    body += "</div></div>";
+    Page {
+        title: &format!("{}: parity", view.name),
+        section: Section::Battles,
+        top: &top,
+        body: &body,
+        style: STYLE,
+        script: SCRIPT,
+    }
+    .html()
+}
+
+/// The engine's verdict, with where to look if it differs.
+fn verdict_html(view: &View) -> String {
+    let differs = view.verdict.starts_with("mismatch");
+    let stopped = view
+        .steps
+        .iter()
+        .position(|step| matches!(step.engine, EngineStep::Stopped { .. }));
+    let link = match stopped {
+        Some(step) if differs => {
+            let to = differing_line(view).map_or_else(
+                || format!("step-{step}"),
+                |(step, line)| line_id(step, line),
+            );
+            format!("<a href=\"#{to}\">Go to the first difference</a>")
+        }
+        _ => String::new(),
+    };
     let detail = view
         .detail
         .as_ref()
         .map(|detail| format!("<pre>{}</pre>", escape(detail)))
         .unwrap_or_default();
-    let filters = [
+    format!(
+        "<div class=\"verdict{}\">{} {link}{detail}</div>",
+        if differs { " bad" } else { "" },
+        verdict(&view.verdict)
+    )
+}
+
+/// The line of the log where the engine first differed, as its step and number. There's none
+/// if something else did, such as a roll, or if Showdown has no line there.
+fn differing_line(view: &View) -> Option<(usize, usize)> {
+    let place = view.verdict.strip_prefix("mismatch: step ")?;
+    let (step, rest) = place.split_once(", log ")?;
+    let digits = rest.split(|c: char| !c.is_ascii_digit()).next()?;
+    let step: usize = step.parse().ok()?;
+    let line: usize = digits.parse().ok()?;
+    let has = |row: &Row| matches!(row, Row::Line { number, .. } if *number == line);
+    let found = view.steps.get(step)?.rows.iter().any(has);
+    found.then_some((step, line))
+}
+
+/// What a line's row is called, to link to.
+fn line_id(step: usize, line: usize) -> String {
+    format!("s{step}-l{line}")
+}
+
+/// The three ways to show a turn, and what the details can hide.
+fn controls() -> String {
+    let mut out = "<div class=\"bar\"><div class=\"ways\" role=\"radiogroup\" aria-label=\"How to show the log\">".to_owned();
+    for (id, label, checked) in [
+        ("summary", "Summary", " checked"),
+        ("details", "Details", ""),
+        ("raw", "Raw log", ""),
+    ] {
+        let _ = write!(
+            out,
+            "<input type=\"radio\" name=\"way\" id=\"way-{id}\"{checked}><label for=\"way-{id}\">{label}</label>"
+        );
+    }
+    out += "</div><div class=\"kinds\">";
+    for (kind, label) in [
         ("roll", "rolls"),
         ("named", "ties and targets"),
         ("effect", "effects"),
         ("damage", "damage"),
         ("order", "move order"),
         ("draws", "Showdown's draws for ties and targets"),
-    ]
-    .iter()
-    .fold(String::new(), |mut out, (kind, label)| {
+    ] {
         let _ = write!(
             out,
             "<label><input type=\"checkbox\" checked data-kind=\"{kind}\"> {label}</label>"
         );
-        out
-    });
+    }
+    out + "</div></div>"
+}
+
+fn turn_name(turn: &Turn) -> String {
+    match turn.number {
+        0 => "Setup".to_owned(),
+        n => format!("Turn {n}"),
+    }
+}
+
+/// Whether the engine first differed from Showdown in this turn.
+fn differs_in(view: &View, turn: &Turn) -> bool {
+    view.verdict.starts_with("mismatch")
+        && turn
+            .steps
+            .iter()
+            .any(|step| matches!(view.steps[*step].engine, EngineStep::Stopped { .. }))
+}
+
+fn turn_link(view: &View, turn: &Turn) -> String {
+    let mut moves: Vec<&str> = Vec::new();
+    for name in turn.parts.iter().filter_map(|part| part.used.as_deref()) {
+        if !moves.contains(&name) {
+            moves.push(name);
+        }
+    }
+    let what = if turn.number == 0 {
+        "Team preview and leads".to_owned()
+    } else {
+        moves.join(", ")
+    };
     format!(
-        "<!DOCTYPE html>
-<html lang=\"en\"><head><meta charset=\"utf-8\">
-<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-<title>{name}: parity view</title>
-<style>{STYLE}</style></head><body>
-<p class=\"back\"><a href=\"{index}index.html\">All views</a> · <a href=\"{REPO}\">GitHub</a></p>
-<h1>{name}</h1>
-<p class=\"meta\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
-<div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
-{setup}
-{effects}
-<div class=\"bar\"><span>Show:</span>{filters}</div>
-{body}
-<script>{SCRIPT}</script>
-</body></html>
-",
-        name = escape(&view.name),
-        index = top,
-        about = escape(&view.about),
-        regulation = escape(&view.regulation),
-        patch = escape(patch),
-        commit = escape(&commit),
-        verdict = escape(&view.verdict),
-        setup = setup_html(&view.setup),
-        effects = effects_html(effects, &top),
+        "<a href=\"#turn-{}\">{}{}<small>{}</small></a>",
+        turn.number,
+        if differs_in(view, turn) {
+            "<span class=\"differs\"></span>"
+        } else {
+            ""
+        },
+        turn_name(turn),
+        escape(&what)
     )
 }
 
-/// The effects whose code ran. An effect can run and change nothing, so
-/// there are more than the steps show.
-fn effects_html(effects: &EffectsIn<'_>, top: &str) -> String {
-    let list = |title: &str, names: &[&str]| {
-        if names.is_empty() {
-            return String::new();
+/// A turn, in words and in full. The setup is folded, unless there's nothing else or the
+/// engine differed in it.
+fn turn_html(out: &mut String, view: &View, turn: &Turn, only: bool) {
+    let open = turn.number > 0 || only || differs_in(view, turn);
+    let differs = differing_line(view);
+    let _ = write!(
+        out,
+        "<details class=\"turn\" id=\"turn-{}\"{}><summary><h2>{}</h2></summary><div class=\"words\">",
+        turn.number,
+        if open { " open" } else { "" },
+        turn_name(turn)
+    );
+    for part in &turn.parts {
+        let _ = write!(out, "<h3>{}</h3>", escape(&part.title));
+        if part.lines.is_empty() {
+            out.push_str("<p class=\"mute\">Nothing more in the log.</p>");
+            continue;
         }
-        let links: Vec<_> = names
-            .iter()
-            .map(|name| {
-                let name = escape(name);
-                format!("<a href=\"{top}{}#{name}\">{name}</a>", coverage_page::FILE)
-            })
-            .collect();
-        format!(
-            "<p class=\"effects\"><b>{title}:</b> {}</p>",
-            links.join(", ")
-        )
-    };
-    list("Written to test", &effects.subjects) + &list("Other effects that ran", &effects.others)
+        out.push_str("<ul>");
+        for line in &part.lines {
+            let words = escape(&line.words);
+            let first = differs == Some((line.step, line.number));
+            let _ = write!(
+                out,
+                "<li{}><a href=\"#{}\">{}</a> {}</li>",
+                if first { " class=\"first\"" } else { "" },
+                line_id(line.step, line.number),
+                line.number,
+                if line.raw {
+                    format!("<code>{words}</code>")
+                } else {
+                    words
+                }
+            );
+        }
+        out.push_str("</ul>");
+    }
+    out.push_str("</div><div class=\"full\">");
+    for step in &turn.steps {
+        step_html(out, *step, &view.steps[*step], differs);
+    }
+    out.push_str("</div></details>\n");
 }
 
 /// The Pokémon as the battle begins, side by side, open if anything differs.
@@ -155,7 +310,7 @@ fn setup_html(setup: &Setup) -> String {
     )
 }
 
-fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
+fn step_html(out: &mut String, index: usize, step: &StepView, differs: Option<(usize, usize)>) {
     let choices: Vec<_> = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
         .iter()
         .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
@@ -165,40 +320,30 @@ fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
     } else {
         choices.join(" · ")
     };
-    let (pill, engine_class) = match step.engine {
-        EngineStep::Played => ("", "played"),
-        EngineStep::Stopped { .. } => (
-            "<span class=\"pill bad\">engine stopped here</span>",
-            "stopped",
-        ),
-        EngineStep::NotReached => (
-            "<span class=\"pill\">engine didn't get here</span>",
-            "unreached",
-        ),
+    // One line, not a column, until the engine's own lines can be shown.
+    let class = match step.engine {
+        EngineStep::Stopped { .. } => "engine stopped",
+        EngineStep::Played | EngineStep::NotReached => "engine",
     };
     let _ = write!(
         out,
-        "<details class=\"step\"{}><summary><b>Step {index}</b>, turn {} \
-         <span class=\"choices\">{}</span> {pill}</summary><table>\
-         <colgroup><col class=\"n\"><col><col class=\"engine\"></colgroup>\
-         <tr class=\"head\"><td></td><th>Showdown</th><th>Engine</th></tr>",
-        if open { " open" } else { "" },
-        step.turn,
-        escape(&choices)
-    );
-    let quiet = usize::from(step.quiet > 0);
-    let engine = format!(
-        "<td class=\"engine {engine_class}\" rowspan=\"{}\">{}</td>",
-        step.rows.len() + quiet,
+        "<section id=\"step-{index}\"><h3>Step {index} <span class=\"mono mute\">{}</span></h3>\
+         <p class=\"{class}\"><b>Engine:</b> {}</p><table class=\"rows\">",
+        escape(&choices),
         escape(&step.engine.describe())
     );
-    for (i, row) in step.rows.iter().enumerate() {
+    for row in &step.rows {
         let (kind, number, cell) = row_html(row);
-        // The engine's column is one cell beside every row, until it can play a step.
-        let engine = if i == 0 { engine.as_str() } else { "" };
+        let (mut id, mut first) = (String::new(), "");
+        if let Row::Line { number, .. } = row {
+            id = format!(" id=\"{}\"", line_id(index, *number));
+            if differs == Some((index, *number)) {
+                first = " first";
+            }
+        }
         let _ = write!(
             out,
-            "<tr class=\"kind-{kind}\"><td class=\"n\">{number}</td><td>{cell}</td>{engine}</tr>"
+            "<tr class=\"kind-{kind}{first}\"{id}><td class=\"n\">{number}</td><td>{cell}</td></tr>"
         );
     }
     if step.quiet > 0 {
@@ -208,180 +353,37 @@ fn step_html(out: &mut String, index: usize, step: &StepView, open: bool) {
             step.quiet
         );
     }
-    out.push_str("</table></details>\n");
-}
-
-/// A row's kind, for hiding it, its line number, if it's a line of the log, and its
-/// cell.
-fn row_html(row: &Row) -> (&'static str, String, String) {
-    match row {
-        Row::Line { number, text } => (
-            "line",
-            number.to_string(),
-            format!("<span class=\"line\">{}</span>", escape(text)),
-        ),
-        Row::Roll {
-            number,
-            possible,
-            drawn,
-            result,
-        } => (
-            "roll",
-            String::new(),
-            format!(
-                "{}roll {number}: 1 of {possible} → <b>{result}</b> <span class=\"mute\">{drawn}</span>",
-                tag("roll", "roll")
-            ),
-        ),
-        Row::Draws { ties, targets } => (
-            "draws",
-            String::new(),
-            format!("{}{}", tag("draws", "draws"), draws(*ties, *targets)),
-        ),
-        Row::Named { id, value } => (
-            "named",
-            String::new(),
-            format!(
-                "{}<span class=\"id\">{}</span> = {}",
-                tag("named", "tie"),
-                escape(&id.to_string()),
-                escape(&roll_value(value))
-            ),
-        ),
-        Row::Unnamed { event, order } => (
-            "named",
-            String::new(),
-            format!(
-                "{}no name, in {}: {}",
-                tag("named", "tie?"),
-                escape(event),
-                escape(&order.join(", "))
-            ),
-        ),
-        Row::Effect { trace } => (
-            "effect",
-            String::new(),
-            format!(
-                "{}{} ({}) on {}: {}",
-                tag("effect", "effect"),
-                escape(&trace.effect),
-                escape(holder(trace)),
-                escape(&trace.event),
-                escape(&effect_did(trace))
-            ),
-        ),
-        Row::Order { actions } => {
-            let order: Vec<_> = actions
-                .iter()
-                .map(|a| {
-                    format!(
-                        "{} {} <span class=\"mute\">(priority {}, speed {})</span>",
-                        escape(&a.who),
-                        escape(&a.move_id),
-                        a.priority,
-                        a.speed
-                    )
-                })
-                .collect();
-            (
-                "order",
-                String::new(),
-                format!("{}{}", tag("order", "order"), order.join(" → ")),
-            )
-        }
-        Row::Damage { trace } => ("damage", String::new(), damage_html(trace)),
-        Row::Requests { requests } => (
-            "requests",
-            String::new(),
-            folded("requests", "Requests", requests),
-        ),
-        Row::State { state } => ("state", String::new(), folded("state", "State", state)),
-    }
-}
-
-fn damage_html(trace: &DamageTrace) -> String {
-    let steps: String = trace.steps.iter().map(damage_step_html).collect();
-    format!(
-        "<details><summary>{}{}</summary><table class=\"calc\">{steps}</table></details>",
-        tag("damage", "damage"),
-        escape(&super::text::summary(trace))
-    )
-}
-
-fn damage_step_html(step: &DamageStep) -> String {
-    let from = step.from.map(|f| format!("{f} → ")).unwrap_or_default();
-    let mut how = Vec::new();
-    if let Some(m) = step.modifier {
-        how.push(format!("×{}", modifier(m)));
-    }
-    if let Some(stage) = step.stage {
-        how.push(format!("stage {stage:+}"));
-    }
-    let effects: Vec<_> = step
-        .effects
-        .iter()
-        .map(|e| format!("{} ({}): {}", e.effect, holder(e), effect_did(e)))
-        .collect();
-    format!(
-        "<tr><th>{}</th><td>{}<b>{}</b></td><td class=\"mute\">{}</td><td class=\"mute\">{}</td></tr>",
-        escape(&step.name),
-        escape(&from),
-        escape(&step.to.to_string()),
-        escape(&how.join(", ")),
-        escape(&effects.join("; "))
-    )
-}
-
-fn folded<T: serde::Serialize>(kind: &str, label: &str, value: &T) -> String {
-    let json = serde_json::to_string_pretty(value).unwrap_or_default();
-    format!(
-        "<details><summary>{}</summary><pre>{}</pre></details>",
-        tag(kind, label),
-        escape(&json)
-    )
-}
-
-fn tag(kind: &str, label: &str) -> String {
-    format!("<span class=\"tag {kind}\">{label}</span>")
+    out.push_str("</table></section>");
 }
 
 const STYLE: &str = "
-:root{--bg:#fff;--fg:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--tag:#f2f2f7;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--mute:#98989d;--line:#38383a;--tag:#2c2c2e}}
-body{font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:20px 24px 80px}
-h1{font-size:20px;margin:0 0 4px}.back{margin:0 0 8px;font-size:13px}.effects{margin:0 0 12px}.back a,.effects a{color:#0a66d8;text-decoration:none}.meta{color:var(--mute);margin:0 0 12px}code,.line,.id,pre{font-family:var(--mono)}
-.verdict{border:1px solid var(--line);border-left:4px solid var(--mute);padding:8px 12px;margin:0 0 12px;border-radius:6px}
-.verdict pre{margin:6px 0 0;font-size:12.5px;white-space:pre-wrap}
-.bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
-details.step{border:1px solid var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
-details.step>summary{padding:8px 12px;cursor:pointer;background:var(--tag)}
-.choices{font-family:var(--mono);font-size:12.5px;color:var(--mute);margin-left:8px}
-details.step table{width:100%;border-collapse:collapse;table-layout:fixed}
-details.step col.n{width:36px}details.step col.engine{width:30%}
-tr.head td,tr.head th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
-td.engine{vertical-align:top;border-left:1px solid var(--line);color:var(--mute);font-size:13px;padding:8px 12px}
-td.engine.stopped{color:#d70015;font-weight:600;background:rgba(215,0,21,.06);white-space:pre-wrap}td.engine.unreached{font-style:italic}
-.pill{font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--tag);color:var(--mute);margin-left:6px}.pill.bad{background:rgba(215,0,21,.12);color:#d70015}
-details.step td{padding:2px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
-td.n{color:var(--mute);font:11px var(--mono);text-align:right}
-.line{font-size:12.5px}.id{font-size:12px}.mute,.quiet td{color:var(--mute)}
-.tag{display:inline-block;font:600 10.5px/1.6 system-ui;text-transform:uppercase;letter-spacing:.03em;padding:0 6px;border-radius:4px;background:var(--tag);color:var(--mute);margin-right:6px}
-.tag.roll{color:#0a84ff}.tag.named{color:#bf5af2}.tag.effect{color:#30b0c7}.tag.damage{color:#ff9f0a}.tag.order{color:#5e9ed6}
-table.calc{border-collapse:collapse;margin:4px 0 8px;font-size:12.5px;width:auto}
-table.calc th,table.calc td{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}
-table.calc th{color:var(--mute);font-family:var(--mono)}
-pre{font-size:11.5px;max-height:320px;overflow:auto}
-details.setup{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:8px 12px}
-details.setup summary{cursor:pointer}.bad{color:#d70015}
-div.pokemon{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
-table.pokemon{border-collapse:collapse;font-size:12.5px}table.pokemon caption{text-align:left;font-weight:600;padding:2px 6px}
-table.pokemon th,table.pokemon td{padding:1px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}
-table.pokemon th{color:var(--mute)}table.pokemon td{font-family:var(--mono)}
-table.pokemon tr.diff td,table.pokemon tr.diff th{background:#ffe5e7;color:#d70015;font-weight:600}
+.verdict{border:1px solid var(--line);border-radius:8px;padding:9px 14px;margin:12px 0}.verdict.bad{background:var(--badbg);border-color:transparent}.verdict a{margin-left:12px}.verdict pre{background:none;padding:0;margin:6px 0 0}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center;font-size:14px}
+.ways{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.ways input{position:absolute;opacity:0;min-height:0}.ways label{padding:6px 14px;cursor:pointer}.ways input:checked+label{background:var(--fg);color:var(--bg)}.ways input:focus-visible+label{outline:2px solid var(--link);outline-offset:-3px}
+.kinds{display:flex;gap:4px 14px;flex-wrap:wrap}.kinds input{min-height:0}
+body:not(:has(#way-details:checked)) .kinds{display:none}body:has(#way-summary:checked) .full,body:not(:has(#way-summary:checked)) .words{display:none}
+body:has(#way-raw:checked) .rows tr:not(.kind-line){display:none}
+.battle{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;margin-top:14px}.turns{position:sticky;top:66px;align-self:start;max-height:calc(100vh - 80px);overflow:auto}
+.turns a{display:block;padding:6px 10px;border-radius:7px;color:var(--fg)}.turns a:hover{background:var(--panel);text-decoration:none}.turns small{display:block;color:var(--mute)}
+.turn{border-bottom:1px solid var(--line);padding:4px 0 14px;scroll-margin-top:60px}.turn>summary h2{display:inline-block;margin:10px 0 4px}h3{font-size:15px;margin:14px 0 4px}
+.words ul{list-style:none;margin:0;padding:0}.words li{padding:2px 0 2px 40px;position:relative}.words li>a{position:absolute;left:0;width:30px;text-align:right;font:12px/1.9 var(--mono);color:var(--mute)}
+.engine{color:var(--mute);font-size:14px;margin:0 0 6px}.engine.stopped{color:var(--bad);white-space:pre-wrap}
+.full section{scroll-margin-top:60px}.rows{width:100%;table-layout:fixed}.rows td{padding:3px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:14px}.rows td.n{width:40px;color:var(--mute);font:12px/1.8 var(--mono);text-align:right}.rows tr{scroll-margin-top:120px}tr:target{background:var(--panel)}.words li.first,.rows tr.first{background:var(--badbg)}
+.line,.id{font-family:var(--mono);font-size:13px}.quiet td{color:var(--mute)}
+.tag{display:inline-block;font:600 12px/1.6 system-ui;padding:0 6px;border-radius:4px;background:var(--panel);color:var(--mute);margin-right:6px}.tag.effect,.tag.named{color:var(--link)}.tag.damage,.tag.order{color:var(--warn)}.tag.roll{color:var(--fg)}
+table.calc{margin:4px 0 8px;font-size:13px}table.calc th,table.calc td{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}table.calc th{font-family:var(--mono)}
+.rows pre{max-height:320px;overflow:auto;font-size:12px}
+details.setup{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:9px 14px}b.bad{color:var(--bad)}
+div.pokemon{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}table.pokemon{font-size:13px}table.pokemon caption{text-align:left;font-weight:600;padding:2px 6px}
+table.pokemon th,table.pokemon td{padding:1px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}table.pokemon td{font-family:var(--mono)}
+table.pokemon tr.diff td,table.pokemon tr.diff th{background:var(--badbg);color:var(--bad);font-weight:600}
 body.hide-roll .kind-roll,body.hide-named .kind-named,body.hide-effect .kind-effect,body.hide-damage .kind-damage,body.hide-order .kind-order,body.hide-draws .kind-draws{display:none}
+@media(max-width:760px){.battle{grid-template-columns:minmax(0,1fr);gap:6px}.turns{position:static;display:flex;max-height:none}.turns a{flex:none;max-width:200px}}
 ";
 
-const SCRIPT: &str = "for(const c of document.querySelectorAll('.bar input'))c.onchange=()=>document.body.classList.toggle('hide-'+c.dataset.kind,!c.checked)";
+/// Remembers the way chosen, switches between Summary and Raw log with R, and shows a line
+/// that's linked to, which Summary would hide.
+const SCRIPT: &str = "{const ways=[...document.querySelectorAll('[name=way]')],pick=id=>{const w=document.getElementById(id);if(w)w.checked=true},save=()=>{try{localStorage.parityWay=ways.find(w=>w.checked).id}catch{}},go=()=>{const to=location.hash&&document.getElementById(location.hash.slice(1));if(!to)return;if(to.closest('.full')&&ways[0].checked)pick('way-details');to.closest('details.turn').open=true;to.scrollIntoView()};try{if(localStorage.parityWay)pick(localStorage.parityWay)}catch{}for(const w of ways)w.onchange=save;for(const c of document.querySelectorAll('.kinds input'))c.onchange=()=>document.body.classList.toggle('hide-'+c.dataset.kind,!c.checked);document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/^(search|text)$/.test(e.target.type)){pick(ways[2].checked?'way-summary':'way-raw');save()}});addEventListener('hashchange',go);go()}";
 
 #[cfg(test)]
 mod tests {
@@ -390,11 +392,7 @@ mod tests {
 
     #[test]
     fn a_setup_difference_opens_the_section_and_marks_the_row() {
-        let page = html(
-            &view_with_a_different_speed(),
-            &EffectsIn::default(),
-            Options::default(),
-        );
+        let page = html(&view_with_a_different_speed(), &Around::default());
         assert!(page.contains("<details class=\"setup\" open>"));
         assert!(page.contains("<b class=\"bad\">1 difference</b>"));
         assert_eq!(page.matches("<tr class=\"diff\"><th>spe</th>").count(), 1);
@@ -435,53 +433,72 @@ mod tests {
         let replaced = replace_text(&mut json, "", "\"'><img src=x>");
         assert!(replaced > 100, "{replaced}");
         let view = serde_json::from_value(json).unwrap();
-        let page = html(
-            &view,
-            &EffectsIn {
-                subjects: vec!["\"'><img src=x>"],
-                others: vec!["\"'><img src=x>"],
-            },
-            Options { all: true },
-        );
+        let page = html(&view, &Around::default());
         assert!(page.contains("&quot;&#39;&gt;&lt;img src=x&gt;"));
         assert!(!page.contains("<img") && !page.contains("\"'>"));
     }
 
     #[test]
-    fn the_page_has_every_step_and_nothing_from_elsewhere() {
+    fn the_page_has_every_turn_in_words_and_in_full() {
         let view = view();
-        let page = html(
-            &view,
-            &EffectsIn {
-                subjects: vec!["item:lifeorb"],
-                others: vec![],
-            },
-            Options::default(),
-        );
-        assert!(page.starts_with("<!DOCTYPE html>"));
-        assert_eq!(
-            page.matches("<details class=\"step\" open>").count(),
-            view.steps.len()
-        );
+        let around = Around {
+            subjects: vec!["<a href=\"effects/item-lifeorb.html\">Life Orb</a>".to_owned()],
+            next: Some("next.html".to_owned()),
+            ..Around::default()
+        };
+        let page = html(&view, &around);
+        for index in 0..view.steps.len() {
+            assert!(page.contains(&format!("<section id=\"step-{index}\">")));
+        }
+        assert!(page.contains("<b>Written to test:</b> <a href=\"effects/item-lifeorb.html\">"));
+        assert!(!page.contains("Other effects"));
+        assert!(page.contains("<a href=\"next.html\">Next →</a>") && !page.contains("Previous"));
         assert!(page.contains("kind-damage"));
-        assert!(page.contains("<th>Engine</th>"));
-        assert!(page.contains("engine stopped here"));
+        assert!(page.contains("class=\"engine stopped\"><b>Engine:</b> stopped here"));
         assert!(page.contains("not reached: it stopped at an earlier step"));
         assert!(page.contains(
             "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
         ));
-        assert!(!page.contains("src="));
-        assert!(!page.contains("<link"));
+        // The setup is folded, and the rest open.
+        assert!(page.contains("id=\"turn-0\"><summary>") && page.contains("id=\"turn-1\" open>"));
+        // Each line in words links to itself in full.
+        for link in page.split("<li><a href=\"#").skip(1) {
+            let id = link.split('"').next().unwrap();
+            assert_eq!(page.matches(&format!("id=\"{id}\"")).count(), 1, "{id}");
+        }
         assert!(!STYLE.contains("http") && !SCRIPT.contains("http"));
-        // The only link elsewhere is to the repo. A log line can hold an address, but not
-        // this, since its quotes are escaped.
-        assert_eq!(page.matches("href=\"http").count(), 1);
-        assert!(page.contains(&format!("<a href=\"{REPO}\">GitHub</a>")));
-        assert!(page.contains(
-            "<b>Written to test:</b> <a href=\"coverage.html#item:lifeorb\">item:lifeorb</a>"
-        ));
-        assert!(!page.contains("Other effects"));
-        // `example` is at the top, beside the index.
-        assert!(page.contains("<a href=\"index.html\">All views</a>"));
+        // `example` is at the top, beside the list.
+        assert!(page.contains("<a href=\"battles.html\">Battles</a>"));
+    }
+
+    #[test]
+    fn a_difference_is_linked_to_and_marked() {
+        let mut view = view();
+        view.verdict = "mismatch: step 0, log 1".to_owned();
+        let page = html(&view, &Around::default());
+        assert!(page.contains("<a href=\"#s0-l1\">Go to the first difference</a>"));
+        assert!(page.contains("<span class=\"differs\"></span>Setup"));
+        assert!(page.contains("id=\"turn-0\" open>"));
+    }
+
+    #[test]
+    fn a_differing_line_is_marked_in_words_and_in_full() {
+        let mut view = view();
+        let last = view.steps.len() - 1;
+        let line = turns(&view).last().unwrap().parts[0].lines[0].number;
+        for step in &mut view.steps {
+            step.engine = EngineStep::Played;
+        }
+        view.steps[last].engine = EngineStep::Stopped { why: String::new() };
+        view.verdict = format!("mismatch: step {last}, log {line}");
+        let page = html(&view, &Around::default());
+        let id = line_id(last, line);
+        assert!(page.contains(&format!("<a href=\"#{id}\">Go to the first difference</a>")));
+        assert!(page.contains(&format!("<li class=\"first\"><a href=\"#{id}\">")));
+        assert!(page.contains(&format!("<tr class=\"kind-line first\" id=\"{id}\">")));
+        // A line Showdown doesn't have can't be linked to, so its step is.
+        view.verdict = format!("mismatch: step {last}, log 999");
+        let page = html(&view, &Around::default());
+        assert!(page.contains(&format!("<a href=\"#step-{last}\">Go to the first")));
     }
 }

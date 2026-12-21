@@ -31,13 +31,13 @@ usage: cargo xtask <command>
                                       the status.json and exercised.json in the folder
                                       <before>, what differs from Showdown, and
                                       random battles to view
-  parity view <scenario> [--html] [--all] [--step <n>]
+  parity view <scenario> [--html | --step <n>]
                                       show a scenario, or a random battle such as
                                       random/0279, step by step; --html writes a page
                                       in .cache/parity/views/
   parity views [<scenario>...]        write pages for scenarios, folders of them or
                                       random battles (every scenario if none is
-                                      named), and an index of every page
+                                      named), and for every effect
   parity views --data <folder> [all] [<scenario>...]
                                       write only the views' data, as JSON, for `site`;
                                       `all` is every scenario, to name random battles

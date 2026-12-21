@@ -13,10 +13,10 @@
 //! A view that can't be read stops a site being made: publishing the rest would look
 //! complete. That happens when a pull request changes what a view holds, since `main`'s
 //! code reads it, so for a pull request it isn't a failure. The comment explains it.
-//! Coverage that can't be read only costs a pull request its coverage page.
+//! Coverage that can't be read only costs a pull request its effect pages.
 //!
-//! Both have a coverage page (`coverage_page.rs`) if the folder has the data for it. A pull
-//! request's shows everything, not only what changed.
+//! Both have every effect's page (`pages/effects.rs`) if the folder has the data for them, not
+//! only the ones a pull request changes. Its battles that are the same as `main`'s link there.
 //!
 //! Only what a view holds is compared. A pull request that only changes how pages look
 //! has no views that differ.
@@ -27,11 +27,10 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use crate::coverage_page;
 use crate::disk::write_file;
-use crate::exercised::Coverage;
-use crate::view::index::{Elsewhere, Entry, index};
-use crate::view::{View, html};
+use crate::pages::{self, Contents, Entry, Main};
+use crate::view::View;
+use crate::view::html::{Around, html};
 use untrusted_views::{Data, Views, load};
 
 /// How many battles a comment names before it only counts them.
@@ -54,7 +53,13 @@ pub struct Addresses<'a> {
 pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
     let Data { views, coverage } = load(data)?;
     let coverage = coverage.transpose()?;
-    write_site(folder, views.values(), None, coverage.as_ref())
+    let battles: Vec<_> = views.values().map(|view| Entry::new(view, true)).collect();
+    let contents = Contents {
+        battles: &battles,
+        coverage: coverage.as_ref(),
+        main: None,
+    };
+    write_site(folder, views.values(), &contents)
 }
 
 /// Makes a pull request's site in `folder`, from the views in `data`, and gives the
@@ -82,7 +87,7 @@ pub fn preview(
     };
     let (coverage, unreadable) = match coverage {
         Some(Err(why)) => {
-            println!("no coverage page: {why}");
+            println!("no effect pages: {why}");
             (None, true)
         }
         coverage => (coverage.and_then(Result::ok), false),
@@ -93,7 +98,13 @@ pub fn preview(
             .ok()
     });
     let Some(main) = main else {
-        write_site(folder, views.values(), None, coverage.as_ref())?;
+        let battles: Vec<_> = views.values().map(|view| Entry::new(view, true)).collect();
+        let contents = Contents {
+            battles: &battles,
+            coverage: coverage.as_ref(),
+            main: None,
+        };
+        write_site(folder, views.values(), &contents)?;
         let mut comment = comment_without_main(&views, addresses);
         if unreadable {
             comment += NO_COVERAGE;
@@ -101,27 +112,30 @@ pub fn preview(
         return Ok(comment);
     };
     let changes = Changes::new(&views, &main.views);
-    let entries = |views: &[&View]| views.iter().copied().map(Entry::from).collect::<Vec<_>>();
-    let elsewhere = Elsewhere {
-        site: addresses.main,
-        same: &entries(&changes.same),
-        gone: &entries(&changes.gone),
+    let main_coverage = main.coverage.and_then(Result::ok);
+    let main_battles: Vec<_> = main.views.values().map(|v| Entry::new(v, false)).collect();
+    let battles: Vec<_> = views
+        .values()
+        .map(|view| Entry::new(view, changes.different.contains(&view)))
+        .collect();
+    let contents = Contents {
+        battles: &battles,
+        coverage: coverage.as_ref(),
+        main: Some(Main {
+            site: addresses.main,
+            battles: &main_battles,
+            coverage: main_coverage.as_ref(),
+        }),
     };
-    write_site(
-        folder,
-        changes.different.iter().copied(),
-        Some(&elsewhere),
-        coverage.as_ref(),
-    )?;
+    write_site(folder, changes.different.iter().copied(), &contents)?;
     let mut comment = changes.comment(&main.views, addresses);
     if unreadable {
         comment += NO_COVERAGE;
-    } else if coverage.is_some() && coverage != main.coverage.and_then(Result::ok) {
+    } else if coverage.is_some() && coverage != main_coverage {
         let _ = writeln!(
             comment,
-            "\n[What the scenarios test]({}/{}) isn't the same as on `main`.",
-            addresses.preview,
-            coverage_page::FILE
+            "\n[What the scenarios test]({}/effects.html) isn't the same as on `main`.",
+            addresses.preview
         );
     }
     Ok(comment)
@@ -209,7 +223,7 @@ If an earlier push has a preview, it's still up, but it's out of date.
 ";
 
 const NO_COVERAGE: &str = "
-There's no coverage page: `main`'s code can't read the coverage data this pull request's CI \
+There are no effect pages: `main`'s code can't read the coverage data this pull request's CI \
 made. That's expected if this pull request changes what it holds.
 ";
 
@@ -234,45 +248,42 @@ fn list(text: &mut String, views: &[&View], item: impl Fn(&str) -> String) {
     }
 }
 
-/// Writes a page for each view, the index, and the coverage page if there's data for it.
-/// There, scenarios link to their pages here or on `main`'s site, whichever has them.
+/// Writes a page for each view, and the pages around them.
 fn write_site<'a>(
     folder: &Path,
     views: impl Iterator<Item = &'a View>,
-    elsewhere: Option<&Elsewhere<'_>>,
-    coverage: Option<&Coverage>,
+    contents: &Contents<'_>,
 ) -> Result<(), String> {
     // Anything already there would be published too.
     if fs::read_dir(folder).is_ok_and(|mut files| files.next().is_some()) {
         return Err(format!("{} isn't empty", folder.display()));
     }
-    let mut entries = Vec::new();
     for view in views {
-        let effects = coverage
-            .map(|c| c.exercised.effects_in(&view.name))
-            .unwrap_or_default();
-        let page = html::html(view, &effects, html::Options::default());
-        write_file(&folder.join(format!("{}.html", view.name)), &page)?;
-        entries.push(Entry::from(view));
+        write_battle(folder, view, contents)?;
     }
-    if let Some(coverage) = coverage {
-        // Only the names of views, which have been checked, become addresses.
-        let address = |name: &str| {
-            let has = |entries: &[Entry]| entries.iter().any(|entry| entry.name == name);
-            if has(&entries) {
-                return Some(format!("{name}.html"));
-            }
-            elsewhere
-                .filter(|elsewhere| has(elsewhere.same))
-                .map(|elsewhere| format!("{}/{name}.html", elsewhere.site))
-        };
-        let page = coverage_page::page(coverage, &address);
-        write_file(&folder.join(coverage_page::FILE), &page)?;
-    }
-    let exercised = coverage.map(|coverage| &coverage.exercised);
+    pages::write(folder, contents)
+}
+
+/// Writes a battle's page, with links to the effects it ran and the battles near it.
+///
+/// # Errors
+///
+/// If it can't be written.
+pub fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(), String> {
+    let top = "../".repeat(view.name.matches('/').count());
+    let effects = contents
+        .coverage
+        .map(|coverage| coverage.exercised.effects_in(&view.name))
+        .unwrap_or_default();
+    let [previous, next] = contents.neighbours(&view.name, &top);
+    let around = Around {
+        previous,
+        next,
+        ..Around::effects(&effects, |effect| contents.effect(effect, &top))
+    };
     write_file(
-        &folder.join("index.html"),
-        &index(&entries, elsewhere, exercised),
+        &folder.join(format!("{}.html", view.name)),
+        &html(view, &around),
     )
 }
 
@@ -332,7 +343,7 @@ mod tests {
         let folder = Folder::new("main");
         let data = folder.data("data", &[("attack/a", ""), ("turn/b", "")]);
         main(&data, &folder.site()).unwrap();
-        for page in ["index.html", "attack/a.html", "turn/b.html"] {
+        for page in ["index.html", "battles.html", "attack/a.html", "turn/b.html"] {
             assert!(folder.site().join(page).exists(), "{page}");
         }
         assert!(json_files(&folder.site()).unwrap().is_empty());
@@ -355,9 +366,11 @@ mod tests {
         let has = |page: &str| folder.site().join(page).exists();
         assert!(has("attack/b.html") && has("attack/new.html"));
         assert!(!has("attack/a.html") && !has("random/0007.html"));
-        let index = fs::read_to_string(folder.site().join("index.html")).unwrap();
-        assert!(index.contains("\"https://example/attack/a.html\""));
-        assert!(index.contains("\"https://example/random/0007.html\""));
+        let read = |page: &str| fs::read_to_string(folder.site().join(page)).unwrap();
+        assert!(read("battles.html").contains("\"https://example/attack/a.html\""));
+        let overview = read("index.html");
+        assert!(overview.contains("changes 3 battles"));
+        assert!(overview.contains("\"https://example/random/0007.html\""));
         assert!(comment.contains("2 of 3 battles"), "{comment}");
         assert!(comment.contains("- [`attack/b`](https://pr-7.example/attack/b.html)\n"));
         assert!(comment.contains("attack/new.html) (not on `main`)\n"));
@@ -366,7 +379,7 @@ mod tests {
     }
 
     #[test]
-    fn the_coverage_page_links_to_whichever_site_has_a_battle() {
+    fn effect_pages_link_to_whichever_site_has_a_battle() {
         let folder = Folder::new("coverage");
         let main = folder.data("main", &[("turn/rain", ""), ("attack/a", "")]);
         let data = folder.data("data", &[("turn/rain", ""), ("attack/a", "new")]);
@@ -377,26 +390,26 @@ mod tests {
         fs::write(data.join("coverage.json"), &json).unwrap();
         let comment = preview(&data, Some(&main), &folder.site(), ADDRESSES).unwrap();
         assert!(
-            comment.contains("(https://pr-7.example/coverage.html)"),
+            comment.contains("(https://pr-7.example/effects.html)"),
             "{comment}"
         );
         let read = |page: &str| fs::read_to_string(folder.site().join(page)).unwrap();
-        let page = read("coverage.html");
-        assert!(page.contains("<a href=\"attack/a.html\">"));
+        let page = read("effects/ability-drizzle.html");
+        assert!(page.contains("<a href=\"../attack/a.html\">"));
         assert!(page.contains("<a href=\"https://example/turn/rain.html\">"));
-        assert!(page.contains("<td>gone/x"));
-        assert!(read("index.html").contains("coverage.html"));
-        assert!(read("attack/a.html").contains("../coverage.html#ability:drizzle"));
+        assert!(page.contains("<p>gone/x</p>"));
+        assert!(read("search.js").contains("https://example/turn/rain.html"));
+        assert!(read("attack/a.html").contains("../effects/ability-drizzle.html\">Drizzle</a>"));
 
-        // In another form, only the coverage page is lost.
+        // In another form, only the effect pages are lost.
         fs::write(data.join("coverage.json"), "{}").unwrap();
         let site = folder.0.join("form");
         for main in [Some(main.as_path()), None] {
             let _ = fs::remove_dir_all(&site);
             let comment = preview(&data, main, &site, ADDRESSES).unwrap();
-            assert!(comment.contains("no coverage page"), "{comment}");
+            assert!(comment.contains("no effect pages"), "{comment}");
             assert!(site.join("attack/a.html").exists());
-            assert!(!site.join("coverage.html").exists());
+            assert!(!site.join("effects").exists());
         }
         assert!(super::main(&data, &folder.0.join("main-site")).is_err());
         fs::write(data.join("coverage.json"), &json).unwrap();
@@ -405,7 +418,7 @@ mod tests {
         fs::write(main.join("coverage.json"), &json).unwrap();
         let site = folder.0.join("again");
         let comment = preview(&data, Some(&main), &site, ADDRESSES).unwrap();
-        assert!(!comment.contains("coverage.html"), "{comment}");
+        assert!(!comment.contains("effects.html"), "{comment}");
     }
 
     #[test]

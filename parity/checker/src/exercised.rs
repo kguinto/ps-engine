@@ -1,7 +1,7 @@
 //! Which effects' code the scenarios run on Showdown, from
 //! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
-//! what isn't counted, from `parity/coverage-excluded.toml`, for the coverage page
-//! (`coverage_page.rs`).
+//! what isn't counted, from `parity/coverage-excluded.toml`, and effects' names, for the
+//! site's pages (`pages/effects.rs`).
 //!
 //! `parity/harness/src/coverage.ts` writes the file. It says what the scenarios reach, not
 //! whether the engine gets it right: the engine isn't involved. Random battles are counted
@@ -15,6 +15,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::disk::{read, read_json};
+use crate::report::{Random, Status};
 
 /// What the scenarios test.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,6 +55,18 @@ impl Effect {
         !self.scenarios.is_empty()
     }
 
+    /// How well scenarios test it: `none` runs it, one only `runs` it, one is written to test
+    /// it but they run it `partly`, or they run `all` of it.
+    #[must_use]
+    pub fn state(&self) -> &'static str {
+        match (self.subject_of.is_empty(), self.blocks_missed()) {
+            _ if !self.in_a_scenario() => "none",
+            (true, _) => "runs",
+            (false, 0) => "all",
+            (false, _) => "partly",
+        }
+    }
+
     /// Blocks that no scenario runs. A function that none runs is one.
     #[must_use]
     pub fn blocks_missed(&self) -> usize {
@@ -70,6 +83,20 @@ pub struct Coverage {
     pub exercised: Exercised,
     /// What isn't counted.
     pub excluded: Vec<Exclusion>,
+    /// What people call the effects, from ps-data. A condition only has an id.
+    pub names: BTreeMap<String, Name>,
+    /// How the random battles went when `parity/status.json` was last written.
+    pub random: Random,
+}
+
+/// What people call an effect.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Name {
+    /// Such as `Leftovers`.
+    pub name: String,
+    /// What it does, in a sentence.
+    pub about: String,
 }
 
 /// The effects whose code ran in one battle.
@@ -108,11 +135,11 @@ pub struct Block {
 }
 
 impl Coverage {
-    /// Reads both files, given where the repo is.
+    /// Reads the repo's files, given where it is.
     ///
     /// # Errors
     ///
-    /// If either can't be read.
+    /// If one can't be read.
     pub fn read(root: &Path) -> Result<Self, String> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -122,11 +149,45 @@ impl Coverage {
         let file = root.join("parity/coverage-excluded.toml");
         let File { excluded } =
             toml::from_str(&read(&file)?).map_err(|e| format!("{}: {e}", file.display()))?;
+        let exercised: Exercised = read_json(&root.join("parity/exercised.json"))?;
+        let status: Status = read_json(&root.join("parity/status.json"))?;
+        let names = exercised
+            .effects
+            .keys()
+            .filter_map(|effect| Some((effect.clone(), name(effect)?)))
+            .collect();
         Ok(Self {
-            exercised: read_json(&root.join("parity/exercised.json"))?,
+            exercised,
             excluded,
+            names,
+            random: status.random,
         })
     }
+
+    /// What people call an effect, or its id.
+    #[must_use]
+    pub fn name<'a>(&'a self, effect: &'a str) -> &'a str {
+        self.names.get(effect).map_or_else(
+            || effect.split_once(':').map_or(effect, |(_, id)| id),
+            |name| &name.name,
+        )
+    }
+}
+
+/// An effect's name in the newest patch.
+fn name(effect: &str) -> Option<Name> {
+    let (kind, id) = effect.split_once(':')?;
+    let patch = ps_data::latest();
+    let (name, about) = match kind {
+        "ability" => patch.abilities.get(id).map(|a| (&a.name, &a.short_desc)),
+        "item" => patch.items.get(id).map(|i| (&i.name, &i.short_desc)),
+        "move" => patch.moves.get(id).map(|m| (&m.name, &m.short_desc)),
+        _ => None,
+    }?;
+    Some(Name {
+        name: name.clone(),
+        about: about.clone(),
+    })
 }
 
 impl Exercised {
@@ -267,6 +328,19 @@ pub(crate) mod tests {
                     }],
                 },
             ],
+            names: BTreeMap::from([(
+                "ability:drizzle".to_owned(),
+                Name {
+                    name: "Drizzle".to_owned(),
+                    about: "Sets rain".to_owned(),
+                },
+            )]),
+            random: Random {
+                battles: 10,
+                matched: 3,
+                average: 0,
+                stopped_by: BTreeMap::from([("unported: rain".to_owned(), 7)]),
+            },
         }
     }
 
@@ -312,11 +386,11 @@ pub(crate) mod tests {
     #[test]
     fn the_files_in_the_repo_can_be_read() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let Coverage {
-            exercised,
-            excluded,
-        } = Coverage::read(&root).unwrap();
-        assert!(!excluded.is_empty());
+        let coverage = Coverage::read(&root).unwrap();
+        assert!(!coverage.excluded.is_empty());
+        assert_eq!(coverage.name("item:leftovers"), "Leftovers");
+        assert_eq!(coverage.name("condition:brn"), "brn");
+        let exercised = coverage.exercised;
         // Leftovers is what this scenario is for, so if it didn't run, something is wrong.
         let effects = exercised.effects_in("turn/leftovers-fastest-first");
         assert_eq!(effects.subjects, ["item:leftovers"]);

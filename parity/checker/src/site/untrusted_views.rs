@@ -22,6 +22,7 @@ use std::path::Path;
 
 use crate::disk::read_json;
 use crate::exercised::Coverage;
+use crate::pages::effect_file;
 use crate::view::View;
 
 /// How much a folder can hold.
@@ -61,7 +62,7 @@ pub(super) struct Data {
 /// Whether a view's name can be used as a path and in an address: folders and a name,
 /// each made of small letters, digits and hyphens. So there's no `..`, nothing starts at
 /// the top of the disk, and nothing is a file Cloudflare treats specially, such as
-/// `_worker.js`. `index` is taken by the index.
+/// `_worker.js`. The site's own pages take some names: `effects` is a folder of them.
 fn is_plain_name(name: &str) -> bool {
     let plain = |part: &str| {
         !part.is_empty()
@@ -70,7 +71,13 @@ fn is_plain_name(name: &str) -> bool {
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
     };
-    name.len() <= 200 && name.split('/').all(plain) && name.split('/').next_back() != Some("index")
+    name.len() <= 200
+        && name.split('/').all(plain)
+        && name.split('/').next_back() != Some("index")
+        && !matches!(
+            name.split('/').next(),
+            Some("battles" | "effects" | "search")
+        )
 }
 
 /// Reads everything in a folder. All of them have to be right.
@@ -127,7 +134,11 @@ fn load_folder(
             .checked_sub(size)
             .ok_or("the views are too big, taken together")?;
         if name == COVERAGE {
-            data.coverage = Some(read_json(&entry.path()).map_err(|e| format!("{e:?}")));
+            data.coverage = Some(
+                read_json(&entry.path())
+                    .map_err(|e| format!("{e:?}"))
+                    .and_then(plain_effects),
+            );
             continue;
         }
         let view: View = read_json(&entry.path()).map_err(|e| format!("{e:?}"))?;
@@ -137,6 +148,19 @@ fn load_folder(
         data.views.insert(name.to_owned(), view);
     }
     Ok(())
+}
+
+/// Refuses effects whose names can't be paths, since each one gets a page.
+fn plain_effects(coverage: Coverage) -> Result<Coverage, String> {
+    match coverage
+        .exercised
+        .effects
+        .keys()
+        .find(|effect| effect_file(effect).is_none())
+    {
+        Some(effect) => Err(format!("{effect:?} isn't an effect with a plain name")),
+        None => Ok(coverage),
+    }
 }
 
 #[cfg(test)]
@@ -168,6 +192,8 @@ mod tests {
             "_worker.js",
             "index",
             "attack/index",
+            "battles",
+            "effects/item-leftovers",
             "attack/x\n::error::",
             "javascript:x",
             &long,
@@ -212,6 +238,17 @@ mod tests {
         )
         .unwrap();
         assert!(load(&data).is_err());
+    }
+
+    #[test]
+    fn an_effect_cannot_name_a_path() {
+        let folder = Folder::new("effect-name");
+        let data = folder.data("data", &[("attack/a", "")]);
+        let json = serde_json::to_string(&coverage()).unwrap();
+        let json = json.replace("item:unused", "item:../../index");
+        fs::write(data.join("coverage.json"), json).unwrap();
+        let why = load(&data).unwrap().coverage.unwrap().unwrap_err();
+        assert!(why.contains("isn't an effect with a plain name"), "{why}");
     }
 
     #[test]

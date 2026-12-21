@@ -177,10 +177,8 @@ CI records everything again, so it fails if the file is out of date. A pull requ
 comment has the totals before and after, and names the effects that are newly in a scenario
 or no longer in one.
 
-`cargo xtask parity views` shows the file as a page, `coverage.html`, beside the index: every
-effect, the scenarios written to test it, the others that run it, and the code none of them
-runs, then what's excluded. Each scenario's page lists the effects it's written to test, and
-the others it ran. The website has both too.
+The [pages for viewing battles](#viewing-a-battle) show all of this, with a page for each
+effect.
 
 ### Viewing a battle
 
@@ -192,17 +190,33 @@ To see why a battle goes the way it does, lay it out step by step. Every scenari
 cargo xtask parity view attack/life-orb            # in the terminal
 cargo xtask parity view attack/life-orb --step 2   # one step
 cargo xtask parity view attack/life-orb --html     # as a page in .cache/parity/views/
-cargo xtask parity view random/0279 --html --all   # a random battle, every step open
-cargo xtask parity views                           # a page for every scenario, and an index
+cargo xtask parity view random/0279 --html         # a random battle
+cargo xtask parity views                           # the whole site, with every scenario
 cargo xtask parity views attack random/0279        # a folder of scenarios, and a random battle
 ```
 
 `views` traces every battle in one run of the harness and makes every page in one
 run of the `parity` program, so it's much quicker than viewing them one at a time.
-It prints where the index is: a page listing every page in `.cache/parity/views/`,
-grouped by folder, with each one's verdict. `view --html` updates the index too.
+It prints where the first page is. `view --html` updates the pages around the battle too.
 
-Each log line comes with what happened just before it: the rolls, with the number
+The pages are in three sections:
+
+- **Overview**: the battles that differ from Showdown, what stops the most battles, and
+  how many effects no scenario tests. A pull request's shows what it changes instead.
+- **Effects**: a page for each effect, with the scenarios written to test it, the others that
+  run it, and the code none of them runs. The list ends with what's excluded.
+- **Battles**: a page for each scenario, and for any random battles asked for.
+
+The box at the top finds either by name. A list's filters are in its address, so it can be
+linked to as it's shown.
+
+A battle's page goes turn by turn, and shows each turn in one of three ways. **Summary**
+says what each move did. It leaves out blank lines, `|split|` lines and the public copy of
+each HP line, and is never compared with anything. **Details** has everything described
+below. **Raw log** has Showdown's lines exactly. R switches between the first and last. Every
+line has an address, such as `#s2-l18`: step 2, line 18.
+
+In the details, each log line comes with what happened just before it: the rolls, with the number
 drawn for each; ties and random targets, under the names the engine is given them
 by; effects that did something, such as Life Orb changing the damage; the order
 moves were put in, with their priority and speed; and each damage calculation, step
@@ -217,12 +231,11 @@ works for any scenario, whatever its verdict, and recordings don't have to hold 
 of it. Damage calculations are traced in `harness/src/damage.ts`. The `parity` crate
 then lays it all out (`checker/src/view.rs`).
 
-Each step has an Engine column too. Until the engine can play a step, it says where the
-engine stopped, and which steps it never reached. If it went wrong before the battle,
-it reached none, and the reason is at the top. What the engine did in each step, and
-marking where that differs from Showdown, come once it can play one. A step runs from
-one decision to the next, so a turn can take several steps, when someone has to choose
-a Pokémon partway through; each step says which turn it starts in.
+Each step says what the engine did with it: played it, stopped there, or never reached it.
+If the engine went wrong before the battle, it reached none, and the reason is at the top.
+The line where it first differed is marked. The engine's own lines, and a diff of the raw
+logs, come once it can play a step. A step runs from one decision to the next, so a turn can
+take several, when someone has to choose a Pokémon partway through.
 
 ### Views online
 
@@ -231,8 +244,8 @@ CI publishes the same pages with Cloudflare Pages:
 - [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) has every scenario on
   `main`.
 - Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
-  only the battles whose views differ from `main`'s, and its index links to `main`'s site
-  for the rest. Once it's up, a link to it is added to the comment with the parity numbers,
+  only the battles whose views differ from `main`'s, and links to `main`'s site for the rest.
+  Every effect has a page. Once it's up, a link to it is added to the comment with the parity numbers,
   even if no view differs.
 
 Both also have up to five of the random battles that differ from Showdown, one for each
