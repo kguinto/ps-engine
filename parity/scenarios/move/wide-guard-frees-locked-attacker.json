@@ -4,7 +4,8 @@
   "expect": [
     "|move|p1a: Espeon|Raging Fury|",
     "|-activate|p2a: Volcarona|move: Wide Guard",
-    "|move|p1a: Espeon|String Shot|"
+    "|move|p1a: Espeon|String Shot|",
+    "|move|p1a: Espeon|Wide Guard|p1a: Espeon|[from] move: Copycat"
   ],
   "regulation": "M-D",
   "patch": null,

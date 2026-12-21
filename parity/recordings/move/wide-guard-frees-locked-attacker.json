@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "f16752e2bf5dd368c01899fa3ceed25b2b041d5073c562dbbdec204055b7cae6",
+"scenario": "3ab2cc8aa46941b03f8b4e5cfb95dca62816a73c2476bc2662ebab200a94b2bb",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"espeon","position":null,"hp":172,"maxhp":172,"status":null,"item":null,"ability":"magicbounce","types":["Psychic"],"stats":{"atk":76,"def":123,"spa":150,"spd":115,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["copycat",20,20]]},{"species":"arcanine","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"honeygather","types":["Fire"],"stats":{"atk":130,"def":100,"spa":108,"spd":100,"spe":161},"boosts":{},"speed":161,"volatiles":{},"moves":[["ragingfury",12,12]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"volcarona","position":null,"hp":192,"maxhp":192,"status":null,"item":"ironball","ability":"honeygather","types":["Bug","Fire"],"stats":{"atk":72,"def":128,"spa":155,"spd":125,"spe":120},"boosts":{},"speed":120,"volatiles":{},"moves":[["stringshot",20,20]]},{"species":"avalugg","position":null,"hp":202,"maxhp":202,"status":null,"item":null,"ability":"honeygather","types":["Ice"],"stats":{"atk":123,"def":259,"spa":64,"spd":66,"spe":48},"boosts":{},"speed":48,"volatiles":{},"moves":[["wideguard",12,12]]}]}]},
 "steps": [
