@@ -1,12 +1,17 @@
 // Leaves out the code that `parity/coverage-excluded.toml` says no Champions battle can
 // reach. An exclusion that's wrong is reported rather than ignored: one whose code has
-// run, or that Showdown no longer has.
+// run, or that Showdown no longer has. So is one that needs something Showdown has never
+// heard of: a test in `xtask` checks that ps-data doesn't have it, which a misspelt name
+// would always pass.
 
 import type { EffectReport } from './effect-report.ts';
+import type { DataTable, Dex } from './showdown.ts';
 
 /** Code that doesn't count, and why. */
 export interface Exclusion {
   reason: string;
+  /** What would let a battle reach it, such as `item:powerherb`, if ps-data ever had it. */
+  needs: string[];
   /** Whole effects, such as `ability:airlock`. */
   effects: string[];
   /**
@@ -54,6 +59,24 @@ export function exclusionProblems(
   }
 
   return problems;
+}
+
+/** What the exclusions need that Showdown doesn't have, so the name must be wrong. */
+export function unknownNeeds({ data }: Pick<Dex, 'data'>, exclusions: Exclusion[]): string[] {
+  const tables = new Map<string, DataTable>([
+    ['ability', data.Abilities],
+    ['item', data.Items],
+    ['move', data.Moves],
+    ['pokemon', data.Pokedex],
+  ]);
+
+  return exclusions
+    .flatMap(e => e.needs)
+    .filter(need => {
+      const [kind = '', id = ''] = need.split(':');
+      return !Object.hasOwn(tables.get(kind) ?? {}, id);
+    })
+    .map(need => `Showdown has no ${need}`);
 }
 
 /**

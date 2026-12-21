@@ -24,7 +24,8 @@
 //
 // <versions> is JSON: the Showdown builds there are, oldest first. <game data> is
 // ps-data's `data` folder. <exclusions> is JSON too: what's in
-// `parity/coverage-excluded.toml`, which is left out. It fails if any of that has run.
+// `parity/coverage-excluded.toml`, which is left out. It fails if any of that has run,
+// or needs something that Showdown has never had.
 
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -35,10 +36,11 @@ import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { MOST_USES, reportEffects } from './effect-report.ts';
 import type { EffectReport } from './effect-report.ts';
-import { exclusionProblems, withoutExcluded } from './exclusions.ts';
+import { exclusionProblems, unknownNeeds, withoutExcluded } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
 import type { Battle, Job, Measured, Uses } from './measure.ts';
 import type { Recording, Scenario } from './scenario.ts';
+import { loadShowdown } from './showdown.ts';
 import { withSubjects } from './subjects.ts';
 
 interface Report {
@@ -118,7 +120,10 @@ for (const result of results) {
 
 const { callbacks, generation } = results[0] as Measured;
 const excluded = JSON.parse(exclusions) as Exclusion[];
-const problems = exclusionProblems(reportEffects({ callbacks, generation, uses, ran }), excluded);
+const problems = [
+  ...unknownNeeds(loadShowdown(version.dir).Dex.mod('champions'), excluded),
+  ...exclusionProblems(reportEffects({ callbacks, generation, uses, ran }), excluded),
+];
 
 if (problems.length > 0) {
   throw new Error(`parity/coverage-excluded.toml is wrong:\n${problems.join('\n')}`);

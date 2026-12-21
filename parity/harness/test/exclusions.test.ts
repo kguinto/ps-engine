@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { exclusionProblems, withoutExcluded } from '../src/exclusions.ts';
+import { exclusionProblems, unknownNeeds, withoutExcluded } from '../src/exclusions.ts';
 
 const effects = () => ({
   'ability:unused': { scenarios: [], random: 0, not_run: ['onStart'] },
@@ -17,15 +17,17 @@ const effects = () => ({
 const block = (code: string) => ({ effect: 'move:used', callback: 'onHit', code });
 
 const whole = (callback: string) => [
-  { reason: 'a test', effects: [], blocks: [{ effect: 'move:used', callback }] },
+  { reason: 'a test', needs: [], effects: [], blocks: [{ effect: 'move:used', callback }] },
 ];
+
+const needing = (...needs: string[]) => [{ reason: 'a test', needs, effects: [], blocks: [] }];
 
 test('excluded effects and blocks are left out', () => {
   const reason = 'a test';
   const all = effects();
   const exclusions = [
-    { reason, effects: ['ability:unused'], blocks: [] },
-    { reason, effects: [], blocks: [block('return;')] },
+    { reason, needs: [], effects: ['ability:unused'], blocks: [] },
+    { reason, needs: [], effects: [], blocks: [block('return;')] },
   ];
   assert.deepEqual(exclusionProblems(all, exclusions), []);
   const some = withoutExcluded(all, exclusions);
@@ -34,13 +36,15 @@ test('excluded effects and blocks are left out', () => {
   });
   assert.deepEqual(all, effects());
   // With nothing left, the parts that would be empty go too.
-  const none = withoutExcluded(some, [{ reason, effects: [], blocks: [block('return; (2)')] }]);
+  const none = withoutExcluded(some, [
+    { reason, needs: [], effects: [], blocks: [block('return; (2)')] },
+  ]);
   assert.deepEqual(none, { 'move:used': { scenarios: ['attack/a'], random: 0 } });
 });
 
 test('an excluded block of a callback that no scenario runs is left alone', () => {
   const all = { 'move:used': { scenarios: [], random: 3, not_run: ['onHit'] } };
-  const exclusions = [{ reason: 'a test', effects: [], blocks: [block('return;')] }];
+  const exclusions = [{ reason: 'a test', needs: [], effects: [], blocks: [block('return;')] }];
   assert.deepEqual(withoutExcluded(all, exclusions), all);
 });
 
@@ -59,6 +63,7 @@ test('an exclusion that has run, even in a random battle, or is gone, is reporte
   const problems = exclusionProblems(all, [
     {
       reason: 'a test',
+      needs: [],
       effects: ['move:used', 'item:by-chance', 'item:gone', 'ability:unused', 'ability:unused'],
       blocks: [block('throw;')],
     },
@@ -69,4 +74,22 @@ test('an exclusion that has run, even in a random battle, or is gone, is reporte
   assert.ok(problems.some(p => p.includes("there's no item:gone")));
   assert.ok(problems.some(p => p.includes('ability:unused is excluded twice')));
   assert.ok(problems.some(p => p.includes('throw;')));
+});
+
+test('a need that Showdown has nothing by the name of is reported', () => {
+  const data = {
+    Abilities: { dancer: {} },
+    Items: { powerherb: {} },
+    Moves: { hail: {} },
+    Pokedex: { zacian: {} },
+    Conditions: { dynamax: {} },
+  };
+  const known = needing('ability:dancer', 'item:powerherb', 'move:hail', 'pokemon:zacian');
+  assert.deepEqual(unknownNeeds({ data }, known), []);
+  const wrong = needing('item:powerhreb', 'move:dancer', 'condition:dynamax');
+  assert.deepEqual(unknownNeeds({ data }, wrong), [
+    'Showdown has no item:powerhreb',
+    'Showdown has no move:dancer',
+    'Showdown has no condition:dynamax',
+  ]);
 });

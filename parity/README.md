@@ -172,6 +172,8 @@ for older generations and what's in `coverage-excluded.toml`. Each exclusion is 
 maintainer's decision, with a reason, for code that no Champions battle can reach, singles
 included. The command fails if any battle, even a random one, runs it. Where the reason is
 that Champions doesn't have something, such as an item, a test fails if ps-data gets it.
+The command also fails if Showdown doesn't know the name of what's missing, as when it's
+misspelt.
 Effects that only Showdown's battle engine handles, such as Levitate, aren't listed yet, and
 neither is the battle engine itself.
 

@@ -8,8 +8,13 @@
 #
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
 # checks that ps-data has none of the abilities, items, moves and Pokémon that an entry says
-# are missing, in `effects` or `needs`. Nothing can check an entry whose reason is only how
-# Showdown works, so read its source again when moving to a newer version.
+# are missing, in `effects` or `needs`. ps-data has no list of conditions, so an entry for one
+# has to say in `needs` what would bring it into a battle.
+#
+# When moving to a newer version of Showdown or ps-data, read every entry again, even if the
+# tests pass. They can't tell that a `needs` list is missing something new, such as another
+# item that does what Power Herb does, or that a reason about how Showdown works, such as
+# "no move but Body Press", is no longer true.
 
 [[excluded]]
 reason = "no Pokémon in ps-data has the ability"
@@ -107,6 +112,7 @@ effects = [
 
 [[excluded]]
 reason = "the condition belongs to a Pokémon that isn't in ps-data"
+needs = ["pokemon:arceus", "pokemon:silvally", "pokemon:zacian", "pokemon:zamazenta"]
 effects = [
   "condition:arceus",
   "condition:silvally",
@@ -116,6 +122,7 @@ effects = [
 
 [[excluded]]
 reason = "only an ability that no Pokémon in ps-data has sets this weather"
+needs = ["ability:deltastream", "ability:desolateland", "ability:primordialsea"]
 effects = [
   "condition:deltastream",
   "condition:desolateland",
@@ -124,6 +131,7 @@ effects = [
 
 [[excluded]]
 reason = "only moves that aren't in ps-data use it"
+needs = ["move:hail", "move:iceball", "move:rollout"]
 effects = [
   "condition:hail",
   "condition:rolloutstorage",

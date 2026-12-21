@@ -39,7 +39,7 @@ struct Exclusions {
 struct Exclusion {
     reason: String,
     /// What would let a battle reach it, such as `item:powerherb`, if ps-data ever had it.
-    /// Only a test uses it: the harness ignores it.
+    /// A test checks that it doesn't, and the harness that Showdown knows the name.
     #[serde(default)]
     needs: Vec<String>,
     /// Whole effects.
@@ -154,6 +154,25 @@ mod tests {
             let path = file.unwrap().path();
             path.file_stem().unwrap().to_str().unwrap().to_owned()
         })
+    }
+
+    /// Conditions of mechanics that Champions doesn't have, so nothing in ps-data could bring
+    /// them into a battle.
+    const NEED_NOTHING: [&str; 2] = ["condition:dynamax", "condition:healreplacement"];
+
+    /// ps-data has no list of conditions, so the test below can't look for one.
+    #[test]
+    fn an_excluded_condition_says_what_it_needs() {
+        for exclusion in exclusions().unwrap() {
+            for effect in &exclusion.effects {
+                assert!(
+                    !effect.starts_with("condition:")
+                        || !exclusion.needs.is_empty()
+                        || NEED_NOTHING.contains(&effect.as_str()),
+                    "{effect} needs something, but `needs` doesn't say what"
+                );
+            }
+        }
     }
 
     /// Whether ps-data has something in any patch: an item, a Pokémon, an ability that one has
