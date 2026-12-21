@@ -14,8 +14,8 @@
 // Blocks that only run in an older generation are left out, because Champions always runs
 // as the newest. What's recognised is what comes straight after a check such as
 // `this.gen <= 5`: the body of an `if`, the rest of a condition, or a ternary's first
-// half. An `else` isn't, nor a ternary's second half, so its block shows as never having
-// run.
+// half. An `else` isn't, nor a ternary's second half, nor code that something before the check
+// can lead to by itself, so its block shows as never having run.
 
 import { readFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
@@ -198,12 +198,17 @@ function holds(generation: number, operator: string, limit: number): boolean {
 function otherGeneration(before: string, code: string, generation: number): boolean {
   const check = String.raw`\bthis(?:\.battle)?\.gen (<=?|>=?|===|!==) (\d+)`;
   // The rest of a condition, or a ternary's first half, straight after the check.
-  const joined = new RegExp(String.raw`${check}\)?\s*$`).exec(before);
+  const joined = new RegExp(String.raw`${check}\s*$`).exec(before);
   const joiner = /^(&&|\|\||\?(?![.?]))/.exec(code)?.[1];
 
   if (joined && joiner) {
     const [, operator = '', limit] = joined;
-    return holds(generation, operator, Number(limit)) === (joiner === '||');
+    const line = before.slice(before.lastIndexOf('\n', joined.index) + 1, joined.index);
+    // Something earlier can lead here whatever the check says: `x && check || code` when x is
+    // false, and `x || check ? code` when it's true. `x || check && code` always needs it.
+    const bypassed =
+      (joiner === '||' && /&&\s*$/.test(line)) || (joiner === '?' && line.includes('||'));
+    return !bypassed && holds(generation, operator, Number(limit)) === (joiner === '||');
   }
 
   // An `if` that starts with the check, and needs it to be true.

@@ -21,8 +21,12 @@ export interface Exclusion {
   blocks: { effect: string; callback: string; code?: string }[];
 }
 
-/** The blocks missed in a callback, or undefined if there are none. A method can be called
- * `constructor`, which every object has, so only the report's own count. */
+/**
+ * The blocks missed in a callback, or undefined if there are none.
+ *
+ * @remarks
+ * A method can be called `constructor`, which every object has, so only the report's own count.
+ */
 const missedIn = (entry: EffectReport | undefined, callback: string) =>
   entry?.missed && Object.hasOwn(entry.missed, callback) ? entry.missed[callback] : undefined;
 

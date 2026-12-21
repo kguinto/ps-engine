@@ -89,6 +89,8 @@ test('code that only runs in another generation is recognised after each kind of
     ['if (x && this.gen <= 4 ', '&& old'],
     ['if (this.battle.gen >= 5 ', '|| old'],
     ['y = this.gen < 6 ', '? old'],
+    ['if (x || this.gen <= 4 ', '&& old'],
+    ['y = x && this.gen < 6 ', '? old'],
   ] as const) {
     assert.deepEqual(missedAfter(before, code), [], before + code);
   }
@@ -100,6 +102,10 @@ test('code that only runs in another generation is recognised after each kind of
     ['if (this.gen >= 5 ', '&& now'],
     ['if (this.gen <= 4 ', '|| now'],
     ['y = this.gen > 5 ', '? now'],
+    // What's before the check can be enough to get here.
+    ['if ((x || this.gen <= 4) ', '&& now'],
+    ['if (x && this.gen >= 5 ', '|| now'],
+    ['y = x || this.gen < 6 ', '? now'],
     // Not a ternary.
     ['y = this.gen <= 4 ', '?? now'],
   ] as const) {
