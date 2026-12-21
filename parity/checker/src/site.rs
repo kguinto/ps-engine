@@ -23,10 +23,8 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use crate::disk::write_file;
 use crate::pages::{self, Contents, Entry, Main};
 use crate::view::View;
-use crate::view::html::{Around, html};
 use untrusted_views::{Views, load};
 
 /// How many battles a comment names before it only counts them.
@@ -223,30 +221,15 @@ fn write_site<'a>(
         return Err(format!("{} isn't empty", folder.display()));
     }
     for view in views {
-        write_battle(folder, view, contents)?;
+        pages::write_battle(folder, view, contents)?;
     }
     pages::write(folder, contents)
-}
-
-/// Writes a battle's page, with links to the battles near it.
-///
-/// # Errors
-///
-/// If it can't be written.
-pub fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(), String> {
-    let top = "../".repeat(view.name.matches('/').count());
-    let [previous, next] = contents.neighbours(&view.name, &top);
-    let around = Around { previous, next };
-    write_file(
-        &folder.join(format!("{}.html", view.name)),
-        &html(view, &around),
-    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::disk::json_files;
+    use crate::disk::{json_files, write_file};
     use crate::view::tests::view;
     use std::path::PathBuf;
 

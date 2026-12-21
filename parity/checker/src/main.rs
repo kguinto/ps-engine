@@ -311,7 +311,7 @@ fn write_site(folder: &Path) -> Result<(), String> {
         main: None,
     };
     for view in &views {
-        site::write_battle(folder, view, &contents)?;
+        pages::write_battle(folder, view, &contents)?;
     }
     pages::write(folder, &contents)
 }

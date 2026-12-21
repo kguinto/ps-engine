@@ -18,6 +18,7 @@ use std::path::Path;
 
 use crate::disk::write_file;
 use crate::view::View;
+use crate::view::html::{Around, html};
 
 /// One battle, for lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -90,18 +91,25 @@ impl Contents<'_> {
         }
     }
 
-    /// The battles before and after this one in its folder.
+    /// The battles in a folder, in the order they're listed: those that differ from Showdown
+    /// first, then by name.
+    fn in_folder(&self, folder: &str) -> Vec<&Entry> {
+        let mut entries: Vec<_> = self
+            .battles
+            .iter()
+            .filter(|entry| entry.folder() == folder)
+            .collect();
+        entries.sort_by_key(|entry| (battles::rank(entry.kind()), entry.name.as_str()));
+        entries
+    }
+
+    /// The battles before and after this one in its folder, as they're listed.
     #[must_use]
     pub fn neighbours(&self, name: &str, top: &str) -> [Option<String>; 2] {
         let Some(this) = self.battles.iter().find(|entry| entry.name == name) else {
             return [None, None];
         };
-        let folder = this.folder();
-        let near: Vec<_> = self
-            .battles
-            .iter()
-            .filter(|entry| entry.folder() == folder)
-            .collect();
+        let near = self.in_folder(this.folder());
         let at = near.iter().take_while(|entry| entry.name != name).count();
         let address = |at: Option<usize>| {
             at.and_then(|at| near.get(at))
@@ -109,6 +117,21 @@ impl Contents<'_> {
         };
         [address(at.checked_sub(1)), address(Some(at + 1))]
     }
+}
+
+/// Writes a battle's page, with links to the battles near it.
+///
+/// # Errors
+///
+/// If it can't be written.
+pub fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(), String> {
+    let top = "../".repeat(view.name.matches('/').count());
+    let [previous, next] = contents.neighbours(&view.name, &top);
+    let around = Around { previous, next };
+    write_file(
+        &folder.join(format!("{}.html", view.name)),
+        &html(view, &around),
+    )
 }
 
 /// Writes every page but the battles' own, and the list that search uses.

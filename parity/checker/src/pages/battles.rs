@@ -1,6 +1,6 @@
 //! The list of battles, by folder, with the ones that differ from Showdown first.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use super::list_filter::{self, button};
@@ -27,10 +27,7 @@ pub(super) const VERDICTS: [(&str, &str); 3] = [
 ];
 
 pub(super) fn page(contents: &Contents<'_>) -> String {
-    let mut folders: BTreeMap<&str, Vec<&Entry>> = BTreeMap::new();
-    for entry in contents.battles {
-        folders.entry(entry.folder()).or_default().push(entry);
-    }
+    let folders: BTreeSet<_> = contents.battles.iter().map(Entry::folder).collect();
     let count = |kind: &str| contents.battles.iter().filter(|e| e.kind() == kind).count();
     let mut body = "<h1>Battles</h1><p class=\"mute\">Each is played on Showdown and on the \
                     engine. Most are scenarios, written to test something.</p>\
@@ -46,13 +43,12 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
     }
     body += "<input id=\"filter\" type=\"search\" placeholder=\"Filter by name or what it's for\" \
              aria-label=\"Filter by name or what it's for\"></div>";
-    for (folder, mut entries) in folders {
-        entries.sort_by_key(|e| (rank(e.kind()), e.name.as_str()));
+    for folder in folders {
         let _ = write!(
             body,
             "<section><h2>{}</h2>{}</section>",
             escape(folder_title(folder)),
-            table(contents, &entries, "")
+            table(contents, &contents.in_folder(folder), "")
         );
     }
     Page {
@@ -66,7 +62,8 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
     .html()
 }
 
-fn rank(kind: &str) -> usize {
+/// Where a kind of verdict comes in a list.
+pub(super) fn rank(kind: &str) -> usize {
     VERDICTS
         .iter()
         .position(|(k, _)| *k == kind)
@@ -108,10 +105,11 @@ mod tests {
             entry("attack/miss", "mismatch: step 2, log 4", true),
             entry("turn/heal", "unported: battle start", true),
         ];
-        let page = page(&Contents {
+        let contents = Contents {
             battles: &battles,
             main: None,
-        });
+        };
+        let page = page(&contents);
         assert_eq!(page.matches("<section>").count(), 2);
         let at = |text: &str| page.find(text).unwrap();
         assert!(at(">Attacks<") < at("attack/miss.html"));
@@ -120,5 +118,9 @@ mod tests {
         assert!(page.contains(">Differs 1</button>") && page.contains(">All 3</button>"));
         assert!(page.contains("Not ported: battle start"));
         assert!(!page.contains("Changed here"));
+        // Going from one battle to the next follows the list.
+        let next = |name| contents.neighbours(name, "../")[1].clone();
+        assert_eq!(next("attack/miss").unwrap(), "../attack/crit.html");
+        assert_eq!(next("attack/crit"), None);
     }
 }
