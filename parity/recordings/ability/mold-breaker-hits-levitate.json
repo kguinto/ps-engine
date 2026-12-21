@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "0ceae16e65f60809f6a5fcae2efa1b2b2249f9893d9a5200c3e14a1f88a93017",
+"scenario": "37ff7f22a96037f1f906e0772e0ef94a0279bb21be02d4c0534c050a35b661ca",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"excadrill","position":null,"hp":185,"maxhp":185,"status":null,"item":null,"ability":"moldbreaker","types":["Ground","Steel"],"stats":{"atk":155,"def":80,"spa":70,"spd":85,"spe":108},"boosts":{},"speed":108,"volatiles":{},"moves":[["highhorsepower",12,12]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"flygon","position":null,"hp":155,"maxhp":155,"status":null,"item":null,"ability":"levitate","types":["Ground","Dragon"],"stats":{"atk":120,"def":100,"spa":100,"spd":100,"spe":120},"boosts":{},"speed":120,"volatiles":{},"moves":[["bulldoze",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

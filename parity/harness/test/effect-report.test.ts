@@ -31,7 +31,11 @@ test('an entry has capped counts, functions that never ran, and blocks missed', 
       { effect: 'move:used', name: 'onEnd', place: place(middle, script.length) },
       { effect: 'item:unused', name: 'onEnd', place: place(middle, script.length) },
     ],
-    uses: new Map([['move:used', { scenarios: ['turn/b', 'attack/a'], random: 500 }]]),
+    withoutCode: ['ability:levitate', 'ability:stall'],
+    uses: new Map([
+      ['move:used', { scenarios: ['turn/b', 'attack/a'], random: 500 }],
+      ['ability:levitate', { scenarios: ['ability/a'], random: 1 }],
+    ]),
     ran: new Map([[file, marks]]),
   });
   assert.deepEqual(effects, {
@@ -42,5 +46,7 @@ test('an entry has capped counts, functions that never ran, and blocks missed', 
       missed: { onStart: ['{ b(); }'] },
     },
     'item:unused': { scenarios: [], random: 0, not_run: ['onEnd'] },
+    'ability:levitate': { scenarios: ['ability/a'], random: 1 },
+    'ability:stall': { scenarios: [], random: 0 },
   });
 });

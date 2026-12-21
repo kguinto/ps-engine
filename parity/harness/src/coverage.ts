@@ -125,12 +125,12 @@ for (const result of results) {
   }
 }
 
-const { callbacks, engine: methods, generation } = results[0] as Measured;
+const { callbacks, withoutCode, engine: methods, generation } = results[0] as Measured;
 const excluded = JSON.parse(exclusions) as Exclusion[];
 const problems = [
   ...unknownNeeds(loadShowdown(version.dir).Dex.mod('champions'), excluded),
   ...exclusionProblems(
-    reportEffects({ callbacks: [...callbacks, ...methods], generation, uses, ran }),
+    reportEffects({ callbacks: [...callbacks, ...methods], withoutCode, generation, uses, ran }),
     excluded,
   ),
 ];
@@ -147,7 +147,10 @@ const subjects = new Map(
   }),
 );
 const { effects, problems: wrongSubjects } = withSubjects(
-  withoutExcluded(reportEffects({ callbacks, generation, uses, ran: ranInScenarios }), excluded),
+  withoutExcluded(
+    reportEffects({ callbacks, withoutCode, generation, uses, ran: ranInScenarios }),
+    excluded,
+  ),
   subjects,
 );
 
