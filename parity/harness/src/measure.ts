@@ -1,8 +1,7 @@
 // Plays recordings again and measures which code of effects, and of the battle engine,
-// runs in them. `coverage.ts`
-// runs it in several threads, each with some of the battles, and puts the results
-// together. It can also be called directly, but only once in a process, before Showdown is
-// loaded: code loaded earlier can't be counted.
+// runs in them. `coverage.ts` runs it in several threads, each with some of the battles, and
+// puts the results together. It can also be called directly, but only once in a process,
+// before Showdown is loaded: code loaded earlier can't be counted.
 //
 // Every battle has to come out exactly as recorded, so what's measured is what the
 // recordings hold.

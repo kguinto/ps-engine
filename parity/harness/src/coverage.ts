@@ -1,6 +1,6 @@
 // Writes `parity/exercised.json`: which code of effects, and of Showdown's battle engine,
-// the scenarios run, and which blocks of it they never reach. `cargo xtask parity coverage` runs
-// it, and so does recording everything.
+// the scenarios run, and which blocks of it they never reach. `cargo xtask parity coverage`
+// runs it, and so does recording everything.
 //
 // It says what the scenarios exercise, not whether the engine gets it right. Only
 // Showdown is involved: if no scenario reaches some code, matching every one says
