@@ -1,6 +1,6 @@
 {
   "about": "Substitute blocks a status move such as Will-O-Wisp",
-  "subjects": ["move:substitute", "move:willowisp"],
+  "subjects": ["move:substitute"],
   "expect": ["|move|p1a: Gengar|Will-O-Wisp||[still]\n|-fail|p1a: Gengar"],
   "regulation": "M-D",
   "patch": null,

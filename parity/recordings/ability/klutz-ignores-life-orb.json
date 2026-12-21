@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "6a671e836c91fcc59749fb15ade2afd463dc283a5ca1d4418d73c3ada5817bb5",
+"scenario": "1e8ddbbda3de9c06dfa06dab971a77041a8aa1234407e35cca80d3d276ed89b4",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"lopunny","position":null,"hp":140,"maxhp":140,"status":null,"item":"lifeorb","ability":"klutz","types":["Normal"],"stats":{"atk":96,"def":104,"spa":74,"spd":116,"spe":125},"boosts":{},"speed":125,"volatiles":{},"moves":[["closecombat",8,8]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

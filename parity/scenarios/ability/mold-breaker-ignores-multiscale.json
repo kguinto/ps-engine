@@ -1,6 +1,6 @@
 {
   "about": "Mold Breaker ignores Multiscale, so a Pokémon at full HP takes full damage",
-  "subjects": ["ability:moldbreaker", "ability:multiscale"],
+  "subjects": ["ability:moldbreaker"],
   "expect": ["|-ability|p1a: Excadrill|Mold Breaker"],
   "regulation": "M-D",
   "patch": null,

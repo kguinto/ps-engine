@@ -1,6 +1,6 @@
 {
   "about": "Mold Breaker ignores Sturdy, so a hit from full HP can knock out",
-  "subjects": ["ability:moldbreaker", "ability:sturdy"],
+  "subjects": ["ability:moldbreaker"],
   "expect": ["|faint|p2a: Metagross"],
   "regulation": "M-D",
   "patch": null,

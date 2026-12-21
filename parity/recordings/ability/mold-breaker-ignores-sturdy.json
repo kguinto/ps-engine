@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "6e926ffd3a9697709550895be2fcd3bb773f2caf3d493b5686966443042ac083",
+"scenario": "2511d38b1d7c4e1ea9be6aa875970954492452665949888a9106176728661c50",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"excadrill","position":null,"hp":185,"maxhp":185,"status":null,"item":null,"ability":"moldbreaker","types":["Ground","Steel"],"stats":{"atk":155,"def":80,"spa":70,"spd":85,"spe":108},"boosts":{},"speed":108,"volatiles":{},"moves":[["fissure",8,8]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"metagross","position":null,"hp":155,"maxhp":155,"status":null,"item":null,"ability":"sturdy","types":["Steel","Psychic"],"stats":{"atk":155,"def":150,"spa":115,"spd":110,"spe":90},"boosts":{},"speed":90,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

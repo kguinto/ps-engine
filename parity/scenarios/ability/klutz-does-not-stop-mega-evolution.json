@@ -1,6 +1,6 @@
 {
   "about": "A Pokémon with Klutz can still Mega Evolve with its Mega Stone",
-  "subjects": ["ability:klutz", "item:lopunnite"],
+  "subjects": ["ability:klutz"],
   "expect": ["|-mega|p1a: Lopunny|Lopunny|Lopunnite"],
   "regulation": "M-D",
   "patch": null,

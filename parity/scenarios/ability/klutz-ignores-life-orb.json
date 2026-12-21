@@ -1,6 +1,6 @@
 {
   "about": "A Pokémon with Klutz gets neither the power nor the recoil of a Life Orb",
-  "subjects": ["ability:klutz", "item:lifeorb"],
+  "subjects": ["ability:klutz"],
   "expect": ["|move|p1a: Lopunny|Close Combat|p2a: Snorlax"],
   "regulation": "M-D",
   "patch": null,

@@ -1,6 +1,6 @@
 {
   "about": "A Pokémon with Klutz gets no Speed from a Choice Scarf",
-  "subjects": ["ability:klutz", "item:choicescarf"],
+  "subjects": ["ability:klutz"],
   "expect": [
     "|move|p2a: Snorlax|Nasty Plot|p2a: Snorlax\n|-boost|p2a: Snorlax|spa|2\n|move|p1a: Snorlax"
   ],
