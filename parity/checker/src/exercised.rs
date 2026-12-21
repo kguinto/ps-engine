@@ -1,16 +1,21 @@
 //! Which effects' code the recorded battles run on Showdown, from
-//! `parity/exercised.json`, and how that compares with an earlier version of the file.
+//! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
+//! what isn't counted, from `parity/coverage-excluded.toml`, for the coverage page
+//! (`coverage_page.rs`).
 //!
 //! `parity/harness/src/coverage.ts` writes the file. It says what the battles reach, not
 //! whether the engine gets it right: the engine isn't involved.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
+use std::path::Path;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+
+use crate::disk::{read, read_json};
 
 /// What the battles exercise.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exercised {
     /// The Showdown commit it was measured on.
@@ -22,11 +27,11 @@ pub struct Exercised {
 }
 
 /// How much of one effect's code ran.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Effect {
-    /// How many scenarios it ran in, up to 20.
-    pub scenarios: usize,
+    /// The scenarios it ran in, by name.
+    pub scenarios: Vec<String>,
     /// How many random battles it ran in, up to 20.
     pub random: usize,
     /// Its functions that never ran.
@@ -38,29 +43,107 @@ pub struct Effect {
 }
 
 impl Effect {
-    fn ran(&self) -> bool {
-        self.scenarios + self.random > 0
+    /// Whether any of its code ran in any battle.
+    #[must_use]
+    pub fn ran(&self) -> bool {
+        !self.scenarios.is_empty() || self.random > 0
     }
 
     /// Blocks that never ran. A function that never ran is one.
-    fn blocks_missed(&self) -> usize {
+    #[must_use]
+    pub fn blocks_missed(&self) -> usize {
         self.not_run.len() + self.missed.values().map(Vec::len).sum::<usize>()
     }
 }
 
+/// What the battles exercise, with what isn't counted. The site's data has it as
+/// `coverage.json`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Coverage {
+    /// What the battles exercise.
+    pub exercised: Exercised,
+    /// What isn't counted.
+    pub excluded: Vec<Exclusion>,
+}
+
+/// Code that isn't counted, and why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Exclusion {
+    /// Why no battle can reach it.
+    pub reason: String,
+    /// Whole effects.
+    #[serde(default)]
+    pub effects: Vec<String>,
+    /// Single blocks of code.
+    #[serde(default)]
+    pub blocks: Vec<Block>,
+}
+
+/// One block of an effect's code.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Block {
+    /// The effect.
+    pub effect: String,
+    /// The function it's in.
+    pub callback: String,
+    /// Its code, perhaps cut short.
+    pub code: String,
+}
+
+impl Coverage {
+    /// Reads both files, given where the repo is.
+    ///
+    /// # Errors
+    ///
+    /// If either can't be read.
+    pub fn read(root: &Path) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct File {
+            excluded: Vec<Exclusion>,
+        }
+        let file = root.join("parity/coverage-excluded.toml");
+        let File { excluded } =
+            toml::from_str(&read(&file)?).map_err(|e| format!("{}: {e}", file.display()))?;
+        Ok(Self {
+            exercised: read_json(&root.join("parity/exercised.json"))?,
+            excluded,
+        })
+    }
+}
+
 impl Exercised {
+    /// The effects whose code ran in a scenario. For a random battle, which the file only
+    /// counts, there are none.
+    #[must_use]
+    pub fn effects_in(&self, scenario: &str) -> Vec<&str> {
+        self.effects
+            .iter()
+            .filter(|(_, effect)| effect.scenarios.iter().any(|name| name == scenario))
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+
+    /// How many effects ran, such as `589 of 651`.
+    #[must_use]
+    pub fn total(&self) -> String {
+        let ran = self.effects.values().filter(|e| e.ran()).count();
+        format!("{ran} of {}", self.effects.len())
+    }
+
     /// How this compares with an earlier version, for the comment on a pull request: the
     /// numbers before and after, and which effects started or stopped being reached.
     #[must_use]
     pub fn comparison(&self, before: &Self) -> String {
         let ran = |exercised: &Self| {
-            let effects = &exercised.effects;
             // The file is new, or couldn't be fetched.
-            if effects.is_empty() {
+            if exercised.effects.is_empty() {
                 return "not measured".to_owned();
             }
-            let ran = effects.values().filter(|e| e.ran()).count();
-            format!("{ran} of {}", effects.len())
+            exercised.total()
         };
         let missed = |exercised: &Self| {
             if exercised.effects.is_empty() {
@@ -99,7 +182,7 @@ impl Exercised {
             };
             list("Newly exercised", &|before, now| !before.ran() && now.ran());
             list("No longer in any scenario", &|before, now| {
-                before.scenarios > 0 && now.scenarios == 0
+                !before.scenarios.is_empty() && now.scenarios.is_empty()
             });
             list("No longer in any random battle", &|before, now| {
                 before.random > 0 && now.random == 0
@@ -112,13 +195,53 @@ impl Exercised {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// An ability that ran, with a block missed, an item that never ran, and exclusions.
+    pub(crate) fn coverage() -> Coverage {
+        let drizzle = Effect {
+            scenarios: vec!["gone/x".to_owned(), "turn/rain".to_owned()],
+            random: 20,
+            missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
+            ..Effect::default()
+        };
+        let unused = Effect {
+            not_run: vec!["onTakeItem".to_owned()],
+            ..Effect::default()
+        };
+        Coverage {
+            exercised: Exercised {
+                showdown: "abc1234".to_owned(),
+                random_battles: 1000,
+                effects: BTreeMap::from([
+                    ("ability:drizzle".to_owned(), drizzle),
+                    ("item:unused".to_owned(), unused),
+                ]),
+            },
+            excluded: vec![
+                Exclusion {
+                    reason: "nothing has it".to_owned(),
+                    effects: vec!["ability:airlock".to_owned()],
+                    blocks: vec![],
+                },
+                Exclusion {
+                    reason: "no Z-Moves".to_owned(),
+                    effects: vec![],
+                    blocks: vec![Block {
+                        effect: "move:taunt".to_owned(),
+                        callback: "onHit".to_owned(),
+                        code: "throw;".to_owned(),
+                    }],
+                },
+            ],
+        }
+    }
 
     fn exercised(effects: &[(&str, usize, usize)]) -> Exercised {
         let effect = |&(name, scenarios, random): &(&str, usize, usize)| {
             let effect = Effect {
-                scenarios,
+                scenarios: (0..scenarios).map(|n| format!("attack/{n}")).collect(),
                 random,
                 not_run: vec!["onStart".to_owned()],
                 missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
@@ -153,10 +276,15 @@ mod tests {
     }
 
     #[test]
-    fn the_file_in_the_repo_can_be_read() {
-        let text = include_str!("../../exercised.json");
-        let exercised: Exercised = serde_json::from_str(text).unwrap();
-        // Leftovers is in a scenario, so if it didn't run, something is wrong.
-        assert!(exercised.effects["item:leftovers"].scenarios > 0);
+    fn the_files_in_the_repo_can_be_read() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Coverage {
+            exercised,
+            excluded,
+        } = Coverage::read(&root).unwrap();
+        assert!(!excluded.is_empty());
+        // Leftovers is what this scenario is for, so if it didn't run, something is wrong.
+        let effects = exercised.effects_in("turn/leftovers-fastest-first");
+        assert!(effects.contains(&"item:leftovers"), "{effects:?}");
     }
 }

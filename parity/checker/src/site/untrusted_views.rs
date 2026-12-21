@@ -1,4 +1,5 @@
-//! Reads the views a site is made from, without trusting them.
+//! Reads the views a site is made from, and what the battles exercise, without trusting
+//! them.
 //!
 //! The folder comes from a CI run, and a pull request's CI runs the pull request's code.
 //! So it can hold anything, while this runs with `main`'s code:
@@ -10,6 +11,8 @@
 //!   mistake is explained, rather than using up the workflow's time or memory.
 //! - Errors are quoted, since a line GitHub reads as a command could be hidden in one.
 //!
+//! `coverage.json` at the top holds what the battles exercise. Every other file is a view.
+//!
 //! One bad file refuses the whole folder. What the views say isn't checked, so whatever
 //! uses them has to treat it as text.
 
@@ -18,6 +21,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::disk::read_json;
+use crate::exercised::Coverage;
 use crate::view::View;
 
 /// How much a folder can hold.
@@ -42,6 +46,17 @@ const LIMITS: Limits = Limits {
 /// Views by name.
 pub(super) type Views = BTreeMap<String, View>;
 
+/// The file with what the battles exercise, without `.json`. No view can have this name.
+const COVERAGE: &str = "coverage";
+
+/// What a folder holds.
+#[derive(Default)]
+pub(super) struct Data {
+    pub(super) views: Views,
+    /// Older runs of CI didn't write it.
+    pub(super) coverage: Option<Coverage>,
+}
+
 /// Whether a view's name can be used as a path and in an address: folders and a name,
 /// each made of small letters, digits and hyphens. So there's no `..`, nothing starts at
 /// the top of the disk, and nothing is a file Cloudflare treats specially, such as
@@ -57,18 +72,18 @@ fn is_plain_name(name: &str) -> bool {
     name.len() <= 200 && name.split('/').all(plain) && name.split('/').next_back() != Some("index")
 }
 
-/// Reads every view in a folder. All of them have to be right.
-pub(super) fn load(folder: &Path) -> Result<Views, String> {
+/// Reads everything in a folder. All of them have to be right.
+pub(super) fn load(folder: &Path) -> Result<Data, String> {
     load_within(LIMITS, folder)
 }
 
-fn load_within(mut left: Limits, folder: &Path) -> Result<Views, String> {
-    let mut views = Views::new();
-    load_folder(folder, "", &mut left, &mut views)?;
-    if views.is_empty() {
+fn load_within(mut left: Limits, folder: &Path) -> Result<Data, String> {
+    let mut data = Data::default();
+    load_folder(folder, "", &mut left, &mut data)?;
+    if data.views.is_empty() {
         return Err("there are no views".to_owned());
     }
-    Ok(views)
+    Ok(data)
 }
 
 /// Reads the views in a folder and those inside it. `prefix` is where it is in the top
@@ -77,7 +92,7 @@ fn load_folder(
     folder: &Path,
     prefix: &str,
     left: &mut Limits,
-    views: &mut Views,
+    data: &mut Data,
 ) -> Result<(), String> {
     let failed = |e: std::io::Error| format!("{prefix:?}: {e}");
     for entry in fs::read_dir(folder).map_err(failed)? {
@@ -98,7 +113,7 @@ fn load_folder(
             return Err(format!("{file:?} isn't a view with a plain name"));
         };
         if kind.is_dir() {
-            load_folder(&entry.path(), &format!("{name}/"), left, views)?;
+            load_folder(&entry.path(), &format!("{name}/"), left, data)?;
             continue;
         }
         // Checked before reading it, so that a huge one isn't read.
@@ -110,11 +125,15 @@ fn load_folder(
             .total
             .checked_sub(size)
             .ok_or("the views are too big, taken together")?;
+        if name == COVERAGE {
+            data.coverage = Some(read_json(&entry.path()).map_err(|e| format!("{e:?}"))?);
+            continue;
+        }
         let view: View = read_json(&entry.path()).map_err(|e| format!("{e:?}"))?;
         if view.name != name {
             return Err(format!("{name} holds a view named {:?}", view.name));
         }
-        views.insert(name.to_owned(), view);
+        data.views.insert(name.to_owned(), view);
     }
     Ok(())
 }
@@ -124,6 +143,7 @@ mod tests {
     use super::super::tests::Folder;
     use super::*;
     use crate::battle_files::BattleFiles;
+    use crate::exercised::tests::coverage;
 
     #[test]
     fn only_plain_names_are_used() {
@@ -171,7 +191,26 @@ mod tests {
         let folder = Folder::new("name");
         let data = folder.data("data", &[("attack/a", "")]);
         fs::rename(data.join("attack/a.json"), data.join("attack/b.json")).unwrap();
-        assert!(load(&data).unwrap_err().contains("attack/a"));
+        assert!(load(&data).err().unwrap().contains("attack/a"));
+    }
+
+    #[test]
+    fn coverage_is_read_only_from_the_top() {
+        let folder = Folder::new("coverage");
+        let data = folder.data("data", &[("attack/a", "")]);
+        assert!(load(&data).unwrap().coverage.is_none());
+        let json = serde_json::to_string(&coverage()).unwrap();
+        fs::write(data.join("coverage.json"), &json).unwrap();
+        let loaded = load(&data).unwrap();
+        assert_eq!(loaded.coverage, Some(coverage()));
+        assert_eq!(loaded.views.len(), 1);
+        // Anywhere else it's taken for a view, which it isn't.
+        fs::rename(
+            data.join("coverage.json"),
+            data.join("attack/coverage.json"),
+        )
+        .unwrap();
+        assert!(load(&data).is_err());
     }
 
     #[test]
@@ -183,7 +222,7 @@ mod tests {
             .unwrap()
             .replacen('{', "{\"x\\n::error::x\":1,", 1);
         fs::write(&file, changed).unwrap();
-        let why = load(&data).unwrap_err();
+        let why = load(&data).err().unwrap();
         assert!(why.contains("::error::") && !why.contains('\n'), "{why}");
     }
 
@@ -213,8 +252,8 @@ mod tests {
             file: size,
             total: size * 2,
         };
-        assert_eq!(load_within(enough, &data).unwrap().len(), 2);
-        let refused = |limits| load_within(limits, &data).unwrap_err();
+        assert_eq!(load_within(enough, &data).unwrap().views.len(), 2);
+        let refused = |limits| load_within(limits, &data).err().unwrap();
         let entries = 2;
         assert!(refused(Limits { entries, ..enough }).contains("too many files"));
         let file = size - 1;

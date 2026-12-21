@@ -26,14 +26,16 @@ pub struct Options {
 /// Battles with this many steps or fewer have them all open.
 const OPEN_UP_TO: usize = 6;
 
-/// The view as a page.
+/// The view as a page. `effects` are those whose code Showdown ran in the battle, if
+/// that's known. They link to the coverage page, beside the index.
 #[must_use]
-pub fn html(view: &View, options: Options) -> String {
+pub fn html(view: &View, effects: &[&str], options: Options) -> String {
     let open = options.all || view.steps.len() <= OPEN_UP_TO;
     let mut body = String::new();
     for (index, step) in view.steps.iter().enumerate() {
         step_html(&mut body, index, step, open);
     }
+    let top = "../".repeat(view.name.matches('/').count());
     let patch = view.patch.as_deref().unwrap_or("newest");
     let commit: String = view.showdown.chars().take(7).collect();
     let detail = view
@@ -68,19 +70,43 @@ pub fn html(view: &View, options: Options) -> String {
 <p class=\"meta\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
 <div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
 {setup}
+{effects}
 <div class=\"bar\"><span>Show:</span>{filters}</div>
 {body}
 <script>{SCRIPT}</script>
 </body></html>
 ",
         name = escape(&view.name),
-        index = "../".repeat(view.name.matches('/').count()),
+        index = top,
         about = escape(&view.about),
         regulation = escape(&view.regulation),
         patch = escape(patch),
         commit = escape(&commit),
         verdict = escape(&view.verdict),
         setup = setup_html(&view.setup),
+        effects = effects_html(effects, &top),
+    )
+}
+
+/// The effects whose code ran. An effect can run and change nothing, so
+/// there are more than the steps show.
+fn effects_html(effects: &[&str], top: &str) -> String {
+    if effects.is_empty() {
+        return String::new();
+    }
+    let links: Vec<_> = effects
+        .iter()
+        .map(|name| {
+            let name = escape(name);
+            format!(
+                "<a href=\"{top}{}#{name}\">{name}</a>",
+                crate::coverage_page::FILE
+            )
+        })
+        .collect();
+    format!(
+        "<p class=\"effects\"><b>Effects whose code ran:</b> {}</p>",
+        links.join(", ")
     )
 }
 
@@ -340,7 +366,7 @@ const STYLE: &str = "
 :root{--bg:#fff;--fg:#1d1d1f;--mute:#6e6e73;--line:#e5e5ea;--tag:#f2f2f7;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--mute:#98989d;--line:#38383a;--tag:#2c2c2e}}
 body{font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:20px 24px 80px}
-h1{font-size:20px;margin:0 0 4px}.back{margin:0 0 8px;font-size:13px}.back a{color:#0a66d8;text-decoration:none}.meta{color:var(--mute);margin:0 0 12px}code,.line,.id,pre{font-family:var(--mono)}
+h1{font-size:20px;margin:0 0 4px}.back{margin:0 0 8px;font-size:13px}.effects{margin:0 0 12px}.back a,.effects a{color:#0a66d8;text-decoration:none}.meta{color:var(--mute);margin:0 0 12px}code,.line,.id,pre{font-family:var(--mono)}
 .verdict{border:1px solid var(--line);border-left:4px solid var(--mute);padding:8px 12px;margin:0 0 12px;border-radius:6px}
 .verdict pre{margin:6px 0 0;font-size:12.5px;white-space:pre-wrap}
 .bar{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
@@ -381,7 +407,7 @@ mod tests {
 
     #[test]
     fn a_setup_difference_opens_the_section_and_marks_the_row() {
-        let page = html(&view_with_a_different_speed(), Options::default());
+        let page = html(&view_with_a_different_speed(), &[], Options::default());
         assert!(page.contains("<details class=\"setup\" open>"));
         assert!(page.contains("<b class=\"bad\">1 difference</b>"));
         assert_eq!(page.matches("<tr class=\"diff\"><th>spe</th>").count(), 1);
@@ -430,7 +456,7 @@ mod tests {
         let replaced = replace_text(&mut json, "", "\"'><img src=x>");
         assert!(replaced > 100, "{replaced}");
         let view = serde_json::from_value(json).unwrap();
-        let page = html(&view, Options { all: true });
+        let page = html(&view, &["\"'><img src=x>"], Options { all: true });
         assert!(page.contains("&quot;&#39;&gt;&lt;img src=x&gt;"));
         assert!(!page.contains("<img") && !page.contains("\"'>"));
     }
@@ -438,7 +464,7 @@ mod tests {
     #[test]
     fn the_page_has_every_step_and_nothing_from_elsewhere() {
         let view = view();
-        let page = html(&view, Options::default());
+        let page = html(&view, &["item:lifeorb"], Options::default());
         assert!(page.starts_with("<!DOCTYPE html>"));
         assert_eq!(
             page.matches("<details class=\"step\" open>").count(),
@@ -458,6 +484,7 @@ mod tests {
         // this, since its quotes are escaped.
         assert_eq!(page.matches("href=\"http").count(), 1);
         assert!(page.contains(&format!("<a href=\"{REPO}\">GitHub</a>")));
+        assert!(page.contains("<a href=\"coverage.html#item:lifeorb\">item:lifeorb</a>"));
         // `example` is at the top, beside the index.
         assert!(page.contains("<a href=\"index.html\">All views</a>"));
     }

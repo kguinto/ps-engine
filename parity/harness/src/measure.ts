@@ -17,7 +17,7 @@ import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 
 /** A recorded battle: a scenario with its recording, or a random battle's one file. */
-export type Battle = { scenario: string; recording: string } | { random: string };
+export type Battle = { name: string; scenario: string; recording: string } | { random: string };
 
 /** What to measure. */
 export interface Job {
@@ -28,9 +28,9 @@ export interface Job {
   battles: Battle[];
 }
 
-/** How many battles an effect's code ran in. */
+/** The battles an effect's code ran in: which scenarios, and how many random ones. */
 export interface Uses {
-  scenarios: number;
+  scenarios: string[];
   random: number;
 }
 
@@ -87,8 +87,14 @@ export async function measure(job: Job): Promise<Measured> {
     const used = new Set(callbacks.filter(c => hasRun(ran, c.place)).map(c => c.effect));
 
     for (const effect of used) {
-      const count = uses.get(effect) ?? { scenarios: 0, random: 0 };
-      count['random' in battle ? 'random' : 'scenarios'] += 1;
+      const count = uses.get(effect) ?? { scenarios: [], random: 0 };
+
+      if ('random' in battle) {
+        count.random += 1;
+      } else {
+        count.scenarios.push(battle.name);
+      }
+
       uses.set(effect, count);
     }
   }

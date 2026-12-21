@@ -148,7 +148,8 @@ cargo xtask parity coverage      # after adding or changing a scenario
 
 Recording everything does it too. For each effect the file has:
 
-- `scenarios` and `random`: how many battles its code ran in, counted up to 20;
+- `scenarios`: the scenarios its code ran in;
+- `random`: how many random battles it ran in, counted up to 20;
 - `not_run`: its functions that never ran;
 - `missed`: for its other functions, the code of each block that never ran.
 
@@ -166,6 +167,10 @@ or different values taking the same path.
 CI records everything again, so it fails if the file is out of date. A pull request's
 comment has the totals before and after, and names the effects that are newly reached or no
 longer are.
+
+`cargo xtask parity views` shows the file as a page, `coverage.html`, beside the index: every
+effect, the scenarios that run it, and the code that never runs, then what's excluded. Each
+scenario's page lists the effects it ran. The website has both too.
 
 ### Viewing a battle
 
@@ -227,8 +232,9 @@ preview.
 It takes two workflows, because a pull request's code mustn't be able to reach the token
 for uploading, or decide what goes on the site:
 
-1. The parity job in `ci.yml` writes each view's data as JSON, whether or not the check
-   passed, and keeps it as an artifact, `parity-view-data`.
+1. The parity job in `ci.yml` writes each view's data as JSON, and what the battles
+   exercise as `coverage.json` beside them. It does so whether or not the check passed, and
+   keeps them as an artifact, `parity-view-data`.
 2. `parity-site.yml` starts when CI finishes. It always runs `main`'s code, which draws
    the pages from that data without trusting it (`checker/src/site.rs`), uploads them, and
    adds to the comment.

@@ -47,7 +47,7 @@ export function exclude(
 
     if (!entry) {
       problems.push(`there's no ${effect}, or it's excluded twice`);
-    } else if (entry.scenarios + entry.random > 0) {
+    } else if (entry.scenarios.length + entry.random > 0) {
       problems.push(`${effect} has run`);
     } else {
       delete effects[effect];

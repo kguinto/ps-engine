@@ -70,6 +70,7 @@ const run = (job: Job) =>
 const scenarios: Battle[] = globSync('scenarios/**/*.json', { cwd: parity })
   .toSorted()
   .map(file => ({
+    name: file.replace(/^scenarios.(.*)\.json$/, '$1').replaceAll('\\', '/'),
     scenario: join(parity, file),
     recording: join(parity, file.replace(/^scenarios/, 'recordings')),
   }))
@@ -99,8 +100,8 @@ for (const result of results) {
   addRan(ran, result.ran);
 
   for (const [effect, more] of result.uses) {
-    const { scenarios: s, random: r } = uses.get(effect) ?? { scenarios: 0, random: 0 };
-    uses.set(effect, { scenarios: s + more.scenarios, random: r + more.random });
+    const { scenarios: s, random: r } = uses.get(effect) ?? { scenarios: [], random: 0 };
+    uses.set(effect, { scenarios: [...s, ...more.scenarios], random: r + more.random });
   }
 }
 
@@ -129,7 +130,7 @@ writeFileSync(
 );
 
 const all = Object.values(effects);
-const exercised = all.filter(e => e.scenarios + e.random > 0);
+const exercised = all.filter(e => e.scenarios.length + e.random > 0);
 const blocks = all
   .map(e => (e.not_run?.length ?? 0) + Object.values(e.missed ?? {}).flat().length)
   .reduce((a, b) => a + b, 0);
@@ -137,8 +138,12 @@ console.log(
   `${exercised.length} of ${all.length} effects ran, and ${blocks} blocks of code didn't`,
 );
 
+const ranIn = (entry: Uses, kind: keyof Uses) =>
+  kind === 'random' ? entry.random > 0 : entry.scenarios.length > 0;
 const lost = (kind: keyof Uses) =>
-  Object.keys(before).filter(e => before[e]?.[kind] && effects[e] && !effects[e][kind]);
+  Object.entries(before)
+    .filter(([e, was]) => ranIn(was, kind) && effects[e] && !ranIn(effects[e], kind))
+    .map(([e]) => e);
 
 for (const [kind, where] of [
   ['scenarios', 'any scenario'],

@@ -6,8 +6,12 @@ import { test } from 'node:test';
 import { exclude } from '../src/exclusions.ts';
 
 const effects = () => ({
-  'ability:unused': { scenarios: 0, random: 0, not_run: ['onStart'] },
-  'move:used': { scenarios: 1, random: 0, missed: { onHit: ['return;', 'return; (2)'] } },
+  'ability:unused': { scenarios: [], random: 0, not_run: ['onStart'] },
+  'move:used': {
+    scenarios: ['attack/a'],
+    random: 0,
+    missed: { onHit: ['return;', 'return; (2)'] },
+  },
 });
 
 const block = (code: string) => ({ effect: 'move:used', callback: 'onHit', code });
@@ -21,12 +25,12 @@ test('excluded effects and blocks are left out', () => {
   ]);
   assert.deepEqual(some.problems, []);
   assert.deepEqual(some.effects, {
-    'move:used': { scenarios: 1, random: 0, missed: { onHit: ['return; (2)'] } },
+    'move:used': { scenarios: ['attack/a'], random: 0, missed: { onHit: ['return; (2)'] } },
   });
   assert.deepEqual(all, effects());
   // With nothing left, the parts that would be empty go too.
   const none = exclude(some.effects, [{ reason, effects: [], blocks: [block('return; (2)')] }]);
-  assert.deepEqual(none.effects, { 'move:used': { scenarios: 1, random: 0 } });
+  assert.deepEqual(none.effects, { 'move:used': { scenarios: ['attack/a'], random: 0 } });
 });
 
 test('an exclusion that has run, or is gone, is reported', () => {

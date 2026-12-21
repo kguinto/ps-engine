@@ -14,6 +14,9 @@
 //! complete. That happens when a pull request changes what a view holds, since `main`'s
 //! code reads it, so for a pull request it isn't a failure. The comment explains it.
 //!
+//! Both have a coverage page (`coverage_page.rs`) if the folder has the data for it. A pull
+//! request's shows everything, not only what changed.
+//!
 //! Only what a view holds is compared. A pull request that only changes how pages look
 //! has no views that differ.
 
@@ -23,10 +26,12 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
+use crate::coverage_page;
 use crate::disk::write_file;
+use crate::exercised::Coverage;
 use crate::view::index::{Elsewhere, Entry, index};
 use crate::view::{View, html};
-use untrusted_views::{Views, load};
+use untrusted_views::{Data, Views, load};
 
 /// How many battles a comment names before it only counts them.
 const NAMED: usize = 20;
@@ -46,8 +51,8 @@ pub struct Addresses<'a> {
 ///
 /// If a view can't be read, there are none, or `folder` already has something in it.
 pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
-    let views = load(data)?;
-    write_site(folder, views.values(), None)
+    let Data { views, coverage } = load(data)?;
+    write_site(folder, views.values(), None, coverage.as_ref())
 }
 
 /// Makes a pull request's site in `folder`, from the views in `data`, and gives the
@@ -66,8 +71,8 @@ pub fn preview(
     folder: &Path,
     addresses: Addresses<'_>,
 ) -> Result<String, String> {
-    let views = match load(data) {
-        Ok(views) => views,
+    let Data { views, coverage } = match load(data) {
+        Ok(data) => data,
         Err(why) => {
             println!("no site: {why}");
             return Ok(UNREADABLE.to_owned());
@@ -79,18 +84,32 @@ pub fn preview(
             .ok()
     });
     let Some(main) = main else {
-        write_site(folder, views.values(), None)?;
+        write_site(folder, views.values(), None, coverage.as_ref())?;
         return Ok(comment_without_main(&views, addresses));
     };
-    let changes = Changes::new(&views, &main);
+    let changes = Changes::new(&views, &main.views);
     let entries = |views: &[&View]| views.iter().copied().map(Entry::from).collect::<Vec<_>>();
     let elsewhere = Elsewhere {
         site: addresses.main,
         same: &entries(&changes.same),
         gone: &entries(&changes.gone),
     };
-    write_site(folder, changes.different.iter().copied(), Some(&elsewhere))?;
-    Ok(changes.comment(&main, addresses))
+    write_site(
+        folder,
+        changes.different.iter().copied(),
+        Some(&elsewhere),
+        coverage.as_ref(),
+    )?;
+    let mut comment = changes.comment(&main.views, addresses);
+    if coverage.is_some() && coverage != main.coverage {
+        let _ = writeln!(
+            comment,
+            "\n[What the battles exercise]({}/{}) isn't the same as on `main`.",
+            addresses.preview,
+            coverage_page::FILE
+        );
+    }
+    Ok(comment)
 }
 
 /// How a pull request's views differ from `main`'s.
@@ -195,11 +214,13 @@ fn list(text: &mut String, views: &[&View], item: impl Fn(&str) -> String) {
     }
 }
 
-/// Writes a page for each view, and the index.
+/// Writes a page for each view, the index, and the coverage page if there's data for it.
+/// There, scenarios link to their pages here or on `main`'s site, whichever has them.
 fn write_site<'a>(
     folder: &Path,
     views: impl Iterator<Item = &'a View>,
     elsewhere: Option<&Elsewhere<'_>>,
+    coverage: Option<&Coverage>,
 ) -> Result<(), String> {
     // Anything already there would be published too.
     if fs::read_dir(folder).is_ok_and(|mut files| files.next().is_some()) {
@@ -207,17 +228,37 @@ fn write_site<'a>(
     }
     let mut entries = Vec::new();
     for view in views {
-        let page = html::html(view, html::Options::default());
+        let effects = coverage.map_or_else(Vec::new, |c| c.exercised.effects_in(&view.name));
+        let page = html::html(view, &effects, html::Options::default());
         write_file(&folder.join(format!("{}.html", view.name)), &page)?;
         entries.push(Entry::from(view));
     }
-    write_file(&folder.join("index.html"), &index(&entries, elsewhere))
+    if let Some(coverage) = coverage {
+        // Only the names of views, which have been checked, become addresses.
+        let address = |name: &str| {
+            let has = |entries: &[Entry]| entries.iter().any(|entry| entry.name == name);
+            if has(&entries) {
+                return Some(format!("{name}.html"));
+            }
+            elsewhere
+                .filter(|elsewhere| has(elsewhere.same))
+                .map(|elsewhere| format!("{}/{name}.html", elsewhere.site))
+        };
+        let page = coverage_page::page(coverage, &address);
+        write_file(&folder.join(coverage_page::FILE), &page)?;
+    }
+    let exercised = coverage.map(|coverage| &coverage.exercised);
+    write_file(
+        &folder.join("index.html"),
+        &index(&entries, elsewhere, exercised),
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::disk::json_files;
+    use crate::exercised::tests::coverage;
     use crate::view::tests::view;
     use std::path::PathBuf;
 
@@ -300,6 +341,36 @@ mod tests {
         assert!(comment.contains("attack/new.html) (not on `main`)\n"));
         assert!(comment.contains("- [`random/0007`](https://example/random/0007.html)\n"));
         assert!(!comment.contains("attack/a"));
+    }
+
+    #[test]
+    fn the_coverage_page_links_to_whichever_site_has_a_battle() {
+        let folder = Folder::new("coverage");
+        let main = folder.data("main", &[("turn/rain", ""), ("attack/a", "")]);
+        let data = folder.data("data", &[("turn/rain", ""), ("attack/a", "new")]);
+        let mut coverage = coverage();
+        let drizzle = coverage.exercised.effects.get_mut("ability:drizzle");
+        drizzle.unwrap().scenarios.push("attack/a".to_owned());
+        let json = serde_json::to_string(&coverage).unwrap();
+        fs::write(data.join("coverage.json"), &json).unwrap();
+        let comment = preview(&data, Some(&main), &folder.site(), ADDRESSES).unwrap();
+        assert!(
+            comment.contains("(https://pr-7.example/coverage.html)"),
+            "{comment}"
+        );
+        let read = |page: &str| fs::read_to_string(folder.site().join(page)).unwrap();
+        let page = read("coverage.html");
+        assert!(page.contains("<a href=\"attack/a.html\">"));
+        assert!(page.contains("<a href=\"https://example/turn/rain.html\">"));
+        assert!(page.contains(">gone/x<br>"));
+        assert!(read("index.html").contains("coverage.html"));
+        assert!(read("attack/a.html").contains("../coverage.html#ability:drizzle"));
+
+        // With the same on main, the comment doesn't mention it.
+        fs::write(main.join("coverage.json"), &json).unwrap();
+        let site = folder.0.join("again");
+        let comment = preview(&data, Some(&main), &site, ADDRESSES).unwrap();
+        assert!(!comment.contains("coverage.html"), "{comment}");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 // Turns what `measure.ts` measured into each effect's entry in `parity/exercised.json`:
-// how many battles ran it, and which of its code never ran.
+// the battles that ran it, and which of its code never ran.
 
 import { readFileSync } from 'node:fs';
 
@@ -14,10 +14,10 @@ export interface EffectReport extends Uses {
   missed?: Record<string, string[]>;
 }
 
-/** Counts stop here, so that a small change to the battles doesn't alter the file. */
+/** The count of random battles stops here, so that a small change to them doesn't alter the file. */
 const MOST_USES = 20;
 
-/** Every effect, with how many battles it ran in and what never ran. */
+/** Every effect, with the battles it ran in and what never ran. */
 export function reportEffects({
   callbacks,
   generation,
@@ -28,9 +28,9 @@ export function reportEffects({
   const effects: Record<string, EffectReport> = {};
 
   for (const { effect, name, place } of callbacks) {
-    const { scenarios, random } = uses.get(effect) ?? { scenarios: 0, random: 0 };
+    const { scenarios, random } = uses.get(effect) ?? { scenarios: [], random: 0 };
     const entry = effects[effect] ?? {
-      scenarios: Math.min(scenarios, MOST_USES),
+      scenarios: scenarios.toSorted(),
       random: Math.min(random, MOST_USES),
     };
     effects[effect] = entry;

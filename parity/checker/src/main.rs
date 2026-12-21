@@ -19,7 +19,7 @@
 //! - `view` lays out one scenario or random battle, from a trace the harness made, and
 //!   saves it as JSON. `render` draws a saved view for the terminal or as a web page.
 //! - `pages` makes pages for many battles at once, from traces in a folder, then writes
-//!   `index.html` there, listing every view in the folder. `data` saves the same views
+//!   `index.html` there, listing every view in the folder, and `coverage.html`. `data` saves the same views
 //!   as JSON in another folder, without drawing them.
 //! - `site` makes the website CI publishes, from a folder `data` wrote, perhaps in
 //!   another branch's CI. `site.rs` in the library says why that folder isn't trusted.
@@ -32,8 +32,9 @@ use std::{env, fs, thread};
 
 use parity::battle_files::BattleFiles;
 use parity::check;
+use parity::coverage_page;
 use parity::disk::{json_files, read_json, write_file};
-use parity::exercised::Exercised;
+use parity::exercised::{Coverage, Exercised};
 use parity::job_summary::{self, Mismatch};
 use parity::report::{self, Random, Status};
 use parity::site::{self, Addresses};
@@ -149,7 +150,12 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         let reports = Path::new(reports);
         let base = Path::new(base);
         let base_status: Status = read_or_empty(&base.join("status.json"))?;
-        let base_exercised: Exercised = read_or_empty(&base.join("exercised.json"))?;
+        // It's written by the base's code, which may write it in another form.
+        let base_exercised: Exercised =
+            read_or_empty(&base.join("exercised.json")).unwrap_or_else(|why| {
+                println!("what the battles exercised before can't be compared with: {why}");
+                Exercised::default()
+            });
         let exercised: Exercised = read_or_empty(&files.root.join("parity/exercised.json"))?;
         let comparison = format!(
             "{}\n{}",
@@ -240,7 +246,11 @@ fn render(format: &str, input: &str, options: &[&str]) -> Result<(), String> {
                 && env::var_os("NO_COLOR").is_none();
             view::text::text(&view, view::text::Options { step, color })
         }
-        "html" => view::html::html(&view, view::html::Options { all }),
+        "html" => {
+            let coverage = Coverage::read(&BattleFiles::find()?.root)?;
+            let effects = coverage.exercised.effects_in(&view.name);
+            view::html::html(&view, &effects, view::html::Options { all })
+        }
         _ => return Err(USAGE.to_owned()),
     };
     if let Some(file) = output {
@@ -254,18 +264,27 @@ fn render(format: &str, input: &str, options: &[&str]) -> Result<(), String> {
 /// Makes the page for each named battle from its trace in `folder`, saving its view
 /// beside it, then writes the index.
 fn pages(folder: &Path, names: &[&str]) -> Result<(), String> {
+    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
     each_view(folder, names, |name, view| {
         let base = folder.join(name);
         write_file(&base.with_extension("json"), &to_json(view))?;
-        let html = view::html::html(view, view::html::Options::default());
+        let html = view::html::html(
+            view,
+            &coverage.exercised.effects_in(name),
+            view::html::Options::default(),
+        );
         write_file(&base.with_extension("html"), &html)
     })?;
-    index(folder)
+    index(folder, &coverage)
 }
 
 /// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
-/// Nothing is drawn: `site` does that, perhaps on another machine.
+/// `coverage.json` there has what the battles exercise. Nothing is drawn: `site` does
+/// that, perhaps on another machine.
 fn data(traces: &Path, folder: &Path, names: &[&str]) -> Result<(), String> {
+    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
+    let json = serde_json::to_string(&coverage).expect("coverage can be written");
+    write_file(&folder.join("coverage.json"), &json)?;
     each_view(traces, names, |name, view| {
         write_file(&folder.join(format!("{name}.json")), &to_json(view))
     })
@@ -296,10 +315,10 @@ fn each_view(
     })
 }
 
-/// Writes `index.html` in a folder of views, listing each one, including views from
+/// Writes `index.html` and the coverage page in a folder of views, listing each one, including views from
 /// earlier runs. One made by an older version of the viewer can't be read, so it's
 /// left out, with a note saying how to make it again.
-fn index(folder: &Path) -> Result<(), String> {
+fn index(folder: &Path, coverage: &Coverage) -> Result<(), String> {
     let mut entries = Vec::new();
     for path in json_files(folder)? {
         if path.to_string_lossy().ends_with(".trace.json") {
@@ -319,8 +338,13 @@ fn index(folder: &Path) -> Result<(), String> {
             );
         }
     }
+    let page = coverage_page::page(coverage, &|name| {
+        let known = entries.iter().any(|entry| entry.name == name);
+        known.then(|| format!("{name}.html"))
+    });
+    write_file(&folder.join(coverage_page::FILE), &page)?;
     write_file(
         &folder.join("index.html"),
-        &view::index::index(&entries, None),
+        &view::index::index(&entries, None, Some(&coverage.exercised)),
     )
 }

@@ -11,6 +11,8 @@ use std::fmt::Write;
 
 use super::View;
 use super::html::{REPO, escape};
+use crate::coverage_page;
+use crate::exercised::Exercised;
 
 /// One battle in the index.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,9 +50,14 @@ pub struct Elsewhere<'a> {
 }
 
 /// The index, as a page in the folder above the views. With `elsewhere`, the entries
-/// are only those that differ from another site, and the rest link to it.
+/// are only those that differ from another site, and the rest link to it. With
+/// `exercised`, it links to the coverage page, which has to be beside it.
 #[must_use]
-pub fn index(entries: &[Entry], elsewhere: Option<&Elsewhere<'_>>) -> String {
+pub fn index(
+    entries: &[Entry],
+    elsewhere: Option<&Elsewhere<'_>>,
+    exercised: Option<&Exercised>,
+) -> String {
     let count = entries.len();
     let mut body = String::new();
     let about = if let Some(Elsewhere { site, same, gone }) = elsewhere {
@@ -75,6 +82,13 @@ pub fn index(entries: &[Entry], elsewhere: Option<&Elsewhere<'_>>) -> String {
         sections(&mut body, entries, "");
         format!("{count} battles, step by step. Made by <code>cargo xtask parity views</code>.")
     };
+    let coverage = exercised.map_or_else(String::new, |exercised| {
+        format!(
+            "<p><a href=\"{}\">What the battles exercise</a>: {} effects ran on Showdown</p>\n",
+            coverage_page::FILE,
+            exercised.total()
+        )
+    });
     format!(
         "<!DOCTYPE html>
 <html lang=\"en\"><head><meta charset=\"utf-8\">
@@ -83,7 +97,7 @@ pub fn index(entries: &[Entry], elsewhere: Option<&Elsewhere<'_>>) -> String {
 <style>{STYLE}</style></head><body>
 <h1>Parity views</h1>
 <p class=\"meta\">{about} <a href=\"{REPO}\">ps-engine on GitHub</a></p>
-<input id=\"filter\" type=\"search\" placeholder=\"Filter by name, what it's for or verdict\">
+{coverage}<input id=\"filter\" type=\"search\" placeholder=\"Filter by name, what it's for or verdict\">
 {body}
 <script>{SCRIPT}</script>
 </body></html>
@@ -145,6 +159,7 @@ const SCRIPT: &str = "const f=document.getElementById('filter');f.oninput=()=>{c
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::exercised::tests::coverage;
 
     fn entry(name: &str, verdict: &str) -> Entry {
         Entry {
@@ -164,6 +179,7 @@ mod tests {
                 entry("attack/crit", "match"),
             ],
             None,
+            Some(&coverage().exercised),
         );
         assert_eq!(page.matches("<section>").count(), 2);
         let attack = page.find("<h2>attack</h2>").unwrap();
@@ -174,12 +190,13 @@ mod tests {
         assert!(attack < crit && crit < miss && miss < turn);
         assert!(page.contains("<td class=\"mismatch\">mismatch: step 2, log 4</td>"));
         assert!(page.contains("3 battles"));
+        assert!(page.contains("<a href=\"coverage.html\">") && page.contains("1 of 2 effects"));
         assert!(page.contains(&format!("<a href=\"{REPO}\">ps-engine on GitHub</a>")));
     }
 
     #[test]
     fn names_and_text_are_escaped() {
-        let page = index(&[entry("attack/<x>", "match")], None);
+        let page = index(&[entry("attack/<x>", "match")], None, None);
         assert!(page.contains("attack/&lt;x&gt;.html"));
         assert!(!page.contains("<x>"));
     }
@@ -191,7 +208,8 @@ mod tests {
             same: &[entry("turn/heal", "match")],
             gone: &[entry("random/0007", "mismatch: step 1, log 2")],
         };
-        let page = index(&[entry("attack/crit", "match")], Some(&elsewhere));
+        let page = index(&[entry("attack/crit", "match")], Some(&elsewhere), None);
+        assert!(!page.contains("coverage.html"));
         assert!(page.contains("<a href=\"attack/crit.html\">attack/crit</a>"));
         assert!(page.contains("<a href=\"https://main.example/turn/heal.html\">turn/heal</a>"));
         assert!(page.contains("<a href=\"https://main.example/random/0007.html\">"));
