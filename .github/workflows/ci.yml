@@ -134,9 +134,8 @@ jobs:
           path: .cache/showdown
           key: showdown-${{ runner.os }}-${{ hashFiles('parity/versions.toml') }}
       - run: cargo xtask showdown fetch all
-      - run: cargo xtask parity generate
       - run: cargo xtask parity record
-      # Making and recording the scenarios again has to give what's in the repo.
+      # Recording again has to give what's in the repo.
       - run: git add --intent-to-add parity && git diff --exit-code parity
       # The numbers to compare with: the PR's base, or for a push, the commit before.
       # The checkout has neither, so they come from the API. None at all counts as empty.

@@ -84,7 +84,7 @@ fn exclusions() -> Result<Vec<Exclusion>, String> {
 }
 
 /// The `data` folder of the ps-data commit that `Cargo.toml` pins.
-pub fn game_data() -> Result<PathBuf, String> {
+fn game_data() -> Result<PathBuf, String> {
     let output = Command::new("cargo")
         .args(["metadata", "--format-version=1", "--locked"])
         .current_dir(root())

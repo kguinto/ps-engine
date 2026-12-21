@@ -148,8 +148,6 @@ interface DexTable<T> {
 export interface Species {
   id: string;
   name: string;
-  /** The species without its forme, such as Floette for Floette-Eternal. */
-  baseSpecies: string;
   num: number;
   gender: string;
   abilities: Record<string, string>;

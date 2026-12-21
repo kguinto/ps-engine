@@ -19,7 +19,6 @@ usage: cargo xtask <command>
                                       built, and check that they play back the same
   hooks install                       have Git run the repo's hooks, in .githooks/
 
-  parity generate                     write the scenarios that come from templates
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
                                       the random battles, and what scenarios test
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
@@ -59,7 +58,6 @@ fn main() -> ExitCode {
         ["harness", "check"] => harness::check("100"),
         ["harness", "check", count] => harness::check(count),
         ["hooks", "install"] => hooks::install(),
-        ["parity", "generate"] => parity::generate(),
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "coverage"] => coverage::write(),

@@ -102,16 +102,6 @@ fn record_scenarios(versions: &str, scenarios: &[PathBuf]) -> Result<(), String>
     }
 }
 
-/// Writes the scenarios that come from templates.
-pub fn generate() -> Result<(), String> {
-    let versions = showdown::versions_json()?;
-    let data = coverage::game_data()?.display().to_string();
-    harness::node(
-        "generate",
-        &[&versions, &data, &folder().display().to_string()],
-    )
-}
-
 /// Finds a seed that gives each named scenario what it expects, and puts it in the
 /// scenario.
 pub fn find_seed(names: &[&str]) -> Result<(), String> {

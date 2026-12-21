@@ -100,22 +100,13 @@ because Snorlax is in them. A scenario about a rule, such as turn order, has no 
 Showdown, so a scenario for an older patch can't have any.
 
 Scenarios are grouped by the part of a battle they test, in the order the engine
-is built: `start/`, then `turn/` for turns without attacks, then `attack/`. Each is
+is built: `start/`, then `turn/` for turns without attacks, then `attack/`. A large group of
+effects that work the same way has its own folder, such as `mega-stone/`. Each is
 named for what happens, subject first, so that the name says what it shows without
 opening the file: `turn/leftovers-fastest-first`, not `turn/leftovers`. One about a
 single effect starts with that effect's name. A scenario's recording has the same
 path under `recordings/`, so renaming one means moving both; recording again
 isn't needed, since a recording notes what the scenario says, not where it is.
-
-Effects that all work the same way share a template, in `harness/src/templates/`, which
-writes a scenario for each into a folder of its own. So far there's `mega-stone/`: Knock Off
-can't take a Mega Stone from the Pokémon it's for. Don't edit those by hand. After changing a
-template, or when ps-data gains an effect, make them again and record them:
-
-```sh
-cargo xtask parity generate
-cargo xtask parity record mega-stone
-```
 
 A recording notes the scenario it was made from and the Showdown it was made on.
 If either has changed since, the check fails until it's recorded again. Read a new
