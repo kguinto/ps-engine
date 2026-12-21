@@ -40,7 +40,7 @@ export function newestBuild(builds: Build[]): Build {
  */
 export function buildFor(
   builds: Build[],
-  { patch, regulation }: Pick<Scenario, 'patch' | 'regulation'>,
+  { patch, regulation, game_type }: Pick<Scenario, 'patch' | 'regulation' | 'game_type'>,
   load: (dir: string) => Showdown = loadShowdown,
 ): Build {
   if (patch !== null) {
@@ -62,7 +62,7 @@ export function buildFor(
       throw new Error(`the build of Showdown for patch ${name} can't be loaded`, { cause: error });
     }
 
-    return findFormat(showdown, regulation) !== undefined;
+    return findFormat(showdown, regulation, game_type) !== undefined;
   });
 
   if (!found) {

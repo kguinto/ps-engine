@@ -94,6 +94,10 @@ cargo xtask parity record attack/crit-ignores-defense-boost      # after adding 
 cargo xtask parity find-seed attack/crit-ignores-defense-boost
 ```
 
+A scenario is a doubles battle unless its `game_type` is `singles`, which plays it in
+Showdown's BSS format for the regulation. The engine doesn't have singles yet, so those stop
+at "unported: singles" once the setup has been compared. Random battles are all doubles.
+
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
 because Snorlax is in them. A scenario about a rule, such as turn order, has no subjects.

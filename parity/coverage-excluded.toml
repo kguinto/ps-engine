@@ -678,7 +678,7 @@ blocks = [
 [[excluded]]
 reason = "an empty place would crash Showdown on the next line, and a fainted partner still fills its place"
 blocks = [
-  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (3)' },
+  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (2)' },
 ]
 
 [[excluded]]
@@ -757,7 +757,7 @@ blocks = [
 reason = "only in triples"
 blocks = [
   { effect = "move:allyswitch", callback = "onHit", code = '&& pokemon.position === 1' },
-  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (2)' },
+  { effect = "move:allyswitch", callback = "onHit", code = 'success = false;' },
 ]
 
 [[excluded]]

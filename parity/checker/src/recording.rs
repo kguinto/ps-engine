@@ -23,6 +23,9 @@ pub struct Scenario {
     pub expect: Vec<String>,
     /// The regulation it's played under.
     pub regulation: RegulationId,
+    /// How many Pokémon each side has on the field at once. Left out for doubles.
+    #[serde(default, skip_serializing_if = "GameType::is_doubles")]
+    pub game_type: GameType,
     /// The game patch, or `None` for the newest.
     pub patch: Option<ps_engine::PatchId>,
     /// The seed for Showdown's random numbers.
@@ -31,6 +34,27 @@ pub struct Scenario {
     pub players: [Player; 2],
     /// What both sides choose at each decision.
     pub choices: Vec<Choices>,
+}
+
+/// Singles or doubles.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GameType {
+    /// One Pokémon on each side.
+    Singles,
+    /// Two.
+    #[default]
+    Doubles,
+}
+
+impl GameType {
+    #[expect(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "serde passes a reference"
+    )]
+    fn is_doubles(&self) -> bool {
+        *self == Self::Doubles
+    }
 }
 
 /// A player and their team.

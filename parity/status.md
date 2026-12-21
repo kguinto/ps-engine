@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1261 |
+| Scenarios matched | 0 of 1268 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -57,6 +57,7 @@
 | ability/color-change-before-curse | unported: battle start |
 | ability/color-change-takes-type | unported: battle start |
 | ability/commander-copied-by-ditto | unported: battle start |
+| ability/commander-does-nothing-in-singles | unported: singles |
 | ability/commander-dondozo-faints | unported: battle start |
 | ability/commander-enters-dondozo | unported: battle start |
 | ability/commander-only-once | unported: battle start |
@@ -712,8 +713,10 @@
 | move/acupressure-fails-with-all-stats-maxed | unported: battle start |
 | move/acupressure-raises-random-stat | unported: battle start |
 | move/after-you-fails-if-target-moved | unported: battle start |
+| move/after-you-fails-in-singles | unported: singles |
 | move/after-you-moves-target-next | unported: battle start |
 | move/alluring-voice-confuses-boosted-target | unported: battle start |
+| move/ally-switch-fails-in-singles | unported: singles |
 | move/ally-switch-fails-without-partner | unported: battle start |
 | move/ally-switch-partner-takes-hit | unported: battle start |
 | move/ally-switch-repeated-fails | unported: battle start |
@@ -729,6 +732,7 @@
 | move/aura-wheel-type-follows-form | unported: battle start |
 | move/aurora-veil-does-not-add-to-screens | unported: battle start |
 | move/aurora-veil-fails-without-snow | unported: battle start |
+| move/aurora-veil-halves-damage-in-singles | unported: singles |
 | move/aurora-veil-ignored-by-critical-hit | unported: battle start |
 | move/aurora-veil-light-clay-lasts-longer | unported: battle start |
 | move/aurora-veil-weakens-both-kinds | unported: battle start |
@@ -963,6 +967,7 @@
 | move/last-respects-stronger-with-fainted-allies | unported: battle start |
 | move/leech-seed-drains-each-turn | unported: battle start |
 | move/leech-seed-fails-on-grass-types | unported: battle start |
+| move/light-screen-halves-damage-in-singles | unported: singles |
 | move/light-screen-ignored-by-critical-hit | unported: battle start |
 | move/light-screen-light-clay-lasts-longer | unported: battle start |
 | move/light-screen-weakens-special-attacks | unported: battle start |
@@ -1052,6 +1057,7 @@
 | move/psychic-terrain-ignores-pokemon-in-the-air | unported: battle start |
 | move/psychic-terrain-stops-priority-moves | unported: battle start |
 | move/quash-fails-if-target-moved | unported: battle start |
+| move/quash-fails-in-singles | unported: singles |
 | move/quash-makes-target-move-last | unported: battle start |
 | move/quick-guard-blocks-prankster | unported: battle start |
 | move/quick-guard-blocks-priority-moves | unported: battle start |
@@ -1069,6 +1075,7 @@
 | move/recycle-restores-berry | unported: battle start |
 | move/recycle-while-holding-item | unported: battle start |
 | move/recycle-with-nothing-to-restore | unported: battle start |
+| move/reflect-halves-damage-in-singles | unported: singles |
 | move/reflect-ignored-by-critical-hit | unported: battle start |
 | move/reflect-light-clay-lasts-longer | unported: battle start |
 | move/reflect-type-copies-foe | unported: battle start |

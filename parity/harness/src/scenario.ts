@@ -43,6 +43,9 @@ export interface Choices {
   p2?: string;
 }
 
+/** How many Pokémon each side has on the field at once: one or two. */
+export type GameType = 'singles' | 'doubles';
+
 /** A battle to play: everything that decides what happens in it. */
 export interface Scenario {
   /** What the scenario is for. */
@@ -53,6 +56,8 @@ export interface Scenario {
   expect: string[];
   /** "M-D" */
   regulation: string;
+  /** Doubles if it's left out. */
+  game_type?: GameType;
   /** The game patch, or null for the newest. */
   patch: string | null;
   /** The seed for Showdown's random numbers. */

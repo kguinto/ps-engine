@@ -7,6 +7,8 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
+import type { GameType } from './scenario.ts';
+
 /** Showdown's random number generator. */
 export interface Prng {
   rng: { next(): number };
@@ -204,20 +206,32 @@ export function loadShowdown(dir: string): Showdown {
   return { ...require(sim), ...require(`${sim}/team-validator`) } as Showdown;
 }
 
+/** What each kind of format is called, in its name. */
+const FORMATS = { singles: 'BSS', doubles: 'VGC' };
+
 /** The format for a regulation, such as "M-D", if this version has it. */
-export const findFormat = (showdown: Showdown, regulation: string) =>
+export const findFormat = (
+  showdown: Showdown,
+  regulation: string,
+  gameType: GameType = 'doubles',
+) =>
   showdown.Dex.formats
     .all()
     .find(
-      f => f.mod === 'champions' && f.name.endsWith(` Reg ${regulation}`) && f.name.includes('VGC'),
+      f =>
+        f.mod === 'champions' &&
+        f.name.endsWith(` Reg ${regulation}`) &&
+        f.name.includes(` ${FORMATS[gameType]} `),
     );
 
 /** The format for a regulation, which this version has to have. */
-export function formatOf(showdown: Showdown, regulation: string) {
-  const format = findFormat(showdown, regulation);
+export function formatOf(showdown: Showdown, regulation: string, gameType: GameType = 'doubles') {
+  const format = findFormat(showdown, regulation, gameType);
 
   if (!format) {
-    throw new Error(`this version of Showdown has no VGC format for ${regulation}`);
+    throw new Error(
+      `this version of Showdown has no ${FORMATS[gameType]} format for ${regulation}`,
+    );
   }
 
   return format;
