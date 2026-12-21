@@ -179,6 +179,7 @@ jobs:
           retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
           overwrite: true # when the job is run again
       # One comment, updated on each push, found by the first line the checker writes.
+      # parity-site.yml adds links to the PR's views to it once they're published.
       # A PR from a fork gets a token that can't comment, so it only has the summary.
       - name: Comment on the PR
         if: >-

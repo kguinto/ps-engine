@@ -106,6 +106,9 @@ impl Status {
     /// How this compares with an earlier status, for a pull request: the numbers
     /// before and after, which scenarios started or stopped matching, and what stops
     /// the most random battles.
+    ///
+    /// Two workflows find the comment by its first line, and `parity-site.yml` has a copy
+    /// of that line, so change both together.
     #[must_use]
     pub fn comparison(&self, before: &Self) -> String {
         let scenarios = |status: &Self| {
@@ -289,6 +292,10 @@ mod tests {
         // A scenario that's gone isn't counted as no longer matching.
         assert!(page.contains("**No longer matching:** `a`\n"));
         assert!(page.contains("What stops the most random battles: unported: Protect (5)"));
+        // Otherwise the site's workflow would start a second comment.
+        let workflow = include_str!("../../../.github/workflows/parity-site.yml");
+        let first = page.lines().next().unwrap();
+        assert!(workflow.contains(&format!("marker='{first}'")), "{first}");
     }
 
     #[test]

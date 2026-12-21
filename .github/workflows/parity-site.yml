@@ -170,8 +170,11 @@ jobs:
             --project-name=${{ env.PROJECT }}
             --branch=${{ needs.source.outputs.branch }}
             --commit-hash=${{ github.event.workflow_run.head_sha }}
-      # One comment, updated on each push, and apart from the one CI's parity job writes.
-      - name: Comment on the PR
+      # Adds to the comment CI's parity job wrote, found by the first line the checker
+      # gives it (parity/checker/src/report.rs). CI writes the whole comment again on each
+      # push, so these links are only there once their preview is. If CI wrote none, this
+      # starts one that CI will find next time.
+      - name: Add the views to the PR's parity comment
         if: needs.source.outputs.pr != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -179,16 +182,27 @@ jobs:
           PR: ${{ needs.source.outputs.pr }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          marker='<!-- Written by parity-site.yml, and updated on each push. -->'
-          comment="$RUNNER_TEMP/whole-comment.md"
-          {
-            printf '%s\n\n' "$marker"
-            cat "$RUNNER_TEMP/comment.md"
-            printf '\n<sub>For %s.</sub>\n' "$HEAD_SHA"
-          } > "$comment"
+          newest=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          if [ "$newest" != "$HEAD_SHA" ]; then
+            echo "the PR has a newer commit, whose run will add its own"
+            exit 0
+          fi
+          marker='<!-- Written by the parity job in CI, and updated on each push. -->'
+          section='<!-- Added by parity-site.yml, from here to the end. -->'
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] |
             select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
             | .id" | tail -n 1)
+          before=$marker
+          if [ -n "$id" ]; then
+            before=$(gh api "repos/$REPO/issues/comments/$id" --jq .body)
+          fi
+          comment="$RUNNER_TEMP/whole-comment.md"
+          {
+            # Without what an earlier run of this added, if it's run again.
+            printf '%s\n\n%s\n\n' "${before%%"$section"*}" "$section"
+            cat "$RUNNER_TEMP/comment.md"
+            printf '\n<sub>Views for %s.</sub>\n' "$HEAD_SHA"
+          } > "$comment"
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$comment" >/dev/null
             echo "updated comment $id"

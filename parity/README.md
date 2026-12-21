@@ -177,7 +177,7 @@ CI publishes the same pages with Cloudflare Pages:
   `main`.
 - Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
   only the battles whose views differ from `main`'s, and its index links to `main`'s site
-  for the rest. A comment on the pull request links to it, and is updated on each push.
+  for the rest. Once it's up, links to it are added to the comment with the parity numbers.
 
 Both also have up to five of the random battles that differ from Showdown, one for each
 kind of difference. They're public. Pull requests from forks and Dependabot don't get a
@@ -190,7 +190,7 @@ for uploading, or decide what goes on the site:
    passed, and keeps it as an artifact, `parity-view-data`.
 2. `parity-site.yml` starts when CI finishes. It always runs `main`'s code, which draws
    the pages from that data without trusting it (`checker/src/site.rs`), uploads them, and
-   comments.
+   adds to the comment.
 
 So a preview shows what a pull request changes in the views' data, drawn as `main` draws
 it. A change to how pages look doesn't show until it's merged. If a pull request changes
