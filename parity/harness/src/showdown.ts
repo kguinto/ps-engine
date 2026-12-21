@@ -169,7 +169,7 @@ export type DataTable = Record<string, object>;
 /** Showdown's game data. */
 export interface Dex {
   gen: number;
-  data: Record<'Abilities' | 'Items' | 'Moves' | 'Conditions', DataTable>;
+  data: Record<'Abilities' | 'Items' | 'Moves' | 'Pokedex' | 'Conditions', DataTable>;
   species: DexTable<Species> & { getMovePool(id: string): Set<string> };
   items: DexTable<Item>;
   natures: DexTable<{ id: string }>;

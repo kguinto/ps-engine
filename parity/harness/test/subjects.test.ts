@@ -43,7 +43,7 @@ test('a scenario that is not played on the newest Showdown cannot have a subject
 });
 
 test('an excluded effect cannot be a subject', () => {
-  const exclusions = [{ reason: 'a test', effects: ['item:leftovers'], blocks: [] }];
+  const exclusions = [{ reason: 'a test', needs: [], effects: ['item:leftovers'], blocks: [] }];
   const { problems } = withSubjects(
     withoutExcluded(all, exclusions),
     new Map([['turn/a', ['item:leftovers']]]),
