@@ -21,7 +21,10 @@
     if (target.closest('.full') && summary.checked) {
       details.checked = true;
     }
-    target.closest('details.turn').open = true;
+    const turn = target.closest('details.turn');
+    if (turn) {
+      turn.open = true;
+    }
     target.scrollIntoView();
   };
 

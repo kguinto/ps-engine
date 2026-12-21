@@ -1,8 +1,8 @@
 //! A battle in words: what each move did, turn by turn.
 //!
 //! It's read from Showdown's log, for finding the right place quickly. It leaves out blank
-//! lines, `|split|` lines and the public copy of each HP line, and shows any line it has no
-//! words for as it is. Nothing is compared here: the exact lines are one click away.
+//! lines, `|split|` lines, the public copy of each HP line, and some details, such as whose
+//! ability did it. It shows any line it has no words for as it is. Nothing is compared here: the exact lines are one click away.
 
 use super::{Row, View};
 
@@ -76,18 +76,20 @@ fn add_step<'a>(turn: &mut Turn, step: usize, lines: impl Iterator<Item = (usize
         lines: Vec::new(),
     };
     let mut started = false;
-    // After `|split|` come the private line, then its public copy.
-    let mut since_split = 0;
+    // After `|split|` come the private line, then its public copy: how many of the two are
+    // still to come.
+    let mut of_split = 0;
     for (number, text) in lines {
-        since_split += 1;
+        let public = of_split == 1;
+        of_split = usize::saturating_sub(of_split, 1);
         let fields: Vec<_> = text.split('|').skip(1).collect();
         let kind = fields.first().copied().unwrap_or_default();
         match kind {
             "split" => {
-                since_split = 0;
+                of_split = 2;
                 continue;
             }
-            _ if since_split == 2 && number > 2 => continue,
+            _ if public => continue,
             "" => {
                 // A blank line comes before the moves, and again after them.
                 if started && turn.number > 0 {
@@ -109,6 +111,9 @@ fn add_step<'a>(turn: &mut Turn, step: usize, lines: impl Iterator<Item = (usize
             turn.parts.push(part(match (turn.number, step) {
                 (0, 0) => "Team preview",
                 (0, _) => "Leads",
+                // The turn stopped for someone to choose a Pokémon, after one fainted or with
+                // a move such as U-turn.
+                _ if turn.steps.len() > 1 => "Coming in",
                 _ => "Before the moves",
             }));
             started = true;
@@ -260,6 +265,51 @@ mod tests {
         assert_eq!(parts[0].1[0].1, "|-something|p1a: Snorlax");
         // One with a part missing, too.
         assert_eq!(parts[0].1[1].1, "|-damage|p1a: Snorlax");
+    }
+
+    #[test]
+    fn a_pokemon_coming_in_partway_through_a_turn_has_a_part_of_its_own() {
+        let mut view = view();
+        let mut step = view.steps[0].clone();
+        step.turn = 4;
+        let lines = |lines: &[&str]| -> Vec<Row> {
+            let line = |(at, text): (usize, &&str)| Row::Line {
+                number: at + 1,
+                text: (*text).to_owned(),
+            };
+            lines.iter().enumerate().map(line).collect()
+        };
+        let mut second = step.clone();
+        step.rows = lines(&[
+            "|",
+            "|switch|p1b: Mawile|Mawile, L50, F|157/157",
+            "|move|p2a: Scizor|U-turn|p1a: Snorlax",
+        ]);
+        second.rows = lines(&[
+            "|",
+            "|split|p2",
+            "|switch|p2a: Rotom|Rotom-Mow, L50|157/157|[from] U-turn",
+            "|switch|p2a: Rotom|Rotom-Mow, L50|100/100|[from] U-turn",
+            "|move|p1a: Snorlax|Protect|p1a: Snorlax",
+            "|",
+            "|-weather|RainDance|[upkeep]",
+            "|upkeep",
+        ]);
+        view.steps = vec![step, second];
+        let turns = turns(&view);
+        assert_eq!(turns.len(), 1);
+        let titles: Vec<_> = turns[0].parts.iter().map(|p| p.title.as_str()).collect();
+        assert_eq!(
+            titles,
+            [
+                "Before the moves",
+                "p2a Scizor: U-turn",
+                "Coming in",
+                "p1a Snorlax: Protect",
+                "End of turn"
+            ]
+        );
+        assert_eq!(turns[0].parts[2].lines.len(), 1);
     }
 
     #[test]

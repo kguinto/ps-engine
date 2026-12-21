@@ -220,9 +220,10 @@ below. **Raw log** has Showdown's lines exactly. R switches between the first an
 line has an address, such as `#s2-l18`: step 2, line 18.
 
 In the details, each log line comes with what happened just before it: the rolls, with the
-number drawn for each; ties and random targets, under the names the engine is given them by; effects that did something, such as Life Orb changing the damage; the order
-moves were put in, with their priority and speed; and each damage calculation, step
-by step. The page also has each step's requests and state. The engine's verdict is at
+number drawn for each; ties and random targets, under the names the engine is given them
+by; effects that did something, such as Life Orb changing the damage; the order moves were
+put in, with their priority and speed; and each damage calculation, step by step. The page
+also has each step's requests and state. The engine's verdict is at
 the top, followed by each Pokémon as the battle begins, Showdown's beside the
 engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
 battle up, with any difference marked.
