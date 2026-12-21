@@ -20,6 +20,7 @@ scenario step by step.
 | `versions.toml` | The Showdown commit each game patch is checked against, and the newest regulation played in it |
 | `harness/` | TypeScript that runs inside a build of Showdown and writes down what it does |
 | `checker/` | The `parity` crate: plays each recording on the engine and finds the first difference |
+| `files/` | The `parity-files` crate: where all of this is kept, and how to read `versions.toml` and `coverage-excluded.toml`. `cargo xtask` and the checker share it |
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
@@ -182,8 +183,9 @@ misspelt.
 
 The battle engine is under `engine`, by class, such as `pokemon`, with the same `not_run` and
 `missed`. Where Champions replaces a method, only the replacement counts. It has its own total,
-so that effects and the battle engine can't hide each other's gaps. Code about one effect,
-such as Klutz, counts only as the battle engine's.
+so that effects and the battle engine can't hide each other's gaps. Code that only
+runs once a check has found one effect counts towards that effect instead, under the method
+it's in, such as `engine:pokemon isGrounded`.
 
 A move that isn't in ps-data is listed for its condition alone, because something else can
 start that, as Psychic Noise does with Heal Block's.

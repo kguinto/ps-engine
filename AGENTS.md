@@ -15,6 +15,7 @@ a battle can be set up but not played.
 | `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
 | `parity/checker/tests/example` | A scenario, its recording and the recording's trace, for the checker's tests. The recording and trace are written by `parity/harness`; never edit them by hand |
+| `parity/files` | The `parity-files` crate. Where parity's files are, and how to read the two written by hand. `xtask` and `parity` share it, so it can't depend on `ps-engine` |
 | `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
 | `parity/scenarios` | Battles to play on both Showdown and the engine |
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |

@@ -24,7 +24,7 @@ use parity::battle_files::BattleFiles;
 use parity::disk::{json_files, read_json, write_file};
 use parity::exercised::Coverage;
 use parity::gate::{self, Mode};
-use parity::pages::{self, Contents, Entry};
+use parity::pages;
 use parity::site::{self, Addresses};
 use parity::trace::Trace;
 use parity::view::{self, About, View};
@@ -137,14 +137,14 @@ fn write_pages(folder: &Path, names: &[&str]) -> Result<(), String> {
     each_view(folder, names, |name, view| {
         write_file(&folder.join(format!("{name}.json")), &to_json(view))
     })?;
-    write_site(folder)
+    write_local_site(folder)
 }
 
 /// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
 /// `coverage.json` there has what the scenarios test. Nothing is drawn: `site` does
 /// that, perhaps on another machine.
 fn data(traces: &Path, folder: &Path, names: &[&str]) -> Result<(), String> {
-    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
+    let coverage = Coverage::read(&BattleFiles::find()?.repo)?;
     let json = serde_json::to_string(&coverage).expect("coverage can be written");
     write_file(&folder.join("coverage.json"), &json)?;
     each_view(traces, names, |name, view| {
@@ -180,8 +180,8 @@ fn each_view(
 /// Writes the pages of every view in a folder, including views from earlier runs, and the
 /// pages around them. A view made by an older version of the viewer can't be read, so it's
 /// left out, with a note saying how to make it again.
-fn write_site(folder: &Path) -> Result<(), String> {
-    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
+fn write_local_site(folder: &Path) -> Result<(), String> {
+    let coverage = Coverage::read(&BattleFiles::find()?.repo)?;
     let mut views = Vec::new();
     for path in json_files(folder)? {
         if path.to_string_lossy().ends_with(".trace.json") {
@@ -201,14 +201,6 @@ fn write_site(folder: &Path) -> Result<(), String> {
             );
         }
     }
-    let battles: Vec<_> = views.iter().map(|view| Entry::new(view, true)).collect();
-    let contents = Contents {
-        battles: &battles,
-        coverage: Some(&coverage),
-        main: None,
-    };
-    for view in &views {
-        pages::write_battle(folder, view, &contents)?;
-    }
-    pages::write(folder, &contents)
+    let views: Vec<_> = views.iter().collect();
+    pages::write_site(folder, &views, Some(&coverage), None)
 }

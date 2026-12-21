@@ -61,8 +61,8 @@ struct Found {
 ///
 /// If the check fails, with every reason there is.
 pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> Result<(), String> {
-    let status_file = files.root.join("parity/status.json");
-    let page_file = files.root.join("parity/status.md");
+    let status_file = files.repo.status();
+    let page_file = files.repo.status_page();
     let before: Status = read_or_empty(&status_file)?;
 
     let found = check_all(files, &before, say)?;
@@ -170,7 +170,7 @@ fn write_reports(
             ));
         })
         .ok();
-    let exercised: Exercised = read_or_empty(&files.root.join("parity/exercised.json"))?;
+    let exercised: Exercised = read_or_empty(&files.repo.exercised())?;
     let comparison = format!(
         "{}\n{}",
         found.status.comparison(&base_status),

@@ -10,11 +10,11 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
-use std::path::Path;
 
+use parity_files::{Exclusion, Repo, exclusions};
 use serde::{Deserialize, Serialize};
 
-use crate::disk::{read, read_json};
+use crate::disk::read_json;
 use crate::report::{Random, Status};
 
 /// What the scenarios test.
@@ -136,54 +136,16 @@ pub struct EffectsIn<'a> {
     pub others: Vec<&'a str>,
 }
 
-/// Code that isn't counted, and why.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Exclusion {
-    /// Why no battle can reach it.
-    pub reason: String,
-    /// Whole effects.
-    #[serde(default)]
-    pub effects: Vec<String>,
-    /// Single blocks of code.
-    #[serde(default)]
-    pub blocks: Vec<Block>,
-    /// What would let a battle reach it, if ps-data ever had it. A test in `xtask` uses it,
-    /// and the site's data leaves it out.
-    #[serde(default, skip_serializing)]
-    pub needs: Vec<String>,
-}
-
-/// One block of an effect's code, or a whole function.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Block {
-    /// The effect.
-    pub effect: String,
-    /// The function it's in.
-    pub callback: String,
-    /// Its code, perhaps cut short. Empty for a whole function.
-    #[serde(default)]
-    pub code: String,
-}
-
 impl Coverage {
-    /// Reads the repo's files, given where it is.
+    /// Reads the repo's files.
     ///
     /// # Errors
     ///
     /// If one can't be read.
-    pub fn read(root: &Path) -> Result<Self, String> {
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct File {
-            excluded: Vec<Exclusion>,
-        }
-        let file = root.join("parity/coverage-excluded.toml");
-        let File { excluded } =
-            toml::from_str(&read(&file)?).map_err(|e| format!("{}: {e}", file.display()))?;
-        let exercised: Exercised = read_json(&root.join("parity/exercised.json"))?;
-        let status: Status = read_json(&root.join("parity/status.json"))?;
+    pub fn read(repo: &Repo) -> Result<Self, String> {
+        let excluded = exclusions(repo)?;
+        let exercised: Exercised = read_json(&repo.exercised())?;
+        let status: Status = read_json(&repo.status())?;
         let names = exercised
             .effects
             .keys()
@@ -329,6 +291,10 @@ impl Exercised {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::path::Path;
+
+    use parity_files::Block;
+
     use super::*;
 
     /// An ability that ran, with a block missed, an item that never ran, and exclusions.
@@ -374,12 +340,12 @@ pub(crate) mod tests {
                         Block {
                             effect: "move:taunt".to_owned(),
                             callback: "onHit".to_owned(),
-                            code: "throw;".to_owned(),
+                            code: Some("throw;".to_owned()),
                         },
                         Block {
                             effect: "move:curse".to_owned(),
                             callback: "onEnd".to_owned(),
-                            code: String::new(),
+                            code: None,
                         },
                     ],
                     needs: vec![],
@@ -455,7 +421,7 @@ pub(crate) mod tests {
     #[test]
     fn the_files_in_the_repo_can_be_read() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let coverage = Coverage::read(&root).unwrap();
+        let coverage = Coverage::read(&Repo::at(&root)).unwrap();
         assert!(!coverage.excluded.is_empty());
         assert_eq!(coverage.name("item:leftovers"), "Leftovers");
         assert_eq!(coverage.name("condition:brn"), "brn");
