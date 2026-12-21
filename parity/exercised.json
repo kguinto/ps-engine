@@ -676,7 +676,6 @@
    "p1",
    "p2",
    "getPokemon",
-   "tie",
    "checkEVBalance",
    "chain",
    "makeChoices",
@@ -764,9 +763,7 @@
     "continue; (2)"
    ],
    "win": [
-    "{ side = this.getSide(side); }",
-    "{ side = null; }",
-    "else { this.add(\"tie\"); }"
+    "{ side = this.getSide(side); }"
    ],
    "getRandomSwitchable": [
     ": null"
@@ -791,15 +788,10 @@
     "{ continue; } (2)",
     "{ continue; } (3)",
     "continue; (3)",
-    "return;",
     "&& this.sides.every((side) => side.pokemonLeft === 1)",
     "{ const actives = this.getAllActive(); if (actives.length > 1 && !actives[0].isAdjacent(actives[1])) { this.swapPosition…"
    ],
    "maybeTriggerEndlessBattleClause": [
-    "{ this.add(\"message\", `It is turn 1000. You have hit the turn limit!`); this.tie(); return true; }",
-    "&& this.turn % 100 === 0",
-    "&& this.turn % 10 === 0",
-    "{ const turnsLeft = 1e3 - this.turn; const turnsLeftText = turnsLeft === 1 ? `1 turn` : `${turnsLeft} turns`; this.add(\"…",
     "if (this.gameType === \"freeforall\") return; if (!stalenessBySide.every((s) => !!s) || !stalenessBySide.some((s) => s ===…",
     "return; const canSwitch = []; for (const [i, trapped] of trappedBySide.entries()) { canSwitch[i] = false; if (trapped) b…"
    ],

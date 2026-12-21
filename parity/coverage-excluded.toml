@@ -1074,3 +1074,16 @@ blocks = [
   { effect = "engine:side", callback = "foePokemonLeft", code = 'return this.foe.pokemonLeft + this.foe.allySide.pokemonLeft;' },
   { effect = "engine:side", callback = "choose", code = 'case "shift": if (data) return this.emitChoiceError(`Unrecognized data after "shift": ${data}`); if (!this.chooseShift()…' },
 ]
+
+[[excluded]]
+reason = "only a battle that reaches the turn limit gets here, and recording one takes 1,000 turns: the maintainer chose to leave it out for now, though a battle can reach it"
+blocks = [
+  { effect = "engine:battle", callback = "endTurn", code = 'return;' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '{ this.add("message", `It is turn 1000. You have hit the turn limit!`); this.tie(); return true; }' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '&& this.turn % 100 === 0' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '&& this.turn % 10 === 0' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '{ const turnsLeft = 1e3 - this.turn; const turnsLeftText = turnsLeft === 1 ? `1 turn` : `${turnsLeft} turns`; this.add("…' },
+  { effect = "engine:battle", callback = "tie" },
+  { effect = "engine:battle", callback = "win", code = '{ side = null; }' },
+  { effect = "engine:battle", callback = "win", code = 'else { this.add("tie"); }' },
+]
