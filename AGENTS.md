@@ -76,6 +76,7 @@ cargo xtask parity view attack/life-orb [--html]        # a battle step by step,
 cargo xtask parity views                                # a page for every scenario, and an index
 cargo xtask parity views --data <folder>                # only their data, as CI does
 cargo xtask parity site main <data> <folder>            # the website of views, from that data
+cargo xtask parity site preview <data> <folder> ...     # a PR's website, with only what differs from main
 ```
 
 `.github/workflows/parity-site.yml` publishes the website, and a preview for each PR. It

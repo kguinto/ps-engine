@@ -144,20 +144,28 @@ pub fn site(args: &[&str]) -> Result<(), String> {
     program(&[&["site"], args].concat()).map_err(|()| "the site wasn't made".to_owned())
 }
 
-/// Traces the named battles, and gives their names in full. `all` is every scenario, and
-/// so is naming nothing.
+/// Traces the named battles, and gives their names in full.
 fn trace_battles(names: &[&str]) -> Result<Vec<String>, String> {
-    let (random, scenario_names): (Vec<&str>, Vec<&str>) =
-        names.iter().partition(|name| name.starts_with("random/"));
-    let mut all: Vec<String> = random.iter().map(|name| (*name).to_owned()).collect();
-    if scenario_names.contains(&"all") {
-        all.extend(scenarios(&[])?.iter().map(|path| name(path)));
-    } else if !scenario_names.is_empty() || random.is_empty() {
-        all.extend(scenarios(&scenario_names)?.iter().map(|path| name(path)));
-    }
+    let all = battles(names)?;
     // On standard error, so that a path is all that goes to standard output.
     eprintln!("{} battles", all.len());
     trace(&all)?;
+    Ok(all)
+}
+
+/// The full names of random battles, scenarios and folders of them. `all` is every
+/// scenario, and so is naming nothing.
+fn battles(names: &[&str]) -> Result<Vec<String>, String> {
+    let (random, mut wanted): (Vec<&str>, Vec<&str>) =
+        names.iter().partition(|name| name.starts_with("random/"));
+    let every = names.is_empty() || wanted.contains(&"all");
+    if every {
+        wanted.clear();
+    }
+    let mut all: Vec<String> = random.iter().map(|name| (*name).to_owned()).collect();
+    if every || !wanted.is_empty() {
+        all.extend(scenarios(&wanted)?.iter().map(|path| name(path)));
+    }
     Ok(all)
 }
 
@@ -267,4 +275,28 @@ fn scenarios(names: &[&str]) -> Result<Vec<PathBuf>, String> {
     }
     found.retain(|path| names.iter().any(|name| matches(path, name)));
     Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_is_every_scenario_as_well_as_the_random_battles_named() {
+        let every = battles(&[]).unwrap();
+        assert!(every.len() > 1);
+        assert_eq!(battles(&["all"]).unwrap(), every);
+        // As CI does, when random battles differ from Showdown.
+        let both = battles(&["all", "random/0007"]).unwrap();
+        assert_eq!(both[0], "random/0007");
+        assert_eq!(both[1..], every);
+    }
+
+    #[test]
+    fn only_what_is_named_is_viewed() {
+        assert_eq!(battles(&["random/0007"]).unwrap(), ["random/0007"]);
+        let attacks = battles(&["attack"]).unwrap();
+        assert!(!attacks.is_empty() && attacks.iter().all(|name| name.starts_with("attack/")));
+        assert!(battles(&["no-such-scenario"]).is_err());
+    }
 }
