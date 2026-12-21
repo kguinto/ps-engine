@@ -42,70 +42,74 @@ pub(super) fn list(contents: &Contents<'_>) -> String {
 }
 
 fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
-    let exercised = &coverage.exercised;
-    let all = &exercised.effects;
-    let commit: String = exercised.showdown.chars().take(7).collect();
+    let commit: String = coverage.exercised.showdown.chars().take(7).collect();
     let mut body = format!(
         "<h1>Effects</h1><p class=\"mute\">Every ability, item, move and condition with code of its \
          own on Showdown <code>{}</code>. This says what the scenarios run there, not whether the \
-         engine gets it right: that isn't counted yet.</p>{}\
-         <div class=\"chips\" role=\"group\">{}",
+         engine gets it right: that isn't counted yet.</p>{}{}",
         escape(&commit),
         levels::totals(coverage),
-        button("kind", "", "All kinds", Some(all.len()))
+        filters(coverage)
     );
-    let of_kind = |kind: &str, name: &str| name.split(':').next() == Some(kind);
     for (kind, title) in KINDS {
-        let count = all.keys().filter(|name| of_kind(kind, name)).count();
-        body += &button("kind", kind, title, Some(count));
-    }
-    body += "</div><div class=\"chips\" role=\"group\">";
-    body += &button("is", "", "Any status", None);
-    let tested = all.values().filter(|e| !e.subject_of.is_empty()).count();
-    body += &button("is", "tested", "Has a scenario", Some(tested));
-    for (state, words) in STATES {
-        let count = all
-            .values()
-            .filter(|effect| effect.state() == state)
-            .count();
-        body += &button("is", state, words, Some(count));
-    }
-    body += "</div><div class=\"chips\"><input id=\"filter\" type=\"search\" \
-             placeholder=\"Filter by name\" aria-label=\"Filter by name\">\
-             <span id=\"shown\" class=\"mute\"></span></div>";
-    for (kind, title) in KINDS {
-        let _ = write!(
-            body,
-            "<section><h2>{title}</h2><div class=\"scroll\"><table class=\"list\"><tr><th>Effect</th>"
-        );
-        for level in Level::ALL {
-            let _ = write!(body, "<th>{}</th>", level.name());
-        }
-        body += "<th class=\"r\">Code missed</th></tr>";
-        for (name, effect) in sorted(coverage, kind) {
-            let _ = write!(
-                body,
-                "<tr data-row data-kind=\"{kind}\" data-is=\"{}{}\"><td>{}</td>",
-                effect.state(),
-                if effect.subject_of.is_empty() {
-                    ""
-                } else {
-                    " tested"
-                },
-                contents.effect(name, "")
-            );
-            for level in Level::ALL {
-                body += &levels::cell(level, effect);
-            }
-            let missed = match effect.blocks_missed() {
-                0 => "–".to_owned(),
-                n => n.to_string(),
-            };
-            let _ = write!(body, "<td class=\"r\">{missed}</td></tr>");
-        }
-        body += "</table></div></section>";
+        body += &table_of_kind(contents, coverage, kind, title);
     }
     body + &excluded_html(&coverage.excluded)
+}
+
+/// The buttons and box that filter the list, with how many effects each button shows.
+fn filters(coverage: &Coverage) -> String {
+    let effects = &coverage.exercised.effects;
+    let mut out = "<div class=\"chips\" role=\"group\">".to_owned();
+    out += &button("kind", "", "All kinds", Some(effects.len()));
+    for (kind, title) in KINDS {
+        let count = sorted(coverage, kind).len();
+        out += &button("kind", kind, title, Some(count));
+    }
+    let count = |test: &dyn Fn(&Effect) -> bool| effects.values().filter(|e| test(e)).count();
+    out += "</div><div class=\"chips\" role=\"group\">";
+    out += &button("is", "", "Any status", None);
+    let tested = count(&|effect| !effect.subject_of.is_empty());
+    out += &button("is", "tested", "Has a scenario", Some(tested));
+    for (state, words) in STATES {
+        out += &button("is", state, words, Some(count(&|e| e.state() == state)));
+    }
+    out + "</div><div class=\"chips\"><input id=\"filter\" type=\"search\" \
+           placeholder=\"Filter by name\" aria-label=\"Filter by name\">\
+           <span id=\"shown\" class=\"mute\"></span></div>"
+}
+
+/// One kind's effects, with a column for each level.
+fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title: &str) -> String {
+    let mut out = format!(
+        "<section><h2>{title}</h2><div class=\"scroll\"><table class=\"list\"><tr><th>Effect</th>"
+    );
+    for level in Level::ALL {
+        let _ = write!(out, "<th>{}</th>", level.name());
+    }
+    out += "<th class=\"r\">Code missed</th></tr>";
+    for (name, effect) in sorted(coverage, kind) {
+        let _ = write!(
+            out,
+            "<tr data-row data-kind=\"{kind}\" data-is=\"{}{}\"><td>{}</td>",
+            effect.state(),
+            if effect.subject_of.is_empty() {
+                ""
+            } else {
+                " tested"
+            },
+            contents.effect(name, "")
+        );
+        for level in Level::ALL {
+            out += &levels::cell(level, effect);
+        }
+        let missed = match effect.blocks_missed() {
+            0 => "–".to_owned(),
+            n => n.to_string(),
+        };
+        let _ = write!(out, "<td class=\"r\">{missed}</td></tr>");
+    }
+    out + "</table></div></section>"
 }
 
 /// A kind's effects, by the names people know them by.
