@@ -163,8 +163,13 @@ export interface Item {
   megaStone?: Record<string, string>;
 }
 
+/** One kind of thing in Showdown's game data, by id, with its functions. */
+export type DataTable = Record<string, object>;
+
 /** Showdown's game data. */
 export interface Dex {
+  gen: number;
+  data: Record<'Abilities' | 'Items' | 'Moves' | 'Conditions', DataTable>;
   species: DexTable<Species> & { getMovePool(id: string): Set<string> };
   items: DexTable<Item>;
   natures: DexTable<{ id: string }>;

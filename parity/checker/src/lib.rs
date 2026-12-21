@@ -12,6 +12,9 @@
 //! [`site`] makes the website of views that CI publishes, at
 //! <https://ps-engine-parity.pages.dev>.
 //!
+//! [`exercised`] reads which effects the recorded battles use on Showdown, whatever the
+//! engine does.
+//!
 //! This crate also reads and writes the text formats that this needs, so the
 //! engine itself never has to.
 
@@ -21,6 +24,7 @@ pub mod check;
 pub mod choice;
 pub mod compare;
 pub mod disk;
+pub mod exercised;
 pub mod job_summary;
 pub mod recording;
 pub mod report;

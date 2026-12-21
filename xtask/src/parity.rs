@@ -23,13 +23,14 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
 
-use crate::{harness, root, showdown};
+use crate::{coverage, harness, root, showdown};
 
 /// How many random battles there are. They're made from their numbers, so they don't
 /// have to be kept in the repo.
 const RANDOM_BATTLES: &str = "1000";
 
-/// Records the named scenarios, or every scenario and the random battles.
+/// Records the named scenarios, or every scenario and the random battles, and then
+/// measures what they all exercise.
 pub fn record(names: &[&str]) -> Result<(), String> {
     let versions = showdown::versions_json()?;
     for scenario in scenarios(names)? {
@@ -63,6 +64,9 @@ pub fn record(names: &[&str]) -> Result<(), String> {
                 .try_for_each(|worker| worker.join().expect("a recording panicked"))
         })?;
         fs::write(folder.join("done"), "").map_err(|e| format!("{to}: {e}"))?;
+        coverage::write()?;
+    } else {
+        println!("to update parity/exercised.json too, run `cargo xtask parity coverage`");
     }
     Ok(())
 }
