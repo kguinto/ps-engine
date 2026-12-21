@@ -1,5 +1,5 @@
-//! The coverage page: every effect with code in Showdown, the scenarios that run it, and the
-//! code none of them runs. Then what's excluded, and why. It also says how many random
+//! The coverage page: every effect with code in Showdown, the scenarios written to test it,
+//! the others it runs in, and the code none of them runs. Then what's excluded, and why. It also says how many random
 //! battles ran each effect, but that's by chance, so it changes no total and no status.
 //!
 //! It's one file with nothing loaded from elsewhere, like the views it links to. Each
@@ -42,8 +42,9 @@ pub fn page(coverage: &Coverage, address: &dyn Fn(&str) -> Option<String>) -> St
         let _ = write!(
             totals,
             "<tr><td>{title}</td><td class=\"n\">{}</td><td class=\"n\">{}</td>\
-             <td class=\"n\">{}</td><td class=\"n\">{}</td></tr>",
+             <td class=\"n\">{}</td><td class=\"n\">{}</td><td class=\"n\">{}</td></tr>",
             effects.len(),
+            count(&|e| !e.subject_of.is_empty()),
             count(&Effect::in_a_scenario),
             count(&|e| e.blocks_missed() == 0),
             effects
@@ -54,7 +55,7 @@ pub fn page(coverage: &Coverage, address: &dyn Fn(&str) -> Option<String>) -> St
         let _ = write!(
             sections,
             "<section><h2>{title}</h2><table class=\"effects\"><tr><th>Effect</th>\
-             <th>Scenarios</th><th>Code no scenario runs</th><th>Random battles, by chance</th></tr>"
+             <th>Written to test it</th><th>Also runs in</th><th>Code no scenario runs</th><th>Random battles, by chance</th></tr>"
         );
         for (name, effect) in effects {
             row(&mut sections, name, effect, address);
@@ -73,11 +74,12 @@ pub fn page(coverage: &Coverage, address: &dyn Fn(&str) -> Option<String>) -> St
 <p class=\"meta\">Which effects' code the scenarios run on Showdown <code>{commit}</code>. It says nothing \
 about whether the engine gets them right: effects verified against the engine aren't counted yet. The \
 {random} random battles look for problems nobody thought to test, so running in one doesn't count.</p>
-<table class=\"totals\"><tr><th></th><th>Effects</th><th>In a scenario</th><th>All code run</th>\
+<table class=\"totals\"><tr><th></th><th>Effects</th><th>With a scenario written to test them</th><th>In any scenario</th><th>All code run</th>\
 <th>Blocks no scenario runs</th></tr>{totals}</table>
 <div class=\"bar\"><input id=\"filter\" type=\"search\" placeholder=\"Filter by effect, scenario or code\">
 <select id=\"show\"><option value=\"\">Every effect</option><option value=\"none\">In no scenario</option>\
 <option value=\"partly\">In a scenario, with code missed</option><option value=\"all\">In a scenario, all code run</option>\
+<option value=\"untested\">With no scenario written to test them</option>\
 <option value=\"never\">In no battle at all</option></select></div>
 {sections}
 {excluded}
@@ -97,22 +99,10 @@ fn row(out: &mut String, name: &str, effect: &Effect, address: &dyn Fn(&str) -> 
         (true, 0) => "all",
         (true, _) => "partly",
     };
-    let scenarios: Vec<_> = effect
+    let (tests, others): (Vec<_>, Vec<_>) = effect
         .scenarios
         .iter()
-        .map(|name| match address(name) {
-            Some(address) => format!("<a href=\"{}\">{}</a>", escape(&address), escape(name)),
-            None => escape(name),
-        })
-        .collect();
-    let scenarios = match scenarios.len() {
-        0 => "—".to_owned(),
-        1..=3 => scenarios.join("<br>"),
-        n => format!(
-            "<details><summary>{n} scenarios</summary>{}</details>",
-            scenarios.join("<br>")
-        ),
-    };
+        .partition(|name| effect.subject_of.contains(name));
     let random = match effect.random {
         0 => "—".to_owned(),
         // The file stops counting there.
@@ -122,12 +112,34 @@ fn row(out: &mut String, name: &str, effect: &Effect, address: &dyn Fn(&str) -> 
     let id = name.split_once(':').map_or(name, |(_, id)| id);
     let _ = write!(
         out,
-        "<tr id=\"{name}\" class=\"{state}\"><td>{id}</td><td>{scenarios}</td>\
+        "<tr id=\"{name}\" class=\"{state}{untested}\"><td>{id}</td><td>{tests}</td><td>{others}</td>\
          <td>{missed}</td><td>{random}</td></tr>",
         name = escape(name),
         id = escape(id),
+        untested = if tests.is_empty() { " untested" } else { "" },
+        tests = scenarios_html(&tests, address),
+        others = scenarios_html(&others, address),
         missed = missed_html(effect),
     );
+}
+
+/// Scenarios, linked to their pages, and folded away if there are many.
+fn scenarios_html(names: &[&String], address: &dyn Fn(&str) -> Option<String>) -> String {
+    let links: Vec<_> = names
+        .iter()
+        .map(|name| match address(name) {
+            Some(address) => format!("<a href=\"{}\">{}</a>", escape(&address), escape(name)),
+            None => escape(name),
+        })
+        .collect();
+    match links.len() {
+        0 => "—".to_owned(),
+        1..=3 => links.join("<br>"),
+        n => format!(
+            "<details><summary>{n} scenarios</summary>{}</details>",
+            links.join("<br>")
+        ),
+    }
 }
 
 /// What no scenario runs, folded away unless the whole effect is one short list.
@@ -188,7 +200,7 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 6px}.back{margi
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}code,pre{font-family:var(--mono);font-size:12.5px}
 table{border-collapse:collapse}th{text-align:left;color:var(--mute);font-weight:600;font-size:12px}th,td{padding:4px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .totals th:not(:first-child),td.n{text-align:right}
-table.effects{width:100%;table-layout:fixed}table.effects th:nth-child(1){width:20%}table.effects th:nth-child(2){width:26%}table.effects th:nth-child(4){width:14%}
+table.effects{width:100%;table-layout:fixed}table.effects th:nth-child(1){width:16%}table.effects th:nth-child(2),table.effects th:nth-child(3){width:22%}table.effects th:nth-child(5){width:12%}
 table.effects td{overflow-wrap:anywhere}table.effects td:first-child{font-family:var(--mono);font-size:13px;border-left:3px solid var(--line)}
 tr.none td:first-child{border-left-color:var(--bad)}tr.all td:first-child{border-left-color:var(--good)}
 tr:target{background:var(--tag)}tr[id]{scroll-margin-top:60px}
@@ -213,19 +225,19 @@ mod tests {
         // A scenario with no page is only text.
         assert!(
             page.contains(
-                "<tr id=\"ability:drizzle\" class=\"partly\"><td>drizzle</td><td>gone/x<br>\
-             <a href=\"https://main.example/turn/rain.html\">turn/rain</a></td><td><details>"
+                "<tr id=\"ability:drizzle\" class=\"partly\"><td>drizzle</td><td>\
+             <a href=\"https://main.example/turn/rain.html\">turn/rain</a></td><td>gone/x</td><td><details>"
             ),
             "{page}"
         );
         assert!(page.contains("<code>onEnd</code>:</p><pre>return;</pre>"));
-        assert!(page.contains("<tr id=\"item:unused\" class=\"none never\">"));
+        assert!(page.contains("<tr id=\"item:unused\" class=\"none never untested\">"));
         assert!(page.contains("<code>onTakeItem</code>: all of it"));
         assert!(page.contains("<summary>1: nothing has it</summary><p>ability:airlock</p>"));
-        // Effects, in a scenario, all code run, blocks.
+        // Effects, written to test them, in a scenario, all code run, blocks.
         assert!(page.contains(
             "<tr><td>Items</td><td class=\"n\">1</td><td class=\"n\">0</td><td class=\"n\">0</td>\
-             <td class=\"n\">1</td></tr>"
+             <td class=\"n\">0</td><td class=\"n\">1</td></tr>"
         ));
     }
 

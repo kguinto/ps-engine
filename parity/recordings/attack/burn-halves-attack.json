@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "85547417c2735d9df7eea3ed3d41ee482b2137228f3c524a7fd5b3e221f5ee04",
+"scenario": "312ad9c51b7ead0410c5673d964dd9c5fb45af4f8a113ffca7168e74c0059940",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"charizard","position":null,"hp":153,"maxhp":153,"status":null,"item":null,"ability":"blaze","types":["Fire","Flying"],"stats":{"atk":104,"def":98,"spa":129,"spd":105,"spe":120},"boosts":{},"speed":120,"volatiles":{},"moves":[["flamethrower",16,16],["nastyplot",20,20]]},{"species":"metagross","position":null,"hp":155,"maxhp":155,"status":null,"item":null,"ability":"lightmetal","types":["Steel","Psychic"],"stats":{"atk":155,"def":150,"spa":115,"spd":110,"spe":90},"boosts":{},"speed":90,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"immunity","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["aerialace",20,20],["nastyplot",20,20]]},{"species":"kangaskhan","position":null,"hp":180,"maxhp":180,"status":null,"item":null,"ability":"earlybird","types":["Normal"],"stats":{"atk":115,"def":100,"spa":60,"spd":100,"spe":110},"boosts":{},"speed":110,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "ae39fcdc7c56ed9550c68e8f62581c91c353800295144d7a0a9c59d26f0d08db",
+"scenario": "1516e69682dd3a3c6af638ff06573fcc6b55924d94dc782c540b4e2dc8e24a23",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"arcanine","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"intimidate","types":["Fire"],"stats":{"atk":130,"def":100,"spa":120,"spd":100,"spe":115},"boosts":{},"speed":115,"volatiles":{},"moves":[["agility",20,20]]},{"species":"metagross","position":null,"hp":155,"maxhp":155,"status":null,"item":null,"ability":"lightmetal","types":["Steel","Psychic"],"stats":{"atk":155,"def":150,"spa":115,"spd":110,"spe":90},"boosts":{},"speed":90,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"garchomp","position":null,"hp":183,"maxhp":183,"status":null,"item":"whiteherb","ability":"sandveil","types":["Dragon","Ground"],"stats":{"atk":150,"def":115,"spa":100,"spd":105,"spe":122},"boosts":{},"speed":122,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"immunity","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

@@ -10,6 +10,9 @@
 // it. The file has how many ran each effect, as a place to look for an example. They also
 // check the exclusions, which are wrong if any battle at all reaches one.
 //
+// Each effect also has the scenarios that name it as a subject, rather than only running
+// it. It fails if a scenario names an effect that doesn't run in it.
+//
 // Only battles on the newest version of Showdown are counted. They're shared between threads, and
 // the result doesn't depend on how many there are.
 //
@@ -35,7 +38,8 @@ import type { EffectReport } from './effect-report.ts';
 import { exclusionProblems, withoutExcluded } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
 import type { Battle, Job, Measured, Uses } from './measure.ts';
-import type { Recording } from './scenario.ts';
+import type { Recording, Scenario } from './scenario.ts';
+import { withSubjects } from './subjects.ts';
 
 interface Report {
   showdown: string;
@@ -70,7 +74,7 @@ const run = (job: Job) =>
     worker.once('error', reject);
   });
 
-const scenarios: Battle[] = globSync('scenarios/**/*.json', { cwd: parity })
+const scenarios = globSync('scenarios/**/*.json', { cwd: parity })
   .toSorted()
   .map(file => ({
     name: file.replace(/^scenarios.(.*)\.json$/, '$1').replaceAll('\\', '/'),
@@ -84,7 +88,7 @@ const scenarios: Battle[] = globSync('scenarios/**/*.json', { cwd: parity })
 const random: Battle[] = globSync('*.json', { cwd: randomFolder })
   .toSorted()
   .map(file => ({ random: join(randomFolder, file) }));
-const battles = [...scenarios, ...random];
+const battles: Battle[] = [...scenarios, ...random];
 const threads = Math.min(availableParallelism(), MOST_THREADS);
 const results = await Promise.all(
   Array.from({ length: threads }, (_, part) =>
@@ -118,10 +122,20 @@ if (problems.length > 0) {
   throw new Error(`parity/coverage-excluded.toml is wrong:\n${problems.join('\n')}`);
 }
 
-const effects = withoutExcluded(
-  reportEffects({ callbacks, generation, uses, ran: ranInScenarios }),
-  excluded,
+const subjects = new Map(
+  scenarios.map(({ name, scenario }) => {
+    const { subjects: names } = JSON.parse(readFileSync(scenario, 'utf8')) as Scenario;
+    return [name, names ?? []];
+  }),
 );
+const { effects, problems: wrongSubjects } = withSubjects(
+  withoutExcluded(reportEffects({ callbacks, generation, uses, ran: ranInScenarios }), excluded),
+  subjects,
+);
+
+if (wrongSubjects.length > 0) {
+  throw new Error(`some scenarios have the wrong subjects:\n${wrongSubjects.join('\n')}`);
+}
 
 const output = join(parity, 'exercised.json');
 const before = existsSync(output)

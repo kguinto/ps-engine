@@ -32,6 +32,9 @@ pub struct Exercised {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Effect {
+    /// The scenarios written to test it, by name. It's in `scenarios` too.
+    #[serde(default)]
+    pub subject_of: Vec<String>,
     /// The scenarios it ran in, by name.
     pub scenarios: Vec<String>,
     /// How many random battles it also ran in, up to 20. They don't count as testing it.
@@ -67,6 +70,15 @@ pub struct Coverage {
     pub exercised: Exercised,
     /// What isn't counted.
     pub excluded: Vec<Exclusion>,
+}
+
+/// The effects whose code ran in one battle.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EffectsIn<'a> {
+    /// Those it's written to test.
+    pub subjects: Vec<&'a str>,
+    /// The rest, which are only there.
+    pub others: Vec<&'a str>,
 }
 
 /// Code that isn't counted, and why.
@@ -121,12 +133,17 @@ impl Exercised {
     /// The effects whose code ran in a scenario. For a random battle, which the file only
     /// counts, there are none.
     #[must_use]
-    pub fn effects_in(&self, scenario: &str) -> Vec<&str> {
-        self.effects
-            .iter()
-            .filter(|(_, effect)| effect.scenarios.iter().any(|name| name == scenario))
-            .map(|(name, _)| name.as_str())
-            .collect()
+    pub fn effects_in(&self, scenario: &str) -> EffectsIn<'_> {
+        let named = |names: &[String]| names.iter().any(|name| name == scenario);
+        let mut found = EffectsIn::default();
+        for (name, effect) in &self.effects {
+            if named(&effect.subject_of) {
+                found.subjects.push(name);
+            } else if named(&effect.scenarios) {
+                found.others.push(name);
+            }
+        }
+        found
     }
 
     /// How many effects run in a scenario, such as `20 of 651`.
@@ -154,6 +171,16 @@ impl Exercised {
             let blocks = exercised.effects.values().map(Effect::blocks_missed);
             blocks.sum::<usize>().to_string()
         };
+        let subjects = |exercised: &Self| {
+            if exercised.effects.is_empty() {
+                return "not measured".to_owned();
+            }
+            let about = exercised
+                .effects
+                .values()
+                .filter(|e| !e.subject_of.is_empty());
+            about.count().to_string()
+        };
         let mut page = format!(
             "\
 #### What the scenarios test
@@ -161,10 +188,13 @@ impl Exercised {
 | | Before | After |
 |---|---|---|
 | Effects in a scenario | {} | {} |
+| Effects a scenario is written to test | {} | {} |
 | Blocks of their code no scenario runs | {} | {} |
 ",
             ran(before),
             ran(self),
+            subjects(before),
+            subjects(self),
             missed(before),
             missed(self),
         );
@@ -202,6 +232,7 @@ pub(crate) mod tests {
     /// An ability that ran, with a block missed, an item that never ran, and exclusions.
     pub(crate) fn coverage() -> Coverage {
         let drizzle = Effect {
+            subject_of: vec!["turn/rain".to_owned()],
             scenarios: vec!["gone/x".to_owned(), "turn/rain".to_owned()],
             random: 20,
             missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
@@ -242,6 +273,7 @@ pub(crate) mod tests {
     fn exercised(effects: &[(&str, usize, usize)]) -> Exercised {
         let effect = |&(name, scenarios, random): &(&str, usize, usize)| {
             let effect = Effect {
+                subject_of: vec![],
                 scenarios: (0..scenarios).map(|n| format!("attack/{n}")).collect(),
                 random,
                 not_run: vec!["onStart".to_owned()],
@@ -287,6 +319,7 @@ pub(crate) mod tests {
         assert!(!excluded.is_empty());
         // Leftovers is what this scenario is for, so if it didn't run, something is wrong.
         let effects = exercised.effects_in("turn/leftovers-fastest-first");
-        assert!(effects.contains(&"item:leftovers"), "{effects:?}");
+        assert_eq!(effects.subjects, ["item:leftovers"]);
+        assert_eq!(effects.others, ["ability:immunity"]);
     }
 }

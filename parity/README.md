@@ -93,6 +93,11 @@ cargo xtask parity record attack/crit-ignores-defense-boost      # after adding 
 cargo xtask parity find-seed attack/crit-ignores-defense-boost
 ```
 
+If a scenario is written to test particular effects, its `subjects` name them, such as
+`["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
+because Snorlax is in them. A scenario about a rule, such as turn order, has no subjects.
+`cargo xtask parity coverage` fails if a subject doesn't run in its scenario.
+
 Scenarios are grouped by the part of a battle they test, in the order the engine
 is built: `start/`, then `turn/` for turns without attacks, then `attack/`. Each is
 named for what happens, subject first, so that the name says what it shows without
@@ -148,7 +153,8 @@ cargo xtask parity coverage      # after adding or changing a scenario
 
 Recording everything does it too. For each effect the file has:
 
-- `scenarios`: the scenarios its code ran in;
+- `subject_of`: the scenarios written to test it, from their `subjects`;
+- `scenarios`: every scenario its code ran in;
 - `not_run`: its functions that no scenario runs;
 - `missed`: for its other functions, the code of each block that no scenario runs;
 - `random`: how many random battles it also ran in, counted up to 20.
@@ -172,8 +178,9 @@ comment has the totals before and after, and names the effects that are newly in
 or no longer in one.
 
 `cargo xtask parity views` shows the file as a page, `coverage.html`, beside the index: every
-effect, the scenarios that run it, and the code none of them runs, then what's excluded. Each
-scenario's page lists the effects it ran. The website has both too.
+effect, the scenarios written to test it, the others that run it, and the code none of them
+runs, then what's excluded. Each scenario's page lists the effects it's written to test, and
+the others it ran. The website has both too.
 
 ### Viewing a battle
 

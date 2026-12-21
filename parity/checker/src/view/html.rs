@@ -12,6 +12,7 @@ use super::{
     EngineStep, Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value,
 };
 use crate::coverage_page;
+use crate::exercised::EffectsIn;
 use crate::page::{REPO, escape};
 use crate::trace::{DamageStep, DamageTrace};
 
@@ -28,7 +29,7 @@ const OPEN_UP_TO: usize = 6;
 /// The view as a page. `effects` are those whose code Showdown ran in the battle, if
 /// that's known. They link to the coverage page, beside the index.
 #[must_use]
-pub fn html(view: &View, effects: &[&str], options: Options) -> String {
+pub fn html(view: &View, effects: &EffectsIn<'_>, options: Options) -> String {
     let open = options.all || view.steps.len() <= OPEN_UP_TO;
     let mut body = String::new();
     for (index, step) in view.steps.iter().enumerate() {
@@ -89,21 +90,24 @@ pub fn html(view: &View, effects: &[&str], options: Options) -> String {
 
 /// The effects whose code ran. An effect can run and change nothing, so
 /// there are more than the steps show.
-fn effects_html(effects: &[&str], top: &str) -> String {
-    if effects.is_empty() {
-        return String::new();
-    }
-    let links: Vec<_> = effects
-        .iter()
-        .map(|name| {
-            let name = escape(name);
-            format!("<a href=\"{top}{}#{name}\">{name}</a>", coverage_page::FILE)
-        })
-        .collect();
-    format!(
-        "<p class=\"effects\"><b>Effects whose code ran:</b> {}</p>",
-        links.join(", ")
-    )
+fn effects_html(effects: &EffectsIn<'_>, top: &str) -> String {
+    let list = |title: &str, names: &[&str]| {
+        if names.is_empty() {
+            return String::new();
+        }
+        let links: Vec<_> = names
+            .iter()
+            .map(|name| {
+                let name = escape(name);
+                format!("<a href=\"{top}{}#{name}\">{name}</a>", coverage_page::FILE)
+            })
+            .collect();
+        format!(
+            "<p class=\"effects\"><b>{title}:</b> {}</p>",
+            links.join(", ")
+        )
+    };
+    list("Written to test", &effects.subjects) + &list("Other effects that ran", &effects.others)
 }
 
 /// The Pokémon as the battle begins, side by side, open if anything differs.
@@ -386,7 +390,11 @@ mod tests {
 
     #[test]
     fn a_setup_difference_opens_the_section_and_marks_the_row() {
-        let page = html(&view_with_a_different_speed(), &[], Options::default());
+        let page = html(
+            &view_with_a_different_speed(),
+            &EffectsIn::default(),
+            Options::default(),
+        );
         assert!(page.contains("<details class=\"setup\" open>"));
         assert!(page.contains("<b class=\"bad\">1 difference</b>"));
         assert_eq!(page.matches("<tr class=\"diff\"><th>spe</th>").count(), 1);
@@ -427,7 +435,14 @@ mod tests {
         let replaced = replace_text(&mut json, "", "\"'><img src=x>");
         assert!(replaced > 100, "{replaced}");
         let view = serde_json::from_value(json).unwrap();
-        let page = html(&view, &["\"'><img src=x>"], Options { all: true });
+        let page = html(
+            &view,
+            &EffectsIn {
+                subjects: vec!["\"'><img src=x>"],
+                others: vec!["\"'><img src=x>"],
+            },
+            Options { all: true },
+        );
         assert!(page.contains("&quot;&#39;&gt;&lt;img src=x&gt;"));
         assert!(!page.contains("<img") && !page.contains("\"'>"));
     }
@@ -435,7 +450,14 @@ mod tests {
     #[test]
     fn the_page_has_every_step_and_nothing_from_elsewhere() {
         let view = view();
-        let page = html(&view, &["item:lifeorb"], Options::default());
+        let page = html(
+            &view,
+            &EffectsIn {
+                subjects: vec!["item:lifeorb"],
+                others: vec![],
+            },
+            Options::default(),
+        );
         assert!(page.starts_with("<!DOCTYPE html>"));
         assert_eq!(
             page.matches("<details class=\"step\" open>").count(),
@@ -455,7 +477,10 @@ mod tests {
         // this, since its quotes are escaped.
         assert_eq!(page.matches("href=\"http").count(), 1);
         assert!(page.contains(&format!("<a href=\"{REPO}\">GitHub</a>")));
-        assert!(page.contains("<a href=\"coverage.html#item:lifeorb\">item:lifeorb</a>"));
+        assert!(page.contains(
+            "<b>Written to test:</b> <a href=\"coverage.html#item:lifeorb\">item:lifeorb</a>"
+        ));
+        assert!(!page.contains("Other effects"));
         // `example` is at the top, beside the index.
         assert!(page.contains("<a href=\"index.html\">All views</a>"));
     }

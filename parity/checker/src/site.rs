@@ -248,7 +248,9 @@ fn write_site<'a>(
     }
     let mut entries = Vec::new();
     for view in views {
-        let effects = coverage.map_or_else(Vec::new, |c| c.exercised.effects_in(&view.name));
+        let effects = coverage
+            .map(|c| c.exercised.effects_in(&view.name))
+            .unwrap_or_default();
         let page = html::html(view, &effects, html::Options::default());
         write_file(&folder.join(format!("{}.html", view.name)), &page)?;
         entries.push(Entry::from(view));
@@ -382,7 +384,7 @@ mod tests {
         let page = read("coverage.html");
         assert!(page.contains("<a href=\"attack/a.html\">"));
         assert!(page.contains("<a href=\"https://example/turn/rain.html\">"));
-        assert!(page.contains(">gone/x<br>"));
+        assert!(page.contains("<td>gone/x"));
         assert!(read("index.html").contains("coverage.html"));
         assert!(read("attack/a.html").contains("../coverage.html#ability:drizzle"));
 

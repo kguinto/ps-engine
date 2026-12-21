@@ -9,6 +9,8 @@ import type { Measured, Uses } from './measure.ts';
 
 /** How one effect did. Written only with the parts that aren't empty. */
 export interface EffectReport extends Uses {
+  /** The scenarios written to test it, which subjects.ts fills in. */
+  subject_of?: string[];
   /** Callbacks that didn't run at all. */
   not_run?: string[];
   /** For callbacks that did, the code of each block that didn't. */

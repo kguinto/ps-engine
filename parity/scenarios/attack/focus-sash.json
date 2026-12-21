@@ -1,5 +1,6 @@
 {
   "about": "Focus Sash saves its holder from a knockout",
+  "subjects": ["item:focussash"],
   "expect": [
     "|-enditem|p2a: Weavile|Focus Sash"
   ],
