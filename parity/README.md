@@ -78,7 +78,8 @@ exactly the same recording:
 cargo xtask harness check         # 100 battles for each version, or give a number
 ```
 
-It fails if a battle doesn't play back the same, or if it uses a name twice.
+It fails if a battle doesn't play back the same, or if it uses a name twice. Recording
+a scenario fails for the same reasons.
 
 ### Scenarios
 
@@ -243,7 +244,8 @@ battle up, with any difference marked.
 `harness/src/trace.ts` gets these by playing the recording again on the Showdown it
 was made with, from its numbers, and checking it comes out exactly the same. So it
 works for any scenario, whatever its verdict, and recordings don't have to hold any
-of it. Damage calculations are traced in `harness/src/damage.ts`. The `parity` crate
+of it. Damage calculations are traced in `harness/src/damage.ts`, and effects, by the names
+coverage uses, in `harness/src/effect-calls.ts`. The `parity` crate
 then lays it all out (`checker/src/view.rs`).
 
 Each step says what the engine did with it: played it, stopped there, or never reached it.
