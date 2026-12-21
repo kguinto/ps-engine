@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use ps_engine::{PokemonSet, RegulationId, RollId, RollValue};
+use ps_engine::{PokemonSet, RegulationId, RollId, RollValue, SideId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -77,6 +77,35 @@ pub struct Choices {
     /// Player 2's choice, if they were asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub p2: Option<String>,
+    /// Choices Showdown refuses, tried in order before these. Each has one side's choice.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refused: Vec<Choices>,
+}
+
+/// A choice Showdown refused, and what it said.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Refusal {
+    /// Whose choice it was.
+    pub side: SideId,
+    /// The choice, in Showdown's syntax.
+    pub choice: String,
+    /// Whether it could never work, or can't right now.
+    pub kind: RefusalKind,
+    /// What Showdown told the player. Not compared: it's only for players.
+    pub error: String,
+    /// What the player was asked afterwards.
+    pub request: serde_json::Value,
+}
+
+/// Showdown's split between choices that are refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RefusalKind {
+    /// It could never work, such as a move the Pokémon doesn't have.
+    Invalid,
+    /// It can't work right now, such as a move that's disabled.
+    Unavailable,
 }
 
 /// What happened when Showdown played a scenario.
@@ -115,6 +144,9 @@ pub struct Step {
     pub requests: Requests,
     /// The state afterwards.
     pub state: Snapshot,
+    /// The choices refused before this step's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refused: Vec<Refusal>,
 }
 
 /// A roll: how many results were possible, and the number drawn.

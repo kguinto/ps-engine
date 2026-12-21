@@ -99,6 +99,14 @@ A scenario is a doubles battle unless its `game_type` is `singles`, which plays 
 Showdown's BSS format for the regulation. The engine doesn't have singles yet, so those stop
 at "unported: singles" once the setup has been compared. Random battles are all doubles.
 
+A step's choices can list some that Showdown refuses, tried in order before the real ones,
+each with one side's choice: `"refused": [{ "p1": "move 1, switch 3" }]`. Recording fails if
+Showdown accepts one. For each, the recording keeps whether Showdown called it invalid (it
+could never work) or unavailable (it can't right now), its message, and the request
+afterwards, which for the last active Pokémon on a side can show something it was only told by
+trying, such as being trapped. The checker tries each on the engine first: it has to refuse it
+as the same kind. The message isn't compared, and neither is the request yet (#114).
+
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
 because Snorlax is in them. A scenario about a rule, such as turn order, has no subjects.

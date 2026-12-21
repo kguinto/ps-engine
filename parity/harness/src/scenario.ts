@@ -41,6 +41,20 @@ export interface Player {
 export interface Choices {
   p1?: string;
   p2?: string;
+  /** Choices Showdown refuses, tried in order before these. Each has one side's choice. */
+  refused?: Choices[];
+}
+
+/** A choice Showdown refused, and what it said. */
+export interface Refusal {
+  side: 'p1' | 'p2';
+  choice: string;
+  /** Showdown's own split: `invalid` can never work, `unavailable` can't right now. */
+  kind: 'invalid' | 'unavailable';
+  /** What Showdown told the player. Not compared: it's only for players. */
+  error: string;
+  /** What the player is asked afterwards, which can show what the refusal revealed. */
+  request: unknown;
 }
 
 /** How many Pokémon each side has on the field at once: one or two. */
@@ -93,6 +107,8 @@ export interface Step {
   log: string[];
   /** What each side is asked next, as Showdown sends it. */
   requests: { p1: unknown; p2: unknown };
+  /** The choices refused before this step's, if the scenario has any. */
+  refused?: Refusal[];
   state: Snapshot;
 }
 
