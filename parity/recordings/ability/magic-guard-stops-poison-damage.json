@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "254a4bae25700572061ff813fe596aaebbfa34d5a2d4932900140e3d5e0964c5",
+"scenario": "04339c2bf51587a5800ee8b11c670ee94a9be3e1176f02d29e4a945582a3914f",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"clefable","position":null,"hp":170,"maxhp":170,"status":null,"item":null,"ability":"magicguard","types":["Fairy"],"stats":{"atk":90,"def":93,"spa":115,"spd":110,"spe":80},"boosts":{},"speed":80,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"gengar","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"cursedbody","types":["Ghost","Poison"],"stats":{"atk":85,"def":80,"spa":150,"spd":95,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["toxic",12,12]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

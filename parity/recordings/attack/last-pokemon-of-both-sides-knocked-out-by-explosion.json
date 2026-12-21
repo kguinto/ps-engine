@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "8b29af98ce5b48b87855f3d11befc994e2929a2379f4008b73acfa8eb8ed51cc",
+"scenario": "218cb382428c2021b463c11cd444bd4b78a350baa39b69578c0cf0be8ba67584",
 "winner": "Blue",
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":162,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["explosion",8,8]]}]},{"conditions":{},"slots":[{}],"pokemon":[{"species":"alakazam","position":null,"hp":130,"maxhp":130,"status":null,"item":null,"ability":"innerfocus","types":["Psychic"],"stats":{"atk":70,"def":65,"spa":155,"spd":115,"spe":140},"boosts":{},"speed":140,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

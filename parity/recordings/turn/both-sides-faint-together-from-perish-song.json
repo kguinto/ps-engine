@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "667bd18b5cebc41c283ae46b337b9cdfc71f9343aa98f852fbc006d7910e09a2",
+"scenario": "4447cf6d35bac76eb7a6d55f32e6b779228a07391c944e8caa4aa8e8e8461767",
 "winner": "Red",
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{}],"pokemon":[{"species":"gengar","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"cursedbody","types":["Ghost","Poison"],"stats":{"atk":85,"def":80,"spa":150,"spd":95,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["perishsong",8,8],["nastyplot",20,20]]}]},{"conditions":{},"slots":[{}],"pokemon":[{"species":"alakazam","position":null,"hp":130,"maxhp":130,"status":null,"item":null,"ability":"innerfocus","types":["Psychic"],"stats":{"atk":70,"def":65,"spa":155,"spd":115,"spe":140},"boosts":{},"speed":140,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

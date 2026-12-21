@@ -1,6 +1,6 @@
 {
   "about": "A raised accuracy stage makes an inaccurate move likelier to hit",
-  "expect": ["|-boost|p1a: Machamp|accuracy|1"],
+  "expect": ["|-boost|p1a: Machamp|accuracy|1", "|-supereffective|p2a: Snorlax|1"],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

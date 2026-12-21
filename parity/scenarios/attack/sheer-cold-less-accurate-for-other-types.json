@@ -1,6 +1,6 @@
 {
   "about": "Sheer Cold has 20% accuracy when its user is not an Ice type",
-  "expect": ["|move|p1a: Milotic|Sheer Cold|p2a: Snorlax"],
+  "expect": ["|-miss|p1a: Milotic|p2a: Snorlax"],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",
