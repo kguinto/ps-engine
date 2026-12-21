@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1386 |
+| Scenarios matched | 0 of 1407 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -417,10 +417,15 @@
 | attack/accuracy-miss | unported: battle start |
 | attack/accuracy-raised-by-stages | unported: battle start |
 | attack/blaze-and-thick-fat | unported: battle start |
+| attack/bright-powder-and-gravity | unported: battle start |
+| attack/bright-powder-and-wide-lens | unported: battle start |
 | attack/burn-halves-attack | unported: battle start |
 | attack/charcoal-and-helping-hand | unported: battle start |
 | attack/charge-and-electric-terrain | unported: battle start |
 | attack/comeuppance-fails-without-damage-taken | unported: battle start |
+| attack/compound-eyes-and-bright-powder | unported: battle start |
+| attack/compound-eyes-and-gravity | unported: battle start |
+| attack/compound-eyes-and-sand-veil | unported: battle start |
 | attack/crit-ignores-attackers-lowered-attack | unported: battle start |
 | attack/crit-ignores-defense-boost | unported: battle start |
 | attack/damage-with-stat-stages | unported: battle start |
@@ -429,7 +434,9 @@
 | attack/drain-heals-user | unported: battle start |
 | attack/effects-use-old-speed | unported: battle start |
 | attack/flinch-slower-target | unported: battle start |
+| attack/flower-veil-and-keen-eye | unported: battle start |
 | attack/focus-sash | unported: battle start |
+| attack/focus-sash-and-endure | unported: battle start |
 | attack/foul-play-uses-the-targets-attack | unported: battle start |
 | attack/friend-guard-and-light-screen | unported: battle start |
 | attack/friend-guard-and-solid-rock | unported: battle start |
@@ -439,6 +446,7 @@
 | attack/hits-five-times | unported: battle start |
 | attack/huge-power-and-choice-band | unported: battle start |
 | attack/icy-wind-knocks-out-its-target | unported: battle start |
+| attack/kings-rock-in-wonder-room | unported: battle start |
 | attack/last-pokemon-knocked-out-ends-the-battle | unported: battle start |
 | attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: singles |
 | attack/life-orb | unported: battle start |
@@ -448,6 +456,7 @@
 | attack/multi-hit-move-knocks-out-with-its-first-hit | unported: battle start |
 | attack/neutral-hit | unported: battle start |
 | attack/normal-gem-and-helping-hand | unported: battle start |
+| attack/parental-bond-and-shield-dust | unported: battle start |
 | attack/parental-bond-with-a-multi-hit-move | unported: battle start |
 | attack/payapa-berry-and-light-screen | unported: battle start |
 | attack/phantom-force-breaks-protect | unported: battle start |
@@ -458,9 +467,11 @@
 | attack/rough-skin-on-contact | unported: battle start |
 | attack/sandstorm-and-assault-vest | unported: battle start |
 | attack/scale-shot-raises-speed-after-its-hits | unported: battle start |
+| attack/scope-lens-and-dragon-cheer | unported: battle start |
 | attack/secondary-lowers-stat | unported: battle start |
 | attack/sheer-cold-does-not-affect-ice-types | unported: battle start |
 | attack/sheer-cold-less-accurate-for-other-types | unported: battle start |
+| attack/sheer-force-and-kings-rock | unported: battle start |
 | attack/sitrus-berry-between-hits | unported: battle start |
 | attack/solar-power-and-choice-specs | unported: battle start |
 | attack/solar-power-and-thick-fat | unported: battle start |
@@ -478,6 +489,7 @@
 | attack/technician-and-grassy-terrain | unported: battle start |
 | attack/technician-and-normal-gem | unported: battle start |
 | attack/technician-and-silk-scarf | unported: battle start |
+| attack/throat-chop-and-gravity | unported: battle start |
 | attack/thunder-wave-on-a-paralysed-pokemon | unported: battle start |
 | attack/triple-axel-accuracy-with-lowered-accuracy | unported: battle start |
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: battle start |
@@ -1380,9 +1392,14 @@
 | start/trace-and-intimidate-p2-faster | unported: singles |
 | start/trace-and-intimidate-tied | unported: singles |
 | turn/agility-changes-order | unported: battle start |
+| turn/assault-vest-and-taunt | unported: battle start |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
 | turn/both-slots-switch | unported: battle start |
 | turn/burned-pokemon-comes-back-burned | unported: battle start |
+| turn/chlorophyll-and-choice-scarf | unported: battle start |
+| turn/chlorophyll-and-paralysis | unported: battle start |
+| turn/choice-lock-and-taunt | unported: battle start |
+| turn/choice-scarf-and-tailwind | unported: battle start |
 | turn/chosen-move-runs-out-of-pp | unported: battle start |
 | turn/future-sight-ends-the-battle | unported: singles |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | unported: battle start |
@@ -1392,14 +1409,18 @@
 | turn/order-all-tied | unported: battle start |
 | turn/order-by-priority | unported: battle start |
 | turn/order-by-speed | unported: battle start |
+| turn/paralysis-and-iron-ball | unported: battle start |
+| turn/paralysis-and-tailwind | unported: battle start |
 | turn/poison-knocks-out-the-last-pokemon | unported: singles |
 | turn/recover-heals-and-fails | unported: battle start |
 | turn/speed-changed-mid-turn | unported: battle start |
 | turn/stat-boosts-to-limit | unported: battle start |
 | turn/stat-drops-to-limit | unported: battle start |
 | turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: battle start |
+| turn/swift-swim-and-tailwind | unported: battle start |
 | turn/switch-chosen-by-name | unported: battle start |
 | turn/switches-under-trick-room | unported: battle start |
+| turn/taunt-and-torment | unported: battle start |
 | turn/trick-room-and-prankster | unported: battle start |
 | turn/trick-room-and-priority | unported: battle start |
 | turn/trick-room-and-quick-claw | unported: battle start |
