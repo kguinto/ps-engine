@@ -7,6 +7,7 @@
 use std::fmt::Write;
 
 use super::battles::table;
+use super::levels::{self, Level};
 use super::list_filter::{self, button};
 use super::{Contents, KINDS, effect_file};
 use crate::exercised::{Coverage, Effect, Exclusion};
@@ -19,15 +20,6 @@ const STATES: [(&str, &str); 4] = [
     ("partly", "Tested, code missed"),
     ("all", "Tested, all code run"),
 ];
-
-fn status(effect: &Effect) -> String {
-    let state = effect.state();
-    let words = STATES
-        .iter()
-        .find(|(name, _)| *name == state)
-        .map_or(state, |(_, words)| words);
-    format!("<span class=\"status {state}\">{words}</span>")
-}
 
 pub(super) fn list(contents: &Contents<'_>) -> String {
     let body = contents.coverage.map_or_else(
@@ -43,7 +35,7 @@ pub(super) fn list(contents: &Contents<'_>) -> String {
         section: Section::Effects,
         top: "",
         body: &body,
-        style: "",
+        style: levels::STYLE,
         script: list_filter::SCRIPT,
     }
     .html()
@@ -56,9 +48,10 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
     let mut body = format!(
         "<h1>Effects</h1><p class=\"mute\">Every ability, item, move and condition with code of its \
          own on Showdown <code>{}</code>. This says what the scenarios run there, not whether the \
-         engine gets it right: that isn't counted yet.</p>\
+         engine gets it right: that isn't counted yet.</p>{}\
          <div class=\"chips\" role=\"group\">{}",
         escape(&commit),
+        levels::totals(coverage),
         button("kind", "", "All kinds", Some(all.len()))
     );
     let of_kind = |kind: &str, name: &str| name.split(':').next() == Some(kind);
@@ -68,6 +61,8 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
     }
     body += "</div><div class=\"chips\" role=\"group\">";
     body += &button("is", "", "Any status", None);
+    let tested = all.values().filter(|e| !e.subject_of.is_empty()).count();
+    body += &button("is", "tested", "Has a scenario", Some(tested));
     for (state, words) in STATES {
         let count = all
             .values()
@@ -81,30 +76,32 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
     for (kind, title) in KINDS {
         let _ = write!(
             body,
-            "<section><h2>{title}</h2><div class=\"scroll\"><table class=\"list\"><tr><th>Effect</th>\
-             <th>Status</th><th class=\"r\">Written to test it</th><th class=\"r wide\">Also runs \
-             in</th><th class=\"r\">Code missed</th></tr>"
+            "<section><h2>{title}</h2><div class=\"scroll\"><table class=\"list\"><tr><th>Effect</th>"
         );
+        for level in Level::ALL {
+            let _ = write!(body, "<th>{}</th>", level.name());
+        }
+        body += "<th class=\"r\">Code missed</th></tr>";
         for (name, effect) in sorted(coverage, kind) {
-            let tests = effect.subject_of.len();
-            let dash = |n: usize| {
-                if n == 0 {
-                    "–".to_owned()
-                } else {
-                    n.to_string()
-                }
-            };
             let _ = write!(
                 body,
-                "<tr data-row data-kind=\"{kind}\" data-is=\"{}\"><td>{}</td><td>{}</td>\
-                 <td class=\"r\">{}</td><td class=\"r wide\">{}</td><td class=\"r\">{}</td></tr>",
+                "<tr data-row data-kind=\"{kind}\" data-is=\"{}{}\"><td>{}</td>",
                 effect.state(),
-                contents.effect(name, ""),
-                status(effect),
-                dash(tests),
-                dash(effect.scenarios.len().saturating_sub(tests)),
-                dash(effect.blocks_missed())
+                if effect.subject_of.is_empty() {
+                    ""
+                } else {
+                    " tested"
+                },
+                contents.effect(name, "")
             );
+            for level in Level::ALL {
+                body += &levels::cell(level, effect);
+            }
+            let missed = match effect.blocks_missed() {
+                0 => "–".to_owned(),
+                n => n.to_string(),
+            };
+            let _ = write!(body, "<td class=\"r\">{missed}</td></tr>");
         }
         body += "</table></div></section>";
     }
@@ -153,7 +150,7 @@ pub(super) fn pages<'a>(
                 section: Section::Effects,
                 top: "../",
                 body: &body,
-                style: STYLE,
+                style: levels::STYLE,
                 script: "",
             };
             Some((files[at].clone()?, page.html()))
@@ -161,40 +158,13 @@ pub(super) fn pages<'a>(
     })
 }
 
-const STYLE: &str = ".steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0 0;padding:0;list-style:none;max-width:760px}.steps li{border-top:4px solid var(--line);padding-top:7px;color:var(--mute);font-size:14px}.steps li.on{border-color:var(--good);color:var(--fg)}.steps b{display:block}";
-
 fn one(contents: &Contents<'_>, coverage: &Coverage, name: &str, effect: &Effect) -> String {
     let about = coverage.names.get(name).map_or("", |name| &name.about);
     let mut out = format!("<h1>{}</h1>", escape(coverage.name(name)));
     if !about.is_empty() {
         let _ = write!(out, "<p>{}</p>", escape(about));
     }
-    let tested = !effect.subject_of.is_empty();
-    out += "<ol class=\"steps\">";
-    for (on, step, what) in [
-        (true, "Listed", "it has code in Showdown"),
-        (
-            tested,
-            "Has a scenario",
-            if tested {
-                "written to test it"
-            } else if effect.in_a_scenario() {
-                "it runs in one, but none tests it"
-            } else {
-                "it runs in none"
-            },
-        ),
-        (false, "Ported", "not counted yet"),
-        (false, "Verified", "not counted yet"),
-    ] {
-        let _ = write!(
-            out,
-            "<li{}><b>{}{step}</b>{what}</li>",
-            if on { " class=\"on\"" } else { "" },
-            if on { "✓ " } else { "" }
-        );
-    }
-    out += "</ol>";
+    out += &levels::of_one(effect);
 
     let (tests, others): (Vec<_>, Vec<_>) = effect
         .scenarios
@@ -343,7 +313,7 @@ mod tests {
             coverage: Some(&coverage),
             main: None,
         });
-        assert!(page.contains("data-kind=\"ability\" data-is=\"partly\"><td><a href=\"effects/ability-drizzle.html\">Drizzle</a>"));
+        assert!(page.contains("data-kind=\"ability\" data-is=\"partly tested\"><td><a href=\"effects/ability-drizzle.html\">Drizzle</a>"));
         assert!(page.contains("data-is=\"none\" aria-pressed=\"false\">In no scenario 1</button>"));
         assert!(page.contains("<summary>1: nothing has it</summary><p>ability:airlock</p>"));
     }

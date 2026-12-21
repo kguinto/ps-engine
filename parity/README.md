@@ -203,7 +203,8 @@ The pages are in three sections:
 
 - **Overview**: the battles that differ from Showdown, what stops the most battles, and
   how many effects no scenario tests. A pull request's shows what it changes instead.
-- **Effects**: a page for each effect, with the scenarios written to test it, the others that
+- **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
+  each has got. The last two aren't counted yet. Then a page for each effect, with the scenarios written to test it, the others that
   run it, and the code none of them runs. The list ends with what's excluded.
 - **Battles**: a page for each scenario, and for any random battles asked for.
 

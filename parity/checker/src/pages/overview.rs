@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::battles::table;
+use super::levels;
 use super::{Contents, Entry, Main};
 use crate::exercised::{Coverage, Effect};
 use crate::frame::{Page, Section, escape};
@@ -23,11 +24,13 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
         section: Section::Overview,
         top: "",
         body: &body,
-        style: ".two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px}@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}",
+        style: &format!("{}{TWO}", levels::STYLE),
         script: "",
     }
     .html()
 }
+
+const TWO: &str = ".two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px}@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}";
 
 fn of_kind<'a>(battles: &'a [Entry], kind: &str) -> Vec<&'a Entry> {
     battles.iter().filter(|e| e.kind() == kind).collect()
@@ -65,9 +68,12 @@ fn state(contents: &Contents<'_>) -> String {
     };
     let mut body = format!(
         "<h1>{title}</h1><p class=\"mute\">Of {}, {matches} match and {unported} need something \
-         that isn't ported.</p>{}<div class=\"two\">",
+         that isn't ported.</p>{}{}<div class=\"two\">",
         plural(contents.battles.len(), "battle", "battles"),
-        section(contents, "Look at these first", &differs)
+        section(contents, "Look at these first", &differs),
+        contents.coverage.map_or_else(String::new, |coverage| {
+            format!("<h2>Effects</h2>{}", levels::totals(coverage))
+        })
     );
     body += &blockers(contents);
     if let Some(coverage) = contents.coverage {

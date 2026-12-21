@@ -12,6 +12,7 @@
 
 mod battles;
 mod effects;
+mod levels;
 mod list_filter;
 mod overview;
 mod search;

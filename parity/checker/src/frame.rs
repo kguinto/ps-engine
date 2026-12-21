@@ -148,7 +148,7 @@ code,pre,.mono{font-family:var(--mono);font-size:13px}pre{margin:4px 0;padding:6
 .status{font-size:14px}.status::before{display:inline-block;width:1.3em;font-weight:700}.differs{color:var(--bad)}.differs::before{content:'✗'}.turns .differs::before{display:inline-block;width:1.2em}.matches,.all{color:var(--good)}.matches::before,.all::before{content:'✓'}.partly{color:var(--warn)}.partly::before{content:'◐'}.unported,.runs,.none{color:var(--mute)}.unported::before,.none::before{content:'–'}.runs::before{content:'○'}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}.chips button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chips input{flex:0 1 300px}.scroll{overflow-x:auto}table.list .mono,table.list .status{white-space:nowrap}table{border-collapse:collapse}table.list{width:100%}th{text-align:left;color:var(--mute);font-size:13px;font-weight:600}table.list th,table.list td{padding:7px 14px 7px 4px;border-bottom:1px solid var(--line);vertical-align:top}.r{text-align:right}
-summary{cursor:pointer}[hidden]{display:none!important}
+summary{cursor:pointer}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
 @media(max-width:700px){.find{flex:1 1 100%;margin:0 0 8px}.wide{display:none}}
 ";
 
