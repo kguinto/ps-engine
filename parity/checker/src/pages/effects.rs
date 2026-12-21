@@ -266,13 +266,16 @@ fn excluded_html(excluded: &[Exclusion]) -> String {
             let _ = write!(out, "<p>{}</p>", escape(&exclusion.effects.join(", ")));
         }
         for block in &exclusion.blocks {
-            let _ = write!(
-                out,
-                "<p>{} <code>{}</code>:</p><pre>{}</pre>",
-                escape(&block.effect),
-                escape(&block.callback),
-                escape(&block.code)
-            );
+            let (effect, callback) = (escape(&block.effect), escape(&block.callback));
+            let _ = if block.code.is_empty() {
+                write!(out, "<p>{effect} <code>{callback}</code>: all of it</p>")
+            } else {
+                let code = escape(&block.code);
+                write!(
+                    out,
+                    "<p>{effect} <code>{callback}</code>:</p><pre>{code}</pre>"
+                )
+            };
         }
         out += "</details>";
     }
@@ -320,6 +323,8 @@ mod tests {
         assert!(page.contains("data-kind=\"ability\" data-is=\"partly tested\"><td><a href=\"effects/ability-drizzle.html\">Drizzle</a>"));
         assert!(page.contains("data-is=\"none\" aria-pressed=\"false\">In no scenario 1</button>"));
         assert!(page.contains("<summary>1: nothing has it</summary><p>ability:airlock</p>"));
+        assert!(page.contains("<p>move:taunt <code>onHit</code>:</p><pre>throw;</pre>"));
+        assert!(page.contains("<p>move:curse <code>onEnd</code>: all of it</p>"));
     }
 
     #[test]

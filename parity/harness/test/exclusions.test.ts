@@ -16,6 +16,10 @@ const effects = () => ({
 
 const block = (code: string) => ({ effect: 'move:used', callback: 'onHit', code });
 
+const whole = (callback: string) => [
+  { reason: 'a test', effects: [], blocks: [{ effect: 'move:used', callback }] },
+];
+
 test('excluded effects and blocks are left out', () => {
   const reason = 'a test';
   const all = effects();
@@ -38,6 +42,16 @@ test('an excluded block of a callback that no scenario runs is left alone', () =
   const all = { 'move:used': { scenarios: [], random: 3, not_run: ['onHit'] } };
   const exclusions = [{ reason: 'a test', effects: [], blocks: [block('return;')] }];
   assert.deepEqual(withoutExcluded(all, exclusions), all);
+});
+
+test('a whole callback that no battle runs is left out', () => {
+  const all = { 'move:used': { scenarios: ['attack/a'], random: 0, not_run: ['onEnd', 'onHit'] } };
+  assert.deepEqual(exclusionProblems(all, whole('onEnd')), []);
+  const some = withoutExcluded(all, whole('onEnd'));
+  assert.deepEqual(some['move:used']?.not_run, ['onHit']);
+  assert.ok(!('not_run' in (withoutExcluded(some, whole('onHit'))['move:used'] ?? {})));
+  // It ran, or Showdown no longer has it.
+  assert.equal(exclusionProblems(some, whole('onEnd')).length, 1);
 });
 
 test('an exclusion that has run, even in a random battle, or is gone, is reported', () => {

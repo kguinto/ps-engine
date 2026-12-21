@@ -38,6 +38,10 @@ struct Exclusions {
 #[serde(deny_unknown_fields)]
 struct Exclusion {
     reason: String,
+    /// What would let a battle reach it, such as `item:powerherb`, if ps-data ever had it.
+    /// Only a test uses it: the harness ignores it.
+    #[serde(default)]
+    needs: Vec<String>,
     /// Whole effects.
     #[serde(default)]
     effects: Vec<String>,
@@ -45,13 +49,15 @@ struct Exclusion {
     blocks: Vec<Block>,
 }
 
-/// One block of an effect's code.
+/// One block of an effect's code, or a whole function.
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Block {
     effect: String,
     callback: String,
-    code: String,
+    /// Missing for a whole function.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<String>,
 }
 
 /// Measures every scenario and random battle, which have to be recorded first.
@@ -136,15 +142,28 @@ mod tests {
             .collect()
     }
 
-    /// Whether a Pokémon has or learns something, in any patch. If ps-data gives one an
-    /// excluded ability or move, a battle could reach it, whether or not one has yet.
+    fn id(name: &str) -> String {
+        let letters = name.chars().filter(char::is_ascii_alphanumeric);
+        letters.map(|c| c.to_ascii_lowercase()).collect()
+    }
+
+    /// The ids of everything in one of ps-data's folders.
+    fn ids(folder: &str) -> impl Iterator<Item = String> {
+        let files = fs::read_dir(game_data().unwrap().join(folder)).unwrap();
+        files.map(|file| {
+            let path = file.unwrap().path();
+            path.file_stem().unwrap().to_str().unwrap().to_owned()
+        })
+    }
+
+    /// Whether ps-data has something in any patch: an item, a Pokémon, an ability that one has
+    /// or a move that one learns. If it gets one that an exclusion says is missing, a battle
+    /// could reach the code, whether or not one has yet.
     #[test]
-    fn no_pokemon_has_an_excluded_ability_or_move() {
-        let id = |name: &str| -> String {
-            let letters = name.chars().filter(char::is_ascii_alphanumeric);
-            letters.map(|c| c.to_ascii_lowercase()).collect()
-        };
+    fn ps_data_has_nothing_that_an_exclusion_says_is_missing() {
         let mut had = std::collections::BTreeSet::new();
+        had.extend(ids("items").map(|item| format!("item:{item}")));
+        had.extend(ids("pokedex").map(|species| format!("pokemon:{species}")));
         for species in versions("pokedex") {
             let abilities = species["abilities"].as_object().unwrap().values();
             had.extend(abilities.map(|a| format!("ability:{}", id(a.as_str().unwrap()))));
@@ -153,9 +172,39 @@ mod tests {
             let moves = learnset["moves"].as_array().unwrap().iter();
             had.extend(moves.map(|m| format!("move:{}", m.as_str().unwrap())));
         }
-        assert!(had.contains("ability:intimidate") && had.contains("move:protect"));
-        for effect in exclusions().unwrap().iter().flat_map(|e| &e.effects) {
-            assert!(!had.contains(effect), "a Pokémon has {effect}");
+        for known in [
+            "item:leftovers",
+            "pokemon:mimikyu",
+            "ability:intimidate",
+            "move:protect",
+        ] {
+            assert!(had.contains(known), "{known}");
+        }
+        for exclusion in exclusions().unwrap() {
+            for need in &exclusion.needs {
+                let kind = need.split_once(':').map(|(kind, _)| kind);
+                assert!(
+                    matches!(kind, Some("item" | "pokemon" | "ability" | "move")),
+                    "{need} isn't something ps-data could have"
+                );
+            }
+            for missing in exclusion.effects.iter().chain(&exclusion.needs) {
+                assert!(!had.contains(missing), "ps-data has {missing}");
+            }
+        }
+    }
+
+    /// Some code is excluded because it only runs for a Pokémon of another species.
+    #[test]
+    fn no_other_pokemon_has_morpekos_or_palafins_ability() {
+        for (ability, holder) in [("hungerswitch", "Morpeko"), ("zerotohero", "Palafin")] {
+            for species in versions("pokedex") {
+                let mut abilities = species["abilities"].as_object().unwrap().values();
+                let name = species["name"].as_str().unwrap();
+                if abilities.any(|a| id(a.as_str().unwrap()) == ability) {
+                    assert!(name.starts_with(holder), "{name} has {ability}");
+                }
+            }
         }
     }
 }

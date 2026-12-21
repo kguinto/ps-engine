@@ -169,9 +169,11 @@ effect by chance, among many others, so it's for finding problems nobody thought
 
 It says what Showdown ran, not what the engine gets right. Everything counts, except code
 for older generations and what's in `coverage-excluded.toml`. Each exclusion is the
-maintainer's decision, with a reason, for code that no Champions battle can reach. The
-command fails if any battle, even a random one, runs it. Effects that only Showdown's battle
-engine handles, such as Levitate, aren't listed yet, and neither is the battle engine itself.
+maintainer's decision, with a reason, for code that no Champions battle can reach, singles
+included. The command fails if any battle, even a random one, runs it. Where the reason is
+that Champions doesn't have something, such as an item, a test fails if ps-data gets it.
+Effects that only Showdown's battle engine handles, such as Levitate, aren't listed yet, and
+neither is the battle engine itself.
 
 `harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,

@@ -2,11 +2,14 @@
 # Champions can reach it. Everything else counts, however unlikely.
 #
 # Each entry was decided by the maintainer: don't add one without asking. An entry names
-# whole effects, or single blocks by their code as `exercised.json` shows it. A function that
-# no scenario runs still counts as one thing missed, even if a block in it is excluded.
+# whole effects, or single blocks by their code as `exercised.json` shows it. A block with no
+# `code` is a whole function that no battle runs. Otherwise a function that no scenario runs
+# still counts as one thing missed, even if a block in it is excluded.
 #
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
-# checks that no Pokémon in ps-data has these abilities or learns these moves.
+# checks that ps-data has none of the abilities, items, moves and Pokémon that an entry says
+# are missing, in `effects` or `needs`. Nothing can check an entry whose reason is only how
+# Showdown works, so read its source again when moving to a newer version.
 
 [[excluded]]
 reason = "no Pokémon in ps-data has the ability"
@@ -153,4 +156,605 @@ blocks = [
   { effect = "move:heavyslam", callback = "onTryHit", code = '{ this.add("-fail", pokemon, "Dynamax"); this.attrLastMove("[still]"); return null; }' },
   { effect = "move:lowkick", callback = "onTryHit", code = '{ this.add("-fail", pokemon, "Dynamax"); this.attrLastMove("[still]"); return null; }' },
   { effect = "move:taunt", callback = "condition.onBeforeMove", code = '&& move.isZOrMaxPowered' },
+]
+
+# Champions doesn't have what the code needs.
+#
+# `needs` names what's missing, if it's something ps-data would have. A test fails if ps-data
+# ever gets one, since the code could then run.
+
+[[excluded]]
+reason = "Champions has no Terastallization"
+blocks = [
+  { effect = "ability:adaptability", callback = "onModifySTAB", code = '{ return 2.25; }' },
+  { effect = "ability:opportunist", callback = "onAnyAfterTerastallization" },
+  { effect = "ability:illusion", callback = "onBeforeSwitchIn", code = '|| !["Ogerpon", "Terapagos"].includes(possibleTarget.species.baseSpecies)' },
+  { effect = "item:mirrorherb", callback = "onAnyAfterTerastallization" },
+  { effect = "move:forestscurse", callback = "onHit", code = 'return false;' },
+  { effect = "move:trickortreat", callback = "onHit", code = 'return false;' },
+  { effect = "move:reflecttype", callback = "onHit", code = 'return false; (2)' },
+]
+
+[[excluded]]
+reason = "only Arceus, Silvally and Terastallized Pokémon can't change type"
+needs = ["pokemon:arceus", "pokemon:silvally"]
+blocks = [
+  { effect = "ability:colorchange", callback = "onAfterMoveSecondary", code = 'return false;' },
+  { effect = "ability:libero", callback = "onPrepareHit", code = 'return;' },
+  { effect = "ability:protean", callback = "onPrepareHit", code = 'return;' },
+  { effect = "move:conversion2", callback = "onHit", code = 'return false;' },
+  { effect = "move:reflecttype", callback = "onHit", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "only Morpeko can have Hunger Switch, and Champions has no Terastallization"
+blocks = [
+  { effect = "ability:hungerswitch", callback = "onResidual", code = 'return;' },
+]
+
+[[excluded]]
+reason = "Champions has no Z-Moves"
+blocks = [
+  { effect = "ability:contrary", callback = "onChangeBoost", code = 'return;' },
+  { effect = "ability:simple", callback = "onChangeBoost", code = 'return;' },
+  { effect = "ability:aerilate", callback = "onModifyType", code = '&& move.category !== "Status"' },
+  { effect = "ability:dragonize", callback = "onModifyType", code = '&& move.category !== "Status"' },
+  { effect = "ability:pixilate", callback = "onModifyType", code = '&& move.category !== "Status"' },
+  { effect = "ability:refrigerate", callback = "onModifyType", code = '&& move.category !== "Status"' },
+  { effect = "ability:sheerforce", callback = "onModifyMove", code = 'delete move.selfBoost;' },
+  { effect = "move:focusenergy", callback = "condition.onStart", code = '{ this.add("-start", target, "move: Focus Energy", "[zeffect]"); }' },
+  { effect = "move:followme", callback = "condition.onStart", code = '{ this.add("-singleturn", target, "move: Follow Me", "[zeffect]"); }' },
+  { effect = "move:sleeptalk", callback = "onHit", code = '&& move.basePower !== 1' },
+]
+
+[[excluded]]
+reason = "Champions has no Dynamax, Max Moves or Z-Moves"
+blocks = [
+  { effect = "ability:costar", callback = "onStart", code = 'pokemon.volatiles[volatile].layers = ally.volatiles[volatile].layers;' },
+  { effect = "ability:forewarn", callback = "onStart", code = 'bp = 80;' },
+  { effect = "condition:lockedmove", callback = "onLockMove", code = 'return;' },
+  { effect = "item:choiceband", callback = "onModifyAtk", code = 'return;' },
+  { effect = "item:choicescarf", callback = "onModifySpe", code = 'return;' },
+  { effect = "item:choicespecs", callback = "onModifySpA", code = 'return;' },
+  { effect = "move:banefulbunker", callback = "condition.onHit", code = '&& this.checkMoveMakesContact(move, source, target)' },
+  { effect = "move:banefulbunker", callback = "condition.onHit", code = '{ source.trySetStatus("psn", target, this.dex.getActiveMove("Baneful Bunker")); }' },
+  { effect = "move:kingsshield", callback = "condition.onHit", code = '&& this.checkMoveMakesContact(move, source, target)' },
+  { effect = "move:kingsshield", callback = "condition.onHit", code = '''{ this.boost({ atk: -1 }, source, target, this.dex.getActiveMove("King's Shield")); }''' },
+  { effect = "move:spikyshield", callback = "condition.onHit", code = '&& this.checkMoveMakesContact(move, source, target)' },
+  { effect = "move:spikyshield", callback = "condition.onHit", code = '{ this.damage(source.baseMaxhp / 8, source, target); }' },
+  { effect = "move:copycat", callback = "onHit", code = '&& move.baseMove' },
+  { effect = "move:copycat", callback = "onHit", code = 'move = this.dex.moves.get(move.baseMove);' },
+  { effect = "move:eeriespell", callback = "secondary.onHit", code = '&& move.baseMove' },
+  { effect = "move:eeriespell", callback = "secondary.onHit", code = 'move = this.dex.moves.get(move.baseMove);' },
+  { effect = "move:encore", callback = "condition.onStart", code = '&& move.baseMove' },
+  { effect = "move:encore", callback = "condition.onStart", code = 'move = this.dex.moves.get(move.baseMove);' },
+  { effect = "move:spite", callback = "onHit", code = '&& move.baseMove' },
+  { effect = "move:spite", callback = "onHit", code = 'move = this.dex.moves.get(move.baseMove);' },
+  { effect = "move:magneticflux", callback = "onHitSide", code = '|| this.runEvent("TryHit", ally, source, move)' },
+  { effect = "move:psychup", callback = "onHit", code = 'source.volatiles[volatile].layers = target.volatiles[volatile].layers;' },
+  { effect = "move:torment", callback = "condition.onStart", code = 'this.effectState.duration = 3;' },
+  { effect = "move:torment", callback = "condition.onStart", code = '{ delete pokemon.volatiles["torment"]; return false; }' },
+]
+
+[[excluded]]
+reason = "only Power Herb skips the turn spent charging"
+needs = ["item:powerherb"]
+blocks = [
+  { effect = "move:bounce", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:dig", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:dive", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:electroshot", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:fly", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:meteorbeam", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:phantomforce", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:skyattack", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:solarbeam", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:solarblade", callback = "onTryMove", code = '{ return; }' },
+]
+
+[[excluded]]
+reason = "only Ability Shield stops an ability changing here"
+needs = ["item:abilityshield"]
+blocks = [
+  { effect = "ability:trace", callback = "onStart", code = '{ this.add("-block", pokemon, "item: Ability Shield"); this.effectState.seek = false; }' },
+  { effect = "move:doodle", callback = "onHit", code = 'else if (!success && oldAbility === null) { success = null; }' },
+  { effect = "move:entrainment", callback = "onHit", code = 'return oldAbility;' },
+  { effect = "move:gastroacid", callback = "onTryHit", code = '{ this.add("-block", target, "item: Ability Shield"); return null; }' },
+  { effect = "move:gastroacid", callback = "condition.onStart", code = 'return false;' },
+  { effect = "move:roleplay", callback = "onHit", code = 'return oldAbility;' },
+  { effect = "move:simplebeam", callback = "onHit", code = 'return oldAbility;' },
+  { effect = "move:worryseed", callback = "onHit", code = 'return oldAbility;' },
+]
+
+[[excluded]]
+reason = "only Utility Umbrella makes a Pokémon's weather differ from the field's here"
+needs = ["item:utilityumbrella"]
+blocks = [
+  { effect = "ability:dryskin", callback = "onWeather", code = 'return;' },
+  { effect = "ability:raindish", callback = "onWeather", code = 'return;' },
+  { effect = "ability:solarpower", callback = "onWeather", code = 'return;' },
+  { effect = "condition:raindance", callback = "onWeatherModifyDamage", code = 'return;' },
+  { effect = "condition:sunnyday", callback = "onWeatherModifyDamage", code = 'return;' },
+  { effect = "condition:sunnyday", callback = "onImmunity", code = 'return;' },
+]
+
+[[excluded]]
+reason = "it needs Grip Claw"
+needs = ["item:gripclaw"]
+blocks = [
+  { effect = "condition:partiallytrapped", callback = "durationCallback", code = 'return 8;' },
+]
+
+[[excluded]]
+reason = "it needs Destiny Knot"
+needs = ["item:destinyknot"]
+blocks = [
+  { effect = "move:attract", callback = "condition.onStart", code = '{ this.add("-start", pokemon, "Attract", "[from] item: Destiny Knot", `[of] ${source}`); }' },
+]
+
+[[excluded]]
+reason = "it needs Heavy-Duty Boots"
+needs = ["item:heavydutyboots"]
+blocks = [
+  { effect = "move:stealthrock", callback = "condition.onSwitchIn", code = 'return;' },
+]
+
+[[excluded]]
+reason = "no Berry in ps-data raises a stat"
+needs = [
+  "item:apicotberry",
+  "item:ganlonberry",
+  "item:keeberry",
+  "item:liechiberry",
+  "item:marangaberry",
+  "item:petayaberry",
+  "item:salacberry",
+  "item:starfberry",
+]
+blocks = [
+  { effect = "ability:ripen", callback = "onChangeBoost", code = '{ let b; for (b in boost) { boost[b] *= 2; } }' },
+]
+
+[[excluded]]
+reason = "it needs Kyogre or Groudon, holding its orb"
+needs = ["item:blueorb", "item:redorb", "pokemon:kyogre", "pokemon:groudon"]
+blocks = [
+  { effect = "ability:drizzle", callback = "onStart", code = '&& source.item === "blueorb"' },
+  { effect = "ability:drizzle", callback = "onStart", code = 'return;' },
+  { effect = "ability:drought", callback = "onStart", code = '&& source.item === "redorb"' },
+  { effect = "ability:drought", callback = "onStart", code = 'return;' },
+]
+
+[[excluded]]
+reason = "only the move Hail sets hail"
+needs = ["move:hail"]
+blocks = [
+  { effect = "ability:forecast", callback = "onWeatherChange", code = 'case "hail":' },
+  { effect = "ability:icebody", callback = "onImmunity", code = 'return false;' },
+  { effect = "ability:snowcloak", callback = "onImmunity", code = 'return false;' },
+  { effect = "move:weatherball", callback = "onModifyType", code = 'case "hail":' },
+  { effect = "move:weatherball", callback = "onModifyMove", code = 'case "hail":' },
+]
+
+[[excluded]]
+reason = "it needs Hidden Power"
+needs = ["move:hiddenpower"]
+blocks = [
+  { effect = "ability:anticipation", callback = "onStart", code = '? target.hpType' },
+]
+
+[[excluded]]
+reason = "it needs Secret Power"
+needs = ["move:secretpower"]
+blocks = [
+  { effect = "ability:parentalbond", callback = "onSourceModifySecondaries", code = '&& move.hit < 2' },
+  { effect = "ability:parentalbond", callback = "onSourceModifySecondaries", code = '{ return secondaries.filter((effect) => effect.volatileStatus === "flinch"); }' },
+]
+
+[[excluded]]
+reason = "it needs Gust or Twister"
+needs = ["move:gust", "move:twister"]
+blocks = [
+  { effect = "move:bounce", callback = "condition.onSourceBasePower", code = '{ return this.chainModify(2); }' },
+  { effect = "move:fly", callback = "condition.onSourceModifyDamage", code = '{ return this.chainModify(2); }' },
+]
+
+[[excluded]]
+reason = "it needs Sky Drop"
+needs = ["move:skydrop"]
+blocks = [
+  { effect = "move:gravity", callback = "condition.onFieldStart", code = '{ applies = true; this.queue.cancelMove(pokemon); if (pokemon.volatiles["skydrop"].source) { this.add("-end", pokemon.vo…' },
+  { effect = "move:ragepowder", callback = "condition.onFoeRedirectTarget", code = 'return;' },
+]
+
+[[excluded]]
+reason = "it needs Telekinesis"
+needs = ["move:telekinesis"]
+blocks = [
+  { effect = "move:gravity", callback = "condition.onFieldStart", code = '{ applies = true; delete pokemon.volatiles["telekinesis"]; }' },
+  { effect = "move:smackdown", callback = "condition.onStart", code = '{ applies = true; delete pokemon.volatiles["telekinesis"]; }' },
+]
+
+[[excluded]]
+reason = "it needs Hydro Steam"
+needs = ["move:hydrosteam"]
+blocks = [
+  { effect = "condition:sunnyday", callback = "onWeatherModifyDamage", code = '&& attacker.effectiveWeather() === "sunnyday"' },
+  { effect = "condition:sunnyday", callback = "onWeatherModifyDamage", code = '{ this.debug("Sunny Day Hydro Steam boost"); return this.chainModify(1.5); }' },
+]
+
+[[excluded]]
+reason = "it needs Nightmare"
+needs = ["move:nightmare"]
+blocks = [
+  { effect = "condition:slp", callback = "onStart", code = '{ this.add("-end", target, "Nightmare", "[silent]"); }' },
+]
+
+[[excluded]]
+reason = "it needs Snatch: otherwise the move has already failed without a Stockpile"
+needs = ["move:snatch"]
+blocks = [
+  { effect = "move:swallow", callback = "onTry", code = 'return;' },
+  { effect = "move:swallow", callback = "onHit", code = '|| 1' },
+]
+
+[[excluded]]
+reason = "Aromatherapy is the only Grass move aimed at its user's side"
+needs = ["move:aromatherapy"]
+blocks = [
+  { effect = "ability:sapsipper", callback = "onAllyTryHitSide", code = '{ this.boost({ atk: 1 }, this.effectState.target); }' },
+]
+
+[[excluded]]
+reason = "no move but Body Press attacks with a different stat, and that uses Defense"
+blocks = [
+  { effect = "move:wonderroom", callback = "condition.onModifyMove", code = ': "Sp. "' },
+  { effect = "move:wonderroom", callback = "condition.onModifyMove", code = ': "def"' },
+  { effect = "move:wonderroom", callback = "condition.onModifyMove", code = 'return;' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Persistent"
+needs = ["ability:persistent"]
+blocks = [
+  { effect = "move:gravity", callback = "condition.durationCallback", code = '{ this.add("-activate", source, "ability: Persistent", "[move] Gravity"); return 7; }' },
+  { effect = "move:gravity", callback = "condition.onFieldStart", code = '{ this.add("-fieldstart", "move: Gravity", "[persistent]"); }' },
+  { effect = "move:magicroom", callback = "condition.durationCallback", code = '{ this.add("-activate", source, "ability: Persistent", "[move] Magic Room"); return 7; }' },
+  { effect = "move:magicroom", callback = "condition.onFieldStart", code = '{ this.add("-fieldstart", "move: Magic Room", `[of] ${source}`, "[persistent]"); }' },
+  { effect = "move:trickroom", callback = "condition.durationCallback", code = '{ this.add("-activate", source, "ability: Persistent", "[move] Trick Room"); return 7; }' },
+  { effect = "move:trickroom", callback = "condition.onFieldStart", code = '{ this.add("-fieldstart", "move: Trick Room", `[of] ${source}`, "[persistent]"); }' },
+  { effect = "move:wonderroom", callback = "condition.durationCallback", code = '{ this.add("-activate", source, "ability: Persistent", "[move] Wonder Room"); return 7; }' },
+  { effect = "move:wonderroom", callback = "condition.onFieldStart", code = '{ this.add("-fieldstart", "move: Wonder Room", `[of] ${source}`, "[persistent]"); }' },
+  { effect = "move:safeguard", callback = "condition.durationCallback", code = '{ this.add("-activate", source, "ability: Persistent", "[move] Safeguard"); return 7; }' },
+  { effect = "move:safeguard", callback = "condition.onSideStart", code = '{ this.add("-sidestart", side, "Safeguard", "[persistent]"); }' },
+  { effect = "move:tailwind", callback = "condition.durationCallback", code = '{ this.add("-activate", source, "ability: Persistent", "[move] Tailwind"); return 6; }' },
+  { effect = "move:tailwind", callback = "condition.onSideStart", code = '{ this.add("-sidestart", side, "move: Tailwind", "[persistent]"); }' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Misty Surge, the only ability that sets this terrain"
+needs = ["ability:mistysurge"]
+blocks = [
+  { effect = "move:mistyterrain", callback = "condition.onFieldStart", code = '{ this.add("-fieldstart", "move: Misty Terrain", "[from] ability: " + effect.name, `[of] ${source}`); }' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Aura Break"
+needs = ["ability:aurabreak"]
+blocks = [
+  { effect = "ability:fairyaura", callback = "onAnyBasePower", code = '? 3072' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Mycelium Might"
+needs = ["ability:myceliummight"]
+blocks = [
+  { effect = "item:quickclaw", callback = "onFractionalPriority", code = 'return;' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Normalize"
+needs = ["ability:normalize"]
+blocks = [
+  { effect = "condition:futuremove", callback = "onEnd", code = '&& this.gen >= 6' },
+  { effect = "condition:futuremove", callback = "onEnd", code = '{ data.moveData.type = "Normal"; }' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Neutralizing Gas, the only thing that starts the ability twice"
+needs = ["ability:neutralizinggas"]
+blocks = [
+  { effect = "ability:unnerve", callback = "onStart", code = 'return;' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has an ability that causes this: only Poison Puppeteer confuses, only Toxic Chain badly poisons, and none freezes"
+needs = ["ability:poisonpuppeteer", "ability:toxicchain"]
+blocks = [
+  { effect = "condition:confusion", callback = "onStart", code = '{ this.add("-start", target, "confusion", "[from] ability: " + sourceEffect.name, `[of] ${source}`); }' },
+  { effect = "condition:tox", callback = "onStart", code = '{ this.add("-status", target, "tox", "[from] ability: " + sourceEffect.name, `[of] ${source}`); }' },
+  { effect = "condition:frz", callback = "onStart", code = '{ this.add("-status", target, "frz", "[from] ability: " + sourceEffect.name, `[of] ${source}`); }' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Dancer. Otherwise a Pokémon has always moved by the time it can be Disabled"
+needs = ["ability:dancer"]
+blocks = [
+  { effect = "move:disable", callback = "condition.onStart", code = '''{ this.debug(`Pokemon hasn't moved yet`); return false; }''' },
+]
+
+[[excluded]]
+reason = "no Pokémon is without an ability"
+needs = ["ability:noability"]
+blocks = [
+  { effect = "ability:trace", callback = "onStart", code = '{ this.effectState.seek = false; }' },
+]
+
+[[excluded]]
+reason = "it needs Cramorant, with Gulp Missile"
+needs = ["pokemon:cramorant", "ability:gulpmissile"]
+blocks = [
+  { effect = "move:dive", callback = "onTryMove", code = '&& !attacker.transformed' },
+  { effect = "move:dive", callback = "onTryMove", code = '&& attacker.species.name === "Cramorant"' },
+  { effect = "move:dive", callback = "onTryMove", code = '{ const forme = attacker.hp <= attacker.maxhp / 2 ? "cramorantgorging" : "cramorantgulping"; attacker.formeChange(forme,…' },
+]
+
+[[excluded]]
+reason = "it needs Ash-Greninja"
+needs = ["pokemon:greninjaash"]
+blocks = [
+  { effect = "ability:battlebond", callback = "onModifyMove", code = '&& !attacker.transformed' },
+  { effect = "ability:battlebond", callback = "onModifyMove", code = '{ move.multihit = 3; }' },
+  { effect = "move:watershuriken", callback = "basePowerCallback", code = '&& !pokemon.transformed' },
+  { effect = "move:watershuriken", callback = "basePowerCallback", code = '&& pokemon.hasAbility("battlebond")' },
+  { effect = "move:watershuriken", callback = "basePowerCallback", code = '{ return move.basePower + 5; }' },
+]
+
+[[excluded]]
+reason = "it needs Shaymin"
+needs = ["pokemon:shaymin", "pokemon:shayminsky"]
+blocks = [
+  { effect = "condition:frz", callback = "onStart", code = '&& target.baseSpecies.baseSpecies === "Shaymin"' },
+  { effect = "condition:frz", callback = "onStart", code = '{ target.formeChange("Shaymin", this.effect, true); }' },
+]
+
+[[excluded]]
+reason = "it needs Totem Mimikyu"
+needs = ["pokemon:mimikyutotem"]
+blocks = [
+  { effect = "ability:disguise", callback = "onUpdate", code = '? "Mimikyu-Busted-Totem"' },
+]
+
+# Showdown always checks or settles something first, so the code can't run. These were worked out
+# by reading Showdown, and hold in singles as well as doubles.
+
+[[excluded]]
+reason = "the hit is always noted before this is called"
+blocks = [
+  { effect = "ability:berserk", callback = "onAfterMoveSecondary", code = 'return;' },
+]
+
+[[excluded]]
+reason = "the Pokémon has fainted by then, and a fainted Pokémon's ability is ignored"
+blocks = [
+  { effect = "ability:colorchange", callback = "onAfterMoveSecondary", code = 'return;' },
+  { effect = "ability:pickpocket", callback = "onAfterMoveSecondary", code = '{ source.item = yourItem.id; return; }' },
+]
+
+[[excluded]]
+reason = "the list of allies it's given leaves out any that have fainted"
+blocks = [
+  { effect = "ability:commander", callback = "onUpdate", code = 'pokemon.removeVolatile("commanding"); }' },
+  { effect = "ability:receiver", callback = "onAllyFaint", code = 'return;' },
+]
+
+[[excluded]]
+reason = "the list of foes leaves out any that have fainted, a fainted Pokémon can't be trapped, and in singles and doubles the rest are all adjacent"
+blocks = [
+  { effect = "ability:shadowtag", callback = "onFoeMaybeTrapPokemon", code = 'return;' },
+]
+
+[[excluded]]
+reason = "there's always a target, and immunity is checked before critical hits and effectiveness"
+blocks = [
+  { effect = "ability:disguise", callback = "onCriticalHit", code = 'return; (2)' },
+  { effect = "ability:disguise", callback = "onCriticalHit", code = 'return;' },
+  { effect = "ability:disguise", callback = "onEffectiveness", code = 'return;' },
+]
+
+[[excluded]]
+reason = "a drop to a stat already at -6 has become 0 before this is called"
+blocks = [
+  { effect = "ability:mirrorarmor", callback = "onTryBoost", code = 'continue;' },
+]
+
+[[excluded]]
+reason = "only Palafin can have Zero to Hero"
+blocks = [
+  { effect = "ability:zerotohero", callback = "onSwitchOut", code = 'return;' },
+  { effect = "ability:zerotohero", callback = "onSwitchIn", code = 'return;' },
+]
+
+[[excluded]]
+reason = "Champions' Flash Fire doesn't have the code that would end it"
+blocks = [
+  { effect = "ability:flashfire", callback = "condition.onEnd" },
+]
+
+[[excluded]]
+reason = "healing always has a cause"
+blocks = [
+  { effect = "ability:ripen", callback = "onTryHeal", code = 'return;' },
+]
+
+[[excluded]]
+reason = "the event only goes to the Pokémon that used the item"
+blocks = [
+  { effect = "ability:unburden", callback = "onAfterUseItem", code = 'return;' },
+]
+
+[[excluded]]
+reason = "nothing makes Dragon Darts, the only move that picks its targets this way, a Water move"
+blocks = [
+  { effect = "ability:stormdrain", callback = "onAnyRedirectTarget", code = 'move.smartTarget = false;' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: a move is always being used when this is called"
+blocks = [
+  { effect = "ability:rockhead", callback = "onDamage", code = 'throw new Error("Battle.activeMove is null");' },
+  { effect = "ability:stickyhold", callback = "onTakeItem", code = 'throw new Error("Battle.activeMove is null");' },
+  { effect = "condition:choicelock", callback = "onStart", code = 'throw new Error("Battle.activeMove is null");' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: confusion damage is always a number"
+blocks = [
+  { effect = "condition:confusion", callback = "onBeforeMove", code = 'throw new Error("Confusion damage not dealt");' },
+]
+
+[[excluded]]
+reason = "the counter starts at 3 and only grows"
+blocks = [
+  { effect = "condition:stall", callback = "onStallMove", code = '|| 1' },
+  { effect = "move:allyswitch", callback = "condition.onRestart", code = '|| 1' },
+]
+
+[[excluded]]
+reason = "effectiveness is only ever worked out for a target"
+blocks = [
+  { effect = "item:ironball", callback = "onEffectiveness", code = 'return;' },
+]
+
+[[excluded]]
+reason = "the holder is active with HP left, and nothing can take its Eject Button before it's used"
+blocks = [
+  { effect = "item:ejectbutton", callback = "onAfterMoveSecondary", code = '{ target.switchFlag = false; }' },
+]
+
+[[excluded]]
+reason = "the move's `onTry` has already failed it in this case"
+blocks = [
+  { effect = "move:comeuppance", callback = "damageCallback", code = 'return 0;' },
+  { effect = "move:counter", callback = "damageCallback", code = 'return 0;' },
+  { effect = "move:metalburst", callback = "damageCallback", code = 'return 0;' },
+  { effect = "move:mirrorcoat", callback = "damageCallback", code = 'return 0;' },
+  { effect = "move:spitup", callback = "basePowerCallback", code = 'return false;' },
+  { effect = "move:stockpile", callback = "condition.onRestart", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "a Speed of 0 is out of reach: the slowest Pokémon, with every drop there is, still has 1"
+needs = [
+  "move:grasspledge",
+  "pokemon:bonsly",
+  "pokemon:ferroseed",
+  "pokemon:gimmighoul",
+  "pokemon:gossifleur",
+  "pokemon:munchlax",
+  "pokemon:pyukumuku",
+  "pokemon:shuckle",
+  "pokemon:trapinch",
+]
+blocks = [
+  { effect = "move:electroball", callback = "basePowerCallback", code = 'ratio = 0;' },
+  { effect = "move:gyroball", callback = "basePowerCallback", code = 'power = 1;' },
+]
+
+[[excluded]]
+reason = "an empty place would crash Showdown on the next line, and a fainted partner still fills its place"
+blocks = [
+  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (3)' },
+]
+
+[[excluded]]
+reason = "both Pokémon have at least 1 HP, so their average is at least 1"
+blocks = [
+  { effect = "move:painsplit", callback = "onHit", code = '|| 1' },
+]
+
+[[excluded]]
+reason = "with no foe standing, it's given the one in the first place, which is never empty"
+blocks = [
+  { effect = "move:curse", callback = "onHit", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "nothing makes an Encored Pokémon lose the move. Mimic and Sketch aren't in ps-data, and Transform can't be Encored"
+needs = ["move:mimic", "move:sketch"]
+blocks = [
+  { effect = "move:encore", callback = "condition.onDisableMove", code = '{ return; }' },
+]
+
+[[excluded]]
+reason = "a move like this is never given its own user as the target"
+blocks = [
+  { effect = "move:entrainment", callback = "onTryHit", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "a move slot is never empty and never Struggle"
+blocks = [
+  { effect = "move:imprison", callback = "condition.onFoeDisableMove", code = 'continue;' },
+  { effect = "move:sleeptalk", callback = "onHit", code = 'continue;' },
+]
+
+[[excluded]]
+reason = "Gravity itself stops the move first"
+blocks = [
+  { effect = "move:magnetrise", callback = "onTry", code = '{ this.add("cant", source, "move: Gravity", move); return null; }' },
+]
+
+[[excluded]]
+reason = "being off the ground is checked elsewhere, so this is never asked about Ground"
+blocks = [
+  { effect = "move:magnetrise", callback = "condition.onImmunity", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "the cause and the Pokémon behind it are always filled in"
+blocks = [
+  { effect = "move:safeguard", callback = "condition.onSetStatus", code = 'return;' },
+  { effect = "move:safeguard", callback = "condition.onTryAddVolatile", code = 'return;' },
+]
+
+[[excluded]]
+reason = "nothing removes Salt Cure but leaving the field, which doesn't run this"
+blocks = [
+  { effect = "move:saltcure", callback = "condition.onEnd" },
+]
+
+[[excluded]]
+reason = "Uproar locks its user in and uses no PP, so the user can't have used Struggle"
+blocks = [
+  { effect = "move:uproar", callback = "condition.onResidual", code = '{ delete target.volatiles["uproar"]; }' },
+]
+
+[[excluded]]
+reason = "the only handler of this event is Destiny Knot's, which never refuses"
+blocks = [
+  { effect = "move:attract", callback = "condition.onStart", code = '{ this.debug("Attract event failed"); return false; }' },
+]
+
+# Only kinds of battle that Champions doesn't have reach it. Singles does count: Champions has it,
+# though ps-data doesn't have its rules yet.
+
+[[excluded]]
+reason = "only in triples"
+blocks = [
+  { effect = "move:allyswitch", callback = "onHit", code = '&& pokemon.position === 1' },
+  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (2)' },
+]
+
+[[excluded]]
+reason = "only in battles with four players"
+blocks = [
+  { effect = "move:courtchange", callback = "onHitField", code = '{ const sides = [this.sides[0], this.sides[3], this.sides[1], this.sides[2]]; const temp = { 0: {}, 1: {}, 2: {}, 3: {} …' },
+  { effect = "move:healbell", callback = "onHit", code = '?.pokemon' },
+]
+
+[[excluded]]
+reason = "only under a rule for random teams"
+blocks = [
+  { effect = "ability:illusion", callback = "onEnd", code = '''{ this.hint("Illusion Level Mod is active, so this Pok\xE9mon's true level was hidden.", true); }''' },
 ]

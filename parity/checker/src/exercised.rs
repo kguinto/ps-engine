@@ -122,9 +122,13 @@ pub struct Exclusion {
     /// Single blocks of code.
     #[serde(default)]
     pub blocks: Vec<Block>,
+    /// What would let a battle reach it, if ps-data ever had it. A test in `xtask` uses it,
+    /// and the site's data leaves it out.
+    #[serde(default, skip_serializing)]
+    pub needs: Vec<String>,
 }
 
-/// One block of an effect's code.
+/// One block of an effect's code, or a whole function.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Block {
@@ -132,7 +136,8 @@ pub struct Block {
     pub effect: String,
     /// The function it's in.
     pub callback: String,
-    /// Its code, perhaps cut short.
+    /// Its code, perhaps cut short. Empty for a whole function.
+    #[serde(default)]
     pub code: String,
 }
 
@@ -313,15 +318,24 @@ pub(crate) mod tests {
                     reason: "nothing has it".to_owned(),
                     effects: vec!["ability:airlock".to_owned()],
                     blocks: vec![],
+                    needs: vec![],
                 },
                 Exclusion {
                     reason: "no Z-Moves".to_owned(),
                     effects: vec![],
-                    blocks: vec![Block {
-                        effect: "move:taunt".to_owned(),
-                        callback: "onHit".to_owned(),
-                        code: "throw;".to_owned(),
-                    }],
+                    blocks: vec![
+                        Block {
+                            effect: "move:taunt".to_owned(),
+                            callback: "onHit".to_owned(),
+                            code: "throw;".to_owned(),
+                        },
+                        Block {
+                            effect: "move:curse".to_owned(),
+                            callback: "onEnd".to_owned(),
+                            code: String::new(),
+                        },
+                    ],
+                    needs: vec![],
                 },
             ],
             names: BTreeMap::from([(
