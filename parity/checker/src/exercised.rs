@@ -65,30 +65,23 @@ impl Exercised {
 
     /// How this compares with an earlier version, for the comment on a pull request: the
     /// numbers before and after, and which effects started or stopped being reached.
+    ///
+    /// `before` is `None` if there's an earlier version that can't be read, which the comment
+    /// says. One with no effects is taken for there being none.
     #[must_use]
-    pub fn comparison(&self, before: &Self) -> String {
-        let ran = |exercised: &Self| {
-            // The file is new, or couldn't be fetched.
-            if exercised.effects.is_empty() {
-                return "not measured".to_owned();
-            }
-            exercised.total()
+    pub fn comparison(&self, before: Option<&Self>) -> String {
+        let cell = |exercised: Option<&Self>, number: &dyn Fn(&Self) -> String| match exercised {
+            None => "couldn't be read".to_owned(),
+            Some(exercised) if exercised.effects.is_empty() => "not measured".to_owned(),
+            Some(exercised) => number(exercised),
         };
         let missed = |exercised: &Self| {
-            if exercised.effects.is_empty() {
-                return "not measured".to_owned();
-            }
             let blocks = exercised.effects.values().map(Effect::blocks_missed);
             blocks.sum::<usize>().to_string()
         };
         let subjects = |exercised: &Self| {
-            if exercised.effects.is_empty() {
-                return "not measured".to_owned();
-            }
-            let about = exercised
-                .effects
-                .values()
-                .filter(|e| !e.subject_of.is_empty());
+            let effects = exercised.effects.values();
+            let about = effects.filter(|e| !e.subject_of.is_empty());
             about.count().to_string()
         };
         let mut page = format!(
@@ -101,14 +94,14 @@ impl Exercised {
 | Effects a scenario is written to test | {} | {} |
 | Blocks of their code no scenario runs | {} | {} |
 ",
-            ran(before),
-            ran(self),
-            subjects(before),
-            subjects(self),
-            missed(before),
-            missed(self),
+            cell(before, &Self::total),
+            cell(Some(self), &Self::total),
+            cell(before, &subjects),
+            cell(Some(self), &subjects),
+            cell(before, &missed),
+            cell(Some(self), &missed),
         );
-        if !before.effects.is_empty() {
+        if let Some(before) = before.filter(|before| !before.effects.is_empty()) {
             let mut list = |title: &str, changed: &dyn Fn(&Effect, &Effect) -> bool| {
                 let none = Effect::default();
                 let names: Vec<_> = self
@@ -162,7 +155,7 @@ mod tests {
         let mut now = exercised(&[("a", 0, 1), ("b", 0, 0), ("c", 1, 0)]);
         let c = now.effects.get_mut("c").unwrap();
         c.subject_of = c.scenarios.clone();
-        let page = now.comparison(&before);
+        let page = now.comparison(Some(&before));
         assert!(page.contains("| Effects a scenario is written to test | 0 | 1 |"));
         assert!(
             page.contains("| Effects in a scenario | 2 of 4 | 1 of 3 |"),
@@ -177,9 +170,13 @@ mod tests {
 
     #[test]
     fn with_nothing_to_compare_with_it_lists_nothing() {
-        let page = exercised(&[("a", 1, 1)]).comparison(&Exercised::default());
+        let page = exercised(&[("a", 1, 1)]).comparison(Some(&Exercised::default()));
         assert!(page.contains("| not measured | 1 of 1 |"), "{page}");
         assert!(!page.contains("**"));
+        // An earlier version that's there but can't be read isn't the same.
+        let page = exercised(&[("a", 1, 1)]).comparison(None);
+        assert!(page.contains("| couldn't be read | 1 of 1 |"), "{page}");
+        assert!(!page.contains("not measured") && !page.contains("**"));
     }
 
     #[test]

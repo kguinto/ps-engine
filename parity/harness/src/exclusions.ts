@@ -49,7 +49,15 @@ export function exclusionProblems(
   return problems;
 }
 
-/** A copy of `all` without what's excluded. */
+/**
+ * A copy of `all` without what's excluded.
+ *
+ * @remarks
+ * A callback that no scenario runs counts as one thing missed, whatever is in it, so a block
+ * excluded inside it is neither counted nor taken off. That's right even if the block is all
+ * the callback does, as for Heat Crash and Dynamax: the effect still needs a scenario, and
+ * once one runs the callback, nothing is left to count.
+ */
 export function withoutExcluded(
   all: Record<string, EffectReport>,
   exclusions: Exclusion[],
@@ -59,7 +67,7 @@ export function withoutExcluded(
   for (const { effect, callback, code } of exclusions.flatMap(e => e.blocks)) {
     const missed = effects[effect]?.missed;
 
-    // It isn't there if no scenario runs the callback at all.
+    // There's nothing to take off if no scenario runs the callback.
     if (missed?.[callback]) {
       missed[callback] = missed[callback].filter(block => block !== code);
 

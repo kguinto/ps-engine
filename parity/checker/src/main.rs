@@ -149,17 +149,16 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         let reports = Path::new(reports);
         let base = Path::new(base);
         let base_status: Status = read_or_empty(&base.join("status.json"))?;
-        // It's written by the base's code, which may write it in another form.
-        let base_exercised: Exercised =
-            read_or_empty(&base.join("exercised.json")).unwrap_or_else(|why| {
-                println!("what the scenarios tested before can't be compared with: {why}");
-                Exercised::default()
-            });
+        // It's written by the base's code, which may write it in another form. That's not a
+        // reason to fail, but the comment says so, in case the file is damaged.
+        let base_exercised: Option<Exercised> = read_or_empty(&base.join("exercised.json"))
+            .map_err(|why| println!("what the scenarios tested before can't be read: {why}"))
+            .ok();
         let exercised: Exercised = read_or_empty(&files.root.join("parity/exercised.json"))?;
         let comparison = format!(
             "{}\n{}",
             status.comparison(&base_status),
-            exercised.comparison(&base_exercised)
+            exercised.comparison(base_exercised.as_ref())
         );
         write_file(&reports.join("comparison.md"), &comparison)?;
         let random = job_summary::one_of_each_kind(&random_mismatches);

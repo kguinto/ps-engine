@@ -2,7 +2,8 @@
 # Champions can reach it. Everything else counts, however unlikely.
 #
 # Each entry was decided by the maintainer: don't add one without asking. An entry names
-# whole effects, or single blocks by their code as `exercised.json` shows it.
+# whole effects, or single blocks by their code as `exercised.json` shows it. A function that
+# no scenario runs still counts as one thing missed, even if a block in it is excluded.
 #
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
 # checks that no Pokémon in ps-data has these abilities or learns these moves.
