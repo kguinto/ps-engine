@@ -1,0 +1,139 @@
+{
+  "about": "Safeguard keeps the user and its partner from being poisoned or made drowsy by foes, for five turns",
+  "subjects": ["move:safeguard"],
+  "expect": [
+    "|-sidestart|p1: Red|Safeguard",
+    "|-activate|p1a: Alakazam|move: Safeguard",
+    "|-activate|p1b: Snorlax|move: Safeguard",
+    "|-sideend|p1: Red|Safeguard",
+    "|-status|p1a: Alakazam|tox",
+    "|-start|p1b: Snorlax|move: Yawn"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "alakazam",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "safeguard",
+            "calmmind"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garbodor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "toxic",
+            "stockpile"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "slowbro",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "yawn"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 1, move 1 2"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 2, move 1 1"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 2, move 1 1"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 2, move 1 1"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 2, move 1 1"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 1 1, move 1 2"
+    }
+  ]
+}

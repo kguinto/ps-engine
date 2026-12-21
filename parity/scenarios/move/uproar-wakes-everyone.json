@@ -1,0 +1,133 @@
+{
+  "about": "Uproar wakes sleeping Pokémon, locks its user in for three turns, and stops anyone falling asleep",
+  "subjects": ["move:uproar"],
+  "expect": [
+    "|-curestatus|p1b: Gengar|slp",
+    "|-curestatus|p2a: Snorlax|slp",
+    "|-start|p1a: Altaria|Uproar",
+    "|-fail|p1a: Altaria|slp|[from] Uproar|[msg]",
+    "|-fail|p1b: Gengar|slp|[from] Uproar",
+    "|-start|p1a: Altaria|Uproar|[upkeep]",
+    "|-end|p1a: Altaria|Uproar"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000004",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "altaria",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "uproar",
+            "cottonguard"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "hypnosis",
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "vivillon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "sleeppowder",
+            "quiverdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 2, move 1 1",
+      "p2": "move 1, move 1 2"
+    },
+    {
+      "p1": "move 1, move 2",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 1, move 2",
+      "p2": "move 1, move 1 1"
+    },
+    {
+      "p1": "move 1, move 2",
+      "p2": "move 1, move 1 2"
+    }
+  ]
+}
