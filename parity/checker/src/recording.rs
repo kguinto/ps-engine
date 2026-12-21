@@ -4,6 +4,7 @@
 //! don't know, so the two can't drift apart unnoticed.
 
 use std::collections::BTreeMap;
+use std::fmt;
 
 use ps_engine::{PokemonSet, RegulationId, RollId, RollValue, SideId};
 use serde::{Deserialize, Serialize};
@@ -77,9 +78,22 @@ pub struct Choices {
     /// Player 2's choice, if they were asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub p2: Option<String>,
-    /// Choices Showdown refuses, tried in order before these. Each has one side's choice.
+    /// Choices Showdown refuses, tried in order before these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub refused: Vec<Choices>,
+    pub refused: Vec<OneSidedChoice>,
+}
+
+/// One side's choice, in Showdown's syntax, such as one it refuses. The harness makes sure
+/// only one side has one.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OneSidedChoice {
+    /// Player 1's choice, if it's theirs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p1: Option<String>,
+    /// Player 2's choice, if it's theirs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p2: Option<String>,
 }
 
 /// A choice Showdown refused, and what it said.
@@ -106,6 +120,15 @@ pub enum RefusalKind {
     Invalid,
     /// It can't work right now, such as a move that's disabled.
     Unavailable,
+}
+
+impl fmt::Display for RefusalKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Invalid => "invalid",
+            Self::Unavailable => "unavailable",
+        })
+    }
 }
 
 /// What happened when Showdown played a scenario.

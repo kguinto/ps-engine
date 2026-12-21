@@ -232,11 +232,19 @@ export class Session {
         throw new UnplayableChoices(`Showdown accepted ${side}'s "${choice}"`);
       }
 
+      const kind = this.#lastError;
+
+      // Showdown says which kind in its error's text, so if that changes, stop rather than
+      // guess.
+      if (kind === null) {
+        throw new UnplayableChoices(`Showdown refused ${side}'s "${choice}" without saying how`);
+      }
+
       const error = this.battle.sides[side === 'p1' ? 0 : 1]?.choice.error ?? '';
       this.#refused.push({
         side,
         choice,
-        kind: this.#lastError ?? 'invalid',
+        kind,
         error,
         request: copyRequest(this.request(side)),
       });

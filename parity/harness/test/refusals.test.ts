@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { record, replay } from '../src/recorder.ts';
-import type { Scenario } from '../src/scenario.ts';
+import type { OneSidedChoice, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 
 const source = { showdown: 'test', scenario: 'test' };
@@ -46,6 +46,7 @@ test('recording fails if Showdown accepts a choice the scenario says it refuses'
   const step = legal.choices[1] as Scenario['choices'][number];
   step.refused = [{ p1: 'move 1, move 1' }];
   assert.throws(() => record(showdown, legal, source), /Showdown accepted p1's "move 1, move 1"/);
-  step.refused = [{ p1: 'move 7, move 1', p2: 'move 1, move 1' }];
+  // Scenarios are read from JSON, so the types don't stop this.
+  step.refused = [{ p1: 'move 7, move 1', p2: 'move 1, move 1' } as unknown as OneSidedChoice];
   assert.throws(() => record(showdown, legal, source), /each refused choice is one side's/);
 });

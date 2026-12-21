@@ -41,9 +41,12 @@ export interface Player {
 export interface Choices {
   p1?: string;
   p2?: string;
-  /** Choices Showdown refuses, tried in order before these. Each has one side's choice. */
-  refused?: Choices[];
+  /** Choices Showdown refuses, tried in order before these. */
+  refused?: OneSidedChoice[];
 }
+
+/** One side's choice, in Showdown's syntax, such as one it refuses. */
+export type OneSidedChoice = { p1: string; p2?: never } | { p2: string; p1?: never };
 
 /** A choice Showdown refused, and what it said. */
 export interface Refusal {

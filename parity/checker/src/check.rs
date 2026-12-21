@@ -5,7 +5,8 @@
 //! step is played with the recording's choices and random results: the rolls
 //! Showdown made, in order, and its tie orders and targets by name. The first step
 //! that differs is a mismatch. A step the engine can't play yet is unported, naming
-//! what it stopped at.
+//! what it stopped at. Before each step, the choices Showdown refused there are tried
+//! on the engine, which has to refuse them too; [`refusals`] does that.
 //!
 //! The engine can't finish a step yet, so there's nothing to turn into Showdown's
 //! log, requests and state. Until it can, a finished step counts as unported too.
@@ -19,9 +20,10 @@ use ps_engine::{
 
 use crate::choice;
 use crate::compare;
-use crate::recording::{Choices, GameType, Recording, RefusalKind, Roll, Scenario, Snapshot, Step};
+use crate::recording::{Choices, GameType, Recording, Roll, Scenario, Snapshot};
+use crate::refusals;
 use crate::starting_pokemon::{self, StartingPokemon};
-use crate::verdict::{Difference, Failure, Mismatch, Part, Place, Value, Verdict};
+use crate::verdict::{Difference, Failure, Mismatch, Place, Verdict};
 
 /// How a scenario went, and how far it got.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -128,7 +130,7 @@ fn play(
         if scenario.game_type == GameType::Singles {
             return Err(Verdict::Unported("singles".to_owned()));
         }
-        try_refusals(index, &state, expected, left)?;
+        refusals::try_refusals(index, &state, expected, left)?;
         let choices = read_choices(&expected.choices).map_err(|why| failure(Some(index), why))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
@@ -152,7 +154,7 @@ fn play(
 }
 
 /// The engine went wrong in a step, or outside one, with nothing to compare.
-fn failure(step: Option<usize>, why: String) -> Verdict {
+pub(crate) fn failure(step: Option<usize>, why: String) -> Verdict {
     Verdict::Mismatch(Mismatch::Failure(Failure { step, why }))
 }
 
@@ -193,76 +195,8 @@ fn take_step(
     }
 }
 
-/// Tries each choice that Showdown refused before a step's own, on the engine. It has to refuse
-/// it too, as invalid or unavailable as Showdown did. What the player is asked afterwards
-/// isn't compared yet, since the engine can't give it back: that's unported.
-fn try_refusals(
-    index: usize,
-    state: &BattleState,
-    expected: &Step,
-    numbers: &[u32],
-) -> Result<(), Verdict> {
-    let differs = |number, engine: &str, showdown: RefusalKind| {
-        let showdown = match showdown {
-            RefusalKind::Invalid => "refused as invalid",
-            RefusalKind::Unavailable => "refused as unavailable",
-        };
-        Verdict::Mismatch(Mismatch::Difference(Difference {
-            place: Place::Step {
-                index,
-                part: Part::Refusal(number),
-            },
-            showdown: Value::Text(showdown.to_owned()),
-            engine: Value::Text(engine.to_owned()),
-            before: Vec::new(),
-        }))
-    };
-    for (at, refusal) in expected.refused.iter().enumerate() {
-        let mut tried = expected.choices.clone();
-        tried.refused.clear();
-        let choice = Some(refusal.choice.clone());
-        match refusal.side {
-            SideId::P1 => tried.p1 = choice,
-            SideId::P2 => tried.p2 = choice,
-        }
-        // A choice the checker can't put in the engine's terms can never be made, so it
-        // counts as refused as invalid.
-        let kind = match read_choices(&tried) {
-            Err(_) => RefusalKind::Invalid,
-            Ok(choices) => {
-                let rolls = Rolls {
-                    chosen: &expected.named,
-                    rest: Rest::List(numbers),
-                };
-                match ps_engine::step(state, &choices, rolls) {
-                    Ok(_) => return Err(differs(at + 1, "accepted", refusal.kind)),
-                    Err(StepError::Unported(what)) => {
-                        return Err(Verdict::Unported(what.to_owned()));
-                    }
-                    Err(StepError::InvalidChoice(_)) => RefusalKind::Invalid,
-                    Err(StepError::UnavailableChoice(_)) => RefusalKind::Unavailable,
-                    Err(error) => return Err(failure(Some(index), error.to_string())),
-                }
-            }
-        };
-        if kind != refusal.kind {
-            let engine = match kind {
-                RefusalKind::Invalid => "refused as invalid",
-                RefusalKind::Unavailable => "refused as unavailable",
-            };
-            return Err(differs(at + 1, engine, refusal.kind));
-        }
-    }
-    if expected.refused.is_empty() {
-        Ok(())
-    } else {
-        Err(Verdict::Unported(
-            "the request after a refused choice".to_owned(),
-        ))
-    }
-}
-
-fn read_choices(choices: &Choices) -> Result<ps_engine::Choices, String> {
+/// Reads a step's choices into the engine's terms.
+pub(crate) fn read_choices(choices: &Choices) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
         choice
             .as_deref()
@@ -336,53 +270,6 @@ mod tests {
         recording.setup.sides[0].pokemon[0].as_mut().unwrap().hp += 1;
         let verdict = check(&scenario, &recording).verdict;
         assert!(matches!(verdict, Verdict::Mismatch(_)), "{verdict}");
-    }
-
-    /// The example's second step, with one choice refused before it.
-    fn refused_before(kind: RefusalKind) -> Step {
-        let (_, recording) = example();
-        let mut step = recording.steps[1].clone();
-        step.refused = vec![crate::recording::Refusal {
-            side: SideId::P1,
-            // Not something the checker can read, so the engine can never be given it.
-            choice: "nonsense".to_owned(),
-            kind,
-            error: "refused".to_owned(),
-            request: serde_json::Value::Null,
-        }];
-        step
-    }
-
-    #[test]
-    fn a_refused_choice_the_engine_can_never_make_counts_as_invalid() {
-        let (scenario, _) = example();
-        let state = set_up(&scenario).unwrap();
-        let tried = |kind| try_refusals(1, &state, &refused_before(kind), &[]);
-        // As Showdown said, so what's left is the request afterwards, which isn't compared yet.
-        assert_eq!(
-            tried(RefusalKind::Invalid),
-            Err(Verdict::Unported(
-                "the request after a refused choice".to_owned()
-            ))
-        );
-        let Err(Verdict::Mismatch(Mismatch::Difference(difference))) =
-            tried(RefusalKind::Unavailable)
-        else {
-            panic!("expected a difference");
-        };
-        let place = Place::Step {
-            index: 1,
-            part: Part::Refusal(1),
-        };
-        assert_eq!(difference.place, place);
-        assert_eq!(
-            difference.engine,
-            Value::Text("refused as invalid".to_owned())
-        );
-        assert_eq!(
-            difference.showdown,
-            Value::Text("refused as unavailable".to_owned())
-        );
     }
 
     #[test]
