@@ -1,9 +1,10 @@
 // Tests the tracer, on the newest Showdown that's built.
 //
 // A spread move with Life Orb checks where events are placed in the log, and that a
-// damage calculation shows each step with the effects that changed it. Random battles
-// check that tracing doesn't change what Showdown does and that every calculation
-// adds up. A recording that's been altered is refused.
+// damage calculation shows each step with the effects that changed it. Effects that
+// Showdown runs without `runEvent` are shown once each, under the names coverage uses.
+// Random battles check that tracing doesn't change what Showdown does and that every
+// calculation adds up. A recording that's been altered is refused.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -110,6 +111,57 @@ test('events are placed in the log, and damage is shown step by step', () => {
   );
   assert.ok(recoil?.kind === 'effect' && recoil.trace.wrote);
   assert.ok(turn.log[recoil.at - 1]?.includes('[from] item: Life Orb'));
+});
+
+/** What effects did in a battle's trace, as "effect holder event". */
+function effectsIn(scenario: Scenario): string[] {
+  const { steps } = trace(showdown, scenario, record(showdown, scenario, source));
+  return steps.flatMap(({ events }) =>
+    events.flatMap(e =>
+      e.kind === 'effect' ? [`${e.trace.effect} ${e.trace.holder} ${e.trace.event}`] : [],
+    ),
+  );
+}
+
+test('effects that Showdown calls directly are shown, by the names coverage uses', () => {
+  const effects = effectsIn(
+    battle(
+      [set('pelipper', 'drizzle', ['tailwind']), set('snorlax', 'thickfat', ['superfang'])],
+      [
+        set('snorlax', 'thickfat', ['protect']),
+        set('snorlax', 'thickfat', ['amnesia'], { item: 'leftovers' }),
+      ],
+      ['team 12', 'team 12'],
+      ['move 1, move 1 2', 'move 1, move 1'],
+    ),
+  );
+
+  for (const effect of [
+    'ability:drizzle p1a SwitchIn',
+    'condition:raindance null durationCallback',
+    'condition:raindance null FieldStart',
+    'move:tailwind p1 durationCallback',
+    'move:tailwind p1 SideStart',
+    'move:superfang p1b damageCallback',
+    'item:leftovers p2b Residual',
+  ]) {
+    assert.ok(effects.includes(effect), `${effect} isn't in:\n${effects.join('\n')}`);
+  }
+});
+
+test('a spread move asks each effect once', () => {
+  const effects = effectsIn(
+    battle(
+      [set('garchomp', 'roughskin', ['rockslide']), set('metagross', 'clearbody', ['irondefense'])],
+      [set('snorlax', 'thickfat', ['protect']), set('snorlax', 'thickfat', ['protect'])],
+      ['team 12', 'team 12'],
+      ['move 1, move 1', 'move 1, move 1'],
+    ),
+  );
+  assert.deepEqual(
+    effects.filter(effect => effect.endsWith(' TryHit')),
+    ['move:protect p2a TryHit', 'move:protect p2b TryHit'],
+  );
 });
 
 test('tracing random battles changes nothing, and every calculation adds up', () => {
