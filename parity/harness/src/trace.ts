@@ -1,7 +1,7 @@
 // Plays a recording again on Showdown and writes down more than the recording keeps,
 // for the parity viewer: where in the log each number was drawn and each tie was
-// named, which effects did something, the order moves were put in, and each damage
-// calculation step by step (from damage.ts).
+// named, which effects did something (from effect-calls.ts), the order moves were put
+// in, and each damage calculation step by step (from damage.ts).
 //
 // It plays from the recording's numbers, not its seed, and checks that the battle
 // comes out exactly as recorded, so the trace is certain to be of the same battle.
@@ -13,6 +13,8 @@
 // line. The trace's shapes are in scenario.ts, since the Rust side reads them too.
 
 import { watchDamage } from './damage.ts';
+import { watchEffects } from './effect-calls.ts';
+import type { EffectCall } from './effect-calls.ts';
 import type { Names } from './names.ts';
 import { battleLineFlags, difference, possibleResults, Session } from './recorder.ts';
 import type {
@@ -27,12 +29,6 @@ import type {
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
 import { in4096, wrap } from './calculation.ts';
 import type { Traced, Tracing } from './calculation.ts';
-
-interface Handler {
-  callback?: unknown;
-  effect: { id: string; effectType: string };
-  effectHolder: unknown;
-}
 
 const isPokemon = (x: unknown): x is Pokemon =>
   typeof x === 'object' && x !== null && 'getSlot' in x;
@@ -53,9 +49,6 @@ function holderOf(holder: unknown): string | null {
 
   return null;
 }
-
-const effectName = ({ id, effectType }: Handler['effect']) =>
-  `${effectType === 'Move' ? 'move' : effectType.toLowerCase()}:${id}`;
 
 /** A value as JSON, or a note for one that can't be shown that way. */
 function show(value: unknown): string {
@@ -84,7 +77,7 @@ class Tracer {
 
   #draws = 0;
 
-  /** How deep in `runEvent` calls Showdown is. */
+  /** How deep in events Showdown is. */
   #depth = 0;
 
   /** Events whose handlers are being collected for a calculation, innermost last. */
@@ -196,40 +189,23 @@ class Tracer {
   }
 
   #watchEffects() {
-    const battle = this.#battle;
-    wrap(battle, 'runEvent', (run, args) => {
-      this.#depth += 1;
+    watchEffects(this.#battle, {
+      call: call => this.#handle(call),
+      deeper: run => {
+        this.#depth += 1;
 
-      try {
-        return run(...args);
-      } finally {
-        this.#depth -= 1;
-      }
-    });
-    wrap(battle, 'findEventHandlers', (find, args) => {
-      const handlers = find(...args) as Handler[];
-      const event = args[1] as string;
-
-      for (const handler of handlers) {
-        if (typeof handler.callback === 'function') {
-          const callback = handler.callback as (...a: unknown[]) => unknown;
-          const handle = (that: unknown, a: unknown[]) =>
-            this.#handle(handler, event, () => callback.apply(that, a), a[0]);
-          // Each handler is a new object, made for this call, so changing it is safe.
-          Object.assign(handler, {
-            callback(this: unknown, ...a: unknown[]) {
-              return handle(this, a);
-            },
-          });
+        try {
+          return run();
+        } finally {
+          this.#depth -= 1;
         }
-      }
-
-      return handlers;
+      },
     });
   }
 
-  /** Runs a handler, and keeps what it did if it did anything. */
-  #handle(handler: Handler, event: string, run: () => unknown, relayed: unknown) {
+  /** Runs an effect's code, and keeps what it did if it did anything. */
+  #handle(call: EffectCall) {
+    const { effect: name, holder, event, relayed } = call;
     this.#poll();
     const battle = this.#battle;
     const before = {
@@ -237,11 +213,11 @@ class Tracer {
       lines: battle.log.length,
       draws: this.#draws,
     };
-    const result = run();
+    const result = call.run();
     const modifier = battle.event?.modifier;
     const effect: EffectTrace = {
-      effect: effectName(handler.effect),
-      holder: holderOf(handler.effectHolder),
+      effect: name,
+      holder: holderOf(holder),
       event,
       modifier: modifier !== undefined && modifier !== before.modifier ? in4096(modifier) : null,
       returned: result !== undefined && result !== relayed ? show(result) : null,

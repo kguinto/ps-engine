@@ -8,11 +8,14 @@
 // ps-data can't give the list by itself: it leaves out plain functions, so an effect such
 // as Cheri Berry looks as if it has no code. Effects that only Showdown's battle engine
 // handles, such as Levitate, have no function of their own: effects-without-code.ts has them.
+//
+// It also says whose each function is, so that the tracer (effect-calls.ts) can name an
+// effect from the code that ran, the same way.
 
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { DataTable, Showdown } from './showdown.ts';
+import type { DataTable, Dex, Showdown } from './showdown.ts';
 
 /** A function Showdown runs for an effect. */
 export interface Callback {
@@ -80,4 +83,39 @@ export function effectCallbacks(showdown: Showdown, gameData: string): Callback[
       return callbacksIn(`${kind}:${id}`, entry);
     }),
   );
+}
+
+const owners = new WeakMap<object, Map<unknown, string[]>>();
+
+/** Whose each function in Showdown's data is, such as `ability:drizzle`. Usually one effect's,
+ * but two can share a function. Every effect is included, not only those in ps-data. */
+export function callbackOwners({ data }: Pick<Dex, 'data'>): Map<unknown, string[]> {
+  const known = owners.get(data);
+
+  if (known) {
+    return known;
+  }
+
+  const found = new Map<unknown, string[]>();
+  const kinds: [string, DataTable][] = [
+    ['ability', data.Abilities],
+    ['item', data.Items],
+    ['move', data.Moves],
+    ['condition', data.Conditions],
+  ];
+
+  for (const [kind, table] of kinds) {
+    for (const [id, entry] of Object.entries(table)) {
+      for (const { effect, run } of callbacksIn(`${kind}:${id}`, entry)) {
+        const names = found.get(run) ?? [];
+
+        if (!names.includes(effect)) {
+          found.set(run, [...names, effect]);
+        }
+      }
+    }
+  }
+
+  owners.set(data, found);
+  return found;
 }
