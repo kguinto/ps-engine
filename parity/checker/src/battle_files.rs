@@ -39,16 +39,27 @@ impl BattleFiles {
     ///
     /// If `parity/versions.toml` can't be read.
     pub fn find() -> Result<Self, String> {
+        Self::at(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+    }
+
+    /// The battles in the repo at `root`, which tests make in a temporary folder.
+    ///
+    /// # Errors
+    ///
+    /// If its `parity/versions.toml` can't be read.
+    pub fn at(root: &Path) -> Result<Self, String> {
         #[derive(Deserialize)]
         struct Version {
             commit: String,
         }
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let text = read(&root.join("parity/versions.toml"))?;
         let commits: BTreeMap<String, Version> =
             toml::from_str(&text).map_err(|e| format!("versions.toml: {e}"))?;
         let commits = commits.into_iter().map(|(p, v)| (p, v.commit)).collect();
-        Ok(Self { root, commits })
+        Ok(Self {
+            root: root.to_path_buf(),
+            commits,
+        })
     }
 
     /// Every scenario in the repo, in order.

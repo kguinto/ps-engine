@@ -26,6 +26,7 @@ pub mod compare;
 pub mod disk;
 pub mod exercised;
 pub mod frame;
+pub mod gate;
 pub mod job_summary;
 pub mod pages;
 pub mod recording;
