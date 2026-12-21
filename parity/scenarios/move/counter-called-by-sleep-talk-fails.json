@@ -1,0 +1,116 @@
+{
+  "about": "Counter fails when Sleep Talk calls it, as it was not chosen at the start of the turn",
+  "subjects": ["move:counter"],
+  "expect": [
+    "|move|p1a: Heracross|Sleep Talk",
+    "|move|p1a: Heracross|Counter|",
+    "|-fail|p1a: Heracross"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "heracross",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "sleeptalk",
+            "counter"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "vivillon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "sleeppowder"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragonclaw",
+            "swordsdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 1, move 1 1"
+    }
+  ]
+}

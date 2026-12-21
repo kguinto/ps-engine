@@ -1,0 +1,122 @@
+{
+  "about": "Heal Bell cures the user but not its partner with Soundproof",
+  "subjects": ["move:healbell"],
+  "expect": [
+    "|-status|p1b: Bastiodon|brn",
+    "|-activate|p1a: Chimecho|move: Heal Bell",
+    "|-immune|p1b: Bastiodon|[from] ability: Soundproof",
+    "|-curestatus|p1a: Chimecho|brn"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "chimecho",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot",
+            "healbell"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "bastiodon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "soundproof",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "willowisp",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "froslass",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "willowisp",
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 1, move 1 2"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 2, move 2"
+    }
+  ]
+}
