@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1422 |
+| Scenarios matched | 0 of 1436 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -216,6 +216,7 @@
 | ability/magic-guard-stops-stealth-rock | unported: battle start |
 | ability/magician-faints-from-recoil | unported: battle start |
 | ability/magician-takes-item | unported: battle start |
+| ability/magician-takes-life-orb | unported: battle start |
 | ability/magma-armor-blocks-freeze | unported: battle start |
 | ability/magma-armor-cures-freeze | unported: battle start |
 | ability/marvel-scale-when-statused | unported: battle start |
@@ -379,6 +380,7 @@
 | ability/swift-swim-doubles-speed | unported: battle start |
 | ability/symbiosis-cannot-give-mega-stone | unported: battle start |
 | ability/symbiosis-not-to-leaving-ally | unported: battle start |
+| ability/symbiosis-passes-choice-scarf | unported: battle start |
 | ability/symbiosis-passes-item | unported: battle start |
 | ability/symbiosis-without-item | unported: battle start |
 | ability/synchronize-does-not-pass-sleep | unported: battle start |
@@ -396,6 +398,7 @@
 | ability/toxic-boost-when-poisoned | unported: battle start |
 | ability/toxic-debris-hit-by-partner | unported: battle start |
 | ability/toxic-debris-two-layers | unported: battle start |
+| ability/trace-copies-drizzle | unported: singles |
 | ability/trace-copies-foe | unported: battle start |
 | ability/trace-waits-for-ability | unported: battle start |
 | ability/transistor-boosts-electric-moves | unported: battle start |
@@ -904,6 +907,7 @@
 | move/court-change-swaps-sides | unported: battle start |
 | move/covet-gets-nothing | unported: battle start |
 | move/covet-steals-item | unported: battle start |
+| move/covet-takes-sitrus-berry | unported: battle start |
 | move/crush-grip-on-one-hp | unported: battle start |
 | move/crush-grip-weaker-on-hurt-target | unported: battle start |
 | move/curse-aimed-at-partner-hits-foe | unported: battle start |
@@ -949,6 +953,7 @@
 | move/electric-terrain-boosts-and-ends | unported: battle start |
 | move/electric-terrain-from-electric-surge | unported: battle start |
 | move/electric-terrain-prevents-sleep | unported: battle start |
+| move/electric-terrain-speeds-up-surge-surfer | unported: battle start |
 | move/electric-terrain-stops-yawn-taking-effect | unported: battle start |
 | move/electrify-fails-on-faster-pokemon | unported: battle start |
 | move/electrify-makes-move-electric | unported: battle start |
@@ -966,6 +971,7 @@
 | move/endure-repeated-fails | unported: battle start |
 | move/endure-survives-with-one-hp | unported: battle start |
 | move/entrainment-cannot-replace-disguise | unported: battle start |
+| move/entrainment-gives-intimidate | unported: battle start |
 | move/entrainment-gives-user-ability | unported: battle start |
 | move/entrainment-on-partner | unported: battle start |
 | move/eruption-weaker-when-hurt | unported: battle start |
@@ -1206,6 +1212,7 @@
 | move/rising-voltage-on-electric-terrain | unported: battle start |
 | move/role-play-cannot-copy-disguise | unported: battle start |
 | move/role-play-copies-ability | unported: battle start |
+| move/role-play-copies-swift-swim | unported: battle start |
 | move/roost-grounds-flying-user | unported: battle start |
 | move/round-alone | unported: battle start |
 | move/round-doubles-for-second-singer | unported: battle start |
@@ -1215,6 +1222,7 @@
 | move/safeguard-stops-added-confusion | unported: battle start |
 | move/safeguard-stops-synchronize | unported: battle start |
 | move/salt-cure-hurts-each-turn | unported: battle start |
+| move/sandstorm-speeds-up-sand-rush | unported: battle start |
 | move/shed-tail-fails-at-low-hp | unported: battle start |
 | move/shed-tail-fails-behind-substitute | unported: battle start |
 | move/shed-tail-fails-with-no-one-left | unported: battle start |
@@ -1224,8 +1232,10 @@
 | move/shell-side-arm-picks-better-side | unported: battle start |
 | move/shell-side-arm-with-no-target | unported: battle start |
 | move/simple-beam-cannot-replace-disguise | unported: battle start |
+| move/simple-beam-ends-unburden | unported: battle start |
 | move/simple-beam-makes-target-simple | unported: battle start |
 | move/skill-swap-cannot-take-disguise | unported: battle start |
+| move/skill-swap-gives-drought | unported: battle start |
 | move/skill-swap-swaps-abilities | unported: battle start |
 | move/skill-swap-with-partner | unported: battle start |
 | move/sky-attack-charges-then-hits | unported: battle start |
@@ -1293,6 +1303,7 @@
 | move/substitute-takes-damage | unported: battle start |
 | move/sucker-punch-fails-if-target-moved | unported: battle start |
 | move/sucker-punch-hits-attacking-target | unported: battle start |
+| move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: battle start |
 | move/super-fang-halves-hp | unported: battle start |
 | move/supercell-slam-crashes | unported: battle start |
 | move/swallow-at-full-hp | unported: battle start |
@@ -1344,6 +1355,7 @@
 | move/toxic-spikes-removed-by-poison-type | unported: battle start |
 | move/toxic-spikes-two-layers-at-most | unported: battle start |
 | move/transform-copies-levitate | unported: battle start |
+| move/transform-copies-stat-changes | unported: battle start |
 | move/transform-copies-target | unported: battle start |
 | move/transform-fails-on-illusion | unported: battle start |
 | move/transform-fails-on-transformed-target | unported: battle start |
@@ -1370,6 +1382,7 @@
 | move/venoshock-stronger-on-poisoned | unported: battle start |
 | move/water-shuriken-hits-several-times | unported: battle start |
 | move/water-spout-weaker-when-hurt | unported: battle start |
+| move/weather-ball-after-rain-dance-in-the-same-turn | unported: battle start |
 | move/weather-ball-in-clear-weather | unported: battle start |
 | move/weather-ball-in-rain | unported: battle start |
 | move/weather-ball-in-sandstorm | unported: battle start |
@@ -1386,6 +1399,7 @@
 | move/wonder-room-used-again-ends-it | unported: battle start |
 | move/worry-seed-cannot-replace-disguise | unported: battle start |
 | move/worry-seed-gives-insomnia | unported: battle start |
+| move/worry-seed-stops-rest | unported: battle start |
 | move/yawn-fails-on-status | unported: battle start |
 | move/yawn-puts-target-to-sleep-later | unported: battle start |
 | start/bring-four-of-six | unported: battle start |
