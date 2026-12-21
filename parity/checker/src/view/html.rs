@@ -2,7 +2,7 @@
 //!
 //! The page is one file with nothing loaded from elsewhere, so it can be opened from
 //! disk or from a CI artifact. It links to the index of views, in the folder above
-//! the views. Steps fold away, and checkboxes hide kinds of row. Those
+//! the views, and to the repo. Steps fold away, and checkboxes hide kinds of row. Those
 //! need the page's small script; folding works without it. Everything from the
 //! recording is escaped, since a log line can hold any text.
 
@@ -12,6 +12,9 @@ use super::{
     EngineStep, Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value,
 };
 use crate::trace::{DamageStep, DamageTrace};
+
+/// Where the code is, for the pages to link to.
+pub const REPO: &str = "https://github.com/kguinto/ps-engine";
 
 /// What to show.
 #[derive(Clone, Copy, Debug, Default)]
@@ -60,7 +63,7 @@ pub fn html(view: &View, options: Options) -> String {
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <title>{name}: parity view</title>
 <style>{STYLE}</style></head><body>
-<p class=\"back\"><a href=\"{index}index.html\">All views</a></p>
+<p class=\"back\"><a href=\"{index}index.html\">All views</a> · <a href=\"{REPO}\">GitHub</a></p>
 <h1>{name}</h1>
 <p class=\"meta\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
 <div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
@@ -449,7 +452,9 @@ mod tests {
             "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
         ));
         assert!(!page.contains("src="));
-        assert!(!page.contains("http"));
+        // The link to the repo is the only address, and nothing is loaded from it.
+        assert_eq!(page.matches("http").count(), 1);
+        assert!(page.contains(&format!("<a href=\"{REPO}\">GitHub</a>")));
         // `example` is at the top, beside the index.
         assert!(page.contains("<a href=\"index.html\">All views</a>"));
     }
