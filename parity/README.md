@@ -286,6 +286,13 @@ cargo xtask parity views --data /tmp/data           # every scenario's data, not
 cargo xtask parity site main /tmp/data /tmp/site    # the site for main; the folder has to be empty
 ```
 
+The pages' scripts, for search, filters and the battle page, are tested in headless Chrome.
+CI's parity job does it with that run's data. To do it yourself, with Chrome installed:
+
+```sh
+VIEWS=/tmp/data npm --prefix parity/harness run test:browser
+```
+
 ## Working on the harness
 
 The harness is its own Node package. Install its tools once, without running any
