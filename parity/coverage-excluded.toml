@@ -1238,7 +1238,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "Champions' formats always start with Team Preview, which sets how many Pokémon to pick"
+reason = "Champions' VGC and BSS formats always start with Team Preview, which sets how many Pokémon to pick"
 blocks = [
   { effect = "engine:battle", callback = "getRequests", code = '|| void 0' },
   { effect = "engine:battle", callback = "start", code = 'this.turnLoop();' },
@@ -1841,7 +1841,7 @@ blocks = [
 ]
 
 [[excluded]]
-reason = "Champions' formats all set how many Pokémon are picked, through Flat Rules"
+reason = "Champions' VGC and BSS formats all set how many Pokémon are picked, through Flat Rules"
 blocks = [
   { effect = "engine:side", callback = "pickedTeamSize", code = '|| Infinity' },
 ]
