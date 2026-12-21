@@ -7,8 +7,9 @@
 //! - A file's name becomes a path and part of an address, so only plain names are
 //!   allowed ([`is_plain_name`]), and the view inside has to have the same name.
 //! - Anything other than a folder or a JSON file, such as a link, is refused.
-//! - There are limits on how many files there are and how big ([`Limits`]), so that a
-//!   mistake is explained, rather than using up the workflow's time or memory.
+//! - There are limits on how many files and effects there are, and how big a file is
+//!   ([`Limits`], [`MOST_EFFECTS`]), so that a mistake is explained, rather than using up the
+//!   workflow's time or memory.
 //! - Errors are quoted, since a line GitHub reads as a command could be hidden in one.
 //!
 //! `coverage.json` at the top holds what the scenarios test. Every other file is a view.
@@ -43,6 +44,10 @@ const LIMITS: Limits = Limits {
     file: 10 << 20,
     total: 250 << 20,
 };
+
+/// The most effects `coverage.json` can have, since each gets a page. There are 651 in
+/// December 2026.
+const MOST_EFFECTS: usize = 5_000;
 
 /// Views by name.
 pub(super) type Views = BTreeMap<String, View>;
@@ -137,7 +142,7 @@ fn load_folder(
             data.coverage = Some(
                 read_json(&entry.path())
                     .map_err(|e| format!("{e:?}"))
-                    .and_then(plain_effects),
+                    .and_then(usable_effects),
             );
             continue;
         }
@@ -150,8 +155,12 @@ fn load_folder(
     Ok(())
 }
 
-/// Refuses effects whose names can't be paths, since each one gets a page.
-fn plain_effects(coverage: Coverage) -> Result<Coverage, String> {
+/// Refuses too many effects, or ones whose names can't be paths, since each gets a page.
+fn usable_effects(coverage: Coverage) -> Result<Coverage, String> {
+    let count = coverage.exercised.effects.len();
+    if count > MOST_EFFECTS {
+        return Err(format!("there are too many effects: {count}"));
+    }
     match coverage
         .exercised
         .effects
@@ -168,6 +177,7 @@ mod tests {
     use super::super::tests::Folder;
     use super::*;
     use crate::battle_files::BattleFiles;
+    use crate::exercised::Effect;
     use crate::exercised::tests::coverage;
 
     #[test]
@@ -251,6 +261,18 @@ mod tests {
         fs::write(data.join("coverage.json"), json).unwrap();
         let why = load(&data).unwrap().coverage.unwrap().unwrap_err();
         assert!(why.contains("isn't an effect with a plain name"), "{why}");
+    }
+
+    #[test]
+    fn too_many_effects_are_refused() {
+        let with = |count: usize| {
+            let mut coverage = coverage();
+            let effects = (0..count).map(|n| (format!("item:x{n}"), Effect::default()));
+            coverage.exercised.effects = effects.collect();
+            usable_effects(coverage)
+        };
+        assert!(with(MOST_EFFECTS).is_ok());
+        assert!(with(MOST_EFFECTS + 1).unwrap_err().contains("too many"));
     }
 
     #[test]
