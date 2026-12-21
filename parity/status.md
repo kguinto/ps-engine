@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1249 |
+| Scenarios matched | 0 of 1251 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -432,6 +432,7 @@
 | condition/future-move-at-fainted-target | unported: battle start |
 | condition/future-move-at-its-user | unported: battle start |
 | condition/future-move-lands-two-turns-later | unported: battle start |
+| condition/future-move-on-turn-255 | unported: battle start |
 | condition/future-move-with-infiltrator | unported: battle start |
 | condition/future-move-with-life-orb | unported: battle start |
 | condition/locked-move-ends-in-confusion | unported: battle start |
@@ -1247,6 +1248,7 @@
 | move/wide-guard-ignored-by-unseen-fist | unported: battle start |
 | move/wish-fails-while-pending | unported: battle start |
 | move/wish-heals-next-turn | unported: battle start |
+| move/wish-on-turn-256-never-heals | unported: battle start |
 | move/wonder-room-changes-body-press | unported: battle start |
 | move/wonder-room-swaps-defenses | unported: battle start |
 | move/wonder-room-used-again-ends-it | unported: battle start |
