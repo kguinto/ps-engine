@@ -1,6 +1,7 @@
 //! The website of views that CI publishes: one for `main`, with every battle, and one
 //! for each pull request, with the battles whose views it changes. The `parity-site.yml`
-//! workflow runs this through `cargo xtask parity site`.
+//! workflow runs this through `cargo xtask parity site`, and publishes `main`'s at
+//! <https://ps-engine-parity.pages.dev>.
 //!
 //! It works from a folder of views saved as JSON, which the CI run being published
 //! wrote. A pull request's CI runs the pull request's code, so nothing in that folder is
@@ -127,7 +128,8 @@ impl<'a> Changes<'a> {
         if self.different.is_empty() {
             let _ = writeln!(
                 text,
-                "No battle's view changed: all {} are the same as on [`main`'s site]({site}/).",
+                "No battle's view changed: all {} are the same as on [`main`'s site]({site}/). \
+                 [This pull request's site]({preview}/) only links there.",
                 self.same.len()
             );
         } else {
@@ -310,7 +312,8 @@ mod tests {
         assert!(folder.site().join("index.html").exists());
         assert!(!folder.site().join("attack").exists());
         assert!(comment.contains("No battle's view changed"), "{comment}");
-        assert!(!comment.contains(ADDRESSES.preview));
+        assert!(comment.contains("(https://pr-7.example/)"), "{comment}");
+        assert!(comment.contains("(https://example/)"), "{comment}");
     }
 
     #[test]

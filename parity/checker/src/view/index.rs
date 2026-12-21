@@ -1,7 +1,7 @@
 //! The index of views: one page listing every battle that has a page, grouped by
-//! folder, with what each is for and the engine's verdict, linking to each. A box at
-//! the top filters the list, hiding folders with nothing left in them; that needs the
-//! page's small script.
+//! folder, with what each is for and the engine's verdict, linking to each, and to the
+//! repo. A box at the top filters the list, hiding folders with nothing left in them;
+//! that needs the page's small script.
 //!
 //! A pull request's site only has pages for the battles that differ from `main`'s, so
 //! its index lists the others too, linking to the site for `main` ([`Elsewhere`]).
@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::View;
-use super::html::escape;
+use super::html::{REPO, escape};
 
 /// One battle in the index.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -82,7 +82,7 @@ pub fn index(entries: &[Entry], elsewhere: Option<&Elsewhere<'_>>) -> String {
 <title>Parity views</title>
 <style>{STYLE}</style></head><body>
 <h1>Parity views</h1>
-<p class=\"meta\">{about}</p>
+<p class=\"meta\">{about} <a href=\"{REPO}\">ps-engine on GitHub</a></p>
 <input id=\"filter\" type=\"search\" placeholder=\"Filter by name, what it's for or verdict\">
 {body}
 <script>{SCRIPT}</script>
@@ -174,6 +174,7 @@ mod tests {
         assert!(attack < crit && crit < miss && miss < turn);
         assert!(page.contains("<td class=\"mismatch\">mismatch: step 2, log 4</td>"));
         assert!(page.contains("3 battles"));
+        assert!(page.contains(&format!("<a href=\"{REPO}\">ps-engine on GitHub</a>")));
     }
 
     #[test]

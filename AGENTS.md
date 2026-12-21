@@ -80,7 +80,8 @@ cargo xtask parity site main <data> <folder>            # the website of views, 
 cargo xtask parity site preview <data> <folder> ...     # a PR's website, with only what differs from main
 ```
 
-`.github/workflows/parity-site.yml` publishes the website, and a preview for each PR. It
+`.github/workflows/parity-site.yml` publishes the website,
+[ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev), and a preview for each PR. It
 runs with a Cloudflare token, so it must never check out or run a PR's code.
 
 A scenario's `expect` lists text its log has to have. If that depends on luck, such as a

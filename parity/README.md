@@ -10,7 +10,8 @@ then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
 difference. Both halves exist, but the engine can't play a battle yet, so
 nothing matches so far: every battle stops at the start. `status.md` shows how far
-it's got.
+it's got, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every
+scenario step by step.
 
 ## What's here
 
@@ -134,7 +135,9 @@ can't be forgotten.
 
 ### Viewing a battle
 
-To see why a battle goes the way it does, lay it out step by step:
+To see why a battle goes the way it does, lay it out step by step. Every scenario on
+`main` is already laid out at [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev)
+(see [Views online](#views-online)). To do it yourself:
 
 ```sh
 cargo xtask parity view attack/life-orb            # in the terminal
@@ -180,7 +183,8 @@ CI publishes the same pages with Cloudflare Pages:
   `main`.
 - Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
   only the battles whose views differ from `main`'s, and its index links to `main`'s site
-  for the rest. Once it's up, links to it are added to the comment with the parity numbers.
+  for the rest. Once it's up, a link to it is added to the comment with the parity numbers,
+  even if no view differs.
 
 Both also have up to five of the random battles that differ from Showdown, one for each
 kind of difference. They're public. Pull requests from forks and Dependabot don't get a

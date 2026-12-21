@@ -9,7 +9,8 @@
 //!
 //! [`view`] lays one battle out step by step, for finding out why the two part
 //! ways. It uses a [`trace`] of the recording that the harness makes on Showdown.
-//! [`site`] makes the website of views that CI publishes.
+//! [`site`] makes the website of views that CI publishes, at
+//! <https://ps-engine-parity.pages.dev>.
 //!
 //! This crate also reads and writes the text formats that this needs, so the
 //! engine itself never has to.
