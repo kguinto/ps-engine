@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "8c74a1530b56049f31e0c6b620f905a1e4218db5406a0896ad062425cfe77c67",
+"scenario": "f0f9731492c996fd9b23e0420632f73200c2b55109c4b0487200f7a82760cbc4",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"hawlucha","position":null,"hp":153,"maxhp":153,"status":null,"item":"leftovers","ability":"unburden","types":["Fighting","Flying"],"stats":{"atk":112,"def":95,"spa":94,"spd":83,"spe":138},"boosts":{},"speed":138,"volatiles":{},"moves":[["swordsdance",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"kingambit","position":null,"hp":175,"maxhp":175,"status":null,"item":null,"ability":"honeygather","types":["Dark","Steel"],"stats":{"atk":155,"def":140,"spa":80,"spd":105,"spe":70},"boosts":{},"speed":70,"volatiles":{},"moves":[["knockoff",20,20],["swordsdance",20,20]]},{"species":"dragapult","position":null,"hp":163,"maxhp":163,"status":null,"item":null,"ability":"honeygather","types":["Dragon","Ghost"],"stats":{"atk":140,"def":95,"spa":120,"spd":95,"spe":162},"boosts":{},"speed":162,"volatiles":{},"moves":[["dragondance",20,20]]}]}]},
 "steps": [

@@ -1,5 +1,5 @@
 {
-  "about": "Sitrus Berry given by Trick to a Pokémon at half its HP is eaten at once",
+  "about": "Sitrus Berry given by Trick to a Pokémon at half its HP or below is eaten at once",
   "subjects": ["move:trick", "item:sitrusberry"],
   "expect": [
     "|-item|p2a: Snorlax|Sitrus Berry|[from] move: Trick",

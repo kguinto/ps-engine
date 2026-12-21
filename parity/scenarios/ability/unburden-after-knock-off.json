@@ -2,7 +2,8 @@
   "about": "Unburden doubles Speed once Knock Off takes its holder's item",
   "subjects": ["move:knockoff", "ability:unburden"],
   "expect": [
-    "|-enditem|p1a: Hawlucha|Leftovers|[from] move: Knock Off|[of] p2a: Kingambit"
+    "|-enditem|p1a: Hawlucha|Leftovers|[from] move: Knock Off|[of] p2a: Kingambit",
+    "|turn|2\n|\n|move|p1a: Hawlucha|Swords Dance|p1a: Hawlucha\n|-boost|p1a: Hawlucha|atk|2\n|move|p2b: Dragapult|Dragon Dance|p2b: Dragapult"
   ],
   "regulation": "M-D",
   "patch": null,

@@ -3,7 +3,8 @@
   "subjects": ["move:knockoff", "item:leftovers"],
   "expect": [
     "|-heal|p1a: Snorlax|158/235|[from] item: Leftovers",
-    "|-enditem|p1a: Snorlax|Leftovers|[from] move: Knock Off|[of] p2a: Kingambit"
+    "|-enditem|p1a: Snorlax|Leftovers|[from] move: Knock Off|[of] p2a: Kingambit",
+    "|-boost|p1b: Snorlax|spa|2\n|\n|upkeep\n|turn|3"
   ],
   "regulation": "M-D",
   "patch": null,

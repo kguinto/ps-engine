@@ -3,7 +3,8 @@
   "subjects": ["move:entrainment", "ability:klutz"],
   "expect": [
     "|-heal|p2a: Snorlax|158/235|[from] item: Leftovers",
-    "|-ability|p2a: Snorlax|Klutz|Honey Gather|[from] move: Entrainment|[of] p1a: Lopunny"
+    "|-ability|p2a: Snorlax|Klutz|Honey Gather|[from] move: Entrainment|[of] p1a: Lopunny",
+    "|-boost|p1b: Snorlax|spa|2\n|\n|upkeep\n|turn|3"
   ],
   "regulation": "M-D",
   "patch": null,

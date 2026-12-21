@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "42c18a083e5b42c310a2c14b817b1709cba720b139f8ec2f96664dbe91655d1a",
+"scenario": "b57130c0a8de5c5e396c55c1013d46f0481e787e0575dc0d9fbefefbf6297451",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"lopunny","position":null,"hp":140,"maxhp":140,"status":null,"item":null,"ability":"klutz","types":["Normal"],"stats":{"atk":96,"def":104,"spa":74,"spd":116,"spe":125},"boosts":{},"speed":125,"volatiles":{},"moves":[["nastyplot",20,20],["entrainment",16,16]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":"leftovers","ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"garchomp","position":null,"hp":183,"maxhp":183,"status":null,"item":null,"ability":"honeygather","types":["Dragon","Ground"],"stats":{"atk":150,"def":115,"spa":100,"spd":105,"spe":122},"boosts":{},"speed":122,"volatiles":{},"moves":[["dragonclaw",16,16]]}]}]},
 "steps": [

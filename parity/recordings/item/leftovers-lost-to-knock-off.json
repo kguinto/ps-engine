@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "39e989893a852dfe6684bb771d119462fb4a03e6e68c8d0750ddbe69598d0bf5",
+"scenario": "17800a8f76e2713d2d21ac41195b120a1424605c1dc14c3dbe416d68574fbdf2",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":"leftovers","ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"kingambit","position":null,"hp":175,"maxhp":175,"status":null,"item":null,"ability":"honeygather","types":["Dark","Steel"],"stats":{"atk":155,"def":140,"spa":80,"spd":105,"spe":70},"boosts":{},"speed":70,"volatiles":{},"moves":[["nastyplot",20,20],["knockoff",20,20]]},{"species":"garchomp","position":null,"hp":183,"maxhp":183,"status":null,"item":null,"ability":"honeygather","types":["Dragon","Ground"],"stats":{"atk":150,"def":115,"spa":100,"spd":105,"spe":122},"boosts":{},"speed":122,"volatiles":{},"moves":[["dragonclaw",16,16],["swordsdance",20,20]]}]}]},
 "steps": [
