@@ -183,7 +183,8 @@ CI publishes the same pages with Cloudflare Pages:
   `main`.
 - Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
   only the battles whose views differ from `main`'s, and its index links to `main`'s site
-  for the rest. Once it's up, links to it are added to the comment with the parity numbers.
+  for the rest. Once it's up, a link to it is added to the comment with the parity numbers,
+  even if no view differs.
 
 Both also have up to five of the random battles that differ from Showdown, one for each
 kind of difference. They're public. Pull requests from forks and Dependabot don't get a

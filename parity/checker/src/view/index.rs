@@ -1,7 +1,7 @@
 //! The index of views: one page listing every battle that has a page, grouped by
-//! folder, with what each is for and the engine's verdict, linking to each. A box at
-//! the top filters the list, hiding folders with nothing left in them; that needs the
-//! page's small script.
+//! folder, with what each is for and the engine's verdict, linking to each, and to the
+//! repo. A box at the top filters the list, hiding folders with nothing left in them;
+//! that needs the page's small script.
 //!
 //! A pull request's site only has pages for the battles that differ from `main`'s, so
 //! its index lists the others too, linking to the site for `main` ([`Elsewhere`]).

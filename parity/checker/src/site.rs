@@ -128,7 +128,8 @@ impl<'a> Changes<'a> {
         if self.different.is_empty() {
             let _ = writeln!(
                 text,
-                "No battle's view changed: all {} are the same as on [`main`'s site]({site}/).",
+                "No battle's view changed: all {} are the same as on [`main`'s site]({site}/). \
+                 [This pull request's site]({preview}/) only links there.",
                 self.same.len()
             );
         } else {
@@ -311,7 +312,8 @@ mod tests {
         assert!(folder.site().join("index.html").exists());
         assert!(!folder.site().join("attack").exists());
         assert!(comment.contains("No battle's view changed"), "{comment}");
-        assert!(!comment.contains(ADDRESSES.preview));
+        assert!(comment.contains("(https://pr-7.example/)"), "{comment}");
+        assert!(comment.contains("(https://example/)"), "{comment}");
     }
 
     #[test]

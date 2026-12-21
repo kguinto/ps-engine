@@ -452,8 +452,11 @@ mod tests {
             "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
         ));
         assert!(!page.contains("src="));
-        // The link to the repo is the only address, and nothing is loaded from it.
-        assert_eq!(page.matches("http").count(), 1);
+        assert!(!page.contains("<link"));
+        assert!(!STYLE.contains("http") && !SCRIPT.contains("http"));
+        // The only link elsewhere is to the repo. A log line can hold an address, but not
+        // this, since its quotes are escaped.
+        assert_eq!(page.matches("href=\"http").count(), 1);
         assert!(page.contains(&format!("<a href=\"{REPO}\">GitHub</a>")));
         // `example` is at the top, beside the index.
         assert!(page.contains("<a href=\"index.html\">All views</a>"));
