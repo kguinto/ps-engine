@@ -180,6 +180,9 @@ The battle engine is under `engine`, by class, such as `pokemon`, with the same 
 so that effects and the battle engine can't hide each other's gaps. Code about one effect,
 such as Klutz, counts only as the battle engine's.
 
+A move that isn't in ps-data is listed for its condition alone, because something else can
+start that, as Psychic Noise does with Heal Block's.
+
 Some abilities and items have no function of their own, such as Levitate, Light Clay and
 Battle Armor. They're listed too, and count as run in a battle when Showdown asks whether a
 Pokémon has one and it does, or uses its fixed value. Which code that leads to is counted

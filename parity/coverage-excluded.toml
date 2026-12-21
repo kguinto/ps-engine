@@ -773,6 +773,116 @@ blocks = [
   { effect = "ability:illusion", callback = "onEnd", code = '''{ this.hint("Illusion Level Mod is active, so this Pok\xE9mon's true level was hidden.", true); }''' },
 ]
 
+[[excluded]]
+reason = "only the move itself starts its condition, and it isn't in ps-data"
+needs = [
+  "move:bide",
+  "move:burningbulwark",
+  "move:craftyshield",
+  "move:defensecurl",
+  "move:echoedvoice",
+  "move:embargo",
+  "move:firepledge",
+  "move:foresight",
+  "move:furycutter",
+  "move:gmaxcannonade",
+  "move:gmaxchistrike",
+  "move:gmaxsteelsurge",
+  "move:gmaxvinelash",
+  "move:gmaxvolcalith",
+  "move:gmaxwildfire",
+  "move:grasspledge",
+  "move:grudge",
+  "move:iceball",
+  "move:iondeluge",
+  "move:laserfocus",
+  "move:luckychant",
+  "move:lunardance",
+  "move:magiccoat",
+  "move:matblock",
+  "move:maxguard",
+  "move:mefirst",
+  "move:miracleeye",
+  "move:mist",
+  "move:mudsport",
+  "move:nightmare",
+  "move:obstruct",
+  "move:powder",
+  "move:pursuit",
+  "move:rage",
+  "move:rollout",
+  "move:shelltrap",
+  "move:silktrap",
+  "move:skydrop",
+  "move:snatch",
+  "move:spotlight",
+  "move:tarshot",
+  "move:telekinesis",
+  "move:waterpledge",
+  "move:watersport",
+]
+effects = [
+  "move:bide",
+  "move:burningbulwark",
+  "move:craftyshield",
+  "move:defensecurl",
+  "move:echoedvoice",
+  "move:embargo",
+  "move:firepledge",
+  "move:foresight",
+  "move:furycutter",
+  "move:gmaxcannonade",
+  "move:gmaxchistrike",
+  "move:gmaxsteelsurge",
+  "move:gmaxvinelash",
+  "move:gmaxvolcalith",
+  "move:gmaxwildfire",
+  "move:grasspledge",
+  "move:grudge",
+  "move:iceball",
+  "move:iondeluge",
+  "move:laserfocus",
+  "move:luckychant",
+  "move:lunardance",
+  "move:magiccoat",
+  "move:matblock",
+  "move:maxguard",
+  "move:mefirst",
+  "move:miracleeye",
+  "move:mist",
+  "move:mudsport",
+  "move:nightmare",
+  "move:obstruct",
+  "move:powder",
+  "move:pursuit",
+  "move:rage",
+  "move:rollout",
+  "move:shelltrap",
+  "move:silktrap",
+  "move:skydrop",
+  "move:snatch",
+  "move:spotlight",
+  "move:tarshot",
+  "move:telekinesis",
+  "move:waterpledge",
+  "move:watersport",
+]
+
+[[excluded]]
+reason = "Psychic Noise starts Heal Block's condition too, but only the move Heal Block reaches this"
+needs = ["move:healblock"]
+blocks = [
+  { effect = "move:healblock", callback = "condition.durationCallback", code = 'if (source?.hasAbility' },
+  { effect = "move:healblock", callback = "condition.durationCallback", code = '{ this.add("-activate", source, "ability: Persistent", "[move] Heal Block"); return 7; } return 5;' },
+  { effect = "move:healblock", callback = "condition.onRestart", code = 'this.add("-fail", target, "move: Heal Block"); if (!source.moveThisTurnResult) { source.moveThisTurnResult = false; }' },
+]
+
+[[excluded]]
+reason = "Champions has no Z-Moves"
+blocks = [
+  { effect = "move:healblock", callback = "condition.onTryHeal", code = 'return damage;' },
+]
+
 # Showdown's battle engine. `effect` names a class, such as `engine:battle`, and `callback` a
 # method. What's only partly about one of these reasons still counts.
 
