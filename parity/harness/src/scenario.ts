@@ -145,11 +145,11 @@ export interface Snapshot {
 
 /** What an effect's handler did. Handlers that did none of these aren't kept. */
 export interface EffectTrace {
-  /** Such as `item:lifeorb` or `condition:tailwind`. */
+  /** Such as `item:lifeorb` or `move:tailwind`: the names coverage uses. */
   effect: string;
   /** Where its holder is, such as `p1a`; `p1` for a side; null for the field. */
   holder: string | null;
-  /** Showdown's event, such as `ModifyDamage`. */
+  /** Showdown's event, such as `ModifyDamage`, or a callback, such as `damageCallback`. */
   event: string;
   /** The event's modifier once the handler had run, in 4096ths, if it changed it. */
   modifier: number | null;
