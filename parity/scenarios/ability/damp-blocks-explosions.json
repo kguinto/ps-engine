@@ -1,0 +1,129 @@
+{
+  "about": "Damp stops anyone exploding: a foe, its ally or, once Skill Swap has moved it, its holder",
+  "subjects": ["ability:damp"],
+  "expect": [
+    "|cant|p1a: Swampert|ability: Damp|Explosion|[of] p2a: Garbodor",
+    "|cant|p1a: Swampert|ability: Damp|Self-Destruct|[of] p1b: Cofagrigus",
+    "|cant|p1b: Cofagrigus|ability: Damp|Self-Destruct|[of] p1b: Cofagrigus"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "damp",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cofagrigus",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "selfdestruct",
+            "nastyplot",
+            "skillswap"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garbodor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "explosion",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 2, move 1"
+    },
+    {
+      "p1": "move 1, move 3 -1",
+      "p2": "move 2, move 1"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 2, move 1"
+    }
+  ]
+}
