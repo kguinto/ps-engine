@@ -1,9 +1,12 @@
 //! Records scenarios on Showdown, and checks the engine against the recordings.
 //!
 //! Recording runs `parity/harness/src/record.ts` with the Showdown builds there
-//! are. The random battles are split across one process per CPU core, each taking
-//! every nth battle, so the files don't depend on how the work was shared. `check`
-//! runs the `parity` crate's own program, built with the `parity` profile:
+//! are, as many at a time as there are CPU cores. Each scenario has a process of its
+//! own, started when an earlier one finishes. The random battles are split between one
+//! process per core, each taking every nth battle. Either way, the files don't depend on
+//! how the work was shared.
+//!
+//! `check` runs the `parity` crate's own program, built with the `parity` profile:
 //! optimised, but still checking for overflow. It's a separate program so that the
 //! other commands don't wait for the engine to compile.
 //!
@@ -21,6 +24,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 use crate::{coverage, harness, root, showdown};
@@ -33,13 +37,7 @@ const RANDOM_BATTLES: &str = "1000";
 /// measures what they all exercise.
 pub fn record(names: &[&str]) -> Result<(), String> {
     let versions = showdown::versions_json()?;
-    for scenario in scenarios(names)? {
-        let name = name(&scenario);
-        println!("{name}");
-        let output = root().join("parity/recordings").join(name + ".json");
-        let (from, to) = (scenario.display().to_string(), output.display().to_string());
-        harness::node("record", &["scenario", &versions, &from, &to])?;
-    }
+    record_scenarios(&versions, &scenarios(names)?)?;
     if names.is_empty() {
         println!("{RANDOM_BATTLES} random battles");
         let folder = root().join(".cache/parity/random");
@@ -69,6 +67,43 @@ pub fn record(names: &[&str]) -> Result<(), String> {
         println!("to update parity/exercised.json too, run `cargo xtask parity coverage`");
     }
     Ok(())
+}
+
+/// Records scenarios, as many at a time as there are CPU cores. If some fail, the rest are
+/// still recorded. The harness prints why each one failed, so the error only names them.
+fn record_scenarios(versions: &str, scenarios: &[PathBuf]) -> Result<(), String> {
+    println!("{} scenarios", scenarios.len());
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let mut failed = Vec::new();
+        while let Some(scenario) = scenarios.get(next.fetch_add(1, Ordering::Relaxed)) {
+            let name = name(scenario);
+            let output = root()
+                .join("parity/recordings")
+                .join(format!("{name}.json"));
+            let (from, to) = (scenario.display().to_string(), output.display().to_string());
+            if harness::node("record", &["scenario", versions, &from, &to]).is_err() {
+                failed.push(name);
+            }
+        }
+        failed
+    };
+    let mut failed: Vec<_> = thread::scope(|scope| {
+        let cores = thread::available_parallelism().map_or(1, usize::from);
+        let workers: Vec<_> = (0..cores.min(scenarios.len()))
+            .map(|_| scope.spawn(work))
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|worker| worker.join().expect("a recording panicked"))
+            .collect()
+    });
+    failed.sort();
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("couldn't record {}", failed.join(", ")))
+    }
 }
 
 /// Finds a seed that gives each named scenario what it expects, and puts it in the

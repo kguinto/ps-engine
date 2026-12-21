@@ -100,7 +100,8 @@ because Snorlax is in them. A scenario about a rule, such as turn order, has no 
 Showdown, so a scenario for an older patch can't have any.
 
 Scenarios are grouped by the part of a battle they test, in the order the engine
-is built: `start/`, then `turn/` for turns without attacks, then `attack/`. Each is
+is built: `start/`, then `turn/` for turns without attacks, then `attack/`. A large group of
+effects that work the same way has its own folder, such as `mega-stone/`. Each is
 named for what happens, subject first, so that the name says what it shows without
 opening the file: `turn/leftovers-fastest-first`, not `turn/leftovers`. One about a
 single effect starts with that effect's name. A scenario's recording has the same

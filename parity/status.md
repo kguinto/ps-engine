@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 42 |
+| Scenarios matched | 0 of 127 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -47,6 +47,91 @@
 | attack/stab-and-super-effective | unported: battle start |
 | attack/targets-partner | unported: battle start |
 | attack/triple-axel-stops-on-miss | unported: battle start |
+| mega-stone/abomasite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/absolite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/absolitez-cannot-be-knocked-off | unported: battle start |
+| mega-stone/aerodactylite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/aggronite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/alakazite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/altarianite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/ampharosite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/audinite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/banettite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/barbaracite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/baxcalibrite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/beedrillite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/blastoisinite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/blazikenite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/cameruptite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/chandelurite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/charizarditex-cannot-be-knocked-off | unported: battle start |
+| mega-stone/charizarditey-cannot-be-knocked-off | unported: battle start |
+| mega-stone/chesnaughtite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/chimechite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/clefablite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/crabominite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/delphoxite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/dragalgite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/dragoninite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/drampanite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/eelektrossite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/emboarite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/excadrite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/falinksite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/feraligite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/floettite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/froslassite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/galladite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/garchompite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/garchompitez-cannot-be-knocked-off | unported: battle start |
+| mega-stone/gardevoirite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/gengarite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/glalitite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/glimmoranite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/golisopite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/golurkite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/greninjite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/gyaradosite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/hawluchanite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/heatranite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/heracronite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/houndoominite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/kangaskhanite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/latiasite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/latiosite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/lopunnite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/lucarionite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/lucarionitez-cannot-be-knocked-off | unported: battle start |
+| mega-stone/malamarite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/manectite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/mawilite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/medichamite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/meganiumite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/meowsticite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/metagrossite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/pidgeotite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/pinsirite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/pyroarite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/raichunitex-cannot-be-knocked-off | unported: battle start |
+| mega-stone/raichunitey-cannot-be-knocked-off | unported: battle start |
+| mega-stone/sablenite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/salamencite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/sceptilite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/scizorite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/scolipite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/scovillainite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/scraftinite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/sharpedonite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/skarmorite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/slowbronite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/staraptite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/starminite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/steelixite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/swampertite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/tatsugirinite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/tyranitarite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/venusaurite-cannot-be-knocked-off | unported: battle start |
+| mega-stone/victreebelite-cannot-be-knocked-off | unported: battle start |
 | start/bring-four-of-six | unported: battle start |
 | start/intimidate-speed-tie | unported: battle start |
 | start/names-and-details | unported: battle start |
