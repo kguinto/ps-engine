@@ -1,0 +1,155 @@
+# Code in Showdown that doesn't count towards `exercised.json`, because no battle in
+# Champions can reach it. Everything else counts, however unlikely.
+#
+# Each entry was decided by the maintainer: don't add one without asking. An entry names
+# whole effects, or single blocks by their code as `exercised.json` shows it.
+#
+# `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
+# checks that no Pokémon in ps-data has these abilities or learns these moves.
+
+[[excluded]]
+reason = "no Pokémon in ps-data has the ability"
+effects = [
+  "ability:airlock",
+  "ability:angershell",
+  "ability:arenatrap",
+  "ability:asoneglastrier",
+  "ability:asonespectrier",
+  "ability:aurabreak",
+  "ability:baddreams",
+  "ability:battery",
+  "ability:beadsofruin",
+  "ability:beastboost",
+  "ability:chillingneigh",
+  "ability:comatose",
+  "ability:cottondown",
+  "ability:darkaura",
+  "ability:dauntlessshield",
+  "ability:dazzling",
+  "ability:defeatist",
+  "ability:deltastream",
+  "ability:desolateland",
+  "ability:embodyaspectcornerstone",
+  "ability:embodyaspecthearthflame",
+  "ability:embodyaspectteal",
+  "ability:embodyaspectwellspring",
+  "ability:flareboost",
+  "ability:flowergift",
+  "ability:fullmetalbody",
+  "ability:galvanize",
+  "ability:gorillatactics",
+  "ability:grimneigh",
+  "ability:gulpmissile",
+  "ability:hadronengine",
+  "ability:iceface",
+  "ability:icescales",
+  "ability:intrepidsword",
+  "ability:ironbarbs",
+  "ability:lingeringaroma",
+  "ability:magnetpull",
+  "ability:mindseye",
+  "ability:mistysurge",
+  "ability:myceliummight",
+  "ability:neuroforce",
+  "ability:neutralizinggas",
+  "ability:normalize",
+  "ability:orichalcumpulse",
+  "ability:pastelveil",
+  "ability:perishbody",
+  "ability:poisonpuppeteer",
+  "ability:powerconstruct",
+  "ability:powerofalchemy",
+  "ability:powerspot",
+  "ability:primordialsea",
+  "ability:prismarmor",
+  "ability:propellertail",
+  "ability:protosynthesis",
+  "ability:quarkdrive",
+  "ability:rockypayload",
+  "ability:schooling",
+  "ability:serenegrace",
+  "ability:shadowshield",
+  "ability:shieldsdown",
+  "ability:soulheart",
+  "ability:steamengine",
+  "ability:steelworker",
+  "ability:swordofruin",
+  "ability:tabletsofruin",
+  "ability:tanglinghair",
+  "ability:teraformzero",
+  "ability:terashift",
+  "ability:teravolt",
+  "ability:tintedlens",
+  "ability:toxicchain",
+  "ability:triage",
+  "ability:truant",
+  "ability:turboblaze",
+  "ability:vesselofruin",
+  "ability:victorystar",
+  "ability:wellbakedbody",
+  "ability:wimpout",
+  "ability:windpower",
+  "ability:windrider",
+  "ability:wonderguard",
+  "ability:wonderskin",
+  "ability:zenmode",
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data learns the move"
+effects = [
+  "move:powershift",
+]
+
+[[excluded]]
+reason = "the condition belongs to a Pokémon that isn't in ps-data"
+effects = [
+  "condition:arceus",
+  "condition:silvally",
+  "condition:zacian",
+  "condition:zamazenta",
+]
+
+[[excluded]]
+reason = "only an ability that no Pokémon in ps-data has sets this weather"
+effects = [
+  "condition:deltastream",
+  "condition:desolateland",
+  "condition:primordialsea",
+]
+
+[[excluded]]
+reason = "only moves that aren't in ps-data use it"
+effects = [
+  "condition:hail",
+  "condition:rolloutstorage",
+]
+
+[[excluded]]
+reason = "Champions has no Dynamax or Z-Moves"
+effects = [
+  "condition:dynamax",
+  "condition:healreplacement",
+]
+
+[[excluded]]
+reason = "Tera Blast isn't in ps-data, and Champions has no Terastallization"
+blocks = [
+  { effect = "ability:aerilate", callback = "onModifyType", code = '&& pokemon.terastallized' },
+  { effect = "ability:dragonize", callback = "onModifyType", code = '&& pokemon.terastallized' },
+  { effect = "ability:pixilate", callback = "onModifyType", code = '&& pokemon.terastallized' },
+  { effect = "ability:refrigerate", callback = "onModifyType", code = '&& pokemon.terastallized' },
+  { effect = "move:roost", callback = "condition.onStart", code = '{ if (target.hasType("Flying")) { this.add("-hint", "If a Terastallized Pokemon uses Roost, it remains Flying-type."); }…' },
+]
+
+[[excluded]]
+reason = "Champions has no Dynamax or Z-Moves"
+blocks = [
+  { effect = "move:destinybond", callback = "condition.onFaint", code = '{ this.add("-hint", "Dynamaxed Pok\xE9mon are immune to Destiny Bond."); return; }' },
+  { effect = "move:disable", callback = "condition.onBeforeMove", code = '&& move.isZOrMaxPowered' },
+  { effect = "move:grassknot", callback = "onTryHit", code = '{ this.add("-fail", source, "move: Grass Knot", "[from] Dynamax"); this.attrLastMove("[still]"); return null; }' },
+  { effect = "move:heatcrash", callback = "onTryHit", code = '{ this.add("-fail", pokemon, "Dynamax"); this.attrLastMove("[still]"); return null; }' },
+  { effect = "move:heavyslam", callback = "onTryHit", code = '{ this.add("-fail", pokemon, "Dynamax"); this.attrLastMove("[still]"); return null; }' },
+  { effect = "move:lowkick", callback = "onTryHit", code = '{ this.add("-fail", pokemon, "Dynamax"); this.attrLastMove("[still]"); return null; }' },
+  { effect = "move:taunt", callback = "condition.onBeforeMove", code = '&& move.isZOrMaxPowered' },
+]

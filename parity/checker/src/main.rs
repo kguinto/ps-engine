@@ -9,8 +9,8 @@
 //! are kept.
 //!
 //! With `--compare`, which CI uses, it also writes a folder of reports:
-//! `comparison.md`, comparing the results with another `status.json`, for each pull
-//! request; `mismatches.md`, what differs, if anything does; and `random.txt`, the
+//! `comparison.md`, comparing the results, and what the battles exercise, with another
+//! `status.json` and `exercised.json`, for each pull request; `mismatches.md`, what differs, if anything does; and `random.txt`, the
 //! mismatching random battles worth viewing, one name on each line.
 //!
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
@@ -32,6 +32,7 @@ use std::{env, fs, thread};
 use parity::battle_files::BattleFiles;
 use parity::check;
 use parity::disk::{json_files, read_json, write_file};
+use parity::exercised::Exercised;
 use parity::job_summary::{self, Mismatch};
 use parity::report::{self, Random, Status};
 use parity::site::{self, Addresses};
@@ -39,7 +40,7 @@ use parity::trace::Trace;
 use parity::view::{self, About, View};
 
 const USAGE: &str = "\
-usage: parity check [--write | --compare <before.json> <reports folder>]
+usage: parity check [--write | --compare <before folder> <reports folder>]
        parity view <scenario> <trace.json> <view.json>
        parity render (text | html) <view.json> [--step <n>] [--all] [--out <file>]
        parity pages <folder> <scenario>...
@@ -92,19 +93,15 @@ fn main() -> ExitCode {
 /// Checks everything. With `write`, updates the status page; otherwise it's an error
 /// if the page is out of date.
 ///
-/// With `compare`, it also writes reports into the folder: how the status compares with
-/// the one in the file, what differs, and which random battles to view. They're
-/// written even if the check fails, so that a regression shows up there too. A missing
-/// file counts as an empty status.
+/// With `compare`, it also writes reports into the second folder: how the status and what
+/// the battles exercise compare with the files in the first, what differs, and which
+/// random battles to view. They're written even if the check fails, so that a regression
+/// shows up there too. A missing file counts as an empty one.
 fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     let files = BattleFiles::find()?;
     let status_file = files.root.join("parity/status.json");
     let page_file = files.root.join("parity/status.md");
-    let before: Status = if status_file.exists() {
-        read_json(&status_file)?
-    } else {
-        Status::default()
-    };
+    let before: Status = read_or_empty(&status_file)?;
 
     let mut problems = Vec::new();
     let (mut mismatches, mut random_mismatches) = (Vec::new(), Vec::new());
@@ -150,12 +147,15 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
     if let Some((base, reports)) = compare {
         let reports = Path::new(reports);
         let base = Path::new(base);
-        let base: Status = if base.exists() {
-            read_json(base)?
-        } else {
-            Status::default()
-        };
-        write_file(&reports.join("comparison.md"), &status.comparison(&base))?;
+        let base_status: Status = read_or_empty(&base.join("status.json"))?;
+        let base_exercised: Exercised = read_or_empty(&base.join("exercised.json"))?;
+        let exercised: Exercised = read_or_empty(&files.root.join("parity/exercised.json"))?;
+        let comparison = format!(
+            "{}\n{}",
+            status.comparison(&base_status),
+            exercised.comparison(&base_exercised)
+        );
+        write_file(&reports.join("comparison.md"), &comparison)?;
         let random = job_summary::one_of_each_kind(&random_mismatches);
         let names: Vec<_> = random.iter().map(|m| m.name.as_str()).collect();
         write_file(&reports.join("random.txt"), &names.join("\n"))?;
@@ -179,6 +179,15 @@ fn run(write: bool, compare: Option<(&str, &str)>) -> Result<(), String> {
         Err("parity/status.md is out of date: run `cargo xtask parity check --write`".to_owned())
     } else {
         Ok(())
+    }
+}
+
+/// Reads a JSON file, or gives an empty value if there isn't one.
+fn read_or_empty<T: Default + serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
+    if path.exists() {
+        read_json(path)
+    } else {
+        Ok(T::default())
     }
 }
 

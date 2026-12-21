@@ -18,6 +18,8 @@ a battle can be set up but not played.
 | `parity/scenarios` | Battles to play on both Showdown and the engine |
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
 | `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
+| `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, so it isn't counted. Everything else is: ask before adding to it |
+| `parity/exercised.json` | Which effects' code the recorded battles run on Showdown, and what they miss. Written by `cargo xtask parity coverage` |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 | `.githooks` | Git hooks, installed with `cargo xtask hooks install` |
@@ -70,9 +72,10 @@ Showdown's source.
 ```sh
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
+cargo xtask parity coverage                             # update parity/exercised.json
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
-cargo xtask parity check --compare <before.json> <folder>  # and write reports, as CI does
+cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
 cargo xtask parity views                                # a page for every scenario, and an index
 cargo xtask parity views --data <folder>                # only their data, as CI does
@@ -88,6 +91,10 @@ A scenario's `expect` lists text its log has to have. If that depends on luck, s
 critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives it. Read the
 recording afterwards, with `cargo xtask parity view`, to make sure it shows what the scenario
 is for.
+
+After adding or changing a scenario, also run `cargo xtask parity coverage`, which updates
+`parity/exercised.json`. CI fails if it's out of date. It needs the random battles, so record
+everything once first.
 
 The random battles are kept in `.cache/`, because their numbers are enough to make them
 again. A scenario that has matched must keep matching.

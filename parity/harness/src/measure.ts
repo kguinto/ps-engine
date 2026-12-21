@@ -1,0 +1,104 @@
+// Plays recordings again and measures which effects' code runs in them. `coverage.ts`
+// runs it in several threads, each with some of the battles, and puts the results
+// together. It can also be called directly, but only once in a process, before Showdown is
+// loaded: code loaded earlier can't be counted.
+//
+// Every battle has to come out exactly as recorded, so what's measured is what the
+// recordings hold.
+
+import { readFileSync } from 'node:fs';
+import { isMainThread, parentPort, workerData } from 'node:worker_threads';
+
+import { addRan, BlockCounter, hasRun } from './code-blocks.ts';
+import type { Place, Ran } from './code-blocks.ts';
+import { effectCallbacks } from './effects.ts';
+import { replay } from './recorder.ts';
+import type { Recording, Scenario } from './scenario.ts';
+import { loadShowdown } from './showdown.ts';
+
+/** A recorded battle: a scenario with its recording, or a random battle's one file. */
+export type Battle = { scenario: string; recording: string } | { random: string };
+
+/** What to measure. */
+export interface Job {
+  /** The folder of the Showdown build the battles were recorded on. */
+  showdown: string;
+  /** ps-data's `data` folder. */
+  gameData: string;
+  battles: Battle[];
+}
+
+/** How many battles an effect's code ran in. */
+export interface Uses {
+  scenarios: number;
+  random: number;
+}
+
+/** What ran, over all of a job's battles. */
+export interface Measured {
+  generation: number;
+  /** Every callback of every effect, whether or not it ran. */
+  callbacks: { effect: string; name: string; place: Place }[];
+  /** Only effects whose code ran. */
+  uses: Map<string, Uses>;
+  ran: Ran;
+}
+
+const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
+
+function load(battle: Battle): { scenario: Scenario; recording: Recording } {
+  if ('random' in battle) {
+    return readJson(battle.random) as { scenario: Scenario; recording: Recording };
+  }
+
+  return {
+    scenario: readJson(battle.scenario) as Scenario,
+    recording: readJson(battle.recording) as Recording,
+  };
+}
+
+/** Plays each battle and measures what ran. */
+export async function measure(job: Job): Promise<Measured> {
+  const counter = await BlockCounter.start();
+  const showdown = loadShowdown(job.showdown);
+  const functions = effectCallbacks(showdown, job.gameData);
+  const places = await counter.locate(functions.map(f => f.run));
+  const callbacks = functions.map(({ effect, name }, i) => ({
+    effect,
+    name,
+    place: places[i] as Place,
+  }));
+  const uses: Measured['uses'] = new Map();
+  const total: Ran = new Map();
+
+  for (const battle of job.battles) {
+    const { scenario, recording } = load(battle);
+    const difference = replay(showdown, scenario, recording);
+
+    if (difference) {
+      const file = 'random' in battle ? battle.random : battle.scenario;
+      throw new Error(`${file} doesn't play back as recorded: ${difference}`);
+    }
+
+    // One at a time, because the counts are for everything since the last battle.
+    // oxlint-disable-next-line no-await-in-loop
+    const ran = await counter.ran();
+    addRan(total, ran);
+    const used = new Set(callbacks.filter(c => hasRun(ran, c.place)).map(c => c.effect));
+
+    for (const effect of used) {
+      const count = uses.get(effect) ?? { scenarios: 0, random: 0 };
+      count['random' in battle ? 'random' : 'scenarios'] += 1;
+      uses.set(effect, count);
+    }
+  }
+
+  counter.stop();
+  return { generation: showdown.Dex.mod('champions').gen, callbacks, uses, ran: total };
+}
+
+if (!isMainThread) {
+  // This rule is about browser windows; a thread's port has no origin.
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin
+  parentPort?.postMessage(await measure(workerData as Job));
+}

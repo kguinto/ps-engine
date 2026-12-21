@@ -124,6 +124,12 @@ pub fn print_path(patch: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the newest patch's version has been built.
+pub fn newest_is_built() -> Result<bool, String> {
+    let commits = Commits::read()?;
+    Ok(directory(commits.get(None)?).join(DONE).exists())
+}
+
 /// The patches whose version hasn't been built.
 pub fn not_built() -> Result<Vec<String>, String> {
     Ok(Commits::read()?

@@ -22,6 +22,8 @@ scenario step by step.
 | `checker/` | The `parity` crate: plays each recording on the engine and finds the first difference |
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
+| `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
+| `exercised.json` | Which effects' code the battles run on Showdown. Written by `cargo xtask parity coverage` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
@@ -124,14 +126,46 @@ On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
 push. The same table is in the parity job's summary, followed by what differs from
 Showdown, if anything does: up to 20 differences, in the checker's words. CI gets these
-from `check --compare`, which takes the `status.json` to compare with and a folder for the
-reports: `comparison.md` for the comment, `mismatches.md` for the rest of the summary, and
-`random.txt`, which names the random battles to publish views of.
+from `check --compare`, which takes a folder with the `status.json` and `exercised.json` to
+compare with, and a folder for the reports: `comparison.md` for the comment,
+`mismatches.md` for the rest of the summary, and `random.txt`, which names the random
+battles to publish views of.
 
 After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
 stages the status files whenever a commit touches the engine, the checker, the
 scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
 can't be forgotten.
+
+### What the battles exercise
+
+If no battle reaches some of Showdown's code, matching every battle says nothing about it.
+`exercised.json` says which code the scenarios and random battles run, for each move,
+ability, item and condition that has functions of its own in Showdown:
+
+```sh
+cargo xtask parity coverage      # after adding or changing a scenario
+```
+
+Recording everything does it too. For each effect the file has:
+
+- `scenarios` and `random`: how many battles its code ran in, counted up to 20;
+- `not_run`: its functions that never ran;
+- `missed`: for its other functions, the code of each block that never ran.
+
+It says what Showdown ran, not what the engine gets right. Everything counts,
+except code for older generations and what's in `coverage-excluded.toml`. Each exclusion is
+the maintainer's decision, with a reason, for code that no Champions battle can reach. The
+command fails if any of it ever runs. Effects that only
+Showdown's battle engine handles, such as Levitate, aren't listed yet, and neither is the
+battle engine itself.
+
+`harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
+changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
+or different values taking the same path.
+
+CI records everything again, so it fails if the file is out of date. A pull request's
+comment has the totals before and after, and names the effects that are newly reached or no
+longer are.
 
 ### Viewing a battle
 

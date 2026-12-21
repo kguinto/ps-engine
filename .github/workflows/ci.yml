@@ -137,19 +137,22 @@ jobs:
       - run: cargo xtask parity record
       # Recording again has to give what's in the repo.
       - run: git add --intent-to-add parity && git diff --exit-code parity
-      # The status to compare with: the PR's base, or for a push, the commit before.
-      # The checkout has neither, so it comes from the API. None at all counts as empty.
-      - name: Get the status to compare with
+      # The numbers to compare with: the PR's base, or for a push, the commit before.
+      # The checkout has neither, so they come from the API. None at all counts as empty.
+      - name: Get the numbers to compare with
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: >-
-          gh api "repos/$REPO/contents/parity/status.json?ref=$BASE"
-          -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/before.json"
-          || rm -f "$RUNNER_TEMP/before.json"
+        run: |
+          mkdir "$RUNNER_TEMP/before"
+          for file in status.json exercised.json; do
+            gh api "repos/$REPO/contents/parity/$file?ref=$BASE" \
+              -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/before/$file" ||
+              rm -f "$RUNNER_TEMP/before/$file"
+          done
       - id: check
-        run: cargo xtask parity check --compare "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/parity"
+        run: cargo xtask parity check --compare "$RUNNER_TEMP/before" "$RUNNER_TEMP/parity"
       - name: Show the comparison, and what differs, in the job's summary
         if: always()
         run: |
