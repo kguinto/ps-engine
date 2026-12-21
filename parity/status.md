@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1281 |
+| Scenarios matched | 0 of 1298 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -394,25 +394,34 @@
 | attack/accuracy-miss | unported: battle start |
 | attack/accuracy-raised-by-stages | unported: battle start |
 | attack/burn-halves-attack | unported: battle start |
+| attack/comeuppance-fails-without-damage-taken | unported: battle start |
 | attack/crit-ignores-attackers-lowered-attack | unported: battle start |
 | attack/crit-ignores-defense-boost | unported: battle start |
 | attack/damage-with-stat-stages | unported: battle start |
+| attack/draco-meteor-at-the-lowest-stage | unported: battle start |
+| attack/dragon-darts-hits-each-foe-once | unported: battle start |
 | attack/drain-heals-user | unported: battle start |
 | attack/effects-use-old-speed | unported: battle start |
 | attack/flinch-slower-target | unported: battle start |
 | attack/focus-sash | unported: battle start |
+| attack/foul-play-uses-the-targets-attack | unported: battle start |
+| attack/giga-drain-at-full-hp | unported: battle start |
 | attack/helping-hand | unported: battle start |
 | attack/hits-five-times | unported: battle start |
 | attack/last-pokemon-knocked-out-ends-the-battle | unported: battle start |
 | attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: singles |
 | attack/life-orb | unported: battle start |
 | attack/lowers-own-stats | unported: battle start |
+| attack/move-retargets-when-its-target-faints | unported: battle start |
 | attack/neutral-hit | unported: battle start |
+| attack/parental-bond-with-a-multi-hit-move | unported: battle start |
+| attack/phantom-force-breaks-protect | unported: battle start |
 | attack/priority-beats-speed | unported: battle start |
 | attack/recoil-hurts-user | unported: battle start |
 | attack/resist-berry | unported: battle start |
 | attack/resisted-hit | unported: battle start |
 | attack/rough-skin-on-contact | unported: battle start |
+| attack/scale-shot-raises-speed-after-its-hits | unported: battle start |
 | attack/secondary-lowers-stat | unported: battle start |
 | attack/sheer-cold-does-not-affect-ice-types | unported: battle start |
 | attack/sheer-cold-less-accurate-for-other-types | unported: battle start |
@@ -423,10 +432,12 @@
 | attack/spread-one-misses | unported: battle start |
 | attack/stab-and-super-effective | unported: battle start |
 | attack/targets-partner | unported: battle start |
+| attack/thunder-wave-on-a-paralysed-pokemon | unported: battle start |
 | attack/triple-axel-accuracy-with-lowered-accuracy | unported: battle start |
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: battle start |
 | attack/triple-axel-accuracy-with-stages | unported: battle start |
 | attack/triple-axel-stops-on-miss | unported: battle start |
+| attack/will-o-wisp-on-a-fire-type | unported: battle start |
 | condition/bad-poison-grows-until-switching | unported: battle start |
 | condition/burn-from-flame-body | unported: battle start |
 | condition/choice-lock-after-magic-room | unported: battle start |
@@ -602,6 +613,7 @@
 | item/red-card-kept-with-nobody-to-bring-in | unported: battle start |
 | item/rindo-berry-behind-substitute | unported: battle start |
 | item/rindo-berry-halves-grass | unported: battle start |
+| item/rocky-helmet-hurts-even-when-disguise-takes-the-hit | unported: battle start |
 | item/rocky-helmet-hurts-on-contact | unported: battle start |
 | item/roseli-berry-behind-substitute | unported: battle start |
 | item/roseli-berry-halves-fairy | unported: battle start |
@@ -720,6 +732,7 @@
 | mega-stone/victreebelite-cannot-be-knocked-off | unported: battle start |
 | move/acrobatics-stronger-without-item | unported: battle start |
 | move/acupressure-fails-with-all-stats-maxed | unported: battle start |
+| move/acupressure-on-an-ally | unported: battle start |
 | move/acupressure-raises-random-stat | unported: battle start |
 | move/after-you-fails-if-target-moved | unported: battle start |
 | move/after-you-fails-in-singles | unported: singles |
@@ -753,6 +766,7 @@
 | move/baneful-bunker-stops-outrage | unported: battle start |
 | move/baneful-bunker-turns-away-dragon-darts | unported: battle start |
 | move/barb-barrage-stronger-on-poisoned | unported: battle start |
+| move/baton-pass-after-protect | unported: battle start |
 | move/baton-pass-fails-with-no-one-left | unported: battle start |
 | move/baton-pass-passes-boosts | unported: battle start |
 | move/beak-blast-burns-on-contact | unported: battle start |
@@ -1290,11 +1304,14 @@
 | start/stat-points-and-natures | unported: battle start |
 | turn/agility-changes-order | unported: battle start |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
+| turn/both-slots-switch | unported: battle start |
 | turn/chosen-move-runs-out-of-pp | unported: battle start |
+| turn/gigaton-hammer-cannot-be-used-twice-in-a-row | unported: battle start |
 | turn/leftovers-fastest-first | unported: battle start |
 | turn/order-all-tied | unported: battle start |
 | turn/order-by-priority | unported: battle start |
 | turn/order-by-speed | unported: battle start |
+| turn/poison-knocks-out-the-last-pokemon | unported: singles |
 | turn/recover-heals-and-fails | unported: battle start |
 | turn/speed-changed-mid-turn | unported: battle start |
 | turn/stat-boosts-to-limit | unported: battle start |
