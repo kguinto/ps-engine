@@ -1,9 +1,9 @@
 {
-  "about": "Clangorous Soul costs no HP and does nothing when all five stats are already as high as they go. Simple doubles each boost, so three uses are enough",
+  "about": "Clangorous Soul costs no HP and does nothing when all five stats are already as high as they go. Simple doubles each boost, so three uses are enough. The last one logs five boosts of 0, not a failure",
   "subjects": ["move:clangoroussoul"],
   "expect": [
     "|-ability|p1a: Kommo-o|Simple",
-    "|-boost|p1a: Kommo-o|spe|0"
+    "|move|p1a: Kommo-o|Clangorous Soul|p1a: Kommo-o\n|-boost|p1a: Kommo-o|atk|0\n|-boost|p1a: Kommo-o|def|0\n|-boost|p1a: Kommo-o|spa|0\n|-boost|p1a: Kommo-o|spd|0\n|-boost|p1a: Kommo-o|spe|0\n|move|"
   ],
   "regulation": "M-D",
   "patch": null,

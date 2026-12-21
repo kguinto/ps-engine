@@ -1,5 +1,5 @@
 {
-  "about": "Gastro Acid ends Supreme Overlord, so Kingambit's next Iron Head is weaker",
+  "about": "Gastro Acid ends Supreme Overlord, so Kingambit's next Iron Head is weaker. The log marks this end as silent, while switching out logs nothing",
   "subjects": ["ability:supremeoverlord"],
   "expect": [
     "|-end|p1a: Kingambit|fallen1|[silent]"

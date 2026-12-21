@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "9b08f1d996753170c3dd868eeea612a4159e0eff163ba6595018a465cad0b298",
+"scenario": "0766738de6e05a27610d8fccdce7803e58e7d179edf2e3faa4a530332215c4ff",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"corviknight","position":null,"hp":173,"maxhp":173,"status":null,"item":null,"ability":"mirrorarmor","types":["Flying","Steel"],"stats":{"atk":107,"def":125,"spa":73,"spd":105,"spe":119},"boosts":{},"speed":119,"volatiles":{},"moves":[["agility",20,20],["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"malamar","position":null,"hp":161,"maxhp":161,"status":null,"item":null,"ability":"honeygather","types":["Dark","Psychic"],"stats":{"atk":112,"def":108,"spa":88,"spd":95,"spe":93},"boosts":{},"speed":93,"volatiles":{},"moves":[["topsyturvy",20,20],["nastyplot",20,20],["scaryface",12,12]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

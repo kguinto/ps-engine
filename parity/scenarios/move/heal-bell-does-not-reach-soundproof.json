@@ -1,11 +1,9 @@
 {
-  "about": "Heal Bell cures the user but not its partner with Soundproof",
+  "about": "Heal Bell cures the user but not its partner with Soundproof. The log says twice that the partner is immune",
   "subjects": ["move:healbell"],
   "expect": [
     "|-status|p1b: Bastiodon|brn",
-    "|-activate|p1a: Chimecho|move: Heal Bell",
-    "|-immune|p1b: Bastiodon|[from] ability: Soundproof",
-    "|-curestatus|p1a: Chimecho|brn"
+    "|-immune|p1b: Bastiodon|[from] ability: Soundproof\n|-activate|p1a: Chimecho|move: Heal Bell\n|-curestatus|p1a: Chimecho|brn|[msg]\n|-immune|p1b: Bastiodon|[from] ability: Soundproof"
   ],
   "regulation": "M-D",
   "patch": null,

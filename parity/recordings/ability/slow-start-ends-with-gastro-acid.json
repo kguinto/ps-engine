@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "e4502868d3725b38a84661429f0b5208bcbeff69bac974196e98a8c4bfee2c5b",
+"scenario": "fc9769bb41c5a2e7854fda325783ab2b4994dd8a427d633c52e6bf3d69e2ed26",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"regigigas","position":null,"hp":185,"maxhp":185,"status":null,"item":null,"ability":"slowstart","types":["Normal"],"stats":{"atk":180,"def":130,"spa":100,"spd":130,"spe":120},"boosts":{},"speed":120,"volatiles":{},"moves":[["facade",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"arbok","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"honeygather","types":["Poison"],"stats":{"atk":115,"def":89,"spa":85,"spd":99,"spe":100},"boosts":{},"speed":100,"volatiles":{},"moves":[["gastroacid",12,12],["nastyplot",20,20]]}]}]},
 "steps": [

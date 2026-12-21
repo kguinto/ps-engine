@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "120a3e14f09076ac08a64c962c872f95051f5228fc33b3edbeabf54e2a121fc8",
+"scenario": "318c0eece2ed250aab67d6f4d7fc6110c64d39e74206cb572ac6c938654fb611",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"chimecho","position":null,"hp":150,"maxhp":150,"status":null,"item":null,"ability":"honeygather","types":["Psychic"],"stats":{"atk":70,"def":100,"spa":115,"spd":110,"spe":85},"boosts":{},"speed":85,"volatiles":{},"moves":[["nastyplot",20,20],["healbell",8,8]]},{"species":"bastiodon","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"soundproof","types":["Rock","Steel"],"stats":{"atk":72,"def":188,"spa":67,"spd":158,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"gengar","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"honeygather","types":["Ghost","Poison"],"stats":{"atk":85,"def":80,"spa":150,"spd":95,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["willowisp",16,16],["nastyplot",20,20]]},{"species":"froslass","position":null,"hp":145,"maxhp":145,"status":null,"item":null,"ability":"honeygather","types":["Ice","Ghost"],"stats":{"atk":100,"def":90,"spa":100,"spd":90,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["willowisp",16,16],["nastyplot",20,20]]}]}]},
 "steps": [

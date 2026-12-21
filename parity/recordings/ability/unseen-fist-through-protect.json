@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "2b894aabf69ad7c7c0d9970a301548ce566e38bd801b971532d8b399f2831202",
+"scenario": "0d2a31bd18774e3a8696e82a613127ac872b4749df613ae1819250df97ce1f8d",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"golurk","position":null,"hp":164,"maxhp":164,"status":null,"item":"golurkite","ability":"ironfist","types":["Ground","Ghost"],"stats":{"atk":144,"def":100,"spa":75,"spd":100,"spe":75},"boosts":{},"speed":75,"volatiles":{},"moves":[["brickbreak",16,16],["smackdown",16,16]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["protect",8,8],["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["protect",8,8],["nastyplot",20,20]]}]}]},
 "steps": [

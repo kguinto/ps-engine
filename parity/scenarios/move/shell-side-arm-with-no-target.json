@@ -1,9 +1,9 @@
 {
-  "about": "Shell Side Arm fails when the partner it was aimed at swaps places with the user by Ally Switch",
+  "about": "Shell Side Arm fails when the partner it was aimed at swaps places with the user by Ally Switch. The log gives its target as \"null\"",
   "subjects": ["move:shellsidearm"],
   "expect": [
     "|swap|",
-    "|-fail|"
+    "|move|p1b: Slowbro|Shell Side Arm|null|[notarget]\n|-fail|p1b: Slowbro"
   ],
   "regulation": "M-D",
   "patch": null,

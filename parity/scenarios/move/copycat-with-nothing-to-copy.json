@@ -1,8 +1,8 @@
 {
-  "about": "Copycat has nothing to copy when it’s the first move of the battle",
+  "about": "Copycat has nothing to copy when it’s the first move of the battle, and the log doesn't say that it failed",
   "subjects": ["move:copycat"],
   "expect": [
-    "|move|p1a: Lopunny|Copycat|"
+    "|move|p1a: Lopunny|Copycat|p1a: Lopunny\n|move|"
   ],
   "regulation": "M-D",
   "patch": null,

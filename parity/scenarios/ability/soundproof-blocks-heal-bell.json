@@ -1,10 +1,9 @@
 {
-  "about": "Soundproof keeps its holder from being cured by an ally's Heal Bell, though the ally's Safeguard still works",
+  "about": "Soundproof keeps its holder from being cured by an ally's Heal Bell, though the ally's Safeguard still works. The log says twice that it's immune",
   "subjects": ["ability:soundproof"],
   "expect": [
     "|-status|p1a: Kommo-o|brn",
-    "|-activate|p1b: Chimecho|move: Heal Bell",
-    "|-immune|p1a: Kommo-o|[from] ability: Soundproof",
+    "|-immune|p1a: Kommo-o|[from] ability: Soundproof\n|-activate|p1b: Chimecho|move: Heal Bell\n|-immune|p1a: Kommo-o|[from] ability: Soundproof",
     "|-sidestart|p1: Red|Safeguard"
   ],
   "regulation": "M-D",

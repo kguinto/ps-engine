@@ -1,5 +1,5 @@
 {
-  "about": "Axe Kick costs the user half of its HP when it misses",
+  "about": "Axe Kick costs the user half of its HP when it misses. The log gives the cause as \"axekick\", not \"Axe Kick\"",
   "subjects": ["move:axekick"],
   "expect": [
     "|-miss|p1a: Medicham",

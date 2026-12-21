@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1251 |
+| Scenarios matched | 0 of 1254 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -1048,6 +1048,7 @@
 | move/quash-makes-target-move-last | unported: battle start |
 | move/quick-guard-blocks-prankster | unported: battle start |
 | move/quick-guard-blocks-priority-moves | unported: battle start |
+| move/quick-guard-frees-locked-attacker | unported: battle start |
 | move/rage-fist-stronger-after-hits | unported: battle start |
 | move/rage-powder-draws-attacks | unported: battle start |
 | move/rage-powder-draws-both-dragon-darts | unported: battle start |
@@ -1160,6 +1161,7 @@
 | move/substitute-frees-user-from-wrap | unported: battle start |
 | move/substitute-left-by-shed-tail | unported: battle start |
 | move/substitute-recoil-and-drain | unported: battle start |
+| move/substitute-stops-transform | unported: battle start |
 | move/substitute-takes-damage | unported: battle start |
 | move/sucker-punch-fails-if-target-moved | unported: battle start |
 | move/sucker-punch-hits-attacking-target | unported: battle start |
@@ -1245,6 +1247,7 @@
 | move/weather-ball-in-snow | unported: battle start |
 | move/weather-ball-in-sun | unported: battle start |
 | move/wide-guard-blocks-spread-moves | unported: battle start |
+| move/wide-guard-frees-locked-attacker | unported: battle start |
 | move/wide-guard-ignored-by-unseen-fist | unported: battle start |
 | move/wish-fails-while-pending | unported: battle start |
 | move/wish-heals-next-turn | unported: battle start |

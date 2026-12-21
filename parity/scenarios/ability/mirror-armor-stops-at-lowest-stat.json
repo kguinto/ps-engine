@@ -1,10 +1,9 @@
 {
-  "about": "Mirror Armor doesn't send back a drop to a stat of its own that is already as low as it goes",
+  "about": "Mirror Armor doesn't send back a drop to a stat of its own that is already as low as it goes. The log shows a drop of 0 for its holder instead",
   "subjects": ["ability:mirrorarmor"],
   "expect": [
     "|-invertboost|p1a: Corviknight",
-    "|move|p2a: Malamar|Scary Face|p1a: Corviknight",
-    "|-unboost|p1a: Corviknight|spe|0"
+    "|move|p2a: Malamar|Scary Face|p1a: Corviknight\n|-unboost|p1a: Corviknight|spe|0\n|move|"
   ],
   "regulation": "M-D",
   "patch": null,
