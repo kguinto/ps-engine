@@ -2,12 +2,13 @@
 //
 // An effect here is a move, ability, item or condition with at least one function, such
 // as `onResidual`. Moves, abilities and items are those in ps-data, which are all a legal
-// team can bring in some patch; conditions are all of Showdown's. The functions come from
+// team can bring in some patch; conditions are all of Showdown's, including those that belong
+// to a move that isn't in ps-data. The functions come from
 // Showdown's data as Champions sees it, so one that Champions replaces isn't listed.
 //
 // ps-data can't give the list by itself: it leaves out plain functions, so an effect such
 // as Cheri Berry looks as if it has no code. Effects that only Showdown's battle engine
-// handles, such as Levitate, have no function of their own and aren't here yet.
+// handles, such as Levitate, have no function of their own: effects-without-code.ts has them.
 //
 // It also says whose each function is, so that the tracer (effect-calls.ts) can name an
 // effect from the code that ran, the same way.
@@ -39,6 +40,24 @@ function callbacksIn(effect: string, data: object, path = ''): Callback[] {
   });
 }
 
+/** What ps-data has of one kind, by id. */
+const idsIn = (gameData: string, folder: string) =>
+  readdirSync(join(gameData, folder))
+    .filter(file => file.endsWith('.json'))
+    .map(file => file.slice(0, -'.json'.length))
+    .toSorted();
+
+/** The abilities and items in ps-data, such as `ability:levitate`.
+ *
+ * @param gameData - ps-data's `data` folder
+ */
+export function abilitiesAndItems(gameData: string): string[] {
+  return [
+    ...idsIn(gameData, 'abilities').map(id => `ability:${id}`),
+    ...idsIn(gameData, 'items').map(id => `item:${id}`),
+  ];
+}
+
 /**
  * Every callback of every effect.
  *
@@ -46,10 +65,7 @@ function callbacksIn(effect: string, data: object, path = ''): Callback[] {
  */
 export function effectCallbacks(showdown: Showdown, gameData: string): Callback[] {
   const { data } = showdown.Dex.mod('champions');
-  const listed = (folder: string) =>
-    readdirSync(join(gameData, folder))
-      .filter(file => file.endsWith('.json'))
-      .map(file => file.slice(0, -'.json'.length));
+  const listed = (folder: string) => idsIn(gameData, folder);
   const kinds: [string, DataTable, string[]][] = [
     ['ability', data.Abilities, listed('abilities')],
     ['item', data.Items, listed('items')],
@@ -57,7 +73,15 @@ export function effectCallbacks(showdown: Showdown, gameData: string): Callback[
     ['condition', data.Conditions, Object.keys(data.Conditions)],
   ];
 
-  return kinds.flatMap(([kind, table, ids]) =>
+  const moves = new Set(listed('moves'));
+  // Something else can start the condition of a move that isn't in ps-data, as Psychic Noise
+  // does with Heal Block's. The rest of such a move can't run.
+  const conditions = Object.entries(data.Moves)
+    .filter(([id]) => !moves.has(id))
+    .flatMap(([id, move]) => callbacksIn(`move:${id}`, move))
+    .filter(({ name }) => name.startsWith('condition.'));
+
+  const callbacks = kinds.flatMap(([kind, table, ids]) =>
     ids.toSorted().flatMap(id => {
       const entry = table[id];
 
@@ -68,6 +92,7 @@ export function effectCallbacks(showdown: Showdown, gameData: string): Callback[
       return callbacksIn(`${kind}:${id}`, entry);
     }),
   );
+  return [...callbacks, ...conditions];
 }
 
 const owners = new WeakMap<object, Map<unknown, string[]>>();

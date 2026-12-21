@@ -89,6 +89,20 @@ pub enum Event {
         /// The calculation.
         trace: DamageTrace,
     },
+    /// A Pokémon's speed was worked out, and it changed.
+    Speed {
+        /// Where in the log.
+        at: usize,
+        /// The calculation.
+        trace: SpeedTrace,
+    },
+    /// A move's accuracy was worked out.
+    Accuracy {
+        /// Where in the log: before the number drawn for it.
+        at: usize,
+        /// The calculation.
+        trace: AccuracyTrace,
+    },
 }
 
 impl Event {
@@ -101,7 +115,9 @@ impl Event {
             | Self::Unnamed { at, .. }
             | Self::Effect { at, .. }
             | Self::Order { at, .. }
-            | Self::Damage { at, .. } => *at,
+            | Self::Damage { at, .. }
+            | Self::Speed { at, .. }
+            | Self::Accuracy { at, .. } => *at,
         }
     }
 }
@@ -170,20 +186,54 @@ pub struct DamageTrace {
     /// Whether it was a critical hit.
     pub crit: bool,
     /// Each step, in order.
-    pub steps: Vec<DamageStep>,
+    pub steps: Vec<CalculationStep>,
     /// Whether each step of the damage itself starts where the one before ended, and
     /// the last ends at the result.
     pub adds_up: bool,
 }
 
-/// One step of a damage calculation.
+/// How a Pokémon's speed was worked out.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct DamageStep {
+pub struct SpeedTrace {
+    /// Where it is.
+    pub who: String,
+    /// The speed it's sorted by, which Trick Room makes negative.
+    pub result: i32,
+    /// Each step, in order.
+    pub steps: Vec<CalculationStep>,
+    /// Whether each step starts where the one before ended, and the last ends at the result.
+    pub adds_up: bool,
+}
+
+/// How a move's accuracy against one target was worked out.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccuracyTrace {
+    /// Where the user is.
+    pub user: String,
+    /// The move.
+    #[serde(rename = "move")]
+    pub move_id: String,
+    /// Where the target is.
+    pub target: String,
+    /// Out of 100, or `true` when it can't miss.
+    pub result: Value,
+    /// Each step, in order.
+    pub steps: Vec<CalculationStep>,
+    /// Whether each step starts where the one before ended, and the last ends at the result.
+    pub adds_up: bool,
+}
+
+/// One step of a calculation: damage, speed or accuracy.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CalculationStep {
     /// Such as `base-power` or `final`.
     pub name: String,
     /// The value going in, for steps that change one.
-    pub from: Option<i64>,
+    /// Accuracy can be a fraction between steps.
+    pub from: Option<Number>,
     /// The value coming out: usually a number, but sometimes `false` or `null`.
     pub to: Value,
     /// The multiplier, in 4096ths, for steps that multiply.

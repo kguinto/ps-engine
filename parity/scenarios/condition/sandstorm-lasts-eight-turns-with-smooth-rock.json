@@ -1,6 +1,6 @@
 {
   "about": "A sandstorm lasts eight turns if the Pokémon that started it holds Smooth Rock",
-  "subjects": ["condition:sandstorm"],
+  "subjects": ["condition:sandstorm", "item:smoothrock"],
   "expect": [
     "|-weather|none\n|upkeep\n|turn|9"
   ],

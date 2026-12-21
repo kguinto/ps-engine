@@ -1,6 +1,6 @@
 {
   "about": "A Ground move from a Pokémon with Mold Breaker hits one with Levitate",
-  "subjects": ["ability:moldbreaker"],
+  "subjects": ["ability:moldbreaker", "ability:levitate"],
   "expect": [
     "|-ability|p1a: Excadrill|Mold Breaker",
     "|move|p1a: Excadrill|High Horsepower|p2a: Flygon",

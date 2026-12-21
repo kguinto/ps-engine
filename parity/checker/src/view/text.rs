@@ -7,7 +7,7 @@
 use std::fmt::Write;
 
 use super::{EngineStep, Row, Setup, View, draws, effect_did, holder, modifier, roll_value};
-use crate::trace::DamageTrace;
+use crate::trace::{AccuracyTrace, CalculationStep, DamageTrace, SpeedTrace};
 
 /// What to show.
 #[derive(Clone, Copy, Debug, Default)]
@@ -164,19 +164,28 @@ fn row_text(row: &Row, paint: Paint) -> Option<String> {
             tagged("order", "36", &order.join(" → "))
         }
         Row::Damage { trace } => {
-            let mut text = tagged("damage", "33", &summary(trace));
-            for step in &trace.steps {
-                let _ = write!(text, "\n{}{}", " ".repeat(16), damage_step(step));
-            }
-            text
+            tagged("damage", "33", &damage_summary(trace)) + &steps(&trace.steps)
+        }
+        Row::Speed { trace } => tagged("speed", "33", &speed_summary(trace)) + &steps(&trace.steps),
+        Row::Accuracy { trace } => {
+            tagged("accuracy", "33", &accuracy_summary(trace)) + &steps(&trace.steps)
         }
         Row::Requests { .. } | Row::State { .. } => return None,
     })
 }
 
+/// A calculation's steps, a line each. One step alone says no more than the result.
+fn steps(steps: &[CalculationStep]) -> String {
+    let mut text = String::new();
+    for step in steps.iter().filter(|_| steps.len() > 1) {
+        let _ = write!(text, "\n{}{}", " ".repeat(16), calculation_step(step));
+    }
+    text
+}
+
 /// A damage calculation in one line.
 #[must_use]
-pub fn summary(trace: &DamageTrace) -> String {
+pub fn damage_summary(trace: &DamageTrace) -> String {
     let mut text = format!(
         "{} {} → {}: {}",
         trace.user, trace.move_id, trace.target, trace.result
@@ -184,17 +193,45 @@ pub fn summary(trace: &DamageTrace) -> String {
     if trace.crit {
         text.push_str(", a critical hit");
     }
-    if !trace.adds_up {
-        text.push_str(" (its steps don't add up)");
-    }
-    text
+    text + adds_up(trace.adds_up)
 }
 
-/// One step of a damage calculation in one line.
+/// How a speed was worked out, in one line.
 #[must_use]
-pub fn damage_step(step: &crate::trace::DamageStep) -> String {
+pub fn speed_summary(trace: &SpeedTrace) -> String {
+    format!("{}: {}{}", trace.who, trace.result, adds_up(trace.adds_up))
+}
+
+/// How an accuracy was worked out, in one line.
+#[must_use]
+pub fn accuracy_summary(trace: &AccuracyTrace) -> String {
+    let result = if trace.result == true {
+        "can't miss".to_owned()
+    } else {
+        format!("{}%", trace.result)
+    };
+    format!(
+        "{} {} → {}: {result}{}",
+        trace.user,
+        trace.move_id,
+        trace.target,
+        adds_up(trace.adds_up)
+    )
+}
+
+fn adds_up(adds_up: bool) -> &'static str {
+    if adds_up {
+        ""
+    } else {
+        " (its steps don't add up)"
+    }
+}
+
+/// One step of a calculation in one line.
+#[must_use]
+pub fn calculation_step(step: &CalculationStep) -> String {
     let mut text = format!("{:<14}", step.name);
-    if let Some(from) = step.from {
+    if let Some(from) = &step.from {
         let _ = write!(text, "{from} → ");
     }
     let _ = write!(text, "{}", step.to);
@@ -234,6 +271,11 @@ mod tests {
         assert!(text.contains("roll    1: 1 of "));
         assert!(text.contains("damage  "));
         assert!(text.contains("random"));
+        assert!(text.contains("speed   p1a: "), "{text}");
+        assert!(
+            text.contains("accuracy p1a ") && text.contains("%\n"),
+            "{text}"
+        );
         assert!(!text.contains('\x1b'));
     }
 
@@ -263,5 +305,26 @@ mod tests {
         assert!(text.contains("step 0, turn 0: the battle starts"));
         assert!(text.contains("engine: stopped here: unported: battle start"));
         assert!(!text.contains("step 1,"));
+    }
+
+    #[test]
+    fn a_calculation_has_its_steps_unless_there_is_only_one() {
+        let step = |name: &str, from: Option<i64>, to: i64| CalculationStep {
+            name: name.to_owned(),
+            from: from.map(Into::into),
+            to: to.into(),
+            modifier: None,
+            stage: None,
+            effects: vec![],
+        };
+        let trace = SpeedTrace {
+            who: "p1a".to_owned(),
+            result: -50,
+            steps: vec![step("stat", None, 50), step("trick-room", Some(50), -50)],
+            adds_up: false,
+        };
+        assert_eq!(speed_summary(&trace), "p1a: -50 (its steps don't add up)");
+        assert!(steps(&trace.steps).contains("trick-room    50 → -50"));
+        assert_eq!(steps(&trace.steps[..1]), "");
     }
 }

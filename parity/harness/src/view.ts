@@ -14,17 +14,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
+import { buildOf, readBuilds } from './builds.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 import type { Showdown } from './showdown.ts';
 import { trace } from './trace.ts';
-
-/** A build of Showdown, as `cargo xtask` describes it. */
-interface Version {
-  patch: string;
-  commit: string;
-  dir: string;
-}
 
 process.on('uncaughtException', error => {
   console.error(error.stack ?? error.message);
@@ -34,22 +28,14 @@ process.on('uncaughtException', error => {
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
 
 const [command, versionsJson, ...args] = process.argv.slice(2);
-const versions = JSON.parse(versionsJson ?? '[]') as Version[];
+const builds = readBuilds(versionsJson);
 const loaded = new Map<string, Showdown>();
 
 /** Traces one recording and writes the trace. */
 function traceInto(scenario: Scenario, recording: Recording, output: string) {
-  const version = versions.find(v => v.commit === recording.showdown);
-
-  if (!version) {
-    throw new Error(
-      `it was recorded on Showdown ${recording.showdown.slice(0, 7)}, which isn't built. ` +
-        'Run `cargo xtask showdown fetch all`',
-    );
-  }
-
-  const showdown = loaded.get(version.dir) ?? loadShowdown(version.dir);
-  loaded.set(version.dir, showdown);
+  const { dir } = buildOf(builds, recording);
+  const showdown = loaded.get(dir) ?? loadShowdown(dir);
+  loaded.set(dir, showdown);
   const traced = trace(showdown, scenario, recording);
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, JSON.stringify(traced));

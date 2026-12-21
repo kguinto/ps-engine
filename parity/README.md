@@ -23,7 +23,7 @@ scenario step by step.
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
-| `exercised.json` | Which effects' code the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
+| `exercised.json` | Which code of effects and of the battle engine the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
@@ -149,8 +149,8 @@ can't be forgotten.
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.
-`exercised.json` says which code the scenarios run, for each move, ability, item and
-condition that has functions of its own in Showdown:
+`exercised.json` says which code the scenarios run: for each ability and item, for each move
+and condition that has functions of its own in Showdown, and for Showdown's battle engine:
 
 ```sh
 cargo xtask parity coverage      # after adding or changing a scenario
@@ -175,8 +175,19 @@ included. The command fails if any battle, even a random one, runs it. Where the
 that Champions doesn't have something, such as an item, a test fails if ps-data gets it.
 The command also fails if Showdown doesn't know the name of what's missing, as when it's
 misspelt.
-Effects that only Showdown's battle engine handles, such as Levitate, aren't listed yet, and
-neither is the battle engine itself.
+
+The battle engine is under `engine`, by class, such as `pokemon`, with the same `not_run` and
+`missed`. Where Champions replaces a method, only the replacement counts. It has its own total,
+so that effects and the battle engine can't hide each other's gaps. Code about one effect,
+such as Klutz, counts only as the battle engine's.
+
+A move that isn't in ps-data is listed for its condition alone, because something else can
+start that, as Psychic Noise does with Heal Block's.
+
+Some abilities and items have no function of their own, such as Levitate, Light Clay and
+Battle Armor. They're listed too, and count as run in a battle when Showdown asks whether a
+Pokémon has one and it does, or uses its fixed value. Which code that leads to is counted
+where the code is.
 
 `harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
@@ -231,7 +242,8 @@ last. Every line has an address, such as `#s2-l18`: step 2, line 18.
 In the details, each log line comes with what happened just before it: the rolls, with the
 number drawn for each; ties and random targets, under the names the engine is given them
 by; effects that did something, such as Life Orb changing the damage; the order moves were
-put in, with their priority and speed; and each damage calculation, step by step. The page
+put in, with their priority and speed; and how damage, accuracy and speed were worked out,
+step by step. A speed is shown only when it changes. The page
 also has each step's requests and state. The engine's verdict is at
 the top, followed by each Pokémon as the battle begins, Showdown's beside the
 engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
@@ -240,7 +252,8 @@ battle up, with any difference marked.
 `harness/src/trace.ts` gets these by playing the recording again on the Showdown it
 was made with, from its numbers, and checking it comes out exactly the same. So it
 works for any scenario, whatever its verdict, and recordings don't have to hold any
-of it. Damage calculations are traced in `harness/src/damage.ts`, and effects, by the names
+of it. Damage, speed and accuracy are traced in `harness/src/damage.ts`,
+`speed.ts` and `accuracy.ts`, and effects, by the names
 coverage uses, in `harness/src/effect-calls.ts`. The `parity` crate
 then lays it all out (`checker/src/view.rs`).
 
@@ -286,6 +299,14 @@ To make the sites locally:
 ```sh
 cargo xtask parity views --data /tmp/data           # every scenario's data, not drawn
 cargo xtask parity site main /tmp/data /tmp/site    # the site for main; the folder has to be empty
+```
+
+The pages' scripts, for search, filters and the battle page, are tested in headless Chrome.
+CI's parity job does it with that run's data. To do it yourself, with Chrome installed (set
+`CHROME` to its path if it isn't found):
+
+```sh
+VIEWS=/tmp/data npm --prefix parity/harness run test:browser
 ```
 
 ## Working on the harness

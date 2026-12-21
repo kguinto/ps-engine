@@ -19,7 +19,7 @@
   "ability:bulletproof": {"scenarios":["ability/bulletproof-blocks-shadow-ball","mega-stone/chesnaughtite-cannot-be-knocked-off"],"random":18,"subject_of":["ability/bulletproof-blocks-shadow-ball"]},
   "ability:cheekpouch": {"scenarios":["ability/cheek-pouch-heals-after-berry"],"random":3,"subject_of":["ability/cheek-pouch-heals-after-berry"]},
   "ability:chlorophyll": {"scenarios":["ability/chlorophyll-doubles-speed-in-sun","ability/innards-out-hurts-attacker","ability/innards-out-two-hits","ability/spicy-spray-burns-attacker","mega-stone/scovillainite-cannot-be-knocked-off","mega-stone/victreebelite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/chlorophyll-doubles-speed-in-sun"]},
-  "ability:clearbody": {"scenarios":["ability/clear-body-blocks-side-effects-silently","ability/clear-body-blocks-stat-drop","ability/clear-body-ignored-by-mold-breaker","attack/effects-use-old-speed","mega-stone/metagrossite-cannot-be-knocked-off","move/parting-shot-no-switch-if-stats-stay"],"random":20,"subject_of":["ability/clear-body-blocks-side-effects-silently","ability/clear-body-blocks-stat-drop","ability/clear-body-ignored-by-mold-breaker"]},
+  "ability:clearbody": {"scenarios":["ability/clear-body-blocks-side-effects-silently","ability/clear-body-blocks-stat-drop","ability/clear-body-ignored-by-mold-breaker","ability/corrosion-poisons-steel-type","attack/effects-use-old-speed","mega-stone/metagrossite-cannot-be-knocked-off","move/parting-shot-no-switch-if-stats-stay"],"random":20,"subject_of":["ability/clear-body-blocks-side-effects-silently","ability/clear-body-blocks-stat-drop","ability/clear-body-ignored-by-mold-breaker"]},
   "ability:cloudnine": {"scenarios":["ability/cloud-nine-stops-weather","ability/forecast-follows-weather"],"random":20,"subject_of":["ability/cloud-nine-stops-weather"]},
   "ability:colorchange": {"scenarios":["ability/color-change-before-curse","ability/color-change-takes-type"],"random":14,"subject_of":["ability/color-change-before-curse","ability/color-change-takes-type"]},
   "ability:commander": {"scenarios":["ability/commander-copied-by-ditto","ability/commander-dondozo-faints","ability/commander-enters-dondozo","ability/commander-only-once","ability/commander-partner-switches","condition/commanded-boosts-dondozo","condition/commanding-cannot-be-dragged-out","condition/commanding-loses-turn","item/eject-button-kept-by-commanded-dondozo","mega-stone/tatsugirinite-cannot-be-knocked-off","move/order-up-after-tatsugiri-faints","move/order-up-with-curly-tatsugiri","move/order-up-with-droopy-tatsugiri","move/order-up-with-stretchy-tatsugiri"],"random":20,"missed":{"onUpdate":["return;"]},"subject_of":["ability/commander-copied-by-ditto","ability/commander-dondozo-faints","ability/commander-enters-dondozo","ability/commander-only-once","ability/commander-partner-switches"]},
@@ -116,7 +116,7 @@
   "ability:multiscale": {"scenarios":["ability/multiscale-at-full-hp"],"random":13,"subject_of":["ability/multiscale-at-full-hp"]},
   "ability:mummy": {"scenarios":["ability/mummy-ability-cannot-be-replaced","ability/mummy-spreads"],"random":20,"subject_of":["ability/mummy-ability-cannot-be-replaced","ability/mummy-spreads"]},
   "ability:naturalcure": {"scenarios":["ability/natural-cure-switch-out"],"random":18,"subject_of":["ability/natural-cure-switch-out"]},
-  "ability:noguard": {"scenarios":["ability/illuminate-stops-reflected-drop","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","mega-stone/hawluchanite-cannot-be-knocked-off","mega-stone/pidgeotite-cannot-be-knocked-off","mega-stone/raichunitey-cannot-be-knocked-off","move/dig-hit-by-other-moves","move/dive-hit-by-other-moves","move/psychic-terrain-ignores-pokemon-in-the-air","move/safeguard-stops-added-confusion"],"random":20,"subject_of":["ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air"]},
+  "ability:noguard": {"scenarios":["ability/battle-armor-blocks-critical-hits","ability/illuminate-stops-reflected-drop","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","ability/shell-armor-blocks-critical-hits","mega-stone/hawluchanite-cannot-be-knocked-off","mega-stone/pidgeotite-cannot-be-knocked-off","mega-stone/raichunitey-cannot-be-knocked-off","move/dig-hit-by-other-moves","move/dive-hit-by-other-moves","move/psychic-terrain-ignores-pokemon-in-the-air","move/safeguard-stops-added-confusion"],"random":20,"subject_of":["ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air"]},
   "ability:oblivious": {"scenarios":["ability/oblivious-blocks-attract-taunt","ability/oblivious-cures-attract-taunt","ability/oblivious-ignores-cute-charm","mega-stone/slowbronite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/oblivious-blocks-attract-taunt","ability/oblivious-cures-attract-taunt","ability/oblivious-ignores-cute-charm"]},
   "ability:opportunist": {"scenarios":["ability/opportunist-against-opportunist","ability/opportunist-copies-end-of-turn-boost","ability/opportunist-copies-mega-boost","ability/opportunist-copies-move-boost","ability/opportunist-copies-switch-in-boost","item/mirror-herb-ignores-opportunist"],"random":10,"subject_of":["ability/opportunist-against-opportunist","ability/opportunist-copies-end-of-turn-boost","ability/opportunist-copies-mega-boost","ability/opportunist-copies-move-boost","ability/opportunist-copies-switch-in-boost"]},
   "ability:overcoat": {"scenarios":["ability/overcoat-blocks-powder","ability/overcoat-on-grass-type"],"random":20,"subject_of":["ability/overcoat-blocks-powder","ability/overcoat-on-grass-type"]},
@@ -212,7 +212,7 @@
   "ability:toxicdebris": {"scenarios":["ability/toxic-debris-hit-by-partner","ability/toxic-debris-two-layers","mega-stone/glimmoranite-cannot-be-knocked-off"],"random":7,"subject_of":["ability/toxic-debris-hit-by-partner","ability/toxic-debris-two-layers"]},
   "ability:trace": {"scenarios":["ability/trace-copies-foe","ability/trace-waits-for-ability","item/meowsticite-stays-after-mega","mega-stone/alakazite-cannot-be-knocked-off","mega-stone/meowsticite-cannot-be-knocked-off"],"random":20,"subject_of":["ability/trace-copies-foe","ability/trace-waits-for-ability"]},
   "ability:transistor": {"scenarios":["ability/transistor-boosts-electric-moves"],"random":17,"subject_of":["ability/transistor-boosts-electric-moves"]},
-  "ability:unaware": {"scenarios":["ability/unaware-ignores-stat-changes","item/eject-button-kept-by-commanded-dondozo"],"random":20,"subject_of":["ability/unaware-ignores-stat-changes"]},
+  "ability:unaware": {"scenarios":["ability/unaware-ignores-stat-changes","item/eject-button-kept-by-commanded-dondozo","move/heal-block-stops-healing-from-an-ally","move/heal-block-stops-healing-move-called-by-sleep-talk"],"random":20,"subject_of":["ability/unaware-ignores-stat-changes"]},
   "ability:unburden": {"scenarios":["ability/unburden-after-eating-berry","ability/unburden-ends-with-ability"],"random":20,"subject_of":["ability/unburden-after-eating-berry","ability/unburden-ends-with-ability"]},
   "ability:unnerve": {"scenarios":["ability/fire-mane-boosts-fire-moves","ability/unnerve-stops-berries","attack/spread-hits-both-foes"],"random":20,"subject_of":["ability/unnerve-stops-berries"]},
   "ability:unseenfist": {"scenarios":["ability/unseen-fist-through-protect","move/wide-guard-ignored-by-unseen-fist"],"random":0,"subject_of":["ability/unseen-fist-through-protect"]},
@@ -537,7 +537,7 @@
   "move:perishsong": {"scenarios":["ability/armor-tail-blocks-prankster-perish-song","ability/queenly-majesty-blocks-prankster-perish-song","condition/partially-trapped-by-fainted-user","move/perish-song-counts-down","move/perish-song-misses-some"],"random":7,"subject_of":["move/perish-song-counts-down","move/perish-song-misses-some"]},
   "move:phantomforce": {"scenarios":["move/phantom-force-vanishes-then-hits"],"random":20,"subject_of":["move/phantom-force-vanishes-then-hits"]},
   "move:pluck": {"scenarios":["move/pluck-cannot-take-item","move/pluck-eats-berry","move/pluck-eats-leppa-berry"],"random":9,"subject_of":["move/pluck-cannot-take-item","move/pluck-eats-berry","move/pluck-eats-leppa-berry"]},
-  "move:pollenpuff": {"scenarios":["move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"],"random":20,"subject_of":["move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"]},
+  "move:pollenpuff": {"scenarios":["move/heal-block-stops-healing-from-an-ally","move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"],"random":20,"subject_of":["move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"]},
   "move:poltergeist": {"scenarios":["move/poltergeist-uses-targets-item"],"random":20,"subject_of":["move/poltergeist-uses-targets-item"]},
   "move:powersplit": {"scenarios":["move/power-split-averages-attacks"],"random":15,"subject_of":["move/power-split-averages-attacks"]},
   "move:powerswap": {"scenarios":["move/power-swap-swaps-attack-boosts"],"random":16,"subject_of":["move/power-swap-swaps-attack-boosts"]},
@@ -570,7 +570,7 @@
   "move:simplebeam": {"scenarios":["ability/moody-with-every-stat-highest","ability/moody-with-every-stat-lowest","ability/simple-doubles-stat-changes","move/acupressure-fails-with-all-stats-maxed","move/clangorous-soul-fails-at-max-stats","move/simple-beam-cannot-replace-disguise","move/simple-beam-makes-target-simple","move/tidy-up-with-stats-maxed"],"random":3,"subject_of":["move/simple-beam-cannot-replace-disguise","move/simple-beam-makes-target-simple"]},
   "move:skillswap": {"scenarios":["ability/aerilate-not-weather-ball","ability/color-change-before-curse","ability/damp-blocks-explosions","ability/dragonize-not-weather-ball","ability/illuminate-stops-reflected-drop","ability/insomnia-wakes-up","ability/klutz-item-does-nothing","ability/moody-with-every-stat-highest","ability/moody-with-every-stat-lowest","ability/shadow-tag-does-not-trap-shadow-tag","ability/shadow-tag-gone-after-skill-swap","ability/skill-link-one-accuracy-check","ability/vital-spirit-wakes-up","ability/water-bubble-cures-burn-when-gained","move/fling-berry-with-cud-chew","move/skill-swap-cannot-take-disguise","move/skill-swap-swaps-abilities","move/skill-swap-with-partner","move/wide-guard-ignored-by-unseen-fist"],"random":20,"subject_of":["move/skill-swap-cannot-take-disguise","move/skill-swap-swaps-abilities","move/skill-swap-with-partner"]},
   "move:skyattack": {"scenarios":["move/sky-attack-charges-then-hits"],"random":13,"subject_of":["move/sky-attack-charges-then-hits"]},
-  "move:sleeptalk": {"scenarios":["ability/libero-waits-for-called-move","ability/protean-waits-for-called-move","condition/sleep-allows-sleep-talk","move/counter-called-by-sleep-talk-fails","move/gravity-stops-called-move","move/mirror-coat-called-by-sleep-talk-fails","move/rest-fails-when-already-asleep","move/sleep-talk-uses-random-move","move/sleep-talk-with-no-usable-move","move/throat-chop-stops-called-move"],"random":20,"subject_of":["move/sleep-talk-uses-random-move","move/sleep-talk-with-no-usable-move"]},
+  "move:sleeptalk": {"scenarios":["ability/libero-waits-for-called-move","ability/protean-waits-for-called-move","condition/sleep-allows-sleep-talk","move/counter-called-by-sleep-talk-fails","move/gravity-stops-called-move","move/heal-block-stops-healing-move-called-by-sleep-talk","move/mirror-coat-called-by-sleep-talk-fails","move/rest-fails-when-already-asleep","move/sleep-talk-uses-random-move","move/sleep-talk-with-no-usable-move","move/throat-chop-stops-called-move"],"random":20,"subject_of":["move/sleep-talk-uses-random-move","move/sleep-talk-with-no-usable-move"]},
   "move:smackdown": {"scenarios":["move/magnet-rise-fails-after-smack-down","move/smack-down-ends-magnet-rise","move/smack-down-grounds-target","move/smack-down-hits-flying-user","move/smack-down-without-effect-on-grounded"],"random":20,"subject_of":["move/smack-down-ends-magnet-rise","move/smack-down-grounds-target","move/smack-down-hits-flying-user","move/smack-down-without-effect-on-grounded"]},
   "move:snore": {"scenarios":["move/snore-only-while-asleep"],"random":20,"subject_of":["move/snore-only-while-asleep"]},
   "move:soak": {"scenarios":["ability/sand-force-not-hurt-by-sand","move/soak-makes-target-water"],"random":19,"subject_of":["move/soak-makes-target-water"]},
@@ -647,12 +647,1044 @@
   "condition:psn": {"scenarios":["ability/effect-spore-poison","ability/immunity-cures-poison","ability/poison-point-poisons","ability/poison-touch-poisons","ability/sweet-veil-blocks-sleep","ability/synchronize-ignores-toxic-spikes","condition/poison-from-poison-point","condition/poison-hurts-every-turn","item/pecha-berry-cures-poison","mega-stone/scolipite-cannot-be-knocked-off","move/baneful-bunker-poisons-on-contact","move/baneful-bunker-stops-outrage","move/barb-barrage-stronger-on-poisoned","move/dire-claw-poisons","move/mortal-spin-clears-users-side","move/shell-side-arm-picks-better-side","move/toxic-spikes-poison-pokemon-switching-in","move/venoshock-stronger-on-poisoned"],"random":20,"subject_of":["condition/poison-from-poison-point","condition/poison-hurts-every-turn"]},
   "condition:raindance": {"scenarios":["ability/armor-tail-blocks-prankster-perish-song","ability/compound-eyes-hurricane-in-rain","ability/drizzle-starts-rain","ability/dry-skin-in-sun-and-rain","ability/forecast-follows-weather","ability/hydration-cures-status-in-rain","ability/ice-body-heals-in-snow","ability/queenly-majesty-blocks-prankster-perish-song","ability/rain-dish-heals-in-rain","ability/swift-swim-doubles-speed","condition/rain-changes-water-and-fire","condition/rain-ends-after-five-turns","condition/rain-from-drizzle","condition/rain-lasts-eight-turns-with-damp-rock","move/electro-shot-hits-at-once-in-rain","move/hurricane-in-rain","move/moonlight-heals-less-in-rain","move/morning-sun-heals-less-in-rain","move/solar-beam-weaker-in-rain","move/solar-blade-weaker-in-rain","move/synthesis-heals-less-in-rain","move/thunder-in-rain","move/weather-ball-in-rain"],"random":20,"subject_of":["condition/rain-changes-water-and-fire","condition/rain-ends-after-five-turns","condition/rain-from-drizzle","condition/rain-lasts-eight-turns-with-damp-rock"]},
   "condition:sandstorm": {"scenarios":["ability/cloud-nine-stops-weather","ability/commander-only-once","ability/dry-skin-in-sandstorm","ability/ice-body-does-not-stop-sandstorm","ability/magic-guard-only-moves-hurt","ability/overcoat-blocks-powder","ability/sand-force-in-sandstorm","ability/sand-force-not-hurt-by-sand","ability/sand-rush-doubles-speed","ability/sand-spit-starts-sandstorm","ability/sand-stream-starts-sandstorm","ability/sand-veil-lowers-accuracy","ability/snow-cloak-not-from-sand","ability/solar-power-in-sandstorm","condition/sandstorm-ends-after-five-turns","condition/sandstorm-from-sand-stream","condition/sandstorm-hurts-and-protects-rock-types","condition/sandstorm-lasts-eight-turns-with-smooth-rock","mega-stone/tyranitarite-cannot-be-knocked-off","move/dig-avoids-sandstorm","move/dive-avoids-sandstorm","move/moonlight-heals-less-in-sandstorm","move/morning-sun-heals-less-in-sandstorm","move/synthesis-heals-less-in-sandstorm","move/weather-ball-in-sandstorm"],"random":20,"subject_of":["condition/sandstorm-ends-after-five-turns","condition/sandstorm-from-sand-stream","condition/sandstorm-hurts-and-protects-rock-types","condition/sandstorm-lasts-eight-turns-with-smooth-rock"]},
-  "condition:slp": {"scenarios":["ability/compound-eyes-helps-accuracy","ability/effect-spore-sleep","ability/flower-veil-allows-rest","ability/insomnia-wakes-up","ability/libero-waits-for-called-move","ability/protean-waits-for-called-move","ability/stamina-raises-defense","ability/synchronize-does-not-pass-sleep","ability/vital-spirit-wakes-up","condition/locked-move-ends-with-sleep","condition/sleep-allows-sleep-talk","condition/sleep-from-effect-spore","condition/sleep-from-yawn-with-early-bird","condition/sleep-lasts-and-ends","item/chesto-berry-cures-sleep","move/charge-lost-when-electric-move-is-stopped","move/counter-called-by-sleep-talk-fails","move/destiny-bond-lost-when-asleep","move/dire-claw-puts-to-sleep","move/gravity-stops-called-move","move/mirror-coat-called-by-sleep-talk-fails","move/rest-fails-when-already-asleep","move/rest-heals-and-sleeps","move/safeguard-allows-own-status","move/sleep-talk-uses-random-move","move/sleep-talk-with-no-usable-move","move/snore-only-while-asleep","move/throat-chop-stops-called-move","move/uproar-wakes-everyone","move/worry-seed-gives-insomnia","move/yawn-puts-target-to-sleep-later"],"random":20,"subject_of":["condition/sleep-allows-sleep-talk","condition/sleep-from-effect-spore","condition/sleep-from-yawn-with-early-bird","condition/sleep-lasts-and-ends"]},
+  "condition:slp": {"scenarios":["ability/compound-eyes-helps-accuracy","ability/effect-spore-sleep","ability/flower-veil-allows-rest","ability/insomnia-wakes-up","ability/libero-waits-for-called-move","ability/protean-waits-for-called-move","ability/stamina-raises-defense","ability/synchronize-does-not-pass-sleep","ability/vital-spirit-wakes-up","condition/locked-move-ends-with-sleep","condition/sleep-allows-sleep-talk","condition/sleep-from-effect-spore","condition/sleep-from-yawn-with-early-bird","condition/sleep-lasts-and-ends","item/chesto-berry-cures-sleep","move/charge-lost-when-electric-move-is-stopped","move/counter-called-by-sleep-talk-fails","move/destiny-bond-lost-when-asleep","move/dire-claw-puts-to-sleep","move/gravity-stops-called-move","move/heal-block-stops-healing-move-called-by-sleep-talk","move/mirror-coat-called-by-sleep-talk-fails","move/rest-fails-when-already-asleep","move/rest-heals-and-sleeps","move/safeguard-allows-own-status","move/sleep-talk-uses-random-move","move/sleep-talk-with-no-usable-move","move/snore-only-while-asleep","move/throat-chop-stops-called-move","move/uproar-wakes-everyone","move/worry-seed-gives-insomnia","move/yawn-puts-target-to-sleep-later"],"random":20,"subject_of":["condition/sleep-allows-sleep-talk","condition/sleep-from-effect-spore","condition/sleep-from-yawn-with-early-bird","condition/sleep-lasts-and-ends"]},
   "condition:snowscape": {"scenarios":["ability/forecast-follows-weather","ability/ice-body-heals-in-snow","ability/rain-dish-heals-in-rain","ability/slush-rush-doubles-speed","ability/snow-cloak-lowers-accuracy","ability/snow-warning-starts-snow","condition/snow-ends-after-five-turns","condition/snow-from-snow-warning","condition/snow-lasts-eight-turns-with-icy-rock","condition/snow-protects-ice-types","mega-stone/abomasite-cannot-be-knocked-off","mega-stone/froslassite-cannot-be-knocked-off","move/aurora-veil-does-not-add-to-screens","move/aurora-veil-ignored-by-critical-hit","move/aurora-veil-light-clay-lasts-longer","move/aurora-veil-weakens-both-kinds","move/blizzard-never-misses-in-snow","move/brick-break-removes-aurora-veil","move/chilly-reception-snow-and-switch","move/moonlight-heals-less-in-snow","move/morning-sun-heals-less-in-snow","move/psychic-fangs-removes-aurora-veil","move/raging-bull-breaks-aurora-veil","move/synthesis-heals-less-in-snow","move/weather-ball-in-snow"],"random":20,"subject_of":["condition/snow-ends-after-five-turns","condition/snow-from-snow-warning","condition/snow-lasts-eight-turns-with-icy-rock","condition/snow-protects-ice-types"]},
   "condition:stall": {"scenarios":["ability/armor-tail-allows-side-moves-and-self-moves","ability/commander-only-once","ability/klutz-item-does-nothing","ability/magician-faints-from-recoil","ability/opportunist-against-opportunist","ability/opportunist-copies-end-of-turn-boost","ability/opportunist-copies-mega-boost","ability/opportunist-copies-move-boost","ability/opportunist-copies-switch-in-boost","ability/piercing-drill-through-protect","ability/queenly-majesty-allows-side-moves-and-self-moves","ability/stance-change-by-move","ability/unseen-fist-through-protect","condition/locked-move-stopped-early","condition/stall-protect-in-a-row","move/baneful-bunker-ends-repeated-raging-fury","move/baneful-bunker-lets-tearful-look-through","move/baneful-bunker-poisons-on-contact","move/baneful-bunker-stops-outrage","move/baneful-bunker-turns-away-dragon-darts","move/copycat-cannot-copy-detect","move/counter-after-losing-no-health","move/court-change-leaves-guards","move/detect-fails-when-moving-last","move/detect-protects-user","move/endure-does-not-stop-poison","move/endure-repeated-fails","move/endure-survives-with-one-hp","move/high-jump-kick-crashes","move/kings-shield-ends-repeated-raging-fury","move/kings-shield-lets-status-through","move/kings-shield-lowers-attack-on-contact","move/kings-shield-stops-outrage","move/kings-shield-turns-away-dragon-darts","move/mirror-coat-after-losing-no-health","move/protect-blocks-attacks","move/protect-does-not-block-some-moves","move/protect-ends-raging-fury-used-twice","move/protect-repeated-fails","move/protect-sends-dragon-darts-to-partner","move/psychic-terrain-stops-priority-moves","move/quick-guard-blocks-prankster","move/quick-guard-blocks-priority-moves","move/quick-guard-frees-locked-attacker","move/sparkling-aria-does-nothing-if-blocked","move/spiky-shield-does-not-block-some-moves","move/spiky-shield-ends-raging-fury-used-twice","move/spiky-shield-hurts-on-contact","move/spiky-shield-repeated-fails","move/spiky-shield-sends-dragon-darts-to-partner","move/steel-beam-costs-hp","move/steel-beam-with-parental-bond","move/substitute-fails-with-little-health","move/supercell-slam-crashes","move/wide-guard-blocks-spread-moves","move/wide-guard-frees-locked-attacker","move/wide-guard-ignored-by-unseen-fist"],"random":20,"subject_of":["condition/stall-protect-in-a-row"]},
   "condition:sunnyday": {"scenarios":["ability/chlorophyll-doubles-speed-in-sun","ability/drought-starts-sun","ability/dry-skin-in-sun-and-rain","ability/forecast-follows-weather","ability/forecast-only-castform","ability/harvest-regrows-berry-in-sun","ability/leaf-guard-blocks-side-effect-silently","ability/leaf-guard-blocks-status-in-sun","ability/mega-sol-treats-weather-as-sun","ability/solar-power-in-sun","condition/sun-changes-fire-and-water","condition/sun-ends-after-five-turns","condition/sun-from-drought","condition/sun-lasts-eight-turns-with-heat-rock","condition/sun-prevents-freezing","mega-stone/charizarditey-cannot-be-knocked-off","move/growth-doubles-in-sun","move/hurricane-in-sun","move/moonlight-heals-more-in-sun","move/morning-sun-heals-more-in-sun","move/solar-beam-at-once-in-sun","move/solar-blade-at-once-in-sun","move/synthesis-heals-more-in-sun","move/thunder-in-sun","move/weather-ball-in-sun"],"random":20,"subject_of":["condition/sun-changes-fire-and-water","condition/sun-ends-after-five-turns","condition/sun-from-drought","condition/sun-lasts-eight-turns-with-heat-rock","condition/sun-prevents-freezing"]},
-  "condition:tox": {"scenarios":["ability/leaf-guard-blocks-status-in-sun","ability/limber-blocks-paralysis","ability/merciless-crits-poisoned","ability/poison-heal-restores-hp","ability/quick-feet-when-poisoned","ability/stench-adds-nothing-to-dark-pulse","ability/toxic-boost-when-poisoned","ability/water-bubble-prevents-burns","condition/bad-poison-grows-until-switching","item/pecha-berry-cures-bad-poison","item/toxic-orb-poisons-holder","move/dig-hit-by-other-moves","move/dive-hit-by-other-moves","move/endure-does-not-stop-poison","move/healing-wish-restores-next-pokemon","move/misty-terrain-prevents-status","move/order-up-after-tatsugiri-faints","move/safeguard-ignored-by-infiltrator","move/safeguard-prevents-status","move/toxic-spikes-two-layers-at-most","move/yawn-fails-on-status"],"random":20,"subject_of":["condition/bad-poison-grows-until-switching","item/toxic-orb-poisons-holder"]},
+  "condition:tox": {"scenarios":["ability/corrosion-poisons-steel-type","ability/leaf-guard-blocks-status-in-sun","ability/limber-blocks-paralysis","ability/merciless-crits-poisoned","ability/poison-heal-restores-hp","ability/quick-feet-when-poisoned","ability/stench-adds-nothing-to-dark-pulse","ability/toxic-boost-when-poisoned","ability/water-bubble-prevents-burns","condition/bad-poison-grows-until-switching","item/pecha-berry-cures-bad-poison","item/toxic-orb-poisons-holder","move/dig-hit-by-other-moves","move/dive-hit-by-other-moves","move/endure-does-not-stop-poison","move/healing-wish-restores-next-pokemon","move/misty-terrain-prevents-status","move/order-up-after-tatsugiri-faints","move/safeguard-ignored-by-infiltrator","move/safeguard-prevents-status","move/toxic-spikes-two-layers-at-most","move/yawn-fails-on-status"],"random":20,"subject_of":["condition/bad-poison-grows-until-switching","item/toxic-orb-poisons-holder"]},
   "condition:trapped": {"scenarios":["ability/run-away-escapes-mean-look","condition/trapped-until-trapper-leaves","item/shed-shell-allows-switching","move/block-traps-target","move/jaw-lock-traps-both","move/mean-look-traps-target","move/no-retreat-raises-stats-and-traps","move/no-retreat-when-already-trapped","move/spirit-shackle-traps-target"],"random":20,"subject_of":["condition/trapped-until-trapper-leaves"]},
-  "condition:twoturnmove": {"scenarios":["ability/magic-bounce-not-while-underground","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing","item/metronome-with-fly","move/bounce-avoids-most-moves","move/dig-avoids-most-moves","move/dig-avoids-sandstorm","move/dig-hit-by-other-moves","move/dig-hit-harder-by-earthquake","move/dive-avoids-most-moves","move/dive-avoids-sandstorm","move/dive-hit-by-other-moves","move/dive-hit-harder-by-surf","move/electro-shot-charges-then-hits","move/fly-avoids-most-moves","move/gravity-brings-down-flying-user","move/lock-on-makes-next-move-hit","move/meteor-beam-charges-then-hits","move/perish-song-misses-some","move/phantom-force-vanishes-then-hits","move/psychic-terrain-ignores-pokemon-in-the-air","move/sky-attack-charges-then-hits","move/smack-down-hits-flying-user","move/solar-beam-takes-two-turns","move/solar-beam-weaker-in-rain","move/solar-blade-takes-two-turns","move/solar-blade-weaker-in-rain","move/teatime-misses-pokemon-out-of-reach"],"random":20,"subject_of":["condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing"]}
+  "condition:twoturnmove": {"scenarios":["ability/magic-bounce-not-while-underground","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing","item/metronome-with-fly","move/bounce-avoids-most-moves","move/dig-avoids-most-moves","move/dig-avoids-sandstorm","move/dig-hit-by-other-moves","move/dig-hit-harder-by-earthquake","move/dive-avoids-most-moves","move/dive-avoids-sandstorm","move/dive-hit-by-other-moves","move/dive-hit-harder-by-surf","move/electro-shot-charges-then-hits","move/fly-avoids-most-moves","move/gravity-brings-down-flying-user","move/lock-on-makes-next-move-hit","move/meteor-beam-charges-then-hits","move/perish-song-misses-some","move/phantom-force-vanishes-then-hits","move/psychic-terrain-ignores-pokemon-in-the-air","move/sky-attack-charges-then-hits","move/smack-down-hits-flying-user","move/solar-beam-takes-two-turns","move/solar-beam-weaker-in-rain","move/solar-blade-takes-two-turns","move/solar-blade-weaker-in-rain","move/teatime-misses-pokemon-out-of-reach"],"random":20,"subject_of":["condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing"]},
+  "move:healblock": {"scenarios":["item/oran-berry-waits-for-heal-block","item/sitrus-berry-waits-for-heal-block","move/heal-block-stops-and-disables-healing-moves","move/heal-block-stops-healing-from-an-ally","move/heal-block-stops-healing-move-called-by-sleep-talk","move/pollen-puff-blocked-by-heal-block"],"random":20,"subject_of":["move/heal-block-stops-and-disables-healing-moves","move/heal-block-stops-healing-from-an-ally","move/heal-block-stops-healing-move-called-by-sleep-talk"]},
+  "ability:battlearmor": {"scenarios":["ability/battle-armor-blocks-critical-hits"],"random":1,"subject_of":["ability/battle-armor-blocks-critical-hits"]},
+  "ability:corrosion": {"scenarios":["ability/corrosion-poisons-steel-type"],"random":6,"subject_of":["ability/corrosion-poisons-steel-type"]},
+  "ability:earlybird": {"scenarios":["condition/sleep-from-yawn-with-early-bird"],"random":1,"subject_of":["condition/sleep-from-yawn-with-early-bird"]},
+  "ability:levitate": {"scenarios":["ability/mold-breaker-hits-levitate"],"random":20,"subject_of":["ability/mold-breaker-hits-levitate"]},
+  "ability:shellarmor": {"scenarios":["ability/shell-armor-blocks-critical-hits"],"random":13,"subject_of":["ability/shell-armor-blocks-critical-hits"]},
+  "ability:stall": {"scenarios":["ability/stall-moves-last"],"random":11,"subject_of":["ability/stall-moves-last"]},
+  "item:bindingband": {"scenarios":["condition/partially-trapped-with-binding-band"],"random":1,"subject_of":["condition/partially-trapped-with-binding-band"]},
+  "item:damprock": {"scenarios":["condition/rain-lasts-eight-turns-with-damp-rock"],"random":4,"subject_of":["condition/rain-lasts-eight-turns-with-damp-rock"]},
+  "item:heatrock": {"scenarios":["condition/sun-lasts-eight-turns-with-heat-rock"],"random":1,"subject_of":["condition/sun-lasts-eight-turns-with-heat-rock"]},
+  "item:icyrock": {"scenarios":["condition/snow-lasts-eight-turns-with-icy-rock"],"random":0,"subject_of":["condition/snow-lasts-eight-turns-with-icy-rock"]},
+  "item:lightclay": {"scenarios":["move/aurora-veil-light-clay-lasts-longer","move/light-screen-light-clay-lasts-longer","move/reflect-light-clay-lasts-longer"],"random":1,"subject_of":["move/aurora-veil-light-clay-lasts-longer","move/light-screen-light-clay-lasts-longer","move/reflect-light-clay-lasts-longer"]},
+  "item:smoothrock": {"scenarios":["condition/sandstorm-lasts-eight-turns-with-smooth-rock"],"random":0,"subject_of":["condition/sandstorm-lasts-eight-turns-with-smooth-rock"]},
+  "item:terrainextender": {"scenarios":["move/electric-terrain-from-electric-surge","move/grassy-terrain-from-grassy-surge","move/misty-terrain-extender-lasts-longer","move/psychic-terrain-from-psychic-surge"],"random":2,"subject_of":["move/misty-terrain-extender-lasts-longer"]}
+},
+"engine": {
+ "battle": {
+  "methods": 106,
+  "not_run": [
+   "p1",
+   "p2",
+   "getPokemon",
+   "tie",
+   "win",
+   "checkEVBalance",
+   "chain",
+   "makeChoices",
+   "showOpenTeamSheets",
+   "init"
+  ],
+  "missed": {
+   "constructor": [
+    "Object.assign(this, format.battle);",
+    "&& typeof options.forceRandomChance === \"boolean\"",
+    "? options.forceRandomChance",
+    "|| \"singles\"",
+    "? 3",
+    ": 1",
+    "|| new import_prng.PRNG(options.seed || void 0)",
+    "inputOptions.rated = this.rated;",
+    "{ if (__version.head) { this.inputLog.push(`>version ${__version.head}`); } if (__version.origin) { this.inputLog.push(`…",
+    "this.field.addPseudoWeather(rule);",
+    "{ this.setPlayer(side, options[side]); }"
+   ],
+   "randomChance": [
+    "return this.forceRandomChance;"
+   ],
+   "setActiveMove": [
+    "|| null",
+    "|| null (2)",
+    "|| null (3)"
+   ],
+   "fieldEvent": [
+    "continue;",
+    "return;",
+    "{ expectedStateLocation = handler.state.target.speciesState; }",
+    "{ continue; }",
+    "{ continue; } (2)",
+    "return; (2)"
+   ],
+   "singleEvent": [
+    "{ return relayVar; }",
+    "&& this.suppressingAbility(target)",
+    "{ this.debug(eventid + \" handler suppressed by Mold Breaker\"); return relayVar; }",
+    "&& this.field.suppressingWeather()",
+    "{ this.debug(eventid + \" handler suppressed by Air Lock\"); return relayVar; }",
+    "else { returnVal = callback; }"
+   ],
+   "runEvent": [
+    "continue;",
+    "{ continue; }",
+    "if (!effect.num) { const AttackingEvents = { BeforeMove: 1, BasePower: 1, Immunity: 1, RedirectTarget: 1, Heal: 1, SetSt…",
+    "{ this.debug(eventid + \" handler suppressed by Air Lock\"); continue; }",
+    "|| this.initEffectState({})"
+   ],
+   "getCallback": [
+    "&& [\"ability\", \"item\"].includes(effect.id.split(\":\")[0])",
+    "&& (effect.effectType === \"Ability\" || effect.effectType === \"Status\" && effect.id.split(\":\")[0] === \"ability\")",
+    "{ callback = this.turn === 0 ? effect.onAfterEntryHazard : void 0; }"
+   ],
+   "findPokemonEventHandlers": [
+    "{ handlers.push(this.resolvePriority({ effect: species, callback, state: pokemon.speciesState, end() { }, effectHolder: …"
+   ],
+   "findBattleEventHandlers": [
+    "{ handlers.push(this.resolvePriority({ effect: format, callback, state: this.formatData, end: null, effectHolder: custom…",
+    "&& (callback = this.events[callbackName]) !== void 0",
+    "{ for (const handler of callback) { const state = handler.target.effectType === \"Format\" ? this.formatData : null; handl…"
+   ],
+   "findFieldEventHandlers": [
+    "? null",
+    "? null (2)"
+   ],
+   "checkMoveMakesContact": [
+    "{ if (announcePads) { this.add(\"-activate\", defender, this.effect.fullname); this.add(\"-activate\", attacker, \"item: Prot…"
+   ],
+   "checkMoveBypassesProtect": [
+    "{ defender.getMoveHitData(move).bypassProtect = true; }"
+   ],
+   "skillSwap": [
+    "return false;",
+    "return false; (2)",
+    "return targetCanBeSet;",
+    "return sourceCanBeSet;"
+   ],
+   "makeRequest": [
+    "{ this.add(\"message\", `More than ${MAX_SWITCH_REQUESTS_PER_TURN} switches were forced this turn. The battle cannot progr…",
+    "else { type = this.requestState; }"
+   ],
+   "getRequests": [
+    "continue;",
+    "|| void 0",
+    "continue; (2)"
+   ],
+   "getRandomSwitchable": [
+    ": null"
+   ],
+   "possibleSwitches": [
+    "return [];",
+    "(action) => action.target"
+   ],
+   "swapPosition": [
+    "return false;"
+   ],
+   "getAtSlot": [
+    "return null;"
+   ],
+   "endTurn": [
+    "?.turns",
+    "continue;",
+    "&& pokemon.lastMove?.id === moveSlot.id",
+    "{ pokemon.disableMove(pokemon.lastMove.id); }",
+    "{ this.add(\"-start\", pokemon, \"typeadd\", pokemon.addedType, \"[silent]\"); }",
+    "continue; (2)",
+    "{ continue; }",
+    "&& !this.format.team",
+    "{ continue; } (2)",
+    "{ continue; } (3)",
+    "continue; (3)",
+    "return;",
+    "&& this.sides.every((side) => side.pokemonLeft === 1)",
+    "{ const actives = this.getAllActive(); if (actives.length > 1 && !actives[0].isAdjacent(actives[1])) { this.swapPosition…"
+   ],
+   "maybeTriggerEndlessBattleClause": [
+    "{ this.add(\"message\", `It is turn 1000. You have hit the turn limit!`); this.tie(); return true; }",
+    "&& this.turn % 100 === 0",
+    "&& this.turn % 10 === 0",
+    "{ const turnsLeft = 1e3 - this.turn; const turnsLeftText = turnsLeft === 1 ? `1 turn` : `${turnsLeft} turns`; this.add(\"…",
+    "if (this.gameType === \"freeforall\") return; if (!stalenessBySide.every((s) => !!s) || !stalenessBySide.some((s) => s ===…",
+    "return; const canSwitch = []; for (const [i, trapped] of trappedBySide.entries()) { canSwitch[i] = false; if (trapped) b…"
+   ],
+   "start": [
+    "return;",
+    "{ this.sides[1].foe = this.sides[2]; this.sides[0].foe = this.sides[3]; this.sides[2].foe = this.sides[1]; this.sides[3]…",
+    "{ this.sides[2].foe = this.sides[3]; this.sides[3].foe = this.sides[2]; }",
+    "{ if (this.rated === \"Rated battle\") this.rated = true; this.add(\"rated\", typeof this.rated === \"string\" ? this.rated : …",
+    "?.call",
+    "{ this.checkEVBalance(); }",
+    "{ const plural = format.customRules.length === 1 ? \"\" : \"s\"; const open = format.customRules.length <= 5 ? \" open\" : \"\";…",
+    "this.turnLoop();"
+   ],
+   "runPickTeam": [
+    "?.call",
+    "if (this.ruleTable.pickedTeamSize) { this.add(\"clearpoke\"); for (const pokemon of this.getAllPokemon()) { const details …"
+   ],
+   "boost": [
+    "return 0;",
+    "return false;",
+    "return false; (2)",
+    "case \"bellydrum2\": this.add(msg, target, boostName, boostBy, \"[silent]\"); this.hint(\"In Gen 2, Belly Drum boosts by 2 wh…",
+    "break;",
+    "this.add(msg, target, boostName, boostBy);"
+   ],
+   "spreadDamage": [
+    "return [0];",
+    "{ retVals[i] = false; continue; }",
+    "? void 0",
+    "case \"powder\": this.add(\"-damage\", target, target.getHealth, \"[silent]\"); break;",
+    "&& source",
+    "{ for (const [i, target] of targetArray.entries()) { if (!retVals[i] || !target) continue; if (target.hp <= 0) { this.de…"
+   ],
+   "directDamage": [
+    "return 0;",
+    "return 0; (2)",
+    "effect = this.dex.conditions.getByID(effect || \"\");",
+    "&& [\"confusion\", \"jumpkick\", \"highjumpkick\"].includes(effect.id)",
+    "case \"confusion\": this.add(\"-damage\", target, target.getHealth, \"[from] confusion\"); break;"
+   ],
+   "heal": [
+    "damage = 1;",
+    "return false;",
+    "return false; (2)",
+    "break;"
+   ],
+   "modify": [
+    "{ denominator = numerator[1]; numerator = numerator[0]; }"
+   ],
+   "statModify": [
+    "{ const level = set.level; if (statName === \"hp\") { return tr((2 * stat + 31 + Math.max(2 * evs - 1, 0)) * level / 100) …",
+    "? Math.min(stat, 595)",
+    "? Math.min(stat, 728)"
+   ],
+   "validTargetLoc": [
+    "return true;",
+    "return false;",
+    "? !isSelf",
+    "&& targetType === \"adjacentAlly\"",
+    "{ return isAdjacent; }",
+    "case \"randomNormal\":"
+   ],
+   "getTarget": [
+    ": this.getRandomTarget(pokemon, move)",
+    "? pokemon",
+    "{ return target; }",
+    "{ if (move.target === \"adjacentAllyOrSelf\" && this.gen !== 5) { return pokemon; } return target; }"
+   ],
+   "getRandomTarget": [
+    "{ if (this.gameType === \"singles\") return null; const adjacentAllies = pokemon.adjacentAllies().filter((ally) => !ally.v…",
+    "return pokemon.side.foe.active[0];",
+    "{ if (move.target === \"adjacentFoe\" || move.target === \"normal\" || move.target === \"randomNormal\") { const adjacentFoes …"
+   ],
+   "resolveFaints": [
+    "return;",
+    "return true;",
+    "{ this.faintQueue.unshift(this.faintQueue[this.faintQueue.length - 1]); this.faintQueue.pop(); }",
+    "&& !pokemon.transformed",
+    "{ pokemon.baseSpecies = this.dex.species.get(pokemon.set.species || pokemon.set.name); pokemon.baseAbility = (0, import_…",
+    "{ pokemon.details = pokemon.getUpdatedDetails(); if (!illusion) this.add(\"detailschange\", pokemon, pokemon.details, \"[si…",
+    "&& this.gen <= 2",
+    "break;",
+    "&& this.gen <= 4",
+    "return true; (2)"
+   ],
+   "checkWin": [
+    "{ this.win(faintData && this.gen > 4 ? faintData.target.side : null); return true; }",
+    "{ this.win(side); return true; }"
+   ],
+   "getActionSpeed": [
+    "&& action.fractionalPriority < 0"
+   ],
+   "runAction": [
+    "?.call",
+    "{ side.active[i] = side.pokemon[i]; side.active[i].fainted = true; side.active[i].hp = 0; }",
+    "return false;",
+    "case \"megaEvoX\": this.actions.runMegaEvoX?.(action.pokemon); break;",
+    "case \"megaEvoY\": this.actions.runMegaEvoY?.(action.pokemon); break;",
+    "return false; (2)",
+    "return false; (3)",
+    "return false; (4)",
+    "return false; (5)",
+    "return false; (6)",
+    "case \"event\": this.runEvent(action.event, action.pokemon); break;",
+    "case \"pass\": return;",
+    "{ this.queue.addChoice({ choice: \"instaswitch\", pokemon: action.target, target: action.target }); }",
+    "&& !!nextAction",
+    "&& [\"switch\", \"instaswitch\"].includes(nextAction.choice)",
+    "&& nextAction?.choice === \"instaswitch\"",
+    "&& !!action.sourceEffect",
+    "&& nextAction?.choice === \"runSwitch\"",
+    "return true;",
+    "&& [\"move\", \"residual\"].includes(nextAction.choice)",
+    "&& !!nextAction (2)",
+    "&& nextAction.choice !== \"instaswitch\"",
+    "&& this.queue.peek(true)?.choice === \"runSwitch\"",
+    "{ this.eachEvent(\"Update\"); for (const [i, queuedAction] of this.queue.list.entries()) { if (queuedAction.pokemon === ac…",
+    "return true; (2)",
+    "{ switches[i] = this.sides[i].active.some((sidePokemon) => sidePokemon && !!sidePokemon.switchFlag); }",
+    "&& !isSwitch"
+   ],
+   "turnLoop": [
+    "this.requestState = \"\";"
+   ],
+   "choose": [
+    "{ if (!side.choice.error) { side.emitChoiceError(`Unknown error for choice: ${input}. If you're not using a custom clien…",
+    "{ side.emitChoiceError(`Incomplete choice: ${input} - missing other pokemon`); return false; }"
+   ],
+   "allChoicesDone": [
+    "side.choice.cantUndo = true;"
+   ],
+   "hint": [
+    "? `${side.id}|${hint}`",
+    "return;",
+    "{ this.addSplit(side.id, [\"-hint\", hint]); }",
+    "this.hints.add(side ? `${side.id}|${hint}` : hint);"
+   ],
+   "add": [
+    "&& side !== split.side"
+   ],
+   "attrLastMove": [
+    "return;",
+    "{ if (args.includes(\"[still]\")) { this.log.splice(this.lastMoveLine, 1); this.lastMoveLine = -1; return; } }"
+   ],
+   "retargetLastMove": [
+    "return;"
+   ],
+   "getTeam": [
+    "team = import_teams.Teams.unpack(team);",
+    "if (!options.seed) { options.seed = import_prng.PRNG.generateSeed(); } if (!this.teamGenerator) { this.teamGenerator = i…"
+   ],
+   "setPlayer": [
+    "|| `Player ${slotNum + 1}`",
+    "side.avatar = `${options.avatar}`;",
+    "else { side = this.sides[slotNum]; didSomething = false; if (options.name && side.name !== options.name) { side.name = o…",
+    "return;"
+   ],
+   "sendUpdates": [
+    "return;",
+    "{ const log = { winner: this.winner, seed: this.prngSeed, turns: this.turn, p1: this.sides[0].name, p2: this.sides[1].na…"
+   ],
+   "getOverflowedTurnCount": [
+    ": this.turn - 1"
+   ],
+   "initEffectState": [
+    "{ obj.effectOrder = effectOrder; }"
+   ]
+  }
+ },
+ "actions": {
+  "methods": 44,
+  "missed": {
+   "constructor": [
+    "Object.assign(this, battle.format.actions);"
+   ],
+   "runPursuitActivation": [
+    "this.battle.resolveFaints({ checkWin: this.battle.gen >= 5 });"
+   ],
+   "switchIn": [
+    "{ this.battle.hint(\"A switch failed because the Pok\\xE9mon trying to switch in is already in.\"); return false; }",
+    "{ return false; }",
+    "{ if (this.battle.gen >= 5) { this.battle.hint(\"A Pokemon can't switch between when it runs out of HP and when it faints…",
+    "pokemon.lastMove = newMove;",
+    "? \"drag\""
+   ],
+   "dragIn": [
+    "return false;",
+    "return false; (2)",
+    "{ return false; }"
+   ],
+   "runSwitch": [
+    "continue;"
+   ],
+   "runMove": [
+    "{ baseMove = this.dex.getActiveMove(changedMove); baseMove.priority = priority; if (pranksterBoosted) baseMove.prankster…",
+    "&& pokemon.lastMove?.id === move.id",
+    "{ pokemon.addVolatile(move.id); }",
+    "{ this.battle.add(\"cant\", pokemon, \"nopp\", move); this.battle.clearActiveMove(true); pokemon.moveThisTurnResult = false;…",
+    "&& !pokemon.volatiles[\"lockedmove\"]",
+    "{ if (pokemon.illusion) { this.battle.singleEvent(\"End\", this.dex.abilities.get(\"Illusion\"), pokemon.abilityState, pokem…",
+    "?? null",
+    "&& pokemon.removeVolatile(move.id)",
+    "{ this.battle.add(\"-hint\", `Some effects can force a Pokemon to use ${move.name} again in a row.`); }",
+    "&& !currentPoke.isSemiInvulnerable()",
+    "{ dancers.push(currentPoke); }",
+    "(a, b) => -(b.storedStats[\"spe\"] - a.storedStats[\"spe\"]) || b.abilityState.effectOrder - a.abilityState.effectOrder",
+    "{ if (this.battle.resolveFaints()) break; if (dancer.fainted) continue; this.battle.add(\"-activate\", dancer, \"ability: D…",
+    "&& pokemon.volatiles[\"lockedmove\"]",
+    "delete pokemon.volatiles[\"lockedmove\"];"
+   ],
+   "useMoveInner": [
+    "sourceEffect = null;",
+    "{ this.battle.singleEvent(\"ModifyType\", move, null, pokemon, target, move, move); if (move.type !== \"Normal\") sourceEffe…",
+    "&& move.category !== \"Status\"",
+    "{ this.battle.singleEvent(\"ModifyType\", move, null, pokemon, target, move, move); this.battle.runEvent(\"ModifyType\", pok…",
+    "movename = \"Hidden Power\";",
+    "? \"Pursuit\"",
+    "{ attrs = `|[anim]${movename}${attrs}`; movename = `Z-${movename}`; }",
+    "this.runZPower(move, pokemon);",
+    ": \"-notarget\"",
+    "|| 0",
+    "{ move.ignoreImmunity = move.category === \"Status\"; }",
+    ": \"-notarget\" (2)",
+    "&& moveResult",
+    "this.moveHit(pokemon, pokemon, move, move.selfBoost, false, true);"
+   ],
+   "trySpreadMoveHit": [
+    "move.smartTarget = false;"
+   ],
+   "hitStepInvulnerabilityEvent": [
+    "{ hitResults[i] = false; }",
+    "{ move.smartTarget = false; }"
+   ],
+   "hitStepTryHitEvent": [
+    "{ this.battle.add(\"-fail\", pokemon); this.battle.attrLastMove(\"[still]\"); }"
+   ],
+   "hitStepTypeImmunity": [
+    "{ move.ignoreImmunity = move.category === \"Status\"; }"
+   ],
+   "hitStepTryImmunity": [
+    "&& !this.dex.getImmunity(move.status, target)"
+   ],
+   "hitStepAccuracy": [
+    "&& this.battle.gen >= 7",
+    "&& !pokemon.hasType(\"Ice\")",
+    "{ accuracy = 20; }",
+    "|| !target.hasType(move.ohko)",
+    "else { this.battle.add(\"-immune\", target, \"[ohko]\"); hitResults[i] = false; continue; }",
+    "{ accuracy = this.battle.trunc(accuracy * (3 + boost) / 3); }",
+    "{ move.smartTarget = false; }",
+    "&& pokemon.useItem()",
+    "{ this.battle.boost({ spe: 2 }, pokemon); }"
+   ],
+   "hitStepBreakProtect": [
+    "broke = true;",
+    "else { this.battle.add(\"-activate\", target, `move: ${move.name}`, \"[broken]\"); }"
+   ],
+   "hitStepStealBoosts": [
+    "{ const boosts = {}; let stolen = false; let statName; for (statName in target.boosts) { const stage = target.boosts[sta…"
+   ],
+   "tryMoveHit": [
+    ": targetOrTargets",
+    ": [target]",
+    "{ const hitResults = this.battle.runEvent(\"TryHitSide\", targets, pokemon, move); if (hitResults.some((result) => !result…",
+    "{ this.battle.add(\"-fail\", pokemon); this.battle.attrLastMove(\"[still]\"); }",
+    "? targets"
+   ],
+   "hitStepMoveHitLoop": [
+    "{ targetHits = 5 - this.battle.random(2); }",
+    "else { targetHits = this.battle.sample([2, 2, 2, 3, 3, 3, 4, 5]); }",
+    "else { targetHits = this.battle.random(targetHits[0], targetHits[1] + 1); }",
+    "targetHits -= this.battle.random(7);",
+    "break;",
+    "&& (!isSleepUsable || this.battle.gen === 4)",
+    "break; (2)",
+    "break; (3)",
+    "&& targets.length > 1",
+    "{ targetsCopy = [targets[hit - 1]]; damage = [damage[hit - 1]]; }",
+    "{ accuracy *= boostTable[boost]; }",
+    "{ accuracy /= boostTable[boost]; }",
+    "{ accuracy *= boostTable[-boost]; }",
+    "moveData.flags = {};",
+    "{ moveDamage.push(...moveDamageThisHit); }",
+    "&& i !== hit - 1",
+    "continue;",
+    "damage.fill(false);",
+    "&& move.multihitType === \"parentalbond\"",
+    "&& damage.some((val, i) => val === 0 && !!targetsCopy[i])",
+    "{ targetsCopy = targets.slice(0); }",
+    "? 1",
+    "return damage;"
+   ],
+   "spreadMoveHit": [
+    "|| null",
+    "|| null (2)",
+    "targets[i] = false;",
+    "targets[i] = false; (2)"
+   ],
+   "tryPrimaryHitEvent": [
+    "continue;"
+   ],
+   "getSpreadDamage": [
+    "{ if (damage[i] === false && !isSecondary && !isSelf) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[sti…"
+   ],
+   "runMoveEffects": [
+    "? moveData.ability",
+    "{ hitResult = target.setStatus(moveData.forceStatus, source, move); didSomething = this.combineResults(didSomething, hit…"
+   ],
+   "selfDrops": [
+    "|| secondaryRoll < moveData.self.chance"
+   ],
+   "secondaries": [
+    "return;",
+    "continue;",
+    "? secondary.chance % 256"
+   ],
+   "forceSwitch": [
+    "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); damage[i] = false; }"
+   ],
+   "applyRecoilDamage": [
+    "recoilDamage = Math.round(pokemon.maxhp / 2);",
+    "? this.dex.conditions.get(move.name)"
+   ],
+   "canZMove": [
+    "return;",
+    "if (item.itemUser && !item.itemUser.includes(pokemon.species.name)"
+   ],
+   "getDamage": [
+    "move = this.dex.getActiveMove(move);",
+    "{ const basePower2 = move; move = new import_dex.Dex.Move({ basePower: basePower2, type: \"???\", category: \"Physical\", wi…",
+    "{ return false; }",
+    "{ return move.damage; }",
+    "|| 0",
+    "return 0;",
+    "{ basePower = 0; }",
+    "&& basePower < 60",
+    "&& dexMove.priority <= 0",
+    "&& !dexMove.multihit",
+    "&& // Hard move.basePower check for moves like Dragon Energy that have variable BP !((move.basePower === 0 || move.baseP…",
+    "{ basePower = 60; }",
+    "? target",
+    "? source",
+    "{ this.battle.debug(\"Negating (sp)atk boost/penalty.\"); atkBoosts = 0; }"
+   ],
+   "modifyDamage": [
+    "move.type = \"???\";",
+    "? 0.5",
+    ": 0.5",
+    ": 2",
+    "&& pokemon.getTypes(false, true).includes(type)",
+    "{ stab = 2; }",
+    "return 1;"
+   ],
+   "canMegaEvo": [
+    "&& altForme?.isMega",
+    "&& altForme?.requiredMove",
+    "&& pokemon.baseMoves.includes(this.battle.toID(altForme.requiredMove))",
+    "&& !item.zMove",
+    "{ return altForme.name; }"
+   ],
+   "runMegaEvo": [
+    "return false;"
+   ]
+  }
+ },
+ "queue": {
+  "methods": 20,
+  "not_run": [
+   "push",
+   "unshift",
+   "entries",
+   "willSwitch"
+  ],
+  "missed": {
+   "constructor": [
+    "Object.assign(this, queueScripts);"
+   ],
+   "peek": [
+    "? this.list.length - 1"
+   ],
+   "resolveAction": [
+    "&& !action.pokemon.isSkyDropped()",
+    "{ actions.unshift(...this.resolveAction({ choice: \"megaEvoX\", pokemon: action.pokemon })); }",
+    "&& !action.pokemon.isSkyDropped() (2)",
+    "{ actions.unshift(...this.resolveAction({ choice: \"megaEvoY\", pokemon: action.pokemon })); }",
+    "&& action.mega !== \"done\""
+   ],
+   "willMove": [
+    "return null;"
+   ],
+   "cancelMove": [
+    "{ this.list.splice(i, 1); return true; }"
+   ],
+   "insertChoice": [
+    "{ for (const choice2 of choices) { this.insertChoice(choice2); } return; }"
+   ]
+  }
+ },
+ "field": {
+  "methods": 17,
+  "missed": {
+   "constructor": [
+    "Object.assign(this, fieldScripts);"
+   ],
+   "setWeather": [
+    "source = this.battle.sides[0].active[0];",
+    "{ if (result === false) { if (sourceEffect?.weather) { this.battle.add(\"-fail\", source, sourceEffect, \"[from] \" + this.w…",
+    "{ this.weather = prevWeather; this.weatherState = prevWeatherState; return false; }"
+   ],
+   "clearWeather": [
+    "return false;"
+   ],
+   "setTerrain": [
+    "source = this.battle.sides[0].active[0];",
+    "{ this.terrain = prevTerrain; this.terrainState = prevTerrainState; return false; }"
+   ],
+   "isTerrain": [
+    "return terrain.map(import_dex.toID).includes(ourTerrain);"
+   ],
+   "addPseudoWeather": [
+    "&& this.battle.event?.target",
+    "source = this.battle.event.target;",
+    "source = this.battle.sides[0].active[0];",
+    "return false;",
+    "{ delete this.pseudoWeather[status.id]; return false; }"
+   ],
+   "removePseudoWeather": [
+    "return false;"
+   ]
+  }
+ },
+ "side": {
+  "methods": 40,
+  "not_run": [
+   "randomFoe",
+   "getSideConditionData",
+   "getSlotCondition",
+   "emitChoiceError",
+   "updateDisabledRequest",
+   "updateRequestForPokemon",
+   "autoChoose"
+  ],
+  "missed": {
+   "constructor": [
+    "Object.assign(this, sideScripts);",
+    "Object.assign(this, this.battle.format.side);",
+    "default: this.active = [null];"
+   ],
+   "addPokemon": [
+    "return null;"
+   ],
+   "getChoice": [
+    "details += ` megax`;",
+    "details += ` megay`;",
+    "case \"team\": return `team ${action.pokemon.position + 1}`;"
+   ],
+   "foeSidesWithConditions": [
+    "return this.battle.sides.filter((side) => side !== this);"
+   ],
+   "foePokemonLeft": [
+    "{ return this.battle.sides.filter((side) => side !== this).map((side) => side.pokemonLeft).reduce((a, b) => a + b); }"
+   ],
+   "foes": [
+    "{ return this.battle.sides.map((side) => side.active[0]).filter((pokemon) => pokemon && pokemon.side !== this && (all ||…"
+   ],
+   "activeTeam": [
+    "return this.battle.sides[this.n % 2].active.concat(this.battle.sides[this.n % 2 + 2].active);"
+   ],
+   "hasAlly": [
+    "|| pokemon.side === this.allySide"
+   ],
+   "addSideCondition": [
+    "source = this.active[0];",
+    "source = source.active[0];",
+    "{ delete this.sideConditions[status.id]; return false; }"
+   ],
+   "addSlotCondition": [
+    "|| null",
+    "source = this.active[0];",
+    "return false;",
+    "{ conditionState.duration = status.durationCallback.call(this.battle, this.active[0], source, sourceEffect); }",
+    "{ delete this.slotConditions[target][status.id]; return false; }"
+   ],
+   "removeSlotCondition": [
+    "return false;"
+   ],
+   "emitRequest": [
+    "this.activeRequest.update = true;"
+   ],
+   "chooseMove": [
+    "{ return this.emitChoiceError(`Can't move: You need a ${this.requestState} response`); }",
+    "{ return this.emitChoiceError(`Can't move: You sent more choices than unfainted Pok\\xE9mon.`); }",
+    "moveText = 1;",
+    "{ return this.emitChoiceError(`Can't move: Your ${pokemon.name} doesn't have a move ${moveIndex + 1}`); }",
+    "else { moveid = (0, import_dex.toID)(moveText); if (moveid.startsWith(\"hiddenpower\")) { moveid = \"hiddenpower\"; } for (c…",
+    "{ for (const [i, move2] of request.moves.entries()) { if (move2.disabled) continue; if (i < moves.length && move2.id ===…",
+    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
+    "{ return this.emitChoiceError(`Can't move: You can't Z-move more than once per battle`); }",
+    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }",
+    "{ targetLoc = 0; }",
+    "&& this.active.length >= 2",
+    "{ return this.emitChoiceError(`Can't move: ${move.name} needs a target`); }",
+    "{ return this.emitChoiceError(`Can't move: Invalid target for ${move.name}`); }",
+    "{ return this.emitChoiceError(`Can't move: You can't choose a target for ${move.name}`); }",
+    "|| 0",
+    "this.choice.cantUndo = true;",
+    "{ if (pokemon.maybeLocked) this.choice.cantUndo = true; this.choice.actions.push({ choice: \"move\", pokemon, moveid: \"fig…",
+    "this.choice.cantUndo = true; (2)",
+    "{ if (!pokemon.maybeLocked) { return this.emitChoiceError(`Can't move: ${pokemon.name}'s Fight button is known to be saf…",
+    "else if (m.disabledSource) { disabledSource = m.disabledSource; }",
+    "{ if (autoChoose) throw new Error(`autoChoose chose a disabled move`); return this.emitChoiceError(`Can't move: ${pokemo…",
+    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't mega evolve`); }",
+    "&& !pokemon.canMegaEvoX",
+    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't mega evolve X`); }",
+    "&& !pokemon.canMegaEvoY",
+    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't mega evolve Y`); }",
+    "&& !mixandmega",
+    "{ return this.emitChoiceError(`Can't move: You can only mega-evolve once per battle`); }",
+    "&& !mixandmega (2)",
+    "&& this.battle.gen !== 9",
+    "{ this.choice.cantUndo = true; }"
+   ],
+   "chooseSwitch": [
+    "{ return this.emitChoiceError(`Can't switch: You need a ${this.requestState} response`); }",
+    "{ if (this.requestState === \"switch\") { return this.emitChoiceError(`Can't switch: You sent more switches than Pok\\xE9mo…",
+    "{ if (this.requestState !== \"switch\") { return this.emitChoiceError(`Can't switch: You need to select a Pok\\xE9mon to sw…",
+    "{ slot = -1; for (const [i, mon] of this.pokemon.entries()) { if (slotText.toLowerCase() === mon.name.toLowerCase() || (…",
+    "{ return this.emitChoiceError(`Can't switch: You do not have a Pok\\xE9mon in slot ${slot + 1} to switch to`); }",
+    "&& !this.slotConditions[pokemon.position][\"revivalblessing\"]",
+    "{ return this.emitChoiceError(`Can't switch: You can't switch to an active Pok\\xE9mon`); }",
+    "{ return this.emitChoiceError(`Can't switch: The Pok\\xE9mon in slot ${slot + 1} can only switch in once`); }",
+    "{ return this.emitChoiceError(`Can't switch: You have to pass to a fainted Pok\\xE9mon`); }",
+    "{ return this.emitChoiceError(`Can't switch: You can't switch to a fainted Pok\\xE9mon`); }",
+    "{ return this.emitChoiceError(`Can't switch: The active Pok\\xE9mon is trapped`, { pokemon, update: (req) => { let update…"
+   ],
+   "pickedTeamSize": [
+    "|| Infinity"
+   ],
+   "chooseTeam": [
+    "{ return this.emitChoiceError(`Can't choose for Team Preview: You're not in a Team Preview phase`); }",
+    "&& data.endsWith(\"]\")",
+    "{ isBracketed = true; teamData = data.slice(1, -1).trim(); }",
+    ": [...this.pokemon.keys()]",
+    "{ for (let i = 0; i < pickedTeamSize; i++) { if (!positions.includes(i)) positions.push(i); if (positions.length >= pick…",
+    "{ return this.emitChoiceError(`Can't choose for Team Preview: You must choose exactly ${pickedTeamSize} Pok\\xE9mon`); }",
+    "{ return this.emitChoiceError(`Can't choose for Team Preview: You do not have a Pok\\xE9mon in slot ${pos + 1}`); }",
+    "{ return this.emitChoiceError(`Can't choose for Team Preview: The Pok\\xE9mon in slot ${pos + 1} can only switch in once`…",
+    "?.[0]",
+    "{ if (typeof result === \"string\") { return this.emitChoiceError(`Can't choose for Team Preview: ${result}`); } if (resul…"
+   ],
+   "choose": [
+    "{ return this.emitChoiceError( this.battle.ended ? `Can't do anything: The game is over` : `Can't do anything: It's not …",
+    "{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }",
+    "{ return this.emitChoiceError( `Can't make choices: You sent choices for ${choiceStrings.length} Pok\\xE9mon, but this is…",
+    "{ choiceType = \"move\"; data = \"testfight\"; }",
+    "() => this.emitChoiceError(`Conflicting arguments for \"move\": ${original}`)",
+    "return error();",
+    "return error(); (2)",
+    "{ if (event) return error(); event = \"megax\"; data = data.slice(0, -6); }",
+    "{ if (event) return error(); event = \"megay\"; data = data.slice(0, -6); }",
+    "return false;",
+    "return false; (2)",
+    "return false; (3)",
+    "return this.emitChoiceError(`Unrecognized data after \"pass\": ${data}`);",
+    "return false; (4)",
+    "case \"auto\":",
+    "case \"default\": if (!this.autoChoose()) return false; break;",
+    "default: this.emitChoiceError(`Unrecognized choice: ${choiceString}`); break;"
+   ],
+   "choosePass": [
+    "return false;",
+    "{ return this.emitChoiceError(`Can't pass: You need to switch in a Pok\\xE9mon to replace ${pokemon.name}`); }",
+    "{ return this.emitChoiceError(`Can't pass: Your ${pokemon.name} must make a move (or switch)`); }",
+    "default: return this.emitChoiceError(`Can't pass: Not a move or switch request`);"
+   ]
+  }
+ },
+ "pokemon": {
+  "methods": 97,
+  "not_run": [
+   "baseMoves",
+   "getMoveSlot",
+   "clearItem",
+   "clearAbility",
+   "getNature",
+   "isProtected"
+  ],
+  "missed": {
+   "constructor": [
+    "? this.illusion.level",
+    "{ shared = secret; }",
+    "else if (this.battle.reportPercentages || this.battle.gen >= 7) { let percentage = Math.ceil(100 * this.hp / this.maxhp)…",
+    "Object.assign(this, this.battle.format.pokemon);",
+    "set = { name: set };",
+    "|| set.name",
+    "|| 100",
+    "|| this.species.gender",
+    "|| this.battle.sample([\"M\", \"F\"])",
+    "? this.battle.clampIntRange(set.happiness, 0, 255)",
+    "this.happiness = 70;",
+    "continue;",
+    "&& move.type !== \"Normal\"",
+    "{ if (!set.hpType) set.hpType = move.type; move = this.battle.dex.moves.get(\"hiddenpower\"); }",
+    "{ this.set.evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }; }",
+    "&& this.set.ivs[stat] !== 0",
+    "this.set.ivs[stat] = 31;",
+    "{ for (stat in this.set.ivs) { this.set.ivs[stat] &= 30; } }",
+    "?.(this)",
+    "?.(this) (2)"
+   ],
+   "calculateStat": [
+    "boost = 6;",
+    "boost = -6;"
+   ],
+   "getStat": [
+    "{ if (statName === \"def\") { statName = \"spd\"; } else if (statName === \"spd\") { statName = \"def\"; } }",
+    "boost = 6;",
+    "boost = -6;",
+    "&& !this.battle.format.battle?.trunc",
+    "stat = 1e4;"
+   ],
+   "getActionSpeed": [
+    "? !this.battle.field.getPseudoWeather(\"trickroom\")"
+   ],
+   "adjacentFoes": [
+    "return this.side.foes().filter((foe) => this.isAdjacent(foe));"
+   ],
+   "isAdjacent": [
+    "return false;",
+    "if (this.side === pokemon2.side) return Math.abs(this.position - pokemon2.position) === 1; return Math.abs(this.position…"
+   ],
+   "getUndynamaxedHP": [
+    "{ return Math.ceil(hp * this.baseMaxhp / this.maxhp); }"
+   ],
+   "getSmartTargets": [
+    "{ move.smartTarget = false; return [target]; }",
+    "{ move.smartTarget = false; return [target2]; }"
+   ],
+   "getAtLoc": [
+    "{ targetLoc -= side.active.length; side = this.battle.sides[side.n + 2]; }"
+   ],
+   "getMoveTargets": [
+    "{ this.battle.retargetLastMove(targets[targets.length - 1]); }",
+    "{ this.battle.retargetLastMove(targets[targets.length - 1]); } (2)",
+    "return { targets: [], pressureTargets: [] };"
+   ],
+   "ignoringAbility": [
+    "return true;",
+    "return false;",
+    "&& !pokemon.volatiles[\"gastroacid\"]",
+    "&& !pokemon.transformed",
+    "&& !pokemon.abilityState.ending",
+    "&& !this.volatiles[\"commanding\"]",
+    "{ return true; }"
+   ],
+   "ignoringItem": [
+    "return false;",
+    "return true;"
+   ],
+   "deductPP": [
+    "return 0;"
+   ],
+   "getLastDamagedBy": [
+    "return void 0;"
+   ],
+   "getSemiLockedMove": [
+    "return null;",
+    ": lockedMove"
+   ],
+   "getMoves": [
+    "{ moveName = `Hidden Power ${this.hpType}`; if (this.battle.gen < 6) moveName += ` ${this.hpPower}`; }",
+    "{ const basePowerCallback = this.battle.dex.moves.get(moveSlot.id).basePowerCallback; moveName += ` ${basePowerCallback(…",
+    "{ const canCauseStruggle = [\"Encore\", \"Disable\", \"Taunt\", \"Assault Vest\", \"Belch\", \"Stuff Cheeks\"]; disabled = this.maxM…"
+   ],
+   "getDynamaxRequest": [
+    "if (this.species.isMega || this.species.isPrimal",
+    "|| this.canMegaEvo",
+    "return;"
+   ],
+   "getMoveRequestData": [
+    "&& ([\"frz\", \"slp\"].includes(this.status) || this.volatiles[\"partiallytrapped\"] && !this.maybeLocked)",
+    "{ moves = [{ move: \"Fight\", id: \"fight\" }]; lockedMove = \"fight\"; }",
+    "data.canMegaEvoX = true;",
+    "data.canMegaEvoY = true;"
+   ],
+   "getSwitchRequestData": [
+    "? \"baseMoves\"",
+    "{ return `${move}${(0, import_dex.toID)(this.hpType)}${this.battle.gen < 6 ? \"\" : this.hpPower}`; }",
+    "{ const basePowerCallback = this.battle.dex.moves.get(move).basePowerCallback; return `${move}${basePowerCallback(this)}…"
+   ],
+   "copyVolatileFrom": [
+    "continue;",
+    "continue; (2)",
+    "{ delete pokemon.volatiles[i].linkedPokemon; delete pokemon.volatiles[i].linkedStatus; for (const linkedPoke of this.vol…"
+   ],
+   "transformInto": [
+    "&& this.battle.gen >= 5",
+    "&& this.battle.gen >= 5 (2)",
+    "&& (species.name === \"Ditto\" || this.species.name === \"Ditto\" && pokemon.moves.includes(\"transform\"))",
+    "{ return false; }",
+    "return false;",
+    "? pokemon.volatiles[\"roost\"].typeWas",
+    "&& pokemon.knownType",
+    "this.modifiedStats[statName] = pokemon.modifiedStats[statName];",
+    ": pokemon.hpType",
+    ": pokemon.hpPower",
+    "{ moveName = \"Hidden Power \" + this.hpType; }",
+    ": this.battle.calculatePP(move, this.ppUps[i] || 0)",
+    "{ this.addVolatile(volatile); if (volatile === \"gmaxchistrike\") this.volatiles[volatile].layers = pokemon.volatiles[vola…"
+   ],
+   "setSpecies": [
+    "return null;",
+    "stats.hp = this.species.maxHP;",
+    "this.modifiedStats[statName] = stats[statName];"
+   ],
+   "formeChange": [
+    "return false;",
+    "? this.illusion.species.name",
+    "{ this.formeRegression = true; }",
+    "{ this.battle.add(\"-burst\", this, apparentSpecies, species.requiredItem); this.moveThisTurnResult = true; }",
+    "{ if (this.illusion) { this.ability = \"\"; this.battle.add(\"-primal\", this.illusion, species.requiredItem); } else { this…",
+    "{ this.battle.add(\"-formechange\", this, species.name, message); }",
+    "? this.illusion.species.name (2)",
+    "&& source",
+    "{ this.ability = \"\"; }",
+    "|| species.abilities[\"0\"]",
+    "|| !this.getAbility().flags[\"cantsuppress\"]"
+   ],
+   "updateMaxHp": [
+    "this.baseMaxhp = newBaseMaxHp; const newMaxHP = this.volatiles[\"dynamax\"] ? 2 * this.baseMaxhp",
+    ": this.baseMaxhp",
+    "? 0",
+    ": Math.max(1, newMaxHP - (this.maxhp - this.hp))",
+    "this.battle.add(\"-heal\", this, this.getHealth, \"[silent]\");"
+   ],
+   "damage": [
+    "&& d > 0",
+    "d = 1;"
+   ],
+   "tryTrap": [
+    "&& isHidden",
+    "return true;"
+   ],
+   "hasMove": [
+    "moveid = \"hiddenpower\";"
+   ],
+   "disableMove": [
+    "|| moveSlot.move"
+   ],
+   "heal": [
+    "return false;",
+    "return false; (2)",
+    "return false; (3)",
+    "return false; (4)"
+   ],
+   "sethp": [
+    "return 0;",
+    "return;",
+    "d = 1;"
+   ],
+   "cureStatus": [
+    "? \"[silent]\"",
+    "{ this.battle.add(\"-end\", this, \"Nightmare\", \"[silent]\"); }"
+   ],
+   "setStatus": [
+    "return false;",
+    "return false; (2)",
+    "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); }",
+    "{ this.battle.add(\"-immune\", this); }",
+    "this.statusState.duration = status.duration;",
+    "{ this.statusState.duration = status.durationCallback.call(this.battle, this, source, sourceEffect); }",
+    "{ this.battle.debug(\"status start [\" + status.id + \"] interrupted\"); this.status = prevStatus; this.statusState = prevSt…",
+    "{ return false; }"
+   ],
+   "clearStatus": [
+    "&& this.removeVolatile(\"nightmare\")",
+    "{ this.battle.add(\"-end\", this, \"Nightmare\", \"[silent]\"); }"
+   ],
+   "eatItem": [
+    "return false;",
+    "&& this.item !== \"jabocaberry\"",
+    "&& this.item !== \"rowapberry\"",
+    "return false; (2)",
+    "&& source === this",
+    "{ return false; }",
+    "case \"external\": this.staleness = \"external\"; break;"
+   ],
+   "useItem": [
+    "&& !this.getItem().isGem",
+    "return false;",
+    "&& source === this",
+    "{ return false; }",
+    "return false; (2)"
+   ],
+   "takeItem": [
+    "return false;"
+   ],
+   "setItem": [
+    "&& !source.isAlly(this)",
+    "? \"external\"",
+    "else { this.pendingStaleness = void 0; }"
+   ],
+   "hasItem": [
+    "{ if (!item.map(import_dex.toID).includes(this.item)) return false; }"
+   ],
+   "setAbility": [
+    "return false;",
+    "return false; (2)",
+    "return setAbilityEvent;"
+   ],
+   "addVolatile": [
+    "return false;",
+    "{ this.battle.add(\"-immune\", this); }",
+    "else { source.volatiles[linkedStatus.toString()].linkedPokemon.push(this); }"
+   ],
+   "removeVolatile": [
+    "return false;"
+   ],
+   "removeLinkedVolatiles": [
+    "continue;"
+   ],
+   "setType": [
+    "return false;",
+    "{ return false; }",
+    "return false; (2)"
+   ],
+   "addType": [
+    "return false;"
+   ],
+   "getTypes": [
+    "types.push(this.battle.gen >= 5 ? \"Normal\" : \"???\");"
+   ],
+   "isGrounded": [
+    "&& this.battle.gen >= 4",
+    "return true;",
+    "&& \"roost\" in this.volatiles",
+    "return null;",
+    "return false;"
+   ],
+   "isSkyDropped": [
+    "return true;",
+    "?.source",
+    "{ return true; }"
+   ],
+   "effectiveWeather": [
+    "|| sourceEffect.effectType === \"Weather\"",
+    "return \"\";"
+   ],
+   "runEffectiveness": [
+    "{ totalTypeMod = 1; }",
+    "&& !this.battle.suppressingAbility(this)",
+    "{ if (move.hit === 1) delete this.abilityState.resisted; if (this.abilityState.resisted) return -1; if (move.category ==…"
+   ],
+   "runImmunity": [
+    "return true;",
+    ": source",
+    "return false;",
+    "{ if (this.hasAbility(\"levitate\")) { this.battle.add(\"-immune\", this, \"[from] ability: Levitate\"); } else if (this.hasAb…"
+   ],
+   "runTrappingImmunity": [
+    "this.battle.add(\"-immune\", this);"
+   ],
+   "runStatusImmunity": [
+    "return false;",
+    "return true;",
+    "{ this.battle.add(\"-immune\", this); }",
+    "&& immunity !== null",
+    "{ this.battle.add(\"-immune\", this); } (2)"
+   ]
+  }
+ },
+ "rules": {
+  "methods": 7,
+  "missed": {
+   "itemclause.onBegin": [
+    "|| 1"
+   ],
+   "teampreview.onBegin": [
+    "{ this.add(\"rule\", \"Tera Type Preview: Tera Types are shown at Team Preview\"); }"
+   ],
+   "teampreview.onTeamPreview": [
+    "{ for (const side of this.sides) { let buf = ``; for (const pokemon of side.pokemon) { buf += buf ? ` / ` : `raw|${side.…"
+   ]
+  }
+ }
 }
 }

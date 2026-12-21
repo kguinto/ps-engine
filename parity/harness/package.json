@@ -12,7 +12,8 @@
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test 'test/**/*.test.ts'"
+    "test": "node --test 'test/**/*.test.ts'",
+    "test:browser": "node --test browser/site.test.ts"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^6.1.0",

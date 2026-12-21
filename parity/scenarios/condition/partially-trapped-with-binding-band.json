@@ -1,6 +1,6 @@
 {
   "about": "Whirlpool takes a sixth of max HP a turn if its user holds Binding Band, and ends when the user switches out",
-  "subjects": ["condition:partiallytrapped"],
+  "subjects": ["condition:partiallytrapped", "item:bindingband"],
   "expect": [
     "|-activate|p2a: Snorlax|move: Whirlpool",
     "|-end|p2a: Snorlax|Whirlpool|[partiallytrapped]|[silent]"

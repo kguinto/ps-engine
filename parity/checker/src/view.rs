@@ -4,7 +4,7 @@
 //! [`build`] puts a recording and its trace together into a [`View`]: for each step,
 //! the log lines in order, with everything that happened between them placed just
 //! above the line that followed it. That's rolls, ties and targets, effects that did
-//! something, the order moves were put in, and damage calculations step by step. The
+//! something, the order moves were put in, and damage, speed and accuracy step by step. The
 //! requests and state come at the end. A view is data, so it can be saved and drawn
 //! later: [`html`] makes a page and [`text`] a terminal view. [`summary`] says it in
 //! words.
@@ -33,7 +33,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::check::Outcome;
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot};
-use crate::trace::{ActionTrace, DamageTrace, EffectTrace, Event, Source, Trace};
+use crate::trace::{
+    AccuracyTrace, ActionTrace, DamageTrace, EffectTrace, Event, Source, SpeedTrace, Trace,
+};
 use crate::verdict::Verdict;
 
 /// One battle, laid out step by step.
@@ -149,6 +151,16 @@ pub enum Row {
     Damage {
         /// The calculation.
         trace: DamageTrace,
+    },
+    /// How a Pokémon's speed was worked out, when it changed.
+    Speed {
+        /// The calculation.
+        trace: SpeedTrace,
+    },
+    /// How a move's accuracy was worked out, before the roll for it.
+    Accuracy {
+        /// The calculation.
+        trace: AccuracyTrace,
     },
     /// What each side was asked next.
     Requests {
@@ -354,6 +366,12 @@ fn row(event: &Event, rolls: &[Roll]) -> Result<Row, String> {
             actions: actions.clone(),
         },
         Event::Damage { trace, .. } => Row::Damage {
+            trace: trace.clone(),
+        },
+        Event::Speed { trace, .. } => Row::Speed {
+            trace: trace.clone(),
+        },
+        Event::Accuracy { trace, .. } => Row::Accuracy {
             trace: trace.clone(),
         },
     })

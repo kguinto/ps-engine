@@ -93,3 +93,19 @@ test('a need that Showdown has nothing by the name of is reported', () => {
     'Showdown has no condition:dynamax',
   ]);
 });
+
+test('a method called constructor is not mistaken for the one every object has', () => {
+  const all = {
+    'engine:side': { scenarios: [], random: 0, missed: { choose: ['return;'] } },
+  };
+  const exclusions = [
+    {
+      reason: 'a test',
+      needs: [],
+      effects: [],
+      blocks: [{ effect: 'engine:side', callback: 'constructor', code: 'return;' }],
+    },
+  ];
+  assert.deepEqual(withoutExcluded(all, exclusions), all);
+  assert.equal(exclusionProblems(all, exclusions).length, 1);
+});

@@ -1,6 +1,6 @@
 {
   "about": "Terrain Extender makes Misty Terrain last eight turns instead of five",
-  "subjects": ["move:mistyterrain"],
+  "subjects": ["move:mistyterrain", "item:terrainextender"],
   "expect": [
     "|-fieldstart|move: Misty Terrain",
     "|-fieldend|Misty Terrain"
