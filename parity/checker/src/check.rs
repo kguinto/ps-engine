@@ -19,7 +19,7 @@ use ps_engine::{
 
 use crate::choice;
 use crate::compare;
-use crate::recording::{Choices, Recording, Roll, Scenario, Snapshot};
+use crate::recording::{Choices, GameType, Recording, Roll, Scenario, Snapshot};
 use crate::starting_pokemon::{self, StartingPokemon};
 use crate::verdict::{Difference, Failure, Mismatch, Place, Verdict};
 
@@ -124,6 +124,10 @@ fn play(
 
     for (index, expected) in recording.steps.iter().enumerate() {
         progress.step = Some(index);
+        // The engine only has doubles, though setting a battle up is the same for both.
+        if scenario.game_type == GameType::Singles {
+            return Err(Verdict::Unported("singles".to_owned()));
+        }
         let choices = read_choices(&expected.choices).map_err(|why| failure(Some(index), why))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
@@ -250,6 +254,18 @@ mod tests {
         assert_eq!(outcome.lines, 0);
         assert_eq!((outcome.steps, outcome.step), (0, Some(0)));
         assert!(outcome.of_lines > 20);
+    }
+
+    #[test]
+    fn singles_is_not_supported_but_its_setup_is_checked() {
+        let (mut scenario, mut recording) = example();
+        scenario.game_type = GameType::Singles;
+        let outcome = check(&scenario, &recording);
+        assert_eq!(outcome.verdict, Verdict::Unported("singles".to_owned()));
+        assert_eq!((outcome.steps, outcome.step), (0, Some(0)));
+        recording.setup.sides[0].pokemon[0].as_mut().unwrap().hp += 1;
+        let verdict = check(&scenario, &recording).verdict;
+        assert!(matches!(verdict, Verdict::Mismatch(_)), "{verdict}");
     }
 
     #[test]

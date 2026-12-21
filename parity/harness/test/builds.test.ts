@@ -29,7 +29,8 @@ const load = (dir: string) => {
     throw new Error('no such file');
   }
 
-  const all = () => has.map(r => ({ id: r, mod: 'champions', name: `VGC 2026 Reg ${r}` }));
+  const all = () =>
+    has.map(r => ({ id: r, mod: 'champions', name: `[Gen 9 Champions] VGC 2026 Reg ${r}` }));
   return { Dex: { formats: { all } } } as unknown as Showdown;
 };
 
@@ -62,4 +63,11 @@ test('a recording is played on the build it was made on', () => {
   assert.throws(() => buildOf(builds, { showdown: 'abcdefghij' }), /Showdown abcdefg, which/);
   assert.equal(newestBuild(builds).patch, 'new');
   assert.throws(() => newestBuild([]), /no build/);
+});
+
+test('a singles scenario needs a singles format, which a build could lack', () => {
+  assert.throws(
+    () => buildFor(builds, { patch: null, regulation: 'M-B', game_type: 'singles' }, load),
+    /no build of Showdown has regulation M-B/,
+  );
 });

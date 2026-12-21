@@ -119,7 +119,7 @@ export class Session {
    */
   constructor(
     showdown: Showdown,
-    scenario: Pick<Scenario, 'regulation' | 'seed' | 'players'>,
+    scenario: Pick<Scenario, 'regulation' | 'game_type' | 'seed' | 'players'>,
     tape?: Iterator<number>,
     watch?: (battle: Battle, names: Names) => void,
   ) {
@@ -158,7 +158,7 @@ export class Session {
       return result;
     };
 
-    const formatid = formatOf(showdown, scenario.regulation).id;
+    const formatid = formatOf(showdown, scenario.regulation, scenario.game_type).id;
     this.battle = new showdown.Battle({ formatid, prng });
     this.#names = new Names(this.battle);
     // Adding the second player starts the battle, so look at the Pokémon before then.
