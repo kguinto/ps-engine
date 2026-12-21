@@ -2,10 +2,11 @@
 // runs it, with the Showdown builds there are as JSON.
 //
 // - `scenario` plays each scenario on the build for its patch, checks that it plays
-//   back the same from its numbers, and checks that the log has the text the scenario
-//   expects. A scenario without a patch uses the newest build that has its regulation.
-//   One run can record many, because starting Node and loading Showdown takes far
-//   longer than playing a battle. If one fails, the rest are still recorded.
+//   back the same from its numbers, that no tie or random target has the same name as
+//   another, and that the log has the text the scenario expects. A scenario without a
+//   patch uses the newest build that has its regulation. One run can record many,
+//   because starting Node and loading Showdown takes far longer than playing a battle.
+//   If one fails, the rest are still recorded.
 // - `find-seed` tries seeds until the log has that text, and writes the first one
 //   into the scenario. Seeds whose battle goes too differently for the choices to fit
 //   are skipped; any other error stops the search. If none works, it says what went
@@ -28,6 +29,7 @@ import { dirname, join } from 'node:path';
 
 import { randomScenario } from './random.ts';
 import { record, replay } from './recorder.ts';
+import { repeatedNames } from './repeated-names.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { formatOf, loadShowdown } from './showdown.ts';
 import type { Showdown } from './showdown.ts';
@@ -85,7 +87,7 @@ function format({ steps, ...rest }: Recording): string {
   return `{\n${fields.join(',\n')},\n"steps": [\n${lines}\n]\n}\n`;
 }
 
-/** Records a battle, and makes sure that it plays back the same. */
+/** Records a battle, and makes sure that it plays back the same and uses no name twice. */
 function recordAndCheck(
   showdown: Showdown,
   scenario: Scenario,
@@ -96,6 +98,12 @@ function recordAndCheck(
 
   if (difference) {
     throw new Error(`it doesn't play back the same: ${difference}`);
+  }
+
+  const repeated = repeatedNames(recording.steps);
+
+  if (repeated.length > 0) {
+    throw new Error(`the engine couldn't tell its answers apart: ${repeated.join('; ')}`);
   }
 
   return recording;

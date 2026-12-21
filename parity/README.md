@@ -78,7 +78,8 @@ exactly the same recording:
 cargo xtask harness check         # 100 battles for each version, or give a number
 ```
 
-It fails if a battle doesn't play back the same, or if it uses a name twice.
+It fails if a battle doesn't play back the same, or if it uses a name twice. Recording
+a scenario fails for the same reasons.
 
 ### Scenarios
 
