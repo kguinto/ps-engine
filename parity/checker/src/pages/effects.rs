@@ -262,8 +262,9 @@ fn excluded_html(excluded: &[Exclusion]) -> String {
     if excluded.is_empty() {
         return String::new();
     }
-    let mut out = "<h2>Not counted</h2><p class=\"mute\">No Champions battle can reach these. \
-                   Code for older generations isn't counted either.</p>"
+    let mut out = "<h2>Not counted</h2><p class=\"mute\">No Champions battle can reach these, \
+                   unless the reason says so. Code for older generations isn't counted \
+                   either.</p>"
         .to_owned();
     for exclusion in excluded {
         let count = exclusion.effects.len() + exclusion.blocks.len();
