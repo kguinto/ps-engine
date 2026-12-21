@@ -178,6 +178,9 @@ CI records everything again, so it fails if the file is out of date. A pull requ
 comment has the totals before and after, and names the effects that are newly in a scenario
 or no longer in one.
 
+The [pages for viewing battles](#viewing-a-battle) show all of this, with a page for each
+effect.
+
 ### Viewing a battle
 
 To see why a battle goes the way it does, lay it out step by step. Every scenario on
@@ -197,13 +200,17 @@ cargo xtask parity views attack random/0279        # a folder of scenarios, and 
 run of the `parity` program, so it's much quicker than viewing them one at a time.
 It prints where the first page is. `view --html` updates the pages around the battle too.
 
-The pages are in two sections:
+The pages are in three sections:
 
-- **Overview**: the battles that differ from Showdown, and what stops the most battles. A
-  pull request's shows what it changes instead.
+- **Overview**: the battles that differ from Showdown, what stops the most battles, and
+  how many effects no scenario tests. A pull request's shows what it changes instead.
+- **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
+  each has got. The last two aren't counted yet. Each effect has a page, with the scenarios
+  written to test it, the others that run it, and the code none of them runs. The list ends
+  with what's excluded.
 - **Battles**: a page for each scenario, and for any random battles asked for.
 
-The box at the top finds a battle by name. A list's filters are in its address, so it can be
+The box at the top finds either by name. A list's filters are in its address, so it can be
 linked to as it's shown.
 
 Each log line comes with what happened just before it: the rolls, with the number
@@ -236,8 +243,8 @@ CI publishes the same pages with Cloudflare Pages:
   `main`.
 - Each pull request gets a preview, at `pr-<number>.ps-engine-parity.pages.dev`. It has
   only the battles whose views differ from `main`'s, and links to `main`'s site for the rest.
-  Once it's up, a link to it is added to the comment with the parity numbers, even if no view
-  differs.
+  Every effect has a page. Once it's up, a link to it is added to the comment with the parity
+  numbers, even if no view differs.
 
 Both also have up to five of the random battles that differ from Showdown, one for each
 kind of difference. They're public. Pull requests from forks and Dependabot don't get a
@@ -246,8 +253,9 @@ preview.
 It takes two workflows, because a pull request's code mustn't be able to reach the token
 for uploading, or decide what goes on the site:
 
-1. The parity job in `ci.yml` writes each view's data as JSON, whether or not the check
-   passed, and keeps it as an artifact, `parity-view-data`.
+1. The parity job in `ci.yml` writes each view's data as JSON, and what the scenarios
+   test as `coverage.json` beside them. It does so whether or not the check passed, and
+   keeps them as an artifact, `parity-view-data`.
 2. `parity-site.yml` starts when CI finishes. It always runs `main`'s code, which draws
    the pages from that data without trusting it (`checker/src/site.rs`), uploads them, and
    adds to the comment.

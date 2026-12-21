@@ -33,7 +33,7 @@ use std::{env, fs, thread};
 use parity::battle_files::BattleFiles;
 use parity::check;
 use parity::disk::{json_files, read_json, write_file};
-use parity::exercised::Exercised;
+use parity::exercised::{Coverage, Exercised};
 use parity::job_summary::{self, Mismatch};
 use parity::pages::{self, Contents, Entry};
 use parity::report::{self, Random, Status};
@@ -250,8 +250,12 @@ fn write_pages(folder: &Path, names: &[&str]) -> Result<(), String> {
 }
 
 /// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
-/// Nothing is drawn: `site` does that, perhaps on another machine.
+/// `coverage.json` there has what the scenarios test. Nothing is drawn: `site` does
+/// that, perhaps on another machine.
 fn data(traces: &Path, folder: &Path, names: &[&str]) -> Result<(), String> {
+    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
+    let json = serde_json::to_string(&coverage).expect("coverage can be written");
+    write_file(&folder.join("coverage.json"), &json)?;
     each_view(traces, names, |name, view| {
         write_file(&folder.join(format!("{name}.json")), &to_json(view))
     })
@@ -286,6 +290,7 @@ fn each_view(
 /// pages around them. A view made by an older version of the viewer can't be read, so it's
 /// left out, with a note saying how to make it again.
 fn write_site(folder: &Path) -> Result<(), String> {
+    let coverage = Coverage::read(&BattleFiles::find()?.root)?;
     let mut views = Vec::new();
     for path in json_files(folder)? {
         if path.to_string_lossy().ends_with(".trace.json") {
@@ -308,6 +313,7 @@ fn write_site(folder: &Path) -> Result<(), String> {
     let battles: Vec<_> = views.iter().map(|view| Entry::new(view, true)).collect();
     let contents = Contents {
         battles: &battles,
+        coverage: Some(&coverage),
         main: None,
     };
     for view in &views {

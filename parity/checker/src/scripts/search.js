@@ -1,4 +1,4 @@
-// The search box in the bar. It finds battles by name, in the list that
+// The search box in the bar. It finds effects and battles by name, in the list that
 // `search.js` in the site's top folder holds, which is loaded when it's first needed.
 {
   const box = document.getElementById('find');
