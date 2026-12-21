@@ -1,11 +1,14 @@
 //! The first page: what needs attention, with links onwards. For `main`, that's what differs
-//! from Showdown and what stops the most battles. For a pull request, it's what the pull request changes.
+//! from Showdown, what stops the most battles, and what no scenario tests. For a pull request,
+//! it's what the pull request changes.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::battles::table;
+use super::levels;
 use super::{Contents, Entry, Main};
+use crate::exercised::{Coverage, Effect};
 use crate::frame::{Page, Section, escape};
 
 /// How many of each thing it lists before leaving the rest to the full list.
@@ -21,11 +24,13 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
         section: Section::Overview,
         top: "",
         body: &body,
-        style: "",
+        style: &format!("{}{TWO}", levels::STYLE),
         script: "",
     }
     .html()
 }
+
+const TWO: &str = ".two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px}@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}";
 
 fn of_kind<'a>(battles: &'a [Entry], kind: &str) -> Vec<&'a Entry> {
     battles.iter().filter(|e| e.kind() == kind).collect()
@@ -61,38 +66,97 @@ fn state(contents: &Contents<'_>) -> String {
         (1, _) => "1 battle differs from Showdown".to_owned(),
         (n, _) => format!("{n} battles differ from Showdown"),
     };
-    let body = format!(
+    let mut body = format!(
         "<h1>{title}</h1><p class=\"mute\">Of {}, {matches} match and {unported} need something \
-         that isn't ported.</p>{}",
+         that isn't ported.</p>{}{}<div class=\"two\">",
         plural(contents.battles.len(), "battle", "battles"),
-        section(contents, "Look at these first", &differs)
+        section(contents, "Look at these first", &differs),
+        contents.coverage.map_or_else(String::new, |coverage| {
+            format!("<h2>Effects</h2>{}", levels::totals(coverage))
+        })
     );
-    body + &blockers(contents)
+    body += &blockers(contents);
+    if let Some(coverage) = contents.coverage {
+        body += &untested(coverage);
+    }
+    body += "</div>";
+    if let Some(coverage) = contents.coverage {
+        let random = &coverage.random;
+        let _ = write!(
+            body,
+            "<h2>Random battles</h2><p>{} of {} match Showdown. They look for problems no scenario \
+             covers. One that differs is saved as a scenario, and they never count as testing an \
+             effect.</p>",
+            random.matched, random.battles
+        );
+    }
+    body
 }
 
-/// What stops the most battles.
+/// What stops the most battles, scenarios and random ones.
 fn blockers(contents: &Contents<'_>) -> String {
-    let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
-    for entry in of_kind(contents.battles, "unported") {
-        *reasons.entry(&entry.verdict).or_default() += 1;
+    let mut reasons: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for entry in contents.battles {
+        // Random battles are in the numbers below.
+        if entry.kind() == "unported" && entry.folder() != "random" {
+            reasons.entry(&entry.verdict).or_default().0 += 1;
+        }
+    }
+    if let Some(coverage) = contents.coverage {
+        for (reason, count) in &coverage.random.stopped_by {
+            if reason.starts_with("unported") {
+                reasons.entry(reason).or_default().1 += count;
+            }
+        }
     }
     if reasons.is_empty() {
         return String::new();
     }
     let mut reasons: Vec<_> = reasons.into_iter().collect();
-    reasons.sort_by_key(|(reason, count)| (std::cmp::Reverse(*count), *reason));
-    let mut out = "<h2>What stops the most battles</h2><table class=\"list\"><tr><th>Not \
-                   ported</th><th class=\"r\">Battles</th></tr>"
+    reasons.sort_by_key(|(reason, (scenarios, random))| {
+        (std::cmp::Reverse((*random, *scenarios)), *reason)
+    });
+    let mut out = "<div><h2>What stops the most battles</h2><table class=\"list\"><tr><th>Not \
+                   ported</th><th class=\"r\">Scenarios</th><th class=\"r\">Random battles</th></tr>"
         .to_owned();
-    for (reason, count) in reasons.into_iter().take(MOST) {
+    for (reason, (scenarios, random)) in reasons.into_iter().take(MOST) {
         let what = reason.strip_prefix("unported: ").unwrap_or(reason);
         let _ = write!(
             out,
-            "<tr><td>{}</td><td class=\"r\">{count}</td></tr>",
+            "<tr><td>{}</td><td class=\"r\">{scenarios}</td><td class=\"r\">{random}</td></tr>",
             escape(what)
         );
     }
-    out + "</table>"
+    out + "</table></div>"
+}
+
+fn untested(coverage: &Coverage) -> String {
+    let effects = &coverage.exercised.effects;
+    let count = |test: &dyn Fn(&Effect) -> bool| effects.values().filter(|e| test(e)).count();
+    let mut out = format!(
+        "<div><h2>What isn't tested</h2><table class=\"list\"><tr><th>Of {} effects</th>\
+         <th class=\"r\"></th></tr>",
+        effects.len()
+    );
+    for (state, text, count) in [
+        ("none", "In no scenario", count(&|e| e.state() == "none")),
+        (
+            "runs",
+            "In a scenario, but none written to test them",
+            count(&|e| e.state() == "runs"),
+        ),
+        (
+            "partly",
+            "Tested, with some code missed",
+            count(&|e| e.state() == "partly"),
+        ),
+    ] {
+        let _ = write!(
+            out,
+            "<tr><td><a href=\"effects.html?is={state}\">{text}</a></td><td class=\"r\">{count}</td></tr>"
+        );
+    }
+    out + "</table></div>"
 }
 
 /// What a pull request changes.
@@ -144,16 +208,46 @@ fn changes(contents: &Contents<'_>, main: Main<'_>) -> String {
         body += &section(contents, title, entries);
     }
     body += &section(contents, "Only on main", &gone);
+    if let (Some(now), Some(before)) = (contents.coverage, main.coverage) {
+        body += &effects_changed(contents, now, before);
+    }
     body
+}
+
+/// Effects that a scenario is now written to test, or no longer is.
+fn effects_changed(contents: &Contents<'_>, now: &Coverage, before: &Coverage) -> String {
+    let tested = |coverage: &Coverage, effect: &str| {
+        let effect = coverage.exercised.effects.get(effect);
+        effect.is_some_and(|effect| !effect.subject_of.is_empty())
+    };
+    let mut out = String::new();
+    for (title, gained) in [
+        ("Effects now tested by a scenario", true),
+        ("Effects no scenario tests any more", false),
+    ] {
+        let names: Vec<_> = now
+            .exercised
+            .effects
+            .keys()
+            .filter(|e| tested(now, e) == gained && tested(before, e) != gained)
+            .map(|effect| contents.effect(effect, ""))
+            .collect();
+        if !names.is_empty() {
+            let _ = write!(out, "<h2>{title}</h2><p>{}</p>", names.join(", "));
+        }
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::exercised::tests::coverage;
     use crate::pages::tests::entry;
 
     #[test]
     fn it_starts_with_what_differs_then_what_to_do_next() {
+        let coverage = coverage();
         let battles = [
             entry("attack/crit", "match", true),
             entry("attack/miss", "mismatch: step 2, log 4", true),
@@ -161,16 +255,24 @@ mod tests {
         ];
         let page = page(&Contents {
             battles: &battles,
+            coverage: Some(&coverage),
             main: None,
         });
         assert!(page.contains("<h1>1 battle differs from Showdown</h1>"));
         assert!(page.contains("Of 3 battles, 1 match and 1 need"));
         assert!(page.contains("attack/miss.html") && !page.contains("attack/crit.html"));
-        assert!(page.contains("<td>rain</td><td class=\"r\">1</td>"));
+        // One scenario and seven random battles.
+        assert!(page.contains("<td>rain</td><td class=\"r\">1</td><td class=\"r\">7</td>"));
+        assert!(page.contains("effects.html?is=none\">In no scenario</a></td><td class=\"r\">1<"));
+        assert!(page.contains("3 of 10 match Showdown"));
     }
 
     #[test]
     fn a_pull_requests_overview_is_what_it_changes() {
+        let now = coverage();
+        let mut before = coverage();
+        let drizzle = before.exercised.effects.get_mut("ability:drizzle").unwrap();
+        drizzle.subject_of.clear();
         let battles = [
             entry("attack/a", "match", true),
             entry("attack/b", "mismatch: x", true),
@@ -187,9 +289,11 @@ mod tests {
         ];
         let page = page(&Contents {
             battles: &battles,
+            coverage: Some(&now),
             main: Some(Main {
                 site: "https://main.example",
                 battles: &main,
+                coverage: Some(&before),
             }),
         });
         assert!(page.contains("changes 5 battles"));
@@ -204,5 +308,6 @@ mod tests {
             assert!(at(title) < at(name), "{name}");
         }
         assert!(!page.contains("attack/same"));
+        assert!(page.contains("now tested by a scenario</h2><p><a href=\"effects/ability-drizzle"));
     }
 }

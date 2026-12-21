@@ -107,6 +107,7 @@ mod tests {
         ];
         let contents = Contents {
             battles: &battles,
+            coverage: None,
             main: None,
         };
         let page = page(&contents);

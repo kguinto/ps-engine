@@ -13,15 +13,18 @@ pub const REPO: &str = "https://github.com/kguinto/ps-engine";
 /// The sections in the bar at the top.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
-    /// What differs, and what stops the most battles.
+    /// What differs and what's untested.
     Overview,
+    /// Moves, abilities, items and conditions.
+    Effects,
     /// Scenarios, and random battles that differ.
     Battles,
 }
 
 impl Section {
-    const ALL: [(Self, &'static str, &'static str); 2] = [
+    const ALL: [(Self, &'static str, &'static str); 3] = [
         (Self::Overview, "index.html", "Overview"),
+        (Self::Effects, "effects.html", "Effects"),
         (Self::Battles, "battles.html", "Battles"),
     ];
 }
@@ -64,7 +67,7 @@ impl Page<'_> {
 <style>{STYLE}{style}</style></head><body>
 <header><b>Parity</b><nav aria-label=\"Sections\">{sections}<a href=\"{REPO}\">GitHub</a></nav>
 <div class=\"find\"><input id=\"find\" type=\"search\" autocomplete=\"off\" data-top=\"{top}\" \
-placeholder=\"Go to a battle\" aria-label=\"Go to a battle\"><div id=\"hits\"></div></div></header>
+placeholder=\"Go to an effect or battle\" aria-label=\"Go to an effect or battle\"><div id=\"hits\"></div></div></header>
 <main>
 {body}
 </main>
@@ -149,7 +152,7 @@ summary{cursor:pointer}.unseen{position:absolute;width:1px;height:1px;overflow:h
 @media(max-width:700px){.find{flex:1 1 100%;margin:0 0 8px}.wide{display:none}}
 ";
 
-/// Finds battles by name.
+/// Finds effects and battles by name.
 const SEARCH: &str = include_str!("scripts/search.js");
 
 #[cfg(test)]

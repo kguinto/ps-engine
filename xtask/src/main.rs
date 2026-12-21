@@ -37,7 +37,7 @@ usage: cargo xtask <command>
                                       in .cache/parity/views/
   parity views [<scenario>...]        write pages for scenarios, folders of them or
                                       random battles (every scenario if none is
-                                      named), and an overview
+                                      named), and for every effect
   parity views --data <folder> [all] [<scenario>...]
                                       write only the views' data, as JSON, for `site`;
                                       `all` is every scenario, to name random battles

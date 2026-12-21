@@ -1,15 +1,18 @@
-//! The pages around the battles' own: an overview and a list of battles. They're the same for
-//! `cargo xtask parity views` and the website.
+//! The pages around the battles' own: an overview, a list of battles, a list of effects and
+//! a page for each effect. They're the same for `cargo xtask parity views` and the website.
 //!
 //! [`Contents`] says what a site holds. A pull request's site only has pages for battles
 //! that differ from `main`'s, so the rest link there ([`Main`]), and its overview shows what
 //! the pull request changes.
 //!
 //! In CI, what's in here can come from a pull request, and `main` publishes the pages. So all
-//! text is escaped, and an address is only made from a battle's name once
-//! `site/untrusted_views.rs` has checked that it's plain.
+//! text is escaped, and an address is only made from a name that's known to be plain: a
+//! battle's, once `site/untrusted_views.rs` has checked it, or an effect's, by
+//! [`effect_file`].
 
 mod battles;
+mod effects;
+mod levels;
 mod list_filter;
 mod overview;
 mod search;
@@ -17,6 +20,8 @@ mod search;
 use std::path::Path;
 
 use crate::disk::write_file;
+use crate::exercised::Coverage;
+use crate::frame::escape;
 use crate::view::View;
 use crate::view::html::{Around, html};
 
@@ -63,6 +68,8 @@ pub struct Main<'a> {
     pub site: &'a str,
     /// Its battles.
     pub battles: &'a [Entry],
+    /// What its scenarios test, if that's known.
+    pub coverage: Option<&'a Coverage>,
 }
 
 /// What a site holds.
@@ -70,6 +77,8 @@ pub struct Main<'a> {
 pub struct Contents<'a> {
     /// Every battle, in order, including those whose page is on `main`'s site.
     pub battles: &'a [Entry],
+    /// What the scenarios test, if that's known.
+    pub coverage: Option<&'a Coverage>,
     /// What to compare with, for a pull request.
     pub main: Option<Main<'a>>,
 }
@@ -117,17 +126,59 @@ impl Contents<'_> {
         };
         [address(at.checked_sub(1)), address(Some(at + 1))]
     }
+
+    /// An effect as a link, or only its name if it has no page.
+    #[must_use]
+    pub fn effect(&self, effect: &str, top: &str) -> String {
+        let name = escape(self.coverage.map_or(effect, |c| c.name(effect)));
+        let known = self
+            .coverage
+            .is_some_and(|c| c.exercised.effects.contains_key(effect));
+        match effect_file(effect).filter(|_| known) {
+            Some(file) => format!("<a href=\"{top}{file}\">{name}</a>"),
+            None => name,
+        }
+    }
 }
 
-/// Writes a battle's page, with links to the battles near it.
+/// Kinds of effect, as their names start, and as headings.
+pub(crate) const KINDS: [(&str, &str); 4] = [
+    ("ability", "Abilities"),
+    ("item", "Items"),
+    ("move", "Moves"),
+    ("condition", "Conditions"),
+];
+
+/// Where an effect's page is, such as `effects/item-leftovers.html`. Only a known kind and a
+/// plain id give one, since it becomes a path and an address.
+#[must_use]
+pub fn effect_file(effect: &str) -> Option<String> {
+    let (kind, id) = effect.split_once(':')?;
+    let plain = (1..=100).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit());
+    let known = KINDS.iter().any(|(name, _)| *name == kind);
+    (plain && known).then(|| format!("effects/{kind}-{id}.html"))
+}
+
+/// Writes a battle's page, with links to the effects it ran and the battles near it.
 ///
 /// # Errors
 ///
 /// If it can't be written.
 pub fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(), String> {
     let top = "../".repeat(view.name.matches('/').count());
+    let effects = contents
+        .coverage
+        .map(|coverage| coverage.exercised.effects_in(&view.name))
+        .unwrap_or_default();
     let [previous, next] = contents.neighbours(&view.name, &top);
-    let around = Around { previous, next };
+    let around = Around {
+        previous,
+        next,
+        ..Around::effects(&effects, |effect| contents.effect(effect, &top))
+    };
     write_file(
         &folder.join(format!("{}.html", view.name)),
         &html(view, &around),
@@ -143,12 +194,19 @@ pub fn write(folder: &Path, contents: &Contents<'_>) -> Result<(), String> {
     let write = |file: &str, text: &str| write_file(&folder.join(file), text);
     write("index.html", &overview::page(contents))?;
     write("battles.html", &battles::page(contents))?;
+    write("effects.html", &effects::list(contents))?;
+    if let Some(coverage) = contents.coverage {
+        for (file, page) in effects::pages(contents, coverage) {
+            write(&file, &page)?;
+        }
+    }
     write("search.js", &search::script(contents))
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::exercised::tests::coverage;
 
     pub(crate) fn entry(name: &str, verdict: &str, here: bool) -> Entry {
         Entry {
@@ -168,9 +226,11 @@ pub(crate) mod tests {
         ];
         let contents = Contents {
             battles: &battles,
+            coverage: None,
             main: Some(Main {
                 site: "https://main.example",
                 battles: &[],
+                coverage: None,
             }),
         };
         let address = |name| contents.battle(name, "../");
@@ -187,26 +247,73 @@ pub(crate) mod tests {
         );
     }
 
+    #[test]
+    fn only_plain_effects_have_a_page() {
+        assert_eq!(
+            effect_file("item:leftovers").unwrap(),
+            "effects/item-leftovers.html"
+        );
+        for bad in [
+            "item:",
+            "item:../x",
+            "other:x",
+            "leftovers",
+            "item:X",
+            "item:<b>",
+        ] {
+            assert_eq!(effect_file(bad), None, "{bad}");
+        }
+    }
+
     /// Every page, with awkward text in each place a pull request could put it.
     #[test]
     fn no_text_in_the_data_can_add_to_a_page() {
         let bad = "\"'><img src=x>";
+        let json = serde_json::to_string(&coverage()).unwrap();
+        let words = [
+            "Sets rain",
+            "Drizzle",
+            "gone/x",
+            "onEnd",
+            "return;",
+            "onTakeItem",
+            "abc1234",
+            "nothing has it",
+            "airlock",
+            "move:taunt",
+            "onHit",
+            "throw;",
+            "unported: rain",
+        ];
+        let text = words.iter().fold(json, |json, word| {
+            assert!(json.contains(word), "{word}");
+            json.replace(word, &bad.replace('"', "\\\""))
+        });
+        let coverage: Coverage = serde_json::from_str(&text).unwrap();
         let battles = [Entry {
             about: bad.to_owned(),
-            verdict: format!("unported: {bad}"),
+            verdict: bad.to_owned(),
             ..entry("turn/rain", "", true)
         }];
         let main = Main {
             site: "https://main.example",
             battles: &[],
+            coverage: Some(&coverage),
         };
         for main in [None, Some(main)] {
             let contents = Contents {
                 battles: &battles,
+                coverage: Some(&coverage),
                 main,
             };
-            for page in [overview::page(&contents), battles::page(&contents)] {
-                assert!(page.contains("&lt;img"));
+            let mut pages = vec![
+                overview::page(&contents),
+                battles::page(&contents),
+                effects::list(&contents),
+            ];
+            pages.extend(effects::pages(&contents, &coverage).map(|(_, page)| page));
+            assert_eq!(pages.len(), 5);
+            for page in pages {
                 assert!(!page.contains("<img") && !page.contains("\"'>"), "{page}");
             }
         }

@@ -10,16 +10,34 @@ use std::fmt::Write;
 use super::{
     EngineStep, Row, Setup, StepView, View, draws, effect_did, holder, modifier, roll_value,
 };
+use crate::exercised::EffectsIn;
 use crate::frame::{Page, Section, escape, trail};
 use crate::trace::{DamageStep, DamageTrace};
 
-/// The battles near this one.
+/// What the page says about the battle that isn't in its view.
 #[derive(Clone, Debug, Default)]
 pub struct Around {
+    /// The effects it's written to test, each as HTML.
+    pub subjects: Vec<String>,
+    /// The other effects that ran, each as HTML.
+    pub others: Vec<String>,
     /// The address of the battle before it.
     pub previous: Option<String>,
     /// The address of the battle after it.
     pub next: Option<String>,
+}
+
+impl Around {
+    /// The effects, once `link` has made each one HTML, and no neighbours.
+    #[must_use]
+    pub fn effects(effects: &EffectsIn<'_>, link: impl Fn(&str) -> String) -> Self {
+        let links = |names: &[&str]| names.iter().map(|name| link(name)).collect();
+        Self {
+            subjects: links(&effects.subjects),
+            others: links(&effects.others),
+            ..Self::default()
+        }
+    }
 }
 
 /// Battles with this many steps or fewer have them all open.
@@ -60,11 +78,21 @@ pub fn html(view: &View, around: &Around) -> String {
         );
         out
     });
+    let mut effects = String::new();
+    for (title, links) in [
+        ("Written to test", &around.subjects),
+        ("Other effects that ran", &around.others),
+    ] {
+        if !links.is_empty() {
+            let _ = write!(effects, "<p><b>{title}:</b> {}</p>", links.join(", "));
+        }
+    }
     let body = format!(
         "{trail}<h1>{name}</h1>
 <p class=\"mute\">{about}<br>Regulation {regulation}, patch {patch}, Showdown <code>{commit}</code></p>
 <div class=\"verdict\"><b>Engine:</b> {verdict}{detail}</div>
 {setup}
+{effects}
 <div class=\"bar\"><span>Show:</span>{filters}</div>
 {steps}",
         name = escape(&view.name),
@@ -412,6 +440,7 @@ mod tests {
     fn the_page_has_every_step_and_nothing_from_elsewhere() {
         let view = view();
         let around = Around {
+            subjects: vec!["<a href=\"effects/item-lifeorb.html\">Life Orb</a>".to_owned()],
             next: Some("next.html".to_owned()),
             ..Around::default()
         };
@@ -430,6 +459,8 @@ mod tests {
         ));
         assert!(!STYLE.contains("http") && !SCRIPT.contains("http"));
         assert!(page.contains("<a href=\"next.html\">Next →</a>") && !page.contains("Previous"));
+        assert!(page.contains("<b>Written to test:</b> <a href=\"effects/item-lifeorb.html\">"));
+        assert!(!page.contains("Other effects"));
         // `example` is at the top, beside the list.
         assert!(page.contains("<a href=\"battles.html\">Battles</a>"));
     }
