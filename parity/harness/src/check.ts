@@ -13,6 +13,7 @@
 
 import { randomScenario } from './random.ts';
 import { record, replay } from './recorder.ts';
+import { repeatedNames } from './repeated-names.ts';
 import { loadShowdown } from './showdown.ts';
 
 const [dir, regulation, count = '100', first = '1'] = process.argv.slice(2);
@@ -46,8 +47,7 @@ for (let n = Number(first); n < Number(first) + Number(count); n += 1) {
     }
 
     totals.turns += recording.steps.at(-1)?.state.turn ?? 0;
-    // The engine is given each answer by name, so a name used twice would be ambiguous.
-    const seen = new Set<string>();
+    problems.push(...repeatedNames(recording.steps).map(problem => `battle ${n}: ${problem}`));
 
     for (const step of recording.steps) {
       totals.steps += 1;
@@ -56,11 +56,6 @@ for (let n = Number(first); n < Number(first) + Number(count); n += 1) {
       totals.named += Object.keys(step.named).length;
 
       for (const name of Object.keys(step.named)) {
-        if (seen.has(name)) {
-          problems.push(`battle ${n}: ${name} is used twice`);
-        }
-
-        seen.add(name);
         const kind = name.split(':').slice(1);
         const shape = kind.map(part =>
           part
@@ -77,9 +72,7 @@ for (let n = Number(first); n < Number(first) + Number(count); n += 1) {
       }
 
       for (const { event } of step.unnamed) {
-        if (event.endsWith(' again)')) {
-          problems.push(`battle ${n}: ${event}`);
-        } else {
+        if (!event.endsWith(' again)')) {
           add(unnamed, event);
         }
       }
@@ -111,6 +104,6 @@ for (const problem of problems.slice(0, 20)) {
 }
 
 if (problems.length > 0) {
-  console.log(`${problems.length} battles didn't replay`);
+  console.log(`problems found: ${problems.length}`);
   process.exitCode = 1;
 }
