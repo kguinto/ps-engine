@@ -25,6 +25,8 @@ pub struct Exercised {
     pub showdown: String,
     /// How many random battles there were.
     pub random_battles: usize,
+    /// Where counting an effect's random battles stops.
+    pub random_counted_to: usize,
     /// Every effect with code of its own, such as `ability:drizzle`.
     pub effects: BTreeMap<String, Effect>,
 }
@@ -38,7 +40,7 @@ pub struct Effect {
     pub subject_of: Vec<String>,
     /// The scenarios it ran in, by name.
     pub scenarios: Vec<String>,
-    /// How many random battles it also ran in, up to 20. They don't count as testing it.
+    /// How many random battles it also ran in, up to [`Exercised::random_counted_to`]. They don't count as testing it.
     pub random: usize,
     /// Its functions that no scenario runs.
     #[serde(default)]
@@ -307,6 +309,7 @@ pub(crate) mod tests {
             exercised: Exercised {
                 showdown: "abc1234".to_owned(),
                 random_battles: 1000,
+                random_counted_to: 20,
                 effects: BTreeMap::from([
                     ("ability:drizzle".to_owned(), drizzle),
                     ("item:unused".to_owned(), unused),

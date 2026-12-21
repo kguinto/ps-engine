@@ -1,6 +1,7 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
 "random_battles": 1000,
+"random_counted_to": 20,
 "effects": {
   "ability:adaptability": {"scenarios":[],"random":20,"not_run":["onModifySTAB"]},
   "ability:aerilate": {"scenarios":[],"random":12,"not_run":["onModifyType","onBasePower"]},

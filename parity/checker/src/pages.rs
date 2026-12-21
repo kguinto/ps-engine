@@ -12,12 +12,15 @@
 
 mod battles;
 mod effects;
+mod list_filter;
 mod overview;
+mod search;
 
 use std::path::Path;
 
 use crate::disk::write_file;
 use crate::exercised::Coverage;
+use crate::frame::escape;
 use crate::view::View;
 
 /// One battle, for lists.
@@ -98,15 +101,16 @@ impl Contents<'_> {
     /// The battles before and after this one in its folder.
     #[must_use]
     pub fn neighbours(&self, name: &str, top: &str) -> [Option<String>; 2] {
-        let folder = |name: &str| name.split_once('/').map_or("", |(f, _)| f).to_owned();
+        let Some(this) = self.battles.iter().find(|entry| entry.name == name) else {
+            return [None, None];
+        };
+        let folder = this.folder();
         let near: Vec<_> = self
             .battles
             .iter()
-            .filter(|entry| entry.folder() == folder(name))
+            .filter(|entry| entry.folder() == folder)
             .collect();
-        let Some(at) = near.iter().position(|entry| entry.name == name) else {
-            return [None, None];
-        };
+        let at = near.iter().take_while(|entry| entry.name != name).count();
         let address = |at: Option<usize>| {
             at.and_then(|at| near.get(at))
                 .and_then(|entry| self.address(entry, top))
@@ -117,7 +121,7 @@ impl Contents<'_> {
     /// An effect as a link, or only its name if it has no page.
     #[must_use]
     pub fn effect(&self, effect: &str, top: &str) -> String {
-        let name = crate::page::escape(self.coverage.map_or(effect, |c| c.name(effect)));
+        let name = escape(self.coverage.map_or(effect, |c| c.name(effect)));
         let known = self
             .coverage
             .is_some_and(|c| c.exercised.effects.contains_key(effect));
@@ -164,43 +168,7 @@ pub fn write(folder: &Path, contents: &Contents<'_>) -> Result<(), String> {
             write(&file, &page)?;
         }
     }
-    write("search.js", &search(contents))
-}
-
-/// Each effect's and battle's name, kind and address, as a script, since a page opened from
-/// disk can't fetch data.
-fn search(contents: &Contents<'_>) -> String {
-    let effects = contents.coverage.into_iter().flat_map(|coverage| {
-        coverage.exercised.effects.keys().filter_map(|effect| {
-            let kind = effect.split(':').next().unwrap_or_default();
-            Some([
-                coverage.name(effect).to_owned(),
-                kind.to_owned(),
-                effect_file(effect)?,
-            ])
-        })
-    });
-    let battles = contents.battles.iter().filter_map(|entry| {
-        let address = contents.address(entry, "")?;
-        Some([entry.name.clone(), "battle".to_owned(), address])
-    });
-    let all: Vec<_> = effects.chain(battles).collect();
-    let json = serde_json::to_string(&all).expect("names can be written");
-    format!("window.PARITY={json};\n")
-}
-
-/// Filters a list with its buttons and box, and keeps them in the address, so that a list can
-/// be linked to as it's shown. A button has `data-by` and `data-is`; a row, `data-<by>` with
-/// the values it goes with. Sections with nothing left are hidden.
-const LIST_SCRIPT: &str = "{const bs=[...document.querySelectorAll('[data-by]')],box=document.getElementById('filter'),rows=[...document.querySelectorAll('[data-row]')],on=new URLSearchParams(location.search),n=document.getElementById('shown');const show=()=>{const q=(on.get('q')||'').toLowerCase();let c=0;for(const r of rows){r.hidden=[...on].some(([k,v])=>k==='q'?!r.textContent.toLowerCase().includes(q):!(r.dataset[k]||'').split(' ').includes(v));c+=!r.hidden}for(const s of document.querySelectorAll('section'))s.hidden=!s.querySelector('[data-row]:not([hidden])');for(const b of bs)b.setAttribute('aria-pressed',(on.get(b.dataset.by)||'')===b.dataset.is);if(n)n.textContent=c+' shown'};for(const b of bs)b.onclick=()=>{b.dataset.is?on.set(b.dataset.by,b.dataset.is):on.delete(b.dataset.by);keep()};const keep=()=>{const s=on.toString();try{history.replaceState(null,'',s?'?'+s:location.pathname)}catch{}show()};if(box){box.value=on.get('q')||'';box.oninput=()=>{box.value?on.set('q',box.value):on.delete('q');keep()}}show()}";
-
-/// A button of a list's filter. With nothing to be, it shows everything.
-fn filter(by: &str, is: &str, text: &str, count: Option<usize>) -> String {
-    let count = count.map_or_else(String::new, |count| format!(" {count}"));
-    format!(
-        "<button type=\"button\" data-by=\"{by}\" data-is=\"{is}\" aria-pressed=\"{}\">{text}{count}</button>",
-        is.is_empty()
-    )
+    write("search.js", &search::script(contents))
 }
 
 #[cfg(test)]
@@ -263,20 +231,6 @@ pub(crate) mod tests {
         ] {
             assert_eq!(effect_file(bad), None, "{bad}");
         }
-    }
-
-    #[test]
-    fn search_has_every_effect_and_battle() {
-        let coverage = coverage();
-        let battles = [entry("attack/a", "match", true)];
-        let script = search(&Contents {
-            battles: &battles,
-            coverage: Some(&coverage),
-            main: None,
-        });
-        assert!(script.starts_with("window.PARITY=[["));
-        assert!(script.contains("[\"Drizzle\",\"ability\",\"effects/ability-drizzle.html\"]"));
-        assert!(script.contains("[\"attack/a\",\"battle\",\"attack/a.html\"]"));
     }
 
     /// Every page, with awkward text in each place a pull request could put it.

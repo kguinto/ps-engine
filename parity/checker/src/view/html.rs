@@ -7,21 +7,24 @@
 //!   in the details.
 //! - **Details** has every line of the log with what led to it: rolls, ties, effects, move
 //!   order and damage. Checkboxes hide kinds of row.
-//! - **Raw log** has only the lines, exactly as Showdown wrote them. Once the engine can play
-//!   a step, its lines go beside them, as a diff.
+//! - **Raw diff** has only the lines, exactly as they were written.
 //!
-//! Details and the raw log are the same table with rows hidden, so nothing is in the page
+//! Both of those have Showdown on one side and the engine on the other. The engine's side is
+//! empty for a step it didn't finish. For the step where it first differed, the two logs are
+//! lined up by `view/log_diff.rs`.
+//!
+//! Details and the raw diff are the same table with rows hidden, so nothing is in the page
 //! twice. Choosing works without a script; the page's small one remembers the choice, and
 //! opens the details for a link to a line. Everything from the recording is escaped, since a
 //! log line can hold any text.
 
 use std::fmt::Write;
 
-use super::row_html::row_html;
+use super::step_html::{line_id, step_html};
 use super::summary::{Turn, turns};
-use super::{EngineStep, Row, Setup, StepView, View};
+use super::{EngineStep, Row, Setup, View};
 use crate::exercised::EffectsIn;
-use crate::page::{Page, Section, escape, trail, verdict};
+use crate::frame::{Page, Section, escape, trail, verdict};
 
 /// What the page says about the battle that isn't in its view.
 #[derive(Clone, Debug, Default)]
@@ -145,18 +148,13 @@ fn differing_line(view: &View) -> Option<(usize, usize)> {
     found.then_some((step, line))
 }
 
-/// What a line's row is called, to link to.
-fn line_id(step: usize, line: usize) -> String {
-    format!("s{step}-l{line}")
-}
-
 /// The three ways to show a turn, and what the details can hide.
 fn controls() -> String {
     let mut out = "<div class=\"bar\"><div class=\"ways\" role=\"radiogroup\" aria-label=\"How to show the log\">".to_owned();
     for (id, label, checked) in [
         ("summary", "Summary", " checked"),
         ("details", "Details", ""),
-        ("raw", "Raw log", ""),
+        ("raw", "Raw diff", ""),
     ] {
         let _ = write!(
             out,
@@ -233,8 +231,26 @@ fn turn_html(out: &mut String, view: &View, turn: &Turn, only: bool) {
         if open { " open" } else { "" },
         turn_name(turn)
     );
+    // What the engine has where it first differed. The checker compares line by line.
+    let engine_has = |(step, line): (usize, usize)| match &view.steps[step].engine {
+        EngineStep::Stopped { log: Some(log), .. } if differs == Some((step, line)) => format!(
+            "<p class=\"first\"><b>Engine:</b> <code>{}</code></p>",
+            escape(log.get(line - 1).map_or("(nothing)", String::as_str))
+        ),
+        _ => String::new(),
+    };
     for part in &turn.parts {
-        let _ = write!(out, "<h3>{}</h3>", escape(&part.title));
+        let _ = write!(
+            out,
+            "<h3{}>{}</h3>{}",
+            if part.line.is_some() && part.line == differs {
+                " class=\"first\""
+            } else {
+                ""
+            },
+            escape(&part.title),
+            part.line.map(engine_has).unwrap_or_default()
+        );
         if part.lines.is_empty() {
             out.push_str("<p class=\"mute\">Nothing more in the log.</p>");
             continue;
@@ -242,18 +258,23 @@ fn turn_html(out: &mut String, view: &View, turn: &Turn, only: bool) {
         out.push_str("<ul>");
         for line in &part.lines {
             let words = escape(&line.words);
-            let first = differs == Some((line.step, line.number));
+            let place = (line.step, line.number);
             let _ = write!(
                 out,
-                "<li{}><a href=\"#{}\">{}</a> {}</li>",
-                if first { " class=\"first\"" } else { "" },
+                "<li{}><a href=\"#{}\">{}</a> {}{}</li>",
+                if differs == Some(place) {
+                    " class=\"first\""
+                } else {
+                    ""
+                },
                 line_id(line.step, line.number),
                 line.number,
                 if line.raw {
                     format!("<code>{words}</code>")
                 } else {
                     words
-                }
+                },
+                engine_has(place)
             );
         }
         out.push_str("</ul>");
@@ -310,65 +331,21 @@ fn setup_html(setup: &Setup) -> String {
     )
 }
 
-fn step_html(out: &mut String, index: usize, step: &StepView, differs: Option<(usize, usize)>) {
-    let choices: Vec<_> = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
-        .iter()
-        .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
-        .collect();
-    let choices = if choices.is_empty() {
-        "the battle starts".to_owned()
-    } else {
-        choices.join(" · ")
-    };
-    // One line, not a column, until the engine's own lines can be shown.
-    let class = match step.engine {
-        EngineStep::Stopped { .. } => "engine stopped",
-        EngineStep::Played | EngineStep::NotReached => "engine",
-    };
-    let _ = write!(
-        out,
-        "<section id=\"step-{index}\"><h3>Step {index} <span class=\"mono mute\">{}</span></h3>\
-         <p class=\"{class}\"><b>Engine:</b> {}</p><table class=\"rows\">",
-        escape(&choices),
-        escape(&step.engine.describe())
-    );
-    for row in &step.rows {
-        let (kind, number, cell) = row_html(row);
-        let (mut id, mut first) = (String::new(), "");
-        if let Row::Line { number, .. } = row {
-            id = format!(" id=\"{}\"", line_id(index, *number));
-            if differs == Some((index, *number)) {
-                first = " first";
-            }
-        }
-        let _ = write!(
-            out,
-            "<tr class=\"kind-{kind}{first}\"{id}><td class=\"n\">{number}</td><td>{cell}</td></tr>"
-        );
-    }
-    if step.quiet > 0 {
-        let _ = write!(
-            out,
-            "<tr class=\"quiet\"><td></td><td>and {} effects that changed nothing</td></tr>",
-            step.quiet
-        );
-    }
-    out.push_str("</table></section>");
-}
-
 const STYLE: &str = "
 .verdict{border:1px solid var(--line);border-radius:8px;padding:9px 14px;margin:12px 0}.verdict.bad{background:var(--badbg);border-color:transparent}.verdict a{margin-left:12px}.verdict pre{background:none;padding:0;margin:6px 0 0}
 .bar{position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center;font-size:14px}
 .ways{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.ways input{position:absolute;opacity:0;min-height:0}.ways label{padding:6px 14px;cursor:pointer}.ways input:checked+label{background:var(--fg);color:var(--bg)}.ways input:focus-visible+label{outline:2px solid var(--link);outline-offset:-3px}
 .kinds{display:flex;gap:4px 14px;flex-wrap:wrap}.kinds input{min-height:0}
 body:not(:has(#way-details:checked)) .kinds{display:none}body:has(#way-summary:checked) .full,body:not(:has(#way-summary:checked)) .words{display:none}
-body:has(#way-raw:checked) .rows tr:not(.kind-line){display:none}
+body:has(#way-raw:checked) .rows tr:not(.kind-line,.head,.fold){display:none}
 .battle{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;margin-top:14px}.turns{position:sticky;top:66px;align-self:start;max-height:calc(100vh - 80px);overflow:auto}
 .turns a{display:block;padding:6px 10px;border-radius:7px;color:var(--fg)}.turns a:hover{background:var(--panel);text-decoration:none}.turns small{display:block;color:var(--mute)}
 .turn{border-bottom:1px solid var(--line);padding:4px 0 14px;scroll-margin-top:60px}.turn>summary h2{display:inline-block;margin:10px 0 4px}h3{font-size:15px;margin:14px 0 4px}
 .words ul{list-style:none;margin:0;padding:0}.words li{padding:2px 0 2px 40px;position:relative}.words li>a{position:absolute;left:0;width:30px;text-align:right;font:12px/1.9 var(--mono);color:var(--mute)}
-.engine{color:var(--mute);font-size:14px;margin:0 0 6px}.engine.stopped{color:var(--bad);white-space:pre-wrap}
-.full section{scroll-margin-top:60px}.rows{width:100%;table-layout:fixed}.rows td{padding:3px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:14px}.rows td.n{width:40px;color:var(--mute);font:12px/1.8 var(--mono);text-align:right}.rows tr{scroll-margin-top:120px}tr:target{background:var(--panel)}.words li.first,.rows tr.first{background:var(--badbg)}
+.rows .head th{padding:3px 8px;border-bottom:1px solid var(--line);vertical-align:top}.rows .head .differs::before{content:''}
+.was{background:color-mix(in srgb,var(--warn) 18%,var(--bg))}.now{background:var(--badbg)}.gap{background:repeating-linear-gradient(135deg,var(--panel) 0 6px,transparent 6px 12px)}mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.fold button{width:100%;background:var(--panel);border:0;color:var(--mute);min-height:30px}body:not(:has(#way-raw:checked)) .fold,.rows.whole .fold{display:none}body:has(#way-raw:checked) .rows:not(.whole) .far{display:none}
+.full section{scroll-margin-top:60px}.rows{width:100%;min-width:640px;table-layout:fixed}.rows col.n{width:40px}.rows td{padding:3px 8px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:14px}.rows td.n{padding:3px 4px;color:var(--mute);font:12px/1.8 var(--mono);text-align:right}.rows tr{scroll-margin-top:120px}tr:target{background:var(--panel)}.words .first{background:var(--badbg)}.words p.first{margin:0}.rows tr.first{outline:2px solid var(--bad);outline-offset:-1px}
 .line,.id{font-family:var(--mono);font-size:13px}.quiet td{color:var(--mute)}
 .tag{display:inline-block;font:600 12px/1.6 system-ui;padding:0 6px;border-radius:4px;background:var(--panel);color:var(--mute);margin-right:6px}.tag.effect,.tag.named{color:var(--link)}.tag.damage,.tag.order{color:var(--warn)}.tag.roll{color:var(--fg)}
 table.calc{margin:4px 0 8px;font-size:13px}table.calc th,table.calc td{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:normal}table.calc th{font-family:var(--mono)}
@@ -381,9 +358,7 @@ body.hide-roll .kind-roll,body.hide-named .kind-named,body.hide-effect .kind-eff
 @media(max-width:760px){.battle{grid-template-columns:minmax(0,1fr);gap:6px}.turns{position:static;display:flex;max-height:none}.turns a{flex:none;max-width:200px}}
 ";
 
-/// Remembers the way chosen, switches between Summary and Raw log with R, and shows a line
-/// that's linked to, which Summary would hide.
-const SCRIPT: &str = "{const ways=[...document.querySelectorAll('[name=way]')],pick=id=>{const w=document.getElementById(id);if(w)w.checked=true},save=()=>{try{localStorage.parityWay=ways.find(w=>w.checked).id}catch{}},go=()=>{const to=location.hash&&document.getElementById(location.hash.slice(1));if(!to)return;if(to.closest('.full')&&ways[0].checked)pick('way-details');to.closest('details.turn').open=true;to.scrollIntoView()};try{if(localStorage.parityWay)pick(localStorage.parityWay)}catch{}for(const w of ways)w.onchange=save;for(const c of document.querySelectorAll('.kinds input'))c.onchange=()=>document.body.classList.toggle('hide-'+c.dataset.kind,!c.checked);document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/^(search|text)$/.test(e.target.type)){pick(ways[2].checked?'way-summary':'way-raw');save()}});addEventListener('hashchange',go);go()}";
+const SCRIPT: &str = include_str!("../scripts/battle.js");
 
 #[cfg(test)]
 mod tests {
@@ -454,7 +429,7 @@ mod tests {
         assert!(!page.contains("Other effects"));
         assert!(page.contains("<a href=\"next.html\">Next →</a>") && !page.contains("Previous"));
         assert!(page.contains("kind-damage"));
-        assert!(page.contains("class=\"engine stopped\"><b>Engine:</b> stopped here"));
+        assert!(page.contains("Engine: <span class=\"differs\">stopped here"));
         assert!(page.contains("not reached: it stopped at an earlier step"));
         assert!(page.contains(
             "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
@@ -489,7 +464,10 @@ mod tests {
         for step in &mut view.steps {
             step.engine = EngineStep::Played;
         }
-        view.steps[last].engine = EngineStep::Stopped { why: String::new() };
+        view.steps[last].engine = EngineStep::Stopped {
+            why: String::new(),
+            log: None,
+        };
         view.verdict = format!("mismatch: step {last}, log {line}");
         let page = html(&view, &Around::default());
         let id = line_id(last, line);
@@ -500,5 +478,70 @@ mod tests {
         view.verdict = format!("mismatch: step {last}, log 999");
         let page = html(&view, &Around::default());
         assert!(page.contains(&format!("<a href=\"#step-{last}\">Go to the first")));
+    }
+
+    /// The example, with the engine finishing its last step with another log.
+    fn view_that_differs(change: impl Fn(&mut Vec<String>)) -> (View, usize) {
+        let mut view = view();
+        let last = view.steps.len() - 1;
+        for step in &mut view.steps {
+            step.engine = EngineStep::Played;
+        }
+        let rows = view.steps[last].rows.iter();
+        let mut log: Vec<_> = rows
+            .filter_map(|row| match row {
+                Row::Line { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect();
+        change(&mut log);
+        view.steps[last].engine = EngineStep::Stopped {
+            why: "log 2".to_owned(),
+            log: Some(log),
+        };
+        view.verdict = format!("mismatch: step {last}, log 2");
+        (view, last)
+    }
+
+    #[test]
+    fn the_engines_lines_are_beside_showdowns() {
+        // A step it played the same has the same lines on both sides.
+        let (view, last) = view_that_differs(|log| log[1] = "|<changed>".to_owned());
+        let page = html(&view, &Around::default());
+        let step = |n: usize| {
+            let start = page.find(&format!("<section id=\"step-{n}\">")).unwrap();
+            let rest = &page[start..];
+            &rest[..rest.find("</section>").unwrap()]
+        };
+        let Some(Row::Line { text, .. }) = view.steps[0]
+            .rows
+            .iter()
+            .find(|row| matches!(row, Row::Line { .. }))
+        else {
+            panic!("the first step has a line");
+        };
+        let cell = format!("<td class=\"line\">{}</td>", escape(text));
+        assert_eq!(step(0).matches(&cell).count(), 2);
+        assert!(!step(0).contains("class=\"fold\""));
+        // The one that differs has what differs marked, and the rest folded.
+        assert!(step(last).contains("class=\"line was\">|<mark>"));
+        assert!(step(last).contains("class=\"line now\">|<mark>&lt;changed&gt;</mark></td>"));
+        assert!(step(last).contains("lines the same</button>"));
+        assert!(page.contains("<b>Engine:</b> <code>|&lt;changed&gt;</code>"));
+    }
+
+    #[test]
+    fn a_line_only_one_side_has_leaves_a_gap() {
+        let (view, last) = view_that_differs(|log| {
+            log.remove(1);
+            log.push("|extra".to_owned());
+        });
+        let page = html(&view, &Around::default());
+        assert_eq!(page.matches("<td class=\"gap\"></td>").count(), 2);
+        assert!(page.contains("class=\"line now\">"));
+        // Nothing is lost: every line still has its row.
+        let lines = view.steps[last].rows.iter();
+        let count = lines.filter(|row| matches!(row, Row::Line { .. })).count();
+        assert!(page.contains(&format!("id=\"{}\"", line_id(last, count))));
     }
 }

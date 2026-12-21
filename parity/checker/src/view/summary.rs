@@ -24,6 +24,8 @@ pub struct Part {
     pub title: String,
     /// The move's name, if it's a move.
     pub used: Option<String>,
+    /// The step and number of the line that says it's used.
+    pub line: Option<(usize, usize)>,
     /// What happened.
     pub lines: Vec<Line>,
 }
@@ -73,6 +75,7 @@ fn add_step<'a>(turn: &mut Turn, step: usize, lines: impl Iterator<Item = (usize
     let part = |title: &str| Part {
         title: title.to_owned(),
         used: None,
+        line: None,
         lines: Vec::new(),
     };
     let mut started = false;
@@ -99,6 +102,7 @@ fn add_step<'a>(turn: &mut Turn, step: usize, lines: impl Iterator<Item = (usize
             "move" if fields.len() > 2 => {
                 let mut used = part(&format!("{}: {}", who(fields[1]), fields[2]));
                 used.used = Some(fields[2].to_owned());
+                used.line = Some((step, number));
                 turn.parts.push(used);
                 started = true;
                 continue;

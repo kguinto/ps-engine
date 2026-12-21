@@ -3,7 +3,8 @@
 // Running isn't enough to tell: an ability can run in a scenario only because a Pokémon in
 // it happens to have it. So a scenario names the effects it's written to test. A name is
 // reported if it's wrong: an effect that doesn't run in that scenario, or that isn't
-// counted at all.
+// counted at all. Effects are only counted on the newest version of Showdown, so a scenario
+// for an older patch can't name one: it isn't played there.
 
 import type { EffectReport } from './effect-report.ts';
 

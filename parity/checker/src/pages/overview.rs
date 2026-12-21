@@ -8,7 +8,7 @@ use std::fmt::Write;
 use super::battles::table;
 use super::{Contents, Entry, Main};
 use crate::exercised::{Coverage, Effect};
-use crate::page::{Page, Section, escape};
+use crate::frame::{Page, Section, escape};
 
 /// How many of each thing it lists before leaving the rest to the full list.
 const MOST: usize = 20;

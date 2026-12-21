@@ -33,7 +33,7 @@ import { Worker } from 'node:worker_threads';
 
 import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
-import { reportEffects } from './effect-report.ts';
+import { MOST_USES, reportEffects } from './effect-report.ts';
 import type { EffectReport } from './effect-report.ts';
 import { exclusionProblems, withoutExcluded } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
@@ -44,6 +44,8 @@ import { withSubjects } from './subjects.ts';
 interface Report {
   showdown: string;
   random_battles: number;
+  /** Where counting an effect's random battles stops. */
+  random_counted_to: number;
   effects: Record<string, EffectReport>;
 }
 
@@ -148,7 +150,7 @@ const lines = Object.entries(effects).map(
 writeFileSync(
   output,
   `{\n"showdown": ${JSON.stringify(version.commit)},\n"random_battles": ${random.length},\n` +
-    `"effects": {\n${lines.join(',\n')}\n}\n}\n`,
+    `"random_counted_to": ${MOST_USES},\n"effects": {\n${lines.join(',\n')}\n}\n}\n`,
 );
 
 const all = Object.values(effects);

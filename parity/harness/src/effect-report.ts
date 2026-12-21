@@ -18,7 +18,7 @@ export interface EffectReport extends Uses {
 }
 
 /** The count of random battles stops here, so that a small change to them doesn't alter the file. */
-const MOST_USES = 20;
+export const MOST_USES = 20;
 
 /** Every effect, with the battles it ran in and what never ran. */
 export function reportEffects({

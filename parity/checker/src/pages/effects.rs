@@ -7,9 +7,10 @@
 use std::fmt::Write;
 
 use super::battles::table;
-use super::{Contents, KINDS, LIST_SCRIPT, effect_file, filter};
+use super::list_filter::{self, button};
+use super::{Contents, KINDS, effect_file};
 use crate::exercised::{Coverage, Effect, Exclusion};
-use crate::page::{Page, Section, escape, trail};
+use crate::frame::{Page, Section, escape, trail};
 
 /// Statuses, from least tested to most, with words for each.
 const STATES: [(&str, &str); 4] = [
@@ -43,7 +44,7 @@ pub(super) fn list(contents: &Contents<'_>) -> String {
         top: "",
         body: &body,
         style: "",
-        script: LIST_SCRIPT,
+        script: list_filter::SCRIPT,
     }
     .html()
 }
@@ -58,21 +59,21 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
          engine gets it right: that isn't counted yet.</p>\
          <div class=\"chips\" role=\"group\">{}",
         escape(&commit),
-        filter("kind", "", "All kinds", Some(all.len()))
+        button("kind", "", "All kinds", Some(all.len()))
     );
     let of_kind = |kind: &str, name: &str| name.split(':').next() == Some(kind);
     for (kind, title) in KINDS {
         let count = all.keys().filter(|name| of_kind(kind, name)).count();
-        body += &filter("kind", kind, title, Some(count));
+        body += &button("kind", kind, title, Some(count));
     }
     body += "</div><div class=\"chips\" role=\"group\">";
-    body += &filter("is", "", "Any status", None);
+    body += &button("is", "", "Any status", None);
     for (state, words) in STATES {
         let count = all
             .values()
             .filter(|effect| effect.state() == state)
             .count();
-        body += &filter("is", state, words, Some(count));
+        body += &button("is", state, words, Some(count));
     }
     body += "</div><div class=\"chips\"><input id=\"filter\" type=\"search\" \
              placeholder=\"Filter by name\" aria-label=\"Filter by name\">\
@@ -221,10 +222,11 @@ fn one(contents: &Contents<'_>, coverage: &Coverage, name: &str, effect: &Effect
     out += "<h2>Code no scenario runs</h2>";
     out += &missed(effect);
     if effect.random > 0 {
-        // The file stops counting there.
-        let count = match effect.random {
-            20.. => "20 or more".to_owned(),
-            n => n.to_string(),
+        let most = coverage.exercised.random_counted_to;
+        let count = if effect.random >= most {
+            format!("{most} or more")
+        } else {
+            effect.random.to_string()
         };
         let _ = write!(
             out,

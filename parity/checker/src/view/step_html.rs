@@ -1,0 +1,213 @@
+//! One step as a table: Showdown on one side, with what led to each line of its log, and the
+//! engine's log on the other. `view/html.rs` puts the steps in a battle's page.
+//!
+//! The engine's side is the same as Showdown's for a step it played the same, and empty for one
+//! it didn't finish. For the step where it first differed, `view/log_diff.rs` lines the two up,
+//! and lines far from any difference can be folded.
+
+use std::fmt::Write;
+
+use super::log_diff::{Pair, pair_up, split_difference};
+use super::row_html::row_html;
+use super::{EngineStep, Row, StepView};
+use crate::frame::escape;
+
+/// What a line's row is called, to link to.
+pub(super) fn line_id(step: usize, line: usize) -> String {
+    format!("s{step}-l{line}")
+}
+
+/// Writes a step. `differs` is the step and line where the engine first differed.
+pub(super) fn step_html(
+    out: &mut String,
+    index: usize,
+    step: &StepView,
+    differs: Option<(usize, usize)>,
+) {
+    let choices: Vec<_> = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
+        .iter()
+        .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
+        .collect();
+    let choices = if choices.is_empty() {
+        "the battle starts".to_owned()
+    } else {
+        choices.join(" · ")
+    };
+    let class = match step.engine {
+        EngineStep::Stopped { .. } => "differs",
+        EngineStep::Played | EngineStep::NotReached => "mute",
+    };
+    let _ = write!(
+        out,
+        "<section id=\"step-{index}\"><h3>Step {index} <span class=\"mono mute\">{}</span></h3>\
+         <div class=\"scroll\"><table class=\"rows\"><colgroup><col class=\"n\"><col><col class=\"n\"><col></colgroup>\
+         <tr class=\"head\"><th></th><th>Showdown</th><th></th><th>Engine: <span class=\"{class}\">{}</span></th></tr>",
+        escape(&choices),
+        escape(&step.engine.describe())
+    );
+    let sides = Sides::new(step);
+    let mut pairs = sides.pairs.iter().enumerate().peekable();
+    for row in &step.rows {
+        let Row::Line { number, .. } = row else {
+            // Lines only the engine has, at the end of the log.
+            if matches!(row, Row::Requests { .. }) {
+                for (at, _) in pairs.by_ref() {
+                    sides.row(out, index, at, differs);
+                }
+            }
+            let (kind, _, cell) = row_html(row);
+            let _ = write!(
+                out,
+                "<tr class=\"kind-{kind}\"><td class=\"n\"></td><td>{cell}</td><td class=\"n\"></td><td></td></tr>"
+            );
+            continue;
+        };
+        // Lines only the engine has come before the one that follows them.
+        for (at, pair) in pairs.by_ref() {
+            sides.row(out, index, at, differs);
+            if pair.showdown == Some(number - 1) {
+                break;
+            }
+        }
+    }
+    if step.quiet > 0 {
+        let _ = write!(
+            out,
+            "<tr class=\"quiet\"><td></td><td>and {} effects that changed nothing</td><td></td><td></td></tr>",
+            step.quiet
+        );
+    }
+    out.push_str("</table></div></section>");
+}
+
+/// How many lines to keep around a difference when the ones that are the same are folded.
+const CONTEXT: usize = 3;
+
+/// Both logs of one step, lined up.
+struct Sides<'a> {
+    showdown: Vec<&'a str>,
+    /// `None` if the engine didn't finish the step.
+    engine: Option<Vec<&'a str>>,
+    pairs: Vec<Pair>,
+    /// Whether each pair is far from any difference, in a step that has one.
+    far: Vec<bool>,
+}
+
+impl<'a> Sides<'a> {
+    fn new(step: &'a StepView) -> Self {
+        let showdown: Vec<_> = step
+            .rows
+            .iter()
+            .filter_map(|row| match row {
+                Row::Line { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        let engine: Option<Vec<_>> = match &step.engine {
+            EngineStep::Played => Some(showdown.clone()),
+            EngineStep::Stopped { log, .. } => log
+                .as_ref()
+                .map(|log| log.iter().map(String::as_str).collect()),
+            EngineStep::NotReached => None,
+        };
+        let pairs = match &engine {
+            Some(engine) => pair_up(&showdown, engine),
+            None => (0..showdown.len())
+                .map(|at| Pair {
+                    showdown: Some(at),
+                    engine: None,
+                })
+                .collect(),
+        };
+        let mut sides = Self {
+            showdown,
+            engine,
+            pairs,
+            far: Vec::new(),
+        };
+        let changed: Vec<_> = (0..sides.pairs.len())
+            .filter(|at| sides.changed(*at))
+            .collect();
+        sides.far = (0..sides.pairs.len())
+            .map(|at| {
+                // The nearest change on either side.
+                let next = changed.partition_point(|change| *change < at);
+                let near =
+                    |change: Option<&usize>| change.is_some_and(|c| c.abs_diff(at) <= CONTEXT);
+                !changed.is_empty()
+                    && !near(changed.get(next))
+                    && !near(next.checked_sub(1).and_then(|before| changed.get(before)))
+            })
+            .collect();
+        sides
+    }
+
+    fn texts(&self, at: usize) -> (Option<&'a str>, Option<&'a str>) {
+        let pair = self.pairs[at];
+        let engine = self.engine.as_ref();
+        (
+            pair.showdown.map(|line| self.showdown[line]),
+            pair.engine
+                .and_then(|line| engine.map(|engine| engine[line])),
+        )
+    }
+
+    fn changed(&self, at: usize) -> bool {
+        let (showdown, engine) = self.texts(at);
+        self.engine.is_some() && showdown != engine
+    }
+
+    /// Writes a line of both logs. The first of several to be folded has a button before it.
+    fn row(&self, out: &mut String, step: usize, at: usize, differs: Option<(usize, usize)>) {
+        if self.far[at] && (at == 0 || !self.far[at - 1]) {
+            let count = self.far[at..].iter().take_while(|far| **far).count();
+            let _ = write!(
+                out,
+                "<tr class=\"fold\"><td colspan=\"4\"><button type=\"button\">{count} lines the \
+                 same</button></td></tr>"
+            );
+        }
+        let Pair { showdown, engine } = self.pairs[at];
+        let changed = self.changed(at);
+        let (left, right) = self.texts(at);
+        let mut class = "kind-line".to_owned();
+        if self.far[at] {
+            class += " far";
+        }
+        let mut id = String::new();
+        if let Some(line) = showdown {
+            id = format!(" id=\"{}\"", line_id(step, line + 1));
+            if differs == Some((step, line + 1)) {
+                class += " first";
+            }
+        }
+        let number =
+            |line: Option<usize>| line.map_or_else(String::new, |line| (line + 1).to_string());
+        let cell = |text: Option<&str>, other: Option<&str>, side: &str| match text {
+            None if changed => "<td class=\"gap\"></td>".to_owned(),
+            None => "<td></td>".to_owned(),
+            Some(text) if !changed => format!("<td class=\"line\">{}</td>", escape(text)),
+            // All of it differs, so there's no part to point out.
+            Some(text) if other.is_none() => {
+                format!("<td class=\"line {side}\">{}</td>", escape(text))
+            }
+            Some(text) => {
+                let [start, middle, end] = split_difference(text, other.unwrap_or_default());
+                format!(
+                    "<td class=\"line {side}\">{}<mark>{}</mark>{}</td>",
+                    escape(start),
+                    escape(middle),
+                    escape(end)
+                )
+            }
+        };
+        let _ = write!(
+            out,
+            "<tr class=\"{class}\"{id}><td class=\"n\">{}</td>{}<td class=\"n\">{}</td>{}</tr>",
+            number(showdown),
+            cell(left, right, "was"),
+            number(engine),
+            cell(right, left, "now")
+        );
+    }
+}

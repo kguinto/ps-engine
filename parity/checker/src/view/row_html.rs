@@ -2,7 +2,7 @@
 //! an effect or a damage calculation. `view/html.rs` puts them in a battle's page.
 
 use super::{Row, draws, effect_did, holder, modifier, roll_value};
-use crate::page::escape;
+use crate::frame::escape;
 use crate::trace::{DamageStep, DamageTrace};
 
 /// A row's kind, for hiding it, its line number, if it's a line of the log, and its

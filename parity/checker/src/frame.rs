@@ -3,7 +3,7 @@
 //!
 //! Pages are plain files that work from disk as well as from a website. They load nothing
 //! from elsewhere, and only `search.js` from the site itself, when someone first uses the
-//! search box. `pages.rs` writes that file.
+//! search box. `pages/search.rs` writes that file. The pages' own scripts are in `scripts/`.
 
 use std::fmt::Write;
 
@@ -152,8 +152,8 @@ summary{cursor:pointer}[hidden]{display:none!important}
 @media(max-width:700px){.find{flex:1 1 100%;margin:0 0 8px}.wide{display:none}}
 ";
 
-/// Finds effects and battles by name. The list is loaded when it's first needed.
-const SEARCH: &str = "{const f=document.getElementById('find'),h=document.getElementById('hits');let p;const load=()=>p??=new Promise(r=>{const s=document.createElement('script');s.src=f.dataset.top+'search.js';s.onload=s.onerror=r;document.head.append(s)});f.onfocus=load;f.oninput=async()=>{await load();const q=f.value.trim().toLowerCase(),all=window.PARITY||[];h.replaceChildren(...(q?all.filter(([n])=>n.toLowerCase().includes(q)).sort((a,b)=>b[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q)).slice(0,10):[]).map(([n,k,to])=>{const a=document.createElement('a'),s=document.createElement('span');a.href=/^https:/.test(to)?to:f.dataset.top+to;a.textContent=n;s.textContent=k;a.append(s);return a}))};f.onkeydown=e=>{if(e.key==='Enter')h.querySelector('a')?.click();if(e.key==='Escape'){f.value='';h.replaceChildren()}}}";
+/// Finds effects and battles by name.
+const SEARCH: &str = include_str!("scripts/search.js");
 
 #[cfg(test)]
 mod tests {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { withoutExcluded } from '../src/exclusions.ts';
 import { withSubjects } from '../src/subjects.ts';
 
 const all = {
@@ -32,4 +33,14 @@ test('a name that is unknown, or does not run in the scenario, is reported', () 
   assert.equal(problems.length, 2);
   assert.ok(problems.some(p => p.includes("item:leftovers, which doesn't run in it")));
   assert.ok(problems.some(p => p.includes("item:leftover, which isn't an effect")));
+});
+
+test('an excluded effect cannot be a subject', () => {
+  const exclusions = [{ reason: 'a test', effects: ['item:leftovers'], blocks: [] }];
+  const { problems } = withSubjects(
+    withoutExcluded(all, exclusions),
+    new Map([['turn/a', ['item:leftovers']]]),
+  );
+  assert.equal(problems.length, 1);
+  assert.ok(problems[0]?.includes("isn't an effect with code that counts"));
 });

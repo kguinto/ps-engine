@@ -3,8 +3,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use super::{Contents, Entry, LIST_SCRIPT, filter};
-use crate::page::{Page, Section, escape, verdict};
+use super::list_filter::{self, button};
+use super::{Contents, Entry};
+use crate::frame::{Page, Section, escape, verdict};
 
 /// A folder's name in words. An unknown one keeps its name.
 pub(super) fn folder_title(folder: &str) -> &str {
@@ -35,13 +36,13 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
                     engine. Most are scenarios, written to test something.</p>\
                     <div class=\"chips\" role=\"group\">"
         .to_owned();
-    body += &filter("is", "", "All", Some(contents.battles.len()));
+    body += &button("is", "", "All", Some(contents.battles.len()));
     for (kind, label) in VERDICTS {
-        body += &filter("is", kind, label, Some(count(kind)));
+        body += &button("is", kind, label, Some(count(kind)));
     }
     if contents.main.is_some() {
         let here = contents.battles.iter().filter(|e| e.here).count();
-        body += &filter("is", "changed", "Changed here", Some(here));
+        body += &button("is", "changed", "Changed here", Some(here));
     }
     body += "<input id=\"filter\" type=\"search\" placeholder=\"Filter by name or what it's for\" \
              aria-label=\"Filter by name or what it's for\"></div>";
@@ -60,7 +61,7 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
         top: "",
         body: &body,
         style: "",
-        script: LIST_SCRIPT,
+        script: list_filter::SCRIPT,
     }
     .html()
 }
