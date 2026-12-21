@@ -151,6 +151,8 @@ mod tests {
             "index",
             "attack/index",
             "battles",
+            "battles/x",
+            "search",
             "attack/x\n::error::",
             "javascript:x",
             &long,

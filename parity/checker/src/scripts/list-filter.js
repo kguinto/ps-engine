@@ -7,6 +7,13 @@
   const box = document.getElementById('filter');
   const count = document.getElementById('shown');
   const chosen = new URLSearchParams(location.search);
+  // Anything can be in an address, so only what a button or the box can choose is used.
+  const known = new Set(['q', ...buttons.map(button => button.dataset.by)]);
+  for (const by of [...chosen.keys()]) {
+    if (!known.has(by)) {
+      chosen.delete(by);
+    }
+  }
 
   const goesWith = row =>
     [...chosen].every(([by, value]) =>

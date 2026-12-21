@@ -97,6 +97,9 @@ pub fn check(args: &[&str]) -> Result<(), String> {
 /// shows one step in the terminal.
 pub fn view(args: &[&str]) -> Result<(), String> {
     let (name, options) = args.split_first().ok_or("which scenario?")?;
+    if options.len() > 1 && options.contains(&"--html") {
+        return Err("--html shows every step, so it can't go with other options".to_owned());
+    }
     trace(&[(*name).to_owned()])?;
     let base = views_folder().join(name);
     let path = |extension: &str| base.with_extension(extension).display().to_string();

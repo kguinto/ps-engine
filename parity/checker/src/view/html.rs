@@ -1,9 +1,9 @@
 //! A view as a web page.
 //!
-//! The page is one file with nothing loaded from elsewhere, so it can be opened from
-//! disk or from a CI artifact. It's in the frame every page shares (`frame.rs`). Steps fold away, and checkboxes hide kinds of row. Those
-//! need the page's small script; folding works without it. Everything from the
-//! recording is escaped, since a log line can hold any text.
+//! It's in the frame every page shares (`frame.rs`). Opened by itself, from disk or a CI
+//! artifact, everything but the search box and the links to other pages works. Steps fold
+//! away, and checkboxes hide kinds of row. Those need the page's small script; folding works
+//! without it. Everything from the recording is escaped, since a log line can hold any text.
 
 use std::fmt::Write;
 

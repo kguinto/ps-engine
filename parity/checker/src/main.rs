@@ -246,7 +246,7 @@ fn write_pages(folder: &Path, names: &[&str]) -> Result<(), String> {
     each_view(folder, names, |name, view| {
         write_file(&folder.join(format!("{name}.json")), &to_json(view))
     })?;
-    site(folder)
+    write_site(folder)
 }
 
 /// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
@@ -285,7 +285,7 @@ fn each_view(
 /// Writes the pages of every view in a folder, including views from earlier runs, and the
 /// pages around them. A view made by an older version of the viewer can't be read, so it's
 /// left out, with a note saying how to make it again.
-fn site(folder: &Path) -> Result<(), String> {
+fn write_site(folder: &Path) -> Result<(), String> {
     let mut views = Vec::new();
     for path in json_files(folder)? {
         if path.to_string_lossy().ends_with(".trace.json") {
