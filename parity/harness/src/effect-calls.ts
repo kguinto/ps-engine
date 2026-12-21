@@ -72,19 +72,25 @@ const MOVE_CALLBACKS = [
   'priorityChargeCallback',
 ];
 
-/** Watches every effect's code that Showdown runs in a battle. */
-export function watchEffects(battle: Traced, watcher: Watcher) {
-  const dex = battle.dex as unknown as BattleDex;
+/**
+ * Names the effect whose code is running, from the function and what Showdown says the effect
+ * is. Code that isn't in an effect's data, such as a rule's, is named as Showdown names it.
+ */
+export function effectNamer(dex: Pick<Dex, 'data'>) {
   const owners = callbackOwners(dex);
 
-  /** An effect's name, from the code that's running. Code that isn't in an effect's data,
-   * such as a rule's, is named as Showdown names it. */
-  const nameOf = (callback: Callback, { id, effectType }: Effect): string => {
+  return (callback: unknown, { id, effectType }: Pick<Effect, 'id' | 'effectType'>): string => {
     const names = owners.get(callback) ?? [];
     // Two effects can share a function.
     const own = names.find(name => name.slice(name.indexOf(':') + 1) === id);
     return own ?? names[0] ?? `${effectType.toLowerCase()}:${id}`;
   };
+}
+
+/** Watches every effect's code that Showdown runs in a battle. */
+export function watchEffects(battle: Traced, watcher: Watcher) {
+  const dex = battle.dex as unknown as BattleDex;
+  const nameOf = effectNamer(dex);
 
   /** Callbacks that are already watched, so that none is watched twice: Showdown copies
    * moves, and finds a spread move's handlers with a call for each target inside another. */
@@ -140,7 +146,7 @@ export function watchEffects(battle: Traced, watcher: Watcher) {
 
     // A move's secondary effect is run without saying whose it is, except as the source.
     const named = effect.effectType ? effect : ((sourceEffect as Effect | null) ?? effect);
-    const name = nameOf(callback as Callback, named);
+    const name = nameOf(callback, named);
 
     // Handed over as a custom callback, so that Showdown still decides whether it runs.
     function watch(this: unknown, ...a: unknown[]) {

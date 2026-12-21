@@ -26,6 +26,8 @@ usage: cargo xtask <command>
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity coverage                     update parity/exercised.json: which effects' code
                                       the scenarios run on Showdown
+  parity pairs                        count which effects are asked about one event
+                                      together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write
                                       updates parity/status.md
   parity check --compare <before> <folder>
@@ -63,6 +65,7 @@ fn main() -> ExitCode {
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "coverage"] => coverage::write(),
+        ["parity", "pairs"] => parity::pairs(),
         ["parity", "check", args @ ..] => parity::check(args),
         ["parity", "view", args @ ..] => parity::view(args),
         ["parity", "views", "--data", folder, names @ ..] => parity::view_data(folder, names),
