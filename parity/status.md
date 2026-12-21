@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1378 |
+| Scenarios matched | 0 of 1386 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -446,12 +446,14 @@
 | attack/helping-hand | unported: battle start |
 | attack/hits-five-times | unported: battle start |
 | attack/huge-power-and-choice-band | unported: battle start |
+| attack/icy-wind-knocks-out-its-target | unported: battle start |
 | attack/last-pokemon-knocked-out-ends-the-battle | unported: battle start |
 | attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: singles |
 | attack/life-orb | unported: battle start |
 | attack/life-orb-and-passho-berry | unported: battle start |
 | attack/lowers-own-stats | unported: battle start |
 | attack/move-retargets-when-its-target-faints | unported: battle start |
+| attack/multi-hit-move-knocks-out-with-its-first-hit | unported: battle start |
 | attack/neutral-hit | unported: battle start |
 | attack/normal-gem-and-helping-hand | unported: battle start |
 | attack/parental-bond-with-a-multi-hit-move | unported: battle start |
@@ -475,6 +477,7 @@
 | attack/spread-hits-partner | unported: battle start |
 | attack/spread-one-misses | unported: battle start |
 | attack/stab-and-super-effective | unported: battle start |
+| attack/steel-beam-costs-half-its-users-hp | unported: battle start |
 | attack/sturdy-and-endure | unported: battle start |
 | attack/sturdy-and-focus-sash | unported: battle start |
 | attack/sturdy-and-rock-head | unported: battle start |
@@ -1372,6 +1375,7 @@
 | start/electric-surge-and-psychic-surge-tied | unported: battle start |
 | start/intimidate-and-intimidate-p1-faster | unported: battle start |
 | start/intimidate-and-intimidate-p2-faster | unported: battle start |
+| start/intimidate-on-a-pokemon-at-minus-six | unported: battle start |
 | start/intimidate-speed-tie | unported: battle start |
 | start/names-and-details | unported: battle start |
 | start/no-entry-effects | unported: battle start |
@@ -1385,9 +1389,12 @@
 | turn/agility-changes-order | unported: battle start |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
 | turn/both-slots-switch | unported: battle start |
+| turn/burned-pokemon-comes-back-burned | unported: battle start |
 | turn/chosen-move-runs-out-of-pp | unported: battle start |
+| turn/future-sight-ends-the-battle | unported: singles |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | unported: battle start |
 | turn/leftovers-fastest-first | unported: battle start |
+| turn/mega-evolved-pokemon-faints | unported: battle start |
 | turn/order-all-tied | unported: battle start |
 | turn/order-by-priority | unported: battle start |
 | turn/order-by-speed | unported: battle start |
@@ -1396,5 +1403,6 @@
 | turn/speed-changed-mid-turn | unported: battle start |
 | turn/stat-boosts-to-limit | unported: battle start |
 | turn/stat-drops-to-limit | unported: battle start |
+| turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: battle start |
 | turn/switch-chosen-by-name | unported: battle start |
 | turn/white-herb-after-intimidate | unported: battle start |
