@@ -1,6 +1,6 @@
 {
   "about": "A choice of \"default\" picks the first legal thing at team preview, for a move and for a switch",
-  "expect": ["|switch|p2a: "],
+  "expect": ["|move|p2b: Snorlax|Nasty Plot|p2b: Snorlax", "|turn|2"],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

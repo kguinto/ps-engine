@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "6fde24ab3ef46d5aa95b79a7013d2fcd24dd9e467bb722de1ce4bc686c06b6ce",
+"scenario": "589d09d8df9db3a8a4368fe6514deae62cb36b953d6d07386892a55c63e55e2c",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"weavile","position":null,"hp":145,"maxhp":145,"status":null,"item":null,"ability":"pressure","types":["Dark","Ice"],"stats":{"atk":140,"def":85,"spa":65,"spd":105,"spe":145},"boosts":{},"speed":145,"volatiles":{},"moves":[["tripleaxel",12,12]]},{"species":"florges","position":null,"hp":153,"maxhp":153,"status":null,"item":null,"ability":"flowerveil","types":["Fairy"],"stats":{"atk":85,"def":88,"spa":132,"spd":174,"spe":95},"boosts":{},"speed":95,"volatiles":{},"moves":[["sweetscent",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

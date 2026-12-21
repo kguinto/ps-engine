@@ -1,7 +1,9 @@
 {
   "about": "Cloud Nine stops rain doubling the Speed of a Pokémon with Swift Swim",
   "subjects": ["ability:cloudnine", "ability:swiftswim"],
-  "expect": ["|-weather|RainDance"],
+  "expect": [
+    "|move|p2a: Altaria|Nasty Plot|p2a: Altaria\n|-boost|p2a: Altaria|spa|2\n|move|p1b: Feraligatr"
+  ],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

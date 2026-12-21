@@ -65,12 +65,55 @@ export function watchPairs(battle: Battle, seen: (pair: [string, string], event:
   });
 }
 
+/** Pairs, as they're found battle by battle. A pair counts once in each battle it's in. */
+export class PairCount {
+  readonly #pairs = new Map<string, Pair>();
+
+  /** Starts a battle: a scenario's name, or null for a random battle. Gives what to call for
+   * each pair found in it. */
+  battle(name: string | null): (effects: [string, string], event: string) => void {
+    const inThis = new Set<string>();
+
+    return (effects, event) => {
+      const key = effects.join(' ');
+      const pair = this.#pairs.get(key) ?? { effects, scenarios: [], random: 0, events: {} };
+      pair.events[event] = (pair.events[event] ?? 0) + 1;
+      this.#pairs.set(key, pair);
+
+      if (!inThis.has(key)) {
+        inThis.add(key);
+
+        if (name === null) {
+          pair.random += 1;
+        } else {
+          pair.scenarios.push(name);
+        }
+      }
+    };
+  }
+
+  /** Every pair, in most battles first, then by name. */
+  pairs(): Pair[] {
+    return [...this.#pairs.values()]
+      .map(pair => ({ ...pair, scenarios: pair.scenarios.toSorted() }))
+      .toSorted(
+        (a, b) =>
+          b.scenarios.length + b.random - (a.scenarios.length + a.random) ||
+          a.effects.join().localeCompare(b.effects.join()),
+      );
+  }
+}
+
+/** The event a pair came up on most, by name if two came up as often. */
+export const commonestEvent = (events: Record<string, number>) =>
+  Object.entries(events).toSorted(([a, x], [b, y]) => y - x || a.localeCompare(b))[0]?.[0];
+
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
 
 /** Every pair in the battles, most battles first. */
 function count(dir: string, commit: string, parity: string, randomFolder: string): Pair[] {
   const showdown = loadShowdown(dir);
-  const pairs = new Map<string, Pair>();
+  const tally = new PairCount();
   const battles = [
     ...globSync('scenarios/**/*.json', { cwd: parity }).map(file => {
       const name = file.replace(/^scenarios.(.*)\.json$/, '$1').replaceAll('\\', '/');
@@ -85,38 +128,15 @@ function count(dir: string, commit: string, parity: string, randomFolder: string
   ].filter(({ recording }) => recording.showdown === commit);
 
   for (const { name, scenario, recording } of battles) {
-    const inThis = new Set<string>();
-    const difference = replay(showdown, scenario, recording, battle =>
-      watchPairs(battle, (effects, event) => {
-        const key = effects.join(' ');
-        const pair = pairs.get(key) ?? { effects, scenarios: [], random: 0, events: {} };
-        pair.events[event] = (pair.events[event] ?? 0) + 1;
-        pairs.set(key, pair);
-
-        if (!inThis.has(key)) {
-          inThis.add(key);
-
-          if (name === null) {
-            pair.random += 1;
-          } else {
-            pair.scenarios.push(name);
-          }
-        }
-      }),
-    );
+    const seen = tally.battle(name);
+    const difference = replay(showdown, scenario, recording, battle => watchPairs(battle, seen));
 
     if (difference) {
       throw new Error(`${name ?? 'a random battle'} doesn't play back as recorded: ${difference}`);
     }
   }
 
-  return [...pairs.values()]
-    .map(pair => ({ ...pair, scenarios: pair.scenarios.toSorted() }))
-    .toSorted(
-      (a, b) =>
-        b.scenarios.length + b.random - (a.scenarios.length + a.random) ||
-        a.effects.join().localeCompare(b.effects.join()),
-    );
+  return tally.pairs();
 }
 
 const [versionsJson, parity, randomFolder, output] = process.argv.slice(2);
@@ -136,7 +156,7 @@ if (import.meta.main) {
   );
 
   for (const { effects, scenarios, random, events } of pairs.slice(0, 15)) {
-    const most = Object.entries(events).toSorted(([, a], [, b]) => b - a)[0]?.[0];
+    const most = commonestEvent(events);
     console.log(
       `  ${effects.join(' + ')}: ${scenarios.length} scenarios, ${random} random, mostly ${most}`,
     );

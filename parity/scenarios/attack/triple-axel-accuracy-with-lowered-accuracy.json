@@ -1,6 +1,6 @@
 {
   "about": "A lowered accuracy stage makes each hit of Triple Axel less likely",
-  "expect": ["|-unboost|p1a: Weavile|accuracy|1"],
+  "expect": ["|-unboost|p1a: Weavile|accuracy|1", "|-hitcount|p2: Garchomp|2"],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

@@ -1,6 +1,6 @@
 {
   "about": "When Perish Song knocks out every Pokémon at the same time, the last to faint decides who wins",
-  "expect": ["|win|"],
+  "expect": ["|win|Red"],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,

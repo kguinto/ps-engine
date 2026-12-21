@@ -1,6 +1,10 @@
 {
   "about": "Each later hit of Triple Axel checks accuracy again, with the user's and target's stages",
-  "expect": ["|-boost|p1a: Weavile|accuracy|1", "|-boost|p2a: Snorlax|evasion|1"],
+  "expect": [
+    "|-boost|p1a: Weavile|accuracy|1",
+    "|-boost|p2a: Snorlax|evasion|1",
+    "|-hitcount|p2a: Snorlax|3"
+  ],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",
