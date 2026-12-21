@@ -45,7 +45,7 @@ pub(super) type Views = BTreeMap<String, View>;
 /// Whether a view's name can be used as a path and in an address: folders and a name,
 /// each made of small letters, digits and hyphens. So there's no `..`, nothing starts at
 /// the top of the disk, and nothing is a file Cloudflare treats specially, such as
-/// `_worker.js`. `index` is taken by the index.
+/// `_worker.js`. The site's own pages take some names.
 fn is_plain_name(name: &str) -> bool {
     let plain = |part: &str| {
         !part.is_empty()
@@ -54,7 +54,10 @@ fn is_plain_name(name: &str) -> bool {
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
     };
-    name.len() <= 200 && name.split('/').all(plain) && name.split('/').next_back() != Some("index")
+    name.len() <= 200
+        && name.split('/').all(plain)
+        && name.split('/').next_back() != Some("index")
+        && !matches!(name.split('/').next(), Some("battles" | "search"))
 }
 
 /// Reads every view in a folder. All of them have to be right.
@@ -147,6 +150,7 @@ mod tests {
             "_worker.js",
             "index",
             "attack/index",
+            "battles",
             "attack/x\n::error::",
             "javascript:x",
             &long,

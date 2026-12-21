@@ -10,7 +10,7 @@
 //! `view` traces a recording on Showdown with `parity/harness/src/view.ts`, has the
 //! `parity` program lay it out, and shows it in the terminal or writes a page. `views`
 //! does the same for many battles at once, tracing them all in one run of the harness
-//! and laying them out in one run of `parity`, which also writes an index of pages.
+//! and laying them out in one run of `parity`, which also writes the pages around them.
 //! Their files go in `.cache/parity/views/`.
 //!
 //! CI publishes views as a website in two halves. `views --data` only writes each
@@ -93,34 +93,28 @@ pub fn check(args: &[&str]) -> Result<(), String> {
 }
 
 /// Shows one scenario, or a random battle such as `random/0279`, step by step: in the
-/// terminal, or with `--html` as a page, which also updates the index of pages.
-/// `--all` and `--step <n>` are passed on.
+/// terminal, or with `--html` as a page, which also updates the pages around it. `--step <n>`
+/// shows one step in the terminal.
 pub fn view(args: &[&str]) -> Result<(), String> {
     let (name, options) = args.split_first().ok_or("which scenario?")?;
-    let html = options.contains(&"--html");
-    let options: Vec<_> = options.iter().copied().filter(|o| *o != "--html").collect();
     trace(&[(*name).to_owned()])?;
     let base = views_folder().join(name);
     let path = |extension: &str| base.with_extension(extension).display().to_string();
     let failed = |()| "the parity viewer failed".to_owned();
-    if html {
+    if *options == ["--html"] {
         let folder = views_folder().display().to_string();
         program(&["pages", &folder, name]).map_err(failed)?;
-        if !options.is_empty() {
-            let render = ["render", "html", &path("json"), "--out", &path("html")];
-            program(&[&render[..], &options[..]].concat()).map_err(failed)?;
-        }
         println!("{}", path("html"));
         Ok(())
     } else {
         program(&["view", name, &path("trace.json"), &path("json")]).map_err(failed)?;
-        program(&[&["render", "text", &path("json")], &options[..]].concat()).map_err(failed)
+        program(&[&["render", &path("json")], options].concat()).map_err(failed)
     }
 }
 
 /// Makes pages for the named scenarios and folders of them, and random battles such as
-/// `random/0279`, or for every scenario if none is named. Then writes an index of
-/// every page there is, and prints where it is.
+/// `random/0279`, or for every scenario if none is named. Then writes the
+/// pages around them, and prints where the first one is.
 pub fn views(names: &[&str]) -> Result<(), String> {
     let all = trace_battles(names)?;
     let folder = views_folder().display().to_string();

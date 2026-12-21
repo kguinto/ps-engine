@@ -77,7 +77,7 @@ cargo xtask parity check                                # compare the engine wit
 cargo xtask parity check --write                        # and update parity/status.md
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
-cargo xtask parity views                                # a page for every scenario, and an index
+cargo xtask parity views                                # pages for every scenario, and an overview
 cargo xtask parity views --data <folder>                # only their data, as CI does
 cargo xtask parity site main <data> <folder>            # the website of views, from that data
 cargo xtask parity site preview <data> <folder> ...     # a PR's website, with only what differs from main

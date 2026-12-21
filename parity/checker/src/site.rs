@@ -24,8 +24,9 @@ use std::fs;
 use std::path::Path;
 
 use crate::disk::write_file;
-use crate::view::index::{Elsewhere, Entry, index};
-use crate::view::{View, html};
+use crate::pages::{self, Contents, Entry, Main};
+use crate::view::View;
+use crate::view::html::{Around, html};
 use untrusted_views::{Views, load};
 
 /// How many battles a comment names before it only counts them.
@@ -47,7 +48,12 @@ pub struct Addresses<'a> {
 /// If a view can't be read, there are none, or `folder` already has something in it.
 pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
     let views = load(data)?;
-    write_site(folder, views.values(), None)
+    let battles: Vec<_> = views.values().map(|view| Entry::new(view, true)).collect();
+    let contents = Contents {
+        battles: &battles,
+        main: None,
+    };
+    write_site(folder, views.values(), &contents)
 }
 
 /// Makes a pull request's site in `folder`, from the views in `data`, and gives the
@@ -79,17 +85,28 @@ pub fn preview(
             .ok()
     });
     let Some(main) = main else {
-        write_site(folder, views.values(), None)?;
+        let battles: Vec<_> = views.values().map(|view| Entry::new(view, true)).collect();
+        let contents = Contents {
+            battles: &battles,
+            main: None,
+        };
+        write_site(folder, views.values(), &contents)?;
         return Ok(comment_without_main(&views, addresses));
     };
     let changes = Changes::new(&views, &main);
-    let entries = |views: &[&View]| views.iter().copied().map(Entry::from).collect::<Vec<_>>();
-    let elsewhere = Elsewhere {
-        site: addresses.main,
-        same: &entries(&changes.same),
-        gone: &entries(&changes.gone),
+    let main_battles: Vec<_> = main.values().map(|v| Entry::new(v, false)).collect();
+    let battles: Vec<_> = views
+        .values()
+        .map(|view| Entry::new(view, changes.different.contains(&view)))
+        .collect();
+    let contents = Contents {
+        battles: &battles,
+        main: Some(Main {
+            site: addresses.main,
+            battles: &main_battles,
+        }),
     };
-    write_site(folder, changes.different.iter().copied(), Some(&elsewhere))?;
+    write_site(folder, changes.different.iter().copied(), &contents)?;
     Ok(changes.comment(&main, addresses))
 }
 
@@ -195,23 +212,35 @@ fn list(text: &mut String, views: &[&View], item: impl Fn(&str) -> String) {
     }
 }
 
-/// Writes a page for each view, and the index.
+/// Writes a page for each view, and the pages around them.
 fn write_site<'a>(
     folder: &Path,
     views: impl Iterator<Item = &'a View>,
-    elsewhere: Option<&Elsewhere<'_>>,
+    contents: &Contents<'_>,
 ) -> Result<(), String> {
     // Anything already there would be published too.
     if fs::read_dir(folder).is_ok_and(|mut files| files.next().is_some()) {
         return Err(format!("{} isn't empty", folder.display()));
     }
-    let mut entries = Vec::new();
     for view in views {
-        let page = html::html(view, html::Options::default());
-        write_file(&folder.join(format!("{}.html", view.name)), &page)?;
-        entries.push(Entry::from(view));
+        write_battle(folder, view, contents)?;
     }
-    write_file(&folder.join("index.html"), &index(&entries, elsewhere))
+    pages::write(folder, contents)
+}
+
+/// Writes a battle's page, with links to the battles near it.
+///
+/// # Errors
+///
+/// If it can't be written.
+pub fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(), String> {
+    let top = "../".repeat(view.name.matches('/').count());
+    let [previous, next] = contents.neighbours(&view.name, &top);
+    let around = Around { previous, next };
+    write_file(
+        &folder.join(format!("{}.html", view.name)),
+        &html(view, &around),
+    )
 }
 
 #[cfg(test)]
@@ -269,7 +298,7 @@ mod tests {
         let folder = Folder::new("main");
         let data = folder.data("data", &[("attack/a", ""), ("turn/b", "")]);
         main(&data, &folder.site()).unwrap();
-        for page in ["index.html", "attack/a.html", "turn/b.html"] {
+        for page in ["index.html", "battles.html", "attack/a.html", "turn/b.html"] {
             assert!(folder.site().join(page).exists(), "{page}");
         }
         assert!(json_files(&folder.site()).unwrap().is_empty());
@@ -292,9 +321,11 @@ mod tests {
         let has = |page: &str| folder.site().join(page).exists();
         assert!(has("attack/b.html") && has("attack/new.html"));
         assert!(!has("attack/a.html") && !has("random/0007.html"));
-        let index = fs::read_to_string(folder.site().join("index.html")).unwrap();
-        assert!(index.contains("\"https://example/attack/a.html\""));
-        assert!(index.contains("\"https://example/random/0007.html\""));
+        let read = |page: &str| fs::read_to_string(folder.site().join(page)).unwrap();
+        assert!(read("battles.html").contains("\"https://example/attack/a.html\""));
+        let overview = read("index.html");
+        assert!(overview.contains("changes 3 battles"));
+        assert!(overview.contains("\"https://example/random/0007.html\""));
         assert!(comment.contains("2 of 3 battles"), "{comment}");
         assert!(comment.contains("- [`attack/b`](https://pr-7.example/attack/b.html)\n"));
         assert!(comment.contains("attack/new.html) (not on `main`)\n"));

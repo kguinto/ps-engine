@@ -17,10 +17,10 @@
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
 //!
 //! - `view` lays out one scenario or random battle, from a trace the harness made, and
-//!   saves it as JSON. `render` draws a saved view for the terminal or as a web page.
-//! - `pages` makes pages for many battles at once, from traces in a folder, then writes
-//!   `index.html` there, listing every view in the folder. `data` saves the same views
-//!   as JSON in another folder, without drawing them.
+//!   saves it as JSON. `render` prints a saved view in the terminal.
+//! - `pages` lays out many battles at once, from traces in a folder, then draws the pages
+//!   of every view there and the ones around them. `data` saves the same views as JSON in
+//!   another folder, without drawing them.
 //! - `site` makes the website CI publishes, from a folder `data` wrote, perhaps in
 //!   another branch's CI. `site.rs` in the library says why that folder isn't trusted.
 
@@ -35,6 +35,7 @@ use parity::check;
 use parity::disk::{json_files, read_json, write_file};
 use parity::exercised::Exercised;
 use parity::job_summary::{self, Mismatch};
+use parity::pages::{self, Contents, Entry};
 use parity::report::{self, Random, Status};
 use parity::site::{self, Addresses};
 use parity::trace::Trace;
@@ -43,7 +44,7 @@ use parity::view::{self, About, View};
 const USAGE: &str = "\
 usage: parity check [--write | --compare <before folder> <reports folder>]
        parity view <scenario> <trace.json> <view.json>
-       parity render (text | html) <view.json> [--step <n>] [--all] [--out <file>]
+       parity render <view.json> [--step <n>]
        parity pages <folder> <scenario>...
        parity data <traces folder> <folder> <scenario>...
        parity site main <data folder> <site folder>
@@ -58,8 +59,10 @@ fn main() -> ExitCode {
         ["check", "--write"] => run(true, None),
         ["check", "--compare", before, output] => run(false, Some((before, output))),
         ["view", name, trace, output] => view(name, trace, output),
-        ["render", format, input, ref options @ ..] => render(format, input, options),
-        ["pages", folder, ref names @ ..] if !names.is_empty() => pages(Path::new(folder), names),
+        ["render", input, ref options @ ..] => render(input, options),
+        ["pages", folder, ref names @ ..] if !names.is_empty() => {
+            write_pages(Path::new(folder), names)
+        }
         ["data", traces, folder, ref names @ ..] if !names.is_empty() => {
             data(Path::new(traces), Path::new(folder), names)
         }
@@ -218,53 +221,32 @@ fn to_json(view: &View) -> String {
     serde_json::to_string(view).expect("a view can be written")
 }
 
-/// Draws a saved view. Text goes to the terminal, in colour if it is one.
-fn render(format: &str, input: &str, options: &[&str]) -> Result<(), String> {
+/// Prints a saved view, or one step of it, in colour if it goes to a terminal.
+fn render(input: &str, options: &[&str]) -> Result<(), String> {
     let view: View = read_json(Path::new(input))?;
-    let (mut step, mut all, mut output) = (None, false, None);
-    let mut options = options.iter();
-    while let Some(option) = options.next() {
-        match *option {
-            "--all" => all = true,
-            "--step" => {
-                let n = options.next().ok_or(USAGE)?;
-                step = Some(n.parse().map_err(|_| format!("not a step: {n}"))?);
-            }
-            "--out" => output = Some(*options.next().ok_or(USAGE)?),
-            _ => return Err(USAGE.to_owned()),
-        }
-    }
+    let step = match *options {
+        [] => None,
+        ["--step", n] => Some(n.parse().map_err(|_| format!("not a step: {n}"))?),
+        _ => return Err(USAGE.to_owned()),
+    };
     if step.is_some_and(|n| n >= view.steps.len()) {
         return Err(format!("there are only {} steps", view.steps.len()));
     }
-    let text = match format {
-        "text" => {
-            let color = output.is_none()
-                && std::io::stdout().is_terminal()
-                && env::var_os("NO_COLOR").is_none();
-            view::text::text(&view, view::text::Options { step, color })
-        }
-        "html" => view::html::html(&view, view::html::Options { all }),
-        _ => return Err(USAGE.to_owned()),
-    };
-    if let Some(file) = output {
-        write_file(Path::new(file), &text)
-    } else {
-        print!("{text}");
-        Ok(())
-    }
+    let color = std::io::stdout().is_terminal() && env::var_os("NO_COLOR").is_none();
+    print!(
+        "{}",
+        view::text::text(&view, view::text::Options { step, color })
+    );
+    Ok(())
 }
 
-/// Makes the page for each named battle from its trace in `folder`, saving its view
-/// beside it, then writes the index.
-fn pages(folder: &Path, names: &[&str]) -> Result<(), String> {
+/// Saves the view of each named battle from its trace in `folder`, beside it, then writes
+/// the pages for every view there.
+fn write_pages(folder: &Path, names: &[&str]) -> Result<(), String> {
     each_view(folder, names, |name, view| {
-        let base = folder.join(name);
-        write_file(&base.with_extension("json"), &to_json(view))?;
-        let html = view::html::html(view, view::html::Options::default());
-        write_file(&base.with_extension("html"), &html)
+        write_file(&folder.join(format!("{name}.json")), &to_json(view))
     })?;
-    index(folder)
+    site(folder)
 }
 
 /// Saves each named battle's view as JSON in `folder`, from its trace in `traces`.
@@ -300,17 +282,17 @@ fn each_view(
     })
 }
 
-/// Writes `index.html` in a folder of views, listing each one, including views from
-/// earlier runs. One made by an older version of the viewer can't be read, so it's
+/// Writes the pages of every view in a folder, including views from earlier runs, and the
+/// pages around them. A view made by an older version of the viewer can't be read, so it's
 /// left out, with a note saying how to make it again.
-fn index(folder: &Path) -> Result<(), String> {
-    let mut entries = Vec::new();
+fn site(folder: &Path) -> Result<(), String> {
+    let mut views = Vec::new();
     for path in json_files(folder)? {
         if path.to_string_lossy().ends_with(".trace.json") {
             continue;
         }
         if let Ok(view) = read_json::<View>(&path) {
-            entries.push(view::index::Entry::from(&view));
+            views.push(view);
         } else {
             let name = path
                 .strip_prefix(folder)
@@ -318,13 +300,18 @@ fn index(folder: &Path) -> Result<(), String> {
                 .with_extension("");
             let name = name.display();
             eprintln!(
-                "left out of the index, as an older viewer made it: {name}. Run \
+                "left out, as an older viewer made it: {name}. Run \
                  `cargo xtask parity views {name}` to make it again"
             );
         }
     }
-    write_file(
-        &folder.join("index.html"),
-        &view::index::index(&entries, None),
-    )
+    let battles: Vec<_> = views.iter().map(|view| Entry::new(view, true)).collect();
+    let contents = Contents {
+        battles: &battles,
+        main: None,
+    };
+    for view in &views {
+        site::write_battle(folder, view, &contents)?;
+    }
+    pages::write(folder, &contents)
 }
