@@ -103,6 +103,8 @@ pub enum Part {
     Requests(String),
     /// The state, by its path.
     State(String),
+    /// A choice Showdown refused before the step's own, by its place in the list, from 1.
+    Refusal(usize),
 }
 
 /// What one side has where they differ.
@@ -242,6 +244,7 @@ impl fmt::Display for Part {
             Self::Line(number) => write!(f, "log {number}"),
             Self::Requests(path) => write!(f, "requests {path}"),
             Self::State(path) => write!(f, "state {path}"),
+            Self::Refusal(number) => write!(f, "refused choice {number}"),
         }
     }
 }
