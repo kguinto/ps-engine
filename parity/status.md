@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1528 |
+| Scenarios matched | 0 of 1531 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -551,8 +551,10 @@
 | attack/volt-absorb-and-lightning-rod | unported: battle start |
 | attack/will-o-wisp-on-a-fire-type | unported: battle start |
 | choice/both-mega-evolving-is-refused | unported: battle start |
+| choice/choices-after-the-battle-is-over-are-refused | unported: battle start |
 | choice/choices-for-a-fainted-pokemons-place-are-refused | unported: battle start |
 | choice/choices-that-can-never-work-are-refused | unported: battle start |
+| choice/choosing-again-after-a-choice-that-cant-be-undone-is-refused | unported: singles |
 | choice/default-replaces-fainted-pokemon-in-order | unported: battle start |
 | choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
 | choice/default-skips-moves-the-request-shows-disabled | unported: battle start |
@@ -564,6 +566,7 @@
 | choice/switch-choices-that-are-refused | unported: battle start |
 | choice/switch-while-trapped-is-refused | unported: battle start |
 | choice/team-choices-that-are-refused | unported: battle start |
+| choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: battle start |
 | condition/bad-poison-grows-until-switching | unported: battle start |
 | condition/burn-from-flame-body | unported: battle start |
 | condition/choice-lock-after-magic-room | unported: battle start |

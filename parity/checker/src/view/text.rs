@@ -41,15 +41,7 @@ pub fn text(view: &View, options: Options) -> String {
         if options.step.is_some_and(|only| only != index) {
             continue;
         }
-        let choices = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
-            .iter()
-            .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
-            .collect::<Vec<_>>();
-        let choices = if choices.is_empty() {
-            "the battle starts".to_owned()
-        } else {
-            choices.join(", ")
-        };
+        let choices = step.heading(", ");
         let heading = format!("step {index}, turn {}: {choices}", step.turn);
         let _ = writeln!(out, "\n{}", paint.with("1", &heading));
         let engine = format!("      engine: {}", step.engine.describe(&view.verdict));

@@ -109,6 +109,15 @@ as being trapped. The checker tries each on the engine first: it has to refuse i
 kind. The message isn't compared, and neither is the request yet (#114), so until then a step
 with refused choices is unported even if the engine refuses them the same way.
 
+Three refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
+refused with no error, only a new request; its kind is `updated`. A choice that can't be taken
+back makes Showdown refuse that side's next choice in the turn, so a refused choice marked
+`"after_own_choice": true` is tried after its side's own choice and before the other side's.
+That side chooses first, the other side has to choose in the same step, and these come after a
+step's other refused choices. The engine takes both sides' choices at once, and has no
+`updated` kind, so the checker counts a step with either of these as unported (#114). And once
+the battle is over, one last step can have refused choices and nothing else.
+
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
 because Snorlax is in them. A scenario about a rule, such as turn order, has no subjects.

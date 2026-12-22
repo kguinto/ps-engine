@@ -6,7 +6,9 @@
 //! Showdown made, in order, and its tie orders and targets by name. The first step
 //! that differs is a mismatch. A step the engine can't play yet is unported, naming
 //! what it stopped at. Before each step, the choices Showdown refused there are tried
-//! on the engine, which has to refuse them too; [`refusals`] does that.
+//! on the engine, which has to refuse them too; [`refusals`] does that. A recording can
+//! end with a step after the battle is over that has only refused choices, so there's
+//! nothing more to play.
 //!
 //! The engine can't finish a step yet, so there's nothing to turn into Showdown's
 //! log, requests and state. Until it can, a finished step counts as unported too.
@@ -129,6 +131,11 @@ fn play(
             return Err(Verdict::Unported("singles".to_owned()));
         }
         refusals::try_refusals(index, &state, expected, left)?;
+        if index > 0 && expected.choices.p1.is_none() && expected.choices.p2.is_none() {
+            // Only refused choices, after the end.
+            progress.steps += 1;
+            continue;
+        }
         let choices = read_choices(&expected.choices).map_err(|why| failure(Some(index), why))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
