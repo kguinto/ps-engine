@@ -1,7 +1,7 @@
 //! What the harness writes down when it traces a recording on Showdown, for the
 //! parity viewer: where in the log each number was drawn and each tie was named,
-//! Showdown's stack trace for each roll, which effects did something, the order moves were put in, and each damage
-//! calculation step by step.
+//! Showdown's stack trace for each roll, which effects did something, the order moves
+//! were put in, and each damage calculation step by step.
 //!
 //! The types match those in `parity/harness/src/scenario.ts`. Both sides refuse fields
 //! they don't know, so the two can't drift apart unnoticed.

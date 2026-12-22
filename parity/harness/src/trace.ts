@@ -1,8 +1,8 @@
 // Plays a recording again on Showdown and writes down more than the recording keeps,
 // for the parity viewer: where in the log each number was drawn and each tie was
-// named, Showdown's stack trace for each roll (from call-stack.ts), which effects did something (from effect-calls.ts), the order moves were put
-// in, and each calculation step by step: damage, speed and accuracy (from damage.ts,
-// speed.ts and accuracy.ts).
+// named, Showdown's stack trace for each roll (from call-stack.ts), which effects did
+// something (from effect-calls.ts), the order moves were put in, and each calculation
+// step by step: damage, speed and accuracy (from damage.ts, speed.ts and accuracy.ts).
 //
 // It plays from the recording's numbers, not its seed, through `replay` in playback.ts,
 // which checks that the battle comes out exactly as recorded, step by step, so the trace

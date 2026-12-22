@@ -1,9 +1,9 @@
 //! A view for the terminal.
 //!
-//! Each row is one line, tagged with what kind of row it is, and a damage calculation
-//! lists its steps below it, as the roll where the engine first differs lists Showdown's stack
-//! trace. Requests and state are left out, since they're too big
-//! to read in a terminal; the page has them.
+//! Each row is one line, tagged with what kind of row it is. A damage calculation lists
+//! its steps below it, and the roll where the engine first differs lists Showdown's stack
+//! trace. Requests and state are left out, since they're too big to read in a terminal;
+//! the page has them.
 
 use std::fmt::Write;
 
@@ -291,7 +291,9 @@ mod tests {
     #[test]
     fn the_roll_that_differs_lists_showdowns_stack_trace() {
         let text = text(&view_differing_at_accuracy(), Options::default());
-        let (_, after) = text.split_once("Showdown made it in:\n").expect("{text}");
+        let (_, after) = text
+            .split_once("Showdown made it in:\n")
+            .unwrap_or_else(|| panic!("{text}"));
         let frames: Vec<_> = after.lines().take(3).map(str::trim).collect();
         assert!(
             frames[0].starts_with("at PRNG.randomChance (sim/prng.ts:"),
