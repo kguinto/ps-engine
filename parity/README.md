@@ -208,8 +208,8 @@ with a 32-bit `usize`; WASI only gives the checker its files. It needs
 `rustup target add wasm32-wasip1` and Wasmtime installed.
 
 CI's parity job fingerprints every battle twice, in separate processes, then runs the
-check and the fingerprints as WebAssembly and compares them with Linux's. On pushes to
-`main`, a macOS job does the same with the random battles the Linux job recorded.
+check and the fingerprints as WebAssembly and compares them with Linux's. CI only runs
+on Linux; the commands work the same on macOS.
 
 ### What the scenarios test
 
