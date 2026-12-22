@@ -5,7 +5,7 @@
 //! instead. It counts down in step 27 of the end of the turn, before terrain.
 
 use super::MoveHooks;
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{Arg, Effect, LineKind, MoveId, Remaining, Tag};
 
 /// How many turns it lasts.
@@ -18,11 +18,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let name = Effect::Move(id).name();
         let effect = Arg::Effect(Effect::Move(id));
         if battle.state.field.contains_key(&id) {
-            battle.set_condition(HolderId::Field, name, Remaining::Ended);
+            battle.set_condition(Holding::Field, name, Remaining::Ended);
             battle.add(LineKind::FieldEnd, vec![effect]);
             return Ok(true);
         }
-        battle.set_condition(HolderId::Field, name, Remaining::Turns(TURNS));
+        battle.set_condition(Holding::Field, name, Remaining::Turns(TURNS));
         let of = Arg::Tag(
             Tag::Of,
             Some(Box::new(Arg::Pokemon(battle.pokemon_ref(user)))),

@@ -4,7 +4,7 @@
 //! already has it. It counts down in step 26 of the end of the turn.
 
 use super::MoveHooks;
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{Arg, Effect, LineKind, MoveId, Remaining};
 
 /// How many turns it lasts.
@@ -17,7 +17,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if battle.state.side(user.side).conditions.contains_key(&id) {
             return Ok(false);
         }
-        let on = HolderId::Side(user.side);
+        let on = Holding::Side(user.side);
         battle.set_condition(on, Effect::Move(id).name(), Remaining::Turns(TURNS));
         let args = vec![Arg::Side(user.side), Arg::Effect(Effect::Move(id))];
         battle.add(LineKind::SideStart, args);

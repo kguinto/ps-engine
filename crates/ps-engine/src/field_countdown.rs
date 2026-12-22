@@ -12,7 +12,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{
     AbilityId, Arg, ConditionId, Effect, ItemId, LineKind, MoveId, Question, Remaining, RollId,
     SideId, StepError, Tag, TypeName,
@@ -24,7 +24,7 @@ pub(crate) fn weather(battle: &mut Battle<'_>) -> Result<(), StepError> {
     };
     let id = weather.id;
     let left = count_down(weather.turns);
-    battle.set_condition(HolderId::Field, Effect::Condition(id).name(), left);
+    battle.set_condition(Holding::Field, Effect::Condition(id).name(), left);
     if left == Remaining::Ended {
         battle.add(LineKind::Weather, vec![Arg::Text("none".into())]);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
@@ -108,7 +108,7 @@ pub(crate) fn terrain(battle: &mut Battle<'_>) -> Result<(), StepError> {
         return Ok(());
     };
     let left = count_down(terrain.turns);
-    battle.set_condition(HolderId::Field, Effect::Move(id).name(), left);
+    battle.set_condition(Holding::Field, Effect::Move(id).name(), left);
     if left == Remaining::Ended {
         battle.add(LineKind::FieldEnd, vec![Arg::Effect(Effect::Move(id))]);
         // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
@@ -122,7 +122,7 @@ pub(crate) fn trick_room(battle: &mut Battle<'_>) {
     let id = MoveId::new("trickroom").expect("a move");
     if let Some(&turns) = battle.state.field.get(&id) {
         let left = count_down(turns);
-        battle.set_condition(HolderId::Field, Effect::Move(id).name(), left);
+        battle.set_condition(Holding::Field, Effect::Move(id).name(), left);
         if left == Remaining::Ended {
             battle.add(LineKind::FieldEnd, vec![Arg::Effect(Effect::Move(id))]);
         }
@@ -134,7 +134,7 @@ pub(crate) fn tailwind(battle: &mut Battle<'_>, side: SideId) {
     let id = MoveId::new("tailwind").expect("a move");
     if let Some(&turns) = battle.state.side(side).conditions.get(&id) {
         let left = count_down(turns);
-        battle.set_condition(HolderId::Side(side), Effect::Move(id).name(), left);
+        battle.set_condition(Holding::Side(side), Effect::Move(id).name(), left);
         if left == Remaining::Ended {
             let args = vec![Arg::Side(side), Arg::Effect(Effect::Move(id))];
             battle.add(LineKind::SideEnd, args);

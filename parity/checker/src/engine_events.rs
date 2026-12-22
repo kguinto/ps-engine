@@ -113,7 +113,13 @@ fn lines_before(log: &[LogEntry]) -> Vec<usize> {
 }
 
 fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option<EngineEvent> {
-    let place = |at: &usize| lines.get(*at).copied().unwrap_or_default();
+    // The engine places every event within its log, and every roll it points to is in the
+    // step's rolls, so anything else is a bug in it to show, not to hide.
+    let place = |at: &usize| {
+        *lines
+            .get(*at)
+            .expect("the engine places an event within its log")
+    };
     Some(match event {
         TraceEvent::Handler {
             at,
@@ -135,7 +141,9 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
             trace: damage_trace(calculation),
         },
         TraceEvent::Roll { at, roll, drawn } => {
-            let record = rolls.get(*roll)?;
+            let record = rolls
+                .get(*roll)
+                .expect("the engine points to a roll it made");
             let from = if record.chosen {
                 RollFrom::Chosen
             } else if *drawn {
@@ -155,7 +163,8 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
                 },
             }
         }
-        // An event this doesn't know yet is left out, rather than stopping the view.
+        // A kind of event this doesn't know yet, from a newer engine, is left out rather
+        // than stopping the view.
         _ => return None,
     })
 }

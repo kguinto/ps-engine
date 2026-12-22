@@ -22,7 +22,7 @@
 use crate::battle::Battle;
 use crate::effects::{self, Residual};
 use crate::field_countdown;
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{
     BattleState, Effect, EffectName, Handler, LineKind, Moment, MoveId, PokemonId, Position,
     Question, SideId, Slot, StepError,
@@ -200,7 +200,7 @@ fn key(state: &BattleState, waiting: &Waiting) -> Option<((i32, u8), Position)> 
 
 fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
     let on_field = |battle: &mut Battle<'_>, effect| {
-        battle.trace_handler(effect, HolderId::Field, Handler::FieldResidual);
+        battle.trace_handler(effect, Holding::Field, Handler::FieldResidual);
     };
     match waiting {
         Waiting::Weather => {
@@ -225,7 +225,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
         }
         Waiting::Tailwind(side) => {
             let tailwind = Effect::Move(MoveId::new("tailwind").expect("a move"));
-            battle.trace_handler(tailwind, HolderId::Side(side), Handler::SideResidual);
+            battle.trace_handler(tailwind, Holding::Side(side), Handler::SideResidual);
             field_countdown::tailwind(battle, side);
             Ok(())
         }
@@ -236,7 +236,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             ..
         } => {
             if effects::still_has(battle, holder, effect) {
-                battle.trace_handler(effect, HolderId::Pokemon(holder), Handler::Residual);
+                battle.trace_handler(effect, Holding::Pokemon(holder), Handler::Residual);
                 (residual.run)(battle, holder)?;
             }
             Ok(())
@@ -245,7 +245,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             let volatiles = battle.state.pokemon(holder).volatiles();
             if let Some(&Some(turns)) = volatiles.get(&name) {
                 let left = field_countdown::count_down(turns);
-                battle.set_condition(HolderId::Pokemon(holder), name, left);
+                battle.set_condition(Holding::Pokemon(holder), name, left);
             }
             Ok(())
         }

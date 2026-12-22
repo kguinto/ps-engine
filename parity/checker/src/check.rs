@@ -30,7 +30,7 @@ use ps_engine::{
 
 use crate::choice;
 use crate::compare;
-use crate::engine_trace::{self, EngineEvent};
+use crate::engine_events::{self, EngineEvent};
 use crate::recording::{Choices, GameType, Recording, Requests, Roll, Scenario, Snapshot, Step};
 use crate::refusals;
 use crate::showdown;
@@ -195,7 +195,7 @@ fn play(
         let (played, output) = take_step(&state, &choices, &expected.named, left, see)
             .map_err(|stop| stop.verdict(index, expected))?;
         if let Some(traces) = progress.traces.as_deref_mut() {
-            traces.push(engine_trace::events(&output));
+            traces.push(engine_events::events(&output));
         }
         if let Some(difference) = compare::step(index, expected, &played) {
             progress.engine_log = Some(played.log);

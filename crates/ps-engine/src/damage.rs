@@ -25,6 +25,8 @@ use std::borrow::Cow;
 
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
+mod steps;
+
 use crate::battle::Battle;
 use crate::effects;
 use crate::grounded::Grounded;
@@ -33,9 +35,10 @@ use crate::moves::Usable;
 use crate::speed::staged;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, CalculationStep, ConditionId, DamageCalculation, Effect,
-    EffectMoment, LineKind, MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind,
+    MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
+use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
 const LEVEL: u32 = 50;
@@ -118,67 +121,6 @@ fn calculate(
     Ok((modify(battle, hit, base, crit, steps)?, crit))
 }
 
-/// The steps of a calculation, kept only when the trace is on.
-struct Steps(Option<Vec<CalculationStep>>);
-
-impl Steps {
-    fn push(&mut self, step: Step) {
-        if let Some(steps) = &mut self.0 {
-            steps.push(CalculationStep {
-                name: step.name,
-                from: step.from,
-                to: step.to,
-                modifier: step.modifier.map(Modifier::in_4096ths),
-                stage: step.stage,
-                effects: step.effects,
-            });
-        }
-    }
-
-    /// Whether they're kept, for work that's only needed for them.
-    const fn kept(&self) -> bool {
-        self.0.is_some()
-    }
-}
-
-/// A step, before it's kept.
-struct Step {
-    name: &'static str,
-    from: Option<u32>,
-    to: u32,
-    modifier: Option<Modifier>,
-    stage: Option<i8>,
-    effects: Vec<Effect>,
-}
-
-impl Step {
-    const fn new(name: &'static str, from: Option<u32>, to: u32) -> Self {
-        Self {
-            name,
-            from,
-            to,
-            modifier: None,
-            stage: None,
-            effects: Vec::new(),
-        }
-    }
-
-    fn by(mut self, modifier: Modifier) -> Self {
-        self.modifier = Some(modifier);
-        self
-    }
-
-    const fn at_stage(mut self, stage: i8) -> Self {
-        self.stage = Some(stage);
-        self
-    }
-
-    fn with(mut self, effects: Vec<Effect>) -> Self {
-        self.effects = effects;
-        self
-    }
-}
-
 /// Whether the hit is a critical hit. Showdown rolls 1 in 24 at the first stage, 1 in 8
 /// at the second, 1 in 2 at the third and always at the fourth, and rolls at the fourth
 /// too. A move that always crits doesn't roll.
@@ -239,23 +181,6 @@ fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
     let power = modifier.apply(base).max(1);
     steps.push(changed("base-power", base, power, modifier, effects));
     power
-}
-
-/// A step that multiplies, with the effects that changed it. One that changed nothing
-/// has no multiplier, as in Showdown's trace.
-fn changed(
-    name: &'static str,
-    from: u32,
-    to: u32,
-    modifier: Modifier,
-    effects: Vec<Effect>,
-) -> Step {
-    let step = Step::new(name, Some(from), to).with(effects);
-    if modifier == Modifier::ONE {
-        step
-    } else {
-        step.by(modifier)
-    }
 }
 
 /// Which stat a move attacks with and which it hits, before effects.
@@ -454,9 +379,9 @@ fn modify(
     Ok(damage % (1 << 16))
 }
 
-/// The weather's change to damage, by the target's weather: rain strengthens Water moves
-/// and weakens Fire moves, and the sun the other way round.
-/// The weather that changed it, if one did.
+/// The weather's change to damage, by the target's weather, and the weather if it
+/// changed it: rain strengthens Water moves and weakens Fire moves, and the sun the other
+/// way round.
 fn weather(battle: &Battle<'_>, hit: &Hit<'_>) -> (Modifier, Option<ConditionId>) {
     let Some(weather) = battle.state.weather() else {
         return (Modifier::ONE, None);

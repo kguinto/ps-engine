@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::check::{self, Outcome};
 use crate::disk::{json_files, list, parse_json, read, read_json};
-use crate::engine_trace::EngineEvent;
+use crate::engine_events::EngineEvent;
 use crate::recording::{Recording, Scenario};
 use crate::threads;
 

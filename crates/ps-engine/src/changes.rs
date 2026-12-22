@@ -17,7 +17,7 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::state::Lasting;
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{
     Arg, BoostStat, Change, ConditionId, Effect, EffectName, ItemId, LineKind, MoveId, PokemonId,
     Question, Remaining, StepError, Tag,
@@ -209,6 +209,9 @@ impl Battle<'_> {
     pub(crate) fn set_hp(&mut self, pokemon: PokemonId, to: u16) {
         let from = self.state.pokemon(pokemon).hp();
         self.state.pokemon_mut(pokemon).set_hp(to);
+        if from == to {
+            return;
+        }
         self.trace_change(|battle| Change::Hp {
             pokemon: battle.pokemon_ref(pokemon),
             from,
@@ -227,6 +230,9 @@ impl Battle<'_> {
             .expect("only a move the Pokémon has");
         let from = slot.pp;
         slot.pp = to;
+        if from == to {
+            return;
+        }
         self.trace_change(|battle| Change::Pp {
             pokemon: battle.pokemon_ref(pokemon),
             id,
@@ -250,7 +256,7 @@ impl Battle<'_> {
 
     /// Starts a condition, changes how long it has left, or ends it, with no line. On the
     /// field, a weather or terrain replaces the one there.
-    pub(crate) fn set_condition(&mut self, on: HolderId, name: EffectName, left: Remaining) {
+    pub(crate) fn set_condition(&mut self, on: Holding, name: EffectName, left: Remaining) {
         let turns = match left {
             Remaining::Turns(turns) => Some(Some(turns)),
             Remaining::UntilEnded => Some(None),
@@ -259,33 +265,33 @@ impl Battle<'_> {
         let as_move = || MoveId::new(name.as_str()).expect("a condition from a move");
         let lasting = |turns: Option<u8>| turns.expect("it lasts a number of turns");
         match on {
-            HolderId::Pokemon(id) => {
+            Holding::Pokemon(id) => {
                 let volatiles = self.state.pokemon_mut(id).volatiles_mut();
                 match turns {
                     Some(turns) => volatiles.insert(name, turns),
                     None => volatiles.remove(&name),
                 };
             }
-            HolderId::Side(side) => {
+            Holding::Side(side) => {
                 let conditions = &mut self.state.side_mut(side).conditions;
                 match turns {
                     Some(turns) => conditions.insert(as_move(), lasting(turns)),
                     None => conditions.remove(&as_move()),
                 };
             }
-            HolderId::Field if WEATHERS.contains(&name.as_str()) => {
+            Holding::Field if WEATHERS.contains(&name.as_str()) => {
                 self.state.weather = turns.map(|turns| Lasting {
                     id: ConditionId::new(name.as_str()).expect("a weather"),
                     turns: lasting(turns),
                 });
             }
-            HolderId::Field if name.as_str().ends_with("terrain") => {
+            Holding::Field if name.as_str().ends_with("terrain") => {
                 self.state.terrain = turns.map(|turns| Lasting {
                     id: as_move(),
                     turns: lasting(turns),
                 });
             }
-            HolderId::Field => {
+            Holding::Field => {
                 match turns {
                     Some(turns) => self.state.field.insert(as_move(), lasting(turns)),
                     None => self.state.field.remove(&as_move()),
@@ -313,7 +319,7 @@ impl Battle<'_> {
         };
         let turns = self.lasting(source, rock);
         let name = Effect::Condition(weather).name();
-        self.set_condition(HolderId::Field, name, Remaining::Turns(turns));
+        self.set_condition(Holding::Field, name, Remaining::Turns(turns));
         let args = self.started_by(Arg::Effect(Effect::Condition(weather)), source, effect);
         self.add(LineKind::Weather, args);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
@@ -327,7 +333,7 @@ impl Battle<'_> {
         }
         let turns = self.lasting(source, "terrainextender");
         let name = Effect::Move(terrain).name();
-        self.set_condition(HolderId::Field, name, Remaining::Turns(turns));
+        self.set_condition(Holding::Field, name, Remaining::Turns(turns));
         let args = self.started_by(Arg::Effect(Effect::Move(terrain)), source, effect);
         self.add(LineKind::FieldStart, args);
         // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.

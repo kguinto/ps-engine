@@ -12,7 +12,7 @@ use super::{
     EngineStep, Row, Setup, View, draws, effect_did, engine_event, engine_event_kind, holder,
     modifier, roll_value, step_effect, step_in_words,
 };
-use crate::engine_trace::EngineEvent;
+use crate::engine_events::EngineEvent;
 use crate::trace::{AccuracyTrace, CalculationStep, DamageTrace, SpeedTrace, StackFrame};
 
 /// What to show.

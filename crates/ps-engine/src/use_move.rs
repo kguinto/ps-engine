@@ -25,7 +25,7 @@ use crate::damage::Hit;
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::moves::{self, Usable};
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, Handler, HpInfo,
@@ -82,7 +82,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
     let lock = EffectName::new("choicelock").expect("an effect");
     if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
-        battle.set_condition(HolderId::Pokemon(user), lock, Remaining::UntilEnded);
+        battle.set_condition(Holding::Pokemon(user), lock, Remaining::UntilEnded);
     }
     let occurrence = battle.count_use(position, Effect::Move(id).name());
     let moment = |target, stage| EffectMoment {
@@ -177,7 +177,7 @@ fn hits(
 ) -> Result<bool, StepError> {
     if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
         let effect = Effect::Move(usable.id);
-        battle.trace_handler(effect, HolderId::Pokemon(user), Handler::TryHit);
+        battle.trace_handler(effect, Holding::Pokemon(user), Handler::TryHit);
         if !try_hit(battle, user, target) {
             battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
             battle.attr_last_move(Tag::Still);
@@ -345,7 +345,7 @@ fn apply(
     }
     let hit = usable.hooks.map(|hooks| hooks.hit);
     if hit.is_some() {
-        battle.trace_handler(Effect::Move(id), HolderId::Pokemon(user), Handler::Hit);
+        battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Hit);
     }
     if let Some(hit) = hit
         && !hit(battle, user, target)?

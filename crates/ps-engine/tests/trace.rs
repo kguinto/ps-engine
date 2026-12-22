@@ -111,6 +111,16 @@ fn changes(output: &StepOutput) -> Vec<&Change> {
         .collect()
 }
 
+/// Whether a change is to the same value, which isn't recorded.
+fn to_the_same(change: &Change) -> bool {
+    match change {
+        Change::Boost { from, to, .. } => from == to,
+        Change::Hp { from, to, .. } => from == to,
+        Change::Pp { from, to, .. } => from == to,
+        _ => false,
+    }
+}
+
 fn line_kind(entry: &LogEntry) -> LineKind {
     match entry {
         LogEntry::Line(line) => line.kind,
@@ -255,6 +265,7 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
     )));
 
     let turn = step(&started.state, &own_moves(), Rolls::likeliest()).unwrap();
+    assert!(!changes(&turn).into_iter().any(to_the_same));
     let field = handlers(&turn)
         .into_iter()
         .position(|(_, handler)| handler == Handler::FieldResidual);
@@ -305,6 +316,7 @@ fn a_damage_calculation_is_traced_step_by_step() {
         },
     ]));
     let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    assert!(!changes(&turn).into_iter().any(to_the_same));
     let calculation = turn
         .trace
         .iter()

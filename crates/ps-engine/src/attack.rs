@@ -13,7 +13,7 @@
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
 use crate::effects;
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{Arg, ConditionId, Effect, Handler, ItemId, LineKind, PokemonId, StepError, Tag};
 
 /// The hit of an attack on its target.
@@ -38,7 +38,7 @@ pub(crate) fn hit(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepErro
         if let Some(react) = hooks.damaging_hit
             && effects::still_has(battle, hit.target, effect)
         {
-            let holder = HolderId::Pokemon(hit.target);
+            let holder = Holding::Pokemon(hit.target);
             battle.trace_handler(effect, holder, Handler::DamagingHit);
             react(battle, hit.target, hit)?;
         }

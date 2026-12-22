@@ -24,7 +24,7 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, RollId, StepError};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
@@ -145,7 +145,7 @@ pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), St
         done[i] = true;
         let (_, _, holder, effect, hook) = waiting[i];
         if still_has(battle, holder, effect) {
-            battle.trace_handler(effect, HolderId::Pokemon(holder), Handler::AnyAfterMove);
+            battle.trace_handler(effect, Holding::Pokemon(holder), Handler::AnyAfterMove);
             (hook.run)(battle, holder)?;
         }
     }

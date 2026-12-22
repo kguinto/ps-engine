@@ -14,7 +14,7 @@ use std::fmt::Write;
 use super::log_diff::{Pair, pair_up, split_difference};
 use super::row_html::row_html;
 use super::{EngineStep, Row, StepView, engine_event, engine_event_kind, step_in_words};
-use crate::engine_trace::EngineEvent;
+use crate::engine_events::EngineEvent;
 use crate::frame::escape;
 use crate::trace::CalculationStep;
 use crate::verdict::Verdict;

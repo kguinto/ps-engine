@@ -396,7 +396,7 @@ Each comes just above the line of the
 engine's log that followed it, beside Showdown's trace for the same line, so where the two do
 different things the first can be found, not only the line that came out wrong. It's only
 shown, never compared: the two record different things at different places. The checker puts
-it in the viewer's terms in `checker/src/engine_trace.rs`.
+it in the viewer's terms in `checker/src/engine_events.rs`.
 A step runs from one decision to the next, so a turn can take several, when someone has to
 choose a Pokémon partway through.
 

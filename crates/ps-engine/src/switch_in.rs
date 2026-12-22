@@ -13,7 +13,7 @@
 
 use crate::battle::Battle;
 use crate::effects::{self, Hook};
-use crate::trace::HolderId;
+use crate::trace::Holding;
 use crate::{Effect, Handler, Moment, PokemonId, Position, Question, StepError};
 
 /// An effect waiting to act.
@@ -54,7 +54,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(),
             Effect::Move(_) | Effect::Condition(_) => unreachable!("only abilities and items"),
         };
         if holder.hp() > 0 && still {
-            battle.trace_handler(w.effect, HolderId::Pokemon(w.holder), w.handler);
+            battle.trace_handler(w.effect, Holding::Pokemon(w.holder), w.handler);
             (w.hook.run)(battle, w.holder)?;
         }
     }

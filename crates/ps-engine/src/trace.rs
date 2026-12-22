@@ -1,7 +1,8 @@
 //! The trace of a step: what the engine did, in order. Which effects' handlers ran, what
-//! changed, each roll, and how each hit's damage was worked out, each placed in the log. It comes with every step, in
-//! [`StepOutput::trace`](crate::StepOutput::trace), for finding out why the engine
-//! differs from Showdown, or for showing how a result came about. It's on by default; a
+//! changed, each roll, and how each hit's damage was worked out, each placed in the log.
+//! It comes with every step, in [`StepOutput::trace`](crate::StepOutput::trace), for
+//! finding out why the engine differs from Showdown, or for showing how a result came
+//! about. It's on by default; a
 //! caller that doesn't want it turns it off with
 //! [`StepOptions::trace`](crate::StepOptions::trace), and then it costs nothing but a
 //! check at each place an event would be recorded. It isn't part of the battle's state,
@@ -57,7 +58,7 @@ pub enum TraceEvent {
         /// Which of its handlers.
         handler: Handler,
     },
-    /// Something in the battle changed.
+    /// Something in the battle changed. A change to the same value isn't recorded.
     Change {
         /// How many entries of the log came before it.
         at: usize,
@@ -269,7 +270,7 @@ impl Recorder {
 
 impl Battle<'_> {
     /// Records that an effect's handler is about to run.
-    pub(crate) fn trace_handler(&mut self, effect: Effect, holder: HolderId, handler: Handler) {
+    pub(crate) fn trace_handler(&mut self, effect: Effect, holder: Holding, handler: Handler) {
         if !self.recorder.on {
             return;
         }
@@ -304,11 +305,11 @@ impl Battle<'_> {
     }
 
     /// What a holder is called in the trace.
-    pub(crate) fn holder(&self, holder: HolderId) -> Holder {
+    pub(crate) fn holder(&self, holder: Holding) -> Holder {
         match holder {
-            HolderId::Pokemon(id) => Holder::Pokemon(self.pokemon_ref(id)),
-            HolderId::Side(side) => Holder::Side(side),
-            HolderId::Field => Holder::Field,
+            Holding::Pokemon(id) => Holder::Pokemon(self.pokemon_ref(id)),
+            Holding::Side(side) => Holder::Side(side),
+            Holding::Field => Holder::Field,
         }
     }
 
@@ -342,7 +343,7 @@ impl Battle<'_> {
 
 /// Whose an effect is, or what a condition is on, inside the engine.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum HolderId {
+pub(crate) enum Holding {
     Pokemon(PokemonId),
     Side(SideId),
     Field,
