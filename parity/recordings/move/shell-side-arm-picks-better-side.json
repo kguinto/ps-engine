@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "5e007022ac665b50a7cf6dfd93d262c4e8a1e618764fa999f2d3798a3b2b06b3",
+"scenario": "34bac97528988a2f3386d4b0c6117d8c8c075d018744630611d0cc9bda5f0d7d",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"slowbrogalar","position":null,"hp":170,"maxhp":170,"status":null,"item":null,"ability":"honeygather","types":["Poison","Psychic"],"stats":{"atk":120,"def":115,"spa":120,"spd":90,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["shellsidearm",12,12]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"aromatisse","position":null,"hp":208,"maxhp":208,"status":null,"item":null,"ability":"honeygather","types":["Fairy"],"stats":{"atk":92,"def":92,"spa":119,"spd":109,"spe":49},"boosts":{},"speed":49,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"hydreigon","position":null,"hp":167,"maxhp":167,"status":null,"item":null,"ability":"honeygather","types":["Dark","Dragon"],"stats":{"atk":125,"def":110,"spa":145,"spd":110,"spe":118},"boosts":{},"speed":118,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

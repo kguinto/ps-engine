@@ -1,5 +1,5 @@
 {
-  "about": "Shell Side Arm is special against a foe with low Special Defense, and becomes a physical contact move against one with low Defense",
+  "about": "Shell Side Arm becomes a physical contact move against a foe its physical side does more damage to, and against one where both sides do the same, Showdown picks at random (special here)",
   "subjects": ["move:shellsidearm"],
   "expect": [
     "|-hint|Physical Shell Side Arm",
