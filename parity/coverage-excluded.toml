@@ -446,6 +446,8 @@ reason = "it needs Nightmare"
 needs = ["move:nightmare"]
 blocks = [
   { effect = "condition:slp", callback = "onStart", code = '{ this.add("-end", target, "Nightmare", "[silent]"); }' },
+  { effect = "condition:slp", callback = "engine:pokemon cureStatus", code = '{ this.battle.add("-end", this, "Nightmare", "[silent]"); }' },
+  { effect = "condition:slp", callback = "engine:pokemon clearStatus", code = '{ this.battle.add("-end", this, "Nightmare", "[silent]"); }' },
 ]
 
 [[excluded]]
@@ -1338,6 +1340,7 @@ blocks = [
   { effect = "engine:actions", callback = "useMoveInner", code = ': "-notarget"' },
   { effect = "engine:actions", callback = "useMoveInner", code = ': "-notarget" (2)' },
   { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'else { targetHits = this.battle.sample([2, 2, 2, 3, 3, 3, 4, 5]); }' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = '|| this.battle.gen === 4' },
   { effect = "engine:actions", callback = "secondaries", code = '? secondary.chance % 256' },
   { effect = "engine:actions", callback = "modifyDamage", code = ': 0.5' },
   { effect = "engine:actions", callback = "modifyDamage", code = ': 2' },
@@ -1655,6 +1658,7 @@ blocks = [
   { effect = "engine:actions", callback = "runMove", code = '(a, b) => -(b.storedStats["spe"] - a.storedStats["spe"]) || b.abilityState.effectOrder - a.abilityState.effectOrder' },
   { effect = "engine:actions", callback = "runMove", code = '{ if (this.battle.resolveFaints()) break; if (dancer.fainted) continue; this.battle.add("-activate", dancer, "ability: D…' },
   { effect = "engine:actions", callback = "runMove", code = '&& pokemon.volatiles["lockedmove"]' },
+  { effect = "condition:lockedmove", callback = "engine:actions runMove", code = 'delete pokemon.volatiles["lockedmove"];' },
 ]
 
 [[excluded]]
