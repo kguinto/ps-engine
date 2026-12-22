@@ -6,18 +6,20 @@
 //! Showdown made, in order, and its tie orders and targets by name. The first step
 //! that differs is a mismatch. A step the engine can't play yet is unported, naming
 //! what it stopped at. Before each step, the choices Showdown refused there are tried
-//! on the engine, which has to refuse them too; [`refusals`] does that. A recording can
+//! on the engine, which has to refuse them too and ask the same afterwards; [`refusals`]
+//! does that, and the step is played from the state the last refusal left. A recording can
 //! end with a step after the battle is over that has only refused choices, so there's
 //! nothing more to play.
 //!
 //! A finished step's log, requests and state are put in Showdown's form by
 //! [`showdown`] to be compared. Speed ties are given to the engine by name, and a name
 //! that doesn't fit what Showdown has under it is a difference; [`compare`] says when
-//! one fits. Its other rolls so far are chances, such as accuracy, which take their
-//! numbers from the recording's in order: each is compared with Showdown's as how many
-//! results were possible and the number drawn. Rolls of other kinds can't be compared
-//! yet, so a step that makes one is unported. When the numbers run out, the step is
-//! played again with more, only to see whether a tie under a wrong name used them up.
+//! one fits. Its other rolls so far are chances, such as accuracy, and damage rolls,
+//! which take their numbers from the recording's in order: each is compared with
+//! Showdown's as how many results were possible and the number drawn. Rolls of other
+//! kinds can't be compared yet, so a step that makes one is unported. When the numbers
+//! run out, the step is played again with more, only to see whether a tie under a wrong
+//! name used them up.
 
 use std::collections::BTreeMap;
 
@@ -151,7 +153,7 @@ fn play(
         if scenario.game_type == GameType::Singles {
             return Err(Verdict::Unported("singles".to_owned()));
         }
-        refusals::try_refusals(index, &state, expected, left, see)?;
+        state = refusals::try_refusals(index, &state, expected, left, see)?;
         if index > 0 && expected.choices.p1.is_none() && expected.choices.p2.is_none() {
             // Only refused choices, after the end.
             progress.steps += 1;
@@ -277,9 +279,11 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
             }
+            // Showdown's damage roll is `random(16)`.
+            (RollValue::Damage(_), false) => rolls.push(Roll(16, record.numbers[0])),
             _ => {
                 return Err(Stop::Unported(
-                    "comparing rolls other than speed ties and chances".to_owned(),
+                    "comparing rolls other than speed ties, chances and damage".to_owned(),
                 ));
             }
         }
@@ -318,10 +322,25 @@ pub(crate) fn read_choices(
             })?;
             u8::try_from(place).ok()
         };
-        choice
-            .as_deref()
-            .map(|text| choice::parse(side, text, &names))
-            .transpose()
+        let Some(text) = choice.as_deref() else {
+            return Ok(None);
+        };
+        // The engine drops extra Pokémon from a team choice, which Showdown doesn't do for
+        // one in brackets: it refuses it as invalid.
+        let bring = match state.phase() {
+            Phase::Awaiting(requests) => match requests.side(side) {
+                ps_engine::Request::TeamPreview { bring, .. } => Some(usize::from(*bring)),
+                _ => None,
+            },
+            Phase::NotStarted | Phase::Ended(_) => None,
+        };
+        let listed = text.strip_prefix("team ").and_then(choice::bracketed);
+        if let (Some(listed), Some(bring)) = (listed, bring)
+            && listed.split(',').count() > bring
+        {
+            return Err(format!("{text:?} brings more than {bring}"));
+        }
+        choice::parse(side, text, &names).map(Some)
     };
     Ok(ps_engine::Choices {
         p1: read(SideId::P1, &choices.p1)?,
@@ -413,7 +432,10 @@ mod tests {
     fn the_engine_starts_the_battle_and_stops_at_the_first_attack() {
         let (scenario, recording) = example();
         let outcome = check(&scenario, &recording);
-        assert_eq!(outcome.verdict, Verdict::Unported("attacks".to_owned()));
+        assert_eq!(
+            outcome.verdict,
+            Verdict::Unported("attacks that hit more than one Pokémon".to_owned())
+        );
         let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
         assert_eq!(outcome.lines, started);
         assert_eq!((outcome.steps, outcome.step), (2, Some(2)));

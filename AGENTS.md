@@ -3,8 +3,8 @@
 A battle engine for Pokémon Champions, written in Rust. It must give exactly the
 same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown),
 with every random result decided by the caller. It is at an early stage:
-a battle can be started, and turns played in which every Pokémon uses a status
-move, but not attacks or switches.
+a battle can be started, and turns played with status moves and attacks that
+hit one Pokémon once, but not switches or knockouts.
 
 ## Layout
 

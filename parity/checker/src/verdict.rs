@@ -105,6 +105,9 @@ pub enum Part {
     State(String),
     /// A choice Showdown refused before the step's own, by its place in the list, from 1.
     Refusal(usize),
+    /// What the player was asked after a refused choice, by the choice's place in the
+    /// list, from 1, and the path into the request.
+    RefusalRequest(usize, String),
 }
 
 /// What one side has where they differ.
@@ -245,6 +248,9 @@ impl fmt::Display for Part {
             Self::Requests(path) => write!(f, "requests {path}"),
             Self::State(path) => write!(f, "state {path}"),
             Self::Refusal(number) => write!(f, "refused choice {number}"),
+            Self::RefusalRequest(number, path) => {
+                write!(f, "the request after refused choice {number} {path}")
+            }
         }
     }
 }

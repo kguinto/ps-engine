@@ -247,7 +247,10 @@ fn what_isnt_supported_is_named() {
         Err(StepError::Unported(what)) => what.into_owned(),
         other => panic!("expected it to be unported, got {other:?}"),
     };
-    assert_eq!(not_supported(&with((0, Some(Position::P2A)))), "attacks");
+    assert_eq!(
+        not_supported(&with((0, Some(Position::P2A)))),
+        "move: Body Slam"
+    );
     assert_eq!(not_supported(&with((1, None))), "move: Curse");
     // A move that needs a target has to be given one.
     let error = step(&state, &with((0, None)), Rolls::likeliest()).unwrap_err();

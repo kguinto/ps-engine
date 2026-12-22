@@ -11,11 +11,17 @@
 //! A switch is refused as invalid if there's no Pokémon in that place, it's already on
 //! the field, it has fainted, or the side's other slot chose it too. Nothing can trap a
 //! Pokémon yet, so a switch is never unavailable.
+//!
+//! A disabled move is refused as unavailable when the refusal shows the player something
+//! new, and as invalid when it doesn't, as Showdown names them (`reveal.rs`). Whether it's
+//! disabled is the truth, not what the request shows: a move hidden from the last
+//! Pokémon on the field is refused too.
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::moves;
+use crate::reveal;
 use crate::send_out::SwitchAction;
 use crate::state::ACTIVE_PER_SIDE;
 use crate::use_move::MoveAction;
@@ -190,10 +196,13 @@ fn read_slot(
         target => target,
     };
     if !usable(index) {
-        return Err(StepError::UnavailableChoice(format!(
-            "{position}: {} is disabled",
-            slot.id
-        )));
+        let why = format!("{position}: {} is disabled", slot.id);
+        return Err(reveal::refuse_disabled(
+            &battle.state,
+            position,
+            slot.id,
+            why,
+        ));
     }
     Ok(MoveAction {
         user,
