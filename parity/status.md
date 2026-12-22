@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 80 of 1535 |
+| Scenarios matched | 82 of 1535 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -822,7 +822,7 @@
 | choice/move-named-while-recharging-needs-a-target | unported: move: Hyper Beam |
 | choice/revival-blessing-choices | unported: move: Memento |
 | choice/switch-choices-that-are-refused | unported: move: Memento |
-| choice/switch-while-trapped-is-refused | unported: ability: Shadow Tag |
+| choice/switch-while-trapped-is-refused | match |
 | choice/team-choices-that-are-refused | match |
 | choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: move: Body Slam |
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
@@ -1380,7 +1380,7 @@
 | move/hurricane-in-sun | unported: move: Hurricane |
 | move/ice-spinner-ends-terrain | unported: move: Ice Spinner |
 | move/ice-spinner-ends-terrain-through-substitute | unported: move: Ice Spinner |
-| move/imprison-blocks-shared-moves | unported: move: Imprison |
+| move/imprison-blocks-shared-moves | match |
 | move/infernal-parade-stronger-on-status | unported: move: Infernal Parade |
 | move/ingrain-grounds-a-flying-type | unported: move: Ingrain |
 | move/ingrain-heals-and-holds-ground | unported: move: Ingrain |

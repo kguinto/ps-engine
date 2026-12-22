@@ -1,11 +1,11 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: paralysis may stop the move (`paralysis.rs`). PP is taken, or the move
-//! can't be used if there's none left. The log says the move was used. The move's own
-//! check that it can hit runs, then whether the target's types are immune to it, then
-//! whether a Dark type is immune to it for being made faster by Prankster, then its
-//! accuracy is rolled, unless it can't miss. Then an attack hits (`attack.rs`). A status
+//! In order: a foe's Imprison (`moves/imprison.rs`) or paralysis (`paralysis.rs`) may
+//! stop the move. PP is taken, or the move can't be used if there's none left. The log
+//! says the move was used. The move's own check that it can hit runs, then whether the
+//! target's types are immune to it, then whether a Dark type is immune to it for being
+//! made faster by Prankster, then its accuracy is rolled, unless it can't miss. Then an attack hits (`attack.rs`). A status
 //! move changes stats, heals, gives a status, or does what its code does instead;
 //! Showdown writes `-fail` for one only where something said it failed: healing at full
 //! HP, a status that can't start (`changes.rs`), or its code. Stats that can't go any
@@ -55,8 +55,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     let usable = moves::usable(battle, id)?;
     let target = target(battle, action, position)?;
-    // Showdown's `BeforeMove` event: paralysis may stop the move before it's used.
-    if paralysis::stops_move(battle, user, position)? {
+    // Showdown's `BeforeMove` event: a foe's Imprison, then paralysis, may stop the move
+    // before it's used.
+    if moves::imprison::stops_move(battle, user, id)?
+        || paralysis::stops_move(battle, user, position)?
+    {
         return Ok(());
     }
 

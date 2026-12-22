@@ -12,6 +12,7 @@
 //! when it's used.
 
 mod helpinghand;
+pub(crate) mod imprison;
 mod spite;
 mod tailwind;
 mod trickroom;
@@ -56,6 +57,7 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "helpinghand" => helpinghand::HOOKS,
+        "imprison" => imprison::HOOKS,
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
