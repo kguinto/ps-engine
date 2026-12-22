@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 
 import { hasRun, missedBlocks } from './code-blocks.ts';
 import type { Measured, Uses } from './measure.ts';
+import type { OutcomesReport } from './outcome-report.ts';
 
 /** How one effect did. Written only with the parts that aren't empty. */
 export interface EffectReport extends Uses {
@@ -15,6 +16,8 @@ export interface EffectReport extends Uses {
   not_run?: string[];
   /** For callbacks that did, the code of each block that didn't. */
   missed?: Record<string, string[]>;
+  /** The outcomes of its own rolls, which coverage.ts adds for an effect that rolls. */
+  outcomes?: OutcomesReport;
 }
 
 /** The count of random battles stops here, so that a small change to them doesn't alter the file. */
