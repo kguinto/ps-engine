@@ -189,7 +189,7 @@ The engine has to give the same output for the same input in every process and o
 every machine, but the check only compares what Showdown has too, on the machine it runs
 on. `fingerprint` plays every scenario and recorded random battle as the check does, and
 hashes everything the engine gives back: each step's log, rolls and whole state, each
-refused choice's error, and the check's outcome. A file of these from another run is
+refused choice's result, and the check's outcome. A file of these from another run is
 compared battle by battle. Hashing in Rust is seeded afresh in each process, so a result
 that depends on the order of a `HashMap` shows up as a difference between two runs.
 
