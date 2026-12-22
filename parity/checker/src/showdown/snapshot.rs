@@ -2,12 +2,13 @@
 //! battle that are compared after each step (`recording::Snapshot`).
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
-//! weren't brought. The engine doesn't have slot conditions yet, so those are always
-//! empty, with an entry for each slot on the field, nor side conditions with layers.
+//! weren't brought. The only slot condition the engine has is Revival Blessing's, while
+//! its user's player chooses whom to revive; there's an entry for each slot on the
+//! field. It has no side conditions with layers.
 
 use std::collections::BTreeMap;
 
-use ps_engine::{BattleState, Pokemon, PokemonId, SideId};
+use ps_engine::{BattleState, Pokemon, PokemonId, Position, SideId, Slot};
 
 use crate::recording::{PokemonSnapshot, SideCondition, SideSnapshot, Snapshot, Timed};
 
@@ -47,7 +48,17 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
                 (id.to_string(), condition)
             })
             .collect(),
-        slots: vec![Timed::new(); state.game_type().active_per_side()],
+        slots: [Slot::A, Slot::B][..state.game_type().active_per_side()]
+            .iter()
+            .map(|&slot| {
+                // Revival Blessing's slot condition, on its user's slot until it revives.
+                let reviving = state.reviving() == Some(Position::new(side, slot));
+                reviving
+                    .then(|| ("revivalblessing".to_owned(), Some(1)))
+                    .into_iter()
+                    .collect()
+            })
+            .collect(),
         pokemon: (0..)
             .zip(info.pokemon())
             .map(|(index, pokemon)| {

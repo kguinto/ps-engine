@@ -6,16 +6,18 @@
 //! user, paralysing, as Thunder Wave does, and forcing the target out, as Roar does,
 //! aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
-//! aimed at the whole field or their own side, as Trick Room and Tailwind are. Attacks
-//! with no code are used if they hit one Pokémon or everyone next to their user, once or
-//! 2 to 5 times, with nothing more than damage, draining, recoil, changes to the user's
-//! stats, switching the user out, as U-turn does, forcing the target out, and side
+//! aimed at the whole field or their own side, as Trick Room and Tailwind are, and their
+//! code does what their data's condition or switching asks, as Revival Blessing's does.
+//! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
+//! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
+//! user's stats, switching the user out, as U-turn does, forcing the target out, and side
 //! effects that change stats, give a status, or make the target flinch or confused, and
 //! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
 //! Anything else stops the battle with an error naming it when it's used.
 
 mod helpinghand;
 pub(crate) mod imprison;
+mod revivalblessing;
 mod spite;
 mod tailwind;
 mod trickroom;
@@ -61,6 +63,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
+        "revivalblessing" => revivalblessing::HOOKS,
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
@@ -107,7 +110,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         .is_some_and(|status| attack || status != StatusId::Par)
         || (data.volatile_status.is_some() && hooks.is_none())
         || (data.side_condition.is_some() && hooks.is_none())
-        || data.slot_condition.is_some()
+        || (data.slot_condition.is_some() && hooks.is_none())
         || (data.pseudo_weather.is_some() && hooks.is_none())
         || data.terrain.is_some()
         || data.weather.is_some()
@@ -117,9 +120,11 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         // A status move that makes its user faint if it hits, such as Memento, is ported.
         || (data.selfdestruct.is_some()
             && (attack || data.selfdestruct != Some(ps_data::SelfDestruct::IfHit)))
-        // U-turn and the like are ported; the rest do more than switch their user out.
+        // U-turn and the like are ported, and a ported move's hooks do the switching;
+        // the rest do more than switch their user out.
         || (data.self_switch.is_some()
-            && !(attack && data.self_switch == Some(ps_data::SelfSwitch::Yes)))
+            && !((attack || hooks.is_some())
+                && data.self_switch == Some(ps_data::SelfSwitch::Yes)))
         || data.stalling_move.is_some()
         || data.calls_move.is_some()
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
