@@ -191,6 +191,7 @@ fn key(state: &BattleState, waiting: &Waiting) -> Option<((i32, u8), Position)> 
             let speed = state.pokemon(holder).recorded_speed();
             Some(((-speed, residual.sub_order), position))
         }
+        // A side has no Speed, and 5 is Tailwind's `onSideResidualSubOrder`.
         Waiting::Tailwind(side) => Some(((0, 5), Position::new(side, Slot::A))),
         _ => None,
     }

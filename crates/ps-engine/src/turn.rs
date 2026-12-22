@@ -1,6 +1,10 @@
 //! Playing a turn: Showdown's `commitChoices` and `turnLoop`, for turns in which every
 //! Pokémon on the field uses a move.
 //!
+//! When choices are made, each move gets a fraction of priority (Stall, Quick Claw),
+//! fixed for the turn. Quick Claw rolls for it then, and says so if it works, before the
+//! turn's first line.
+//!
 //! Moves go in order of priority, then of Speed. Showdown sorts the moves still to come
 //! before each one, after recording everyone's Speed again, so a Pokémon whose Speed
 //! changed partway through the turn moves at its new Speed. Pokémon with the same

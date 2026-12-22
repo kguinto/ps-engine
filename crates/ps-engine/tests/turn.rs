@@ -502,3 +502,81 @@ fn quick_claw_rolls_for_each_move() {
     let unlucky = step(&state, &choices, Rolls::likeliest()).unwrap();
     assert_eq!(users(&unlucky.log)[0], "p1b");
 }
+
+#[test]
+fn a_choice_item_locks_its_holder_into_its_move() {
+    let mut scarf = set("snorlax", 0, &["nastyplot", "swordsdance"]);
+    scarf.item = Some(ps_engine::ItemId::new("choicescarf").unwrap());
+    let state = started(
+        [scarf, set("garchomp", 0, &["nastyplot"])],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let holder = PokemonId {
+        side: SideId::P1,
+        index: 0,
+    };
+    let slots = turn.state.pokemon(holder).moves();
+    assert!(!slots[0].disabled && slots[1].disabled);
+    let other = Choices {
+        p1: Some(moves([(1, None), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let error = step(&turn.state, &other, Rolls::likeliest()).unwrap_err();
+    assert!(matches!(error, StepError::UnavailableChoice(_)), "{error}");
+}
+
+#[test]
+fn tailwind_ending_on_both_sides_is_a_tie() {
+    let tailwind = || set("pelipper", 0, &["tailwind"]);
+    let state = started(
+        [tailwind(), set("snorlax", 0, &["nastyplot"])],
+        [tailwind(), set("garchomp", 0, &["nastyplot"])],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let mut state = state;
+    for _ in 0..3 {
+        let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+        state = turn.state;
+    }
+    let last = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let names: Vec<String> = last.rolls.iter().map(|r| r.id.to_string()).collect();
+    assert!(
+        names.contains(&"t4:end-26:effect-order".to_owned()),
+        "{names:?}"
+    );
+    assert!(last.state.side(SideId::P1).conditions().is_empty());
+}
+
+#[test]
+fn prankster_at_a_dark_type_isnt_supported() {
+    let state = started(
+        [
+            with_ability(set("snorlax", 0, &["screech"]), "prankster"),
+            set("garchomp", 0, &["nastyplot"]),
+        ],
+        [
+            set("tyranitar", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves([(0, Some(Position::P2A)), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let error = step(&state, &choices, Rolls::likeliest()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "not supported yet: Prankster's move at a Dark type"
+    );
+}
