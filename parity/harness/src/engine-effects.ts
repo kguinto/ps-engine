@@ -10,11 +10,19 @@
 // The check has to be in one of the ways Showdown writes them, and on the block's own line,
 // where Showdown's build puts the whole of a condition. One that isn't recognised leaves the
 // block with the battle engine, so nothing goes uncounted.
+//
+// Coverage does this twice, through `countTowardsEffects`: with what ran in scenarios, for
+// `exercised.json`, and with what ran in any battle, to check the exclusions against. So an
+// exclusion of a block counted towards an effect is checked under the effect, where
+// `exercised.json` lists it.
 
 import { readFileSync } from 'node:fs';
 
 import { hasRun, missedBlocks } from './code-blocks.ts';
 import type { EffectReport } from './effect-report.ts';
+import { ENGINE } from './engine-code.ts';
+import { withoutExcluded } from './exclusions.ts';
+import type { Exclusion } from './exclusions.ts';
 import type { Measured } from './measure.ts';
 
 /** The ways Showdown checks for an effect, with the kinds of effect each could mean. */
@@ -140,11 +148,7 @@ function split({ text, outside }: { text: string; outside: string }): string[] {
 export function creditEffects(
   reports: Record<string, EffectReport>,
   effects: Record<string, EffectReport>,
-  {
-    engine,
-    generation,
-    ranInScenarios: ran,
-  }: Pick<Measured, 'engine' | 'generation' | 'ranInScenarios'>,
+  { engine, generation, ran }: Pick<Measured, 'engine' | 'generation' | 'ran'>,
 ) {
   const texts = new Map([...ran.keys()].map(file => [file, readFileSync(file, 'utf8')]));
   const listed = (effect: string) => Object.hasOwn(effects, effect);
@@ -179,4 +183,38 @@ export function creditEffects(
       }
     }
   }
+}
+
+/**
+ * The battle engine's reports without what's excluded under a class, with each block that's
+ * about one effect moved to that effect's report, as `exercised.json` has them.
+ *
+ * @remarks
+ * A block excluded under its class is taken off before anything moves, so it never moves. One
+ * about an excluded effect stays with the battle engine, since that effect isn't counted. What's
+ * excluded under an effect isn't taken off, so that it can be checked: `withoutExcluded` does
+ * that afterwards, for a block moved here as for any other.
+ *
+ * @param engine - the battle engine's, by class, from the code in `ran`. Left as it is.
+ * @param effects - each effect's, from the code in `ran`. Changed.
+ * @param ran - the code that ran: in scenarios, or in any battle
+ */
+export function countTowardsEffects(
+  engine: Record<string, EffectReport>,
+  effects: Record<string, EffectReport>,
+  exclusions: Exclusion[],
+  { engine: methods, generation, ran }: Pick<Measured, 'engine' | 'generation' | 'ran'>,
+): Record<string, EffectReport> {
+  const counted = withoutExcluded(
+    engine,
+    // An excluded effect isn't here to be left out.
+    exclusions.map(e => ({ ...e, blocks: e.blocks.filter(b => b.effect.startsWith(ENGINE)) })),
+  );
+  const excludedEffects = new Set(exclusions.flatMap(e => e.effects));
+  // The same entries, so that what's moved to them is in `effects`.
+  const listed = Object.fromEntries(
+    Object.entries(effects).filter(([effect]) => !excludedEffects.has(effect)),
+  );
+  creditEffects(counted, listed, { engine: methods, generation, ran });
+  return counted;
 }

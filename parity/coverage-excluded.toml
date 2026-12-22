@@ -15,6 +15,12 @@
 # another block can't rename one: only running part of the block itself, or a change to
 # Showdown's code, can.
 #
+# The battle engine's code that's about one effect counts towards that effect, so
+# `exercised.json` lists it under the effect, with the class and method as its function, such
+# as `condition:slp` → `engine:pokemon cureStatus`. Exclude it the same way:
+# `{ effect = "condition:slp", callback = "engine:pokemon cureStatus", code = '…' }`. It's
+# checked under the effect too, against every battle.
+#
 # An entry can also name `outcomes`: answers to a roll's question that no battle can give, as
 # `exercised.json` writes them, such as
 # `outcomes = [{ effect = "item:focusband", question = "focusband", answer = false }]`. The

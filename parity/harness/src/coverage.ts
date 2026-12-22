@@ -5,7 +5,7 @@
 // It says what the scenarios exercise, not whether the engine gets it right. Only
 // Showdown is involved: if no scenario reaches some code, matching every one says
 // nothing about it. The battle engine's code that's about one effect counts towards that
-// effect (engine-effects.ts).
+// effect (engine-effects.ts), both here and where the exclusions are checked.
 //
 // Random battles are played too, but don't count: they run an effect by chance, not to test
 // it. The file has how many ran each effect, as a place to look for an example. They also
@@ -44,7 +44,7 @@ import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { MOST_USES, reportEffects } from './effect-report.ts';
 import { ENGINE } from './engine-code.ts';
-import { creditEffects } from './engine-effects.ts';
+import { countTowardsEffects } from './engine-effects.ts';
 import type { EffectReport } from './effect-report.ts';
 import {
   exclusionProblems,
@@ -147,12 +147,17 @@ for (const result of results) {
 
 const { callbacks, withoutCode, engine: methods, generation } = results[0] as Measured;
 const excluded = JSON.parse(exclusions) as Exclusion[];
+// Made as `exercised.json` is, so that each exclusion is checked where it lists the block.
+const effectsAnywhere = reportEffects({ callbacks, withoutCode, generation, uses, ran });
+const engineAnywhere = reportEffects({ callbacks: methods, generation, uses, ran });
+countTowardsEffects(engineAnywhere, effectsAnywhere, excluded, {
+  engine: methods,
+  generation,
+  ran,
+});
 const problems = [
   ...unknownNeeds(loadShowdown(version.dir).Dex.mod('champions'), excluded),
-  ...exclusionProblems(
-    reportEffects({ callbacks: [...callbacks, ...methods], withoutCode, generation, uses, ran }),
-    excluded,
-  ),
+  ...exclusionProblems({ ...effectsAnywhere, ...engineAnywhere }, excluded),
   ...outcomeExclusionProblems(tallies, excluded),
 ];
 
@@ -167,7 +172,7 @@ const subjects = new Map(
     return [name, names ?? []];
   }),
 );
-const { effects, problems: wrongSubjects } = withSubjects(
+const { effects: inScenarios, problems: wrongSubjects } = withSubjects(
   withoutExcluded(
     reportEffects({ callbacks, withoutCode, generation, uses, ran: ranInScenarios }),
     excluded,
@@ -186,7 +191,7 @@ const outcomeReports = reportOutcomes(
 const excludedEffects = new Set(excluded.flatMap(e => e.effects));
 
 for (const [effect, outcomes] of outcomeReports) {
-  const entry = effects[effect];
+  const entry = inScenarios[effect];
 
   if (entry) {
     entry.outcomes = outcomes;
@@ -203,12 +208,14 @@ if (damageMissing) {
   throw new Error(`the damage roll never gave ${damageMissing.join(', ')}, even in random battles`);
 }
 
-const engineReports = withoutExcluded(
+const engineReports = countTowardsEffects(
   reportEffects({ callbacks: methods, generation, uses, ran: ranInScenarios }),
-  // An excluded effect isn't here to be left out.
-  excluded.map(e => ({ ...e, blocks: e.blocks.filter(b => b.effect.startsWith(ENGINE)) })),
+  inScenarios,
+  excluded,
+  { engine: methods, generation, ran: ranInScenarios },
 );
-creditEffects(engineReports, effects, { engine: methods, generation, ranInScenarios });
+// What's excluded among the battle engine's blocks that have just been moved to an effect.
+const effects = withoutExcluded(inScenarios, excluded);
 const engine: Report['engine'] = Object.fromEntries(
   Object.entries(engineReports).map(([name, { not_run, missed }]) => [
     name.slice(ENGINE.length),
