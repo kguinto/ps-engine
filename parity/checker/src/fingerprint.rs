@@ -15,7 +15,8 @@
 //! macOS built from the same commit. It can change with the source, so it's never kept.
 //! If a value's `Debug` text ever showed a pointer, or anything else that differs by
 //! machine, it would show up here as a difference that isn't one. It covers every
-//! scenario, and the random battles if they're recorded. A battle that's in one file but not the other is a difference too.
+//! scenario, and the random battles if they're recorded. A battle that's in one file but
+//! not the other is a difference too.
 
 use std::collections::BTreeMap;
 use std::path::Path;
