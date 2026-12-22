@@ -7,7 +7,7 @@
 //! the HP of each that isn't a Rock, Ground or Steel type and doesn't have Sand Veil,
 //! fastest first; one it knocks out faints once the weather is done (`faint.rs`). A
 //! Pokémon that has a Sitrus Berry to eat stops the battle, as that isn't ported. So does
-//! Grassy Terrain if anyone could be healed by it.
+//! Grassy Terrain if anyone on the field with HP left could be healed by it.
 
 use std::borrow::Cow;
 
@@ -90,11 +90,11 @@ pub(crate) fn terrain(battle: &mut Battle<'_>) -> Result<(), StepError> {
         return Ok(());
     };
     if id == MoveId::new("grassyterrain").expect("a move") {
-        let hurt = battle
-            .state
-            .active()
-            .iter()
-            .any(|(_, p)| battle.state.pokemon(*p).hp() < battle.state.pokemon(*p).stats().hp);
+        let hurt = battle.state.active().iter().any(|(_, p)| {
+            let pokemon = battle.state.pokemon(*p);
+            // Showdown heals no one out of HP.
+            pokemon.hp() > 0 && pokemon.hp() < pokemon.stats().hp
+        });
         if hurt {
             return Err(StepError::Unported(Cow::Borrowed(
                 "Grassy Terrain's healing",

@@ -19,6 +19,9 @@
 //! for that moment: `t3:start:move-order` before the first move, and
 //! `t3:after-p1a:move-order` after the move, or Mega Evolution, of whoever is in `p1a`.
 //!
+//! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
+//! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is cancelled.
+//!
 //! After the turn's first event, and after each switch, Mega Evolution and move, Showdown
 //! checks for effects that are waiting to act (`Update`). Nothing the engine has acts
 //! then, but each check is still a moment, counted so that later rolls are named as the
@@ -32,7 +35,7 @@ use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, end_of_turn, mega, moves, next_turn, speed, switch_in,
+    Question, RollId, StepError, drag, end_of_turn, mega, moves, next_turn, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -94,7 +97,12 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         battle.count_moment(Question::EffectOrder);
     }
 
-    while !actions.is_empty() {
+    loop {
+        // Showdown cancels the move of a Pokémon dragged out before it moved.
+        actions.retain(|(action, _)| battle.state.position(action.user).is_some());
+        if actions.is_empty() {
+            break;
+        }
         battle.update_speed();
         let order = order(battle, &actions)?;
         let next = actions
@@ -103,17 +111,14 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             .expect("the first in the order has an action");
         let (action, _) = actions.remove(next);
         battle.pending.retain(|id| *id != action.user);
-        if let Some(position) = battle.state.position(action.user) {
-            battle.moment = Moment::After(position);
-        }
-        // A Pokémon that has fainted or left doesn't act, and Showdown skips everything
-        // that follows an action.
-        if battle.state.pokemon(action.user).hp() == 0
-            || battle.state.position(action.user).is_none()
-        {
+        battle.moment = Moment::After(position(battle, action.user));
+        // A Pokémon that has fainted doesn't act, and Showdown skips everything that
+        // follows an action.
+        if battle.state.pokemon(action.user).hp() == 0 {
             continue;
         }
         use_move::run(battle, action)?;
+        drag::run(battle)?;
         if battle.after_action() {
             return Ok(());
         }

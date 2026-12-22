@@ -5,9 +5,9 @@
 //! against recordings of Showdown, in `parity/`.
 
 use ps_engine::{
-    AbilityId, BattleResult, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, Phase,
-    PlayerSpec, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice, SlotChoice,
-    SpeciesId, StatsTable, StepError, step,
+    AbilityId, BattleResult, BattleSpec, BattleState, Choices, Gender, ItemId, MoveId, NatureId,
+    Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice,
+    SideId, SlotChoice, SpeciesId, StatsTable, StepError, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -148,4 +148,39 @@ fn without_anyone_to_bring_in_the_slot_stays_empty() {
         let refused = step(&end.state, &Choices::none(), Rolls::likeliest());
         assert!(matches!(refused, Err(StepError::InvalidChoice(_))));
     }
+}
+
+/// Red's Garchomp knocks out Blue's Pikachu with Dragon Claw, and the turn ends.
+fn pikachu_knocked_out(pikachu: PokemonSet, red_partner: PokemonSet) -> BattleState {
+    let state = started(
+        vec![set("garchomp", &["dragonclaw"]), red_partner],
+        vec![pikachu, set("snorlax", &["nastyplot"])],
+    );
+    let choices = Choices {
+        p1: Some(slots(&[aimed(Some(Position::P2A)), aimed(None)])),
+        p2: Some(slots(&[aimed(None), aimed(None)])),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let pikachu = PokemonId {
+        side: SideId::P2,
+        index: 0,
+    };
+    assert_eq!(turn.state.pokemon(pikachu).hp(), 0);
+    turn.state
+}
+
+#[test]
+fn a_pokemon_knocked_out_doesnt_eat_its_sitrus_berry() {
+    let mut pikachu = set("pikachu", &["nastyplot"]);
+    pikachu.item = Some(ItemId::new("sitrusberry").unwrap());
+    let state = pikachu_knocked_out(pikachu, set("snorlax", &["nastyplot"]));
+    assert_eq!(state.turn(), 2);
+}
+
+#[test]
+fn grassy_terrain_doesnt_heal_a_pokemon_knocked_out() {
+    let mut rillaboom = set("rillaboom", &["nastyplot"]);
+    rillaboom.ability = AbilityId::new("grassysurge").unwrap();
+    let state = pikachu_knocked_out(set("pikachu", &["nastyplot"]), rillaboom);
+    assert_eq!(state.turn(), 2);
 }

@@ -25,8 +25,8 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    BattleSpec, BattleState, PatchId, Phase, PlayerSpec, Rest, RollId, RollValue, Rolls, SideId,
-    StepError, StepOutput,
+    BattleSpec, BattleState, PatchId, Phase, Pick, PlayerSpec, Rest, RollId, RollValue, Rolls,
+    SideId, StepError, StepOutput,
 };
 
 use crate::choice;
@@ -284,6 +284,11 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
             (RollValue::Damage(_), false) => rolls.push(Roll(16, record.numbers[0])),
             // A sample from a list, such as how many times a move hits.
             (RollValue::Number(_), false) => {
+                let n = record.options.first().map_or(0, |o| o.odds.denominator);
+                rolls.push(Roll(n, record.numbers[0]));
+            }
+            // Who a move such as Roar drags in: a sample from the Pokémon that can come in.
+            (RollValue::Pick(Pick::TeamMember(_)), false) => {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
             }

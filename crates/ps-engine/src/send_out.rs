@@ -1,6 +1,7 @@
 //! Sending a Pokémon onto the field: the one in its place leaves, it comes in, and the
 //! log says so. Showdown's `switchIn`, for a switch the player chose, a Pokémon replacing
-//! one that fainted, and the leads at the start of the battle. What happens once it's in is `switch_in.rs`.
+//! one that fainted, one dragged in by a move such as Roar (`drag.rs`), and the leads at
+//! the start of the battle. What happens once it's in is `switch_in.rs`.
 //!
 //! A Pokémon leaving loses everything that lasts only while it's on the field: its stat
 //! changes, its volatile conditions, any ability it was given and the move it last used.
@@ -47,7 +48,7 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     battle.count_moment(Question::EffectOrder);
     battle.state.pokemon_mut(user).leave_field();
     take_place(battle, target, position);
-    come_in(battle, target);
+    come_in(battle, target, Entry::Switch);
     Ok(())
 }
 
@@ -61,7 +62,30 @@ pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction) {
         .expect("a Pokémon to replace is on the field");
     battle.state.pokemon_mut(user).clear_fainted_status();
     take_place(battle, target, position);
-    come_in(battle, target);
+    come_in(battle, target, Entry::Switch);
+}
+
+/// Drags a Pokémon in to take the place of one a move forced out, as Showdown's `dragIn`.
+/// Showdown gives Pursuit no chance, and doesn't check for waiting effects.
+pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) {
+    let SwitchAction { user, target } = action;
+    let position = battle
+        .state
+        .position(user)
+        .expect("a Pokémon forced out is on the field");
+    battle.state.pokemon_mut(user).leave_field();
+    take_place(battle, target, position);
+    come_in(battle, target, Entry::Drag);
+}
+
+/// How a Pokémon comes onto the field.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Entry {
+    /// Sent out by its player.
+    Switch,
+    /// Dragged in by a move. Showdown runs its switch-in effects straight away rather than
+    /// queueing them, so its Speed isn't recorded.
+    Drag,
 }
 
 /// Puts a Pokémon in a position in its side's lineup, swapping places with whoever was
@@ -80,8 +104,8 @@ fn take_place(battle: &mut Battle<'_>, id: PokemonId, position: Position) {
 }
 
 /// Writes the line for a Pokémon that has just come onto the field, and records its
-/// Speed, as Showdown does when it queues what happens next.
-pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId) {
+/// Speed, as Showdown does when it queues what happens next, unless it was dragged in.
+pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId, entry: Entry) {
     battle.state.pokemon_mut(id).enter_field();
     let pokemon = battle.state.pokemon(id);
     let hp = HpInfo {
@@ -91,7 +115,14 @@ pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId) {
     };
     let shown = battle.pokemon_ref(id);
     let args = vec![Arg::Pokemon(shown), Arg::Details(shown), Arg::Hp(hp)];
-    battle.add_with_hp(id, LineKind::Switch, args);
+    let kind = match entry {
+        Entry::Switch => LineKind::Switch,
+        Entry::Drag => LineKind::Drag,
+    };
+    battle.add_with_hp(id, kind, args);
+    if entry == Entry::Drag {
+        return;
+    }
     let speed = speed::action_speed(&battle.state, id);
     battle.state.pokemon_mut(id).set_recorded_speed(speed);
 }

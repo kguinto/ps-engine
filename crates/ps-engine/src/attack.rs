@@ -6,7 +6,8 @@
 //! steps: the damage to each is worked out (`damage.rs`), then dealt, writing a
 //! `-damage` line even when it's 0, as Showdown does, with a draining move healing its
 //! user after each. Then come changes to the user's stats and side effects
-//! (`side_effects.rs`), then the targets' effects that react to being hurt (Showdown's
+//! (`side_effects.rs`), then a move such as Dragon Tail marks its targets to be forced
+//! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
 //! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
 //! (`Update`); of those, only Sitrus Berry could act, so the battle stops where it
 //! would. After the last hit, a multi-hit move says how many times it hit, a move with
@@ -21,6 +22,7 @@ use ps_data::MultiHit;
 
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
+use crate::drag;
 use crate::effects;
 use crate::moves::{self, Usable};
 use crate::side_effects;
@@ -201,6 +203,12 @@ fn hit_once(
     for hit in &hits {
         side_effects::secondaries(battle, hit)?;
     }
+    if data.force_switch == Some(true) {
+        for hit in &hits {
+            let name = drag::roll_name(battle, hit.moment, attack.occurrence);
+            battle.force_out(attack.user, hit.target, name);
+        }
+    }
     // Effects of the targets' that react to being hurt. Showdown runs them as one event,
     // sorted by `onDamagingHitOrder` across every target, then from the left; this goes
     // target by target. Only Rough Skin and Cursed Body are ported: Rough Skin has order
@@ -245,14 +253,19 @@ fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, target: PokemonI
 }
 
 /// Showdown's check for effects waiting to act after a hit (`Update`). Of the effects the
-/// engine allows, only Sitrus Berry acts then, once its holder is down to half its HP.
+/// engine allows, only Sitrus Berry acts then, once its holder is down to half its HP
+/// but not out of it.
 /// An effect ported later with an `onUpdate` (see `effects-with-code.txt` for those
 /// Showdown has code for) has to be added here.
 fn update(battle: &Battle<'_>) -> Result<(), StepError> {
     let sitrus = ItemId::new("sitrusberry").expect("an item");
     for (_, id) in battle.state.active() {
         let pokemon = battle.state.pokemon(id);
-        if pokemon.item() == Some(sitrus) && pokemon.hp() <= pokemon.stats().hp / 2 {
+        // A Pokémon out of HP can't eat it, even before it faints.
+        if pokemon.item() == Some(sitrus)
+            && pokemon.hp() > 0
+            && pokemon.hp() <= pokemon.stats().hp / 2
+        {
             return Err(StepError::Unported("item: Sitrus Berry".into()));
         }
     }

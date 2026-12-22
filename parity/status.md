@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 113 of 1538 |
+| Scenarios matched | 118 of 1541 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -750,7 +750,7 @@
 | attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: move: Pollen Puff |
 | attack/move-retargets-when-its-target-faints | unported: move: Fissure |
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
-| attack/multi-hit-move-knocks-out-with-its-first-hit | mismatch: step 4, log 14 |
+| attack/multi-hit-move-knocks-out-with-its-first-hit | match |
 | attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: ability: Symbiosis |
 | attack/neutral-hit | match |
 | attack/normal-gem-and-helping-hand | unported: item: Normal Gem |
@@ -1259,6 +1259,7 @@
 | move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: move: Dragon Darts |
 | move/dragon-energy-weaker-when-hurt | unported: move: Dragon Energy |
+| move/dragon-tail-brings-in-intimidate-at-once | match |
 | move/eerie-spell-after-struggle | unported: move: Eerie Spell |
 | move/eerie-spell-cuts-pp | unported: move: Eerie Spell |
 | move/eerie-spell-knocks-out | unported: move: Eerie Spell |
@@ -1538,7 +1539,9 @@
 | move/revival-blessing-revives-ally-still-on-field | unported: move: Revival Blessing |
 | move/rising-voltage-on-airborne-foe-and-ally | unported: move: Rising Voltage |
 | move/rising-voltage-on-electric-terrain | unported: move: Rising Voltage |
-| move/roar-can-bring-in-the-last-benched-pokemon | unported: move: Roar |
+| move/roar-can-bring-in-the-last-benched-pokemon | match |
+| move/roar-cancels-the-move-of-the-pokemon-it-drags-out | match |
+| move/roar-fails-with-no-one-left | match |
 | move/role-play-cannot-copy-disguise | unported: ability: Disguise |
 | move/role-play-copies-ability | unported: ability: Limber |
 | move/role-play-copies-swift-swim | unported: move: Role Play |
