@@ -11,8 +11,11 @@
 //!   stops it: `cant|p1a: Snorlax|move: Imprison|Nasty Plot`. No PP is taken. Showdown's
 //!   `onFoeBeforeMove`, at priority 4, before paralysis (1).
 //!
-//! Struggle is never blocked. Showdown sorts the `BeforeMove` handlers of two foes with
-//! Imprison by Speed, which can tie, so a battle with both stops instead.
+//! Struggle is never blocked. A user that has fainted blocks nothing, as Showdown's
+//! `foes()` leaves it out. Showdown sorts the `BeforeMove` handlers of two foes with
+//! Imprison by Speed, which can tie and roll, whether or not the move is blocked. So
+//! once two foes of a Pokémon have used it, the battle stops before that Pokémon's next
+//! move.
 
 use std::borrow::Cow;
 
@@ -25,6 +28,10 @@ fn condition() -> EffectName {
     EffectName::new("imprison").expect("Imprison is an effect")
 }
 
+fn imprison() -> MoveId {
+    MoveId::new("imprison").expect("Imprison is a move")
+}
+
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
@@ -33,20 +40,18 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(false);
         }
         volatiles.insert(condition(), None);
-        let imprison = MoveId::new("imprison").expect("Imprison is a move");
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Effect(Effect::Move(imprison)),
+            Arg::Effect(Effect::Move(imprison())),
         ];
         battle.add(LineKind::VolatileStart, args);
         Ok(true)
     },
 };
 
-/// The moves a Pokémon's foes' Imprison blocks for it, or `None` if no foe on the field
-/// has used Imprison.
-pub(crate) fn blocked(battle: &Battle<'_>, pokemon: PokemonId) -> Option<Vec<MoveId>> {
-    let holders: Vec<PokemonId> = battle
+/// A Pokémon's foes on the field that have used Imprison.
+fn holders(battle: &Battle<'_>, pokemon: PokemonId) -> Vec<PokemonId> {
+    battle
         .foes(pokemon)
         .into_iter()
         .filter(|foe| {
@@ -56,7 +61,13 @@ pub(crate) fn blocked(battle: &Battle<'_>, pokemon: PokemonId) -> Option<Vec<Mov
                 .volatiles()
                 .contains_key(&condition())
         })
-        .collect();
+        .collect()
+}
+
+/// The moves a Pokémon's foes' Imprison blocks for it, or `None` if no foe on the field
+/// has used Imprison.
+pub(crate) fn blocked(battle: &Battle<'_>, pokemon: PokemonId) -> Option<Vec<MoveId>> {
+    let holders = holders(battle, pokemon);
     if holders.is_empty() {
         return None;
     }
@@ -80,30 +91,17 @@ pub(crate) fn stops_move(
     user: PokemonId,
     id: MoveId,
 ) -> Result<bool, StepError> {
-    let holders = battle
-        .foes(user)
-        .into_iter()
-        .filter(|foe| {
-            battle
-                .state
-                .pokemon(*foe)
-                .volatiles()
-                .contains_key(&condition())
-        })
-        .count();
-    if holders > 1 {
+    if holders(battle, user).len() > 1 {
         return Err(StepError::Unported(Cow::Borrowed(
             "Imprison used by two foes",
         )));
     }
-    let blocked = blocked(battle, user).is_some_and(|moves| moves.contains(&id));
-    if !blocked || id.as_str() == "struggle" {
+    if !blocked(battle, user).is_some_and(|moves| moves.contains(&id)) {
         return Ok(false);
     }
-    let imprison = MoveId::new("imprison").expect("Imprison is a move");
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(imprison)),
+        Arg::Effect(Effect::Move(imprison())),
         Arg::Effect(Effect::Move(id)),
     ];
     battle.add(LineKind::Cant, args);

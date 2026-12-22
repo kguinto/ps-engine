@@ -7,6 +7,9 @@
 //! the last Pokémon on its side's field is only told it might be trapped until its
 //! player tries to switch (`ask.rs`, `reveal.rs`).
 //!
+//! A foe's Shadow Tag counts only while it hasn't fainted, as Showdown's `foes()` leaves
+//! fainted Pokémon out, and a fainted Pokémon isn't trapped.
+//!
 //! Showdown runs the two events separately, one setting `trapped` and the other
 //! `maybeTrapped`, but for Shadow Tag they come to the same thing, so this sets both at
 //! once.
