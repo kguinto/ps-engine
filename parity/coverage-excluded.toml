@@ -9,6 +9,12 @@
 # function that no scenario runs still counts as one thing missed, even if a block in it is
 # excluded.
 #
+# A block's name is its code, with whitespace collapsed and cut short after 120 characters.
+# If that code is also in the function's source before the block, whether it ran or not, the
+# name has a number: `return false; (3)` has `return false;` twice before it. So running
+# another block can't rename one: only running part of the block itself, or a change to
+# Showdown's code, can.
+#
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
 # checks that ps-data has none of the abilities, items, moves and Pokémon that an entry says
 # are missing, in `effects` or `needs`. ps-data has no list of conditions, so an entry for one
@@ -191,8 +197,8 @@ blocks = [
   { effect = "ability:opportunist", callback = "onAnyAfterTerastallization" },
   { effect = "ability:illusion", callback = "onBeforeSwitchIn", code = '|| !["Ogerpon", "Terapagos"].includes(possibleTarget.species.baseSpecies)' },
   { effect = "item:mirrorherb", callback = "onAnyAfterTerastallization" },
-  { effect = "move:forestscurse", callback = "onHit", code = 'return false;' },
-  { effect = "move:trickortreat", callback = "onHit", code = 'return false;' },
+  { effect = "move:forestscurse", callback = "onHit", code = 'return false; (2)' },
+  { effect = "move:trickortreat", callback = "onHit", code = 'return false; (2)' },
   { effect = "move:reflecttype", callback = "onHit", code = 'return false; (2)' },
 ]
 
@@ -201,13 +207,13 @@ reason = "only Arceus, Silvally and Terastallized Pokémon can't change type"
 needs = ["pokemon:arceus", "pokemon:silvally"]
 blocks = [
   { effect = "ability:colorchange", callback = "onAfterMoveSecondary", code = 'return false;' },
-  { effect = "ability:libero", callback = "onPrepareHit", code = 'return;' },
-  { effect = "ability:protean", callback = "onPrepareHit", code = 'return;' },
-  { effect = "move:conversion2", callback = "onHit", code = 'return false;' },
+  { effect = "ability:libero", callback = "onPrepareHit", code = 'return; (3)' },
+  { effect = "ability:protean", callback = "onPrepareHit", code = 'return; (3)' },
+  { effect = "move:conversion2", callback = "onHit", code = 'return false; (3)' },
   { effect = "move:reflecttype", callback = "onHit", code = 'return false;' },
   { effect = "engine:pokemon", callback = "setType", code = 'return false;' },
   { effect = "engine:pokemon", callback = "setType", code = '{ return false; }' },
-  { effect = "engine:pokemon", callback = "setType", code = 'return false; (2)' },
+  { effect = "engine:pokemon", callback = "setType", code = 'return false; (3)' },
 ]
 
 [[excluded]]
@@ -264,16 +270,16 @@ blocks = [
 reason = "only Power Herb skips the turn spent charging"
 needs = ["item:powerherb"]
 blocks = [
-  { effect = "move:bounce", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:dig", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:dive", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:electroshot", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:fly", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:meteorbeam", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:phantomforce", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:skyattack", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:solarbeam", callback = "onTryMove", code = '{ return; }' },
-  { effect = "move:solarblade", callback = "onTryMove", code = '{ return; }' },
+  { effect = "move:bounce", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:dig", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:dive", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:electroshot", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:fly", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:meteorbeam", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:phantomforce", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:skyattack", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:solarbeam", callback = "onTryMove", code = '{ return; } (2)' },
+  { effect = "move:solarblade", callback = "onTryMove", code = '{ return; } (2)' },
 ]
 
 [[excluded]]
@@ -411,7 +417,7 @@ needs = ["move:telekinesis"]
 blocks = [
   { effect = "move:gravity", callback = "condition.onFieldStart", code = '{ applies = true; delete pokemon.volatiles["telekinesis"]; }' },
   { effect = "move:smackdown", callback = "condition.onStart", code = '{ applies = true; delete pokemon.volatiles["telekinesis"]; }' },
-  { effect = "engine:pokemon", callback = "isGrounded", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "isGrounded", code = 'return false; (3)' },
 ]
 
 [[excluded]]
@@ -449,7 +455,7 @@ reason = "no move but Body Press attacks with a different stat, and that uses De
 blocks = [
   { effect = "move:wonderroom", callback = "condition.onModifyMove", code = ': "Sp. "' },
   { effect = "move:wonderroom", callback = "condition.onModifyMove", code = ': "def"' },
-  { effect = "move:wonderroom", callback = "condition.onModifyMove", code = 'return;' },
+  { effect = "move:wonderroom", callback = "condition.onModifyMove", code = 'return; (2)' },
 ]
 
 [[excluded]]
@@ -495,7 +501,7 @@ blocks = [
 reason = "no Pokémon in ps-data has Normalize"
 needs = ["ability:normalize"]
 blocks = [
-  { effect = "condition:futuremove", callback = "onEnd", code = '&& this.gen >= 6' },
+  { effect = "condition:futuremove", callback = "onEnd", code = '&& this.gen >= 6 (2)' },
   { effect = "condition:futuremove", callback = "onEnd", code = '{ data.moveData.type = "Normal"; }' },
 ]
 
@@ -571,7 +577,7 @@ blocks = [
 [[excluded]]
 reason = "the hit is always noted before this is called"
 blocks = [
-  { effect = "ability:berserk", callback = "onAfterMoveSecondary", code = 'return;' },
+  { effect = "ability:berserk", callback = "onAfterMoveSecondary", code = 'return; (2)' },
 ]
 
 [[excluded]]
@@ -597,9 +603,9 @@ blocks = [
 [[excluded]]
 reason = "there's always a target, and immunity is checked before critical hits and effectiveness"
 blocks = [
-  { effect = "ability:disguise", callback = "onCriticalHit", code = 'return; (2)' },
+  { effect = "ability:disguise", callback = "onCriticalHit", code = 'return; (4)' },
   { effect = "ability:disguise", callback = "onCriticalHit", code = 'return;' },
-  { effect = "ability:disguise", callback = "onEffectiveness", code = 'return;' },
+  { effect = "ability:disguise", callback = "onEffectiveness", code = 'return; (4)' },
 ]
 
 [[excluded]]
@@ -704,7 +710,7 @@ blocks = [
 [[excluded]]
 reason = "an empty place would crash Showdown on the next line, and a fainted partner still fills its place"
 blocks = [
-  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (2)' },
+  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (3)' },
 ]
 
 [[excluded]]
@@ -783,7 +789,7 @@ blocks = [
 reason = "only in triples"
 blocks = [
   { effect = "move:allyswitch", callback = "onHit", code = '&& pokemon.position === 1' },
-  { effect = "move:allyswitch", callback = "onHit", code = 'success = false;' },
+  { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (2)' },
 ]
 
 [[excluded]]
@@ -1043,7 +1049,7 @@ blocks = [
   { effect = "engine:pokemon", callback = "getMoves", code = '{ const canCauseStruggle = ["Encore", "Disable", "Taunt", "Assault Vest", "Belch", "Stuff Cheeks"]; disabled = this.maxM…' },
   { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'if (this.species.isMega || this.species.isPrimal' },
   { effect = "engine:pokemon", callback = "getDynamaxRequest", code = '|| this.canMegaEvo' },
-  { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'return;' },
+  { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'return; (3)' },
   { effect = "engine:pokemon", callback = "formeChange", code = '{ this.formeRegression = true; }' },
   { effect = "engine:pokemon", callback = "formeChange", code = '{ this.battle.add("-burst", this, apparentSpecies, species.requiredItem); this.moveThisTurnResult = true; }' },
   { effect = "engine:pokemon", callback = "formeChange", code = '|| !this.getAbility().flags["cantsuppress"]' },
@@ -1240,14 +1246,14 @@ blocks = [
   { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = 'return; const canSwitch = []; for (const [i, trapped] of trappedBySide.entries()) { canSwitch[i] = false; if (trapped) b…' },
   { effect = "engine:battle", callback = "endTurn", code = '&& !this.format.team' },
   { effect = "engine:battle", callback = "endTurn", code = '{ continue; } (2)' },
-  { effect = "engine:battle", callback = "endTurn", code = 'continue; (3)' },
+  { effect = "engine:battle", callback = "endTurn", code = 'continue; (6)' },
   { effect = "engine:battle", callback = "hint", code = 'return;' },
   { effect = "engine:battle", callback = "constructor", code = 'this.field.addPseudoWeather(rule);' },
   { effect = "engine:battle", callback = "hint", code = 'this.hints.add(side ? `${side.id}|${hint}` : hint);' },
   { effect = "engine:pokemon", callback = "constructor", code = '{ shared = secret; }' },
   { effect = "engine:pokemon", callback = "constructor", code = 'Object.assign(this, this.battle.format.pokemon);' },
   { effect = "engine:pokemon", callback = "getActionSpeed", code = '? !this.battle.field.getPseudoWeather("trickroom")' },
-  { effect = "engine:pokemon", callback = "transformInto", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "transformInto", code = 'return false; (3)' },
   { effect = "engine:pokemon", callback = "setSpecies", code = 'return null;' },
   { effect = "engine:pokemon", callback = "formeChange", code = 'return false;' },
 ]
@@ -1282,7 +1288,7 @@ blocks = [
   { effect = "engine:battle", callback = "runAction", code = '&& !!action.sourceEffect' },
   { effect = "engine:battle", callback = "runAction", code = '&& nextAction?.choice === "runSwitch"' },
   { effect = "engine:battle", callback = "runAction", code = '&& ["move", "residual"].includes(nextAction.choice)' },
-  { effect = "engine:battle", callback = "runAction", code = '&& !!nextAction (2)' },
+  { effect = "engine:battle", callback = "runAction", code = '&& !!nextAction (3)' },
   { effect = "engine:battle", callback = "runAction", code = '&& nextAction.choice !== "instaswitch"' },
   { effect = "engine:battle", callback = "runAction", code = '&& this.queue.peek(true)?.choice === "runSwitch"' },
   { effect = "engine:battle", callback = "runAction", code = '{ this.eachEvent("Update"); for (const [i, queuedAction] of this.queue.list.entries()) { if (queuedAction.pokemon === ac…' },
@@ -1322,7 +1328,7 @@ blocks = [
   { effect = "engine:battle", callback = "resolveFaints", code = '&& this.gen <= 2' },
   { effect = "engine:battle", callback = "resolveFaints", code = 'break;' },
   { effect = "engine:battle", callback = "resolveFaints", code = '&& this.gen <= 4' },
-  { effect = "engine:battle", callback = "runAction", code = 'return true;' },
+  { effect = "engine:battle", callback = "runAction", code = 'return true; (2)' },
   { effect = "engine:battle", callback = "runAction", code = '{ switches[i] = this.sides[i].active.some((sidePokemon) => sidePokemon && !!sidePokemon.switchFlag); }' },
   { effect = "engine:actions", callback = "runPursuitActivation", code = 'this.battle.resolveFaints({ checkWin: this.battle.gen >= 5 });' },
   { effect = "engine:actions", callback = "switchIn", code = '''{ if (this.battle.gen >= 5) { this.battle.hint("A Pokemon can't switch between when it runs out of HP and when it faints…''' },
@@ -1416,8 +1422,8 @@ blocks = [
 [[excluded]]
 reason = "a guard that can't fail: the effect defaults to the one running, which is always set"
 blocks = [
-  { effect = "engine:battle", callback = "boost", code = 'break;' },
-  { effect = "engine:battle", callback = "heal", code = 'break;' },
+  { effect = "engine:battle", callback = "boost", code = 'break; (4)' },
+  { effect = "engine:battle", callback = "heal", code = 'break; (5)' },
   { effect = "engine:battle", callback = "directDamage", code = 'effect = this.dex.conditions.getByID(effect || "");' },
 ]
 
@@ -1491,22 +1497,22 @@ blocks = [
 [[excluded]]
 reason = "a Pokémon that faints also leaves the field, which the check before catches"
 blocks = [
-  { effect = "engine:battle", callback = "runAction", code = 'return false;' },
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (2)' },
 ]
 
 [[excluded]]
 reason = "it runs before any move of the turn, or straight after an Instruct aimed at this Pokémon: nothing before it can make the Pokémon faint, and one made to leave has its actions taken out of the queue"
 blocks = [
-  { effect = "engine:battle", callback = "runAction", code = 'return false; (2)' },
   { effect = "engine:battle", callback = "runAction", code = 'return false; (3)' },
-  { effect = "engine:battle", callback = "runAction", code = 'return false; (5)' },
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (4)' },
   { effect = "engine:battle", callback = "runAction", code = 'return false; (6)' },
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (7)' },
 ]
 
 [[excluded]]
 reason = "Counter and Mirror Coat always find a target: with no place chosen, a foe with HP is picked, or else the first foe's place, and it's never empty"
 blocks = [
-  { effect = "engine:battle", callback = "runAction", code = 'return false; (4)' },
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (5)' },
 ]
 
 [[excluded]]
@@ -1522,9 +1528,9 @@ blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'case "megaEvoY": this.actions.runMegaEvoY?.(action.pokemon); break;' },
   { effect = "engine:side", callback = "getChoice", code = 'details += ` megax`;' },
   { effect = "engine:side", callback = "getChoice", code = 'details += ` megay`;' },
-  { effect = "engine:queue", callback = "resolveAction", code = '&& !action.pokemon.isSkyDropped()' },
-  { effect = "engine:queue", callback = "resolveAction", code = '{ actions.unshift(...this.resolveAction({ choice: "megaEvoX", pokemon: action.pokemon })); }' },
   { effect = "engine:queue", callback = "resolveAction", code = '&& !action.pokemon.isSkyDropped() (2)' },
+  { effect = "engine:queue", callback = "resolveAction", code = '{ actions.unshift(...this.resolveAction({ choice: "megaEvoX", pokemon: action.pokemon })); }' },
+  { effect = "engine:queue", callback = "resolveAction", code = '&& !action.pokemon.isSkyDropped() (3)' },
   { effect = "engine:queue", callback = "resolveAction", code = '{ actions.unshift(...this.resolveAction({ choice: "megaEvoY", pokemon: action.pokemon })); }' },
 ]
 
@@ -1755,7 +1761,7 @@ blocks = [
 [[excluded]]
 reason = "nothing stops a move aimed at a side or the field with false: Magic Bounce and Magic Coat give null"
 blocks = [
-  { effect = "engine:actions", callback = "tryMoveHit", code = '{ this.battle.add("-fail", pokemon); this.battle.attrLastMove("[still]"); }' },
+  { effect = "engine:actions", callback = "tryMoveHit", code = '{ this.battle.add("-fail", pokemon); this.battle.attrLastMove("[still]"); } (2)' },
 ]
 
 [[excluded]]
@@ -1768,7 +1774,7 @@ blocks = [
 reason = "a guard that can't fail: each hit puts a number in the list of damage, and if no hit landed the function has already returned"
 blocks = [
   { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'break;' },
-  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'damage.fill(false);' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'damage.fill(false); (2)' },
   { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'return damage;' },
 ]
 
@@ -1918,7 +1924,7 @@ blocks = [
   { effect = "engine:pokemon", callback = "getMoveRequestData", code = 'data.canMegaEvoX = true;' },
   { effect = "engine:pokemon", callback = "getMoveRequestData", code = 'data.canMegaEvoY = true;' },
   { effect = "engine:pokemon", callback = "transformInto", code = '&& (species.name === "Ditto" || this.species.name === "Ditto" && pokemon.moves.includes("transform"))' },
-  { effect = "engine:pokemon", callback = "transformInto", code = '{ return false; }' },
+  { effect = "engine:pokemon", callback = "transformInto", code = '{ return false; } (2)' },
 ]
 
 [[excluded]]
@@ -1949,7 +1955,7 @@ blocks = [
 reason = "it needs Ability Shield or Neutralizing Gas"
 needs = ["item:abilityshield", "ability:neutralizinggas"]
 blocks = [
-  { effect = "engine:pokemon", callback = "ignoringAbility", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "ignoringAbility", code = 'return false; (2)' },
 ]
 
 [[excluded]]
