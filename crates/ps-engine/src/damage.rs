@@ -6,7 +6,8 @@
 //! effects make of it. They give the base damage, which goes through Champions' steps in
 //! order: two is added, then the spread modifier, the weather, a critical hit, the
 //! damage roll, the same-type bonus, type effectiveness, a burn, and the final
-//! modifiers. Damage of 0 becomes 1, and it's cut to 16 bits.
+//! modifiers. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move
+//! skips all of that and takes its target's maximum HP.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
@@ -73,6 +74,10 @@ impl Hit<'_> {
 /// If a roll can't be made, or the hit needs something that isn't ported.
 pub(crate) fn damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<u32, StepError> {
     let data = hit.usable.data;
+    // A one-hit knockout move takes all of its target's HP, with no crit or damage roll.
+    if data.ohko.is_some() {
+        return Ok(u32::from(battle.state.pokemon(hit.target).stats().hp));
+    }
     match data.damage {
         Some(Damage::Level) => return Ok(LEVEL),
         Some(Damage::Fixed(amount)) => return Ok(amount),
