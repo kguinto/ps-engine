@@ -673,9 +673,6 @@
  "battle": {
   "methods": 106,
   "missed": {
-   "attrLastMove": [
-    "{ if (args.includes(\"[still]\")) { this.log.splice(this.lastMoveLine, 1); this.lastMoveLine = -1; return; } }"
-   ],
    "sendUpdates": [
     "{ const log = { winner: this.winner, seed: this.prngSeed, turns: this.turn, p1: this.sides[0].name, p2: this.sides[1].na…"
    ]
@@ -709,9 +706,6 @@
  "pokemon": {
   "methods": 97,
   "missed": {
-   "transformInto": [
-    "this.volatiles[volatile].layers = pokemon.volatiles[volatile].layers;"
-   ],
    "eatItem": [
     "return false;"
    ]

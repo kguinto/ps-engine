@@ -1057,6 +1057,7 @@ blocks = [
   { effect = "engine:side", callback = "chooseMove", code = '&& !mixandmega (2)' },
   { effect = "engine:side", callback = "chooseMove", code = '''{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }''' },
   { effect = "engine:side", callback = "chooseMove", code = '''{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }''' },
+  { effect = "engine:pokemon", callback = "transformInto", code = 'this.volatiles[volatile].layers = pokemon.volatiles[volatile].layers;' },
   { effect = "engine:pokemon", callback = "getUndynamaxedHP", code = '{ return Math.ceil(hp * this.baseMaxhp / this.maxhp); }' },
   { effect = "engine:pokemon", callback = "getMoves", code = '{ const canCauseStruggle = ["Encore", "Disable", "Taunt", "Assault Vest", "Belch", "Stuff Cheeks"]; disabled = this.maxM…' },
   { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'if (this.species.isMega || this.species.isPrimal' },
@@ -2357,4 +2358,10 @@ blocks = [
 reason = "isGrounded only gives null for Levitate and Eelevate, and both have their own message"
 blocks = [
   { effect = "engine:pokemon", callback = "runImmunity", code = 'else { this.battle.add("-immune", this); }' },
+]
+
+[[excluded]]
+reason = "only Solar Beam and Solar Blade in sun, Electro Shot in rain and Dragon Darts' second hit write an `-anim` line, and nothing can then call `[still]` for them: Armor Tail, Dazzling and Queenly Majesty need raised priority, which none can get; Powder, Primordial Sea and Desolate Land aren't in Champions; and only status moves have a TryHit that returns false"
+blocks = [
+  { effect = "engine:battle", callback = "attrLastMove", code = '{ if (args.includes("[still]")) { this.log.splice(this.lastMoveLine, 1); this.lastMoveLine = -1; return; } }' },
 ]
