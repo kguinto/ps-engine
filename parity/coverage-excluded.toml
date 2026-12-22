@@ -2353,7 +2353,6 @@ blocks = [
   { effect = "engine:pokemon", callback = "isAdjacent", code = 'return false;' },
 ]
 
-
 [[excluded]]
 reason = "isGrounded only gives null for Levitate and Eelevate, and both have their own message"
 blocks = [
