@@ -118,7 +118,7 @@
     },
     {
       "p1": "move 3, move 3 1",
-      "p2": "move 1, move 4 2"
+      "p2": "move 1, move 2"
     }
   ]
 }

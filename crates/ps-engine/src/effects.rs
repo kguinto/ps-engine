@@ -156,12 +156,12 @@ pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), St
 const QUIET: [&str; 13] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
-    "immunity",   // only cures or prevents poison
+    "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
     "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
-    "shielddust", // only stops moves' side effects
+    "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "damprock",        // no code: rain checks for it
     "heatrock",        // no code: sun checks for it
