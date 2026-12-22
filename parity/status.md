@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 139 of 1551 |
+| Scenarios matched | 144 of 1552 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -580,7 +580,7 @@
 | ability/sand-force-not-hurt-by-sand | unported: ability: Sand Force |
 | ability/sand-rush-doubles-speed | unported: ability: Sand Rush |
 | ability/sand-spit-starts-sandstorm | unported: ability: Sand Spit |
-| ability/sand-stream-starts-sandstorm | unported: move: Curse |
+| ability/sand-stream-starts-sandstorm | match |
 | ability/sand-veil-lowers-accuracy | unported: move: Sandstorm |
 | ability/sap-sipper-ignores-other-side-moves | unported: ability: Sap Sipper |
 | ability/sap-sipper-raises-attack | unported: ability: Sap Sipper |
@@ -812,11 +812,11 @@
 | choice/choices-for-a-fainted-pokemons-place-are-refused | match |
 | choice/choices-that-can-never-work-are-refused | match |
 | choice/default-replaces-fainted-pokemon-in-order | match |
-| choice/default-skips-move-blocked-by-imprison-in-singles | unported: move: Curse |
+| choice/default-skips-move-blocked-by-imprison-in-singles | match |
 | choice/default-skips-moves-the-request-shows-disabled | match |
 | choice/disabled-move-is-refused-as-unavailable-then-invalid | match |
 | choice/move-blocked-by-imprison-is-refused | match |
-| choice/move-blocked-by-imprison-is-refused-in-singles | unported: move: Curse |
+| choice/move-blocked-by-imprison-is-refused-in-singles | match |
 | choice/move-choices-that-are-refused | match |
 | choice/move-named-while-recharging-needs-a-target | match |
 | choice/move-targets-in-singles | match |
@@ -1219,10 +1219,11 @@
 | move/covet-takes-sitrus-berry | unported: move: Belly Drum |
 | move/crush-grip-on-one-hp | unported: item: Focus Sash |
 | move/crush-grip-weaker-on-hurt-target | unported: move: Crush Grip |
-| move/curse-aimed-at-partner-hits-foe | unported: move: Curse |
-| move/curse-fails-on-cursed-pokemon | unported: move: Curse |
-| move/curse-from-ghost-hurts-each-turn | unported: move: Curse |
-| move/curse-from-others-changes-stats | unported: move: Curse |
+| move/curse-aimed-at-partner-hits-foe | unported: Curse from a Ghost type |
+| move/curse-fails-on-cursed-pokemon | unported: Curse from a Ghost type |
+| move/curse-fails-when-no-stat-can-change | match |
+| move/curse-from-ghost-hurts-each-turn | unported: Curse from a Ghost type |
+| move/curse-from-others-changes-stats | match |
 | move/curse-from-protean-hits-foe | unported: ability: Protean |
 | move/defog-clears-both-sides | unported: move: Misty Terrain |
 | move/defog-fails-against-substitute | unported: move: Defog |

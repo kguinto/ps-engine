@@ -29,15 +29,16 @@
 //! away `canMegaEvo`, but that can't happen: a move is only refused while the Pokémon has
 //! another it can use, which the request still shows as usable, since with none Showdown
 //! takes the choice as Struggle first (`parity/coverage-excluded.toml` leaves the block
-//! out for that reason). In singles it doesn't show the moves hidden by `maybeDisabled`;
-//! instead, choosing a move while it's set means the choice can't be taken back
-//! (`cantUndo`). The engine only plays doubles, so that isn't needed yet.
+//! out for that reason). In singles it doesn't show the moves hidden by `maybeDisabled`,
+//! and the request goes on saying one might be disabled; only the move refused is shown
+//! as disabled. Choosing a move while it's set means the choice can't be taken back
+//! (`cantUndo`), which is left to the harness around the engine.
 
 use serde::{Deserialize, Serialize};
 
 use crate::state::MOST_ACTIVE_PER_SIDE;
 use crate::step::Unavailable;
-use crate::{BattleState, MoveId, Position, Slot, StepError, ask};
+use crate::{BattleState, GameType, MoveId, Position, Slot, StepError, ask};
 
 /// What refused choices have shown one side's player in the current decision.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,6 +97,14 @@ pub(crate) fn is_last_active(state: &BattleState, position: Position) -> bool {
 /// Whether the request still hides things from the player of the Pokémon in a position.
 pub(crate) fn hides(state: &BattleState, position: Position) -> bool {
     is_last_active(state, position) && !state.revealed(position).shown
+}
+
+/// Whether the request still hides the moves disabled out of sight of the player of the
+/// Pokémon in a position, saying only that one might be. In singles, a refusal never
+/// shows them: Showdown's `updateDisabledRequest` leaves `maybeDisabled` alone there.
+pub(crate) fn hides_disabled(state: &BattleState, position: Position) -> bool {
+    is_last_active(state, position)
+        && (!state.revealed(position).shown || state.game_type() == GameType::Singles)
 }
 
 /// Refuses the choice of a disabled move. It's unavailable if the refusal shows the
