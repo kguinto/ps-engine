@@ -12,7 +12,8 @@
 // usage: node parity/harness/src/check.ts <Showdown build> <regulation> [count] [first]
 
 import { randomScenario } from './random.ts';
-import { record, replay } from './recorder.ts';
+import { replay } from './playback.ts';
+import { record } from './recorder.ts';
 import { repeatedNames } from './repeated-names.ts';
 import { loadShowdown } from './showdown.ts';
 

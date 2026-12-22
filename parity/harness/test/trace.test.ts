@@ -4,7 +4,8 @@
 // damage calculation shows each step with the effects that changed it. Effects that
 // Showdown runs without `runEvent` are shown once each, under the names coverage uses.
 // Random battles check that tracing doesn't change what Showdown does and that every
-// calculation adds up. A recording that's been altered is refused.
+// calculation adds up. A recording that's been altered is refused, and so is a scenario
+// whose choices don't fit the battle, as playing it again would refuse it.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -217,6 +218,16 @@ test('tracing random battles changes nothing, and every calculation adds up', ()
       }
     }
   }
+});
+
+test("tracing checks the scenario's choices and the battle's end", () => {
+  const scenario = randomScenario(showdown, 'M-D', 1);
+  const recording = record(showdown, scenario, source);
+  const after = { ...scenario, choices: [...scenario.choices, { p1: 'move 1', p2: 'move 1' }] };
+  assert.throws(() => trace(showdown, after, recording), /goes on after the battle is over/);
+  const oneSided = structuredClone(scenario);
+  delete oneSided.choices[0]?.p2;
+  assert.throws(() => trace(showdown, oneSided, recording), /step 1 asks p1 and p2, not p1/);
 });
 
 test('a recording that has been altered is refused', () => {

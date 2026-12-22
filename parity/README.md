@@ -73,7 +73,8 @@ given those by name. The names are described in the engine, in
 
 To check the harness itself, record random battles with legal teams on every
 Showdown that's built, play each one again from its recorded numbers, and expect
-exactly the same recording:
+exactly the same recording. `harness/src/playback.ts` plays a recording again, and
+checking, coverage and the viewer all use it:
 
 ```sh
 cargo xtask harness check         # 100 battles for each version, or give a number

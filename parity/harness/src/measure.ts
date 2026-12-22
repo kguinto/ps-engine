@@ -20,7 +20,7 @@ import { engineCallbacks } from './engine-code.ts';
 import { addOutcome } from './outcome-report.ts';
 import type { Tallies } from './outcome-report.ts';
 import { watchOutcomes } from './outcomes.ts';
-import { replay } from './recorder.ts';
+import { replay } from './playback.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { effectsWithoutCode, watchUses } from '../src/effects-without-code.ts';
-import { replay } from '../src/recorder.ts';
+import { replay } from '../src/playback.ts';
 import type { Recording, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 

@@ -19,7 +19,7 @@ import {
   watchOutcomes,
 } from '../src/outcomes.ts';
 import type { Answer, Outcome } from '../src/outcomes.ts';
-import { replay } from '../src/recorder.ts';
+import { replay } from '../src/playback.ts';
 import type { Recording, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 
