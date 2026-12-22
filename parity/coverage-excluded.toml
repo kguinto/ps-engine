@@ -1340,6 +1340,7 @@ blocks = [
   { effect = "engine:actions", callback = "useMoveInner", code = ': "-notarget"' },
   { effect = "engine:actions", callback = "useMoveInner", code = ': "-notarget" (2)' },
   { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'else { targetHits = this.battle.sample([2, 2, 2, 3, 3, 3, 4, 5]); }' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = '|| this.battle.gen === 4' },
   { effect = "engine:actions", callback = "secondaries", code = '? secondary.chance % 256' },
   { effect = "engine:actions", callback = "modifyDamage", code = ': 0.5' },
   { effect = "engine:actions", callback = "modifyDamage", code = ': 2' },
@@ -1645,7 +1646,6 @@ blocks = [
   { effect = "engine:actions", callback = "canMegaEvo", code = '&& pokemon.baseMoves.includes(this.battle.toID(altForme.requiredMove))' },
   { effect = "engine:actions", callback = "canMegaEvo", code = '&& !item.zMove' },
   { effect = "engine:actions", callback = "canMegaEvo", code = '{ return altForme.name; }' },
-  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = '|| this.battle.gen === 4' },
 ]
 
 [[excluded]]
