@@ -177,22 +177,24 @@ test('an effect counts as used in the battles where its code runs', async () => 
   }
 
   const parity = join(import.meta.dirname, '../..');
-  const battle = (name: string) => ({
+  const battle = (name: string, matches: boolean) => ({
     name,
     scenario: join(parity, 'scenarios', `${name}.json`),
     recording: join(parity, 'recordings', `${name}.json`),
+    matches,
   });
   const {
     callbacks,
     engine,
     uses,
     ranInScenarios: ran,
+    ranInMatching,
     generation,
   } = await measure({
     showdown: execFileSync('cargo', ['xtask', 'showdown', 'path'], { encoding: 'utf8' }).trim(),
     gameData: folder,
     regulation: 'M-D',
-    battles: [battle('attack/life-orb'), battle('turn/leftovers-fastest-first')],
+    battles: [battle('attack/life-orb', true), battle('turn/leftovers-fastest-first', false)],
   });
   assert.equal(generation, 9);
   assert.deepEqual(uses.get('item:lifeorb'), { scenarios: ['attack/life-orb'], random: 0 });
@@ -223,7 +225,12 @@ test('an effect counts as used in the battles where its code runs', async () => 
   assert.match(method('engine:actions', 'modifyDamage').place.file, /champions.scripts\.js$/);
   assert.ok(!engine.some(m => m.name.endsWith('onValidateTeam')));
 
-  const leftovers = callbacks.find(c => c.effect === 'item:leftovers') as { place: Place };
+  // Only what ran in the battle that matches is kept apart.
+  const effect = (name: string) => callbacks.find(c => c.effect === name) as { place: Place };
+  assert.ok(hasRun(ranInMatching, effect('item:lifeorb').place));
+  assert.ok(!hasRun(ranInMatching, effect('item:leftovers').place));
+
+  const leftovers = effect('item:leftovers');
   const { file } = leftovers.place;
   const text = readFileSync(file, 'utf8');
   assert.deepEqual(missedBlocks(text, ran.get(file) as Uint8Array, leftovers.place, 9), []);

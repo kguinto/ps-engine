@@ -2,6 +2,10 @@
 // the scenarios run, and which blocks of it they never reach. `cargo xtask parity coverage`
 // runs it, and so does recording everything.
 //
+// It also writes `parity/verified.json`, the same from only the scenarios the engine matches,
+// as `parity/status.json` has them, so it has to be up to date first. That's what the checker
+// counts as verified. Of the effects, it only has those a matching scenario runs.
+//
 // It says what the scenarios exercise, not whether the engine gets it right. Only
 // Showdown is involved: if no scenario reaches some code, matching every one says
 // nothing about it. The battle engine's code that's about one effect counts towards that
@@ -47,40 +51,20 @@ import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
 import { writeEffectList } from './effect-list.ts';
 import { MOST_USES, reportEffects } from './effect-report.ts';
-import { ENGINE } from './engine-code.ts';
 import { countTowardsEffects } from './engine-effects.ts';
 import type { EffectReport } from './effect-report.ts';
-import {
-  exclusionProblems,
-  outcomeExclusionProblems,
-  unknownNeeds,
-  withoutExcluded,
-} from './exclusions.ts';
+import { exclusionProblems, outcomeExclusionProblems, unknownNeeds } from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
 import type { Battle, Job, Measured, Uses } from './measure.ts';
-import { addTallies, countOutcomes, reportOutcomes } from './outcome-report.ts';
-import type { OutcomesReport, Tallies } from './outcome-report.ts';
-import { ENGINE as ENGINE_ROLLS } from './outcomes.ts';
+import { addTallies, countOutcomes } from './outcome-report.ts';
+import type { Tallies } from './outcome-report.ts';
 import type { Recording, Scenario } from './scenario.ts';
+import { blocksIn, reportScenarios, reportText, usesIn } from './scenario-report.ts';
 import { loadShowdown } from './showdown.ts';
-import { withSubjects } from './subjects.ts';
 
+/** The part of `exercised.json` that's compared with the file it replaces. */
 interface Report {
-  showdown: string;
-  random_battles: number;
-  /** Where counting an effect's random battles stops. */
-  random_counted_to: number;
   effects: Record<string, EffectReport>;
-  /** Showdown's battle engine, by class, such as `pokemon`. */
-  engine: Record<string, EngineReport>;
-  /** The outcomes of the battle engine's own rolls. */
-  outcomes: OutcomesReport;
-}
-
-/** How one of the battle engine's classes did. Which scenarios ran it isn't kept: they all do. */
-interface EngineReport extends Pick<EffectReport, 'not_run' | 'missed'> {
-  /** How many methods it has, excluded ones too. */
-  methods: number;
 }
 
 /** A thread takes about a second to load Showdown, so more than this gains little. */
@@ -116,10 +100,17 @@ const everyScenario = globSync('scenarios/**/*.json', { cwd: parity })
     scenario: join(parity, file),
     recording: join(parity, file.replace(/^scenarios/, 'recordings')),
   }));
-const scenarios = everyScenario.filter(({ recording }) => {
-  const { showdown } = JSON.parse(readFileSync(recording, 'utf8')) as Recording;
-  return showdown === version.commit;
-});
+const statusFile = join(parity, 'status.json');
+const verdicts = existsSync(statusFile)
+  ? (JSON.parse(readFileSync(statusFile, 'utf8')) as { scenarios: Record<string, string> })
+      .scenarios
+  : {};
+const scenarios = everyScenario
+  .filter(({ recording }) => {
+    const { showdown } = JSON.parse(readFileSync(recording, 'utf8')) as Recording;
+    return showdown === version.commit;
+  })
+  .map(scenario => ({ ...scenario, matches: verdicts[scenario.name] === 'match' }));
 const random: Battle[] = globSync('*.json', { cwd: randomFolder })
   .toSorted()
   .map(file => ({ random: join(randomFolder, file) }));
@@ -138,12 +129,14 @@ const results = await Promise.all(
 
 const ran: Ran = new Map();
 const ranInScenarios: Ran = new Map();
+const ranInMatching: Ran = new Map();
 const uses = new Map<string, Uses>();
 const tallies: Tallies = new Map();
 
 for (const result of results) {
   addRan(ran, result.ran);
   addRan(ranInScenarios, result.ranInScenarios);
+  addRan(ranInMatching, result.ranInMatching);
   addTallies(tallies, result.outcomes);
 
   for (const [effect, more] of result.uses) {
@@ -185,60 +178,35 @@ const subjects = new Map(
     return [name, names ?? []];
   }),
 );
-const { effects: inScenarios, problems: wrongSubjects } = withSubjects(
-  withoutExcluded(
-    reportEffects({ callbacks, withoutCode, generation, uses, ran: ranInScenarios }),
-    excluded,
-  ),
+const measures = { callbacks, withoutCode, engine: methods, generation, tallies, excluded };
+const exercised = reportScenarios({
+  ...measures,
+  ran: ranInScenarios,
+  uses,
+  seenIn: 'scenarios',
   subjects,
-);
+});
 
-if (wrongSubjects.length > 0) {
-  throw new Error(`some scenarios have the wrong subjects:\n${wrongSubjects.join('\n')}`);
+if (exercised.problems.length > 0) {
+  throw new Error(`some scenarios have the wrong subjects:\n${exercised.problems.join('\n')}`);
 }
 
-const outcomeReports = reportOutcomes(
-  tallies,
-  excluded.flatMap(e => e.outcomes ?? []),
-);
-const excludedEffects = new Set(excluded.flatMap(e => e.effects));
-
-for (const [effect, outcomes] of outcomeReports) {
-  const entry = inScenarios[effect];
-
-  if (entry) {
-    entry.outcomes = outcomes;
-  } else if (effect !== ENGINE_ROLLS && !excludedEffects.has(effect)) {
-    throw new Error(`${effect} rolls, but has no entry`);
-  }
-}
-
-const engineOutcomes = outcomeReports.get(ENGINE_ROLLS) ?? {};
-const damageMissing = engineOutcomes.damage?.missing;
+const damageMissing = exercised.outcomes.damage?.missing;
 
 // Random battles count towards it, and draw thousands, so this means they aren't sampling it.
 if (damageMissing) {
   throw new Error(`the damage roll never gave ${damageMissing.join(', ')}, even in random battles`);
 }
 
-const engineReports = countTowardsEffects(
-  reportEffects({ callbacks: methods, generation, uses, ran: ranInScenarios }),
-  inScenarios,
-  excluded,
-  { engine: methods, generation, ran: ranInScenarios },
-);
-// What's excluded among the battle engine's blocks that have just been moved to an effect.
-const effects = withoutExcluded(inScenarios, excluded);
-const engine: Report['engine'] = Object.fromEntries(
-  Object.entries(engineReports).map(([name, { not_run, missed }]) => [
-    name.slice(ENGINE.length),
-    {
-      methods: methods.filter(m => m.effect === name).length,
-      ...(not_run && { not_run }),
-      ...(missed && { missed }),
-    },
-  ]),
-);
+const matched = new Set(scenarios.filter(s => s.matches).map(s => s.name));
+const verified = reportScenarios({
+  ...measures,
+  ran: ranInMatching,
+  uses: usesIn(uses, matched),
+  seenIn: 'matching',
+  subjects: new Map([...subjects].filter(([name]) => matched.has(name))),
+});
+const { effects, engine } = exercised;
 
 writeEffectList(effectList, callbacks, handledElsewhere);
 
@@ -246,28 +214,27 @@ const output = join(parity, 'exercised.json');
 const before = existsSync(output)
   ? (JSON.parse(readFileSync(output, 'utf8')) as Report).effects
   : {};
-// One effect on each line, so that changes can be read.
-const lines = Object.entries(effects).map(
-  ([effect, entry]) => `  ${JSON.stringify(effect)}: ${JSON.stringify(entry)}`,
-);
-// The battle engine's methods are long, so each block of code has its own line.
-const engineText = JSON.stringify(engine, null, 1);
-const outcomeLines = Object.entries(engineOutcomes).map(
-  ([question, report]) => `  ${JSON.stringify(question)}: ${JSON.stringify(report)}`,
-);
 writeFileSync(
   output,
-  `{\n"showdown": ${JSON.stringify(version.commit)},\n"random_battles": ${random.length},\n` +
-    `"random_counted_to": ${MOST_USES},\n"effects": {\n${lines.join(',\n')}\n},\n"engine": ${engineText},\n` +
-    `"outcomes": {\n${outcomeLines.join(',\n')}\n}\n}\n`,
+  reportText(
+    { showdown: version.commit, random_battles: random.length, random_counted_to: MOST_USES },
+    effects,
+    exercised,
+  ),
+);
+// Only the effects that a matching scenario runs: none of the others is verified.
+const verifiedEffects = Object.fromEntries(
+  Object.entries(verified.effects)
+    .filter(([, entry]) => entry.scenarios.length > 0)
+    .map(([effect, { random: _random, ...entry }]) => [effect, entry]),
+);
+writeFileSync(
+  join(parity, 'verified.json'),
+  reportText({ showdown: version.commit, scenarios: [...matched] }, verifiedEffects, verified),
 );
 
 const all = Object.values(effects);
 const tested = all.filter(e => e.scenarios.length > 0);
-const blocksIn = (reports: Pick<EffectReport, 'not_run' | 'missed'>[]) =>
-  reports
-    .map(e => (e.not_run?.length ?? 0) + Object.values(e.missed ?? {}).flat().length)
-    .reduce((a, b) => a + b, 0);
 console.log(
   `${tested.length} of ${all.length} effects run in a scenario, and ${blocksIn(all)} blocks of code don't`,
 );
@@ -275,9 +242,17 @@ console.log(
   `${blocksIn(Object.values(engine))} blocks of the battle engine don't run in a scenario`,
 );
 const outcomeCount = countOutcomes([
-  engineOutcomes,
+  exercised.outcomes,
   ...all.flatMap(e => (e.outcomes ? [e.outcomes] : [])),
 ]);
+const verifiedCount = Object.values(verified.effects).filter(
+  e =>
+    e.subject_of?.length && blocksIn([e]) === 0 && countOutcomes([e.outcomes ?? {}]).missing === 0,
+).length;
+console.log(
+  `${matched.size} scenarios match, which verify ${verifiedCount} effects and leave ` +
+    `${blocksIn(Object.values(verified.engine))} blocks of the battle engine unverified`,
+);
 console.log(
   `${outcomeCount.seen} outcomes of rolls are seen, and ${outcomeCount.missing} are possible but not seen`,
 );

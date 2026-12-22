@@ -21,6 +21,17 @@
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
+## Showdown's code
+
+What the scenarios run on Showdown, and what's verified: run by scenarios that the engine matches from start to end. Code that isn't counted is left out. An effect is tested in full when a scenario is written to test it, and the scenarios run all of its code and give every outcome of its rolls.
+
+| | Run by a scenario | Verified |
+|---|---|---|
+| Battle engine methods run in full | 331 of 331 | 203 of 331 |
+| Battle engine blocks not run | 0 | 332 |
+| Outcomes of the battle engine's rolls | 63 of 63 | 45 of 63 |
+| Effects tested in full | 665 of 665 | 24 of 665 |
+
 ## What stopped the random battles
 
 | | Battles |

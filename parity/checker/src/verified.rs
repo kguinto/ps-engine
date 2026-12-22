@@ -1,0 +1,455 @@
+//! What's verified: the code of effects, and of Showdown's battle engine, that the scenarios
+//! the engine matches run, from `parity/verified.json`.
+//!
+//! `parity/harness/src/coverage.ts` writes the file, from the scenarios that match in
+//! `parity/status.json`, in the same form as `parity/exercised.json` but with only those
+//! scenarios. So an effect is verified when its entry there is complete, as
+//! [`Effect::state`] says for `exercised.json`: a scenario written to test it matches, every
+//! block of its code runs in a matching scenario, and its rolls go every way they can in
+//! them. Only effects that a matching scenario runs are in the file. A method of the battle
+//! engine is verified when every block of it runs in a matching scenario, and an answer to
+//! one of the battle engine's rolls when a matching scenario gives it. What's excluded
+//! doesn't count against any of them, and random battles never count.
+//!
+//! The file lists the scenarios it was made from, so the check can tell when it's out of
+//! date ([`Verified::out_of_date`]). In CI, the check also fails if something verified on the
+//! base branch no longer is ([`Verified::lost_since`]).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
+
+use serde::{Deserialize, Serialize};
+
+use crate::exercised::{Effect, EngineClass, Exercised, Progress, QuestionOutcomes};
+
+/// What the scenarios the engine matches run on Showdown.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Verified {
+    /// The Showdown commit it was measured on. Empty if it wasn't measured.
+    pub showdown: String,
+    /// The scenarios that match, which it was measured from.
+    pub scenarios: Vec<String>,
+    /// The effects a matching scenario runs, such as `ability:drizzle`.
+    pub effects: BTreeMap<String, Effect>,
+    /// Showdown's battle engine, by class, such as `pokemon`.
+    pub engine: BTreeMap<String, EngineClass>,
+    /// The outcomes of the battle engine's own rolls, by question, such as `crit`.
+    pub outcomes: BTreeMap<String, QuestionOutcomes>,
+}
+
+/// One line of the table that sets what's verified beside what the scenarios run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+    /// Such as `Effects tested in full`.
+    pub label: &'static str,
+    /// What the scenarios run, from `exercised.json`.
+    pub run: String,
+    /// What's verified.
+    pub verified: String,
+}
+
+impl Verified {
+    /// Whether it was measured at all.
+    #[must_use]
+    pub fn is_measured(&self) -> bool {
+        !self.showdown.is_empty()
+    }
+
+    /// Whether an effect is verified.
+    #[must_use]
+    pub fn effect(&self, name: &str) -> bool {
+        self.effects.get(name).is_some_and(|e| e.state() == "all")
+    }
+
+    /// The effects that are verified, by name.
+    #[must_use]
+    pub fn effects_verified(&self) -> BTreeSet<&str> {
+        let names = self.effects.keys().map(String::as_str);
+        names.filter(|name| self.effect(name)).collect()
+    }
+
+    /// How many of the battle engine's methods have every block verified.
+    #[must_use]
+    pub fn methods_verified(&self) -> usize {
+        self.engine.values().map(methods_in_full).sum()
+    }
+
+    /// Blocks of the battle engine that no matching scenario runs. A method that none runs is
+    /// one.
+    #[must_use]
+    pub fn engine_blocks_unverified(&self) -> usize {
+        self.engine.values().map(EngineClass::blocks_missed).sum()
+    }
+
+    /// How many of the answers needed of the battle engine's own rolls a matching scenario
+    /// gives.
+    #[must_use]
+    pub fn engine_outcomes(&self) -> Progress {
+        Progress::of(self.outcomes.values())
+    }
+
+    /// Whether it was made from other scenarios than those that match now.
+    ///
+    /// `matching` is every scenario that matches. One recorded on another Showdown than this
+    /// was measured on isn't measured, so `recorded_on` says which Showdown a scenario was
+    /// recorded on. It's only asked about those that aren't listed here.
+    pub fn out_of_date<'a>(
+        &self,
+        matching: impl IntoIterator<Item = &'a str>,
+        recorded_on: &mut dyn FnMut(&str) -> Option<String>,
+    ) -> bool {
+        let listed: BTreeSet<&str> = self.scenarios.iter().map(String::as_str).collect();
+        let matching: BTreeSet<&str> = matching.into_iter().collect();
+        !listed.is_subset(&matching)
+            || matching
+                .difference(&listed)
+                .any(|name| recorded_on(name).is_none_or(|commit| commit == self.showdown))
+    }
+
+    /// What was verified in `before` and isn't now, each on a line. Nothing if this wasn't
+    /// measured, or if they were measured on different versions of Showdown, whose code
+    /// differs.
+    ///
+    /// An effect or a method is compared whole. Within a method that was only partly
+    /// verified, a block counts as lost if its code isn't part of a block that was missed
+    /// before. Blocks are only named while they're missed, so that's how they can be
+    /// compared: one with the same code as another in the method may go unnoticed.
+    #[must_use]
+    pub fn lost_since(&self, before: &Self) -> Vec<String> {
+        if !self.is_measured() || before.showdown != self.showdown {
+            return Vec::new();
+        }
+        let mut lost: Vec<String> = before
+            .effects_verified()
+            .difference(&self.effects_verified())
+            .map(|name| format!("effect {name}"))
+            .collect();
+        for (class, now) in &self.engine {
+            if let Some(then) = before.engine.get(class) {
+                lost.extend(lost_in_class(class, then, now));
+            }
+        }
+        for (question, now) in &self.outcomes {
+            let then = before.outcomes.get(question);
+            for answer in then.into_iter().flat_map(|then| &then.seen) {
+                if !now.seen.contains(answer) {
+                    lost.push(format!("the battle engine's roll {question}: {answer}"));
+                }
+            }
+        }
+        lost
+    }
+
+    /// What's verified beside what the scenarios run, a row each: the battle engine's
+    /// methods, its blocks and its rolls' outcomes, and then effects.
+    #[must_use]
+    pub fn rows(&self, exercised: &Exercised) -> Vec<Row> {
+        let methods = exercised.engine_methods();
+        let of = |count: usize, total: usize| format!("{count} of {total}");
+        let in_full = exercised.engine.values().map(methods_in_full).sum();
+        let effects = exercised.effects.len();
+        let tested = exercised.effects.values();
+        let tested = tested.filter(|e| e.state() == "all").count();
+        vec![
+            Row {
+                label: "Battle engine methods run in full",
+                run: of(in_full, methods),
+                verified: of(self.methods_verified(), methods),
+            },
+            Row {
+                label: "Battle engine blocks not run",
+                run: exercised.engine_blocks_missed().to_string(),
+                verified: self.engine_blocks_unverified().to_string(),
+            },
+            Row {
+                label: "Outcomes of the battle engine's rolls",
+                run: exercised.engine_outcomes().to_string(),
+                verified: self.engine_outcomes().to_string(),
+            },
+            Row {
+                label: "Effects tested in full",
+                run: of(tested, effects),
+                verified: of(self.effects_verified().len(), effects),
+            },
+        ]
+    }
+
+    /// The section of the status page that sets what's verified beside what the scenarios
+    /// run.
+    #[must_use]
+    pub fn to_markdown(&self, exercised: &Exercised) -> String {
+        let mut page = "\n## Showdown's code\n\n\
+            What the scenarios run on Showdown, and what's verified: run by scenarios that the \
+            engine matches from start to end. Code that isn't counted is left out. An effect is \
+            tested in full when a scenario is written to test it, and the scenarios run all of \
+            its code and give every outcome of its rolls.\n\n"
+            .to_owned();
+        if !self.is_measured() {
+            return page + "Nothing is verified yet: `parity/verified.json` hasn't been written.\n";
+        }
+        page += "| | Run by a scenario | Verified |\n|---|---|---|\n";
+        for row in self.rows(exercised) {
+            let _ = writeln!(page, "| {} | {} | {} |", row.label, row.run, row.verified);
+        }
+        page
+    }
+
+    /// How this compares with an earlier version, for the comment on a pull request: what's
+    /// verified before and after, and which effects started or stopped being verified.
+    /// `before` is `None` if there's an earlier version that can't be read, and is read
+    /// with the `exercised.json` of its time.
+    #[must_use]
+    pub fn comparison(&self, exercised: &Exercised, before: Option<(&Self, &Exercised)>) -> String {
+        let mut page = "#### What's verified\n\n| | Before | After |\n|---|---|---|\n".to_owned();
+        let earlier =
+            before.map(|(verified, exercised)| (verified.is_measured(), verified.rows(exercised)));
+        for (at, row) in self.rows(exercised).iter().enumerate() {
+            let then = match &earlier {
+                None => "couldn't be read".to_owned(),
+                Some((false, _)) => "not measured".to_owned(),
+                Some((true, rows)) => rows[at].verified.clone(),
+            };
+            let _ = writeln!(page, "| {} | {then} | {} |", row.label, row.verified);
+        }
+        if let Some((before, _)) = before.filter(|(before, _)| before.is_measured()) {
+            let (then, now) = (before.effects_verified(), self.effects_verified());
+            let list = |title: &str, names: Vec<&&str>| {
+                if names.is_empty() {
+                    return String::new();
+                }
+                let names: Vec<_> = names.iter().map(|name| format!("`{name}`")).collect();
+                format!("\n**{title}:** {}\n", names.join(", "))
+            };
+            page += &list("Newly verified", now.difference(&then).collect());
+            page += &list("No longer verified", then.difference(&now).collect());
+        }
+        page + "\nVerified means run by scenarios that the engine matches from start to end.\n"
+    }
+}
+
+/// How many of a class's methods have every block run.
+fn methods_in_full(class: &EngineClass) -> usize {
+    class
+        .methods
+        .saturating_sub(class.not_run.len() + class.missed.len())
+}
+
+/// What of one of the battle engine's classes was verified in `then` and isn't `now`.
+fn lost_in_class(class: &str, then: &EngineClass, now: &EngineClass) -> Vec<String> {
+    let mut lost = Vec::new();
+    let partly = now
+        .missed
+        .iter()
+        .map(|(name, blocks)| (name, blocks.as_slice()));
+    let none: &[String] = &[];
+    for (method, blocks) in now.not_run.iter().map(|name| (name, none)).chain(partly) {
+        if then.not_run.contains(method) {
+            continue;
+        }
+        let before = then.missed.get(method);
+        // Not run at all now, or all of it was verified before.
+        if blocks.is_empty() || before.is_none() {
+            lost.push(format!("method {class}.{method}"));
+            continue;
+        }
+        let before = before.map_or(none, Vec::as_slice);
+        for block in blocks {
+            let code = code_of(block);
+            if !before.iter().any(|missed| code_of(missed).contains(code)) {
+                lost.push(format!("block of {class}.{method}: {block}"));
+            }
+        }
+    }
+    lost
+}
+
+/// The code a block's name shows, without the number that tells it from earlier ones with
+/// the same code, or the mark of code cut short.
+fn code_of(name: &str) -> &str {
+    let name = match name.rsplit_once(" (") {
+        Some((code, number))
+            if number
+                .strip_suffix(')')
+                .is_some_and(|n| n.parse::<usize>().is_ok()) =>
+        {
+            code
+        }
+        _ => name,
+    };
+    name.strip_suffix('…').unwrap_or(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use parity_files::Repo;
+
+    use super::*;
+    use crate::disk::read_json;
+    use crate::exercised::Answer;
+
+    fn class(not_run: &[&str], missed: &[(&str, &[&str])]) -> EngineClass {
+        EngineClass {
+            methods: 10,
+            not_run: not_run.iter().map(|&n| n.to_owned()).collect(),
+            missed: missed
+                .iter()
+                .map(|(name, blocks)| {
+                    let blocks = blocks.iter().map(|&b| b.to_owned()).collect();
+                    ((*name).to_owned(), blocks)
+                })
+                .collect(),
+        }
+    }
+
+    fn verified(engine: EngineClass, effects: &[(&str, bool)]) -> Verified {
+        let effect = |&(name, tested): &(&str, bool)| {
+            let effect = Effect {
+                scenarios: vec!["turn/a".to_owned()],
+                subject_of: if tested {
+                    vec!["turn/a".to_owned()]
+                } else {
+                    vec![]
+                },
+                ..Effect::default()
+            };
+            (name.to_owned(), effect)
+        };
+        let crit = QuestionOutcomes {
+            seen: vec![Answer::Yes(false)],
+            missing: vec![Answer::Yes(true)],
+            rule: None,
+        };
+        Verified {
+            showdown: "abc".to_owned(),
+            scenarios: vec!["turn/a".to_owned()],
+            effects: effects.iter().map(effect).collect(),
+            engine: BTreeMap::from([("pokemon".to_owned(), engine)]),
+            outcomes: BTreeMap::from([("crit".to_owned(), crit)]),
+        }
+    }
+
+    #[test]
+    fn an_effect_is_verified_when_a_matching_scenario_tests_all_of_it() {
+        let mut now = verified(class(&[], &[]), &[("item:a", true), ("item:b", false)]);
+        assert_eq!(now.effects_verified(), BTreeSet::from(["item:a"]));
+        assert!(!now.effect("item:c"));
+        now.effects.get_mut("item:a").unwrap().not_run = vec!["onHit".to_owned()];
+        assert!(now.effects_verified().is_empty());
+    }
+
+    #[test]
+    fn methods_are_verified_when_every_block_runs() {
+        let now = verified(class(&["getNature"], &[("heal", &["a;", "b;"])]), &[]);
+        assert_eq!(now.methods_verified(), 8);
+        assert_eq!(now.engine_blocks_unverified(), 3);
+        assert_eq!(now.engine_outcomes().to_string(), "1 of 2");
+    }
+
+    #[test]
+    fn losing_an_effect_a_method_a_block_or_an_answer_is_found() {
+        let before = verified(
+            class(&["a"], &[("b", &["x; y; z;"]), ("c", &["w;"])]),
+            &[("item:kept", true), ("item:lost", true)],
+        );
+        // `a` now runs in part, and `b` has less missed than before: neither is lost.
+        let mut now = verified(
+            class(
+                &["d"],
+                &[
+                    ("a", &["q;"]),
+                    ("b", &["x;", "z; (2)"]),
+                    ("c", &["w;", "v;"]),
+                ],
+            ),
+            &[("item:kept", true), ("item:lost", false)],
+        );
+        now.outcomes.get_mut("crit").unwrap().seen.clear();
+        assert_eq!(
+            now.lost_since(&before),
+            [
+                "effect item:lost",
+                "method pokemon.d",
+                "block of pokemon.c: v;",
+                "the battle engine's roll crit: false",
+            ]
+        );
+        // A method that was partly verified and now isn't run at all is lost too.
+        let mut gone = before.clone();
+        let class = gone.engine.get_mut("pokemon").unwrap();
+        class.not_run.push("c".to_owned());
+        class.missed.remove("c");
+        assert_eq!(gone.lost_since(&before), ["method pokemon.c"]);
+        // On another Showdown, nothing can be compared.
+        now.showdown = "def".to_owned();
+        assert!(now.lost_since(&before).is_empty());
+        assert!(before.lost_since(&before).is_empty());
+    }
+
+    #[test]
+    fn a_block_name_is_compared_by_its_code() {
+        assert_eq!(code_of("return; (2)"), "return;");
+        assert_eq!(code_of("if (a) {…"), "if (a) {");
+        assert_eq!(code_of("f(x) (y)"), "f(x) (y)");
+    }
+
+    #[test]
+    fn it_is_out_of_date_when_other_scenarios_match() {
+        let now = verified(class(&[], &[]), &[]);
+        let mut on = |_: &str| Some("abc".to_owned());
+        assert!(!now.out_of_date(["turn/a"], &mut on));
+        assert!(now.out_of_date(["turn/a", "turn/b"], &mut on));
+        assert!(now.out_of_date([], &mut on));
+        // One recorded on an older Showdown isn't measured.
+        assert!(!now.out_of_date(["turn/a", "turn/b"], &mut |_| Some("old".to_owned())));
+    }
+
+    #[test]
+    fn the_status_page_and_the_comment_set_both_side_by_side() {
+        let now = verified(class(&["a"], &[]), &[("item:a", true)]);
+        let exercised = Exercised {
+            showdown: "abc".to_owned(),
+            effects: now.effects.clone(),
+            engine: BTreeMap::from([("pokemon".to_owned(), class(&[], &[]))]),
+            ..Exercised::default()
+        };
+        let page = now.to_markdown(&exercised);
+        assert!(
+            page.contains("| Battle engine methods run in full | 10 of 10 | 9 of 10 |"),
+            "{page}"
+        );
+        assert!(page.contains("| Effects tested in full | 1 of 1 | 1 of 1 |"));
+        let empty = Verified::default().to_markdown(&exercised);
+        assert!(empty.contains("Nothing is verified yet"));
+
+        let comment = now.comparison(&exercised, Some((&Verified::default(), &exercised)));
+        assert!(comment.contains("| Effects tested in full | not measured | 1 of 1 |"));
+        assert!(!comment.contains("**"));
+        let mut was = now.clone();
+        was.effects.clear();
+        let comment = now.comparison(&exercised, Some((&was, &exercised)));
+        assert!(comment.contains("| Effects tested in full | 0 of 1 | 1 of 1 |"));
+        assert!(
+            comment.contains("**Newly verified:** `item:a`\n"),
+            "{comment}"
+        );
+        assert!(
+            now.comparison(&exercised, None)
+                .contains("| couldn't be read |")
+        );
+    }
+
+    #[test]
+    fn the_file_in_the_repo_can_be_read() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let verified: Verified = read_json(&Repo::at(&root).verified()).unwrap();
+        assert!(verified.is_measured());
+        assert!(
+            verified
+                .scenarios
+                .contains(&"start/drought-and-drizzle-tied".to_owned())
+        );
+    }
+}

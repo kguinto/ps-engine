@@ -26,15 +26,17 @@ usage: cargo xtask <command>
                                       the random battles, and what scenarios test
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity coverage                     update parity/exercised.json: which effects' code
-                                      the scenarios run on Showdown; and the engine's
-                                      list of effects that have code
+                                      the scenarios run on Showdown; parity/verified.json,
+                                      the same from the scenarios that match; and the
+                                      engine's list of effects that have code
   parity pairs                        count which effects are asked about one event
                                       together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write
                                       updates parity/status.md
   parity check --compare <before> <folder>
                                       and write reports for CI: how it compares with
-                                      the status.json and exercised.json in the folder
+                                      the status.json, exercised.json and verified.json
+                                      in the folder
                                       <before>, what differs from Showdown, and
                                       random battles to view
   parity check ... --wasm             the same, as WebAssembly, with Wasmtime

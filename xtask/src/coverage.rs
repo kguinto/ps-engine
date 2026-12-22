@@ -1,6 +1,7 @@
 //! Updates `parity/exercised.json`: which effects' code the scenarios run on
-//! Showdown, for `cargo xtask parity coverage`. It also updates the engine's list
-//! of effects that have code, `crates/ps-engine/effects-with-code.txt`.
+//! Showdown, for `cargo xtask parity coverage`. It also updates `parity/verified.json`,
+//! the same from only the scenarios that `parity/status.json` says match, and the
+//! engine's list of effects that have code, `crates/ps-engine/effects-with-code.txt`.
 //!
 //! `parity/harness/src/coverage.ts` does the measuring. This finds what it needs: the
 //! Showdown builds, the random battles in `.cache/`, and the copy of ps-data that Cargo

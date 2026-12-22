@@ -45,3 +45,7 @@ What a **roll** decides, as its name writes it: `crit`, `turns`, `focusband`.
 **Outcome**:
 One answer to one of an effect's **questions**, such as Focus Band's `focusband` being `false`. An effect isn't verified until scenarios give every outcome its rolls can have, or two different ones when there are more than 8, unless an outcome is excluded with a reason. The battle engine's own rolls, such as crits, count once for the whole engine.
 _Avoid_: result (that's a **verdict**), roll (that's the random result, not its answer)
+
+**Verified**:
+Run by scenarios whose **verdict** is a **match**, rather than only by scenarios on Showdown. An effect is verified when a scenario written to test it matches, every block of its code runs in a matching scenario, and its rolls give every **outcome** they need there. A method of the battle engine is verified when every block of it runs in a matching scenario. Random battles never count.
+_Avoid_: checked, covered
