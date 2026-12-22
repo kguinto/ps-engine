@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use ps_data::Patch;
 
 use crate::dice::Dice;
+use crate::state::{Progress, TurnCounts};
 use crate::{
     Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, PokemonId, PokemonRef,
     Position, Question, RollId, Rolls, StepOutput, Tag, patch_data,
@@ -49,8 +50,18 @@ impl<'a> Battle<'a> {
             dice: Dice::new(rolls),
             log: Vec::new(),
             moment: Moment::Start,
-            counts: BTreeMap::new(),
-            uses: BTreeMap::new(),
+            counts: state
+                .counts
+                .moments
+                .iter()
+                .map(|(id, n)| ((id.turn, id.moment, id.question), *n))
+                .collect(),
+            uses: state
+                .counts
+                .uses
+                .iter()
+                .map(|&(at, effect, n)| ((at, effect), n))
+                .collect(),
             pending: Vec::new(),
             last_move_line: None,
             faint_queue: Vec::new(),
@@ -141,7 +152,32 @@ impl<'a> Battle<'a> {
     }
 
     /// The new state, and everything else the step produced.
-    pub(crate) fn finish(self) -> StepOutput {
+    pub(crate) fn finish(mut self) -> StepOutput {
+        // A step that ends partway through a turn keeps its counts for the next.
+        self.state.counts = if matches!(self.state.progress, Progress::Switch(_)) {
+            TurnCounts {
+                moments: self
+                    .counts
+                    .iter()
+                    .map(|(&(turn, moment, question), &n)| {
+                        let id = RollId {
+                            turn,
+                            moment,
+                            occurrence: 1,
+                            question,
+                        };
+                        (id, n)
+                    })
+                    .collect(),
+                uses: self
+                    .uses
+                    .iter()
+                    .map(|(&(at, effect), &n)| (at, effect, n))
+                    .collect(),
+            }
+        } else {
+            TurnCounts::default()
+        };
         let thrown = self.dice.finish();
         StepOutput {
             state: self.state,

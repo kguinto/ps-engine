@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 103 of 1538 |
+| Scenarios matched | 104 of 1539 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -1797,6 +1797,7 @@
 | turn/poison-knocks-out-the-last-pokemon | unported: singles |
 | turn/recharge-and-paralysis | unported: move: Hyper Beam |
 | turn/recover-heals-and-fails | match |
+| turn/replacements-count-earlier-switch-ins | match |
 | turn/speed-changed-mid-turn | match |
 | turn/stat-boosts-to-limit | match |
 | turn/stat-drops-to-limit | match |
