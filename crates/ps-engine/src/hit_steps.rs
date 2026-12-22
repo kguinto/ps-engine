@@ -5,13 +5,13 @@
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first, with Psychic Terrain's. Then the target's types
 //! can make it immune, then a Dark type is immune to a move made faster by Prankster,
-//! and then accuracy is rolled for each target, unless the move
-//! can't miss. A miss is written as `-miss`; a move aimed at one Pokémon also gets
-//! `[miss]` on its `move` line.
+//! and then accuracy is rolled for each target, unless the move can't miss. A one-hit
+//! knockout move's own immunity comes just before its accuracy. A miss is written as
+//! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line.
 
 use std::borrow::Cow;
 
-use ps_data::{Accuracy, MoveCategory};
+use ps_data::{Accuracy, MoveCategory, Ohko};
 
 use crate::Handler;
 use crate::battle::Battle;
@@ -75,6 +75,9 @@ pub(crate) fn reached(
     }
     let mut reached = Vec::new();
     for target in affected {
+        if !ohko_affects(battle, usable, target) {
+            continue;
+        }
         let Some(accuracy) = accuracy(battle, usable, user, target)? else {
             reached.push(target);
             continue;
@@ -159,8 +162,32 @@ fn prankster_affects(
     false
 }
 
+/// Whether a one-hit knockout move can affect its target, and says so if not, as the
+/// start of Showdown's `hitStepAccuracy`: Sheer Cold doesn't affect Ice types. Showdown
+/// also makes a target of a higher level immune, which can't happen at Champions' level
+/// 50.
+fn ohko_affects(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool {
+    if usable.data.ohko != Some(Ohko::Ice)
+        || !battle
+            .state
+            .pokemon(target)
+            .types()
+            .contains(&TypeName::Ice)
+    {
+        return true;
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(target)),
+        Arg::Tag(Tag::Ohko, None),
+    ];
+    battle.add(LineKind::Immune, args);
+    false
+}
+
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
 /// `hitStepAccuracy`. Its user's accuracy and its target's evasion change it by stage.
+/// A one-hit knockout move ignores them: it hits 30 times in 100, or Sheer Cold 20 for a
+/// user that isn't an Ice type. No Guard still makes any move hit.
 fn accuracy(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -176,6 +203,17 @@ fn accuracy(
     let has = |id: PokemonId, ability: &str| {
         battle.state.pokemon(id).ability() == AbilityId::new(ability).expect("an ability")
     };
+    if let Some(ohko) = usable.data.ohko {
+        if has(user, "noguard") || has(target, "noguard") {
+            return Ok(None);
+        }
+        let ice_user = battle.state.pokemon(user).types().contains(&TypeName::Ice);
+        return Ok(Some(if ohko == Ohko::Ice && !ice_user {
+            20
+        } else {
+            30
+        }));
+    }
     let sandstorm = ConditionId::new("sandstorm").expect("a condition");
     if has(target, "sandveil") && battle.state.weather().is_some_and(|w| w.id == sandstorm) {
         return Err(StepError::Unported(Cow::Borrowed(
