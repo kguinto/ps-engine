@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1519 |
+| Scenarios matched | 0 of 1522 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -447,6 +447,7 @@
 | attack/accuracy-miss | unported: battle start |
 | attack/accuracy-raised-by-stages | unported: battle start |
 | attack/ancient-power-raises-every-stat-only-sometimes | unported: battle start |
+| attack/base-power-halved-to-zero-deals-no-damage | unported: battle start |
 | attack/blaze-and-thick-fat | unported: battle start |
 | attack/bright-powder-and-gravity | unported: battle start |
 | attack/bright-powder-and-wide-lens | unported: battle start |
@@ -494,6 +495,7 @@
 | attack/move-retargets-when-its-target-faints | unported: battle start |
 | attack/muddy-water-lowers-accuracy-only-sometimes | unported: battle start |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | unported: battle start |
+| attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: battle start |
 | attack/neutral-hit | unported: battle start |
 | attack/normal-gem-and-helping-hand | unported: battle start |
 | attack/normal-gem-and-substitute | unported: battle start |
@@ -1400,6 +1402,7 @@
 | move/teatime-everyone-eats | unported: battle start |
 | move/teatime-fails-without-berries | unported: battle start |
 | move/teatime-misses-pokemon-out-of-reach | unported: battle start |
+| move/teatime-symbiosis-giver-has-nothing-left-to-eat | unported: battle start |
 | move/temper-flare-stronger-after-failing | unported: battle start |
 | move/terrain-pulse-in-the-air | unported: battle start |
 | move/terrain-pulse-on-electric-terrain | unported: battle start |
