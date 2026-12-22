@@ -15,6 +15,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+pub use parity_files::Answer;
 use parity_files::{Exclusion, Repo, exclusions};
 use serde::{Deserialize, Serialize};
 
@@ -43,18 +44,6 @@ pub struct Exercised {
     pub outcomes: BTreeMap<String, QuestionOutcomes>,
 }
 
-/// An answer to a roll's question.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum Answer {
-    /// Such as whether it hit.
-    Yes(bool),
-    /// Such as how many turns.
-    Number(i64),
-    /// Such as which stat, or a position.
-    Id(String),
-}
-
 /// How many answers to a question count as seeing all of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -75,6 +64,53 @@ pub struct QuestionOutcomes {
     /// Left out when every answer is needed.
     #[serde(default)]
     pub rule: Option<Rule>,
+}
+
+impl QuestionOutcomes {
+    /// How many answers a scenario has to give, and how many of those it has: every possible
+    /// one, or two different ones under [`Rule::Two`].
+    #[must_use]
+    pub fn needed(&self) -> Progress {
+        match self.rule {
+            None => Progress {
+                seen: self.seen.len(),
+                needed: self.seen.len() + self.missing.len(),
+            },
+            Some(Rule::Two) => Progress {
+                seen: self.seen.len().min(2),
+                needed: 2,
+            },
+        }
+    }
+}
+
+/// How many of the answers that are needed a scenario has given.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Progress {
+    /// Those given.
+    pub seen: usize,
+    /// Those needed.
+    pub needed: usize,
+}
+
+impl Progress {
+    /// The progress of several questions together.
+    #[must_use]
+    pub fn of<'a>(questions: impl IntoIterator<Item = &'a QuestionOutcomes>) -> Self {
+        questions
+            .into_iter()
+            .map(QuestionOutcomes::needed)
+            .fold(Self::default(), |a, b| Self {
+                seen: a.seen + b.seen,
+                needed: a.needed + b.needed,
+            })
+    }
+}
+
+impl std::fmt::Display for Progress {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} of {}", self.seen, self.needed)
+    }
 }
 
 /// How much of one of the battle engine's classes ran.
@@ -129,15 +165,22 @@ impl Effect {
     }
 
     /// How well scenarios test it: `none` runs it, one only `runs` it, one is written to test
-    /// it but they run it `partly`, or they run `all` of it.
+    /// it but they miss some of its code or of its rolls' outcomes (`partly`), or they run
+    /// `all` of its code and see every outcome.
     #[must_use]
     pub fn state(&self) -> &'static str {
-        match (self.subject_of.is_empty(), self.blocks_missed()) {
+        match (self.subject_of.is_empty(), self.missed_anything()) {
             _ if !self.in_a_scenario() => "none",
             (true, _) => "runs",
-            (false, 0) => "all",
-            (false, _) => "partly",
+            (false, false) => "all",
+            (false, true) => "partly",
         }
+    }
+
+    /// Whether scenarios miss any of its code, or any outcome of its rolls.
+    #[must_use]
+    pub fn missed_anything(&self) -> bool {
+        self.blocks_missed() > 0 || self.outcomes_missing() > 0
     }
 
     /// Blocks that no scenario runs. A function that none runs is one.
@@ -259,6 +302,18 @@ impl Exercised {
         self.engine.values().map(EngineClass::blocks_missed).sum()
     }
 
+    /// How many of the outcomes needed of effects' rolls a scenario gives.
+    #[must_use]
+    pub fn effect_outcomes(&self) -> Progress {
+        Progress::of(self.effects.values().flat_map(|e| e.outcomes.values()))
+    }
+
+    /// How many of the outcomes needed of the battle engine's own rolls are given.
+    #[must_use]
+    pub fn engine_outcomes(&self) -> Progress {
+        Progress::of(self.outcomes.values())
+    }
+
     /// How many effects run in a scenario, such as `20 of 651`.
     #[must_use]
     pub fn total(&self) -> String {
@@ -288,6 +343,20 @@ impl Exercised {
             }
             exercised.engine_blocks_missed().to_string()
         };
+        let outcomes = |progress: fn(&Self) -> Progress| {
+            move |exercised: &Self| {
+                let measured = exercised.effects.values().any(|e| !e.outcomes.is_empty());
+                if measured {
+                    progress(exercised).to_string()
+                } else {
+                    "not measured".to_owned()
+                }
+            }
+        };
+        let (effect_outcomes, engine_outcomes) = (
+            outcomes(Self::effect_outcomes),
+            outcomes(Self::engine_outcomes),
+        );
         let subjects = |exercised: &Self| {
             let effects = exercised.effects.values();
             let about = effects.filter(|e| !e.subject_of.is_empty());
@@ -303,6 +372,8 @@ impl Exercised {
 | Effects a scenario is written to test | {} | {} |
 | Blocks of their code no scenario runs | {} | {} |
 | Blocks of the battle engine no scenario runs | {} | {} |
+| Outcomes of effects' rolls a scenario gives | {} | {} |
+| Outcomes of the battle engine's rolls given | {} | {} |
 ",
             cell(before, &Self::total),
             cell(Some(self), &Self::total),
@@ -312,6 +383,10 @@ impl Exercised {
             cell(Some(self), &missed),
             cell(before, &engine),
             cell(Some(self), &engine),
+            cell(before, &effect_outcomes),
+            cell(Some(self), &effect_outcomes),
+            cell(before, &engine_outcomes),
+            cell(Some(self), &engine_outcomes),
         );
         if let Some(before) = before.filter(|before| !before.effects.is_empty()) {
             let mut list = |title: &str, changed: &dyn Fn(&Effect, &Effect) -> bool| {
@@ -344,7 +419,7 @@ impl Exercised {
 pub(crate) mod tests {
     use std::path::Path;
 
-    use parity_files::Block;
+    use parity_files::{Block, ExcludedOutcome};
 
     use super::*;
 
@@ -384,10 +459,16 @@ pub(crate) mod tests {
                     effects: vec!["ability:airlock".to_owned()],
                     blocks: vec![],
                     needs: vec![],
+                    outcomes: vec![],
                 },
                 Exclusion {
                     reason: "no Z-Moves".to_owned(),
                     effects: vec![],
+                    outcomes: vec![ExcludedOutcome {
+                        effect: "engine".to_owned(),
+                        question: "crit".to_owned(),
+                        answer: Answer::Yes(true),
+                    }],
                     blocks: vec![
                         Block {
                             effect: "move:taunt".to_owned(),
@@ -454,6 +535,30 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_tested_effect_with_an_outcome_missing_is_only_partly_tested() {
+        let mut effect = Effect {
+            subject_of: vec!["item/a".to_owned()],
+            scenarios: vec!["item/a".to_owned()],
+            ..Effect::default()
+        };
+        assert_eq!(effect.state(), "all");
+        let focusband = QuestionOutcomes {
+            seen: vec![Answer::Yes(true)],
+            missing: vec![Answer::Yes(false)],
+            rule: None,
+        };
+        effect.outcomes = BTreeMap::from([("focusband".to_owned(), focusband)]);
+        assert_eq!(effect.state(), "partly");
+        effect
+            .outcomes
+            .get_mut("focusband")
+            .unwrap()
+            .missing
+            .clear();
+        assert_eq!(effect.state(), "all");
+    }
+
+    #[test]
     fn a_comparison_shows_what_was_gained_and_lost() {
         let before = exercised(&[("a", 1, 1), ("b", 0, 1), ("c", 0, 0), ("gone", 1, 1)]);
         let mut now = exercised(&[("a", 0, 1), ("b", 0, 0), ("c", 1, 0)]);
@@ -482,8 +587,16 @@ pub(crate) mod tests {
         // An earlier version that's there but can't be read isn't the same.
         let mut now = exercised(&[("a", 1, 1)]);
         now.engine = coverage().exercised.engine;
+        let crit = QuestionOutcomes {
+            seen: vec![Answer::Yes(false)],
+            missing: vec![Answer::Yes(true)],
+            rule: None,
+        };
+        now.effects.get_mut("a").unwrap().outcomes = BTreeMap::from([("crit".to_owned(), crit)]);
         let page = now.comparison(None);
         assert!(page.contains("| couldn't be read | 1 of 1 |"), "{page}");
+        assert!(page.contains("rolls a scenario gives | couldn't be read | 1 of 2 |"));
+        assert!(page.contains("rolls given | couldn't be read | 0 of 0 |"));
         assert!(!page.contains("not measured") && !page.contains("**"));
     }
 

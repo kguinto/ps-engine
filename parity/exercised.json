@@ -830,11 +830,9 @@
    ],
    "chooseMove": [
     "{ return this.emitChoiceError(`Can't move: You sent more choices than unfainted Pok\\xE9mon.`); }",
-    "{ moveid = \"hiddenpower\"; }",
     "|| \"normal\"",
     "{ for (const [i, moveRequest] of request.maxMoves.maxMoves.entries()) { if (moveid === moveRequest.move) { moveid = requ…",
     "{ for (const [i, moveRequest] of request.canZMove.entries()) { if (!moveRequest) continue; if (moveid === (0, import_dex…",
-    "{ return this.emitChoiceError(`Can't move: Your ${pokemon.name} doesn't have a move matching ${moveid}`); }",
     "continue; (3)",
     "continue; (4)",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",

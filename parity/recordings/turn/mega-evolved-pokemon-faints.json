@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "0ee58d6a17bf2a04af2955da8f12179f16031df87adf9425e7fdc544616df75a",
+"scenario": "01fb16b5e9750ed88bf94498047fb928bd25f165e9138235b00df81954b639b1",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"abomasnow","position":null,"hp":165,"maxhp":165,"status":null,"item":"abomasite","ability":"honeygather","types":["Grass","Ice"],"stats":{"atk":112,"def":95,"spa":112,"spd":105,"spe":80},"boosts":{},"speed":80,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20],["bodyslam",16,16]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"arcanine","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"honeygather","types":["Fire"],"stats":{"atk":130,"def":100,"spa":120,"spd":100,"spe":115},"boosts":{},"speed":115,"volatiles":{},"moves":[["flareblitz",16,16]]},{"species":"charizard","position":null,"hp":153,"maxhp":153,"status":null,"item":null,"ability":"honeygather","types":["Fire","Flying"],"stats":{"atk":104,"def":98,"spa":129,"spd":105,"spe":120},"boosts":{},"speed":120,"volatiles":{},"moves":[["flamethrower",16,16]]}]}]},
 "steps": [

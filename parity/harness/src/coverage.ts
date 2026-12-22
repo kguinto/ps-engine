@@ -46,7 +46,12 @@ import { MOST_USES, reportEffects } from './effect-report.ts';
 import { ENGINE } from './engine-code.ts';
 import { creditEffects } from './engine-effects.ts';
 import type { EffectReport } from './effect-report.ts';
-import { exclusionProblems, unknownNeeds, withoutExcluded } from './exclusions.ts';
+import {
+  exclusionProblems,
+  outcomeExclusionProblems,
+  unknownNeeds,
+  withoutExcluded,
+} from './exclusions.ts';
 import type { Exclusion } from './exclusions.ts';
 import type { Battle, Job, Measured, Uses } from './measure.ts';
 import { addTallies, countOutcomes, reportOutcomes } from './outcome-report.ts';
@@ -148,6 +153,7 @@ const problems = [
     reportEffects({ callbacks: [...callbacks, ...methods], withoutCode, generation, uses, ran }),
     excluded,
   ),
+  ...outcomeExclusionProblems(tallies, excluded),
 ];
 
 if (problems.length > 0) {
@@ -173,7 +179,10 @@ if (wrongSubjects.length > 0) {
   throw new Error(`some scenarios have the wrong subjects:\n${wrongSubjects.join('\n')}`);
 }
 
-const outcomeReports = reportOutcomes(tallies);
+const outcomeReports = reportOutcomes(
+  tallies,
+  excluded.flatMap(e => e.outcomes ?? []),
+);
 const excludedEffects = new Set(excluded.flatMap(e => e.effects));
 
 for (const [effect, outcomes] of outcomeReports) {

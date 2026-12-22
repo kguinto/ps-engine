@@ -11,7 +11,7 @@ mod exclusions;
 mod repo;
 mod versions;
 
-pub use exclusions::{Block, Exclusion, exclusions};
+pub use exclusions::{Answer, Block, ExcludedOutcome, Exclusion, exclusions};
 pub use repo::Repo;
 pub use versions::{Version, Versions};
 

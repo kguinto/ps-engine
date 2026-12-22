@@ -15,6 +15,13 @@
 # another block can't rename one: only running part of the block itself, or a change to
 # Showdown's code, can.
 #
+# An entry can also name `outcomes`: answers to a roll's question that no battle can give, as
+# `exercised.json` writes them, such as
+# `outcomes = [{ effect = "item:focusband", question = "focusband", answer = false }]`. The
+# battle engine's own rolls have `effect = "engine"`. An excluded answer isn't missing. It's
+# wrong if any battle, random ones included, gives it, or if no battle could have: then nothing
+# needs excluding.
+#
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
 # checks that ps-data has none of the abilities, items, moves and Pokémon that an entry says
 # are missing, in `effects` or `needs`. ps-data has no list of conditions, so an entry for one
