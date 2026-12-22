@@ -7,6 +7,7 @@ mod drizzle;
 mod drought;
 mod electricsurge;
 mod grassysurge;
+mod guarddog;
 mod hypercutter;
 mod intimidate;
 mod marvelscale;
@@ -20,6 +21,7 @@ mod shadowtag;
 mod snowwarning;
 mod speedboost;
 mod stall;
+mod suctioncups;
 mod swiftswim;
 mod trace;
 
@@ -39,6 +41,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
+        "guarddog" => guarddog::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
@@ -52,6 +55,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "snowwarning" => snowwarning::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
+        "suctioncups" => suctioncups::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "trace" => trace::HOOKS,
         _ => return None,

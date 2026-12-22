@@ -7,7 +7,8 @@
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
 //! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
 //! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`), once an
-//! attack has hurt it (`onDamagingHit`) and before its stats change (`onTryBoost`).
+//! attack has hurt it (`onDamagingHit`), before its stats change (`onTryBoost`) and
+//! before a move forces it out (`onDragOut`).
 //! Some act only in a calculation, such as Choice Scarf on Speed or Prankster on
 //! priority, and have no moments: their files say where the calculation is.
 //!
@@ -63,6 +64,10 @@ pub(crate) struct Hooks {
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
+    /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
+    /// its holder may be forced out. Every effect in Champions with one has the same
+    /// priority, and only one of them, an ability, can be on a Pokémon at once.
+    pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
 }
 
 /// What an effect does to a change to its holder's stats before it's made, and its
@@ -110,6 +115,7 @@ impl Hooks {
         modify_defense: None,
         damaging_hit: None,
         try_boost: None,
+        drag_out: None,
     };
 }
 

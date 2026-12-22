@@ -18,12 +18,12 @@
 //! the next takes who replaces them. Attacks deal damage as Showdown works it out, with
 //! critical hits, type effectiveness and accuracy, hit one Pokémon or all those next to
 //! their user, once or several times, and their side effects can change stats, make the
-//! target flinch, or paralyse it. U-turn, Volt Switch, Flip Turn and Parting Shot switch
-//! their user out: the step ends there, and the next takes who comes in and plays the
-//! rest of the turn. Moves such as Roar and Dragon Tail drag in a Pokémon at random.
-//! Paralysis is the only status condition. Baton Pass and the other moves that switch
-//! their user out and do more, and other status conditions, aren't supported yet, and
-//! few abilities, items and moves are ported. A battle stops with
+//! target flinch, or paralyse it. U-turn, Volt Switch, Flip Turn, Parting Shot and Chilly
+//! Reception switch their user out: the step ends there, and the next takes who comes in
+//! and plays the rest of the turn. Moves such as Roar and Dragon Tail drag in a Pokémon
+//! at random. Paralysis is the only status condition. Baton Pass and the other moves
+//! that switch their user out and do more, and other status conditions, aren't
+//! supported yet, and few abilities, items and moves are ported. A battle stops with
 //! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability
 //! or item, when a Pokémon holding it comes in.
 //!
@@ -107,6 +107,7 @@ mod paralysis;
 mod patch_data;
 mod pokemon;
 mod position;
+mod priority_charge;
 mod recharge;
 mod replacements;
 mod request;
