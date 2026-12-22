@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { replay } from '../src/playback.ts';
-import { record, Session } from '../src/recorder.ts';
+import { record } from '../src/recorder.ts';
 import type { OneSidedChoice, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 
@@ -73,28 +73,6 @@ test('a choice after the battle is over is refused, in one last step with nothin
   const chosen = structuredClone(over);
   (chosen.choices.at(-1) as Scenario['choices'][number]).p1 = 'move 1, move 1';
   assert.throws(() => record(showdown, chosen, source), /goes on after the battle is over/);
-});
-
-test("a choice after its side's own is tried before the other side's", () => {
-  const undo = scenario('choice/choosing-again-after-a-choice-that-cant-be-undone-is-refused');
-  const recording = record(showdown, undo, source);
-  const [refusal] = recording.steps.flatMap(step => step.refused ?? []);
-  assert.equal(refusal?.after_own_choice, true);
-  assert.equal(refusal?.kind, 'invalid');
-  assert.match(refusal?.error ?? '', /Can't undo/);
-  assert.equal(replay(showdown, undo, recording), null);
-  // Before the side's own choice, the same choice is refused for another reason.
-  const before = structuredClone(undo);
-  const step = before.choices[2] as Scenario['choices'][number];
-  step.refused = [{ p1: 'move 1' }];
-  const [early] = record(showdown, before, source).steps.flatMap(s => s.refused ?? []);
-  assert.doesNotMatch(early?.error ?? '', /Can't undo/);
-  // The other side's choice has to come after it, or there's no decision left to refuse in.
-  const session = new Session(showdown, undo);
-  assert.throws(
-    () => session.choose({ p1: 'team 1', refused: [{ p1: 'team 1', after_own_choice: true }] }),
-    /only when both sides choose/,
-  );
 });
 
 test('a choice refused with only a new request is its own kind', () => {

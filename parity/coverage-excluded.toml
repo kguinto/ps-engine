@@ -1334,6 +1334,13 @@ blocks = [
   { effect = "engine:battle", callback = "showOpenTeamSheets" },
 ]
 
+[[excluded]]
+kind = "left-out"
+reason = "it refuses a side's second choice in a turn after one that can't be undone. The engine takes a turn's choices at once, and leaves choosing again and undoing to the harness or app around it, so the maintainer chose to leave it out (#200), though a battle can reach it. `undoChoice`, which refuses the same way, is excluded with Showdown's server and tools"
+blocks = [
+  { effect = "engine:side", callback = "choose", code = '''{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }''' },
+]
+
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
 
 [[excluded]]
