@@ -10,9 +10,12 @@
 //! with, and the check's outcome. Runs in separate processes, or on other machines, are
 //! then compared by their files.
 //!
-//! The hash is of the values' `Debug` text, which only has to agree between runs of the
-//! same build, so it's never kept. It covers every scenario, and the random battles if
-//! they're recorded. A battle that's in one file but not the other is a difference too.
+//! The hash is of the values' `Debug` text. That depends only on the source, the Rust
+//! version and the values, not on the machine, so CI compares Linux with WebAssembly and
+//! macOS built from the same commit. It can change with the source, so it's never kept.
+//! If a value's `Debug` text ever showed a pointer, or anything else that differs by
+//! machine, it would show up here as a difference that isn't one. It covers every
+//! scenario, and the random battles if they're recorded. A battle that's in one file but not the other is a difference too.
 
 use std::collections::BTreeMap;
 use std::path::Path;
