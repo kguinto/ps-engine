@@ -213,6 +213,11 @@ export class Names {
     return n;
   }
 
+  /** How many times something will have come up this turn once it comes up again. */
+  #peek(what: string): number {
+    return (this.#battle.turn === this.#turn ? (this.#counts.get(what) ?? 0) : 0) + 1;
+  }
+
   /** The name for what's happening now, counting it. */
   #now(question: string): string {
     const use = this.#step === null ? this.#uses.at(-1) : undefined;
@@ -590,7 +595,7 @@ export class Names {
       return target;
     });
 
-    wrap(battle.actions, 'runMove', run => {
+    wrap(battle.actions, 'runMove', (run, _move: never, user: Pokemon) => {
       // A move can be used inside another one, through Dancer.
       const before = { last: this.#lastUse, early: this.#early };
       this.#lastUse = null;
@@ -599,6 +604,20 @@ export class Names {
       try {
         return run();
       } finally {
+        // A move stopped before it's used, as by flinching, has still drawn its random
+        // target. It's named as the use it would have been. A move called by another
+        // has no id here, and the stand-in for recharging isn't a real move: neither is
+        // named.
+        const early = this.#early as { move?: string; target: string; spread: boolean } | null;
+
+        if (early?.move !== undefined && battle.dex.moves.get(early.move).exists) {
+          const slot = user.getSlot();
+          const n = this.#peek(`${slot}:${early.move}`);
+          const name = n > 1 ? `${slot}:${early.move}#${n}` : `${slot}:${early.move}`;
+          const use: Use = { user: slot, move: early.move, name, stage: null };
+          this.#setTarget(use, early.target, early.spread);
+        }
+
         this.#lastUse = before.last;
         this.#early = before.early;
         this.#actionTargetRandom = false;

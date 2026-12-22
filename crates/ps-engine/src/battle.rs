@@ -92,7 +92,7 @@ impl<'a> Battle<'a> {
 
     /// Adds a detail to the last `move` line, as Showdown's `attrLastMove`. A move with
     /// no animation, marked `[still]`, doesn't show its target.
-    pub(crate) fn attr_last_move(&mut self, tag: Tag) {
+    pub(crate) fn attr_last_move(&mut self, tag: Tag, value: Option<Arg>) {
         let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get_mut(i))
         else {
             return;
@@ -102,7 +102,7 @@ impl<'a> Battle<'a> {
         {
             *target = Arg::Text("".into());
         }
-        line.args.push(Arg::Tag(tag, None));
+        line.args.push(Arg::Tag(tag, value.map(Box::new)));
     }
 
     /// Whether a Pokémon's move this turn is still to come, as Showdown's `willMove`.
@@ -116,6 +116,12 @@ impl<'a> Battle<'a> {
         let count = self.uses.entry((user, effect)).or_insert(0);
         *count += 1;
         *count
+    }
+
+    /// Which use of a move, or an effect that rolls, by whoever is in a position the
+    /// next one will be, without counting it.
+    pub(crate) fn next_use(&self, user: Position, effect: EffectName) -> u8 {
+        self.uses.get(&(user, effect)).copied().unwrap_or(0) + 1
     }
 
     /// Counts the current moment for a question, and names a roll for it.

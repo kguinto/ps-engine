@@ -10,10 +10,10 @@
 //! slot with the first Pokémon that can come in.
 //!
 //! The switches go fastest first by the Speed of the Pokémon that fainted, with ties
-//! settled by `t3:end:switch-order`, since the turn is still at its end. Each Pokémon
-//! comes in, then their effects run together, as at the start of the battle. Showdown
-//! checks for waiting effects (`Update`) only after the last of them, before those
-//! effects: a moment, as after any action.
+//! settled by `t<turn>:end:switch-order`, since the turn is still at its end. Each
+//! Pokémon comes in, then their effects run together, as at the start of the battle.
+//! Showdown checks for waiting effects (`Update`) only after the last of them, before
+//! those effects: a moment, as after any action.
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};

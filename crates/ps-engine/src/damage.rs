@@ -205,14 +205,11 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool) -> u32 {
         stage = 0;
     }
     let value = stat_at(battle, attacker, stat, stage);
-    // Showdown asks the user's effects, whoever's stat it is, about the stat used: its
-    // Defense for Body Press.
-    let modifier = if stat == StatIdExceptHp::Def {
-        modifier(battle, hit.user, hit, |hooks| hooks.modify_defense)
-    } else {
-        modifier(battle, hit.user, hit, |hooks| hooks.modify_attack)
-    };
-    modifier.apply(value)
+    // Showdown asks the user's effects, whoever's stat it is, as `ModifyAtk` or
+    // `ModifySpA` by the move's category, even for Body Press, which attacks with
+    // Defense: `getDamage` sets the stat back to Attack or Special Attack before the
+    // event. So nothing that changes Defense, such as snow, applies to it.
+    modifier(battle, hit.user, hit, |hooks| hooks.modify_attack).apply(value)
 }
 
 /// What a Pokémon's effects that change a stat make of it together, in order of
