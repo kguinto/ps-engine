@@ -12,6 +12,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::speed::{self, Precedence, Ranked};
 use crate::trace::Holding;
 use crate::{
     AbilityId, Arg, ConditionId, Effect, ItemId, LineKind, MoveId, Question, Remaining, RollId,
@@ -28,7 +29,8 @@ pub(crate) fn weather(battle: &mut Battle<'_>) -> Result<(), StepError> {
     if left == Remaining::Ended {
         battle.add(LineKind::Weather, vec![Arg::Text("none".into())]);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
-        battle.count_moment(Question::WeatherOrder);
+        let name = battle.count_moment(Question::WeatherOrder);
+        battle.trace_field_ties(name);
         return Ok(());
     }
     let args = vec![
@@ -39,6 +41,9 @@ pub(crate) fn weather(battle: &mut Battle<'_>) -> Result<(), StepError> {
     let name = battle.count_moment(Question::EffectOrder);
     if id == ConditionId::new("sandstorm").expect("a condition") {
         sandstorm(battle, name)?;
+    } else {
+        // Showdown runs `Weather` on everyone on the field. Only a sandstorm does anything.
+        battle.trace_field_ties(name);
     }
     // Showdown then checks for waiting effects.
     battle.check_waiting()
@@ -59,8 +64,16 @@ fn sandstorm(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
                 .any(|t| matches!(t, TypeName::Rock | TypeName::Ground | TypeName::Steel));
             pokemon.hp() > 0 && !immune && pokemon.ability() != sand_veil
         })
-        .map(|(position, id)| (-battle.state.pokemon(id).recorded_speed(), position))
+        .map(|(position, id)| {
+            let speed = battle.state.pokemon(id).recorded_speed();
+            Ranked::new(Precedence::speed(speed), position)
+        })
         .collect();
+    // Showdown sorts everyone on the field, so it meets ties between those the
+    // sandstorm can't hurt too.
+    if !speed::has_tie(&hurt) {
+        battle.trace_field_ties(name);
+    }
     let sandstorm = Effect::Condition(ConditionId::new("sandstorm").expect("a condition"));
     for position in battle.speed_sort(hurt, name)? {
         let id = battle.state.at(position).expect("it's on the field");
@@ -109,7 +122,8 @@ pub(crate) fn terrain(battle: &mut Battle<'_>) -> Result<(), StepError> {
     if left == Remaining::Ended {
         battle.add(LineKind::FieldEnd, vec![Arg::Effect(Effect::Move(id))]);
         // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
-        battle.count_moment(Question::TerrainOrder);
+        let name = battle.count_moment(Question::TerrainOrder);
+        battle.trace_field_ties(name);
     }
     Ok(())
 }

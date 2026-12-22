@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use ps_engine::Moment;
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, Effect, Gender, Handler,
     Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonSet, Position,
@@ -184,9 +185,91 @@ fn handlers_and_changes_are_traced_in_order_and_placed_in_the_log() {
     assert!(output.trace.iter().all(|event| match event {
         TraceEvent::Handler { at, .. }
         | TraceEvent::Change { at, .. }
+        | TraceEvent::Order { at, .. }
+        | TraceEvent::Tie { at, .. }
         | TraceEvent::Roll { at, .. } => *at <= output.log.len(),
         _ => false,
     }));
+    // Each handler says which moment it ran at.
+    assert!(output.trace.iter().all(|event| match event {
+        TraceEvent::Handler { moment, .. } => *moment == Moment::SwitchIn,
+        _ => true,
+    }));
+}
+
+#[test]
+fn each_sort_is_traced_with_its_ties_before_their_roll() {
+    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let turn = step(&state, &own_moves(), Rolls::likeliest()).unwrap();
+    let all = [Position::P1A, Position::P1B, Position::P2A, Position::P2B];
+
+    // Nobody reacts to the turn's first check for waiting effects, so its tie isn't
+    // rolled, but it's there, under the name it would have.
+    let ties: Vec<_> = turn
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Tie {
+                name, tied, rolled, ..
+            } => Some((name.to_string(), tied.clone(), *rolled)),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        ties.contains(&(
+            "t1:start:effect-order".to_owned(),
+            vec![all.to_vec()],
+            false
+        )),
+        "{ties:?}"
+    );
+
+    // The moves are tied, so the tie comes first, then its roll, then the order.
+    let first = turn
+        .trace
+        .iter()
+        .position(|event| {
+            matches!(event, TraceEvent::Tie { name, rolled: true, .. } if name.to_string() == "t1:start:move-order")
+        })
+        .expect("the moves' tie is traced");
+    let TraceEvent::Roll { roll, .. } = &turn.trace[first + 1] else {
+        panic!("{:?}", turn.trace[first + 1])
+    };
+    assert_eq!(turn.rolls[*roll].id.to_string(), "t1:start:move-order");
+    let TraceEvent::Order { name, entries, .. } = &turn.trace[first + 2] else {
+        panic!("{:?}", turn.trace[first + 2])
+    };
+    assert_eq!(name.to_string(), "t1:start:move-order");
+    let RollValue::Order(order) = &turn.rolls[*roll].value else {
+        panic!("{:?}", turn.rolls[*roll])
+    };
+    let positions: Vec<_> = entries.iter().map(|entry| entry.position).collect();
+    assert_eq!(&positions, order);
+    let nasty_plot = Effect::Move(MoveId::new("nastyplot").unwrap());
+    for entry in entries {
+        assert_eq!(entry.what, Some(nasty_plot));
+        assert_eq!(entry.priority, Some(0));
+        assert_eq!(entry.fraction, Some(0));
+        assert_eq!(entry.speed, entries[0].speed);
+        assert_eq!(entry.sub_order, None);
+    }
+
+    // Before each later move, the queue is sorted again, with fewer in it.
+    let orders: Vec<usize> = turn
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Order { name, entries, .. }
+                if name.question == ps_engine::Question::MoveOrder =>
+            {
+                Some(entries.len())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(orders, [4, 3, 2]);
 }
 
 #[test]

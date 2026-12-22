@@ -302,7 +302,8 @@ impl Battle<'_> {
         let args = self.started_by(Arg::Effect(Effect::Condition(weather)), source, effect);
         self.add(LineKind::Weather, args);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
-        self.count_moment(Question::WeatherOrder);
+        let name = self.count_moment(Question::WeatherOrder);
+        self.trace_field_ties(name);
     }
 
     /// Gives a Pokémon another Pokémon's ability through an ability of its own, as Trace
@@ -373,7 +374,8 @@ impl Battle<'_> {
         let args = self.started_by(Arg::Effect(Effect::Move(terrain)), source, effect);
         self.add(LineKind::FieldStart, args);
         // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
-        self.count_moment(Question::TerrainOrder);
+        let name = self.count_moment(Question::TerrainOrder);
+        self.trace_field_ties(name);
     }
 
     fn lasting(&self, source: PokemonId, item: &str) -> u8 {

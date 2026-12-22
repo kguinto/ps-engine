@@ -154,5 +154,5 @@ pub use step::{
     Unavailable, legal_choices, run_turn, step, step_with,
 };
 pub use trace::{
-    CalculationStep, Change, DamageCalculation, Handler, Holder, Remaining, TraceEvent,
+    CalculationStep, Change, DamageCalculation, Handler, Holder, OrderEntry, Remaining, TraceEvent,
 };

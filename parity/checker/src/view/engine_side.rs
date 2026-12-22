@@ -10,7 +10,7 @@
 use std::fmt::Write;
 
 use super::{EngineStep, Row, StepView, log_diff, modifier, roll_value, text};
-use crate::engine_events::{EngineEvent, RollFrom};
+use crate::engine_events::{EngineEvent, OrderEntry, RollFrom};
 use crate::trace::{CalculationStep, DamageTrace};
 
 impl StepView {
@@ -93,11 +93,33 @@ pub fn engine_event(event: &EngineEvent) -> String {
             effect,
             holder,
             handler,
+            moment,
             ..
-        } => format!(
-            "{effect} ({}) {handler}",
-            holder.as_deref().unwrap_or("field")
-        ),
+        } => {
+            let mut text = format!(
+                "{effect} ({}) {handler}",
+                holder.as_deref().unwrap_or("field")
+            );
+            if !moment.is_empty() {
+                let _ = write!(text, " at {moment}");
+            }
+            text
+        }
+        EngineEvent::Order { name, entries, .. } => {
+            let entries: Vec<_> = entries.iter().map(order_entry).collect();
+            format!("{name}: {}", entries.join(" → "))
+        }
+        EngineEvent::Tie {
+            name, tied, rolled, ..
+        } => {
+            let groups: Vec<_> = tied.iter().map(|group| group.join(", ")).collect();
+            let rolled = if *rolled {
+                ""
+            } else {
+                " (not rolled: the order couldn't change anything)"
+            };
+            format!("{name}: {}{rolled}", groups.join("; "))
+        }
         EngineEvent::Change { text, .. } => text.clone(),
         EngineEvent::Damage { trace, .. } => text::damage_summary(trace),
         EngineEvent::Roll {
@@ -117,6 +139,44 @@ pub fn engine_event(event: &EngineEvent) -> String {
             };
             format!("{id} = {} ({from})", roll_value(value))
         }
+    }
+}
+
+/// One thing in an order, as Showdown's order shows a move: `p2b nastyplot (priority 0,
+/// speed 50)`, with a fraction of priority written into the priority, as Showdown adds
+/// it, and a sub-order if there is one.
+fn order_entry(entry: &OrderEntry) -> String {
+    let mut text = entry.who.clone();
+    if let Some(what) = &entry.what {
+        let _ = write!(text, " {what}");
+    }
+    let mut parts = Vec::new();
+    if let Some(priority) = entry.priority {
+        parts.push(format!(
+            "priority {}",
+            tenths(i32::from(priority) * 10 + i32::from(entry.fraction.unwrap_or(0)))
+        ));
+    }
+    if let Some(speed) = entry.speed {
+        parts.push(format!("speed {speed}"));
+    }
+    if let Some(sub_order) = entry.sub_order {
+        parts.push(format!("sub-order {sub_order}"));
+    }
+    if !parts.is_empty() {
+        let _ = write!(text, " ({})", parts.join(", "));
+    }
+    text
+}
+
+/// A number of tenths as a decimal, as JavaScript writes it: `1`, `0.1`, `-0.1`.
+fn tenths(tenths: i32) -> String {
+    let sign = if tenths < 0 { "-" } else { "" };
+    let (whole, tenth) = (tenths.abs() / 10, tenths.abs() % 10);
+    if tenth == 0 {
+        format!("{sign}{whole}")
+    } else {
+        format!("{sign}{whole}.{tenth}")
     }
 }
 
@@ -148,8 +208,8 @@ fn first_difference<'a>(
     None
 }
 
-/// What kind of event of the engine's trace it is, as a tag: `handler`, `change` or
-/// `roll`.
+/// What kind of event of the engine's trace it is, as a tag: `handler`, `change`,
+/// `damage`, `roll`, `order` or `tie`.
 #[must_use]
 pub const fn engine_event_kind(event: &EngineEvent) -> &'static str {
     match event {
@@ -157,6 +217,20 @@ pub const fn engine_event_kind(event: &EngineEvent) -> &'static str {
         EngineEvent::Change { .. } => "change",
         EngineEvent::Damage { .. } => "damage",
         EngineEvent::Roll { .. } => "roll",
+        EngineEvent::Order { .. } => "order",
+        EngineEvent::Tie { .. } => "tie",
+    }
+}
+
+/// The kind of Showdown's rows an event of the engine's trace goes with, if a page hides
+/// them together: an order with Showdown's move order, and a tie with its ties and
+/// targets.
+#[must_use]
+pub const fn engine_event_shown_with(event: &EngineEvent) -> Option<&'static str> {
+    match event {
+        EngineEvent::Order { .. } => Some("order"),
+        EngineEvent::Tie { .. } => Some("named"),
+        _ => None,
     }
 }
 
@@ -213,6 +287,105 @@ mod tests {
                 assert!(lines[before].starts_with("|-ability|"), "{}", lines[before]);
             }
         }
+    }
+
+    #[test]
+    fn orders_ties_and_moments_are_written_as_showdowns_are() {
+        let name = "t1:start:move-order".parse().unwrap();
+        let entry = |who: &str, priority: i8, fraction: i8| OrderEntry {
+            who: who.to_owned(),
+            what: Some("nastyplot".to_owned()),
+            priority: Some(priority),
+            fraction: Some(fraction),
+            speed: Some(50),
+            sub_order: None,
+        };
+        let order = EngineEvent::Order {
+            at: 0,
+            name,
+            entries: vec![entry("p2b", 0, 1), entry("p2a", 0, 0), entry("p1a", 1, -1)],
+        };
+        assert_eq!(
+            engine_event(&order),
+            "t1:start:move-order: p2b nastyplot (priority 0.1, speed 50) → \
+             p2a nastyplot (priority 0, speed 50) → p1a nastyplot (priority 0.9, speed 50)"
+        );
+        let switches = EngineEvent::Order {
+            at: 0,
+            name: "t1:start:switch-order".parse().unwrap(),
+            entries: vec![OrderEntry {
+                who: "p1a".to_owned(),
+                what: None,
+                priority: None,
+                fraction: None,
+                speed: Some(-50),
+                sub_order: None,
+            }],
+        };
+        assert_eq!(
+            engine_event(&switches),
+            "t1:start:switch-order: p1a (speed -50)"
+        );
+        assert_eq!(tenths(-1), "-0.1");
+        assert_eq!(tenths(-11), "-1.1");
+        assert_eq!(tenths(20), "2");
+
+        let tie = |rolled| EngineEvent::Tie {
+            at: 0,
+            name: "t1:end:effect-order".parse().unwrap(),
+            tied: vec![
+                vec!["p1a".to_owned(), "p2a".to_owned()],
+                vec!["p1b".to_owned(), "p2b".to_owned()],
+            ],
+            rolled,
+        };
+        assert_eq!(
+            engine_event(&tie(true)),
+            "t1:end:effect-order: p1a, p2a; p1b, p2b"
+        );
+        assert_eq!(
+            engine_event(&tie(false)),
+            "t1:end:effect-order: p1a, p2a; p1b, p2b \
+             (not rolled: the order couldn't change anything)"
+        );
+        assert_eq!(engine_event_shown_with(&tie(false)), Some("named"));
+        assert_eq!(engine_event_shown_with(&order), Some("order"));
+
+        let handler = |moment: &str| EngineEvent::Handler {
+            at: 0,
+            effect: "ability:speedboost".to_owned(),
+            holder: Some("p1a".to_owned()),
+            handler: "onResidual".to_owned(),
+            moment: moment.to_owned(),
+        };
+        assert_eq!(
+            engine_event(&handler("end-28")),
+            "ability:speedboost (p1a) onResidual at end-28"
+        );
+        // A view made before handlers had a moment reads as before.
+        assert_eq!(
+            engine_event(&handler("")),
+            "ability:speedboost (p1a) onResidual"
+        );
+        assert_eq!(engine_event_shown_with(&handler("")), None);
+    }
+
+    #[test]
+    fn the_engines_handlers_say_their_moment() {
+        let view = view();
+        let moments: Vec<_> = view.steps[1]
+            .engine_trace
+            .iter()
+            .filter_map(|event| match event {
+                EngineEvent::Handler { moment, .. } => Some(moment.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(!moments.is_empty());
+        assert!(
+            moments.iter().all(|moment| *moment == "switch-in"),
+            "{moments:?}"
+        );
     }
 
     #[test]
@@ -285,7 +458,9 @@ mod tests {
                 EngineEvent::Handler { at, .. }
                 | EngineEvent::Change { at, .. }
                 | EngineEvent::Damage { at, .. }
-                | EngineEvent::Roll { at, .. } => *at += 1,
+                | EngineEvent::Roll { at, .. }
+                | EngineEvent::Order { at, .. }
+                | EngineEvent::Tie { at, .. } => *at += 1,
             }
         }
         let placed = step.engine_trace_by_showdown_line();

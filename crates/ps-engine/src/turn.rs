@@ -32,6 +32,7 @@
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
+use crate::speed::{Precedence, Ranked};
 use crate::state::Progress;
 use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
@@ -170,7 +171,7 @@ pub(crate) fn switch_order(
         .iter()
         .map(|switch| {
             let speed = speed::action_speed(&battle.state, switch.user);
-            (-speed, position(battle, switch.user))
+            Ranked::new(Precedence::speed(speed), position(battle, switch.user))
         })
         .collect();
     let order = battle.speed_sort(keyed, name)?;
@@ -197,17 +198,20 @@ pub(crate) fn order(
         .map(|&(action, fraction)| {
             let position = position(battle, action.user);
             // Recharge has priority 0.
-            let priority = match action.id {
+            let (priority, what) = match action.id {
                 Chosen::Move(id) => {
                     let data = battle.patch.moves[id.as_str()];
-                    moves::priority(&battle.state, action.user, data)
+                    let priority = moves::priority(&battle.state, action.user, data);
+                    (priority, Some(Effect::Move(id)))
                 }
-                Chosen::Recharge => 0,
+                Chosen::Recharge => (0, None),
             };
-            // In tenths, as fractions of priority are ±0.1.
-            let priority = i16::from(priority) * 10 + i16::from(fraction);
             let speed = speed::action_speed(&battle.state, action.user);
-            ((-priority, -speed), position)
+            let precedence = Precedence::speed(speed)
+                .priority(priority)
+                .fraction(fraction);
+            let ranked = Ranked::new(precedence, position);
+            what.map_or(ranked, |what| ranked.of(what))
         })
         .collect();
     battle.speed_sort(keyed, name)

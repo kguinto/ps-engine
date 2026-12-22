@@ -13,7 +13,10 @@ use std::fmt::Write;
 
 use super::log_diff::{Pair, pair_up, split_difference};
 use super::row_html::row_html;
-use super::{EngineStep, Row, StepView, engine_event, engine_event_kind, step_in_words};
+use super::{
+    EngineStep, Row, StepView, engine_event, engine_event_kind, engine_event_shown_with,
+    step_in_words,
+};
 use crate::engine_events::EngineEvent;
 use crate::frame::escape;
 use crate::trace::CalculationStep;
@@ -137,9 +140,13 @@ fn engine_row(out: &mut String, event: &EngineEvent, differs: Option<(usize, &Ca
         }
         _ => escape(&engine_event(event)),
     };
+    // An order or a tie also hides with Showdown's rows of its kind.
+    let also = engine_event_shown_with(event)
+        .map(|kind| format!(" kind-{kind}"))
+        .unwrap_or_default();
     let _ = write!(
         out,
-        "<tr class=\"kind-engine\"><td class=\"n\"></td><td></td><td class=\"n\"></td><td>\
+        "<tr class=\"kind-engine{also}\"><td class=\"n\"></td><td></td><td class=\"n\"></td><td>\
          <span class=\"tag engine\">{}</span>{cell}</td></tr>",
         engine_event_kind(event),
     );
