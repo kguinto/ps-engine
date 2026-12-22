@@ -22,15 +22,11 @@
 //! whom to revive.
 
 use crate::pokemon::Trapped;
-use crate::state::{ACTIVE_PER_SIDE, Progress};
+use crate::state::Progress;
 use crate::{
     ActiveOptions, BattleState, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId, PokemonInfo,
-    Position, Request, Requests, SideId, SideInfo, Slot, TypeName, patch_data, recharge, reveal,
+    Position, Request, Requests, SideId, SideInfo, TypeName, patch_data, recharge, reveal,
 };
-
-/// How many Pokémon each player brings from team preview. Showdown's Flat Rules set it
-/// to 4 in doubles.
-pub(crate) const BRING: u8 = 4;
 
 /// Each side's request.
 ///
@@ -46,7 +42,7 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
             let slots = slots[side.index()];
             if slots.contains(&true) {
                 Request::Switch {
-                    slots: slots.to_vec(),
+                    slots: slots[..state.active_per_side()].to_vec(),
                     side: side_info(state, side),
                 }
             } else {
@@ -56,13 +52,14 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
             }
         }
         Progress::TeamPreview => Request::TeamPreview {
-            bring: BRING,
+            bring: state.game_type().bring(),
             side: side_info(state, side),
         },
         Progress::Move => Request::Move {
-            active: [Slot::A, Slot::B]
-                .into_iter()
-                .map(|slot| Position::new(side, slot))
+            active: state
+                .slots()
+                .iter()
+                .map(|slot| Position::new(side, *slot))
                 .filter_map(|position| Some((position, state.at(position)?)))
                 .map(|(position, id)| options(state, position, id))
                 .collect(),
@@ -154,7 +151,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
 /// Whether the side has a Pokémon that could switch in: one it brought that isn't on
 /// the field and hasn't fainted. Showdown's `canSwitch`.
 fn can_switch_in(state: &BattleState, side: SideId) -> bool {
-    state.side(side).lineup()[ACTIVE_PER_SIDE.min(state.side(side).lineup().len())..]
+    state.side(side).lineup()[state.active_per_side().min(state.side(side).lineup().len())..]
         .iter()
         .any(|&index| state.pokemon(PokemonId { side, index }).hp() > 0)
 }
@@ -179,7 +176,7 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
                     hp: pokemon.hp(),
                     stats: *pokemon.stats(),
                     status: pokemon.status(),
-                    active: place < ACTIVE_PER_SIDE,
+                    active: place < state.game_type().active_per_side(),
                     moves: pokemon.moves().iter().map(|slot| slot.id).collect(),
                     base_ability: pokemon.base_ability(),
                     ability: pokemon.ability(),
@@ -196,10 +193,6 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
 /// Revival Blessing: Showdown's `reviving`, set while its slot condition is there.
 fn reviving(state: &BattleState, side: SideId, place: usize) -> bool {
     state.reviving().is_some_and(|at| {
-        let slot = match at.slot {
-            Slot::A => 0,
-            Slot::B => 1,
-        };
-        at.side == side && slot == place
+        at.side == side && state.slots().iter().position(|&slot| slot == at.slot) == Some(place)
     })
 }

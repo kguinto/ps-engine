@@ -6,9 +6,10 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, Line, LineKind, LogEntry, MoveId,
-    NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId, RollValue,
-    Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, GameType, Gender, Line, LineKind, LogEntry,
+    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId,
+    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput,
+    step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -49,6 +50,7 @@ fn started_beside(attacker: &[&str], partner: &str, target: PokemonSet) -> Battl
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
+        game_type: GameType::Doubles,
         players: [
             player(
                 "Red",
@@ -359,6 +361,7 @@ fn overgrow_strengthens_grass_moves_at_a_third_of_hp() {
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
+        game_type: GameType::Doubles,
         players: [
             player("Red", vec![venusaur, plot("metagross")]),
             player(
@@ -596,6 +599,7 @@ fn body_press_uses_defense_but_snow_doesnt_raise_it() {
         let state = BattleState::new(&BattleSpec {
             regulation: RegulationId::new("M-D").unwrap(),
             patch: None,
+            game_type: ps_engine::GameType::Doubles,
             players: [
                 player(
                     "Red",

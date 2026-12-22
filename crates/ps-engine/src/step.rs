@@ -8,7 +8,7 @@ use crate::battle::Battle;
 use crate::state::Progress;
 use crate::{
     BattleState, Choices, LogEntry, Phase, Position, Requests, RollId, RollRecord, Rolls,
-    SideChoice, SideId, SlotChoice, replacements, start, turn,
+    SideChoice, SideId, SlotChoice, TraceEvent, replacements, start, turn,
 };
 
 /// What a step produced.
@@ -25,6 +25,11 @@ pub struct StepOutput {
     pub consumed: usize,
     /// Chosen rolls that didn't come up, or whose value didn't fit.
     pub unused: Vec<RollId>,
+    /// What the engine did, in order: which effects' handlers ran, what changed, the rolls
+    /// and damage calculations, each placed in the log. See [`TraceEvent`]. Empty if
+    /// [`StepOptions::trace`] was off. Unstable until the first release: it may change
+    /// between versions, so show it, but don't store it or parse it for logic.
+    pub trace: Vec<TraceEvent>,
 }
 
 /// Why a step couldn't be taken. The state passed in is unaffected, though an
@@ -87,26 +92,54 @@ pub fn step(
     choices: &Choices,
     rolls: Rolls<'_>,
 ) -> Result<StepOutput, StepError> {
-    let mut battle = Battle::new(state, rolls);
-    match state.progress {
-        Progress::NotStarted if !choices.is_none() => {
-            return Err(StepError::InvalidChoice(
-                "the battle hasn't started, so there's nothing to choose".to_owned(),
-            ));
-        }
-        Progress::NotStarted => start::preview(&mut battle)?,
-        Progress::TeamPreview => start::begin(&mut battle, choices)?,
-        Progress::Move => turn::play(&mut battle, choices)?,
-        Progress::Switch(slots) => replacements::play(&mut battle, slots, choices)?,
-        Progress::Ended(_) => {
-            return Err(StepError::InvalidChoice(
-                "the battle is over, so there's nothing to choose".to_owned(),
-            ));
-        }
+    step_with(state, choices, rolls, StepOptions::default())
+}
+
+/// How to take a step, for [`step_with`]. [`step`] takes the default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StepOptions {
+    /// Whether to record [`StepOutput::trace`]. It's on by default. Off, the trace is
+    /// left empty and costs nothing; nothing else changes.
+    pub trace: bool,
+}
+
+impl Default for StepOptions {
+    fn default() -> Self {
+        Self { trace: true }
     }
+}
+
+/// Takes a step as [`step`] does, with options, such as leaving out the trace.
+///
+/// # Errors
+///
+/// As [`step`].
+pub fn step_with(
+    state: &BattleState,
+    choices: &Choices,
+    rolls: Rolls<'_>,
+    options: StepOptions,
+) -> Result<StepOutput, StepError> {
+    let mut battle = Battle::new(state, rolls, options.trace);
+    play(&mut battle, choices)?;
     // The step ends at a new decision, where nothing has been refused yet.
     battle.state.forget_revealed();
     Ok(battle.finish())
+}
+
+fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
+    match battle.state.progress {
+        Progress::NotStarted if !choices.is_none() => Err(StepError::InvalidChoice(
+            "the battle hasn't started, so there's nothing to choose".to_owned(),
+        )),
+        Progress::NotStarted => start::preview(battle),
+        Progress::TeamPreview => start::begin(battle, choices),
+        Progress::Move => turn::play(battle, choices),
+        Progress::Switch(slots) => replacements::play(battle, slots, choices),
+        Progress::Ended(_) => Err(StepError::InvalidChoice(
+            "the battle is over, so there's nothing to choose".to_owned(),
+        )),
+    }
 }
 
 /// Everything one side could choose right now. Empty if it has nothing to choose.
@@ -160,6 +193,8 @@ pub struct TurnOutput {
     pub consumed: usize,
     /// Chosen rolls that didn't come up, or whose value didn't fit.
     pub unused: Vec<RollId>,
+    /// What the engine did, in order.
+    pub trace: Vec<TraceEvent>,
     /// The switch the plan didn't cover, if the turn stopped at one.
     pub unanswered: Option<Requests>,
 }

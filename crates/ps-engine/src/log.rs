@@ -126,6 +126,8 @@ pub enum Tag {
     Damage,
     /// A charging move that was interrupted.
     Interrupt,
+    /// Immune to a one-hit knockout move, as an Ice type to Sheer Cold.
+    Ohko,
 }
 
 /// What a line is about. The names follow Showdown's.

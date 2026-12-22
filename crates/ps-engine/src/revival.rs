@@ -71,7 +71,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         ),
     ];
     battle.add_with_hp(revived, LineKind::Heal, args);
-    if battle.after_action() {
+    if battle.after_action()? {
         return Ok(());
     }
     if let Some(position) = battle.state.position(revived) {
@@ -104,10 +104,10 @@ fn come_back(
     turn::order(battle, &rest.moves)?;
     battle.moment = Moment::After(position);
     // Pursuit's chance, then the check for waiting effects after it.
-    battle.count_moment(Question::EffectOrder);
+    battle.check_waiting()?;
     battle.state.pokemon_mut(revived).leave_field();
     send_out::come_in(battle, revived, send_out::Entry::Switch);
-    if battle.after_action() {
+    if battle.after_action()? {
         return Ok(());
     }
     switch_in::run(battle, &[revived])?;

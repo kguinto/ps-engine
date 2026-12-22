@@ -27,7 +27,8 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::{Arg, EffectName, LineKind, Pokemon, PokemonId, StepError};
+use crate::trace::Holding;
+use crate::{Arg, EffectName, LineKind, Pokemon, PokemonId, Remaining, StepError};
 
 /// Showdown's name for the condition.
 fn condition() -> EffectName {
@@ -44,11 +45,15 @@ pub(crate) fn must(pokemon: &Pokemon) -> bool {
 
 /// Starts the condition on a move's user, and says so, unless it's already there.
 pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId) {
-    let volatiles = battle.state.pokemon_mut(user).volatiles_mut();
-    if volatiles.contains_key(&condition()) {
+    if battle
+        .state
+        .pokemon(user)
+        .volatiles()
+        .contains_key(&condition())
+    {
         return;
     }
-    volatiles.insert(condition(), Some(TURNS));
+    battle.set_condition(Holding::Pokemon(user), condition(), Remaining::Turns(TURNS));
     let args = vec![Arg::Pokemon(battle.pokemon_ref(user))];
     battle.add(LineKind::MustRecharge, args);
 }
@@ -62,17 +67,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     if battle.state.pokemon(user).hp() == 0 || battle.state.position(user).is_none() {
         return Ok(());
     }
-    if battle
+    if !battle
         .state
-        .pokemon_mut(user)
-        .volatiles_mut()
-        .remove(&condition())
-        .is_none()
+        .pokemon(user)
+        .volatiles()
+        .contains_key(&condition())
     {
         return Err(StepError::Unported(Cow::Borrowed(
             "Recharge without having to recharge",
         )));
     }
+    battle.set_condition(Holding::Pokemon(user), condition(), Remaining::Ended);
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
         Arg::Text("recharge".into()),

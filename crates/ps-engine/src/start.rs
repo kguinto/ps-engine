@@ -7,15 +7,18 @@
 //!
 //! The header comes from the regulation's format in ps-data. Of the rules Champions'
 //! formats use, only Species Clause and Item Clause write anything, and only formats
-//! with exactly those rules are supported.
+//! with exactly those rules are supported. ps-data has only the VGC (doubles) format
+//! for each regulation; a singles battle is played in Showdown's Battle Stadium
+//! Singles format for it, whose name is made from the regulation's. Its rules are the
+//! same but for open team sheets, which write nothing. Players bring 4 Pokémon in
+//! doubles and 3 in singles, as Showdown's Flat Rules set them.
 
 use std::borrow::Cow;
 
-use crate::ask::BRING;
 use crate::battle::Battle;
-use crate::state::{ACTIVE_PER_SIDE, Progress};
+use crate::state::Progress;
 use crate::{
-    Arg, Choices, LineKind, PokemonId, SideId, StepError, next_turn, send_out, switch_in,
+    Arg, Choices, GameType, LineKind, PokemonId, SideId, StepError, next_turn, send_out, switch_in,
     team_choice,
 };
 
@@ -40,7 +43,18 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
             format.name
         ))));
     }
-    battle.add(LineKind::GameType, vec![Arg::Text("doubles".into())]);
+    let game_type = battle.state.game_type();
+    let name = match game_type {
+        GameType::Doubles => Cow::Borrowed(format.name.as_str()),
+        // ps-data has only the VGC format for each regulation. Showdown names the
+        // singles one after it, with the same rules but open team sheets, which write
+        // nothing.
+        GameType::Singles => Cow::Owned(format!("[Gen 9 Champions] BSS Reg {regulation}")),
+    };
+    battle.add(
+        LineKind::GameType,
+        vec![Arg::Text(game_type.as_str().into())],
+    );
     for side in SideId::ALL {
         let name = battle.state.side(side).name().to_owned();
         let args = vec![
@@ -52,7 +66,7 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
         battle.add(LineKind::Player, args);
     }
     battle.add(LineKind::Gen, vec![Arg::Number(9)]);
-    battle.add(LineKind::Tier, vec![Arg::Text(format.name.clone().into())]);
+    battle.add(LineKind::Tier, vec![Arg::Text(name.into_owned().into())]);
     for rule in RULE_LINES {
         battle.add(LineKind::Rule, vec![Arg::Text(rule.into())]);
     }
@@ -64,7 +78,8 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
             battle.add(LineKind::Poke, args);
         }
     }
-    battle.add(LineKind::TeamPreview, vec![Arg::Number(i32::from(BRING))]);
+    let bring = i32::from(game_type.bring());
+    battle.add(LineKind::TeamPreview, vec![Arg::Number(bring)]);
     battle.state.progress = Progress::TeamPreview;
     Ok(())
 }
@@ -74,7 +89,8 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
     let mut lineups = Vec::new();
     for side in SideId::ALL {
         let size = battle.state.side(side).pokemon().len();
-        lineups.push(team_choice::read(side, choices.side(side), size)?);
+        let bring = battle.state.game_type().bring();
+        lineups.push(team_choice::read(side, choices.side(side), size, bring)?);
     }
     for (side, lineup) in SideId::ALL.into_iter().zip(lineups) {
         battle.state.side_mut(side).lineup = lineup;
@@ -94,7 +110,10 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
     let mut leads = Vec::new();
     for side in SideId::ALL {
         let lineup = battle.state.side(side).lineup().to_vec();
-        for index in lineup.into_iter().take(ACTIVE_PER_SIDE) {
+        for index in lineup
+            .into_iter()
+            .take(battle.state.game_type().active_per_side())
+        {
             let id = PokemonId { side, index };
             leads.push(id);
             send_out::come_in(battle, id, send_out::Entry::Switch);

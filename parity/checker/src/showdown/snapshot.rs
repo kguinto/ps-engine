@@ -48,8 +48,9 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
                 (id.to_string(), condition)
             })
             .collect(),
-        slots: [Slot::A, Slot::B]
-            .map(|slot| {
+        slots: [Slot::A, Slot::B][..state.game_type().active_per_side()]
+            .iter()
+            .map(|&slot| {
                 // Revival Blessing's slot condition, on its user's slot until it revives.
                 let reviving = state.reviving() == Some(Position::new(side, slot));
                 reviving
@@ -57,7 +58,7 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
                     .into_iter()
                     .collect()
             })
-            .to_vec(),
+            .collect(),
         pokemon: (0..)
             .zip(info.pokemon())
             .map(|(index, pokemon)| {

@@ -11,7 +11,8 @@
 //! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
 //! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
 //! user's stats, switching the user out, as U-turn does, forcing the target out, and side
-//! effects that change stats, give a status, or make the target flinch or confused.
+//! effects that change stats, give a status, or make the target flinch or confused, and
+//! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
 //! Anything else stops the battle with an error naming it when it's used.
 
 mod helpinghand;
@@ -127,7 +128,6 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || data.stalling_move.is_some()
         || data.calls_move.is_some()
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
-        || data.ohko.is_some()
         || data.breaks_protect.is_some()
         || data.has_crash_damage.is_some()
         || data.mind_blown_recoil.is_some()
@@ -236,7 +236,8 @@ pub(crate) const fn needs_target(target: MoveTarget) -> bool {
 }
 
 /// Whether a user can aim a move this way at a position, as Showdown's `validTargetLoc`
-/// in doubles, where every position is next to every other.
+/// in doubles and singles, where every position is next to every other. The position has
+/// to be one the battle has.
 pub(crate) fn valid_target(kind: MoveTarget, user: Position, target: Position) -> bool {
     let is_self = user == target;
     let is_foe = user.side != target.side;
