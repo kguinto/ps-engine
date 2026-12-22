@@ -11,6 +11,9 @@
 //! or trapped. A refused choice can show them, and what it showed is in the state
 //! (`reveal.rs`). Showdown edits the request it sent rather than making a new one, so
 //! whether to offer Struggle is still decided by what the request first showed.
+//!
+//! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle, as
+//! Showdown leaves it out when a Pokémon is locked into a move.
 
 use crate::pokemon::Trapped;
 use crate::state::{ACTIVE_PER_SIDE, Progress};
@@ -82,11 +85,11 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
             }
         })
         .collect();
-    if pokemon
+    let struggles = pokemon
         .moves()
         .iter()
-        .all(|slot| shown_disabled(slot, last))
-    {
+        .all(|slot| shown_disabled(slot, last));
+    if struggles {
         moves = vec![MoveOption {
             id: MoveId::new("struggle").expect("Struggle is a move"),
             pp: None,
@@ -103,7 +106,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
     let trapped_shown = trapped && (!last || revealed.trapped);
     ActiveOptions {
         moves,
-        can_mega: false,
+        can_mega: pokemon.can_mega_evolve().is_some() && !struggles,
         trapped: can_switch && trapped_shown,
         maybe_trapped: can_switch && last && !trapped_shown && unseen.maybe_trapped,
         maybe_disabled: hides && unseen.maybe_disabled,

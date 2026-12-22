@@ -6,9 +6,11 @@
 //! user, and paralysing, as Thunder Wave does, aimed at one Pokémon. A move with code
 //! of its own (`effects_with_code.rs`) is used only if it's ported, in a file of its own
 //! under `moves/`. Ported moves can also be aimed at the whole field or their own side,
-//! as Trick Room and Tailwind are.
-//! Attacks with no code are used if they hit one Pokémon once, with nothing more than
-//! damage, draining and recoil. Anything else stops the battle with an error naming it
+//! as Trick Room and Tailwind are. Attacks with no code are used if they hit one Pokémon
+//! or everyone next to their user, once or 2 to 5 times, with nothing more than damage,
+//! draining, recoil, changes to the user's stats, and side effects that change stats,
+//! give a status, or make the target flinch or confused. Anything else stops the battle
+//! with an error naming it
 //! when it's used.
 
 mod helpinghand;
@@ -19,7 +21,7 @@ mod trickroom;
 
 use std::borrow::Cow;
 
-use ps_data::{Move, MoveCategory, MoveFlag};
+use ps_data::{BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
 
 use crate::battle::Battle;
 use crate::{
@@ -95,11 +97,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             | MoveTarget::AdjacentAllyOrSelf
     ) || (hooks.is_some()
         && matches!(data.target, MoveTarget::All | MoveTarget::AllySide));
-    if attack && !aimed {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "attacks that hit more than one Pokémon",
-        )));
-    }
+    let aimed = aimed || (attack && crate::targets::spread(data.target));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition` or `pseudoWeather` asks.
     // Paralysis is the only status ported.
@@ -112,16 +110,15 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.pseudo_weather.is_some() && hooks.is_none())
         || data.terrain.is_some()
         || data.weather.is_some()
-        || data.secondary.is_some()
-        || data.secondaries.is_some()
-        || data.self_.is_some()
-        || data.self_boost.is_some()
+        || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
+            && !(attack && side_effects_ported(data)))
+        || (data.self_boost.is_some() && !attack)
         || data.selfdestruct.is_some()
         || data.self_switch.is_some()
         || data.force_switch.is_some()
         || data.stalling_move.is_some()
         || data.calls_move.is_some()
-        || data.multihit.is_some()
+        || (data.multihit.is_some() && !(attack && multihit_ported(data)))
         || data.ohko.is_some()
         || data.breaks_protect.is_some()
         || data.has_crash_damage.is_some()
@@ -145,6 +142,53 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
 pub(crate) fn priority(state: &crate::BattleState, user: PokemonId, data: &Move) -> i8 {
     let prankster = state.pokemon(user).ability().as_str() == "prankster";
     data.priority + i8::from(prankster && data.category == MoveCategory::Status)
+}
+
+/// Whether the engine can hit as many times as a multi-hit attack does: a set number,
+/// or 2 to 5, each with the same accuracy check and target.
+fn multihit_ported(data: &Move) -> bool {
+    let hits = match data.multihit {
+        Some(MultiHit::Fixed(_)) => true,
+        Some(MultiHit::Range(low, high)) => (low, high) == (2, 5),
+        None => false,
+    };
+    hits && data.multiaccuracy.is_none() && data.smart_target.is_none()
+}
+
+/// Whether the engine can do what an attack's side effects and stat changes to its user
+/// do: change stats, give a status, or make its target flinch or confused. Code in
+/// them, or anything else, isn't ported.
+fn side_effects_ported(data: &Move) -> bool {
+    let secondaries = data
+        .secondaries
+        .iter()
+        .flatten()
+        .chain(data.secondary.as_ref());
+    let plain = |effect: &SecondaryEffect, may_flinch: bool| {
+        effect.handlers.is_none()
+            && effect.side_condition.is_none()
+            && effect.slot_condition.is_none()
+            && effect.pseudo_weather.is_none()
+            && effect.terrain.is_none()
+            && effect.weather.is_none()
+            && effect.volatile_status.as_deref().is_none_or(|volatile| {
+                may_flinch && (volatile == "flinch" || volatile == "confusion")
+            })
+            && effect.self_.as_ref().is_none_or(|own| {
+                own.handlers.is_none()
+                    && own.status.is_none()
+                    && own.volatile_status.is_none()
+                    && own.side_condition.is_none()
+                    && own.slot_condition.is_none()
+                    && own.pseudo_weather.is_none()
+                    && own.terrain.is_none()
+                    && own.weather.is_none()
+            })
+    };
+    let own = data.self_.as_ref().is_none_or(|own| {
+        own.boosts.is_some() && own.status.is_none() && own.self_.is_none() && plain(own, false)
+    });
+    own && secondaries.into_iter().all(|effect| plain(effect, true))
 }
 
 /// Who a move is aimed at when its user chooses it. Curse is a different move for
@@ -191,9 +235,16 @@ pub(crate) fn valid_target(kind: MoveTarget, user: Position, target: Position) -
 
 /// The stat changes in a move's data, in the order Showdown makes them.
 pub(crate) fn boosts(data: &Move) -> Vec<(BoostStat, i8)> {
-    let Some(table) = &data.boosts else {
-        return Vec::new();
-    };
+    data.boosts
+        .as_ref()
+        .map(|table| changes(table, &ps_data::to_id(&data.name)))
+        .unwrap_or_default()
+}
+
+/// The stat changes in a table from a move's data, in the order Showdown makes them:
+/// the order its data lists them, which is Showdown's usual order unless the move is
+/// in [`LISTED_ORDER`].
+pub(crate) fn changes(table: &BoostsTable, id: &str) -> Vec<(BoostStat, i8)> {
     let stage = |stat| match stat {
         BoostStat::Atk => table.atk,
         BoostStat::Def => table.def,
@@ -203,10 +254,9 @@ pub(crate) fn boosts(data: &Move) -> Vec<(BoostStat, i8)> {
         BoostStat::Accuracy => table.accuracy,
         BoostStat::Evasion => table.evasion,
     };
-    let id = ps_data::to_id(&data.name);
     let order = LISTED_ORDER
         .iter()
-        .find(|(listed, _)| *listed == id.as_str())
+        .find(|(listed, _)| *listed == id)
         .map_or(&crate::Boosts::STATS[..], |(_, order)| order);
     order
         .iter()

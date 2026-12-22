@@ -231,7 +231,7 @@ fn accuracy_takes_a_number_and_can_miss() {
 fn what_isnt_supported_is_named() {
     let state = started(
         [
-            set("snorlax", 0, &["bodyslam", "curse"]),
+            set("snorlax", 0, &["superfang", "curse"]),
             set("garchomp", 0, &["nastyplot"]),
         ],
         [
@@ -249,7 +249,7 @@ fn what_isnt_supported_is_named() {
     };
     assert_eq!(
         not_supported(&with((0, Some(Position::P2A)))),
-        "move: Body Slam"
+        "move: Super Fang"
     );
     assert_eq!(not_supported(&with((1, None))), "move: Curse");
     // A move that needs a target has to be given one.

@@ -14,8 +14,9 @@
 //! A finished step's log, requests and state are put in Showdown's form by
 //! [`showdown`] to be compared. Speed ties are given to the engine by name, and a name
 //! that doesn't fit what Showdown has under it is a difference; [`compare`] says when
-//! one fits. Its other rolls so far are chances, such as accuracy, and damage rolls,
-//! which take their numbers from the recording's in order: each is compared with
+//! one fits. Random targets are given by name too. Its other rolls so far are chances,
+//! such as accuracy, damage rolls and picks from a list, such as a move's number of
+//! hits, which take their numbers from the recording's in order: each is compared with
 //! Showdown's as how many results were possible and the number drawn. Rolls of other
 //! kinds can't be compared yet, so a step that makes one is unported. When the numbers
 //! run out, the step is played again with more, only to see whether a tie under a wrong
@@ -281,9 +282,23 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
             }
             // Showdown's damage roll is `random(16)`.
             (RollValue::Damage(_), false) => rolls.push(Roll(16, record.numbers[0])),
+            // A sample from a list, such as how many times a move hits.
+            (RollValue::Number(_), false) => {
+                let n = record.options.first().map_or(0, |o| o.odds.denominator);
+                rolls.push(Roll(n, record.numbers[0]));
+            }
+            // Random targets are given by name, as ties are.
+            (RollValue::Pick(_), true) => {}
+            (RollValue::Pick(_), false) => {
+                return Err(Stop::Failed(format!(
+                    "a random target Showdown has no name for: {}",
+                    record.id
+                )));
+            }
             _ => {
                 return Err(Stop::Unported(
-                    "comparing rolls other than speed ties, chances and damage".to_owned(),
+                    "comparing rolls other than speed ties, chances, damage, samples and targets"
+                        .to_owned(),
                 ));
             }
         }
@@ -313,7 +328,7 @@ pub(crate) fn read_choices(
     state: &BattleState,
 ) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
-        let names = |name: &str| {
+        let pokemon = |name: &str| {
             let lineup = state.side(side).lineup();
             let place = lineup.iter().position(|&index| {
                 let pokemon = state.pokemon(ps_engine::PokemonId { side, index });
@@ -321,6 +336,22 @@ pub(crate) fn read_choices(
                     || pokemon.species().as_str() == ps_data::to_id(name)
             })?;
             u8::try_from(place).ok()
+        };
+        // Showdown counts the Pokémon choosing as the engine does: those on the field that
+        // haven't fainted, from the left.
+        let moves = |place: usize, id: &str| {
+            let (_, chooser) = state
+                .active()
+                .into_iter()
+                .filter(|(position, id)| position.side == side && state.pokemon(*id).hp() > 0)
+                .nth(place)?;
+            let known = state.pokemon(chooser).moves();
+            let index = known.iter().position(|slot| slot.id.as_str() == id)?;
+            u8::try_from(index).ok()
+        };
+        let names = choice::Names {
+            pokemon: &pokemon,
+            moves: &moves,
         };
         let Some(text) = choice.as_deref() else {
             return Ok(None);
@@ -340,7 +371,7 @@ pub(crate) fn read_choices(
         {
             return Err(format!("{text:?} brings more than {bring}"));
         }
-        choice::parse(side, text, &names).map(Some)
+        choice::parse(side, text, names).map(Some)
     };
     Ok(ps_engine::Choices {
         p1: read(SideId::P1, &choices.p1)?,
@@ -434,7 +465,7 @@ mod tests {
         let outcome = check(&scenario, &recording);
         assert_eq!(
             outcome.verdict,
-            Verdict::Unported("attacks that hit more than one Pokémon".to_owned())
+            Verdict::Unported("move: Protect".to_owned())
         );
         let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
         assert_eq!(outcome.lines, started);
