@@ -297,3 +297,15 @@ fn feint_hits_with_nothing_to_break() {
     assert!(turn.state.pokemon(P2A).hp() < state.pokemon(P2A).hp());
     assert!(lines(&turn, LineKind::Activate).is_empty());
 }
+
+#[test]
+fn super_fang_doesnt_affect_a_ghost_type() {
+    let state = started(
+        vec![set("pawmot", &["superfang"]), snorlax()],
+        vec![set("gengar", &["nastyplot"]), snorlax()],
+    );
+    let turn = play(&state, AT_P2A, &[]).unwrap();
+    assert_eq!(turn.state.pokemon(P2A).hp(), state.pokemon(P2A).hp());
+    assert_eq!(lines(&turn, LineKind::Immune).len(), 1);
+    assert!(!names(&turn).iter().any(|name| name.contains(":superfang:")));
+}
