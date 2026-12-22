@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1449 |
+| Scenarios matched | 0 of 1460 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -467,6 +467,7 @@
 | attack/life-orb | unported: battle start |
 | attack/life-orb-and-passho-berry | unported: battle start |
 | attack/lowers-own-stats | unported: battle start |
+| attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: battle start |
 | attack/move-retargets-when-its-target-faints | unported: battle start |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | unported: battle start |
 | attack/neutral-hit | unported: battle start |
@@ -496,6 +497,7 @@
 | attack/solar-power-and-thick-fat | unported: battle start |
 | attack/special-attack | unported: battle start |
 | attack/spread-hits-both-foes | unported: battle start |
+| attack/spread-hits-only-the-partner-after-both-foes-faint | unported: battle start |
 | attack/spread-hits-partner | unported: battle start |
 | attack/spread-one-misses | unported: battle start |
 | attack/stab-and-super-effective | unported: battle start |
@@ -822,6 +824,7 @@
 | mega-stone/venusaurite-cannot-be-knocked-off | unported: battle start |
 | mega-stone/victreebelite-cannot-be-knocked-off | unported: battle start |
 | move/acrobatics-stronger-without-item | unported: battle start |
+| move/acupressure-aimed-at-a-fainted-partner-raises-its-users-stat | unported: battle start |
 | move/acupressure-fails-with-all-stats-maxed | unported: battle start |
 | move/acupressure-on-an-ally | unported: battle start |
 | move/acupressure-raises-random-stat | unported: battle start |
@@ -868,6 +871,7 @@
 | move/belly-drum-maximizes-attack | unported: battle start |
 | move/blizzard-never-misses-in-snow | unported: battle start |
 | move/block-cannot-trap-ghost | unported: battle start |
+| move/block-traps-a-second-foe-after-mean-look | unported: battle start |
 | move/block-traps-target | unported: battle start |
 | move/bounce-avoids-most-moves | unported: battle start |
 | move/brick-break-removes-aurora-veil | unported: battle start |
@@ -947,7 +951,11 @@
 | move/dragon-cheer-fails-after-focus-energy | unported: battle start |
 | move/dragon-cheer-on-another-type | unported: battle start |
 | move/dragon-cheer-raises-critical-hits | unported: battle start |
+| move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: battle start |
 | move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: singles |
+| move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: battle start |
+| move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: battle start |
+| move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: battle start |
 | move/dragon-energy-weaker-when-hurt | unported: battle start |
 | move/eerie-spell-after-struggle | unported: battle start |
 | move/eerie-spell-cuts-pp | unported: battle start |
@@ -1009,8 +1017,10 @@
 | move/focus-punch-user-does-not-flinch | unported: battle start |
 | move/follow-me-draws-attacks | unported: battle start |
 | move/follow-me-draws-both-dragon-darts | unported: battle start |
+| move/follow-me-draws-outrage | unported: battle start |
 | move/forests-curse-adds-grass-type | unported: battle start |
 | move/freeze-dry-strong-against-water | unported: battle start |
+| move/future-sight-aimed-at-the-partner-after-ally-switch | unported: battle start |
 | move/future-sight-hits-two-turns-later | unported: battle start |
 | move/gastro-acid-fails-on-some-abilities | unported: battle start |
 | move/gastro-acid-not-passed-to-some-abilities | unported: battle start |
@@ -1053,6 +1063,7 @@
 | move/heat-crash-on-light-targets | unported: battle start |
 | move/heavy-slam-on-heavy-targets | unported: battle start |
 | move/heavy-slam-on-light-targets | unported: battle start |
+| move/helping-hand-chosen-by-default-aims-at-the-partner | unported: battle start |
 | move/helping-hand-fails-after-partner-moved | unported: battle start |
 | move/helping-hand-has-no-target-in-singles | unported: singles |
 | move/helping-hand-repeated-by-instruct | unported: battle start |
