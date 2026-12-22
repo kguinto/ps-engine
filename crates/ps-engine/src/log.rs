@@ -128,6 +128,8 @@ pub enum Tag {
     Interrupt,
     /// Immune to a one-hit knockout move, as an Ice type to Sheer Cold.
     Ohko,
+    /// Shown before the move it prepares, as Chilly Reception's joke.
+    Premajor,
 }
 
 /// What a line is about. The names follow Showdown's.
