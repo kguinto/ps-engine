@@ -235,7 +235,15 @@ where the code is.
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
 or different values taking the same path.
 
-CI records everything again, so it fails if the file is out of date. A pull request's
+The same command writes the engine's list of effects that have code,
+`crates/ps-engine/effects-with-code.txt`, which the engine builds in to tell an effect it
+hasn't ported from one with nothing to port. That's every effect with a function of its own,
+and every ability and item without one that Showdown's code names in quotes, such as Levitate
+and Light Clay, or that has a fixed value for an event, such as Battle Armor. The rest, such
+as Honey Gather, do nothing in battle. Exclusions don't apply to the list: a team can bring
+an ability that no Pokémon in ps-data has, such as Dancer.
+
+CI records everything again, so it fails if either file is out of date. A pull request's
 comment has the totals before and after, and names the effects that are newly in a scenario
 or no longer in one.
 

@@ -11,6 +11,7 @@ a battle can be set up but not played.
 |---|---|
 | `GLOSSARY.md` | What the project's own terms mean, such as *mismatch* and *unported*. Use them in code and docs, and add a term when it's settled |
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
+| `crates/ps-engine/effects-with-code.txt` | The effects Showdown has code for, so the engine can tell one it hasn't ported from one with nothing to port. Written by `cargo xtask parity coverage`; never edit it by hand |
 | `parity` | Everything for checking the engine against Showdown. Its README explains how |
 | `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
@@ -75,7 +76,7 @@ Showdown's source.
 ```sh
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
-cargo xtask parity coverage                             # update parity/exercised.json
+cargo xtask parity coverage                             # update parity/exercised.json and the engine's effect list
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does

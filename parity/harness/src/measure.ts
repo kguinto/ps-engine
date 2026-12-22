@@ -14,7 +14,7 @@ import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { addRan, BlockCounter, hasRun } from './code-blocks.ts';
 import type { Place, Ran } from './code-blocks.ts';
 import { abilitiesAndItems, effectCallbacks } from './effects.ts';
-import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
+import { effectsWithoutCode, handledElsewhere, watchUses } from './effects-without-code.ts';
 import type { Callback } from './effects.ts';
 import { engineCallbacks } from './engine-code.ts';
 import { addOutcome } from './outcome-report.ts';
@@ -54,6 +54,8 @@ export interface Measured {
   callbacks: Located[];
   /** Abilities and items with no function of their own, such as `ability:levitate`. */
   withoutCode: string[];
+  /** Those of `withoutCode` that do something in battle, such as `ability:levitate`. */
+  handledElsewhere: string[];
   /** Every method of the battle engine, whether or not it ran. */
   engine: Located[];
   /** Only effects whose code ran. */
@@ -152,6 +154,7 @@ export async function measure(job: Job): Promise<Measured> {
     generation: showdown.Dex.mod('champions').gen,
     callbacks,
     withoutCode: [...withoutCode],
+    handledElsewhere: handledElsewhere(withoutCode, functions, showdown.Dex.mod('champions')),
     engine,
     uses,
     ran: total,
