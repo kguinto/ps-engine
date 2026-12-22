@@ -10,13 +10,13 @@
 //! code does what their data's condition or switching asks, as Revival Blessing's does.
 //! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
 //! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
-//! user's stats, switching the user out, as U-turn does, forcing the target out, and
-//! side effects that change stats, give a status, or make the target flinch or confused,
-//! and one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`,
-//! `attack.rs`). Attacks with code of their own are used if it's ported too, with hooks
-//! for the points of an attack it acts at (`AttackHooks`), as Pollen Puff's, Steel
-//! Beam's, Super Fang's and Tri Attack's are. Anything else stops the battle with an
-//! error naming it when it's used.
+//! user's stats, switching the user out, as U-turn does, forcing the target out,
+//! breaking protection, as Feint does, and side effects that change stats, give a
+//! status, or make the target flinch or confused, and one-hit knockout moves such as
+//! Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). Attacks with code of their own
+//! are used if it's ported too, with hooks for the points of an attack it acts at
+//! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Thunder's and Tri
+//! Attack's are. Anything else stops the battle with an error naming it when it's used.
 
 mod curse;
 mod helpinghand;
@@ -28,12 +28,13 @@ mod spite;
 mod steelbeam;
 mod superfang;
 mod tailwind;
+mod thunder;
 mod triattack;
 mod trickroom;
 
 use std::borrow::Cow;
 
-use ps_data::{BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
+use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
 
 use crate::battle::Battle;
 use crate::damage::Hit;
@@ -55,6 +56,9 @@ pub(crate) struct MoveHooks {
 /// What an attack does to a target on hitting it, given its user and the target.
 pub(crate) type OnHit = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
 
+/// An attack's accuracy against a target, given its user and the target, if it changes.
+pub(crate) type AccuracyFor = fn(&Battle<'_>, PokemonId, PokemonId) -> Option<Accuracy>;
+
 /// What an attack's side effect does to the target of a hit.
 pub(crate) type OnSideEffect = fn(&mut Battle<'_>, &Hit<'_>) -> Result<(), StepError>;
 
@@ -65,6 +69,9 @@ pub(crate) struct AttackHooks {
     /// Pollen Puff's `onTryHit` makes it against an ally. It then does no damage, and
     /// rolls nothing for damage, as Showdown's `getDamage` with no power.
     pub powerless: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
+    /// Its accuracy against a target, given its user and the target, if not its data's,
+    /// as Thunder's `onModifyMove` makes it in rain or sun.
+    pub accuracy: Option<AccuracyFor>,
     /// The damage it does to a target, given its user and the target, worked out its
     /// own way, as Showdown's `damageCallback`. Nothing is rolled for it.
     pub damage: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> u32>,
@@ -82,6 +89,7 @@ impl AttackHooks {
     /// No hooks, to fill in the rest of a move's.
     pub const NONE: Self = Self {
         powerless: None,
+        accuracy: None,
         damage: None,
         hit: None,
         side_effect: None,
@@ -126,6 +134,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "pollenpuff" => pollenpuff::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "superfang" => superfang::HOOKS,
+        "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,
         _ => return None,
     })
@@ -191,7 +200,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || data.stalling_move.is_some()
         || data.calls_move.is_some()
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
-        || data.breaks_protect.is_some()
+        // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).
+        || (data.breaks_protect.is_some() && !attack)
         || data.has_crash_damage.is_some()
         // Recoil of half the user's HP is ported for attacks, as Steel Beam's.
         || (data.mind_blown_recoil.is_some() && !attack)

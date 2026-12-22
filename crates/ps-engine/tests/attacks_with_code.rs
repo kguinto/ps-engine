@@ -1,5 +1,7 @@
 //! Attacks with code of their own: Steel Beam's cost to its user, Pollen Puff healing an
-//! ally, Super Fang halving its target's HP and Tri Attack's random status.
+//! ally, Super Fang halving its target's HP, Thunder's accuracy in rain and sun and Tri
+//! Attack's random status, and Feint, whose breaking of protection is in Showdown's
+//! battle engine.
 //!
 //! These check the engine's own rules and the names of its rolls. Whether it attacks
 //! as Showdown does is checked against recordings of Showdown, in `parity/`.
@@ -14,12 +16,16 @@ use ps_engine::{
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
+    with_ability(species, "honeygather", moves)
+}
+
+fn with_ability(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
     PokemonSet {
         nickname: None,
         species: SpeciesId::new(species).unwrap(),
         gender: Some(Gender::M),
         shiny: false,
-        ability: AbilityId::new("honeygather").unwrap(),
+        ability: AbilityId::new(ability).unwrap(),
         item: None,
         nature: NatureId::new("serious").unwrap(),
         stat_points: StatsTable {
@@ -258,4 +264,36 @@ fn super_fang_takes_half_its_targets_hp_rounded_down() {
             .iter()
             .any(|name| name.contains(":superfang:p2a:crit"))
     );
+}
+
+#[test]
+fn thunder_cant_miss_in_rain_and_hits_half_the_time_in_sun() {
+    let odds = |partner: &str| {
+        let state = started(
+            vec![
+                set("ampharos", &["thunder"]),
+                with_ability("snorlax", partner, &["nastyplot"]),
+            ],
+            vec![snorlax(), snorlax()],
+        );
+        let turn = play(&state, AT_P2A, &[]).unwrap();
+        turn.rolls
+            .iter()
+            .find(|roll| roll.id.to_string() == "t1:p1a:thunder:p2a:accuracy")
+            .map(|roll| roll.options[0].odds.numerator)
+    };
+    assert_eq!(odds("honeygather"), Some(70));
+    assert_eq!(odds("drizzle"), None);
+    assert_eq!(odds("drought"), Some(50));
+}
+
+#[test]
+fn feint_hits_with_nothing_to_break() {
+    let state = started(
+        vec![set("floette", &["feint"]), snorlax()],
+        vec![snorlax(), snorlax()],
+    );
+    let turn = play(&state, AT_P2A, &[]).unwrap();
+    assert!(turn.state.pokemon(P2A).hp() < state.pokemon(P2A).hp());
+    assert!(lines(&turn, LineKind::Activate).is_empty());
 }
