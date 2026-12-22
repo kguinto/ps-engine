@@ -6,15 +6,16 @@
 //! result, and the state passed in is never changed.
 //!
 //! **A battle can be started, and turns played in which every Pokémon uses a status
-//! move, an attack that hits one Pokémon once, or a switch.** Setting one up checks
-//! that everything in it exists in the patch and works out stats and PP. The first step
-//! writes the log's header and team preview, and the second takes both teams, sends out
-//! the leads and asks for the first moves. Each step after that plays a turn: the
-//! switches, then the moves in order of priority and Speed, then the end of the turn.
-//! Attacks deal damage as Showdown works it out, with critical hits, type effectiveness
-//! and accuracy. Paralysis, from Thunder Wave, is the only status condition. Spread and
-//! multi-hit attacks, side effects, knockouts and other status conditions aren't
-//! supported yet, and few abilities, items and moves are ported. A battle stops with
+//! move, an attack or a switch.** Setting one up checks that everything in it exists in
+//! the patch and works out stats and PP. The first step writes the log's header and
+//! team preview, and the second takes both teams, sends out the leads and asks for the
+//! first moves. Each step after that plays a turn: the switches, then the moves in
+//! order of priority and Speed, then the end of the turn. Attacks deal damage as
+//! Showdown works it out, with critical hits, type effectiveness and accuracy, hit one
+//! Pokémon or all those next to their user, once or several times, and their side
+//! effects can change stats, make the target flinch, or paralyse it. Paralysis is the
+//! only status condition. Knockouts and other status conditions aren't supported yet,
+//! and few abilities, items and moves are ported. A battle stops with
 //! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability
 //! or item, when a Pokémon holding it comes in.
 //!
@@ -64,9 +65,9 @@
 //! let turn = step(&started.state, &both_use(0), Rolls::likeliest())?;
 //! assert_eq!(turn.state.turn(), 2);
 //!
-//! // Earthquake hits every Pokémon next to its user.
+//! // After Swords Dance, Earthquake knocks a Garchomp out, and fainting isn't supported.
 //! let error = step(&turn.state, &both_use(1), Rolls::likeliest()).unwrap_err();
-//! assert_eq!(error.to_string(), "not supported yet: attacks that hit more than one Pokémon");
+//! assert_eq!(error.to_string(), "not supported yet: fainting");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
@@ -83,6 +84,7 @@ mod effects_with_code;
 mod end_of_turn;
 mod field_countdown;
 mod grounded;
+mod hit_steps;
 mod id;
 mod log;
 mod modifier;
@@ -96,6 +98,7 @@ mod request;
 mod reveal;
 mod rolls;
 mod send_out;
+mod side_effects;
 mod spec;
 mod speed;
 mod start;
@@ -103,6 +106,7 @@ mod state;
 mod stats;
 mod step;
 mod switch_in;
+mod targets;
 mod team_choice;
 mod turn;
 mod turn_choice;

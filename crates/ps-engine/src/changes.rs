@@ -192,7 +192,7 @@ impl Battle<'_> {
                 self.add(LineKind::Fail, args);
             } else {
                 self.add(LineKind::Fail, vec![Arg::Pokemon(self.pokemon_ref(user))]);
-                self.attr_last_move(Tag::Still);
+                self.attr_last_move(Tag::Still, None);
             }
             return false;
         }
@@ -207,6 +207,24 @@ impl Battle<'_> {
         let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text(status)];
         self.add(LineKind::Status, args);
         true
+    }
+
+    /// Gives a Pokémon a status from a move's side effect, as Showdown's `trySetStatus`
+    /// for one: nothing is said if it already has a status, or its type can't have
+    /// this one. Only paralysis is ported; the caller stops before any other.
+    pub(crate) fn set_status_by_side_effect(&mut self, target: PokemonId, status: StatusId) {
+        let pokemon = self.state.pokemon(target);
+        if pokemon.hp() == 0
+            || self.state.position(target).is_none()
+            || pokemon.status().is_some()
+            || type_chart::immune_to_status(status, pokemon.types())
+        {
+            return;
+        }
+        self.state.pokemon_mut(target).set_status(status);
+        let text = Arg::Text(status_condition(status).as_str().into());
+        let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text];
+        self.add(LineKind::Status, args);
     }
 
     /// Starts using up a Pokémon's item, as Showdown's `useItem`, and says whether it
