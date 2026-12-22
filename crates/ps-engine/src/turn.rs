@@ -22,9 +22,8 @@
 //! After the turn's first event, and after each switch, Mega Evolution and move, Showdown
 //! checks for effects that are waiting to act (`Update`), such as Trace with nobody to
 //! copy yet. Each check is a moment, counted whether or not anything acts, so that later
-//! rolls are named as the
-//! harness names them. The sorting of moves when choices are made is settled again
-//! before the first move, so it isn't a moment.
+//! rolls are named as the harness names them. The sorting of moves when choices are made
+//! is settled again before the first move, so it isn't a moment.
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};

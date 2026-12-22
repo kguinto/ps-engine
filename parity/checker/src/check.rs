@@ -318,13 +318,14 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
             }
-            // Random targets are given by name, as ties are.
+            // A move's random target is given by name, as ties are. Other picks, such as
+            // whose ability Trace copies, have no name in the recordings, and are compared
+            // as samples. A target the recording should have named still differs then: its
+            // number isn't among the recording's rolls.
             (RollValue::Pick(_), true) => {}
             (RollValue::Pick(_), false) => {
-                return Err(Stop::Failed(format!(
-                    "a random target Showdown has no name for: {}",
-                    record.id
-                )));
+                let n = record.options.first().map_or(0, |o| o.odds.denominator);
+                rolls.push(Roll(n, record.numbers[0]));
             }
             _ => {
                 return Err(Stop::Unported(

@@ -102,7 +102,10 @@ fn calculate(
     let data = hit.usable.data;
     // A one-hit knockout move takes all of its target's HP, with no crit or damage roll.
     if data.ohko.is_some() {
-        return Ok(u32::from(battle.state.pokemon(hit.target).stats().hp));
+        return Ok((
+            u32::from(battle.state.pokemon(hit.target).stats().hp),
+            false,
+        ));
     }
     match data.damage {
         Some(Damage::Level) => return Ok((LEVEL, false)),

@@ -39,7 +39,7 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
             let slots = slots[side.index()];
             if slots.contains(&true) {
                 Request::Switch {
-                    slots: slots.to_vec(),
+                    slots: slots[..state.active_per_side()].to_vec(),
                     side: side_info(state, side),
                 }
             } else {
