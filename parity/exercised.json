@@ -680,13 +680,7 @@
  },
  "actions": {
   "methods": 44,
-  "missed": {
-   "getSpreadDamage": [
-    "&& !isSecondary",
-    "&& !isSelf",
-    "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); }"
-   ]
-  }
+  "missed": {}
  },
  "queue": {
   "methods": 20

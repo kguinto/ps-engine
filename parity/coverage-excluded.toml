@@ -1617,7 +1617,6 @@ blocks = [
   { effect = "engine:battle", callback = "swapPosition", code = 'return false;' },
 ]
 
-
 [[excluded]]
 reason = "a guard that can't fail: every caller passes a slot"
 blocks = [
@@ -2015,7 +2014,6 @@ blocks = [
   { effect = "engine:pokemon", callback = "sethp", code = 'd = 1;' },
 ]
 
-
 [[excluded]]
 reason = "it needs a Berry that can confuse"
 needs = ["item:aguavberry", "item:figyberry", "item:iapapaberry", "item:magoberry", "item:wikiberry"]
@@ -2115,7 +2113,6 @@ blocks = [
   { effect = "engine:pokemon", callback = "setStatus", code = '{ this.battle.debug("status start [" + status.id + "] interrupted"); this.status = prevStatus; this.statusState = prevSt…' },
   { effect = "engine:pokemon", callback = "setStatus", code = '{ return false; }' },
 ]
-
 
 [[excluded]]
 reason = "nothing asks about a list of items"
@@ -2363,4 +2360,12 @@ blocks = [
 reason = "only Solar Beam and Solar Blade in sun, Electro Shot in rain and Dragon Darts' second hit write an `-anim` line, and nothing can then call `[still]` for them: Armor Tail, Dazzling and Queenly Majesty need raised priority, which none can get; Powder, Primordial Sea and Desolate Land aren't in Champions; and only status moves have a TryHit that returns false"
 blocks = [
   { effect = "engine:battle", callback = "attrLastMove", code = '{ if (args.includes("[still]")) { this.log.splice(this.lastMoveLine, 1); this.lastMoveLine = -1; return; } }' },
+]
+
+[[excluded]]
+reason = "it can never run: `damage[i]` is set to undefined just before it's checked"
+blocks = [
+  { effect = "engine:actions", callback = "getSpreadDamage", code = '&& !isSecondary' },
+  { effect = "engine:actions", callback = "getSpreadDamage", code = '&& !isSelf' },
+  { effect = "engine:actions", callback = "getSpreadDamage", code = '{ this.battle.add("-fail", source); this.battle.attrLastMove("[still]"); }' },
 ]
