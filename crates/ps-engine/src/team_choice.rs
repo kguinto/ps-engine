@@ -4,7 +4,6 @@
 //! from the start of the team, in order. Naming more drops the extra ones. Showdown's
 //! automatic choice brings the first ones in the team.
 
-use crate::ask::BRING;
 use crate::{SideChoice, SideId, SlotChoice, StepError};
 
 /// The places in the team, from 0, of the Pokémon a side brings, leads first.
@@ -12,9 +11,10 @@ pub(crate) fn read(
     side: SideId,
     choice: Option<&SideChoice>,
     team_size: usize,
+    bring: u8,
 ) -> Result<Vec<u8>, StepError> {
     let invalid = |why: String| Err(StepError::InvalidChoice(format!("{side}: {why}")));
-    let bring = team_size.min(usize::from(BRING));
+    let bring = team_size.min(usize::from(bring));
     let mut places: Vec<u8> = match choice {
         None => return invalid("it has to choose its team".to_owned()),
         Some(SideChoice::Slots(slots)) if slots[..] == [SlotChoice::Default] => Vec::new(),
@@ -55,7 +55,7 @@ mod tests {
     use super::*;
 
     fn read(choice: &SideChoice, size: usize) -> Result<Vec<u8>, StepError> {
-        super::read(SideId::P1, Some(choice), size)
+        super::read(SideId::P1, Some(choice), size, 4)
     }
 
     #[test]
@@ -75,6 +75,15 @@ mod tests {
     }
 
     #[test]
+    fn singles_brings_three() {
+        let choice = SideChoice::Team(vec![5]);
+        assert_eq!(
+            super::read(SideId::P1, Some(&choice), 6, 3),
+            Ok(vec![5, 0, 1])
+        );
+    }
+
+    #[test]
     fn mistakes_are_invalid() {
         for choice in [
             SideChoice::Team(vec![6]),
@@ -83,6 +92,6 @@ mod tests {
         ] {
             assert!(matches!(read(&choice, 6), Err(StepError::InvalidChoice(_))));
         }
-        assert!(super::read(SideId::P2, None, 6).is_err());
+        assert!(super::read(SideId::P2, None, 6, 4).is_err());
     }
 }

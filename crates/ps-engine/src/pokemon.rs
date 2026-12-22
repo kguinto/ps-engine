@@ -230,6 +230,10 @@ impl Pokemon {
         &mut self.volatiles
     }
 
+    pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
+        self.ability = ability;
+    }
+
     pub(crate) const fn set_last_move(&mut self, id: MoveId) {
         self.last_move = Some(id);
     }

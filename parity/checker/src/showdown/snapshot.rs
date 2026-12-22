@@ -47,7 +47,7 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
                 (id.to_string(), condition)
             })
             .collect(),
-        slots: vec![Timed::new(); 2],
+        slots: vec![Timed::new(); state.game_type().active_per_side()],
         pokemon: (0..)
             .zip(info.pokemon())
             .map(|(index, pokemon)| {

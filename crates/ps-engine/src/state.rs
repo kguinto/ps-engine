@@ -10,18 +10,18 @@ use serde::{Deserialize, Serialize};
 
 use crate::spec::SpecError;
 use crate::{
-    BattleSpec, ConditionId, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
+    BattleSpec, ConditionId, GameType, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
     RegulationId, Requests, SideId, Slot, ask,
 };
-
-/// How many Pokémon each side has on the field at once. Every battle is doubles.
-pub(crate) const ACTIVE_PER_SIDE: usize = 2;
 
 /// A battle at a point where it's waiting for something, or over.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BattleState {
     regulation: RegulationId,
     patch: PatchId,
+    /// Left out of states saved before singles, which were all doubles.
+    #[serde(default)]
+    game_type: GameType,
     pub(crate) progress: Progress,
     pub(crate) turn: u16,
     pub(crate) weather: Option<Lasting<ConditionId>>,
@@ -88,6 +88,7 @@ impl BattleState {
         Ok(Self {
             regulation: spec.regulation,
             patch: patch.id,
+            game_type: spec.game_type,
             progress: Progress::NotStarted,
             turn: 0,
             weather: None,
@@ -113,6 +114,17 @@ impl BattleState {
     #[must_use]
     pub const fn regulation(&self) -> RegulationId {
         self.regulation
+    }
+
+    /// Singles or doubles.
+    #[must_use]
+    pub const fn game_type(&self) -> GameType {
+        self.game_type
+    }
+
+    /// The slots each side has on the field: just the first in singles.
+    pub(crate) fn slots(&self) -> &'static [Slot] {
+        &[Slot::A, Slot::B][..self.game_type.active_per_side()]
     }
 
     /// The game patch it's played in.
@@ -189,11 +201,7 @@ impl BattleState {
             .lineup
             .iter()
             .position(|i| *i == id.index)?;
-        let slot = match place {
-            0 => Slot::A,
-            1 => Slot::B,
-            _ => return None,
-        };
+        let slot = *self.slots().get(place)?;
         Some(Position::new(id.side, slot))
     }
 
@@ -203,10 +211,7 @@ impl BattleState {
         if !self.started() {
             return None;
         }
-        let place = match position.slot {
-            Slot::A => 0,
-            Slot::B => 1,
-        };
+        let place = self.slots().iter().position(|s| *s == position.slot)?;
         let index = *self.side(position.side).lineup.get(place)?;
         Some(PokemonId {
             side: position.side,
@@ -219,7 +224,11 @@ impl BattleState {
     pub fn active(&self) -> Vec<(Position, PokemonId)> {
         SideId::ALL
             .into_iter()
-            .flat_map(|side| [Slot::A, Slot::B].map(|slot| Position::new(side, slot)))
+            .flat_map(|side| {
+                self.slots()
+                    .iter()
+                    .map(move |slot| Position::new(side, *slot))
+            })
             .filter_map(|position| self.at(position).map(|id| (position, id)))
             .collect()
     }

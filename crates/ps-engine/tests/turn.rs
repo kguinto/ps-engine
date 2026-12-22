@@ -6,9 +6,9 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
-    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollValue, Rolls, SideChoice,
-    SideId, SlotChoice, SpeciesId, StatsTable, StepError, step,
+    AbilityId, BattleSpec, BattleState, Choices, GameType, Gender, LineKind, LogEntry, MoveId,
+    NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollValue, Rolls,
+    SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, step,
 };
 
 fn set(species: &str, spe: u16, moves: &[&str]) -> PokemonSet {
@@ -41,6 +41,7 @@ fn started(p1: [PokemonSet; 2], p2: [PokemonSet; 2]) -> BattleState {
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
+        game_type: GameType::Doubles,
         players: [player("Red", p1), player("Blue", p2)],
     })
     .unwrap();

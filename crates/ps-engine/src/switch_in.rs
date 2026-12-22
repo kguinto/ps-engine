@@ -54,9 +54,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(),
             (w.hook.run)(battle, w.holder)?;
         }
     }
-    // Showdown runs `Update` on everyone on the field. Nothing ported acts then.
-    battle.count_moment(Question::EffectOrder);
-    Ok(())
+    // Showdown runs `Update` on everyone on the field.
+    let name = battle.count_moment(Question::EffectOrder);
+    effects::update(battle, name)
 }
 
 /// Every effect that acts now. An effect that acts when anyone comes in doesn't also act

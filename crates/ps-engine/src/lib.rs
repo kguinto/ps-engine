@@ -8,7 +8,8 @@
 //! **A battle can be started, and turns played in which every Pokémon uses a status
 //! move.** Setting one up checks that everything in it exists in the patch and works out
 //! stats and PP. The first step writes the log's header and team preview, and the second
-//! takes both teams, sends out the leads and asks for the first moves. Each step after
+//! takes both teams, sends out the leads and asks for the first moves. Battles are
+//! singles or doubles ([`GameType`]). Each step after
 //! that plays a turn: the moves in order of priority and Speed, then the end of the turn.
 //! Attacks, switching and status conditions aren't supported yet, and few abilities,
 //! items and moves are ported. A battle stops with [`StepError::Unported`], naming what
@@ -38,6 +39,7 @@
 //! let state = BattleState::new(&BattleSpec {
 //!     regulation: RegulationId::new("M-D").unwrap(),
 //!     patch: None,
+//!     game_type: ps_engine::GameType::Doubles,
 //!     players: [player("Red"), player("Blue")],
 //! })?;
 //! assert_eq!(state.phase(), Phase::NotStarted);
@@ -112,7 +114,7 @@ pub use rolls::{
     BoostStat, Direction, EffectMoment, Moment, Odds, ParseRollIdError, Pick, Question, Rest,
     RollId, RollOption, RollRecord, RollTarget, RollValue, Rolls, Stage,
 };
-pub use spec::{BattleSpec, PlayerSpec, PokemonSet, SpecError, SpecProblem};
+pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
 pub use step::{
     MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, legal_choices,

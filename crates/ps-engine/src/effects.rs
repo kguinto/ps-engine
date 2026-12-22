@@ -4,7 +4,8 @@
 //! Each ported effect is a constant in a file of its own under `effects/`, listing the
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
-//! (`onAnyAfterMove`) and at the end of the turn (`onResidual`). Some act only in a
+//! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
+//! (`onUpdate`) and at the end of the turn (`onResidual`). Some act only in a
 //! calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
 //! moments: their files say where the calculation is.
 //!
@@ -39,6 +40,8 @@ pub(crate) struct Hooks {
     pub any_switch_in: Option<Hook>,
     /// Anyone has used a move: Showdown's `onAnyAfterMove`.
     pub any_after_move: Option<Hook>,
+    /// A check for effects waiting to act, after each action: Showdown's `onUpdate`.
+    pub update: Option<Hook>,
     /// The end of the turn: Showdown's `onResidual`, with its order there.
     pub residual: Option<Residual>,
 }
@@ -60,6 +63,7 @@ impl Hooks {
         switch_in: None,
         any_switch_in: None,
         any_after_move: None,
+        update: None,
         residual: None,
     };
 }
@@ -91,10 +95,26 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
 /// by priority, then recorded speed, abilities before items, with ties settled by the
 /// roll `name`.
 pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
+    run_on_field(battle, name, |hooks| hooks.any_after_move)
+}
+
+/// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
+/// field after each action. They go as in [`after_move`].
+pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
+    run_on_field(battle, name, |hooks| hooks.update)
+}
+
+/// Runs one hook of everyone on the field, by priority, then recorded speed, abilities
+/// before items, with ties settled by the roll `name`.
+fn run_on_field(
+    battle: &mut Battle<'_>,
+    name: RollId,
+    which: fn(&Hooks) -> Option<Hook>,
+) -> Result<(), StepError> {
     let mut waiting = Vec::new();
     for (position, holder) in battle.state.active() {
         for (effect, hooks) in of(battle, holder) {
-            if let Some(hook) = hooks.any_after_move {
+            if let Some(hook) = which(&hooks) {
                 let kind = u8::from(matches!(effect, Effect::Item(_)));
                 let speed = battle.state.pokemon(holder).recorded_speed();
                 waiting.push((

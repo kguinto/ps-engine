@@ -17,8 +17,53 @@ pub struct BattleSpec {
     /// The game patch, or `None` for the newest one the regulation is played in.
     /// Any date works, and means the patch that was current then.
     pub patch: Option<PatchId>,
+    /// Singles or doubles. Left out, it's doubles.
+    #[serde(default)]
+    pub game_type: GameType,
     /// Player 1, then player 2.
     pub players: [PlayerSpec; 2],
+}
+
+/// How many Pokémon each side has on the field at once. A regulation is played in
+/// both, as Showdown's VGC (doubles) and Battle Stadium Singles formats for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GameType {
+    /// One Pokémon on each side.
+    Singles,
+    /// Two.
+    #[default]
+    Doubles,
+}
+
+impl GameType {
+    /// How many Pokémon each side has on the field at once.
+    #[must_use]
+    pub const fn active_per_side(self) -> usize {
+        match self {
+            Self::Singles => 1,
+            Self::Doubles => 2,
+        }
+    }
+
+    /// How many Pokémon each player brings from team preview. Showdown's Flat Rules
+    /// set it by the game type (`Picked Team Size = Auto`).
+    #[must_use]
+    pub const fn bring(self) -> u8 {
+        match self {
+            Self::Singles => 3,
+            Self::Doubles => 4,
+        }
+    }
+
+    /// The name Showdown writes for it in the log's header.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Singles => "singles",
+            Self::Doubles => "doubles",
+        }
+    }
 }
 
 /// A player and their team.

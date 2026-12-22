@@ -5,15 +5,11 @@
 //! disabled and who is trapped. The engine does that in the step that ends at the
 //! request (`next_turn.rs`), and keeps the answers in the state for this to read.
 
-use crate::state::{ACTIVE_PER_SIDE, Progress};
+use crate::state::Progress;
 use crate::{
     ActiveOptions, BattleState, MoveId, MoveOption, MoveTarget, PokemonId, PokemonInfo, Position,
-    Request, Requests, SideId, SideInfo, Slot, TypeName, patch_data,
+    Request, Requests, SideId, SideInfo, TypeName, patch_data,
 };
-
-/// How many Pokémon each player brings from team preview. Showdown's Flat Rules set it
-/// to 4 in doubles.
-pub(crate) const BRING: u8 = 4;
 
 /// Each side's request.
 ///
@@ -24,13 +20,14 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
     let request = |side| match state.progress {
         Progress::NotStarted => unreachable!("nothing is asked before the battle starts"),
         Progress::TeamPreview => Request::TeamPreview {
-            bring: BRING,
+            bring: state.game_type().bring(),
             side: side_info(state, side),
         },
         Progress::Move => Request::Move {
-            active: [Slot::A, Slot::B]
-                .into_iter()
-                .filter_map(|slot| state.at(Position::new(side, slot)))
+            active: state
+                .slots()
+                .iter()
+                .filter_map(|slot| state.at(Position::new(side, *slot)))
                 .map(|id| options(state, id))
                 .collect(),
             side: side_info(state, side),
@@ -101,7 +98,7 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
                     hp: pokemon.hp(),
                     stats: *pokemon.stats(),
                     status: pokemon.status(),
-                    active: place < ACTIVE_PER_SIDE,
+                    active: place < state.game_type().active_per_side(),
                     moves: pokemon.moves().iter().map(|slot| slot.id).collect(),
                     base_ability: pokemon.base_ability(),
                     ability: pokemon.ability(),

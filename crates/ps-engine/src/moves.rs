@@ -154,7 +154,8 @@ pub(crate) const fn needs_target(target: MoveTarget) -> bool {
 }
 
 /// Whether a user can aim a move this way at a position, as Showdown's `validTargetLoc`
-/// in doubles, where every position is next to every other.
+/// in doubles and singles, where every position is next to every other. The position has
+/// to be one the battle has.
 pub(crate) fn valid_target(kind: MoveTarget, user: Position, target: Position) -> bool {
     let is_self = user == target;
     let is_foe = user.side != target.side;

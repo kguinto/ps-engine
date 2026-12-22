@@ -2,17 +2,19 @@
 //! `chooseMove` checks them.
 //!
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
-//! for a move that needs one. A side can also leave every choice to Showdown's automatic
-//! choice, which takes each Pokémon's first move that it can use. Switching, Mega
-//! Evolution and Struggle aren't supported yet, nor an automatic choice of a move that
-//! needs a target, which Showdown aims at random.
+//! for a move that needs one in doubles. In singles a target can be given or left out,
+//! as Showdown asks for one only when a side has two places on the field. A side can
+//! also leave every choice to Showdown's automatic choice, which takes each Pokémon's
+//! first move that it can use. Switching, Mega Evolution and Struggle aren't supported
+//! yet, nor an automatic choice in doubles of a move that needs a target, which
+//! Showdown aims at random.
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::moves;
 use crate::use_move::MoveAction;
-use crate::{Choices, Position, SideChoice, SideId, Slot, SlotChoice, StepError};
+use crate::{Choices, GameType, Position, SideChoice, SideId, SlotChoice, StepError};
 
 /// The moves both sides chose, player 1's first, each side's from its left.
 pub(crate) fn read(battle: &Battle<'_>, choices: &Choices) -> Result<Vec<MoveAction>, StepError> {
@@ -38,9 +40,11 @@ fn read_side(
         }
         None => return Err(invalid("it has to choose what its Pokémon do".to_owned())),
     };
-    let positions: Vec<Position> = [Slot::A, Slot::B]
-        .into_iter()
-        .map(|slot| Position::new(side, slot))
+    let positions: Vec<Position> = battle
+        .state
+        .slots()
+        .iter()
+        .map(|slot| Position::new(side, *slot))
         .filter(|position| {
             battle
                 .state
@@ -78,6 +82,8 @@ fn read_slot(
     let user = battle.state.at(position).expect("it's on the field");
     let pokemon = battle.state.pokemon(user);
     let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
+    // In singles, a move that would need a target in doubles can be left without one.
+    let doubles = battle.state.game_type() == GameType::Doubles;
     let usable = |index: usize| {
         pokemon
             .moves()
@@ -97,7 +103,7 @@ fn read_slot(
                 .find(|&i| usable(i))
                 .expect("there is one");
             let id = pokemon.moves()[first].id;
-            if moves::needs_target(moves::target_type(battle.patch, pokemon, id)) {
+            if doubles && moves::needs_target(moves::target_type(battle.patch, pokemon, id)) {
                 return Err(StepError::Unported(Cow::Borrowed(
                     "a move aimed at random by an automatic choice",
                 )));
@@ -118,13 +124,16 @@ fn read_slot(
     };
     let kind = moves::target_type(battle.patch, pokemon, slot.id);
     let target = match target {
-        None if moves::needs_target(kind) => {
+        None if doubles && moves::needs_target(kind) => {
             return Err(invalid(format!("{} needs a target", slot.id)));
         }
         Some(_) if !moves::needs_target(kind) => {
             return Err(invalid(format!("{} can't be given a target", slot.id)));
         }
-        Some(target) if !moves::valid_target(kind, position, target) => {
+        Some(target)
+            if !battle.state.slots().contains(&target.slot)
+                || !moves::valid_target(kind, position, target) =>
+        {
             return Err(invalid(format!("{target} isn't a target for {}", slot.id)));
         }
         target => target,

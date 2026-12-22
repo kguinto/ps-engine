@@ -8,6 +8,10 @@
 //! HP, or its code. Stats that can't go any further say so on their own lines instead.
 //! Last, effects that act after any move do.
 //!
+//! In singles, a move can be chosen without a target, and goes at the foe, or the user
+//! if it can. One aimed only at an ally has nobody to go at: it's written with the
+//! target `null` and `[notarget]`, and fails.
+//!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target.
 //!
@@ -23,7 +27,7 @@ use crate::effects;
 use crate::moves::{self, Usable};
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, HpInfo, LineKind,
-    Moment, MoveId, MoveTarget, PokemonId, Position, Question, RollId, RollTarget, Stage,
+    Moment, MoveId, MoveTarget, PokemonId, Position, Question, RollId, RollTarget, Slot, Stage,
     StepError, Tag,
 };
 
@@ -90,6 +94,24 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         hit: None,
         stage,
     };
+    let after = RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(moment(None, Some(Stage::AfterMove))),
+        occurrence,
+        question: Question::EffectOrder,
+    };
+    let Some(target) = target else {
+        // Showdown writes `null` for the missing target.
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(user)),
+            Arg::Effect(Effect::Move(id)),
+            Arg::Text("null".into()),
+        ];
+        battle.add_move_line(args);
+        battle.attr_last_move(Tag::NoTarget);
+        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+        return effects::after_move(battle, after);
+    };
 
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
@@ -117,21 +139,16 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         apply(battle, &usable, user, target)?;
     }
 
-    let after = RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(moment(None, Some(Stage::AfterMove))),
-        occurrence,
-        question: Question::EffectOrder,
-    };
     effects::after_move(battle, after)
 }
 
-/// Who the move is aimed at.
+/// Who the move is aimed at, or `None` if there's nobody it can be: a move aimed at an
+/// ally in singles.
 fn target(
     battle: &Battle<'_>,
     action: MoveAction,
     position: Position,
-) -> Result<PokemonId, StepError> {
+) -> Result<Option<PokemonId>, StepError> {
     let user = battle.state.pokemon(action.user);
     let kind = moves::target_type(battle.patch, user, action.id);
     // Moves aimed at the user, its side or the whole field show the user as their target.
@@ -139,15 +156,32 @@ fn target(
         kind,
         MoveTarget::Self_ | MoveTarget::AllySide | MoveTarget::All
     ) {
-        return Ok(action.user);
+        return Ok(Some(action.user));
     }
-    let aimed = action
-        .target
+    let Some(chosen) = action.target else {
+        // Only singles leaves a target out. Showdown's `getRandomTarget` then aims a move
+        // that can be aimed at the user at the user, one aimed at an ally at nobody, and
+        // anything else at the foe.
+        let foe = Position::new(position.side.foe(), Slot::A);
+        return match kind {
+            MoveTarget::AdjacentAllyOrSelf => Ok(Some(action.user)),
+            MoveTarget::AdjacentAlly => Ok(None),
+            _ => battle
+                .state
+                .at(foe)
+                .filter(|id| battle.state.pokemon(*id).hp() > 0)
+                .map(Some)
+                .ok_or(StepError::Unported(Cow::Borrowed(
+                    "a move whose target has gone",
+                ))),
+        };
+    };
+    let aimed = Some(chosen)
         .filter(|at| moves::valid_target(kind, position, *at))
         .and_then(|at| battle.state.at(at))
         .filter(|id| battle.state.pokemon(*id).hp() > 0);
     // Showdown picks another target at random if the one chosen has gone.
-    aimed.ok_or(StepError::Unported(Cow::Borrowed(
+    aimed.map(Some).ok_or(StepError::Unported(Cow::Borrowed(
         "a move whose target has gone",
     )))
 }

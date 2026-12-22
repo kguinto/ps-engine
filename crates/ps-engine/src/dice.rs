@@ -5,7 +5,8 @@
 //! result with Showdown's arithmetic: `random(n)` is the number times `n`, shifted
 //! right by 32 bits.
 //!
-//! So far the rolls are speed ties and chances, such as a move's accuracy. A chance
+//! So far the rolls are speed ties, chances, such as a move's accuracy, and picks of
+//! one of several things, such as whose ability Trace copies. A chance or a pick
 //! takes one number. A tie under a list of numbers is broken the way Showdown
 //! shuffles, one number for each place but the last. The engine starts
 //! from its own order rather than Showdown's, which it doesn't have, so the same
@@ -13,7 +14,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::{Odds, Position, Rest, RollId, RollOption, RollRecord, RollValue, Rolls, StepError};
+use crate::{
+    Odds, Pick, Position, Rest, RollId, RollOption, RollRecord, RollValue, Rolls, StepError,
+};
 
 /// The random results of one step.
 pub(crate) struct Dice<'a> {
@@ -169,6 +172,57 @@ impl<'a> Dice<'a> {
         Ok(happens)
     }
 
+    /// One of several things, each as likely, as Showdown's `sample`: the one at
+    /// `random(n)`. Showdown makes the roll even when there's only one, so this takes a
+    /// number from the list then too. The likeliest result is the first.
+    pub(crate) fn pick(&mut self, id: RollId, options: &[Pick]) -> Result<Pick, StepError> {
+        let count = u32::try_from(options.len()).expect("a few things to pick from");
+        assert!(count > 0, "there's something to pick");
+        let chosen = match self.rolls.chosen.get(&id) {
+            Some(RollValue::Pick(pick)) if options.contains(pick) => Some(*pick),
+            Some(_) => {
+                self.unfit.insert(id);
+                None
+            }
+            None => None,
+        };
+        let (index, number) = if let Some(pick) = chosen {
+            self.came_up.insert(id);
+            let index = options.iter().position(|p| *p == pick).expect("it's one");
+            (index, None)
+        } else {
+            match self.rolls.rest {
+                Rest::Likeliest => (0, None),
+                Rest::List(_) => {
+                    let number = self.number()?;
+                    (random(number, count) as usize, Some(number))
+                }
+            }
+        };
+        // The smallest number that gives the result.
+        let smallest = u32::try_from((index as u64 * (1 << 32)).div_ceil(u64::from(count)))
+            .expect("it's less than 2^32 because `index` is less than `count`");
+        self.records.push(RollRecord {
+            id,
+            options: options
+                .iter()
+                .map(|pick| RollOption {
+                    value: RollValue::Pick(*pick),
+                    odds: Odds {
+                        numerator: 1,
+                        denominator: count,
+                    },
+                })
+                .collect(),
+            default: RollValue::Pick(options[0]),
+            value: RollValue::Pick(options[index]),
+            chosen: chosen.is_some(),
+            matters: count > 1,
+            numbers: vec![number.unwrap_or(smallest)],
+        });
+        Ok(options[index])
+    }
+
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.
     fn shuffle(&mut self, group: &[Position]) -> Result<Vec<Position>, StepError> {
         let mut group = group.to_vec();
@@ -312,6 +366,20 @@ mod tests {
             let mut dice = Dice::new(Rolls::list(&again));
             assert_eq!(dice.order(id(), &[TIED.to_vec()]).unwrap(), order);
         }
+    }
+
+    #[test]
+    fn a_pick_takes_a_number_even_with_one_option() {
+        let foes = [Pick::Position(Position::P2A), Pick::Position(Position::P2B)];
+        let mut dice = Dice::new(Rolls::list(&[0x8000_0000, 5]));
+        assert_eq!(dice.pick(id(), &foes), Ok(foes[1]));
+        assert_eq!(dice.pick(id(), &foes[..1]), Ok(foes[0]));
+        let thrown = dice.finish();
+        assert_eq!(thrown.consumed, 2);
+        assert!(thrown.records[0].matters && !thrown.records[1].matters);
+
+        let mut dice = Dice::new(Rolls::list(&thrown.records[0].numbers));
+        assert_eq!(dice.pick(id(), &foes), Ok(foes[1]));
     }
 
     #[test]
