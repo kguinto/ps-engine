@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 151 of 1553 |
+| Scenarios matched | 154 of 1553 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -131,7 +131,6 @@
 | unported: ability: Stamina | 3 |
 | unported: ability: Sticky Hold | 3 |
 | unported: ability: Strong Jaw | 3 |
-| unported: ability: Suction Cups | 3 |
 | unported: ability: Surge Surfer | 3 |
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Vital Spirit | 3 |
@@ -195,9 +194,11 @@
 | unported: item: Leek | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Lum Berry | 2 |
+| unported: item: Malamarite | 2 |
 | unported: item: Metagrossite | 2 |
 | unported: item: Metronome | 2 |
 | unported: item: Mirror Herb | 2 |
+| unported: item: Normal Gem | 2 |
 | unported: item: Occa Berry | 2 |
 | unported: item: Oran Berry | 2 |
 | unported: item: Payapa Berry | 2 |
@@ -216,7 +217,6 @@
 | unported: ability: Earth Eater | 1 |
 | unported: ability: Electromorphosis | 1 |
 | unported: ability: Grass Pelt | 1 |
-| unported: ability: Guard Dog | 1 |
 | unported: ability: Heatproof | 1 |
 | unported: ability: Illuminate | 1 |
 | unported: ability: Liquid Voice | 1 |
@@ -256,13 +256,13 @@
 | unported: item: Magnet | 1 |
 | unported: item: Miracle Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
-| unported: item: Normal Gem | 1 |
 | unported: item: Passho Berry | 1 |
 | unported: item: Pecha Berry | 1 |
 | unported: item: Pinsirite | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Scizorite | 1 |
 | unported: item: Scope Lens | 1 |
+| unported: item: Sharp Beak | 1 |
 | unported: item: Shed Shell | 1 |
 | unported: item: Shuca Berry | 1 |
 | unported: item: Soft Sand | 1 |
@@ -397,8 +397,8 @@
 | ability/gooey-slows-attacker | unported: ability: Gooey |
 | ability/grass-pelt-in-grassy-terrain | unported: ability: Grass Pelt |
 | ability/grassy-surge-starts-terrain | match |
-| ability/guard-dog-raises-attack-on-intimidate | unported: ability: Guard Dog |
-| ability/guard-dog-stops-roar | unported: ability: Guard Dog |
+| ability/guard-dog-raises-attack-on-intimidate | match |
+| ability/guard-dog-stops-roar | match |
 | ability/guard-dog-taken-by-wandering-spirit-stops-dragon-tail | unported: ability: Wandering Spirit |
 | ability/guts-boosts-when-burned | unported: ability: Guts |
 | ability/harvest-can-fail-without-sun | unported: ability: Harvest |
@@ -644,7 +644,7 @@
 | ability/storm-drain-immune-at-highest-boost | unported: ability: Storm Drain |
 | ability/strong-jaw-boosts-bites | unported: ability: Strong Jaw |
 | ability/sturdy-survives | unported: ability: Sturdy |
-| ability/suction-cups-stops-dragging | unported: ability: Suction Cups |
+| ability/suction-cups-stops-dragging | match |
 | ability/super-luck-raises-critical-chance | unported: ability: Super Luck |
 | ability/supersweet-syrup-once | unported: ability: Supersweet Syrup |
 | ability/supersweet-syrup-substitute | unported: move: Substitute |
