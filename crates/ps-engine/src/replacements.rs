@@ -1,6 +1,7 @@
-//! Replacing Pokémon that fainted, at the end of a turn: the step that takes the players'
-//! choices of who comes in, as Showdown's `instaswitch` actions, and goes on to the next
-//! turn.
+//! Replacing Pokémon that fainted, at the end of a turn, or that a move such as U-turn
+//! switched out partway through one: the step that takes the players' choices of who
+//! comes in, as Showdown's `instaswitch` actions, and goes on with the turn, or to the
+//! next.
 //!
 //! A side is asked only for the slots it has to fill (`faint.rs` marks them), and only
 //! as many as it has Pokémon to bring in: the rest pass. Its choices are read slot by
@@ -10,7 +11,9 @@
 //! slot with the first Pokémon that can come in.
 //!
 //! The switches go fastest first by the Speed of the Pokémon that fainted, with ties
-//! settled by `t<turn>:end:switch-order`, since the turn is still at its end. Each
+//! settled by `t<turn>:end:switch-order`, since the turn is still at its end. A switch
+//! partway through a turn is named after the move's user, `t<turn>:after-p1a:switch-order`,
+//! and once its effects have run the rest of the turn is played (`turn.rs`). Each
 //! Pokémon comes in, then their effects run together, as at the start of the battle.
 //! Showdown checks for waiting effects (`Update`) only after the last of them, before
 //! those effects: a moment, as after any action.
@@ -23,8 +26,8 @@ use crate::{
     switch_in, turn, turn_choice,
 };
 
-/// Brings in the replacements chosen for the slots marked in `slots`, then starts the
-/// next turn.
+/// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
+/// the turn they stopped, or starts the next.
 pub(crate) fn play(
     battle: &mut Battle<'_>,
     slots: [[bool; 2]; 2],
@@ -40,7 +43,11 @@ pub(crate) fn play(
         )?);
     }
     battle.update_speed();
-    battle.moment = Moment::End;
+    // A switch partway through the turn is named after the Pokémon whose move made it.
+    let rest = battle.state.rest_of_turn.take();
+    battle.moment = rest
+        .as_ref()
+        .map_or(Moment::End, |rest| Moment::After(rest.after));
     let switches = turn::switch_order(battle, switches)?;
     battle.add(crate::LineKind::Spacer, Vec::new());
     let mut entering = Vec::new();
@@ -50,7 +57,7 @@ pub(crate) fn play(
             .position(switch.user)
             .expect("it's on the field");
         battle.moment = Moment::After(position);
-        send_out::replace(battle, *switch);
+        send_out::replace(battle, *switch, rest.as_ref().map(|rest| rest.source));
         entering.push(switch.target);
         battle.resolve_faints(true, true);
         if battle.state.ended() {
@@ -67,6 +74,9 @@ pub(crate) fn play(
     battle.resolve_faints(true, true);
     if battle.state.ended() {
         return Ok(());
+    }
+    if let Some(rest) = rest {
+        return turn::play_moves(battle, rest.moves);
     }
     if let Some(slots) = battle.mark_for_replacement() {
         battle.state.progress = Progress::Switch(slots);

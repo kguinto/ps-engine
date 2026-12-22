@@ -18,7 +18,7 @@ use crate::dice::Dice;
 use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
 use crate::{
-    Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, PokemonId, PokemonRef,
+    Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef,
     Position, Question, RollId, Rolls, StepOutput, Tag, patch_data,
 };
 
@@ -44,6 +44,9 @@ pub(crate) struct Battle<'a> {
     /// Pokémon a move has forced out, each with the name of the roll for who replaces
     /// it, waiting for the move's action to end (`drag.rs`).
     pub forced_out: Vec<(PokemonId, RollId)>,
+    /// A Pokémon whose move has switched it out, with the move, waiting for the move's
+    /// action to end (`self_switch.rs`): Showdown's `switchFlag`.
+    pub switching_out: Option<(PokemonId, MoveId)>,
     /// What the engine has done so far, for the step's trace.
     pub recorder: Recorder,
 }
@@ -73,6 +76,7 @@ impl<'a> Battle<'a> {
             last_move_line: None,
             faint_queue: Vec::new(),
             forced_out: Vec::new(),
+            switching_out: None,
             recorder: Recorder::new(trace),
         }
     }

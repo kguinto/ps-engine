@@ -95,6 +95,11 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         Arg::Tag(tag, value) => {
             let value = match value.as_deref() {
                 None => None,
+                // The move that switched a Pokémon out is named on its own:
+                // `switch|p1a: Gengar|Gengar, L50, M|135/135|[from] U-turn`.
+                Some(Arg::Effect(effect)) if kind == LineKind::Switch => {
+                    Some(text::effect(*effect)?)
+                }
                 Some(Arg::Effect(effect)) => Some(text::full_effect(*effect)?),
                 Some(other) => Some(self::arg(other, kind, state, half)?),
             };

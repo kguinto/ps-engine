@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 129 of 1544 |
+| Scenarios matched | 136 of 1551 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -1312,6 +1312,7 @@
 | move/fling-leppa-berry-restores-pp | unported: item: Leppa Berry |
 | move/fling-throws-item | unported: item: Iron Ball |
 | move/fling-white-herb-restores-stats | unported: move: Fling |
+| move/flip-turn-switches-its-user-out | match |
 | move/fly-avoids-most-moves | unported: move: Fly |
 | move/flying-press-counts-both-types | unported: move: Flying Press |
 | move/focus-energy-copied-by-psych-up | unported: move: Focus Energy |
@@ -1719,11 +1720,17 @@
 | move/trick-room-used-again-ends-it | match |
 | move/trick-swaps-items | unported: item: Metronome |
 | move/trick-takes-item | unported: item: Metronome |
+| move/u-turn-in-singles | match |
+| move/u-turn-knocks-out-its-target-then-both-are-replaced | match |
+| move/u-turn-switches-its-user-out-partway-through-the-turn | match |
+| move/u-turn-with-no-one-to-bring-in-stays-in | match |
 | move/upper-hand-beats-priority-move | unported: move: Upper Hand |
 | move/upper-hand-fails-if-target-moved | unported: move: Upper Hand |
 | move/uproar-ended-by-throat-chop | unported: move: Uproar |
 | move/uproar-wakes-everyone | unported: move: Hypnosis |
 | move/venoshock-stronger-on-poisoned | unported: move: Venoshock |
+| move/volt-switch-brings-in-intimidate-before-the-turn-goes-on | match |
+| move/volt-switch-on-a-ground-type-doesnt-switch-out | match |
 | move/water-shuriken-hits-several-times | unported: move: Water Shuriken |
 | move/water-spout-weaker-when-hurt | unported: move: Water Spout |
 | move/weather-ball-after-rain-dance-in-the-same-turn | unported: move: Rain Dance |

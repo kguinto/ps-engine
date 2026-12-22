@@ -6,7 +6,8 @@
 //! steps: the damage to each is worked out (`damage.rs`), then dealt, writing a
 //! `-damage` line even when it's 0, as Showdown does, with a draining move healing its
 //! user after each. Then come changes to the user's stats and side effects
-//! (`side_effects.rs`), then a move such as Dragon Tail marks its targets to be forced
+//! (`side_effects.rs`), with a move such as U-turn marking its user to switch out before
+//! them (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
 //! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
 //! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
 //! (`Update`); of those, only Sitrus Berry could act, so the battle stops where it
@@ -19,7 +20,7 @@
 //! target. Pokémon knocked out faint after the last hit, before the hit count and
 //! recoil (`faint.rs`).
 
-use ps_data::MultiHit;
+use ps_data::{MultiHit, SelfSwitch};
 
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
@@ -203,6 +204,10 @@ fn hit_once(
             let healed = (amount * numerator * 2 + denominator) / (denominator * 2);
             drain(battle, attack.user, healed, hit.target);
         }
+    }
+    // U-turn marks its user to switch out, as Showdown's `runMoveEffects` does.
+    if data.self_switch == Some(SelfSwitch::Yes) {
+        battle.switch_out(attack.user, attack.usable.id);
     }
     // The user's stat changes come once per hit, whatever the number of targets.
     side_effects::self_drops(battle, &hits[0])?;

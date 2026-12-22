@@ -24,6 +24,7 @@
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
 use ps_data::MoveCategory;
+use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
@@ -41,7 +42,7 @@ use crate::{
 };
 
 /// A move chosen for this turn.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct MoveAction {
     pub user: PokemonId,
     pub id: Chosen,
@@ -53,7 +54,8 @@ pub(crate) struct MoveAction {
 
 /// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move
 /// but isn't one (`recharge.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum Chosen {
     Move(MoveId),
     Recharge,
