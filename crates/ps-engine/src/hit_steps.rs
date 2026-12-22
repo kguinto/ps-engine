@@ -6,8 +6,8 @@
 //! hit (Helping Hand's) comes first, with Psychic Terrain's. Then the target's types
 //! can make it immune, then a Dark type is immune to a move made faster by Prankster,
 //! and then accuracy is rolled for each target, unless the move can't miss. A one-hit
-//! knockout move's own immunity comes just before its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon also gets
-//! `[miss]` on its `move` line.
+//! knockout move's own immunity comes just before its accuracy. A miss is written as
+//! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line.
 
 use std::borrow::Cow;
 

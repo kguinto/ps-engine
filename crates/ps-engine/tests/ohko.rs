@@ -36,6 +36,11 @@ fn set(species: &str, moves: &[&str]) -> PokemonSet {
 /// Kangaskhan uses `attack` at `target` in p2a, at the first turn; everyone else uses
 /// Nasty Plot. Each side has a third Pokémon, so the battle goes on after a knockout.
 fn attack(attack: &str, target: &str, rolls: &[(&str, RollValue)]) -> StepOutput {
+    attack_by(set("kangaskhan", &[attack]), target, rolls)
+}
+
+/// The same, with another attacker, which uses its first move.
+fn attack_by(attacker: PokemonSet, target: &str, rolls: &[(&str, RollValue)]) -> StepOutput {
     let plot = |species| set(species, &["nastyplot"]);
     let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
         name: name.to_owned(),
@@ -45,14 +50,7 @@ fn attack(attack: &str, target: &str, rolls: &[(&str, RollValue)]) -> StepOutput
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
         players: [
-            player(
-                "Red",
-                vec![
-                    set("kangaskhan", &[attack]),
-                    plot("metagross"),
-                    plot("snorlax"),
-                ],
-            ),
+            player("Red", vec![attacker, plot("metagross"), plot("snorlax")]),
             player(
                 "Blue",
                 vec![plot(target), plot("garchomp"), plot("alakazam")],
@@ -166,4 +164,32 @@ fn sheer_cold_doesnt_affect_ice_types() {
     assert!(lines(&immune.log).iter().any(|(kind, args)| {
         *kind == LineKind::Immune && args.get(1) == Some(&Arg::Tag(Tag::Ohko, None))
     }));
+}
+
+/// The accuracy of a roll, out of 100, if it was made.
+fn accuracy(output: &StepOutput, name: &str) -> Option<u32> {
+    output
+        .rolls
+        .iter()
+        .find(|r| r.id.to_string() == name)
+        .map(|r| r.options[0].odds.numerator)
+}
+
+#[test]
+fn sheer_cold_hits_30_times_in_100_for_an_ice_type_user() {
+    let hit = attack_by(set("abomasnow", &["sheercold"]), "snorlax", &[]);
+    assert_eq!(accuracy(&hit, "t1:p1a:sheercold:p2a:accuracy"), Some(30));
+}
+
+#[test]
+fn no_guard_makes_a_one_hit_knockout_move_hit() {
+    let mut machamp = set("machamp", &["fissure"]);
+    machamp.ability = AbilityId::new("noguard").unwrap();
+    let hit = attack_by(machamp, "snorlax", &[]);
+    assert_eq!(hit.state.pokemon(TARGET).hp(), 0);
+    let roll = hit
+        .rolls
+        .iter()
+        .find(|r| r.id.to_string() == "t1:p1a:fissure:p2a:accuracy");
+    assert!(roll.is_none_or(|r| !r.matters));
 }
