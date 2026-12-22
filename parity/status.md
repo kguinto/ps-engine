@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 51 of 1531 |
+| Scenarios matched | 52 of 1532 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -997,6 +997,7 @@
 | item/psychic-seed-on-entering-terrain | unported: move: Psychic Terrain |
 | item/psychic-seed-when-terrain-starts | unported: item: Psychic Seed |
 | item/quick-claw-moves-first | unported: attacks |
+| item/quick-claw-rolls-for-a-priority-move | match |
 | item/quick-claw-with-status-move | unported: move: Will-O-Wisp |
 | item/rawst-berry-cures-burn | unported: item: Rawst Berry |
 | item/red-card-forces-attacker-out | unported: item: Red Card |

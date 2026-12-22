@@ -721,6 +721,7 @@
     "item/psychic-seed-on-entering-terrain": "unported: move: Psychic Terrain",
     "item/psychic-seed-when-terrain-starts": "unported: item: Psychic Seed",
     "item/quick-claw-moves-first": "unported: attacks",
+    "item/quick-claw-rolls-for-a-priority-move": "match",
     "item/quick-claw-with-status-move": "unported: move: Will-O-Wisp",
     "item/rawst-berry-cures-burn": "unported: item: Rawst Berry",
     "item/red-card-forces-attacker-out": "unported: item: Red Card",

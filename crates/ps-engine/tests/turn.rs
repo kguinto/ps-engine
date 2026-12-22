@@ -504,6 +504,28 @@ fn quick_claw_rolls_for_each_move() {
 }
 
 #[test]
+fn quick_claw_rolls_for_a_move_with_raised_priority_too() {
+    // Showdown's check is on the fraction of priority so far, which starts at 0, not
+    // on the move's priority (`parity/scenarios/item/quick-claw-rolls-for-a-priority-move`).
+    let mut claw = set("snorlax", 0, &["helpinghand"]);
+    claw.item = Some(ps_engine::ItemId::new("quickclaw").unwrap());
+    let state = started(
+        [claw, set("garchomp", 0, &["nastyplot"])],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves([(0, Some(Position::P1B)), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &choices, Rolls::list(&[u32::MAX])).unwrap();
+    assert_eq!(turn.consumed, 1);
+    assert_eq!(turn.rolls[0].id.to_string(), "t1:p1a:quickclaw:activates");
+}
+
+#[test]
 fn a_choice_item_locks_its_holder_into_its_move() {
     let mut scarf = set("snorlax", 0, &["nastyplot", "swordsdance"]);
     scarf.item = Some(ps_engine::ItemId::new("choicescarf").unwrap());

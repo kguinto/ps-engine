@@ -89,7 +89,8 @@ fn order(
 /// The fraction a Pokémon's move this turn adds to its priority, in tenths, worked out
 /// once when choices are made, as Showdown's `FractionalPriority` event. Stall lowers it.
 /// Quick Claw can then raise it instead, on a 1 in 5 roll made for every move, which
-/// says so when it works.
+/// says so when it works. Showdown's Quick Claw only rolls if the fraction so far is at
+/// most 0, which it always is: the event starts from 0, not the move's priority.
 fn fractional_priority(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8, StepError> {
     let pokemon = battle.state.pokemon(user);
     let mut fraction = if pokemon.ability() == AbilityId::new("stall").expect("an ability") {
