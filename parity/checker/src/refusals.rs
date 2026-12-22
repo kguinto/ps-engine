@@ -29,7 +29,7 @@ pub(crate) fn try_refusals(
     numbers: &[u32],
 ) -> Result<(), Verdict> {
     for (at, refusal) in expected.refused.iter().enumerate() {
-        let engine = match read_choices(&tried(&expected.choices, refusal)) {
+        let engine = match read_choices(&tried(&expected.choices, refusal), state) {
             Err(_) => RefusalKind::Invalid,
             Ok(choices) => {
                 let rolls = Rolls {
@@ -41,7 +41,7 @@ pub(crate) fn try_refusals(
                         return Err(differs(index, at + 1, "accepted".to_owned(), refusal.kind));
                     }
                     Err(StepError::Unported(what)) => {
-                        return Err(Verdict::Unported(what.to_owned()));
+                        return Err(Verdict::Unported(what.into_owned()));
                     }
                     Err(StepError::InvalidChoice(_)) => RefusalKind::Invalid,
                     Err(StepError::UnavailableChoice(_)) => RefusalKind::Unavailable,

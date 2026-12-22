@@ -5,14 +5,18 @@
 //! returns the state at the next decision. The same inputs always give the same
 //! result, and the state passed in is never changed.
 //!
-//! **Nothing can be played yet.** A battle can be set up, which checks that
-//! everything in it exists in the patch and works out stats and PP, but the first step returns
-//! [`StepError::Unported`].
+//! **A battle can be started, but no turn can be played yet.** Setting one up checks
+//! that everything in it exists in the patch and works out stats and PP. The first step
+//! writes the log's header and team preview, and the second takes both teams, sends out
+//! the leads and asks for the first moves. Few abilities and items are ported, and a
+//! battle stops with [`StepError::Unported`], naming one, when a Pokémon holding it comes
+//! in. Playing a turn stops the same way.
 //!
 //! ```
 //! use ps_engine::{
 //!     AbilityId, BattleSpec, BattleState, Choices, MoveId, NatureId, Phase, PlayerSpec,
-//!     PokemonSet, RegulationId, Rolls, SpeciesId, StatsTable, StepError, step,
+//!     PokemonSet, RegulationId, Request, Rolls, SideChoice, SpeciesId, StatsTable, StepError,
+//!     step,
 //! };
 //!
 //! let garchomp = PokemonSet {
@@ -35,28 +39,51 @@
 //! })?;
 //! assert_eq!(state.phase(), Phase::NotStarted);
 //!
-//! let error = step(&state, &Choices::none(), Rolls::likeliest()).unwrap_err();
-//! assert_eq!(error, StepError::Unported("battle start"));
-//! assert_eq!(error.to_string(), "not supported yet: battle start");
-//! # Ok::<(), ps_engine::SpecError>(())
+//! // Team preview.
+//! let preview = step(&state, &Choices::none(), Rolls::likeliest())?;
+//! let Phase::Awaiting(requests) = preview.state.phase() else { unreachable!() };
+//! assert!(matches!(requests.p1, Request::TeamPreview { .. }));
+//!
+//! // Both bring their only Pokémon, and are asked for their first moves.
+//! let team = || Some(SideChoice::Team(vec![0]));
+//! let started = step(&preview.state, &Choices { p1: team(), p2: team() }, Rolls::likeliest())?;
+//! assert_eq!(started.state.turn(), 1);
+//!
+//! let error = step(&started.state, &Choices::none(), Rolls::likeliest()).unwrap_err();
+//! assert_eq!(error.to_string(), "not supported yet: taking a turn");
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod ask;
+mod battle;
+mod boosts;
+mod changes;
 mod choice;
+mod dice;
+mod effects;
 mod id;
 mod log;
+mod next_turn;
+mod patch_data;
+mod pokemon;
 mod position;
 mod request;
 mod rolls;
 mod spec;
+mod start;
 mod state;
 mod stats;
 mod step;
+mod switch_in;
+mod team_choice;
 
+pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
 };
 pub use log::{Arg, HpInfo, Line, LineKind, LogEntry, PokemonRef, Tag};
+pub use pokemon::{MoveSlot, Pokemon};
 pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
 pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
 pub use request::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};
@@ -65,7 +92,7 @@ pub use rolls::{
     RollId, RollOption, RollRecord, RollTarget, RollValue, Rolls, Stage,
 };
 pub use spec::{BattleSpec, PlayerSpec, PokemonSet, SpecError, SpecProblem};
-pub use state::{BattleResult, BattleState, MoveSlot, Phase, Pokemon, Side};
+pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
 pub use step::{
     MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, legal_choices,
     run_turn, step,

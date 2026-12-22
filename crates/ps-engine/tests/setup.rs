@@ -1,9 +1,9 @@
-//! Setting up a battle, and what the first step does.
+//! Setting up a battle, and the two steps that start it.
 
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, PatchId, Phase,
-    PlayerSpec, PokemonId, PokemonSet, RegulationId, Rolls, SideChoice, SideId, SpecError,
-    SpecProblem, SpeciesId, StatsTable, StepError, legal_choices, step,
+    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice, SideId,
+    SpecError, SpecProblem, SpeciesId, StatsTable, StepError, legal_choices, step,
 };
 
 const NO_POINTS: StatsTable = StatsTable {
@@ -276,18 +276,12 @@ fn names_are_cut_at_20_utf16_units() {
 }
 
 #[test]
-fn the_first_step_takes_no_choices_and_isnt_supported() {
+fn the_first_step_takes_no_choices_and_ends_at_team_preview() {
     let state = BattleState::new(&spec(vec![garchomp()])).unwrap();
     assert_eq!(state.phase(), Phase::NotStarted);
     assert_eq!(legal_choices(&state, SideId::P1), Ok(vec![]));
 
     let before = state.clone();
-    for rolls in [Rolls::likeliest(), Rolls::list(&[7])] {
-        assert_eq!(
-            step(&state, &Choices::none(), rolls),
-            Err(StepError::Unported("battle start"))
-        );
-    }
     let choices = Choices {
         p1: Some(SideChoice::Team(vec![0])),
         p2: None,
@@ -296,7 +290,70 @@ fn the_first_step_takes_no_choices_and_isnt_supported() {
         step(&state, &choices, Rolls::likeliest()),
         Err(StepError::InvalidChoice(_))
     ));
+    let preview = step(&state, &Choices::none(), Rolls::list(&[7])).unwrap();
     assert_eq!(state, before);
+    assert_eq!(preview.consumed, 0);
+    assert!(preview.rolls.is_empty());
+    let Phase::Awaiting(requests) = preview.state.phase() else {
+        panic!("it should ask for teams");
+    };
+    assert!(matches!(requests.p1, Request::TeamPreview { bring: 4, .. }));
+}
+
+#[test]
+fn the_second_step_sends_out_the_leads_and_asks_for_moves() {
+    let state = BattleState::new(&spec(vec![garchomp(), garchomp()])).unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let teams = Choices {
+        p1: Some(SideChoice::Team(vec![1])),
+        p2: Some(SideChoice::Team(vec![0])),
+    };
+    let started = step(&preview.state, &teams, Rolls::likeliest()).unwrap();
+    let state = &started.state;
+    assert_eq!(state.turn(), 1);
+    assert_eq!(state.side(SideId::P1).lineup(), [1, 0]);
+    let lead = PokemonId {
+        side: SideId::P1,
+        index: 1,
+    };
+    assert_eq!(state.position(lead), Some(Position::P1A));
+    let Phase::Awaiting(requests) = state.phase() else {
+        panic!("it should ask for moves");
+    };
+    let Request::Move { active, .. } = &requests.p1 else {
+        panic!("it should ask for moves");
+    };
+    assert_eq!(active.len(), 2);
+    assert_eq!(active[0].moves.len(), 4);
+    assert_eq!(
+        step(state, &teams, Rolls::likeliest()),
+        Err(StepError::Unported("taking a turn".into()))
+    );
+}
+
+#[test]
+fn an_unported_ability_stops_the_battle_when_it_comes_in() {
+    let mut team = vec![garchomp(), garchomp()];
+    team[1] = set("arcanine", "flashfire", "jolly", &["protect"]);
+    let state = BattleState::new(&spec(team)).unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let teams = |p1| Choices {
+        p1: Some(SideChoice::Team(p1)),
+        p2: Some(SideChoice::Team(vec![0])),
+    };
+    // Brought but not sent out: it doesn't matter yet.
+    let team_of_one = BattleState::new(&spec(vec![
+        garchomp(),
+        garchomp(),
+        set("arcanine", "flashfire", "jolly", &["protect"]),
+    ]))
+    .unwrap();
+    let one = step(&team_of_one, &Choices::none(), Rolls::likeliest()).unwrap();
+    assert!(step(&one.state, &teams(vec![0, 1]), Rolls::likeliest()).is_ok());
+    assert_eq!(
+        step(&preview.state, &teams(vec![0, 1]), Rolls::likeliest()),
+        Err(StepError::Unported("ability: Flash Fire".into()))
+    );
 }
 
 #[test]

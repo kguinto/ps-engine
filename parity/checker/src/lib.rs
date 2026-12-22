@@ -16,7 +16,8 @@
 //! engine does. [`pages`] are the web pages around the battles' own.
 //!
 //! This crate also reads and writes the text formats that this needs, so the
-//! engine itself never has to.
+//! engine itself never has to: [`choice`] reads Showdown's choices, and [`showdown`]
+//! writes the engine's log, requests and state in Showdown's form.
 
 pub mod arithmetic;
 pub mod battle_files;
@@ -32,6 +33,7 @@ pub mod pages;
 pub mod recording;
 pub mod refusals;
 pub mod report;
+pub mod showdown;
 pub mod site;
 pub mod starting_pokemon;
 pub mod trace;

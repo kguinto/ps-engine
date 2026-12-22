@@ -129,7 +129,8 @@ pub struct PokemonInfo {
     pub stats: StatsTable,
     /// Its status condition.
     pub status: Option<StatusId>,
-    /// Whether it's on the field.
+    /// Whether it's on the field: one of the first two in the side's lineup. Showdown
+    /// says so of the first two at team preview too, before anything is on the field.
     pub active: bool,
     /// Its moves.
     pub moves: Vec<MoveId>,

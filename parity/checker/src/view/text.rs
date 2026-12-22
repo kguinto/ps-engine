@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn it_has_the_verdict_lines_rolls_and_damage() {
         let text = shown(None);
-        assert!(text.contains("engine: unported: battle start"));
+        assert!(text.contains("engine: unported: taking a turn"));
         assert!(text.contains("|move|"));
         assert!(text.contains("roll    1: 1 of "));
         assert!(text.contains("damage  "));
@@ -303,7 +303,7 @@ mod tests {
     fn one_step_can_be_shown_alone() {
         let text = shown(Some(0));
         assert!(text.contains("step 0, turn 0: the battle starts"));
-        assert!(text.contains("engine: stopped here: unported: battle start"));
+        assert!(text.contains("engine: the same as Showdown"));
         assert!(!text.contains("step 1,"));
     }
 

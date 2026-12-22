@@ -8,10 +8,11 @@ what we remember of the games.
 The idea is to play a battle on Showdown, write down everything that happened,
 then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
-difference. Both halves exist, but the engine can't play a battle yet, so
-nothing matches so far: every battle stops at the start. `status.md` shows how far
-it's got, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every
-scenario step by step.
+difference. Both halves exist, but the engine can only start a battle so far: it plays
+team preview and sends out the leads, then stops at the first turn. Only scenarios about
+the start of a battle can match. `status.md` shows how far it's got, and
+[ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every scenario step
+by step.
 
 ## What's here
 
@@ -140,7 +141,13 @@ cargo xtask parity check --write          # and update status.md
 
 The checker plays each recording on the engine with Showdown's random results, and
 compares each step in order: the rolls, then ties, the log, the requests and the
-state. It reports the first difference, with what came just before.
+state. It reports the first difference, with what came just before. The engine's
+log, requests and state are typed, and know nothing of Showdown's text formats;
+`checker/src/showdown/` writes them in Showdown's form to be compared. The log is
+compared with both halves of each `|split|`, so HP is checked both as its own player
+sees it and as everyone else does. The only rolls the engine makes so far are speed
+ties, which it's given by name; a step that makes any other roll is unported until
+those can be compared.
 
 The random battles aren't committed: they're made again from their numbers, into
 `.cache/`, split across processes. The check fails if a scenario that matched stops

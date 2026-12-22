@@ -1,0 +1,159 @@
+//! What happens once Pokémon have come onto the field together: their abilities and items
+//! that act on coming in, and everyone's that act when anyone does. Showdown's
+//! `runSwitch`, with the `Update` that follows it.
+//!
+//! Showdown gathers every effect that acts, then runs them by priority, then by the
+//! recorded speed of their holders, then abilities before items. Pokémon with the same
+//! recorded speed are put in order once, before any effect runs, by the roll
+//! `t<turn>:switch-in:effect-order`. The engine asks for it only if two tied Pokémon
+//! both have an effect at the same priority, since otherwise the order can't matter.
+//!
+//! An effect is skipped if its holder has fainted or no longer has it by the time its
+//! turn comes, as when White Herb has already been used up.
+
+use crate::battle::Battle;
+use crate::effects::{self, Hook};
+use crate::{Effect, Moment, PokemonId, Position, Question, StepError};
+
+/// An effect waiting to act.
+struct Waiting {
+    hook: Hook,
+    holder: PokemonId,
+    position: Position,
+    effect: Effect,
+}
+
+/// Runs the effects of Pokémon that have just come in together.
+pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(), StepError> {
+    battle.moment = Moment::SwitchIn;
+    if let Some(error) = entering
+        .iter()
+        .find_map(|id| effects::unported(battle, *id))
+    {
+        return Err(error);
+    }
+    let name = battle.count_moment(Question::EffectOrder);
+    let mut waiting = gather(battle, entering);
+    let order = speed_order(battle, &waiting, name)?;
+    let place = |position: Position| order.iter().position(|p| *p == position);
+    waiting.sort_by_key(|w| {
+        let kind = match w.effect {
+            Effect::Ability(_) => 0,
+            _ => 1,
+        };
+        (-w.hook.priority, place(w.position), kind)
+    });
+    for w in waiting {
+        let holder = battle.state.pokemon(w.holder);
+        let still = match w.effect {
+            Effect::Ability(id) => holder.ability() == id,
+            Effect::Item(id) => holder.item() == Some(id),
+            Effect::Move(_) | Effect::Condition(_) => unreachable!("only abilities and items"),
+        };
+        if holder.hp() > 0 && still {
+            (w.hook.run)(battle, w.holder)?;
+        }
+    }
+    // Showdown runs `Update` on everyone on the field. Nothing ported acts then.
+    battle.count_moment(Question::EffectOrder);
+    Ok(())
+}
+
+/// Every effect that acts now. An effect that acts when anyone comes in doesn't also act
+/// when its holder does, as in Showdown.
+fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
+    let mut waiting = Vec::new();
+    for (position, holder) in battle.state.active() {
+        let pokemon = battle.state.pokemon(holder);
+        let ability = Effect::Ability(pokemon.ability());
+        let item = pokemon.item().map(Effect::Item);
+        let hooks = [
+            Some((ability, effects::ability(pokemon.ability()))),
+            item.map(|item| (item, pokemon.item().and_then(effects::item))),
+        ];
+        for (effect, hooks) in hooks.into_iter().flatten() {
+            let hooks = hooks.expect("everyone on the field has only ported effects");
+            let hook = hooks
+                .any_switch_in
+                .or_else(|| hooks.switch_in.filter(|_| entering.contains(&holder)));
+            if let Some(hook) = hook {
+                waiting.push(Waiting {
+                    hook,
+                    holder,
+                    position,
+                    effect,
+                });
+            }
+        }
+    }
+    waiting
+}
+
+/// Everyone on the field, fastest first by recorded speed, with ties settled by a roll
+/// where they matter.
+fn speed_order(
+    battle: &mut Battle<'_>,
+    waiting: &[Waiting],
+    name: crate::RollId,
+) -> Result<Vec<Position>, StepError> {
+    let active = battle.state.active();
+    let speed = |id: PokemonId| battle.state.pokemon(id).recorded_speed();
+    let mut order: Vec<(i32, Position)> = active
+        .iter()
+        .map(|(position, id)| (speed(*id), *position))
+        .collect();
+    order.sort_by_key(|(speed, position)| (-speed, *position));
+
+    // Tied Pokémon whose effects share a priority with another tied Pokémon's.
+    let mut groups = Vec::new();
+    for (i, (speed, _)) in order.iter().enumerate() {
+        if i > 0 && order[i - 1].0 == *speed {
+            continue;
+        }
+        let tied: Vec<Position> = order[i..]
+            .iter()
+            .take_while(|(s, _)| s == speed)
+            .map(|(_, p)| *p)
+            .collect();
+        let priorities = |position: Position| {
+            waiting
+                .iter()
+                .filter(move |w| w.position == position)
+                .map(|w| w.hook.priority)
+        };
+        let group: Vec<Position> = tied
+            .iter()
+            .copied()
+            .filter(|p| {
+                priorities(*p).any(|priority| {
+                    tied.iter()
+                        .any(|q| q != p && priorities(*q).any(|other| other == priority))
+                })
+            })
+            .collect();
+        if group.len() > 1 {
+            groups.push(group);
+        }
+    }
+    let mut order: Vec<Position> = order.into_iter().map(|(_, p)| p).collect();
+    if groups.is_empty() {
+        return Ok(order);
+    }
+    let settled = battle.dice.order(name, &groups)?;
+    for (group, settled) in groups.iter().zip(settled) {
+        let mut places: Vec<usize> = group
+            .iter()
+            .map(|p| {
+                order
+                    .iter()
+                    .position(|q| q == p)
+                    .expect("it's on the field")
+            })
+            .collect();
+        places.sort_unstable();
+        for (place, position) in places.into_iter().zip(settled) {
+            order[place] = position;
+        }
+    }
+    Ok(order)
+}

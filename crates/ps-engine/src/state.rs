@@ -1,28 +1,50 @@
 //! The state of a battle: a plain value that can be copied, compared and saved.
+//!
+//! It holds only facts. What the players are asked is worked out from them each time
+//! (`ask.rs`), so the two can't disagree.
 
-use ps_data::{Patch, Species};
+use ps_data::Patch;
 use serde::{Deserialize, Serialize};
 
-use crate::spec::{SpecError, SpecProblem};
+use crate::spec::SpecError;
 use crate::{
-    AbilityId, BattleSpec, Gender, ItemId, MoveId, PatchId, PlayerSpec, PokemonId, PokemonSet,
-    RegulationId, Requests, SideId, SpeciesId, StatsTable, stats,
+    BattleSpec, ConditionId, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
+    RegulationId, Requests, SideId, Slot, ask,
 };
+
+/// How many Pokémon each side has on the field at once. Every battle is doubles.
+pub(crate) const ACTIVE_PER_SIDE: usize = 2;
 
 /// A battle at a point where it's waiting for something, or over.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BattleState {
     regulation: RegulationId,
     patch: PatchId,
-    progress: Progress,
-    sides: [Side; 2],
+    pub(crate) progress: Progress,
+    pub(crate) turn: u16,
+    pub(crate) weather: Option<Lasting<ConditionId>>,
+    pub(crate) terrain: Option<Lasting<MoveId>>,
+    pub(crate) sides: [Side; 2],
 }
 
-/// How far the battle has got.
+/// How far the battle has got: what the players are being asked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Progress {
+pub(crate) enum Progress {
     NotStarted,
+    /// Each side chooses which Pokémon to bring, and its leads.
+    TeamPreview,
+    /// Each side chooses what its Pokémon on the field do this turn.
+    Move,
+}
+
+/// An effect on the field and how many turns it has left, counting this one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lasting<T> {
+    /// The effect.
+    pub id: T,
+    /// Turns left.
+    pub turns: u8,
 }
 
 /// What a battle is waiting for.
@@ -62,6 +84,9 @@ impl BattleState {
             regulation: spec.regulation,
             patch: patch.id,
             progress: Progress::NotStarted,
+            turn: 0,
+            weather: None,
+            terrain: None,
             sides: [
                 Side::new(SideId::P1, p1, &patch)?,
                 Side::new(SideId::P2, p2, &patch)?,
@@ -71,9 +96,10 @@ impl BattleState {
 
     /// What the battle is waiting for.
     #[must_use]
-    pub const fn phase(&self) -> Phase {
+    pub fn phase(&self) -> Phase {
         match self.progress {
             Progress::NotStarted => Phase::NotStarted,
+            Progress::TeamPreview | Progress::Move => Phase::Awaiting(ask::requests(self)),
         }
     }
 
@@ -89,13 +115,94 @@ impl BattleState {
         self.patch
     }
 
+    /// The turn. It's 0 until the first Pokémon are on the field and players choose
+    /// their first moves.
+    #[must_use]
+    pub const fn turn(&self) -> u16 {
+        self.turn
+    }
+
+    /// The weather, if any.
+    #[must_use]
+    pub const fn weather(&self) -> Option<Lasting<ConditionId>> {
+        self.weather
+    }
+
+    /// The terrain, if any, named by the move that makes it.
+    #[must_use]
+    pub const fn terrain(&self) -> Option<Lasting<MoveId>> {
+        self.terrain
+    }
+
     /// One side of the battle.
     #[must_use]
     pub const fn side(&self, side: SideId) -> &Side {
-        match side {
-            SideId::P1 => &self.sides[0],
-            SideId::P2 => &self.sides[1],
+        &self.sides[side.index()]
+    }
+
+    pub(crate) const fn side_mut(&mut self, side: SideId) -> &mut Side {
+        &mut self.sides[side.index()]
+    }
+
+    /// One Pokémon.
+    #[must_use]
+    pub fn pokemon(&self, id: PokemonId) -> &Pokemon {
+        &self.side(id.side).pokemon[usize::from(id.index)]
+    }
+
+    pub(crate) fn pokemon_mut(&mut self, id: PokemonId) -> &mut Pokemon {
+        &mut self.side_mut(id.side).pokemon[usize::from(id.index)]
+    }
+
+    /// Whether the Pokémon are on the field yet.
+    pub(crate) const fn started(&self) -> bool {
+        matches!(self.progress, Progress::Move)
+    }
+
+    /// Where a Pokémon is, or `None` if it isn't on the field.
+    #[must_use]
+    pub fn position(&self, id: PokemonId) -> Option<Position> {
+        if !self.started() {
+            return None;
         }
+        let place = self
+            .side(id.side)
+            .lineup
+            .iter()
+            .position(|i| *i == id.index)?;
+        let slot = match place {
+            0 => Slot::A,
+            1 => Slot::B,
+            _ => return None,
+        };
+        Some(Position::new(id.side, slot))
+    }
+
+    /// Who is in a position, if anyone.
+    #[must_use]
+    pub fn at(&self, position: Position) -> Option<PokemonId> {
+        if !self.started() {
+            return None;
+        }
+        let place = match position.slot {
+            Slot::A => 0,
+            Slot::B => 1,
+        };
+        let index = *self.side(position.side).lineup.get(place)?;
+        Some(PokemonId {
+            side: position.side,
+            index,
+        })
+    }
+
+    /// Everyone on the field, player 1's first, each side's from its left.
+    #[must_use]
+    pub fn active(&self) -> Vec<(Position, PokemonId)> {
+        SideId::ALL
+            .into_iter()
+            .flat_map(|side| [Slot::A, Slot::B].map(|slot| Position::new(side, slot)))
+            .filter_map(|position| self.at(position).map(|id| (position, id)))
+            .collect()
     }
 }
 
@@ -133,6 +240,7 @@ fn find_patch(spec: &BattleSpec) -> Result<Patch, SpecError> {
 pub struct Side {
     name: String,
     pokemon: Vec<Pokemon>,
+    pub(crate) lineup: Vec<u8>,
 }
 
 impl Side {
@@ -155,6 +263,7 @@ impl Side {
             .collect::<Result<_, _>>()?;
         Ok(Self {
             name: player.name.clone(),
+            lineup: (0..).take(count).collect(),
             pokemon,
         })
     }
@@ -170,170 +279,12 @@ impl Side {
     pub fn pokemon(&self) -> &[Pokemon] {
         &self.pokemon
     }
-}
 
-/// A Pokémon in a battle.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Pokemon {
-    name: String,
-    species: SpeciesId,
-    gender: Gender,
-    shiny: bool,
-    ability: AbilityId,
-    item: Option<ItemId>,
-    stats: StatsTable,
-    hp: u16,
-    moves: Vec<MoveSlot>,
-}
-
-/// One of a Pokémon's moves.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MoveSlot {
-    /// The move.
-    pub id: MoveId,
-    /// PP left.
-    pub pp: u8,
-    /// Maximum PP.
-    pub max_pp: u8,
-}
-
-impl Pokemon {
-    fn new(set: &PokemonSet, patch: &Patch) -> Result<Self, SpecProblem> {
-        let species = find_species(set.species, patch)?;
-        if !patch.abilities.contains_key(set.ability.as_str()) {
-            return Err(SpecProblem::Ability(set.ability));
-        }
-        if let Some(item) = set.item
-            && !patch.items.contains_key(item.as_str())
-        {
-            return Err(SpecProblem::Item(item));
-        }
-        let nature = patch
-            .natures
-            .get(set.nature.as_str())
-            .ok_or(SpecProblem::Nature(set.nature))?;
-        if !(1..=4).contains(&set.moves.len()) {
-            return Err(SpecProblem::MoveCount(set.moves.len()));
-        }
-        let moves = set
-            .moves
-            .iter()
-            .map(|&id| {
-                let data = patch.moves.get(id.as_str()).ok_or(SpecProblem::Move(id))?;
-                let max_pp = stats::max_pp(data);
-                Ok(MoveSlot {
-                    id,
-                    pp: max_pp,
-                    max_pp,
-                })
-            })
-            .collect::<Result<_, _>>()?;
-        let gender = set
-            .gender
-            .or(species.gender)
-            .ok_or(SpecProblem::MissingGender)?;
-        let stats = stats::stats(&species.base_stats, &set.stat_points, nature);
-        Ok(Self {
-            name: name(set, species),
-            species: set.species,
-            gender,
-            shiny: set.shiny,
-            ability: set.ability,
-            item: set.item,
-            hp: stats.hp,
-            stats,
-            moves,
-        })
-    }
-
-    /// Its nickname, or its species name if it has none.
+    /// The Pokémon it brought, by their place in the team, in Showdown's order for
+    /// them: those on the field first, from the left. Before teams are chosen, it's
+    /// the whole team in order. Choices to switch refer to this order.
     #[must_use]
-    pub fn name(&self) -> &str {
-        &self.name
+    pub fn lineup(&self) -> &[u8] {
+        &self.lineup
     }
-
-    /// Its species and forme.
-    #[must_use]
-    pub const fn species(&self) -> SpeciesId {
-        self.species
-    }
-
-    /// Its gender.
-    #[must_use]
-    pub const fn gender(&self) -> Gender {
-        self.gender
-    }
-
-    /// Whether it's shiny.
-    #[must_use]
-    pub const fn shiny(&self) -> bool {
-        self.shiny
-    }
-
-    /// Its ability.
-    #[must_use]
-    pub const fn ability(&self) -> AbilityId {
-        self.ability
-    }
-
-    /// Its item.
-    #[must_use]
-    pub const fn item(&self) -> Option<ItemId> {
-        self.item
-    }
-
-    /// Maximum HP and its other stats, without changes from battle.
-    #[must_use]
-    pub const fn stats(&self) -> &StatsTable {
-        &self.stats
-    }
-
-    /// HP left; 0 means it has fainted.
-    #[must_use]
-    pub const fn hp(&self) -> u16 {
-        self.hp
-    }
-
-    /// Its moves.
-    #[must_use]
-    pub fn moves(&self) -> &[MoveSlot] {
-        &self.moves
-    }
-}
-
-fn find_species(id: SpeciesId, patch: &Patch) -> Result<&'static Species, SpecProblem> {
-    let data_id = id.data_id();
-    let species = *patch.pokedex.get(data_id).ok_or(SpecProblem::Species(id))?;
-    let exists = data_id == id.as_str()
-        || species
-            .cosmetic_formes
-            .iter()
-            .flatten()
-            .any(|name| ps_data::to_id(name) == id.as_str());
-    if exists {
-        Ok(species)
-    } else {
-        Err(SpecProblem::Species(id))
-    }
-}
-
-/// Showdown's name for a Pokémon: the nickname or the base species, cut to 20
-/// UTF-16 units, which is how JavaScript counts.
-///
-/// Showdown can cut a character such as an emoji in half. Rust's text can't hold
-/// half a character, so this leaves it out.
-fn name(set: &PokemonSet, species: &Species) -> String {
-    let full = set
-        .nickname
-        .as_deref()
-        .filter(|name| !name.is_empty())
-        .or(species.base_species.as_deref())
-        .unwrap_or(&species.name);
-    let mut length = 0;
-    full.chars()
-        .take_while(|c| {
-            length += c.len_utf16();
-            length <= 20
-        })
-        .collect()
 }

@@ -8,8 +8,11 @@
 //! what it stopped at. Before each step, the choices Showdown refused there are tried
 //! on the engine, which has to refuse them too; [`refusals`] does that.
 //!
-//! The engine can't finish a step yet, so there's nothing to turn into Showdown's
-//! log, requests and state. Until it can, a finished step counts as unported too.
+//! A finished step's log, requests and state are put in Showdown's form by
+//! [`showdown`] to be compared. The only rolls the engine makes so far
+//! are speed ties, which it's given by name. One it had to roll for that Showdown didn't
+//! have is a difference. Rolls of other kinds can't be compared yet, so a step that makes
+//! one is unported.
 
 use std::collections::BTreeMap;
 
@@ -20,8 +23,9 @@ use ps_engine::{
 
 use crate::choice;
 use crate::compare;
-use crate::recording::{Choices, GameType, Recording, Roll, Scenario, Snapshot};
+use crate::recording::{Choices, GameType, Recording, Requests, Roll, Scenario, Snapshot};
 use crate::refusals;
+use crate::showdown;
 use crate::starting_pokemon::{self, StartingPokemon};
 use crate::verdict::{Difference, Failure, Mismatch, Place, Verdict};
 
@@ -129,7 +133,8 @@ fn play(
             return Err(Verdict::Unported("singles".to_owned()));
         }
         refusals::try_refusals(index, &state, expected, left)?;
-        let choices = read_choices(&expected.choices).map_err(|why| failure(Some(index), why))?;
+        let choices =
+            read_choices(&expected.choices, &state).map_err(|why| failure(Some(index), why))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left)
             .map_err(|stop| stop.verdict(index))?;
         if let Some(difference) = compare::step(index, expected, &played) {
@@ -159,14 +164,14 @@ pub(crate) fn failure(step: Option<usize>, why: String) -> Verdict {
 /// Why a step couldn't be compared.
 enum Stop {
     Unported(String),
-    Failed(StepError),
+    Failed(String),
 }
 
 impl Stop {
     fn verdict(self, step: usize) -> Verdict {
         match self {
             Self::Unported(what) => Verdict::Unported(what),
-            Self::Failed(error) => failure(Some(step), error.to_string()),
+            Self::Failed(why) => failure(Some(step), why),
         }
     }
 }
@@ -183,22 +188,60 @@ fn take_step(
         chosen: named,
         rest: Rest::List(numbers),
     };
-    match ps_engine::step(state, choices, rolls) {
-        // The engine can't finish a step yet, so there's nothing to write the engine's
-        // log, requests and state in Showdown's form from. That comes with the first
-        // step that works.
-        Ok(_) => Err(Stop::Unported("comparing a finished step".to_owned())),
-        Err(StepError::Unported(what)) => Err(Stop::Unported(what.to_owned())),
-        Err(error) => Err(Stop::Failed(error)),
+    let output = match ps_engine::step(state, choices, rolls) {
+        Ok(output) => output,
+        Err(StepError::Unported(what)) => return Err(Stop::Unported(what.into_owned())),
+        Err(error) => return Err(Stop::Failed(error.to_string())),
+    };
+    let mut unexpected_ties = Vec::new();
+    for record in &output.rolls {
+        if !matches!(record.value, RollValue::Order(_)) {
+            return Err(Stop::Unported(
+                "comparing rolls other than speed ties".to_owned(),
+            ));
+        }
+        if !record.chosen {
+            unexpected_ties.push(record.id.to_string());
+        }
     }
+    let log = showdown::log::lines(&output.log, &output.state)
+        .map_err(|what| Stop::Failed(format!("the checker doesn't know {what}")))?;
+    let requests = match output.state.phase() {
+        Phase::Awaiting(requests) => showdown::request::requests(&requests),
+        Phase::NotStarted | Phase::Ended(_) => Requests {
+            p1: serde_json::Value::Null,
+            p2: serde_json::Value::Null,
+        },
+    };
+    let played = compare::Played {
+        rolls: Vec::new(),
+        unexpected_ties,
+        log,
+        requests,
+        state: showdown::snapshot::snapshot(&output.state),
+    };
+    Ok((played, output.state, output.consumed))
 }
 
-/// Reads a step's choices into the engine's terms.
-pub(crate) fn read_choices(choices: &Choices) -> Result<ps_engine::Choices, String> {
+/// Reads a step's choices into the engine's terms. A switch to a Pokémon by name looks
+/// it up in the battle, as Showdown does: by its name, ignoring case, or its species.
+pub(crate) fn read_choices(
+    choices: &Choices,
+    state: &BattleState,
+) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
+        let names = |name: &str| {
+            let lineup = state.side(side).lineup();
+            let place = lineup.iter().position(|&index| {
+                let pokemon = state.pokemon(ps_engine::PokemonId { side, index });
+                pokemon.name().to_lowercase() == name.to_lowercase()
+                    || pokemon.species().as_str() == ps_data::to_id(name)
+            })?;
+            u8::try_from(place).ok()
+        };
         choice
             .as_deref()
-            .map(|text| choice::parse(side, text))
+            .map(|text| choice::parse(side, text, &names))
             .transpose()
     };
     Ok(ps_engine::Choices {
@@ -246,16 +289,50 @@ mod tests {
     use crate::recording::tests::example;
 
     #[test]
-    fn the_engine_stops_at_the_start_of_the_battle() {
+    fn the_engine_starts_the_battle_and_stops_at_the_first_turn() {
         let (scenario, recording) = example();
         let outcome = check(&scenario, &recording);
         assert_eq!(
             outcome.verdict,
-            Verdict::Unported("battle start".to_owned())
+            Verdict::Unported("taking a turn".to_owned())
         );
-        assert_eq!(outcome.lines, 0);
-        assert_eq!((outcome.steps, outcome.step), (0, Some(0)));
-        assert!(outcome.of_lines > 20);
+        let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
+        assert_eq!(outcome.lines, started);
+        assert_eq!((outcome.steps, outcome.step), (2, Some(2)));
+        assert!(outcome.of_lines > started);
+    }
+
+    #[test]
+    fn a_finished_step_is_compared() {
+        let (scenario, mut recording) = example();
+        let line = recording.steps[1]
+            .log
+            .iter()
+            .position(|line| line.starts_with("|-unboost|"))
+            .unwrap();
+        recording.steps[1].log[line] = "|-unboost|p2a: Garchomp|atk|2".to_owned();
+        let outcome = check(&scenario, &recording);
+        let Verdict::Mismatch(Mismatch::Difference(difference)) = outcome.verdict else {
+            panic!("expected a difference: {}", outcome.verdict);
+        };
+        assert_eq!(
+            difference.place,
+            Place::Step {
+                index: 1,
+                part: crate::verdict::Part::Line(line + 1)
+            }
+        );
+        assert!(outcome.engine_log.is_some());
+
+        let (scenario, mut recording) = example();
+        recording.steps[0].requests.p1["teamPreview"] = false.into();
+        let verdict = check(&scenario, &recording).verdict;
+        assert!(matches!(verdict, Verdict::Mismatch(_)), "{verdict}");
+
+        let (scenario, mut recording) = example();
+        recording.steps[1].state.turn = 2;
+        let verdict = check(&scenario, &recording).verdict;
+        assert!(matches!(verdict, Verdict::Mismatch(_)), "{verdict}");
     }
 
     #[test]
@@ -299,8 +376,10 @@ mod tests {
 
     #[test]
     fn every_choice_in_the_example_is_read() {
-        for step in example().1.steps {
-            assert!(read_choices(&step.choices).is_ok());
+        let (scenario, recording) = example();
+        let state = set_up(&scenario).unwrap();
+        for step in recording.steps {
+            assert!(read_choices(&step.choices, &state).is_ok());
         }
     }
 }

@@ -2,7 +2,7 @@
 
 A battle engine for Pokémon Champions, written in Rust. It aims to give the same results as [Pokémon Showdown](https://github.com/smogon/pokemon-showdown).
 
-Early days: no battle can be played yet. A battle can be set up, which checks that everything in it exists in the game patch and works out stats and PP, but the first step returns an error.
+Early days: a battle can be started, but no turn can be played yet. Setting a battle up checks that everything in it exists in the game patch and works out stats and PP. The first step writes the log's header and team preview, and the second takes both teams, sends out the leads and asks for the first moves. Only a few abilities and items are ported, and a battle stops with an error naming one when a Pokémon holding it comes in.
 
 [parity/status.md](parity/status.md) shows how much of Showdown's behaviour it matches so far, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows each test battle step by step.
 

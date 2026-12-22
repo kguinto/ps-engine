@@ -1,0 +1,89 @@
+//! Writes the engine's state in the form the harness takes Showdown's: the parts of a
+//! battle that are compared after each step (`recording::Snapshot`).
+//!
+//! Pokémon are listed in the order their team was entered, with `None` for those that
+//! weren't brought. The engine doesn't have field effects other than weather and
+//! terrain, side or slot conditions, or volatile conditions yet, so those are always
+//! empty, with an entry for each slot on the field.
+
+use std::collections::BTreeMap;
+
+use ps_engine::{BattleState, Pokemon, PokemonId, SideId};
+
+use crate::recording::{PokemonSnapshot, SideSnapshot, Snapshot, Timed};
+
+/// The state, as compared.
+#[must_use]
+pub fn snapshot(state: &BattleState) -> Snapshot {
+    let lasting = |lasting: Option<(String, u8)>| -> Timed {
+        lasting
+            .map(|(id, turns)| (id, Some(u32::from(turns))))
+            .into_iter()
+            .collect()
+    };
+    Snapshot {
+        turn: u32::from(state.turn()),
+        weather: lasting(state.weather().map(|w| (w.id.to_string(), w.turns))),
+        terrain: lasting(state.terrain().map(|t| (t.id.to_string(), t.turns))),
+        field: Timed::new(),
+        sides: SideId::ALL.map(|side| side_snapshot(state, side)),
+    }
+}
+
+fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
+    let info = state.side(side);
+    SideSnapshot {
+        conditions: BTreeMap::new(),
+        slots: vec![Timed::new(); 2],
+        pokemon: (0..)
+            .zip(info.pokemon())
+            .map(|(index, pokemon)| {
+                info.lineup()
+                    .contains(&index)
+                    .then(|| pokemon_snapshot(state, PokemonId { side, index }, pokemon))
+            })
+            .collect(),
+    }
+}
+
+fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> PokemonSnapshot {
+    let table = pokemon.stats();
+    PokemonSnapshot {
+        species: pokemon.species().to_string(),
+        position: state.position(id).map(|position| position.to_string()),
+        hp: pokemon.hp(),
+        maxhp: table.hp,
+        status: pokemon.status().map(|status| written(&status)),
+        item: pokemon.item().map(|item| item.to_string()),
+        ability: pokemon.ability().to_string(),
+        types: pokemon.types().iter().map(written).collect(),
+        stats: BTreeMap::from([
+            ("atk".to_owned(), table.atk),
+            ("def".to_owned(), table.def),
+            ("spa".to_owned(), table.spa),
+            ("spd".to_owned(), table.spd),
+            ("spe".to_owned(), table.spe),
+        ]),
+        boosts: pokemon
+            .boosts()
+            .changed()
+            .map(|(stat, stage)| (written(&stat), stage))
+            .collect(),
+        speed: pokemon.recorded_speed(),
+        volatiles: Timed::new(),
+        moves: pokemon
+            .moves()
+            .iter()
+            .map(|slot| (slot.id.to_string(), slot.pp, slot.max_pp))
+            .collect(),
+    }
+}
+
+/// How the engine saves something that's saved as text, such as `Dragon` or `atk`, which
+/// is also how Showdown writes it.
+fn written<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_value(value)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .expect("it's saved as text")
+}
