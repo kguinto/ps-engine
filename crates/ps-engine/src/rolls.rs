@@ -29,8 +29,10 @@
 //!   twice: `t3:p1a:quiverdance#2:…`, `t3:switch-in#2:effect-order`.
 //! - **Moments are counted whether or not there's a tie,** separately for each
 //!   question. So a tie early in a turn doesn't rename later ones.
-//! - **Names are permanent.** Saved data refers to them. The order they sort in
-//!   isn't: it can change when new ones are added.
+//! - **Names are permanent.** Saved data refers to them. `roll-names.txt`, next to
+//!   this crate's `Cargo.toml`, lists them, and CI fails if one is removed or
+//!   changed; a new one is added to it. The order they sort in isn't permanent: it
+//!   can change when new ones are added.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -618,46 +620,52 @@ mod tests {
         assert_eq!(parse("t3:p1a:bulletseed:p2b:hit2:crit"), id);
     }
 
+    /// The committed list of roll names. Its lines must keep reading and writing the
+    /// same, and it must name every question, so a name can't be removed or changed
+    /// without the list changing too.
+    const ROLL_NAMES: &str = include_str!("../roll-names.txt");
+
+    fn listed_names() -> impl Iterator<Item = &'static str> {
+        ROLL_NAMES
+            .lines()
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+    }
+
+    fn all_questions() -> Vec<Question> {
+        let boosts = BOOSTS.iter().flat_map(|&(stat, ..)| {
+            [Direction::Up, Direction::Down].map(|direction| Question::Boost(stat, direction))
+        });
+        Question::PLAIN.iter().copied().chain(boosts).collect()
+    }
+
     #[test]
-    fn names_survive_being_read_and_written() {
-        for text in [
-            "t0:switch-in:effect-order",
-            "t3:start:move-order",
-            "t3:start:mega-order",
-            "t3:after-p2a:move-order",
-            "t3:after-p2a#2:effect-order",
-            "t3:switch-in#2:effect-order",
-            "t3:end-10:effect-order",
-            "t3:end:effect-order",
-            "t3:end-1#2:weather-order",
-            "t3:switch-in:terrain-order",
-            "t3:p1a:rockslide:p2b:accuracy",
-            "t3:p1a:tripleaxel:p2b:hit2:accuracy",
-            "t3:p1a:bulletseed:hits",
-            "t3:p1a:bulletseed:hit2:effect-order",
-            "t3:p1a:bulletseed:after-hits:effect-order",
-            "t3:p1a:bulletseed:after-move:effect-order",
-            "t3:p1a:rockslide:shown-target",
-            "t3:p1a:meteormash:self:atk-up",
-            "t3:p1a:shadowball:p2b:spd-down",
-            "t3:p1a:earthquake#2:p2b:damage",
-            "t3:p1a:earthquake:p2b:damage-order",
-            "t3:p1a:confusion:turns",
-            "t3:p1a:partiallytrapped:turns",
-            "t3:p2a:effectspore:p1a:result",
-            "t3:p2a:bulletseed:p1a:hit2:focusband",
-            "t65535:p2b:quickclaw:activates",
-        ] {
-            assert_eq!(parse(text).to_string(), text);
+    fn listed_names_survive_being_read_and_written() {
+        for text in listed_names() {
+            let id = text.parse::<RollId>().unwrap_or_else(|error| {
+                panic!("{error}. Roll names are permanent: see roll-names.txt")
+            });
+            assert_eq!(id.to_string(), text);
+        }
+    }
+
+    #[test]
+    fn every_question_is_listed() {
+        let listed: std::collections::BTreeSet<_> = listed_names()
+            .filter_map(|text| text.parse::<RollId>().ok())
+            .map(|id| id.question)
+            .collect();
+        for question in all_questions() {
+            assert!(
+                listed.contains(&question),
+                "{:?} isn't in roll-names.txt: add a name that uses it",
+                question.as_str()
+            );
         }
     }
 
     #[test]
     fn every_question_has_its_own_name() {
-        let boosts = BOOSTS.iter().flat_map(|&(stat, ..)| {
-            [Direction::Up, Direction::Down].map(|direction| Question::Boost(stat, direction))
-        });
-        let all: Vec<_> = Question::PLAIN.iter().copied().chain(boosts).collect();
+        let all = all_questions();
         for question in &all {
             assert_eq!(Question::parse(question.as_str()), Some(*question));
         }
