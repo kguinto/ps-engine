@@ -27,16 +27,22 @@
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionKind, ConditionResidual};
 use crate::effects::{self, Residual};
-use crate::trace::Holding;
+use crate::speed::{Precedence, Ranked};
+use crate::trace::{Holding, tied_groups};
 use crate::{
-    BattleState, Effect, Handler, LineKind, Moment, PokemonId, Position, Question, Slot, StepError,
+    BattleState, Effect, Handler, LineKind, Moment, PokemonId, Position, Question, RollId, Slot,
+    StepError,
 };
 
 /// An effect that acts at the end of the turn.
 #[derive(Clone, Copy)]
 enum Waiting {
     /// A condition on the field, a side or a slot.
-    Condition { at: At, residual: ConditionResidual },
+    Condition {
+        at: At,
+        residual: ConditionResidual,
+        effect: Effect,
+    },
     Effect {
         holder: PokemonId,
         position: Position,
@@ -110,7 +116,14 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
     let mut waiting: Vec<Waiting> = battle
         .residual_conditions()
         .into_iter()
-        .map(|(at, residual)| Waiting::Condition { at, residual })
+        .filter_map(|(at, residual)| {
+            let effect = battle.condition_effect(at)?;
+            Some(Waiting::Condition {
+                at,
+                residual,
+                effect,
+            })
+        })
         .collect();
     for (position, holder) in battle.state.active() {
         if battle.state.pokemon(holder).hp() == 0 {
@@ -145,7 +158,7 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
 fn order(
     battle: &mut Battle<'_>,
     here: Vec<Waiting>,
-    name: crate::RollId,
+    name: RollId,
 ) -> Result<Vec<Waiting>, StepError> {
     let (mut keyed, mut fixed): (Vec<Waiting>, Vec<Waiting>) = here
         .into_iter()
@@ -154,18 +167,19 @@ fn order(
         Waiting::Condition { residual, .. } => residual.sub_order,
         _ => u8::MAX,
     });
+    trace_lasting_ties(battle, &fixed, name);
     if keyed.len() < 2 {
         return Ok(fixed.into_iter().chain(keyed).collect());
     }
     // A holder with two effects here is in the order twice: its lower kind first.
-    keyed.sort_by_key(|w| key(&battle.state, w).map(|(k, _)| k.1));
+    keyed.sort_by_key(|w| key(&battle.state, w).map(|ranked| ranked.precedence.sub_order));
     let keys = keyed.iter().filter_map(|w| key(&battle.state, w)).collect();
     let positions = battle.speed_sort(keys, name)?;
     let mut sorted = fixed;
     for position in positions {
         let next = keyed
             .iter()
-            .position(|w| key(&battle.state, w).is_some_and(|(_, at)| at == position));
+            .position(|w| key(&battle.state, w).is_some_and(|ranked| ranked.position == position));
         if let Some(i) = next {
             sorted.push(keyed.remove(i));
         }
@@ -175,39 +189,66 @@ fn order(
 
 /// Where an effect goes in its step's order, and the position it's ordered by, or `None`
 /// if it isn't ordered by Speed.
-fn key(state: &BattleState, waiting: &Waiting) -> Option<((i32, u8), Position)> {
+fn key(state: &BattleState, waiting: &Waiting) -> Option<Ranked> {
     match *waiting {
         Waiting::Effect {
             holder,
             position,
+            effect,
             residual,
-            ..
         } => {
             let speed = state.pokemon(holder).recorded_speed();
-            Some(((-speed, residual.sub_order), position))
+            let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
+            Some(Ranked::new(precedence, position).of(effect))
         }
         // A side has no Speed.
         Waiting::Condition {
             at: At::Side(side, _),
             residual,
-        } => Some(((0, residual.sub_order), Position::new(side, Slot::A))),
+            effect,
+        } => {
+            let precedence = Precedence::speed(0).sub_order(residual.sub_order);
+            Some(Ranked::new(precedence, Position::new(side, Slot::A)).of(effect))
+        }
         // Showdown finds a slot's conditions through the Pokémon in it.
         Waiting::Condition {
             at: At::Slot(position, _),
             residual,
+            effect,
         } => {
             let speed = state
                 .at(position)
                 .map_or(0, |id| state.pokemon(id).recorded_speed());
-            Some(((-speed, residual.sub_order), position))
+            let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
+            Some(Ranked::new(precedence, position).of(effect))
         }
         _ => None,
     }
 }
 
+/// Records the ties between conditions that run out, by their holders' recorded speed.
+/// Showdown shuffles them, but they do nothing else, so the engine doesn't roll.
+fn trace_lasting_ties(battle: &mut Battle<'_>, fixed: &[Waiting], name: RollId) {
+    if !battle.tracing() {
+        return;
+    }
+    let mut lasting: Vec<(i32, Position)> = fixed
+        .iter()
+        .filter_map(|w| match *w {
+            Waiting::Lasting { holder, .. } => Some((
+                battle.state.pokemon(holder).recorded_speed(),
+                battle.state.position(holder)?,
+            )),
+            _ => None,
+        })
+        .collect();
+    lasting.sort_by_key(|(speed, position)| (-speed, *position));
+    battle.trace_tie(name, &tied_groups(&lasting), false);
+}
+
 fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
     match waiting {
-        Waiting::Condition { at, residual } => {
+        Waiting::Condition { at, residual, .. } => {
             let Some(effect) = battle.condition_effect(at) else {
                 return Ok(());
             };

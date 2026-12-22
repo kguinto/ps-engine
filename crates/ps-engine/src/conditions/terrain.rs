@@ -47,5 +47,6 @@ fn grassy_healing(battle: &Battle<'_>) -> Option<StepError> {
 fn end(battle: &mut Battle<'_>, _: Holding, effect: Effect) {
     battle.add(LineKind::FieldEnd, vec![Arg::Effect(effect)]);
     // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
-    battle.count_moment(Question::TerrainOrder);
+    let name = battle.count_moment(Question::TerrainOrder);
+    battle.trace_field_ties(name);
 }

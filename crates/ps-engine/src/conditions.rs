@@ -43,7 +43,9 @@ pub(crate) use lifecycle::At;
 pub use side::{SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
 pub use status::{Paralysis, Status};
-pub use volatile::{ChoiceLock, Flinch, HelpingHand, Imprison, MustRecharge, Volatile};
+pub use volatile::{
+    ChillyReception, ChoiceLock, Flinch, HelpingHand, Imprison, MustRecharge, Volatile,
+};
 
 use crate::battle::Battle;
 use crate::trace::Holding;
