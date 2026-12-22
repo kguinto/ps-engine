@@ -91,6 +91,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
     }
     let last = reveal::is_last_active(state, position);
     let hides = reveal::hides(state, position);
+    let hides_disabled = reveal::hides_disabled(state, position);
     let revealed = state.revealed(position);
     // Whether the request shows a move as disabled, given whether it hides moves disabled
     // out of sight.
@@ -110,7 +111,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
                 id: slot.id,
                 pp: Some((slot.pp, slot.max_pp)),
                 target: Some(target),
-                disabled: shown_disabled(slot, hides) || refused,
+                disabled: shown_disabled(slot, hides_disabled) || refused,
                 refused,
             }
         })
@@ -143,7 +144,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
         can_mega: pokemon.can_mega_evolve().is_some() && !struggles,
         trapped: can_switch && trapped_shown,
         maybe_trapped: can_switch && last && !trapped_shown && unseen.maybe_trapped,
-        maybe_disabled: hides && unseen.maybe_disabled,
+        maybe_disabled: hides_disabled && unseen.maybe_disabled,
         maybe_locked: hides && (unseen.maybe_locked || unseen.maybe_disabled),
     }
 }
