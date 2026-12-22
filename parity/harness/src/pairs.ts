@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { newestBuild, readBuilds } from './builds.ts';
 import { wrap } from './calculation.ts';
 import { effectNamer } from './effect-calls.ts';
-import { replay } from './recorder.ts';
+import { replay } from './playback.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import type { Battle, Effect } from './showdown.ts';
 import { loadShowdown } from './showdown.ts';

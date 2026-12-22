@@ -2,15 +2,15 @@
 //
 // Small battles check what a recording holds and how ties and targets are named:
 // move order, the end of a turn, weather and terrain, Magician, and Encore
-// replacing a move. A random battle checks that a recording plays back the same,
-// and that a changed log line, tie or number is noticed. A roll's possible results are
-// counted as Showdown counts them.
+// replacing a move. A random battle is always the same battle, and a scenario whose
+// choices make no sense is refused. A roll's possible results are counted as Showdown
+// counts them. Playing a recording again is tested in playback.test.ts.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { randomScenario } from '../src/random.ts';
-import { battleLines, difference, possibleResults, record, replay } from '../src/recorder.ts';
+import { battleLines, possibleResults, record } from '../src/recorder.ts';
 import type { PokemonSet, Recording, RollValue, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 
@@ -55,12 +55,6 @@ const orderIn = (names: Record<string, RollValue>, name: string): string[] => {
   const value = names[name];
   assert.ok(value && 'order' in value, `no order named ${name}`);
   return value.order;
-};
-
-const alter = (recording: Recording, change: (copy: Recording) => void) => {
-  const copy = structuredClone(recording);
-  change(copy);
-  return copy;
 };
 
 test('a recording has what happened at each step', () => {
@@ -200,27 +194,6 @@ test('when Encore replaces a move, the target picked for it is named', () => {
   assert.ok(hit?.startsWith(`|move|p2a: Garchomp|Dragon Claw|${value.pick.position}: `), hit);
 });
 
-test('a recording plays again from its numbers, and any change is noticed', () => {
-  const scenario = randomScenario(showdown, 'M-D', 1);
-  const recording = record(showdown, scenario, source);
-  assert.notEqual(recording.winner, null);
-  assert.equal(replay(showdown, scenario, recording), null);
-
-  const last = recording.steps.length - 1;
-  const log = alter(recording, r => r.steps[last]?.log.splice(0, 1, '|-crit|p1a: Nobody'));
-  assert.match(replay(showdown, scenario, log) ?? '', new RegExp(`^/steps/${last}/log/0: `));
-  const name = recording.steps.findIndex(s => Object.keys(s.named).length > 0);
-  const ties = structuredClone(recording);
-  const tied = ties.steps[name];
-  assert.ok(tied);
-  tied.named = {};
-  assert.match(replay(showdown, scenario, ties) ?? '', new RegExp(`^/steps/${name}/named/`));
-  const extra = alter(recording, r => r.steps[last]?.numbers.push(1));
-  assert.equal(replay(showdown, scenario, extra), 'not every recorded number was used');
-  const missing = alter(recording, r => r.steps[last]?.numbers.pop());
-  assert.throws(() => replay(showdown, scenario, missing), /ran out of recorded numbers/);
-});
-
 test('the same battle number always gives the same battle', () => {
   assert.deepEqual(randomScenario(showdown, 'M-D', 2), randomScenario(showdown, 'M-D', 2));
 });
@@ -248,12 +221,6 @@ test('lines about the server are left out of the log', () => {
     '|b',
   ];
   assert.deepEqual(battleLines(log), ['|start', '|split|p1', '|a', '|b']);
-});
-
-test('a difference is found by its path', () => {
-  assert.equal(difference({ a: [1, 2] }, { a: [1, 2] }), null);
-  assert.equal(difference({ a: [1, 2] }, { a: [1, 3] }), '/a/1: 2 became 3');
-  assert.equal(difference({ a: 1 }, {}), '/a: 1 became undefined');
 });
 
 test("a roll's possible results are counted as Showdown counts them", () => {

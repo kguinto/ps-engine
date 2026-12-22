@@ -4,8 +4,9 @@
 // in, and each calculation step by step: damage, speed and accuracy (from damage.ts,
 // speed.ts and accuracy.ts).
 //
-// It plays from the recording's numbers, not its seed, and checks that the battle
-// comes out exactly as recorded, so the trace is certain to be of the same battle.
+// It plays from the recording's numbers, not its seed, through `replay` in playback.ts,
+// which checks that the battle comes out exactly as recorded, step by step, so the trace
+// is certain to be of the same battle and a failure names the first step that differs.
 // Like the recorder, it only wraps methods of one battle: nothing in Showdown is
 // changed. Wrapping changes nothing Showdown does either; the check would catch it.
 //
@@ -18,16 +19,9 @@ import { watchDamage } from './damage.ts';
 import { watchEffects } from './effect-calls.ts';
 import type { EffectCall } from './effect-calls.ts';
 import type { Names } from './names.ts';
-import { battleLineFlags, difference, possibleResults, Session } from './recorder.ts';
-import type {
-  Choices,
-  EffectTrace,
-  Recording,
-  Scenario,
-  StepTrace,
-  Trace,
-  TraceEvent,
-} from './scenario.ts';
+import { replay } from './playback.ts';
+import { battleLineFlags, possibleResults } from './recorder.ts';
+import type { EffectTrace, Recording, Scenario, StepTrace, Trace, TraceEvent } from './scenario.ts';
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
 import { watchSpeed } from './speed.ts';
 import { in4096, wrap } from './calculation.ts';
@@ -88,6 +82,9 @@ class Tracer {
 
   #lastOrder = '';
 
+  /** Where in the raw log the step being traced started. */
+  #start = 0;
+
   constructor(battle: Battle, names: Names) {
     this.#battle = battle as Traced;
     this.#names = names;
@@ -121,8 +118,8 @@ class Tracer {
     };
   }
 
-  /** Ends a step whose log started at `start`, and returns its events. */
-  take(start: number): StepTrace {
+  /** Ends a step, and returns its events. The next step starts where this one ends. */
+  take(): StepTrace {
     this.#poll();
     const kept = battleLineFlags(this.#battle.log);
     // How many kept lines come before each raw position.
@@ -132,7 +129,7 @@ class Tracer {
       before.push((before.at(-1) as number) + (k ? 1 : 0));
     }
 
-    const base = before[start] as number;
+    const base = before[this.#start] as number;
     const events = this.#events.map(({ raw, ...event }) => ({
       ...event,
       at: (before[raw] as number) - base,
@@ -144,6 +141,7 @@ class Tracer {
     this.#seenUnnamed = 0;
     this.#rolls = 0;
     this.#lastOrder = '';
+    this.#start = this.#battle.log.length;
     return step;
   }
 
@@ -271,52 +269,28 @@ class Tracer {
 }
 
 /** Plays a recording again from its numbers, with tracing on, and checks it comes
- * out the same. */
+ * out the same, as {@link replay} does. */
 export function trace(showdown: Showdown, scenario: Scenario, recording: Recording): Trace {
-  const numbers = recording.steps.flatMap(step => step.numbers)[Symbol.iterator]();
   let tracer: Tracer | undefined;
-  // A different seed, so that a number from the wrong place can't go unnoticed.
-  const session = new Session(
+  const steps: StepTrace[] = [];
+  const different = replay(
     showdown,
-    { ...scenario, seed: 'sodium,0' },
-    numbers,
+    scenario,
+    recording,
     (battle, names) => {
       tracer = new Tracer(battle, names);
     },
+    () => {
+      if (!tracer) {
+        throw new Error('the tracer never started');
+      }
+
+      steps.push(tracer.take());
+    },
   );
-  // TypeScript can't see that the session's constructor calls the function above.
-  const traced: Tracer | undefined = tracer;
 
-  if (!traced) {
-    throw new Error('the tracer never started');
-  }
-
-  const steps: StepTrace[] = [];
-
-  const takeStep = (choices: Choices, start: number) => {
-    // Before the session's take, which forgets the step's names.
-    const events = traced.take(start);
-    const step = session.take(choices);
-    const expected = recording.steps[steps.length];
-    const different = difference(expected, step, `/steps/${steps.length}`);
-
-    if (different) {
-      throw new Error(`traced, it doesn't play the same: ${different}`);
-    }
-
-    steps.push(events);
-  };
-
-  takeStep({}, 0);
-
-  for (const choices of scenario.choices) {
-    const start = session.battle.log.length;
-    session.choose(choices);
-    takeStep(choices, start);
-  }
-
-  if (!numbers.next().done) {
-    throw new Error('traced, it left recorded numbers unused');
+  if (different) {
+    throw new Error(`traced, it doesn't play the same: ${different}`);
   }
 
   return { showdown: recording.showdown, steps };

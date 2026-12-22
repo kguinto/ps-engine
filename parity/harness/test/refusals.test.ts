@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { record, replay } from '../src/recorder.ts';
+import { replay } from '../src/playback.ts';
+import { record } from '../src/recorder.ts';
 import type { OneSidedChoice, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 

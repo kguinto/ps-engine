@@ -15,7 +15,7 @@ import { abilitiesAndItems, effectCallbacks } from './effects.ts';
 import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
 import type { Callback } from './effects.ts';
 import { engineCallbacks } from './engine-code.ts';
-import { replay } from './recorder.ts';
+import { replay } from './playback.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 
