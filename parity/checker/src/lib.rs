@@ -12,6 +12,9 @@
 //! [`site`] makes the website of views that CI publishes, at
 //! <https://ps-engine-parity.pages.dev>.
 //!
+//! [`fingerprint`] hashes everything the engine gives back for each battle, so that runs
+//! in other processes, on other machines or as WebAssembly can be compared.
+//!
 //! [`exercised`] reads which effects the recorded battles use on Showdown, whatever the
 //! engine does. [`pages`] are the web pages around the battles' own.
 //!
