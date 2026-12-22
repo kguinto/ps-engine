@@ -13,7 +13,9 @@
 //! recoil hurts its user by a share of all the damage, and a spread move says which
 //! positions it hit. Last, a move such as Scale Shot changes its user's stats.
 //!
-//! A hit that would knock a Pokémon out stops the battle, since fainting isn't ported.
+//! Hits stop early once every target is out of HP, or once the user is if it has one
+//! target. Pokémon knocked out faint after the last hit, before the hit count and
+//! recoil (`faint.rs`).
 
 use ps_data::MultiHit;
 
@@ -75,14 +77,30 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     if !attack.targets.is_empty() {
         let hits = hits(battle, attack)?;
         let mut total = 0;
+        let mut done: u8 = 0;
         for hit in 1..=hits {
+            // Hits stop once every target is out of HP, or once the user is, if it has
+            // only one target.
+            if attack
+                .targets
+                .iter()
+                .all(|&id| battle.state.pokemon(id).hp() == 0)
+            {
+                break;
+            }
             let number = data.multihit.is_some().then_some(hit);
             total += hit_once(battle, attack, number)?;
+            done += 1;
+            if battle.state.pokemon(attack.user).hp() == 0 && attack.targets.len() == 1 {
+                break;
+            }
         }
+        // The hits' knockouts are told now, before the hit count and recoil.
+        battle.resolve_hit_faints(attack.user);
         if data.multihit.is_some() {
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(attack.targets[0])),
-                Arg::Number(i32::from(hits)),
+                Arg::Number(i32::from(done)),
             ];
             battle.add(LineKind::HitCount, args);
         }
@@ -91,7 +109,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         {
             let amount = ((total * numerator * 2 + denominator) / (denominator * 2)).max(1);
             let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
-            battle.damage(attack.user, amount, Some((recoil, attack.user)))?;
+            battle.damage(attack.user, amount, Some((recoil, attack.user)));
         }
         update(battle)?;
     }
@@ -169,7 +187,7 @@ fn hit_once(
     }
     let data = attack.usable.data;
     for (hit, &amount) in hits.iter().zip(&dealt) {
-        battle.damage(hit.target, amount, None)?;
+        battle.damage(hit.target, amount, None);
         if let Some((numerator, denominator)) = data.drain
             && amount > 0
         {
@@ -183,7 +201,14 @@ fn hit_once(
     for hit in &hits {
         side_effects::secondaries(battle, hit)?;
     }
-    // Effects of the targets' that react to being hurt.
+    // Effects of the targets' that react to being hurt. Showdown runs them as one event,
+    // sorted by `onDamagingHitOrder` across every target, then from the left; this goes
+    // target by target. Only Rough Skin and Cursed Body are ported: Rough Skin has order
+    // 1 and Cursed Body none, so a spread hit on Cursed Body to the left of Rough Skin
+    // runs them the other way round from Showdown. That can't change a battle yet:
+    // Rough Skin rolls nothing, Cursed Body's roll is made either way, even if Rough Skin
+    // has knocked the attacker out, and Cursed Body stops the battle if it disables.
+    // Porting Disable, or another effect with an order, has to sort them as Showdown.
     for hit in &hits {
         for (effect, hooks) in effects::of(battle, hit.target) {
             if let Some(react) = hooks.damaging_hit

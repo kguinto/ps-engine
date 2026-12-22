@@ -113,7 +113,9 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
             && !(attack && side_effects_ported(data)))
         || (data.self_boost.is_some() && !attack)
-        || data.selfdestruct.is_some()
+        // A status move that makes its user faint if it hits, such as Memento, is ported.
+        || (data.selfdestruct.is_some()
+            && (attack || data.selfdestruct != Some(ps_data::SelfDestruct::IfHit)))
         || data.self_switch.is_some()
         || data.force_switch.is_some()
         || data.stalling_move.is_some()

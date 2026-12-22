@@ -27,6 +27,7 @@
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
+use crate::state::Progress;
 use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
@@ -78,8 +79,13 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     for switch in switches {
         battle.moment = Moment::After(position(battle, switch.user));
         send_out::switch(battle, switch)?;
-        battle.count_moment(Question::EffectOrder);
+        if battle.after_action() {
+            return Ok(());
+        }
         switch_in::run(battle, &[switch.target])?;
+        if battle.state.ended() {
+            return Ok(());
+        }
     }
 
     for user in megas {
@@ -100,11 +106,31 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         if let Some(position) = battle.state.position(action.user) {
             battle.moment = Moment::After(position);
         }
+        // A Pokémon that has fainted or left doesn't act, and Showdown skips everything
+        // that follows an action.
+        if battle.state.pokemon(action.user).hp() == 0
+            || battle.state.position(action.user).is_none()
+        {
+            continue;
+        }
         use_move::run(battle, action)?;
-        battle.count_moment(Question::EffectOrder);
+        if battle.after_action() {
+            return Ok(());
+        }
     }
 
     end_of_turn::run(battle)?;
+    if battle.state.ended() {
+        return Ok(());
+    }
+    battle.resolve_faints(true, true);
+    if battle.state.ended() {
+        return Ok(());
+    }
+    if let Some(slots) = battle.mark_for_replacement() {
+        battle.state.progress = Progress::Switch(slots);
+        return Ok(());
+    }
     next_turn::begin(battle)
 }
 
@@ -112,7 +138,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
 /// leaving, as Showdown sorts its queue when choices are made. They aren't sorted again,
 /// since nothing comes between them that sorts the queue. Ties are settled by the roll
 /// `t3:start:switch-order`.
-fn switch_order(
+pub(crate) fn switch_order(
     battle: &mut Battle<'_>,
     switches: Vec<SwitchAction>,
 ) -> Result<Vec<SwitchAction>, StepError> {

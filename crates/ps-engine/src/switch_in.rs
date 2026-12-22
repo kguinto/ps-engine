@@ -64,6 +64,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(),
 fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
     let mut waiting = Vec::new();
     for (position, holder) in battle.state.active() {
+        if battle.fainted(holder) {
+            continue;
+        }
         let pokemon = battle.state.pokemon(holder);
         let ability = Effect::Ability(pokemon.ability());
         let item = pokemon.item().map(Effect::Item);

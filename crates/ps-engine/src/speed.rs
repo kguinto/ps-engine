@@ -81,9 +81,13 @@ pub(crate) const fn staged(stat: i32, stage: i32) -> i32 {
 }
 
 impl Battle<'_> {
-    /// Records the Speed of everyone on the field again, as Showdown's `updateSpeed`.
+    /// Records the Speed of everyone on the field who hasn't fainted again, as Showdown's
+    /// `updateSpeed`.
     pub(crate) fn update_speed(&mut self) {
         for (_, id) in self.state.active() {
+            if self.fainted(id) {
+                continue;
+            }
             let speed = action_speed(&self.state, id);
             self.state.pokemon_mut(id).set_recorded_speed(speed);
         }

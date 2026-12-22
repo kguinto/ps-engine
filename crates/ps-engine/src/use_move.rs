@@ -134,6 +134,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
             apply(battle, &usable, user, target)?;
+            battle.resolve_hit_faints(user);
         }
     } else {
         let attack = Attack {
@@ -159,7 +160,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::EffectOrder,
     };
-    effects::after_move(battle, after)
+    effects::after_move(battle, after)?;
+    battle.resolve_move_faints();
+    Ok(())
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
@@ -226,6 +229,12 @@ fn apply(
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
         battle.attr_last_move(Tag::Still, None);
+    }
+    // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
+    // 0 HP, with no line until the faint is told.
+    if usable.data.selfdestruct == Some(ps_data::SelfDestruct::IfHit) {
+        battle.state.pokemon_mut(user).set_hp(0);
+        battle.queue_faint(user);
     }
     Ok(())
 }

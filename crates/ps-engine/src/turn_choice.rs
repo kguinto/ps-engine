@@ -67,42 +67,64 @@ fn read_side(
         }
         None => return Err(invalid("it has to choose what its Pokémon do".to_owned())),
     };
-    let positions: Vec<Position> = [Slot::A, Slot::B]
-        .into_iter()
-        .map(|slot| Position::new(side, slot))
-        .filter(|position| {
-            battle
-                .state
-                .at(*position)
-                .is_some_and(|id| battle.state.pokemon(id).hp() > 0)
-        })
-        .collect();
-    let all_default = slots[..] == [SlotChoice::Default];
-    if !all_default && slots.len() != positions.len() {
+    if slots.len() > ACTIVE_PER_SIDE {
         return Err(invalid(format!(
-            "it chose for {} Pokémon, but has {} on the field",
-            slots.len(),
-            positions.len()
+            "it chose for {} Pokémon, but has {ACTIVE_PER_SIDE} slots",
+            slots.len()
         )));
     }
+    // Showdown reads the choices slot by slot from the left. A slot whose Pokémon has
+    // fainted is passed over without being named, but can be passed explicitly.
+    let can_act = |index: usize| {
+        let slot = if index == 0 { Slot::A } else { Slot::B };
+        let position = Position::new(side, slot);
+        battle
+            .state
+            .at(position)
+            .filter(|id| battle.state.pokemon(*id).hp() > 0)
+            .map(|_| position)
+    };
+    let skip_fainted = |index: &mut usize| {
+        while *index < ACTIVE_PER_SIDE && can_act(*index).is_none() {
+            *index += 1;
+        }
+    };
+    let mut index = 0;
     let mut switching_in = Vec::new();
     let mut actions = Vec::new();
-    for (i, position) in positions.iter().enumerate() {
-        let slot = if all_default {
-            SlotChoice::Default
-        } else {
-            slots[i]
+    let mut read = |slot: SlotChoice, index: &mut usize| -> Result<(), StepError> {
+        if slot == SlotChoice::Pass {
+            if *index >= ACTIVE_PER_SIDE {
+                return Err(invalid("it chose for more Pokémon than it has".to_owned()));
+            }
+            if let Some(position) = can_act(*index) {
+                return Err(StepError::InvalidChoice(format!(
+                    "{position}: it can't pass while it can act"
+                )));
+            }
+            *index += 1;
+            return Ok(());
+        }
+        skip_fainted(index);
+        let Some(position) = (*index < ACTIVE_PER_SIDE)
+            .then(|| can_act(*index))
+            .flatten()
+        else {
+            return Err(invalid(
+                "it chose for more Pokémon than it has that can act".to_owned(),
+            ));
         };
         let action = match slot {
             SlotChoice::Switch(place) => {
-                let target = read_switch(battle, *position, place, &switching_in)?;
+                let target = read_switch(battle, position, place, &switching_in)?;
+                refuse_if_trapped(battle, position)?;
                 switching_in.push(place);
                 TurnAction::Switch(SwitchAction {
-                    user: battle.state.at(*position).expect("it's on the field"),
+                    user: battle.state.at(position).expect("it's on the field"),
                     target,
                 })
             }
-            _ => TurnAction::Move(read_slot(battle, *position, slot)?),
+            _ => TurnAction::Move(read_slot(battle, position, slot)?),
         };
         let megas = |done: &TurnAction| matches!(done, TurnAction::Move(chosen) if chosen.mega);
         if megas(&action) && actions.iter().any(megas) {
@@ -111,12 +133,34 @@ fn read_side(
             )));
         }
         actions.push(action);
+        *index += 1;
+        Ok(())
+    };
+    for &slot in slots {
+        if slots[..] == [SlotChoice::Default] {
+            // A side's automatic choice alone, as Showdown's `default`, fills every slot.
+            loop {
+                skip_fainted(&mut index);
+                if index >= ACTIVE_PER_SIDE {
+                    break;
+                }
+                read(SlotChoice::Default, &mut index)?;
+            }
+        } else {
+            read(slot, &mut index)?;
+        }
+    }
+    skip_fainted(&mut index);
+    if index < ACTIVE_PER_SIDE {
+        return Err(invalid(
+            "it has to choose for each of its Pokémon that can act".to_owned(),
+        ));
     }
     Ok(actions)
 }
 
 /// The Pokémon a slot chose to switch to, by its place in the side's lineup.
-fn read_switch(
+pub(crate) fn read_switch(
     battle: &Battle<'_>,
     position: Position,
     place: u8,
@@ -148,12 +192,18 @@ fn read_switch(
     if battle.state.pokemon(target).hp() == 0 {
         return Err(invalid("it can't switch to a fainted Pokémon".to_owned()));
     }
+    Ok(target)
+}
+
+/// Refuses a switch out of a position whose Pokémon is trapped. Only a switch chosen for
+/// a turn can be: replacing a Pokémon that fainted never is, as in Showdown.
+fn refuse_if_trapped(battle: &Battle<'_>, position: Position) -> Result<(), StepError> {
     let user = battle.state.at(position).expect("it's on the field");
     if battle.state.pokemon(user).trapped != Trapped::No {
         let why = format!("{position}: it's trapped");
         return Err(reveal::refuse_trapped(&battle.state, position, why));
     }
-    Ok(target)
+    Ok(())
 }
 
 fn read_slot(

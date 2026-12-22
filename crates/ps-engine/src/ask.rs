@@ -35,8 +35,23 @@ pub(crate) const BRING: u8 = 4;
 ///
 /// If the battle hasn't started, when there's nothing to ask.
 pub(crate) fn requests(state: &BattleState) -> Requests {
-    let request = |side| match state.progress {
-        Progress::NotStarted => unreachable!("nothing is asked before the battle starts"),
+    let request = |side: SideId| match state.progress {
+        Progress::NotStarted | Progress::Ended(_) => {
+            unreachable!("nothing is asked before the battle starts or once it's over")
+        }
+        Progress::Switch(slots) => {
+            let slots = slots[side.index()];
+            if slots.contains(&true) {
+                Request::Switch {
+                    slots: slots.to_vec(),
+                    side: side_info(state, side),
+                }
+            } else {
+                Request::Wait {
+                    side: side_info(state, side),
+                }
+            }
+        }
         Progress::TeamPreview => Request::TeamPreview {
             bring: BRING,
             side: side_info(state, side),

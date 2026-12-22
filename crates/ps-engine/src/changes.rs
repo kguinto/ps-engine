@@ -9,15 +9,13 @@
 //! (`effects.rs`), so there's nothing to ask yet. Electric Terrain does answer whether
 //! a status may start, but only to stop sleep.
 
-use std::borrow::Cow;
-
 use crate::battle::Battle;
 use crate::id::status_condition;
 use crate::state::Lasting;
 use crate::type_chart;
 use crate::{
     Arg, BoostStat, ConditionId, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StatusId,
-    StepError, Tag,
+    Tag,
 };
 
 /// How long weather and terrain last, unless their setter holds the item that makes
@@ -40,31 +38,24 @@ impl Battle<'_> {
     /// `cause` is what caused it and who, if it wasn't a move: `[from] Recoil`, or
     /// `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came from someone else
     /// or from an ability. Nothing can stop or change it: no effect that would is
-    /// ported.
-    ///
-    /// # Errors
-    ///
-    /// If it knocks the Pokémon out, since fainting isn't ported.
+    /// ported. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
     pub(crate) fn damage(
         &mut self,
         target: PokemonId,
         amount: u32,
         cause: Option<(Effect, PokemonId)>,
-    ) -> Result<(), StepError> {
+    ) {
         let pokemon = self.state.pokemon(target);
         // Showdown writes the line even for no damage.
         if pokemon.hp() == 0 {
-            return Ok(());
+            return;
         }
-        let Some(hp) = u32::from(pokemon.hp())
-            .checked_sub(amount)
-            .filter(|&hp| hp > 0)
-        else {
-            // The line is never written: fainting stops the battle first.
-            return Err(StepError::Unported(Cow::Borrowed("fainting")));
-        };
+        let hp = u32::from(pokemon.hp()).saturating_sub(amount);
         let hp = u16::try_from(hp).expect("it's less than the HP it had");
         self.state.pokemon_mut(target).set_hp(hp);
+        if hp == 0 {
+            self.queue_faint(target);
+        }
         let mut args = vec![
             Arg::Pokemon(self.pokemon_ref(target)),
             Arg::Hp(self.hp_info(target)),
@@ -77,22 +68,17 @@ impl Battle<'_> {
             }
         }
         self.add_with_hp(target, LineKind::Damage, args);
-        Ok(())
     }
 
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
-    ///
-    /// # Errors
-    ///
-    /// If it knocks the Pokémon out.
     pub(crate) fn damage_by(
         &mut self,
         target: PokemonId,
         amount: u16,
         effect: Effect,
         source: PokemonId,
-    ) -> Result<(), StepError> {
-        self.damage(target, u32::from(amount), Some((effect, source)))
+    ) {
+        self.damage(target, u32::from(amount), Some((effect, source)));
     }
 
     /// Raises or lowers stats, as Showdown's `boost`. `secondary` is for a change that
