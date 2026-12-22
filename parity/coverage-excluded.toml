@@ -18,6 +18,10 @@
 # tests pass. They can't tell that a `needs` list is missing something new, such as another
 # item that does what Power Herb does, or that a reason about how Showdown works, such as
 # "no move but Body Press", is no longer true.
+#
+# Some entries rest on what the harness gives Showdown rather than on Showdown itself: the
+# formats it plays (Champions' VGC and BSS), and what its teams set, which is limited to
+# what the engine's own team input can say. Read those again when either changes.
 
 [[excluded]]
 reason = "no Pokémon in ps-data has the ability"
@@ -201,6 +205,9 @@ blocks = [
   { effect = "ability:protean", callback = "onPrepareHit", code = 'return;' },
   { effect = "move:conversion2", callback = "onHit", code = 'return false;' },
   { effect = "move:reflecttype", callback = "onHit", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "setType", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "setType", code = '{ return false; }' },
+  { effect = "engine:pokemon", callback = "setType", code = 'return false; (2)' },
 ]
 
 [[excluded]]
@@ -281,6 +288,9 @@ blocks = [
   { effect = "move:roleplay", callback = "onHit", code = 'return oldAbility;' },
   { effect = "move:simplebeam", callback = "onHit", code = 'return oldAbility;' },
   { effect = "move:worryseed", callback = "onHit", code = 'return oldAbility;' },
+  { effect = "engine:battle", callback = "skillSwap", code = 'return targetCanBeSet;' },
+  { effect = "engine:battle", callback = "skillSwap", code = 'return sourceCanBeSet;' },
+  { effect = "engine:pokemon", callback = "setAbility", code = 'return setAbilityEvent;' },
 ]
 
 [[excluded]]
@@ -293,6 +303,7 @@ blocks = [
   { effect = "condition:raindance", callback = "onWeatherModifyDamage", code = 'return;' },
   { effect = "condition:sunnyday", callback = "onWeatherModifyDamage", code = 'return;' },
   { effect = "condition:sunnyday", callback = "onImmunity", code = 'return;' },
+  { effect = "engine:pokemon", callback = "effectiveWeather", code = 'return "";' },
 ]
 
 [[excluded]]
@@ -358,6 +369,13 @@ reason = "it needs Hidden Power"
 needs = ["move:hiddenpower"]
 blocks = [
   { effect = "ability:anticipation", callback = "onStart", code = '? target.hpType' },
+  { effect = "engine:actions", callback = "useMoveInner", code = 'movename = "Hidden Power";' },
+  { effect = "engine:pokemon", callback = "constructor", code = '&& move.type !== "Normal"' },
+  { effect = "engine:pokemon", callback = "constructor", code = '{ if (!set.hpType) set.hpType = move.type; move = this.battle.dex.moves.get("hiddenpower"); }' },
+  { effect = "engine:pokemon", callback = "getMoves", code = '{ moveName = `Hidden Power ${this.hpType}`; if (this.battle.gen < 6) moveName += ` ${this.hpPower}`; }' },
+  { effect = "engine:pokemon", callback = "getSwitchRequestData", code = '{ return `${move}${(0, import_dex.toID)(this.hpType)}${this.battle.gen < 6 ? "" : this.hpPower}`; }' },
+  { effect = "engine:pokemon", callback = "transformInto", code = '{ moveName = "Hidden Power " + this.hpType; }' },
+  { effect = "engine:pokemon", callback = "hasMove", code = 'moveid = "hiddenpower";' },
 ]
 
 [[excluded]]
@@ -382,6 +400,9 @@ needs = ["move:skydrop"]
 blocks = [
   { effect = "move:gravity", callback = "condition.onFieldStart", code = '{ applies = true; this.queue.cancelMove(pokemon); if (pokemon.volatiles["skydrop"].source) { this.add("-end", pokemon.vo…' },
   { effect = "move:ragepowder", callback = "condition.onFoeRedirectTarget", code = 'return;' },
+  { effect = "engine:pokemon", callback = "isSkyDropped", code = 'return true;' },
+  { effect = "engine:pokemon", callback = "isSkyDropped", code = '?.source' },
+  { effect = "engine:pokemon", callback = "isSkyDropped", code = '{ return true; }' },
 ]
 
 [[excluded]]
@@ -390,6 +411,7 @@ needs = ["move:telekinesis"]
 blocks = [
   { effect = "move:gravity", callback = "condition.onFieldStart", code = '{ applies = true; delete pokemon.volatiles["telekinesis"]; }' },
   { effect = "move:smackdown", callback = "condition.onStart", code = '{ applies = true; delete pokemon.volatiles["telekinesis"]; }' },
+  { effect = "engine:pokemon", callback = "isGrounded", code = 'return false;' },
 ]
 
 [[excluded]]
@@ -533,6 +555,7 @@ needs = ["pokemon:shaymin", "pokemon:shayminsky"]
 blocks = [
   { effect = "condition:frz", callback = "onStart", code = '&& target.baseSpecies.baseSpecies === "Shaymin"' },
   { effect = "condition:frz", callback = "onStart", code = '{ target.formeChange("Shaymin", this.effect, true); }' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '{ this.battle.add("-formechange", this, species.name, message); }' },
 ]
 
 [[excluded]]
@@ -774,6 +797,7 @@ blocks = [
 reason = "only under a rule for random teams"
 blocks = [
   { effect = "ability:illusion", callback = "onEnd", code = '''{ this.hint("Illusion Level Mod is active, so this Pok\xE9mon's true level was hidden.", true); }''' },
+  { effect = "engine:pokemon", callback = "constructor", code = '? this.illusion.level' },
 ]
 
 [[excluded]]
@@ -993,6 +1017,40 @@ blocks = [
   { effect = "engine:pokemon", callback = "getTypes", code = '{ return [this.terastallized]; }' },
   { effect = "engine:pokemon", callback = "runEffectiveness", code = '&& move.type === "Stellar"' },
   { effect = "engine:pokemon", callback = "runEffectiveness", code = '&& this.hasAbility("Tera Shell")' },
+  { effect = "engine:battle", callback = "checkMoveBypassesProtect", code = '{ defender.getMoveHitData(move).bypassProtect = true; }' },
+  { effect = "engine:battle", callback = "skillSwap", code = 'return false; (2)' },
+  { effect = "engine:battle", callback = "endTurn", code = '?.turns' },
+  { effect = "engine:battle", callback = "modify", code = '{ denominator = numerator[1]; numerator = numerator[0]; }' },
+  { effect = "engine:battle", callback = "hint", code = '? `${side.id}|${hint}`' },
+  { effect = "engine:battle", callback = "hint", code = '{ this.addSplit(side.id, ["-hint", hint]); }' },
+  { effect = "engine:actions", callback = "runMove", code = '{ if (pokemon.illusion) { this.battle.singleEvent("End", this.dex.abilities.get("Illusion"), pokemon.abilityState, pokem…' },
+  { effect = "engine:actions", callback = "useMoveInner", code = '&& move.category !== "Status"' },
+  { effect = "engine:actions", callback = "useMoveInner", code = '{ this.battle.singleEvent("ModifyType", move, null, pokemon, target, move, move); this.battle.runEvent("ModifyType", pok…' },
+  { effect = "engine:actions", callback = "useMoveInner", code = '{ attrs = `|[anim]${movename}${attrs}`; movename = `Z-${movename}`; }' },
+  { effect = "engine:actions", callback = "useMoveInner", code = 'this.runZPower(move, pokemon);' },
+  { effect = "engine:actions", callback = "canZMove", code = 'if (item.itemUser && !item.itemUser.includes(pokemon.species.name)' },
+  { effect = "engine:actions", callback = "getDamage", code = '{ basePower = 0; }' },
+  { effect = "engine:actions", callback = "getDamage", code = '&& basePower < 60' },
+  { effect = "engine:actions", callback = "getDamage", code = '&& dexMove.priority <= 0' },
+  { effect = "engine:actions", callback = "getDamage", code = '&& !dexMove.multihit' },
+  { effect = "engine:actions", callback = "getDamage", code = '&& // Hard move.basePower check for moves like Dragon Energy that have variable BP !((move.basePower === 0 || move.baseP…' },
+  { effect = "engine:actions", callback = "getDamage", code = '{ basePower = 60; }' },
+  { effect = "engine:actions", callback = "modifyDamage", code = '&& pokemon.getTypes(false, true).includes(type)' },
+  { effect = "engine:actions", callback = "modifyDamage", code = '{ stab = 2; }' },
+  { effect = "engine:side", callback = "chooseMove", code = '''{ return this.emitChoiceError(`Can't move: You can't Z-move more than once per battle`); }''' },
+  { effect = "engine:side", callback = "chooseMove", code = '&& this.battle.gen !== 9' },
+  { effect = "engine:pokemon", callback = "getUndynamaxedHP", code = '{ return Math.ceil(hp * this.baseMaxhp / this.maxhp); }' },
+  { effect = "engine:pokemon", callback = "getMoves", code = '{ const canCauseStruggle = ["Encore", "Disable", "Taunt", "Assault Vest", "Belch", "Stuff Cheeks"]; disabled = this.maxM…' },
+  { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'if (this.species.isMega || this.species.isPrimal' },
+  { effect = "engine:pokemon", callback = "getDynamaxRequest", code = '|| this.canMegaEvo' },
+  { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'return;' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '{ this.formeRegression = true; }' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '{ this.battle.add("-burst", this, apparentSpecies, species.requiredItem); this.moveThisTurnResult = true; }' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '|| !this.getAbility().flags["cantsuppress"]' },
+  { effect = "engine:pokemon", callback = "addType", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "runEffectiveness", code = '{ totalTypeMod = 1; }' },
+  { effect = "engine:pokemon", callback = "runEffectiveness", code = '&& !this.battle.suppressingAbility(this)' },
+  { effect = "engine:pokemon", callback = "runEffectiveness", code = '{ if (move.hit === 1) delete this.abilityState.resisted; if (this.abilityState.resisted) return -1; if (move.category ==…' },
 ]
 
 [[excluded]]
@@ -1033,6 +1091,11 @@ blocks = [
   { effect = "engine:pokemon", callback = "getStat", code = 'throw new Error("Please read `maxhp` directly");' },
   { effect = "engine:pokemon", callback = "setType", code = 'throw new Error("Must pass type to setType");' },
   { effect = "engine:pokemon", callback = "runImmunity", code = '{ throw new Error("Use runStatusImmunity for " + type); }' },
+  { effect = "engine:side", callback = "autoChoose", code = 'throw new Error(`autoChoose switch crashed: ${this.choice.error}`);' },
+  { effect = "engine:side", callback = "autoChoose", code = 'throw new Error(`autoChoose failed: infinite looping`); (2)' },
+  { effect = "engine:side", callback = "chooseMove", code = 'throw new Error(`autoChoose chose a disabled move`);' },
+  { effect = "engine:side", callback = "updateRequestForPokemon", code = '''{ throw new Error(`Can't update a request without active Pokemon`); }''' },
+  { effect = "engine:side", callback = "updateRequestForPokemon", code = '''throw new Error(`Pokemon not found in request's active field`);''' },
 ]
 
 [[excluded]]
@@ -1058,6 +1121,24 @@ blocks = [
   { effect = "engine:side", callback = "destroy" },
   { effect = "engine:pokemon", callback = "toJSON" },
   { effect = "engine:pokemon", callback = "destroy" },
+  { effect = "engine:battle", callback = "constructor", code = '{ if (__version.head) { this.inputLog.push(`>version ${__version.head}`); } if (__version.origin) { this.inputLog.push(`…' },
+  { effect = "engine:battle", callback = "win", code = '{ side = this.getSide(side); }' },
+  { effect = "engine:battle", callback = "findBattleEventHandlers", code = '&& (callback = this.events[callbackName]) !== void 0' },
+  { effect = "engine:battle", callback = "findBattleEventHandlers", code = '{ for (const handler of callback) { const state = handler.target.effectType === "Format" ? this.formatData : null; handl…' },
+  { effect = "engine:battle", callback = "runEvent", code = '|| this.initEffectState({})' },
+  { effect = "engine:battle", callback = "setPlayer", code = 'else { side = this.sides[slotNum]; didSomething = false; if (options.name && side.name !== options.name) { side.name = o…' },
+  { effect = "engine:battle", callback = "setPlayer", code = 'return;' },
+  { effect = "engine:battle", callback = "sendUpdates", code = 'return;' },
+  { effect = "engine:battle", callback = "p1" },
+  { effect = "engine:battle", callback = "p2" },
+  { effect = "engine:battle", callback = "getPokemon" },
+  { effect = "engine:battle", callback = "makeChoices" },
+  { effect = "engine:side", callback = "addSideCondition", code = 'source = this.active[0];' },
+  { effect = "engine:side", callback = "addSlotCondition", code = 'source = this.active[0];' },
+  { effect = "engine:field", callback = "setWeather", code = 'source = this.battle.sides[0].active[0];' },
+  { effect = "engine:field", callback = "setTerrain", code = 'source = this.battle.sides[0].active[0];' },
+  { effect = "engine:field", callback = "addPseudoWeather", code = 'source = this.battle.sides[0].active[0];' },
+  { effect = "engine:side", callback = "emitChoiceError", code = 'throw new Error(`${type} ${message}`);' },
 ]
 
 [[excluded]]
@@ -1076,6 +1157,27 @@ blocks = [
   { effect = "engine:side", callback = "canDynamaxNow", code = 'if (this.battle.gameType === "multi" && this.battle.turn % 2 !== [1, 1, 0, 0][this.n]' },
   { effect = "engine:side", callback = "foePokemonLeft", code = 'return this.foe.pokemonLeft + this.foe.allySide.pokemonLeft;' },
   { effect = "engine:side", callback = "choose", code = 'case "shift": if (data) return this.emitChoiceError(`Unrecognized data after "shift": ${data}`); if (!this.chooseShift()…' },
+  { effect = "engine:battle", callback = "constructor", code = '? 3' },
+  { effect = "engine:battle", callback = "validTargetLoc", code = '? !isSelf' },
+  { effect = "engine:battle", callback = "validTargetLoc", code = '&& targetType === "adjacentAlly"' },
+  { effect = "engine:battle", callback = "validTargetLoc", code = '{ return isAdjacent; }' },
+  { effect = "engine:battle", callback = "getTarget", code = '{ return target; }' },
+  { effect = "engine:battle", callback = "getRandomTarget", code = '{ if (move.target === "adjacentFoe" || move.target === "normal" || move.target === "randomNormal") { const adjacentFoes …' },
+  { effect = "engine:battle", callback = "endTurn", code = '&& this.sides.every((side) => side.pokemonLeft === 1)' },
+  { effect = "engine:battle", callback = "endTurn", code = '{ const actives = this.getAllActive(); if (actives.length > 1 && !actives[0].isAdjacent(actives[1])) { this.swapPosition…' },
+  { effect = "engine:battle", callback = "start", code = '{ this.sides[1].foe = this.sides[2]; this.sides[0].foe = this.sides[3]; this.sides[2].foe = this.sides[1]; this.sides[3]…' },
+  { effect = "engine:battle", callback = "start", code = '{ this.sides[2].foe = this.sides[3]; this.sides[3].foe = this.sides[2]; }' },
+  { effect = "engine:actions", callback = "tryMoveHit", code = '{ const hitResults = this.battle.runEvent("TryHitSide", targets, pokemon, move); if (hitResults.some((result) => !result…' },
+  { effect = "engine:actions", callback = "tryMoveHit", code = '? targets' },
+  { effect = "engine:actions", callback = "modifyDamage", code = '? 0.5' },
+  { effect = "engine:side", callback = "foeSidesWithConditions", code = 'return this.battle.sides.filter((side) => side !== this);' },
+  { effect = "engine:side", callback = "foePokemonLeft", code = '{ return this.battle.sides.filter((side) => side !== this).map((side) => side.pokemonLeft).reduce((a, b) => a + b); }' },
+  { effect = "engine:side", callback = "foes", code = '{ return this.battle.sides.map((side) => side.active[0]).filter((pokemon) => pokemon && pokemon.side !== this && (all ||…' },
+  { effect = "engine:side", callback = "activeTeam", code = 'return this.battle.sides[this.n % 2].active.concat(this.battle.sides[this.n % 2 + 2].active);' },
+  { effect = "engine:pokemon", callback = "adjacentFoes", code = 'return this.side.foes().filter((foe) => this.isAdjacent(foe));' },
+  { effect = "engine:pokemon", callback = "isAdjacent", code = 'if (this.side === pokemon2.side) return Math.abs(this.position - pokemon2.position) === 1; return Math.abs(this.position…' },
+  { effect = "engine:pokemon", callback = "getAtLoc", code = '{ targetLoc -= side.active.length; side = this.battle.sides[side.n + 2]; }' },
+  { effect = "engine:pokemon", callback = "getSwitchRequestData", code = '? "baseMoves"' },
 ]
 
 [[excluded]]
@@ -1089,4 +1191,957 @@ blocks = [
   { effect = "engine:battle", callback = "tie" },
   { effect = "engine:battle", callback = "win", code = '{ side = null; }' },
   { effect = "engine:battle", callback = "win", code = 'else { this.add("tie"); }' },
+]
+
+# Found for #58: the rest of the battle engine's code that no Champions battle reaches.
+
+[[excluded]]
+reason = "it's for an option of whoever runs the battle, which the harness doesn't use"
+blocks = [
+  { effect = "engine:battle", callback = "constructor", code = '&& typeof options.forceRandomChance === "boolean"' },
+  { effect = "engine:battle", callback = "constructor", code = '? options.forceRandomChance' },
+  { effect = "engine:battle", callback = "constructor", code = '|| new import_prng.PRNG(options.seed || void 0)' },
+  { effect = "engine:battle", callback = "constructor", code = 'inputOptions.rated = this.rated;' },
+  { effect = "engine:battle", callback = "constructor", code = '{ this.setPlayer(side, options[side]); }' },
+  { effect = "engine:battle", callback = "randomChance", code = 'return this.forceRandomChance;' },
+  { effect = "engine:battle", callback = "start", code = 'return;' },
+  { effect = "engine:battle", callback = "start", code = '{ if (this.rated === "Rated battle") this.rated = true; this.add("rated", typeof this.rated === "string" ? this.rated : …' },
+  { effect = "engine:battle", callback = "start", code = '{ this.checkEVBalance(); }' },
+  { effect = "engine:battle", callback = "start", code = '{ const plural = format.customRules.length === 1 ? "" : "s"; const open = format.customRules.length <= 5 ? " open" : "";…' },
+  { effect = "engine:battle", callback = "checkEVBalance" },
+  { effect = "engine:battle", callback = "getTeam", code = 'team = import_teams.Teams.unpack(team);' },
+  { effect = "engine:battle", callback = "getTeam", code = 'if (!options.seed) { options.seed = import_prng.PRNG.generateSeed(); } if (!this.teamGenerator) { this.teamGenerator = i…' },
+  { effect = "engine:battle", callback = "setPlayer", code = '|| `Player ${slotNum + 1}`' },
+  { effect = "engine:battle", callback = "setPlayer", code = 'side.avatar = `${options.avatar}`;' },
+]
+
+[[excluded]]
+reason = "only formats and mods that replace parts of Showdown's battle engine reach it, and Champions' formats and mod don't"
+blocks = [
+  { effect = "engine:battle", callback = "constructor", code = 'Object.assign(this, format.battle);' },
+  { effect = "engine:battle", callback = "findBattleEventHandlers", code = '{ handlers.push(this.resolvePriority({ effect: format, callback, state: this.formatData, end: null, effectHolder: custom…' },
+  { effect = "engine:battle", callback = "runAction", code = '?.call' },
+  { effect = "engine:battle", callback = "start", code = '?.call' },
+  { effect = "engine:battle", callback = "runPickTeam", code = '?.call' },
+  { effect = "engine:actions", callback = "constructor", code = 'Object.assign(this, battle.format.actions);' },
+  { effect = "engine:side", callback = "constructor", code = 'Object.assign(this, sideScripts);' },
+  { effect = "engine:side", callback = "constructor", code = 'Object.assign(this, this.battle.format.side);' },
+  { effect = "engine:queue", callback = "constructor", code = 'Object.assign(this, queueScripts);' },
+  { effect = "engine:field", callback = "constructor", code = 'Object.assign(this, fieldScripts);' },
+]
+
+[[excluded]]
+reason = "only under a rule that Champions' VGC and BSS formats don't use"
+blocks = [
+  { effect = "engine:battle", callback = "statModify", code = '{ const level = set.level; if (statName === "hp") { return tr((2 * stat + 31 + Math.max(2 * evs - 1, 0)) * level / 100) …' },
+  { effect = "engine:battle", callback = "statModify", code = '? Math.min(stat, 595)' },
+  { effect = "engine:battle", callback = "statModify", code = '? Math.min(stat, 728)' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = 'if (this.gameType === "freeforall") return; if (!stalenessBySide.every((s) => !!s) || !stalenessBySide.some((s) => s ===…' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = 'return; const canSwitch = []; for (const [i, trapped] of trappedBySide.entries()) { canSwitch[i] = false; if (trapped) b…' },
+  { effect = "engine:battle", callback = "endTurn", code = '&& !this.format.team' },
+  { effect = "engine:battle", callback = "endTurn", code = '{ continue; } (2)' },
+  { effect = "engine:battle", callback = "endTurn", code = 'continue; (3)' },
+  { effect = "engine:battle", callback = "hint", code = 'return;' },
+  { effect = "engine:battle", callback = "constructor", code = 'this.field.addPseudoWeather(rule);' },
+  { effect = "engine:battle", callback = "hint", code = 'this.hints.add(side ? `${side.id}|${hint}` : hint);' },
+  { effect = "engine:pokemon", callback = "constructor", code = '{ shared = secret; }' },
+  { effect = "engine:pokemon", callback = "constructor", code = 'Object.assign(this, this.battle.format.pokemon);' },
+  { effect = "engine:pokemon", callback = "getActionSpeed", code = '? !this.battle.field.getPseudoWeather("trickroom")' },
+  { effect = "engine:pokemon", callback = "transformInto", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "setSpecies", code = 'return null;' },
+  { effect = "engine:pokemon", callback = "formeChange", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "Champions' VGC and BSS formats always start with Team Preview, which sets how many Pokémon to pick"
+blocks = [
+  { effect = "engine:battle", callback = "getRequests", code = '|| void 0' },
+  { effect = "engine:battle", callback = "start", code = 'this.turnLoop();' },
+  { effect = "engine:battle", callback = "runPickTeam", code = 'if (this.ruleTable.pickedTeamSize) { this.add("clearpoke"); for (const pokemon of this.getAllPokemon()) { const details …' },
+]
+
+[[excluded]]
+reason = "every Champions format has Cancel Mod, which turns this off"
+blocks = [
+  { effect = "engine:battle", callback = "allChoicesDone", code = 'side.choice.cantUndo = true;' },
+]
+
+[[excluded]]
+reason = "only in an older generation, in a check the coverage rule doesn't recognise"
+blocks = [
+  { effect = "engine:battle", callback = "getCallback", code = '&& (effect.effectType === "Ability" || effect.effectType === "Status" && effect.id.split(":")[0] === "ability")' },
+  { effect = "engine:battle", callback = "getCallback", code = '{ callback = this.turn === 0 ? effect.onAfterEntryHazard : void 0; }' },
+  { effect = "engine:battle", callback = "spreadDamage", code = '&& source' },
+  { effect = "engine:battle", callback = "directDamage", code = '&& ["confusion", "jumpkick", "highjumpkick"].includes(effect.id)' },
+  { effect = "engine:battle", callback = "getActionSpeed", code = '&& action.fractionalPriority < 0' },
+  { effect = "engine:battle", callback = "boost", code = 'case "bellydrum2": this.add(msg, target, boostName, boostBy, "[silent]"); this.hint("In Gen 2, Belly Drum boosts by 2 wh…' },
+  { effect = "engine:battle", callback = "getOverflowedTurnCount", code = ': this.turn - 1' },
+  { effect = "engine:battle", callback = "runAction", code = '&& !!nextAction' },
+  { effect = "engine:battle", callback = "runAction", code = '&& ["switch", "instaswitch"].includes(nextAction.choice)' },
+  { effect = "engine:battle", callback = "runAction", code = '&& nextAction?.choice === "instaswitch"' },
+  { effect = "engine:battle", callback = "runAction", code = '&& !!action.sourceEffect' },
+  { effect = "engine:battle", callback = "runAction", code = '&& nextAction?.choice === "runSwitch"' },
+  { effect = "engine:battle", callback = "runAction", code = '&& ["move", "residual"].includes(nextAction.choice)' },
+  { effect = "engine:battle", callback = "runAction", code = '&& !!nextAction (2)' },
+  { effect = "engine:battle", callback = "runAction", code = '&& nextAction.choice !== "instaswitch"' },
+  { effect = "engine:battle", callback = "runAction", code = '&& this.queue.peek(true)?.choice === "runSwitch"' },
+  { effect = "engine:battle", callback = "runAction", code = '{ this.eachEvent("Update"); for (const [i, queuedAction] of this.queue.list.entries()) { if (queuedAction.pokemon === ac…' },
+  { effect = "engine:battle", callback = "runAction", code = '&& !isSwitch' },
+  { effect = "engine:actions", callback = "switchIn", code = 'pokemon.lastMove = newMove;' },
+  { effect = "engine:actions", callback = "useMoveInner", code = ': "-notarget"' },
+  { effect = "engine:actions", callback = "useMoveInner", code = ': "-notarget" (2)' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'else { targetHits = this.battle.sample([2, 2, 2, 3, 3, 3, 4, 5]); }' },
+  { effect = "engine:actions", callback = "secondaries", code = '? secondary.chance % 256' },
+  { effect = "engine:actions", callback = "modifyDamage", code = ': 0.5' },
+  { effect = "engine:actions", callback = "modifyDamage", code = ': 2' },
+  { effect = "engine:side", callback = "chooseMove", code = '{ if (pokemon.maybeLocked) this.choice.cantUndo = true; this.choice.actions.push({ choice: "move", pokemon, moveid: "fig…' },
+  { effect = "engine:queue", callback = "peek", code = '? this.list.length - 1' },
+  { effect = "engine:queue", callback = "resolveAction", code = '&& action.mega !== "done"' },
+  { effect = "engine:pokemon", callback = "constructor", code = '{ for (stat in this.set.ivs) { this.set.ivs[stat] &= 30; } }' },
+  { effect = "engine:pokemon", callback = "getMoveRequestData", code = '&& (["frz", "slp"].includes(this.status) || this.volatiles["partiallytrapped"] && !this.maybeLocked)' },
+  { effect = "engine:pokemon", callback = "getMoveRequestData", code = '{ moves = [{ move: "Fight", id: "fight" }]; lockedMove = "fight"; }' },
+  { effect = "engine:pokemon", callback = "transformInto", code = 'this.modifiedStats[statName] = pokemon.modifiedStats[statName];' },
+  { effect = "engine:pokemon", callback = "transformInto", code = ': pokemon.hpType' },
+  { effect = "engine:pokemon", callback = "transformInto", code = ': pokemon.hpPower' },
+  { effect = "engine:pokemon", callback = "transformInto", code = ': this.battle.calculatePP(move, this.ppUps[i] || 0)' },
+  { effect = "engine:pokemon", callback = "setSpecies", code = 'this.modifiedStats[statName] = stats[statName];' },
+  { effect = "engine:pokemon", callback = "takeItem", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "getMoveSlot" },
+]
+
+[[excluded]]
+reason = "no caller deals confusion damage this way: only older generations' mods do"
+blocks = [
+  { effect = "engine:battle", callback = "directDamage", code = 'case "confusion": this.add("-damage", target, target.getHealth, "[from] confusion"); break;' },
+]
+
+[[excluded]]
+reason = "it needs Pursuit"
+needs = ["move:pursuit"]
+blocks = [
+  { effect = "engine:battle", callback = "resolveFaints", code = '&& this.gen <= 2' },
+  { effect = "engine:battle", callback = "resolveFaints", code = 'break;' },
+  { effect = "engine:battle", callback = "resolveFaints", code = '&& this.gen <= 4' },
+  { effect = "engine:battle", callback = "runAction", code = 'return true;' },
+  { effect = "engine:battle", callback = "runAction", code = '{ switches[i] = this.sides[i].active.some((sidePokemon) => sidePokemon && !!sidePokemon.switchFlag); }' },
+  { effect = "engine:actions", callback = "runPursuitActivation", code = 'this.battle.resolveFaints({ checkWin: this.battle.gen >= 5 });' },
+  { effect = "engine:actions", callback = "switchIn", code = '''{ if (this.battle.gen >= 5) { this.battle.hint("A Pokemon can't switch between when it runs out of HP and when it faints…''' },
+  { effect = "engine:actions", callback = "useMoveInner", code = '? "Pursuit"' },
+  { effect = "engine:queue", callback = "entries" },
+]
+
+[[excluded]]
+reason = "it needs Protective Pads"
+needs = ["item:protectivepads"]
+blocks = [
+  { effect = "engine:battle", callback = "checkMoveMakesContact", code = '{ if (announcePads) { this.add("-activate", defender, this.effect.fullname); this.add("-activate", attacker, "item: Prot…' },
+]
+
+[[excluded]]
+reason = "it needs Powder"
+needs = ["move:powder"]
+blocks = [
+  { effect = "engine:battle", callback = "spreadDamage", code = 'case "powder": this.add("-damage", target, target.getHealth, "[silent]"); break;' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has a breakable ability that acts on switching in"
+needs = ["ability:aurabreak", "ability:flowergift", "ability:iceface", "ability:pastelveil", "ability:windrider"]
+blocks = [
+  { effect = "engine:battle", callback = "singleEvent", code = '&& this.suppressingAbility(target)' },
+  { effect = "engine:battle", callback = "singleEvent", code = '{ this.debug(eventid + " handler suppressed by Mold Breaker"); return relayVar; }' },
+]
+
+[[excluded]]
+reason = "only Arceus and Silvally have handlers of their own species"
+needs = ["pokemon:arceus", "pokemon:silvally"]
+blocks = [
+  { effect = "engine:battle", callback = "findPokemonEventHandlers", code = '{ handlers.push(this.resolvePriority({ effect: species, callback, state: pokemon.speciesState, end() { }, effectHolder: …' },
+]
+
+[[excluded]]
+reason = "no species has a handler for the end of the turn or a switch-in"
+blocks = [
+  { effect = "engine:battle", callback = "fieldEvent", code = '{ expectedStateLocation = handler.state.target.speciesState; }' },
+]
+
+[[excluded]]
+reason = "a weather only runs its start, end-of-turn and end handlers this way, which the check skips"
+blocks = [
+  { effect = "engine:battle", callback = "singleEvent", code = '&& this.field.suppressingWeather()' },
+  { effect = "engine:battle", callback = "singleEvent", code = '{ this.debug(eventid + " handler suppressed by Air Lock"); return relayVar; }' },
+]
+
+[[excluded]]
+reason = "of the field's effects, only Grassy Terrain has a handler for each Pokémon's end of turn or switch-in"
+blocks = [
+  { effect = "engine:battle", callback = "findFieldEventHandlers", code = '? null' },
+  { effect = "engine:battle", callback = "findFieldEventHandlers", code = '? null (2)' },
+]
+
+[[excluded]]
+reason = "every place on the field is filled from the start of the battle, and a Pokémon that faints keeps its place"
+blocks = [
+  { effect = "engine:battle", callback = "fieldEvent", code = 'continue;' },
+  { effect = "engine:battle", callback = "endTurn", code = 'continue;' },
+]
+
+[[excluded]]
+reason = "a side with no Pokémon left has lost, so the battle is over before any request"
+blocks = [
+  { effect = "engine:battle", callback = "getRequests", code = 'continue;' },
+  { effect = "engine:battle", callback = "getRequests", code = 'continue; (2)' },
+]
+
+[[excluded]]
+reason = "a turn can't force 100 switches: each needs one of a side's few Pokémon to faint or be made to leave"
+blocks = [
+  { effect = "engine:battle", callback = "makeRequest", code = '{ this.add("message", `More than ${MAX_SWITCH_REQUESTS_PER_TURN} switches were forced this turn. The battle cannot progr…' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: Showdown gives every format a game type when it loads it, singles if the format names none"
+blocks = [
+  { effect = "engine:battle", callback = "constructor", code = '|| "singles"' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: every caller gives the move and the Pokémon using it"
+blocks = [
+  { effect = "engine:battle", callback = "setActiveMove", code = '|| null' },
+  { effect = "engine:battle", callback = "setActiveMove", code = '|| null (2)' },
+  { effect = "engine:battle", callback = "setActiveMove", code = '|| null (3)' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: the effect defaults to the one running, which is always set"
+blocks = [
+  { effect = "engine:battle", callback = "boost", code = 'break;' },
+  { effect = "engine:battle", callback = "heal", code = 'break;' },
+  { effect = "engine:battle", callback = "directDamage", code = 'effect = this.dex.conditions.getByID(effect || "");' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: every caller gives a list of targets"
+blocks = [
+  { effect = "engine:battle", callback = "spreadDamage", code = 'return [0];' },
+]
+
+[[excluded]]
+reason = "only spreadMoveHit passes `true` as damage: for a target behind a Substitute, which it has already taken out, and getSpreadDamage replaces it for every other target"
+blocks = [
+  { effect = "engine:battle", callback = "spreadDamage", code = '? void 0' },
+]
+
+[[excluded]]
+reason = "no caller in Champions asks for faints to be resolved at once"
+blocks = [
+  { effect = "engine:battle", callback = "spreadDamage", code = '{ for (const [i, target] of targetArray.entries()) { if (!retVals[i] || !target) continue; if (target.hp <= 0) { this.de…' },
+  { effect = "engine:battle", callback = "resolveFaints", code = '{ this.faintQueue.unshift(this.faintQueue[this.faintQueue.length - 1]); this.faintQueue.pop(); }' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: every caller names the kind of request"
+blocks = [
+  { effect = "engine:battle", callback = "makeRequest", code = 'else { type = this.requestState; }' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: it only starts a turn when no request is waiting"
+blocks = [
+  { effect = "engine:battle", callback = "turnLoop", code = 'this.requestState = "";' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: no message has two parts that each side sees differently"
+blocks = [
+  { effect = "engine:battle", callback = "add", code = '&& side !== split.side' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: no caller gives an order"
+blocks = [
+  { effect = "engine:battle", callback = "initEffectState", code = '{ obj.effectOrder = effectOrder; }' },
+]
+
+[[excluded]]
+reason = "the check before it always skips the handler, since both need the ability to be breakable"
+blocks = [
+  { effect = "engine:battle", callback = "runEvent", code = 'if (!effect.num) { const AttackingEvents = { BeforeMove: 1, BasePower: 1, Immunity: 1, RedirectTarget: 1, Heal: 1, SetSt…' },
+]
+
+[[excluded]]
+reason = "an effect in ps-data never gives a fixed value, not a function, for an event run this way"
+blocks = [
+  { effect = "engine:battle", callback = "singleEvent", code = 'else { returnVal = callback; }' },
+]
+
+[[excluded]]
+reason = "a status only runs this way just after it's set, or at the end of the turn after its state has been checked"
+blocks = [
+  { effect = "engine:battle", callback = "singleEvent", code = '{ return relayVar; }' },
+]
+
+[[excluded]]
+reason = "a Pokémon is only marked fainted once a move's hits are over, or between actions, and Skill Swap and Wandering Spirit act during a hit"
+blocks = [
+  { effect = "engine:battle", callback = "skillSwap", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "a Pokémon that faints also leaves the field, which the check before catches"
+blocks = [
+  { effect = "engine:battle", callback = "runAction", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "it runs before any move of the turn, or straight after an Instruct aimed at this Pokémon: nothing before it can make the Pokémon faint, and one made to leave has its actions taken out of the queue"
+blocks = [
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (2)' },
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (3)' },
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (5)' },
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (6)' },
+]
+
+[[excluded]]
+reason = "Counter and Mirror Coat always find a target: with no place chosen, a foe with HP is picked, or else the first foe's place, and it's never empty"
+blocks = [
+  { effect = "engine:battle", callback = "runAction", code = 'return false; (4)' },
+]
+
+[[excluded]]
+reason = "every side starts with Pokémon: the harness always sends a team, and Showdown's team validator rejects an empty one"
+blocks = [
+  { effect = "engine:battle", callback = "runAction", code = '{ side.active[i] = side.pokemon[i]; side.active[i].fainted = true; side.active[i].hp = 0; }' },
+]
+
+[[excluded]]
+reason = "only mods that let a Pokémon choose between two Mega Evolutions reach it, such as Let's Go's, and Champions' don't"
+blocks = [
+  { effect = "engine:battle", callback = "runAction", code = 'case "megaEvoX": this.actions.runMegaEvoX?.(action.pokemon); break;' },
+  { effect = "engine:battle", callback = "runAction", code = 'case "megaEvoY": this.actions.runMegaEvoY?.(action.pokemon); break;' },
+  { effect = "engine:side", callback = "getChoice", code = 'details += ` megax`;' },
+  { effect = "engine:side", callback = "getChoice", code = 'details += ` megay`;' },
+  { effect = "engine:queue", callback = "resolveAction", code = '&& !action.pokemon.isSkyDropped()' },
+  { effect = "engine:queue", callback = "resolveAction", code = '{ actions.unshift(...this.resolveAction({ choice: "megaEvoX", pokemon: action.pokemon })); }' },
+  { effect = "engine:queue", callback = "resolveAction", code = '&& !action.pokemon.isSkyDropped() (2)' },
+  { effect = "engine:queue", callback = "resolveAction", code = '{ actions.unshift(...this.resolveAction({ choice: "megaEvoY", pokemon: action.pokemon })); }' },
+]
+
+[[excluded]]
+reason = "nothing queues an action of this kind"
+blocks = [
+  { effect = "engine:battle", callback = "runAction", code = 'case "event": this.runEvent(action.event, action.pokemon); break;' },
+  { effect = "engine:battle", callback = "runAction", code = 'case "pass": return;' },
+]
+
+[[excluded]]
+reason = "a Pokémon is only forced out after a check that another can come in, and none can come in before it does"
+blocks = [
+  { effect = "engine:battle", callback = "getRandomSwitchable", code = ': null' },
+]
+
+[[excluded]]
+reason = "it compares an ability's name with an id, so it never matches"
+blocks = [
+  { effect = "engine:battle", callback = "endTurn", code = '{ continue; }' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: every species has abilities"
+blocks = [
+  { effect = "engine:battle", callback = "endTurn", code = 'continue; (2)' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has an unreleased Hidden Ability"
+blocks = [
+  { effect = "engine:battle", callback = "endTurn", code = '{ continue; } (3)' },
+]
+
+[[excluded]]
+reason = "Showdown runs it when it loads Champions' data, not as a step of a battle"
+blocks = [
+  { effect = "engine:battle", callback = "init" },
+]
+
+[[excluded]]
+reason = "nothing in Showdown calls it"
+blocks = [
+  { effect = "engine:battle", callback = "chain" },
+  { effect = "engine:pokemon", callback = "isProtected" },
+  { effect = "engine:side", callback = "getSideConditionData" },
+  { effect = "engine:side", callback = "getSlotCondition" },
+  { effect = "engine:queue", callback = "push" },
+  { effect = "engine:queue", callback = "unshift" },
+]
+
+[[excluded]]
+reason = "Ally Switch checks this before it swaps, and only triples' shift swaps otherwise"
+blocks = [
+  { effect = "engine:battle", callback = "swapPosition", code = 'return false;' },
+]
+
+
+[[excluded]]
+reason = "a guard that can't fail: every caller passes a slot"
+blocks = [
+  { effect = "engine:battle", callback = "getAtSlot", code = 'return null;' },
+]
+
+[[excluded]]
+reason = "only in older generations or in formats that allow Past or Future Pokémon, which Champions' don't. It's for Mega Rayquaza"
+blocks = [
+  { effect = "engine:actions", callback = "canMegaEvo", code = '&& altForme?.isMega' },
+  { effect = "engine:actions", callback = "canMegaEvo", code = '&& altForme?.requiredMove' },
+  { effect = "engine:actions", callback = "canMegaEvo", code = '&& pokemon.baseMoves.includes(this.battle.toID(altForme.requiredMove))' },
+  { effect = "engine:actions", callback = "canMegaEvo", code = '&& !item.zMove' },
+  { effect = "engine:actions", callback = "canMegaEvo", code = '{ return altForme.name; }' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Dancer, the only thing that uses a move outside its user's turn"
+needs = ["ability:dancer"]
+blocks = [
+  { effect = "engine:actions", callback = "runMove", code = '&& !pokemon.volatiles["lockedmove"]' },
+  { effect = "engine:actions", callback = "runMove", code = '&& !currentPoke.isSemiInvulnerable()' },
+  { effect = "engine:actions", callback = "runMove", code = '{ dancers.push(currentPoke); }' },
+  { effect = "engine:actions", callback = "runMove", code = '(a, b) => -(b.storedStats["spe"] - a.storedStats["spe"]) || b.abilityState.effectOrder - a.abilityState.effectOrder' },
+  { effect = "engine:actions", callback = "runMove", code = '{ if (this.battle.resolveFaints()) break; if (dancer.fainted) continue; this.battle.add("-activate", dancer, "ability: D…' },
+  { effect = "engine:actions", callback = "runMove", code = '&& pokemon.volatiles["lockedmove"]' },
+]
+
+[[excluded]]
+reason = "it needs Blunder Policy"
+needs = ["item:blunderpolicy"]
+blocks = [
+  { effect = "engine:actions", callback = "hitStepAccuracy", code = '&& pokemon.useItem()' },
+  { effect = "engine:actions", callback = "hitStepAccuracy", code = '{ this.battle.boost({ spe: 2 }, pokemon); }' },
+]
+
+[[excluded]]
+reason = "it needs Spectral Thief"
+needs = ["move:spectralthief"]
+blocks = [
+  { effect = "engine:actions", callback = "hitStepStealBoosts", code = '{ const boosts = {}; let stolen = false; let statName; for (statName in target.boosts) { const stage = target.boosts[sta…' },
+]
+
+[[excluded]]
+reason = "it needs Bide"
+needs = ["move:bide"]
+blocks = [
+  { effect = "engine:actions", callback = "tryMoveHit", code = ': targetOrTargets' },
+  { effect = "engine:actions", callback = "tryMoveHit", code = ': [target]' },
+]
+
+[[excluded]]
+reason = "only Bide, Dragon Rage and Sonic Boom do a set amount of damage, and none is in ps-data"
+needs = ["move:bide", "move:dragonrage", "move:sonicboom"]
+blocks = [
+  { effect = "engine:actions", callback = "getDamage", code = '{ return move.damage; }' },
+]
+
+[[excluded]]
+reason = "it needs Loaded Dice"
+needs = ["item:loadeddice"]
+blocks = [
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = '{ targetHits = 5 - this.battle.random(2); }' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'targetHits -= this.battle.random(7);' },
+]
+
+[[excluded]]
+reason = "only Diamond Storm raises its user's stats by chance, and it isn't in ps-data"
+needs = ["move:diamondstorm"]
+blocks = [
+  { effect = "engine:actions", callback = "selfDrops", code = '|| secondaryRoll < moveData.self.chance' },
+]
+
+[[excluded]]
+reason = "only Desolate Land, Primordial Sea and Delta Stream stop the weather changing, and no Pokémon in ps-data has them"
+needs = ["ability:deltastream", "ability:desolateland", "ability:primordialsea"]
+blocks = [
+  { effect = "engine:field", callback = "setWeather", code = '{ if (result === false) { if (sourceEffect?.weather) { this.battle.add("-fail", source, sourceEffect, "[from] " + this.w…' },
+]
+
+[[excluded]]
+reason = "only Desolate Land, Primordial Sea, Delta Stream and Teraform Zero clear the weather: no Pokémon in ps-data has the first three, and Champions has no Terastallization"
+needs = ["ability:deltastream", "ability:desolateland", "ability:primordialsea"]
+blocks = [
+  { effect = "engine:field", callback = "clearWeather", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "it's only called without a source by Echoed Voice, which isn't in ps-data, and by rules that Champions' formats don't use"
+needs = ["move:echoedvoice"]
+blocks = [
+  { effect = "engine:field", callback = "addPseudoWeather", code = '&& this.battle.event?.target' },
+  { effect = "engine:field", callback = "addPseudoWeather", code = 'source = this.battle.event.target;' },
+]
+
+[[excluded]]
+reason = "Champions' Encore doesn't have the code that would change the move"
+blocks = [
+  { effect = "engine:actions", callback = "runMove", code = '{ baseMove = this.dex.getActiveMove(changedMove); baseMove.priority = priority; if (pranksterBoosted) baseMove.prankster…' },
+]
+
+[[excluded]]
+reason = "Champions' Natural Cure doesn't have the code that would call this"
+blocks = [
+  { effect = "engine:queue", callback = "willSwitch" },
+]
+
+[[excluded]]
+reason = "Champions picks random targets its own way, which doesn't call this, and nothing else does"
+blocks = [
+  { effect = "engine:side", callback = "randomFoe" },
+]
+
+[[excluded]]
+reason = "nothing passes it a list"
+blocks = [
+  { effect = "engine:queue", callback = "insertChoice", code = '{ for (const choice2 of choices) { this.insertChoice(choice2); } return; }' },
+  { effect = "engine:field", callback = "isTerrain", code = 'return terrain.map(import_dex.toID).includes(ourTerrain);' },
+]
+
+[[excluded]]
+reason = "no handler of SwitchOut stops a switch: Natural Cure, Regenerator and Zero to Hero only react to it"
+blocks = [
+  { effect = "engine:actions", callback = "switchIn", code = '{ return false; }' },
+]
+
+[[excluded]]
+reason = "only dragIn drags a Pokémon in, and it gives no source"
+blocks = [
+  { effect = "engine:actions", callback = "switchIn", code = '? "drag"' },
+]
+
+[[excluded]]
+reason = "it's only called for a Pokémon that has HP left"
+blocks = [
+  { effect = "engine:actions", callback = "dragIn", code = 'return false; (2)' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: the move being used stays active until runMove ends"
+blocks = [
+  { effect = "engine:actions", callback = "runMove", code = '?? null' },
+]
+
+[[excluded]]
+reason = "Instruct and Custap Berry are never the source here: Instruct queues the move with no source, and Custap Berry only changes priority"
+blocks = [
+  { effect = "engine:actions", callback = "useMoveInner", code = 'sourceEffect = null;' },
+]
+
+[[excluded]]
+reason = "the only handler of this event is Pressure's, which gives 1 or nothing"
+blocks = [
+  { effect = "engine:actions", callback = "useMoveInner", code = '|| 0' },
+]
+
+[[excluded]]
+reason = "a move's `ignoreImmunity` is always set when the move is made"
+blocks = [
+  { effect = "engine:actions", callback = "useMoveInner", code = '{ move.ignoreImmunity = move.category === "Status"; }' },
+  { effect = "engine:actions", callback = "hitStepTypeImmunity", code = '{ move.ignoreImmunity = move.category === "Status"; }' },
+]
+
+[[excluded]]
+reason = "nothing on a target stops a move here with false: those that stop it give null or NOT_FAIL, and a move's own TryHit runs elsewhere"
+blocks = [
+  { effect = "engine:actions", callback = "hitStepTryHitEvent", code = '{ this.battle.add("-fail", pokemon); this.battle.attrLastMove("[still]"); }' },
+]
+
+[[excluded]]
+reason = "nothing stops a move aimed at a side or the field with false: Magic Bounce and Magic Coat give null"
+blocks = [
+  { effect = "engine:actions", callback = "tryMoveHit", code = '{ this.battle.add("-fail", pokemon); this.battle.attrLastMove("[still]"); }' },
+]
+
+[[excluded]]
+reason = "every move with a range of hits has 2 to 5"
+blocks = [
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'else { targetHits = this.battle.random(targetHits[0], targetHits[1] + 1); }' },
+]
+
+[[excluded]]
+reason = "a guard that can't fail: each hit puts a number in the list of damage, and if no hit landed the function has already returned"
+blocks = [
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'break;' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'damage.fill(false);' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'return damage;' },
+]
+
+[[excluded]]
+reason = "every move has flags, set when it's made"
+blocks = [
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'moveData.flags = {};' },
+]
+
+[[excluded]]
+reason = "a move aimed at a side or the field always has a Pokémon to aim at: a foe in its place, fainted or not, or its user, which still has HP when it moves"
+blocks = [
+  { effect = "engine:actions", callback = "spreadMoveHit", code = '|| null' },
+  { effect = "engine:actions", callback = "spreadMoveHit", code = '|| null (2)' },
+]
+
+[[excluded]]
+reason = "the targets passed in are always Pokémon: the list is filtered before the hits begin"
+blocks = [
+  { effect = "engine:actions", callback = "tryPrimaryHitEvent", code = 'continue;' },
+]
+
+[[excluded]]
+reason = "no move gives a hit effect an `ability` or a `forceStatus`"
+blocks = [
+  { effect = "engine:actions", callback = "runMoveEffects", code = '? moveData.ability' },
+  { effect = "engine:actions", callback = "runMoveEffects", code = '{ hitResult = target.setStatus(moveData.forceStatus, source, move); didSomething = this.combineResults(didSomething, hit…' },
+]
+
+[[excluded]]
+reason = "it's only called when the move has secondary effects"
+blocks = [
+  { effect = "engine:actions", callback = "secondaries", code = 'return;' },
+]
+
+[[excluded]]
+reason = "it's only ever given a move, never a name or a base power: confusion works out its damage elsewhere"
+blocks = [
+  { effect = "engine:actions", callback = "getDamage", code = 'move = this.dex.getActiveMove(move);' },
+  { effect = "engine:actions", callback = "getDamage", code = '{ const basePower2 = move; move = new import_dex.Dex.Move({ basePower: basePower2, type: "???", category: "Physical", wi…' },
+]
+
+[[excluded]]
+reason = "every move that gets this far has a critical-hit ratio of at least 1, set when it's made"
+blocks = [
+  { effect = "engine:actions", callback = "getDamage", code = '|| 0' },
+]
+
+[[excluded]]
+reason = "no move uses its user's defence against itself (`overrideDefensivePokemon`)"
+blocks = [
+  { effect = "engine:actions", callback = "getDamage", code = '? source' },
+]
+
+[[excluded]]
+reason = "every move that gets this far has a type"
+blocks = [
+  { effect = "engine:actions", callback = "modifyDamage", code = 'move.type = "???";' },
+]
+
+[[excluded]]
+reason = "teams are checked first, and Champions' formats allow at most six Pokémon"
+blocks = [
+  { effect = "engine:side", callback = "addPokemon", code = 'return null;' },
+]
+
+[[excluded]]
+reason = "every caller gives a Pokémon as the source, or calls it from an event aimed at a Pokémon"
+blocks = [
+  { effect = "engine:side", callback = "addSideCondition", code = 'source = source.active[0];' },
+  { effect = "engine:side", callback = "addSlotCondition", code = '|| null' },
+]
+
+[[excluded]]
+reason = "no side condition or slot condition refuses to start"
+blocks = [
+  { effect = "engine:side", callback = "addSideCondition", code = '{ delete this.sideConditions[status.id]; return false; }' },
+  { effect = "engine:side", callback = "addSlotCondition", code = '{ delete this.slotConditions[target][status.id]; return false; }' },
+]
+
+[[excluded]]
+reason = "no slot condition has a `durationCallback`"
+blocks = [
+  { effect = "engine:side", callback = "addSlotCondition", code = '{ conditionState.duration = status.durationCallback.call(this.battle, this.active[0], source, sourceEffect); }' },
+]
+
+[[excluded]]
+reason = "Champions' VGC and BSS formats all set how many Pokémon are picked, through Flat Rules"
+blocks = [
+  { effect = "engine:side", callback = "pickedTeamSize", code = '|| Infinity' },
+]
+
+[[excluded]]
+reason = "only Force Select and Max Total Level choose teams this way, and Champions' formats don't use them"
+blocks = [
+  { effect = "engine:side", callback = "chooseTeam", code = '?.[0]' },
+  { effect = "engine:side", callback = "chooseTeam", code = '''{ if (typeof result === "string") { return this.emitChoiceError(`Can't choose for Team Preview: ${result}`); } if (resul…''' },
+]
+
+[[excluded]]
+reason = "no weather, terrain or field condition refuses to start"
+blocks = [
+  { effect = "engine:field", callback = "setWeather", code = '{ this.weather = prevWeather; this.weatherState = prevWeatherState; return false; }' },
+  { effect = "engine:field", callback = "setTerrain", code = '{ this.terrain = prevTerrain; this.terrainState = prevTerrainState; return false; }' },
+  { effect = "engine:field", callback = "addPseudoWeather", code = '{ delete this.pseudoWeather[status.id]; return false; }' },
+]
+
+[[excluded]]
+reason = "it's only called for a field condition that's up: by Magic Room, Trick Room and Wonder Room to end themselves, and when a field condition's turns run out"
+blocks = [
+  { effect = "engine:field", callback = "removePseudoWeather", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "every update it's given returns true or false"
+blocks = [
+  { effect = "engine:side", callback = "updateRequestForPokemon", code = '?? true' },
+]
+
+[[excluded]]
+reason = "the engine's teams always give each Pokémon's species, gender, level, Stat Points and moves, all known to Showdown, and never IVs or happiness"
+blocks = [
+  { effect = "engine:pokemon", callback = "constructor", code = 'set = { name: set };' },
+  { effect = "engine:pokemon", callback = "constructor", code = '|| set.name' },
+  { effect = "engine:pokemon", callback = "constructor", code = '|| 100' },
+  { effect = "engine:pokemon", callback = "constructor", code = '|| this.species.gender' },
+  { effect = "engine:pokemon", callback = "constructor", code = '|| this.battle.sample(["M", "F"])' },
+  { effect = "engine:pokemon", callback = "constructor", code = '? this.battle.clampIntRange(set.happiness, 0, 255)' },
+  { effect = "engine:pokemon", callback = "constructor", code = 'continue;' },
+  { effect = "engine:pokemon", callback = "constructor", code = '{ this.set.evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }; }' },
+  { effect = "engine:pokemon", callback = "constructor", code = '&& this.set.ivs[stat] !== 0' },
+  { effect = "engine:pokemon", callback = "constructor", code = 'this.set.ivs[stat] = 31;' },
+]
+
+[[excluded]]
+reason = "the Champions mod's own branch always comes first"
+blocks = [
+  { effect = "engine:pokemon", callback = "constructor", code = 'else if (this.battle.reportPercentages || this.battle.gen >= 7) { let percentage = Math.ceil(100 * this.hp / this.maxhp)…' },
+]
+
+[[excluded]]
+reason = "only in another game's mod, which Champions doesn't use"
+blocks = [
+  { effect = "engine:pokemon", callback = "constructor", code = 'this.happiness = 70;' },
+  { effect = "engine:pokemon", callback = "constructor", code = '?.(this)' },
+  { effect = "engine:pokemon", callback = "constructor", code = '?.(this) (2)' },
+  { effect = "engine:pokemon", callback = "getMoveRequestData", code = 'data.canMegaEvoX = true;' },
+  { effect = "engine:pokemon", callback = "getMoveRequestData", code = 'data.canMegaEvoY = true;' },
+  { effect = "engine:pokemon", callback = "transformInto", code = '&& (species.name === "Ditto" || this.species.name === "Ditto" && pokemon.moves.includes("transform"))' },
+  { effect = "engine:pokemon", callback = "transformInto", code = '{ return false; }' },
+]
+
+[[excluded]]
+reason = "a stat stage is never past +6 or -6: boosts stop there, and ModifyBoost handlers only set stages to 0"
+blocks = [
+  { effect = "engine:pokemon", callback = "calculateStat", code = 'boost = 6;' },
+  { effect = "engine:pokemon", callback = "calculateStat", code = 'boost = -6;' },
+  { effect = "engine:pokemon", callback = "getStat", code = 'boost = 6;' },
+  { effect = "engine:pokemon", callback = "getStat", code = 'boost = -6;' },
+]
+
+[[excluded]]
+reason = "a Speed over 10,000 is out of reach: the fastest Pokémon, Regieleki at 277, with every boost there is (x4, Tailwind, Choice Scarf and a doubling ability) has 6,648"
+blocks = [
+  { effect = "engine:pokemon", callback = "getStat", code = '&& !this.battle.format.battle?.trunc' },
+  { effect = "engine:pokemon", callback = "getStat", code = 'stat = 1e4;' },
+]
+
+[[excluded]]
+reason = "it needs Return or Frustration"
+needs = ["move:return", "move:frustration"]
+blocks = [
+  { effect = "engine:pokemon", callback = "getMoves", code = '{ const basePowerCallback = this.battle.dex.moves.get(moveSlot.id).basePowerCallback; moveName += ` ${basePowerCallback(…' },
+  { effect = "engine:pokemon", callback = "getSwitchRequestData", code = '{ const basePowerCallback = this.battle.dex.moves.get(move).basePowerCallback; return `${move}${basePowerCallback(this)}…' },
+]
+
+[[excluded]]
+reason = "it needs Ability Shield or Neutralizing Gas"
+needs = ["item:abilityshield", "ability:neutralizinggas"]
+blocks = [
+  { effect = "engine:pokemon", callback = "ignoringAbility", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "no Pokémon in ps-data has Neutralizing Gas"
+needs = ["ability:neutralizinggas"]
+blocks = [
+  { effect = "engine:pokemon", callback = "ignoringAbility", code = '&& !pokemon.volatiles["gastroacid"]' },
+  { effect = "engine:pokemon", callback = "ignoringAbility", code = '&& !pokemon.transformed' },
+  { effect = "engine:pokemon", callback = "ignoringAbility", code = '&& !pokemon.abilityState.ending' },
+  { effect = "engine:pokemon", callback = "ignoringAbility", code = '&& !this.volatiles["commanding"]' },
+  { effect = "engine:pokemon", callback = "ignoringAbility", code = '{ return true; }' },
+]
+
+[[excluded]]
+reason = "it needs the Red Orb or Blue Orb"
+needs = ["item:blueorb", "item:redorb"]
+blocks = [
+  { effect = "engine:pokemon", callback = "ignoringItem", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '{ if (this.illusion) { this.ability = ""; this.battle.add("-primal", this.illusion, species.requiredItem); } else { this…' },
+]
+
+[[excluded]]
+reason = "it needs Shedinja"
+needs = ["pokemon:shedinja"]
+blocks = [
+  { effect = "engine:pokemon", callback = "setSpecies", code = 'stats.hp = this.species.maxHP;' },
+  { effect = "engine:pokemon", callback = "heal", code = 'return false; (3)' },
+  { effect = "engine:pokemon", callback = "sethp", code = 'd = 1;' },
+]
+
+
+[[excluded]]
+reason = "it needs a Berry that can confuse"
+needs = ["item:aguavberry", "item:figyberry", "item:iapapaberry", "item:magoberry", "item:wikiberry"]
+blocks = [
+  { effect = "engine:pokemon", callback = "getNature" },
+]
+
+[[excluded]]
+reason = "it needs Zacian or Zamazenta, Mega Rayquaza under an older generation's rules, or more than two players"
+needs = ["pokemon:zacian", "pokemon:zamazenta"]
+blocks = [
+  { effect = "engine:pokemon", callback = "baseMoves" },
+]
+
+[[excluded]]
+reason = "only Rototiller and Thousand Arrows ask about a type by name, and neither is in ps-data"
+needs = ["move:rototiller", "move:thousandarrows"]
+blocks = [
+  { effect = "engine:pokemon", callback = "runImmunity", code = ': source' },
+]
+
+[[excluded]]
+reason = "only Zoroark has Illusion, and no Zoroark in ps-data changes forme"
+blocks = [
+  { effect = "engine:pokemon", callback = "formeChange", code = '? this.illusion.species.name' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '? this.illusion.species.name (2)' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '&& source' },
+  { effect = "engine:pokemon", callback = "formeChange", code = '{ this.ability = ""; }' },
+]
+
+[[excluded]]
+reason = "only a custom rule asks for an ability slot other than the first, which every species has"
+blocks = [
+  { effect = "engine:pokemon", callback = "formeChange", code = '|| species.abilities["0"]' },
+]
+
+[[excluded]]
+reason = "no lasting forme change in ps-data changes a Pokémon's base HP: Mega Evolutions, Mimikyu and Palafin keep theirs"
+needs = ["pokemon:zygarde", "pokemon:zygardecomplete"]
+blocks = [
+  { effect = "engine:pokemon", callback = "updateMaxHp", code = 'this.baseMaxhp = newBaseMaxHp; const newMaxHP = this.volatiles["dynamax"] ? 2 * this.baseMaxhp' },
+  { effect = "engine:pokemon", callback = "updateMaxHp", code = ': this.baseMaxhp' },
+  { effect = "engine:pokemon", callback = "updateMaxHp", code = '? 0' },
+  { effect = "engine:pokemon", callback = "updateMaxHp", code = ': Math.max(1, newMaxHP - (this.maxhp - this.hp))' },
+  { effect = "engine:pokemon", callback = "updateMaxHp", code = 'this.battle.add("-heal", this, this.getHealth, "[silent]");' },
+]
+
+[[excluded]]
+reason = "the amount is always a whole number of at least 1, given to a Pokémon with HP left"
+blocks = [
+  { effect = "engine:pokemon", callback = "damage", code = '&& d > 0' },
+  { effect = "engine:pokemon", callback = "damage", code = 'd = 1;' },
+  { effect = "engine:pokemon", callback = "heal", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "heal", code = 'return false; (2)' },
+  { effect = "engine:pokemon", callback = "sethp", code = 'return 0;' },
+  { effect = "engine:pokemon", callback = "sethp", code = 'return;' },
+]
+
+[[excluded]]
+reason = "nothing asks for a silent cure"
+blocks = [
+  { effect = "engine:pokemon", callback = "cureStatus", code = '? "[silent]"' },
+]
+
+[[excluded]]
+reason = "nothing asks it for a message"
+blocks = [
+  { effect = "engine:pokemon", callback = "runTrappingImmunity", code = 'this.battle.add("-immune", this);' },
+  { effect = "engine:pokemon", callback = "runStatusImmunity", code = '{ this.battle.add("-immune", this); }' },
+  { effect = "engine:pokemon", callback = "runStatusImmunity", code = '&& immunity !== null' },
+  { effect = "engine:pokemon", callback = "runStatusImmunity", code = '{ this.battle.add("-immune", this); } (2)' },
+]
+
+[[excluded]]
+reason = "it's only asked about a status, for a Pokémon that hasn't fainted"
+blocks = [
+  { effect = "engine:pokemon", callback = "runStatusImmunity", code = 'return false;' },
+  { effect = "engine:pokemon", callback = "runStatusImmunity", code = 'return true;' },
+]
+
+[[excluded]]
+reason = "it's always given a move or a type"
+blocks = [
+  { effect = "engine:pokemon", callback = "runImmunity", code = 'return true;' },
+]
+
+[[excluded]]
+reason = "no status has a set duration"
+blocks = [
+  { effect = "engine:pokemon", callback = "setStatus", code = 'this.statusState.duration = status.duration;' },
+  { effect = "engine:pokemon", callback = "setStatus", code = '{ this.statusState.duration = status.durationCallback.call(this.battle, this, source, sourceEffect); }' },
+]
+
+[[excluded]]
+reason = "no status's start refuses, and no AfterSetStatus handler does either"
+blocks = [
+  { effect = "engine:pokemon", callback = "setStatus", code = '{ this.battle.debug("status start [" + status.id + "] interrupted"); this.status = prevStatus; this.statusState = prevSt…' },
+  { effect = "engine:pokemon", callback = "setStatus", code = '{ return false; }' },
+]
+
+
+[[excluded]]
+reason = "nothing asks about a list of items"
+blocks = [
+  { effect = "engine:pokemon", callback = "hasItem", code = '{ if (!item.map(import_dex.toID).includes(this.item)) return false; }' },
+]
+
+[[excluded]]
+reason = "only Gulp Missile can't be suppressed yet lacks the flags that Trace, Receiver, Role Play, Doodle and Entrainment check, and no Pokémon in ps-data has it"
+needs = ["ability:gulpmissile"]
+blocks = [
+  { effect = "engine:pokemon", callback = "setAbility", code = 'return false; (2)' },
+]
+
+[[excluded]]
+reason = "Trick and Switcheroo don't say who gave the item, so it's never marked as forced on a foe"
+blocks = [
+  { effect = "engine:pokemon", callback = "eatItem", code = 'case "external": this.staleness = "external"; break;' },
+  { effect = "engine:pokemon", callback = "setItem", code = '&& !source.isAlly(this)' },
+  { effect = "engine:pokemon", callback = "setItem", code = '? "external"' },
+]
+
+[[excluded]]
+reason = "Showdown's list of restorative Berries always has Leppa Berry"
+blocks = [
+  { effect = "engine:pokemon", callback = "setItem", code = 'else { this.pendingStaleness = void 0; }' },
+]
+
+[[excluded]]
+reason = "only Burn Up and Double Shock leave a type of ???, and nothing in ps-data that can use them can also be Flying"
+blocks = [
+  { effect = "engine:pokemon", callback = "isGrounded", code = '&& "roost" in this.volatiles' },
+]
+
+[[excluded]]
+reason = "nothing in Champions handles SemiLockMove: only older generations' moves do"
+blocks = [
+  { effect = "engine:pokemon", callback = "getSemiLockedMove", code = ': lockedMove' },
+]
+
+[[excluded]]
+reason = "its only caller that passes the flag already skips it when the Pokémon may be locked"
+blocks = [
+  { effect = "engine:pokemon", callback = "getSemiLockedMove", code = 'return null;' },
+]
+
+[[excluded]]
+reason = "only trapping links two Pokémon's conditions, and neither side of it is passed on"
+blocks = [
+  { effect = "engine:pokemon", callback = "copyVolatileFrom", code = '{ delete pokemon.volatiles[i].linkedPokemon; delete pokemon.volatiles[i].linkedStatus; for (const linkedPoke of this.vol…' },
+]
+
+[[excluded]]
+reason = "no ability or item has a duration, so this is never called when one ends"
+blocks = [
+  { effect = "engine:pokemon", callback = "clearItem" },
+  { effect = "engine:pokemon", callback = "clearAbility" },
+]
+
+[[excluded]]
+reason = "a move aimed at a side or the whole field always has its user, or a place on the foes' side, as its target, and both are in the list"
+blocks = [
+  { effect = "engine:pokemon", callback = "getMoveTargets", code = '{ this.battle.retargetLastMove(targets[targets.length - 1]); }' },
 ]
