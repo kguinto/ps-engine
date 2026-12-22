@@ -1,4 +1,5 @@
-//! The ways effects change a battle: stat stages, items, weather and terrain.
+//! The ways effects change a battle: HP, PP, stat stages, items, and conditions such as
+//! weather and terrain.
 //!
 //! Effects never change the state themselves; they call these, which change it and
 //! write the log lines, as Showdown's `boost`, `useItem`, `setWeather` and `setTerrain`
@@ -6,12 +7,22 @@
 //! them afterwards. No effect the engine has ported answers either, and a battle stops
 //! before one that isn't ported can come in (`effects.rs`), so there's nothing to ask
 //! yet.
+//!
+//! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]
+//! and [`Battle::set_condition`]: their callers write the line. Each change is recorded
+//! in the step's trace (`trace.rs`). The engine's own bookkeeping between
+//! turns, in `next_turn.rs`, doesn't come through here.
 
 use crate::battle::Battle;
 use crate::state::Lasting;
+use crate::trace::HolderId;
 use crate::{
-    Arg, BoostStat, ConditionId, Effect, ItemId, LineKind, MoveId, PokemonId, Question, Tag,
+    Arg, BoostStat, Change, ConditionId, Effect, EffectName, ItemId, LineKind, MoveId, PokemonId,
+    Question, Remaining, Tag,
 };
+
+/// The weathers, which are conditions on the field kept apart from the rest.
+const WEATHERS: [&str; 4] = ["raindance", "sunnyday", "sandstorm", "snowscape"];
 
 /// How long weather and terrain last, unless their setter holds the item that makes
 /// them last longer.
@@ -55,10 +66,9 @@ impl Battle<'_> {
         // Whether the ability has been shown.
         let mut shown = secondary;
         for &(stat, change) in changes {
-            let boosts = self.state.pokemon_mut(target).boosts_mut();
-            let before = boosts.get(stat);
+            let before = self.state.pokemon(target).boosts().get(stat);
             let after = (before + change).clamp(-6, 6);
-            boosts.set(stat, after);
+            self.set_boost(target, stat, after);
             let by = after - before;
             let (kind, by) = if change < 0 || after == -6 {
                 (LineKind::Unboost, -by)
@@ -119,6 +129,115 @@ impl Battle<'_> {
         true
     }
 
+    /// Sets a stat stage, with no line.
+    pub(crate) fn set_boost(&mut self, pokemon: PokemonId, stat: BoostStat, to: i8) {
+        let boosts = self.state.pokemon_mut(pokemon).boosts_mut();
+        let from = boosts.get(stat);
+        boosts.set(stat, to);
+        if from != to {
+            self.trace_change(|battle| Change::Boost {
+                pokemon: battle.pokemon_ref(pokemon),
+                stat,
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Sets a Pokémon's HP, with no line.
+    pub(crate) fn set_hp(&mut self, pokemon: PokemonId, to: u16) {
+        let from = self.state.pokemon(pokemon).hp();
+        self.state.pokemon_mut(pokemon).set_hp(to);
+        self.trace_change(|battle| Change::Hp {
+            pokemon: battle.pokemon_ref(pokemon),
+            from,
+            to,
+        });
+    }
+
+    /// Sets the PP of one of a Pokémon's moves, with no line.
+    pub(crate) fn set_pp(&mut self, pokemon: PokemonId, id: MoveId, to: u8) {
+        let slot = self
+            .state
+            .pokemon_mut(pokemon)
+            .moves_mut()
+            .iter_mut()
+            .find(|slot| slot.id == id)
+            .expect("only a move the Pokémon has");
+        let from = slot.pp;
+        slot.pp = to;
+        self.trace_change(|battle| Change::Pp {
+            pokemon: battle.pokemon_ref(pokemon),
+            id,
+            from,
+            to,
+        });
+    }
+
+    /// Takes a Pokémon's item away once it's been used, after [`Battle::use_item`] and
+    /// the item's own effect.
+    pub(crate) fn use_up_item(&mut self, holder: PokemonId) {
+        let Some(item) = self.state.pokemon(holder).item() else {
+            return;
+        };
+        self.state.pokemon_mut(holder).use_up_item();
+        self.trace_change(|battle| Change::ItemUsedUp {
+            pokemon: battle.pokemon_ref(holder),
+            item,
+        });
+    }
+
+    /// Starts a condition, changes how long it has left, or ends it, with no line. On the
+    /// field, a weather or terrain replaces the one there.
+    pub(crate) fn set_condition(&mut self, on: HolderId, name: EffectName, left: Remaining) {
+        let turns = match left {
+            Remaining::Turns(turns) => Some(Some(turns)),
+            Remaining::UntilEnded => Some(None),
+            Remaining::Ended => None,
+        };
+        let as_move = || MoveId::new(name.as_str()).expect("a condition from a move");
+        let lasting = |turns: Option<u8>| turns.expect("it lasts a number of turns");
+        match on {
+            HolderId::Pokemon(id) => {
+                let volatiles = self.state.pokemon_mut(id).volatiles_mut();
+                match turns {
+                    Some(turns) => volatiles.insert(name, turns),
+                    None => volatiles.remove(&name),
+                };
+            }
+            HolderId::Side(side) => {
+                let conditions = &mut self.state.side_mut(side).conditions;
+                match turns {
+                    Some(turns) => conditions.insert(as_move(), lasting(turns)),
+                    None => conditions.remove(&as_move()),
+                };
+            }
+            HolderId::Field if WEATHERS.contains(&name.as_str()) => {
+                self.state.weather = turns.map(|turns| Lasting {
+                    id: ConditionId::new(name.as_str()).expect("a weather"),
+                    turns: lasting(turns),
+                });
+            }
+            HolderId::Field if name.as_str().ends_with("terrain") => {
+                self.state.terrain = turns.map(|turns| Lasting {
+                    id: as_move(),
+                    turns: lasting(turns),
+                });
+            }
+            HolderId::Field => {
+                match turns {
+                    Some(turns) => self.state.field.insert(as_move(), lasting(turns)),
+                    None => self.state.field.remove(&as_move()),
+                };
+            }
+        }
+        self.trace_change(|battle| Change::Condition {
+            on: battle.holder(on),
+            name,
+            left,
+        });
+    }
+
     /// Sets the weather, as Showdown's `setWeather` for weather from an ability.
     pub(crate) fn set_weather(&mut self, weather: ConditionId, source: PokemonId, effect: Effect) {
         if self.state.weather.is_some_and(|now| now.id == weather) {
@@ -132,7 +251,8 @@ impl Battle<'_> {
             other => unreachable!("{other} isn't weather"),
         };
         let turns = self.lasting(source, rock);
-        self.state.weather = Some(Lasting { id: weather, turns });
+        let name = Effect::Condition(weather).name();
+        self.set_condition(HolderId::Field, name, Remaining::Turns(turns));
         let args = self.started_by(Arg::Effect(Effect::Condition(weather)), source, effect);
         self.add(LineKind::Weather, args);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
@@ -145,7 +265,8 @@ impl Battle<'_> {
             return;
         }
         let turns = self.lasting(source, "terrainextender");
-        self.state.terrain = Some(Lasting { id: terrain, turns });
+        let name = Effect::Move(terrain).name();
+        self.set_condition(HolderId::Field, name, Remaining::Turns(turns));
         let args = self.started_by(Arg::Effect(Effect::Move(terrain)), source, effect);
         self.add(LineKind::FieldStart, args);
         // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.

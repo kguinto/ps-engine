@@ -8,7 +8,8 @@
 //! number into a result, which the engine has to match exactly.
 //!
 //! [`view`] lays one battle out step by step, for finding out why the two part
-//! ways. It uses a [`trace`] of the recording that the harness makes on Showdown.
+//! ways. It uses a [`trace`] of the recording that the harness makes on Showdown, and
+//! sets the engine's own trace of each step beside it ([`engine_trace`]).
 //! [`site`] makes the website of views that CI publishes, at
 //! <https://ps-engine-parity.pages.dev>.
 //!
@@ -28,6 +29,7 @@ pub mod check;
 pub mod choice;
 pub mod compare;
 pub mod disk;
+pub mod engine_trace;
 pub mod exercised;
 pub mod fingerprint;
 pub mod frame;

@@ -22,9 +22,10 @@
 use crate::battle::Battle;
 use crate::effects::{self, Residual};
 use crate::field_countdown;
+use crate::trace::HolderId;
 use crate::{
-    BattleState, Effect, EffectName, LineKind, Moment, PokemonId, Position, Question, SideId, Slot,
-    StepError,
+    BattleState, Effect, EffectName, Handler, LineKind, Moment, MoveId, PokemonId, Position,
+    Question, SideId, Slot, StepError,
 };
 
 /// An effect that acts at the end of the turn.
@@ -198,14 +199,33 @@ fn key(state: &BattleState, waiting: &Waiting) -> Option<((i32, u8), Position)> 
 }
 
 fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
+    let on_field = |battle: &mut Battle<'_>, effect| {
+        battle.trace_handler(effect, HolderId::Field, Handler::FieldResidual);
+    };
     match waiting {
-        Waiting::Weather => field_countdown::weather(battle),
-        Waiting::Terrain => field_countdown::terrain(battle),
+        Waiting::Weather => {
+            if let Some(weather) = battle.state.weather() {
+                on_field(battle, Effect::Condition(weather.id));
+            }
+            field_countdown::weather(battle)
+        }
+        Waiting::Terrain => {
+            if let Some(terrain) = battle.state.terrain() {
+                on_field(battle, Effect::Move(terrain.id));
+            }
+            field_countdown::terrain(battle)
+        }
         Waiting::TrickRoom => {
+            on_field(
+                battle,
+                Effect::Move(MoveId::new("trickroom").expect("a move")),
+            );
             field_countdown::trick_room(battle);
             Ok(())
         }
         Waiting::Tailwind(side) => {
+            let tailwind = Effect::Move(MoveId::new("tailwind").expect("a move"));
+            battle.trace_handler(tailwind, HolderId::Side(side), Handler::SideResidual);
             field_countdown::tailwind(battle, side);
             Ok(())
         }
@@ -216,17 +236,16 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             ..
         } => {
             if effects::still_has(battle, holder, effect) {
+                battle.trace_handler(effect, HolderId::Pokemon(holder), Handler::Residual);
                 (residual.run)(battle, holder)?;
             }
             Ok(())
         }
         Waiting::Lasting { holder, name } => {
-            let volatiles = battle.state.pokemon_mut(holder).volatiles_mut();
-            if let Some(Some(turns)) = volatiles.get_mut(&name) {
-                *turns -= 1;
-                if *turns == 0 {
-                    volatiles.remove(&name);
-                }
+            let volatiles = battle.state.pokemon(holder).volatiles();
+            if let Some(&Some(turns)) = volatiles.get(&name) {
+                let left = field_countdown::count_down(turns);
+                battle.set_condition(HolderId::Pokemon(holder), name, left);
             }
             Ok(())
         }

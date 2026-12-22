@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::check::{self, Outcome};
 use crate::disk::{json_files, list, parse_json, read, read_json};
+use crate::engine_trace::EngineEvent;
 use crate::recording::{Recording, Scenario};
 use crate::threads;
 
@@ -185,6 +186,26 @@ impl BattleFiles {
     ///
     /// If it was recorded on a different Showdown than its patch uses.
     pub fn check(&self, scenario: &Scenario, recording: &Recording) -> Result<Outcome, String> {
+        self.same_showdown(scenario, recording)?;
+        Ok(check::check(scenario, recording))
+    }
+
+    /// Checks a scenario as [`BattleFiles::check`] does, with the engine's trace of each
+    /// step it played.
+    ///
+    /// # Errors
+    ///
+    /// As [`BattleFiles::check`].
+    pub fn check_traced(
+        &self,
+        scenario: &Scenario,
+        recording: &Recording,
+    ) -> Result<(Outcome, Vec<Vec<EngineEvent>>), String> {
+        self.same_showdown(scenario, recording)?;
+        Ok(check::check_traced(scenario, recording))
+    }
+
+    fn same_showdown(&self, scenario: &Scenario, recording: &Recording) -> Result<(), String> {
         // A scenario the engine can't set up is for `check` to report.
         if let Ok(patch) = check::patch(scenario)
             && self.versions.commit(Some(&patch.to_string())) != Ok(&recording.showdown)
@@ -194,7 +215,7 @@ impl BattleFiles {
                  `cargo xtask parity record`"
             ));
         }
-        Ok(check::check(scenario, recording))
+        Ok(())
     }
 }
 

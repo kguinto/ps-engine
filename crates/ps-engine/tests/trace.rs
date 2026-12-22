@@ -1,0 +1,279 @@
+//! The trace each step gives back: which effects' handlers ran, what changed, and the
+//! rolls, each placed in the step's log, and that it can be turned off.
+
+use std::collections::BTreeMap;
+
+use ps_engine::{
+    AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, Effect, Gender, Handler,
+    Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonSet, Position,
+    RegulationId, Remaining, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable,
+    StepOptions, StepOutput, TraceEvent, step, step_with,
+};
+
+fn set(species: &str, ability: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
+    PokemonSet {
+        nickname: None,
+        species: SpeciesId::new(species).unwrap(),
+        gender: Some(Gender::M),
+        shiny: false,
+        ability: AbilityId::new(ability).unwrap(),
+        item: item.map(|id| ItemId::new(id).unwrap()),
+        nature: NatureId::new("serious").unwrap(),
+        stat_points: StatsTable {
+            hp: 0,
+            atk: 0,
+            def: 0,
+            spa: 0,
+            spd: 0,
+            spe: 0,
+        },
+        moves: moves.iter().map(|id| MoveId::new(id).unwrap()).collect(),
+    }
+}
+
+/// A battle at team preview.
+fn preview(p1: [PokemonSet; 2], p2: [PokemonSet; 2]) -> BattleState {
+    let player = |name: &str, team: [PokemonSet; 2]| PlayerSpec {
+        name: name.to_owned(),
+        team: team.to_vec(),
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        patch: None,
+        players: [player("Red", p1), player("Blue", p2)],
+    })
+    .unwrap();
+    step(&state, &Choices::none(), Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+fn teams() -> Choices {
+    let team = || Some(SideChoice::Team(vec![0, 1]));
+    Choices {
+        p1: team(),
+        p2: team(),
+    }
+}
+
+fn own_moves() -> Choices {
+    let both = || {
+        Some(SideChoice::Slots(vec![
+            SlotChoice::Move {
+                index: 0,
+                target: None,
+                mega: false,
+            };
+            2
+        ]))
+    };
+    Choices {
+        p1: both(),
+        p2: both(),
+    }
+}
+
+/// Intimidate against a White Herb, as everyone comes in.
+fn intimidated() -> BattleState {
+    preview(
+        [
+            set("arcanine", "intimidate", None, &["agility"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [
+            set("garchomp", "sandveil", Some("whiteherb"), &["nastyplot"]),
+            set("snorlax", "immunity", None, &["nastyplot"]),
+        ],
+    )
+}
+
+fn handlers(output: &StepOutput) -> Vec<(Effect, Handler)> {
+    output
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Handler {
+                effect, handler, ..
+            } => Some((*effect, *handler)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn changes(output: &StepOutput) -> Vec<&Change> {
+    output
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Change { change, .. } => Some(change),
+            _ => None,
+        })
+        .collect()
+}
+
+fn line_kind(entry: &LogEntry) -> LineKind {
+    match entry {
+        LogEntry::Line(line) => line.kind,
+        LogEntry::Split { secret, .. } => secret.kind,
+    }
+}
+
+#[test]
+fn handlers_and_changes_are_traced_in_order_and_placed_in_the_log() {
+    let output = step(&intimidated(), &teams(), Rolls::likeliest()).unwrap();
+    let intimidate = Effect::Ability(AbilityId::new("intimidate").unwrap());
+    let white_herb = Effect::Item(ItemId::new("whiteherb").unwrap());
+    assert_eq!(
+        handlers(&output),
+        [
+            (intimidate, Handler::Start),
+            (white_herb, Handler::AnySwitchIn)
+        ]
+    );
+    // Intimidate's handler comes just before the line it writes.
+    let TraceEvent::Handler { at, holder, .. } = output
+        .trace
+        .iter()
+        .find(|event| matches!(event, TraceEvent::Handler { .. }))
+        .unwrap()
+    else {
+        unreachable!()
+    };
+    assert_eq!(line_kind(&output.log[*at]), LineKind::Ability);
+    let Holder::Pokemon(arcanine) = holder else {
+        panic!("{holder:?}")
+    };
+    assert_eq!(arcanine.position, Some(Position::P1A));
+
+    let changes = changes(&output);
+    let boosts: Vec<_> = changes
+        .iter()
+        .filter_map(|change| match change {
+            Change::Boost {
+                pokemon,
+                stat: BoostStat::Atk,
+                from,
+                to,
+            } => Some((pokemon.position, *from, *to)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        boosts,
+        [
+            (Some(Position::P2A), 0, -1),
+            (Some(Position::P2B), 0, -1),
+            (Some(Position::P2A), -1, 0)
+        ]
+    );
+    assert!(matches!(
+        changes.last(),
+        Some(Change::ItemUsedUp { item, .. }) if item.as_str() == "whiteherb"
+    ));
+    assert!(output.trace.iter().all(|event| match event {
+        TraceEvent::Handler { at, .. }
+        | TraceEvent::Change { at, .. }
+        | TraceEvent::Roll { at, .. } => *at <= output.log.len(),
+        _ => false,
+    }));
+}
+
+#[test]
+fn turning_the_trace_off_leaves_it_empty_and_changes_nothing_else() {
+    let state = intimidated();
+    let on = step(&state, &teams(), Rolls::likeliest()).unwrap();
+    let off = step_with(
+        &state,
+        &teams(),
+        Rolls::likeliest(),
+        StepOptions { trace: false },
+    )
+    .unwrap();
+    assert!(!on.trace.is_empty());
+    assert!(off.trace.is_empty());
+    assert_eq!(
+        StepOutput {
+            trace: Vec::new(),
+            ..on
+        },
+        off
+    );
+    assert!(StepOptions::default().trace, "it's on by default");
+}
+
+#[test]
+fn each_roll_points_to_its_record_and_says_whether_it_was_drawn() {
+    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let rolls = |output: &StepOutput| -> Vec<(usize, bool)> {
+        output
+            .trace
+            .iter()
+            .filter_map(|event| match event {
+                TraceEvent::Roll { roll, drawn, .. } => Some((*roll, *drawn)),
+                _ => None,
+            })
+            .collect()
+    };
+
+    let numbers = [0; 16];
+    let drawn = step(&state, &own_moves(), Rolls::list(&numbers)).unwrap();
+    assert!(!drawn.rolls.is_empty());
+    let expected: Vec<_> = (0..drawn.rolls.len()).map(|i| (i, true)).collect();
+    assert_eq!(rolls(&drawn), expected);
+
+    let order = drawn.rolls[0].clone();
+    let chosen = BTreeMap::from([(order.id, order.value)]);
+    let given = Rolls {
+        chosen: &chosen,
+        rest: Rest::List(&numbers),
+    };
+    let output = step(&state, &own_moves(), given).unwrap();
+    assert_eq!(rolls(&output)[0], (0, false));
+    assert!(output.rolls[0].chosen);
+    assert!(matches!(output.rolls[0].value, RollValue::Order(_)));
+}
+
+#[test]
+fn the_weather_counting_down_is_traced_with_its_handler() {
+    let state = preview(
+        [
+            set("pelipper", "drizzle", None, &["nastyplot"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [
+            set("garchomp", "sandveil", None, &["nastyplot"]),
+            set("snorlax", "immunity", None, &["nastyplot"]),
+        ],
+    );
+    let started = step(&state, &teams(), Rolls::likeliest()).unwrap();
+    let rain = ps_engine::EffectName::new("raindance").unwrap();
+    assert!(changes(&started).iter().any(|change| matches!(
+        change,
+        Change::Condition { on: Holder::Field, name, left: Remaining::Turns(5) } if *name == rain
+    )));
+
+    let turn = step(&started.state, &own_moves(), Rolls::likeliest()).unwrap();
+    let field = handlers(&turn)
+        .into_iter()
+        .position(|(_, handler)| handler == Handler::FieldResidual);
+    assert!(field.is_some(), "{:?}", turn.trace);
+    assert!(changes(&turn).iter().any(|change| matches!(
+        change,
+        Change::Condition { on: Holder::Field, name, left: Remaining::Turns(4) } if *name == rain
+    )));
+    // A move's PP is taken through the same operations.
+    assert!(
+        changes(&turn).iter().any(|change| matches!(
+            change,
+            Change::Pp {
+                from: 20,
+                to: 19,
+                ..
+            }
+        )),
+        "{:?}",
+        changes(&turn)
+    );
+}

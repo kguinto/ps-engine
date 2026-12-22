@@ -22,6 +22,12 @@
 //! there or first differed there, perhaps with its own log, or never got there. A page shows
 //! that log beside Showdown's, with what differs marked. Until the engine can finish a step,
 //! there's none to show.
+//!
+//! A step the engine finished also has the engine's own trace ([`EngineEvent`]): which of
+//! its effects' handlers ran, what changed, and its rolls, each placed before the line of
+//! its log that followed. Pages and the terminal show it beside Showdown's trace. A view
+//! without one, such as one where the engine stopped at the first step, is written as
+//! before it had them.
 
 pub mod html;
 mod log_diff;
@@ -37,6 +43,7 @@ use ps_engine::{Pick, RollId, RollValue};
 use serde::{Deserialize, Serialize};
 
 use crate::check::Outcome;
+use crate::engine_trace::{EngineEvent, RollFrom};
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot};
 use crate::trace::{
     AccuracyTrace, ActionTrace, DamageTrace, EffectTrace, Event, Source, SpeedTrace, StackFrame,
@@ -82,6 +89,10 @@ pub struct StepView {
     pub rows: Vec<Row>,
     /// How many times an effect ran and changed nothing. They aren't shown.
     pub quiet: usize,
+    /// The engine's trace of the step, if it finished it. Each event is placed by the lines
+    /// of the engine's own log before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub engine_trace: Vec<EngineEvent>,
 }
 
 /// What the engine did with a step.
@@ -190,6 +201,8 @@ pub struct About<'a> {
     pub name: &'a str,
     /// How the checker found it.
     pub outcome: &'a Outcome,
+    /// The engine's trace of each step it finished, from [`check::check_traced`](crate::check::check_traced).
+    pub engine: &'a [Vec<EngineEvent>],
 }
 
 /// What the engine did with each step, from where the checker's verdict is. If it
@@ -267,6 +280,7 @@ pub fn build(
                 engine,
                 rows,
                 quiet: traced.quiet,
+                engine_trace: about.engine.get(index).cloned().unwrap_or_default(),
             })
         })
         .collect::<Result<_, String>>()?;
@@ -435,6 +449,56 @@ fn row(
 }
 
 impl StepView {
+    /// The engine's log of the step, if it finished it.
+    #[must_use]
+    pub fn engine_log(&self) -> Option<Vec<&str>> {
+        match &self.engine {
+            EngineStep::Played => Some(self.showdown_log()),
+            EngineStep::Stopped { log, .. } => log
+                .as_ref()
+                .map(|log| log.iter().map(String::as_str).collect()),
+            EngineStep::NotReached => None,
+        }
+    }
+
+    /// Showdown's log of the step.
+    #[must_use]
+    pub fn showdown_log(&self) -> Vec<&str> {
+        self.rows
+            .iter()
+            .filter_map(|row| match row {
+                Row::Line { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The engine's trace, each event with how many of Showdown's lines come before it:
+    /// where it goes beside Showdown's log, by how the two logs line up.
+    #[must_use]
+    pub fn engine_trace_by_showdown_line(&self) -> Vec<(usize, &EngineEvent)> {
+        let showdown = self.showdown_log();
+        let Some(engine) = self.engine_log() else {
+            return Vec::new();
+        };
+        let pairs = log_diff::pair_up(&showdown, &engine);
+        let before = |at: usize| {
+            pairs
+                .iter()
+                .position(|pair| pair.engine == Some(at))
+                .map_or(showdown.len(), |place| {
+                    pairs[..place]
+                        .iter()
+                        .filter(|pair| pair.showdown.is_some())
+                        .count()
+                })
+        };
+        self.engine_trace
+            .iter()
+            .map(|event| (before(event.at()), event))
+            .collect()
+    }
+
     /// What was chosen, for the step's heading, with each side's choice separated by
     /// `separator`. A step with no choice of either side's starts the battle, or, at the end,
     /// has only choices that were refused once it was over.
@@ -472,6 +536,51 @@ impl EngineStep {
             Self::Stopped { .. } => format!("stopped here: {verdict}"),
             Self::NotReached => "not reached: it stopped at an earlier step".to_owned(),
         }
+    }
+}
+
+/// One event of the engine's trace in a few words.
+#[must_use]
+pub fn engine_event(event: &EngineEvent) -> String {
+    match event {
+        EngineEvent::Handler {
+            effect,
+            holder,
+            handler,
+            ..
+        } => format!(
+            "{effect} ({}) {handler}",
+            holder.as_deref().unwrap_or("field")
+        ),
+        EngineEvent::Change { text, .. } => text.clone(),
+        EngineEvent::Roll {
+            id,
+            value,
+            from,
+            numbers,
+            ..
+        } => {
+            let from = match from {
+                RollFrom::Drawn => {
+                    let numbers: Vec<_> = numbers.iter().map(ToString::to_string).collect();
+                    format!("drawn: {}", numbers.join(", "))
+                }
+                RollFrom::Chosen => "given by name".to_owned(),
+                RollFrom::Likeliest => "the likeliest".to_owned(),
+            };
+            format!("{id} = {} ({from})", roll_value(value))
+        }
+    }
+}
+
+/// What kind of event of the engine's trace it is, as a tag: `handler`, `change` or
+/// `roll`.
+#[must_use]
+pub const fn engine_event_kind(event: &EngineEvent) -> &'static str {
+    match event {
+        EngineEvent::Handler { .. } => "handler",
+        EngineEvent::Change { .. } => "change",
+        EngineEvent::Roll { .. } => "roll",
     }
 }
 
@@ -564,10 +673,11 @@ pub(crate) mod tests {
         recording: &Recording,
         trace: &Trace,
     ) -> Result<View, String> {
-        let outcome = check::check(scenario, recording);
+        let (outcome, engine) = check::check_traced(scenario, recording);
         let about = About {
             name: "example",
             outcome: &outcome,
+            engine: &engine,
         };
         build(&about, scenario, recording, trace)
     }
@@ -682,6 +792,7 @@ pub(crate) mod tests {
         let about = About {
             name: "example",
             outcome: &outcome,
+            engine: &[],
         };
         let view = build(&about, &scenario, &recording, &trace).unwrap();
         let engine: Vec<_> = view.steps.iter().map(|step| step.engine.clone()).collect();
@@ -731,6 +842,7 @@ pub(crate) mod tests {
         let about = About {
             name: "example",
             outcome: &outcome,
+            engine: &[],
         };
         build(&about, &scenario, &recording, &trace).unwrap()
     }
@@ -781,6 +893,74 @@ pub(crate) mod tests {
     fn a_view_without_a_stack_trace_is_written_as_before() {
         let text = serde_json::to_string(&view()).unwrap();
         assert!(!text.contains("\"stack\""));
+    }
+
+    #[test]
+    fn a_step_the_engine_finished_has_its_trace_and_others_have_none() {
+        let view = view();
+        // The engine plays the first two steps, and stops at the attack in the third.
+        assert!(
+            view.steps[0].engine_trace.is_empty(),
+            "nothing runs before the battle"
+        );
+        let switch_in = &view.steps[1].engine_trace;
+        assert!(
+            switch_in.iter().any(|event| matches!(
+                event,
+                EngineEvent::Handler { effect, handler, .. }
+                    if effect == "ability:intimidate" && handler == "onStart"
+            )),
+            "{switch_in:?}"
+        );
+        assert!(switch_in.iter().any(
+            |event| matches!(event, EngineEvent::Change { text, .. } if text.contains("atk 0 → -1"))
+        ));
+        assert!(view.steps[2].engine_trace.is_empty());
+        // Each is placed before the line of the log that follows it.
+        let lines = view.steps[1].showdown_log();
+        for (before, event) in view.steps[1].engine_trace_by_showdown_line() {
+            assert_eq!(before, event.at());
+            if let EngineEvent::Handler { effect, .. } = event
+                && effect == "ability:intimidate"
+            {
+                assert!(lines[before].starts_with("|-ability|"), "{}", lines[before]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_view_without_the_engines_trace_is_written_as_before() {
+        let mut view = view();
+        for step in &mut view.steps {
+            step.engine_trace.clear();
+        }
+        let text = serde_json::to_string(&view).unwrap();
+        assert!(!text.contains("engine_trace"));
+    }
+
+    #[test]
+    fn the_engines_trace_is_placed_by_its_own_log_where_the_two_differ() {
+        let mut step = view().steps[1].clone();
+        let mut log: Vec<String> = step
+            .showdown_log()
+            .iter()
+            .map(|l| (*l).to_owned())
+            .collect();
+        // The engine wrote a line Showdown didn't, before everything else.
+        log.insert(0, "|-message|extra".to_owned());
+        step.engine = EngineStep::Stopped { log: Some(log) };
+        for event in &mut step.engine_trace {
+            match event {
+                EngineEvent::Handler { at, .. }
+                | EngineEvent::Change { at, .. }
+                | EngineEvent::Roll { at, .. } => *at += 1,
+            }
+        }
+        let placed = step.engine_trace_by_showdown_line();
+        assert!(!placed.is_empty());
+        for (before, event) in placed {
+            assert_eq!(before + 1, event.at());
+        }
     }
 
     #[test]

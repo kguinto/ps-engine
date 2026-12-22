@@ -25,6 +25,15 @@ The first thing that isn't the same on both sides, with where it is and what eac
 A **mismatch** with nothing to compare, such as the engine refusing a choice that Showdown accepted.
 _Avoid_: error, crash
 
+**Showdown's trace**:
+What the harness writes down when it plays a recording again on Showdown, for the viewer: where each number was drawn, which effects did something, and calculations step by step. Never compared with anything.
+
+**Engine trace**:
+What the engine did during a step, which every step gives back unless the caller turns it off: each effect's **handler** that ran, each change made through the engine's operations, and each **roll**, placed in the step's log. Shown beside **Showdown's trace**, never compared with it.
+
+**Handler**:
+One of an effect's functions for a moment, such as Intimidate's `onStart`.
+
 ## What the scenarios test
 
 **Roll**:

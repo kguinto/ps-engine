@@ -111,7 +111,8 @@ fn pokemon_name(pokemon: &PokemonRef, state: &BattleState) -> String {
     }
 }
 
-const fn stat_name(stat: BoostStat) -> &'static str {
+/// A stat as Showdown's log names it, such as `atk`.
+pub(crate) const fn stat_name(stat: BoostStat) -> &'static str {
     match stat {
         BoostStat::Atk => "atk",
         BoostStat::Def => "def",

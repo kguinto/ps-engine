@@ -12,19 +12,20 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::trace::HolderId;
 use crate::{
-    AbilityId, Arg, ConditionId, Effect, ItemId, LineKind, MoveId, Question, RollId, SideId,
-    StepError, Tag, TypeName,
+    AbilityId, Arg, ConditionId, Effect, ItemId, LineKind, MoveId, Question, Remaining, RollId,
+    SideId, StepError, Tag, TypeName,
 };
 
 pub(crate) fn weather(battle: &mut Battle<'_>) -> Result<(), StepError> {
-    let Some(weather) = battle.state.weather.as_mut() else {
+    let Some(weather) = battle.state.weather else {
         return Ok(());
     };
-    weather.turns -= 1;
     let id = weather.id;
-    if weather.turns == 0 {
-        battle.state.weather = None;
+    let left = count_down(weather.turns);
+    battle.set_condition(HolderId::Field, Effect::Condition(id).name(), left);
+    if left == Remaining::Ended {
         battle.add(LineKind::Weather, vec![Arg::Text("none".into())]);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
         battle.count_moment(Question::WeatherOrder);
@@ -72,7 +73,7 @@ fn sandstorm(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
         if hp == 0 {
             return Err(StepError::Unported(Cow::Borrowed("fainting")));
         }
-        battle.state.pokemon_mut(id).set_hp(hp);
+        battle.set_hp(id, hp);
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(id)),
             Arg::Hp(battle.hp_info(id)),
@@ -103,12 +104,12 @@ pub(crate) fn terrain(battle: &mut Battle<'_>) -> Result<(), StepError> {
             )));
         }
     }
-    let Some(terrain) = battle.state.terrain.as_mut() else {
+    let Some(terrain) = battle.state.terrain else {
         return Ok(());
     };
-    terrain.turns -= 1;
-    if terrain.turns == 0 {
-        battle.state.terrain = None;
+    let left = count_down(terrain.turns);
+    battle.set_condition(HolderId::Field, Effect::Move(id).name(), left);
+    if left == Remaining::Ended {
         battle.add(LineKind::FieldEnd, vec![Arg::Effect(Effect::Move(id))]);
         // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
         battle.count_moment(Question::TerrainOrder);
@@ -119,10 +120,10 @@ pub(crate) fn terrain(battle: &mut Battle<'_>) -> Result<(), StepError> {
 /// Trick Room counts down, and ends when it runs out.
 pub(crate) fn trick_room(battle: &mut Battle<'_>) {
     let id = MoveId::new("trickroom").expect("a move");
-    if let Some(turns) = battle.state.field.get_mut(&id) {
-        *turns -= 1;
-        if *turns == 0 {
-            battle.state.field.remove(&id);
+    if let Some(&turns) = battle.state.field.get(&id) {
+        let left = count_down(turns);
+        battle.set_condition(HolderId::Field, Effect::Move(id).name(), left);
+        if left == Remaining::Ended {
             battle.add(LineKind::FieldEnd, vec![Arg::Effect(Effect::Move(id))]);
         }
     }
@@ -131,13 +132,20 @@ pub(crate) fn trick_room(battle: &mut Battle<'_>) {
 /// Tailwind on a side counts down, and ends when it runs out.
 pub(crate) fn tailwind(battle: &mut Battle<'_>, side: SideId) {
     let id = MoveId::new("tailwind").expect("a move");
-    let conditions = &mut battle.state.side_mut(side).conditions;
-    if let Some(turns) = conditions.get_mut(&id) {
-        *turns -= 1;
-        if *turns == 0 {
-            conditions.remove(&id);
+    if let Some(&turns) = battle.state.side(side).conditions.get(&id) {
+        let left = count_down(turns);
+        battle.set_condition(HolderId::Side(side), Effect::Move(id).name(), left);
+        if left == Remaining::Ended {
             let args = vec![Arg::Side(side), Arg::Effect(Effect::Move(id))];
             battle.add(LineKind::SideEnd, args);
         }
+    }
+}
+
+/// How long something that had `turns` left has left after counting down one.
+pub(crate) const fn count_down(turns: u8) -> Remaining {
+    match turns.saturating_sub(1) {
+        0 => Remaining::Ended,
+        left => Remaining::Turns(left),
     }
 }

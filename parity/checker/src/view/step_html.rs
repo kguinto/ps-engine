@@ -4,12 +4,17 @@
 //! The engine's side is the same as Showdown's for a step it played the same, and empty for one
 //! it didn't finish. For the step where it first differed, `view/log_diff.rs` lines the two up,
 //! and lines far from any difference can be folded.
+//!
+//! What led to a line comes just above it: Showdown's trace on its side, then the engine's on
+//! the other. The engine's is placed by its own log, so it stays with its own lines where the
+//! two logs differ.
 
 use std::fmt::Write;
 
 use super::log_diff::{Pair, pair_up, split_difference};
 use super::row_html::row_html;
-use super::{EngineStep, Row, StepView};
+use super::{EngineStep, Row, StepView, engine_event, engine_event_kind};
+use crate::engine_trace::EngineEvent;
 use crate::frame::escape;
 use crate::verdict::Verdict;
 
@@ -42,27 +47,45 @@ pub(super) fn step_html(
     );
     let sides = Sides::new(step);
     let mut pairs = sides.pairs.iter().enumerate().peekable();
+    let mut engine = step.engine_trace.iter().peekable();
+    // Showdown's rows that led to its next line, waiting for it.
+    let mut waiting: Vec<&Row> = Vec::new();
+    let mut lead_up = |out: &mut String, pair: Option<&Pair>, waiting: &mut Vec<&Row>| {
+        if pair.is_none_or(|pair| pair.showdown.is_some()) {
+            for row in waiting.drain(..) {
+                showdown_row(out, row);
+            }
+        }
+        let engine_line = pair.map_or(usize::MAX, |pair| pair.engine.unwrap_or(0));
+        if pair.is_none_or(|pair| pair.engine.is_some()) {
+            while let Some(event) = engine.next_if(|event| event.at() <= engine_line) {
+                engine_row(out, event);
+            }
+        }
+    };
     for row in &step.rows {
-        let Row::Line { number, .. } = row else {
-            // Lines only the engine has, at the end of the log.
-            if matches!(row, Row::Requests { .. }) {
-                for (at, _) in pairs.by_ref() {
+        match row {
+            Row::Line { number, .. } => {
+                // Lines only the engine has come before the one that follows them.
+                for (at, pair) in pairs.by_ref() {
+                    lead_up(out, Some(pair), &mut waiting);
                     sides.row(out, index, at, differs);
+                    if pair.showdown == Some(number - 1) {
+                        break;
+                    }
                 }
             }
-            let (kind, _, cell) = row_html(row);
-            let _ = write!(
-                out,
-                "<tr class=\"kind-{kind}\"><td class=\"n\"></td><td>{cell}</td><td class=\"n\"></td><td></td></tr>"
-            );
-            continue;
-        };
-        // Lines only the engine has come before the one that follows them.
-        for (at, pair) in pairs.by_ref() {
-            sides.row(out, index, at, differs);
-            if pair.showdown == Some(number - 1) {
-                break;
+            Row::Requests { .. } => {
+                // Lines only the engine has, at the end of the log.
+                for (at, pair) in pairs.by_ref() {
+                    lead_up(out, Some(pair), &mut waiting);
+                    sides.row(out, index, at, differs);
+                }
+                lead_up(out, None, &mut waiting);
+                showdown_row(out, row);
             }
+            Row::State { .. } => showdown_row(out, row),
+            _ => waiting.push(row),
         }
     }
     if step.quiet > 0 {
@@ -73,6 +96,26 @@ pub(super) fn step_html(
         );
     }
     out.push_str("</table></div></section>");
+}
+
+/// A row of Showdown's that isn't a line of its log.
+fn showdown_row(out: &mut String, row: &Row) {
+    let (kind, _, cell) = row_html(row);
+    let _ = write!(
+        out,
+        "<tr class=\"kind-{kind}\"><td class=\"n\"></td><td>{cell}</td><td class=\"n\"></td><td></td></tr>"
+    );
+}
+
+/// An event of the engine's trace, on its side.
+fn engine_row(out: &mut String, event: &EngineEvent) {
+    let _ = write!(
+        out,
+        "<tr class=\"kind-engine\"><td class=\"n\"></td><td></td><td class=\"n\"></td><td>\
+         <span class=\"tag engine\">{}</span>{}</td></tr>",
+        engine_event_kind(event),
+        escape(&engine_event(event))
+    );
 }
 
 /// How many lines to keep around a difference when the ones that are the same are folded.

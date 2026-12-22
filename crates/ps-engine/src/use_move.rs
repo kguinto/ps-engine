@@ -21,10 +21,11 @@ use ps_data::Accuracy;
 use crate::battle::Battle;
 use crate::effects;
 use crate::moves::{self, Usable};
+use crate::trace::HolderId;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, HpInfo, LineKind,
-    Moment, MoveId, MoveTarget, PokemonId, Position, Question, RollId, RollTarget, Stage,
-    StepError, Tag,
+    AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, Handler, HpInfo,
+    LineKind, Moment, MoveId, MoveTarget, PokemonId, Position, Question, Remaining, RollId,
+    RollTarget, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -56,7 +57,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         .find(|slot| slot.id == id)
         .expect("a chosen move is one of its user's");
     slot.used = true;
-    if slot.pp == 0 {
+    let pp = slot.pp;
+    if pp == 0 {
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(user)),
             Arg::Text("nopp".into()),
@@ -65,7 +67,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.add(LineKind::Cant, args);
         return Ok(());
     }
-    slot.pp -= 1;
+    battle.set_pp(user, id, pp - 1);
     battle.state.pokemon_mut(user).set_last_move(id);
     // A Choice item locks its holder into the move, as Showdown's `onModifyMove` for it.
     let choice = battle
@@ -73,14 +75,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         .pokemon(user)
         .item()
         .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
-    if choice {
-        let lock = EffectName::new("choicelock").expect("an effect");
-        battle
-            .state
-            .pokemon_mut(user)
-            .volatiles_mut()
-            .entry(lock)
-            .or_insert(None);
+    let lock = EffectName::new("choicelock").expect("an effect");
+    if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
+        battle.set_condition(HolderId::Pokemon(user), lock, Remaining::UntilEnded);
     }
     let occurrence = battle.count_use(position, id);
     let moment = |target, stage| EffectMoment {
@@ -161,12 +158,14 @@ fn hits(
     target: PokemonId,
     name: RollId,
 ) -> Result<bool, StepError> {
-    if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit)
-        && !try_hit(battle, user, target)
-    {
-        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        battle.attr_last_move(Tag::Still);
-        return Ok(false);
+    if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
+        let effect = Effect::Move(usable.id);
+        battle.trace_handler(effect, HolderId::Pokemon(user), Handler::TryHit);
+        if !try_hit(battle, user, target) {
+            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+            battle.attr_last_move(Tag::Still);
+            return Ok(false);
+        }
     }
     // Psychic Terrain stops a move with raised priority aimed at a foe, unless the foe
     // isn't grounded, which isn't ported.
@@ -285,15 +284,19 @@ fn apply(
         // Showdown rounds to the nearest, halves up, and heals at least 1.
         let amount = ((max * numerator * 2 + denominator) / (denominator * 2)).max(1);
         let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
-        battle.state.pokemon_mut(target).set_hp(healed);
+        battle.set_hp(target, healed);
         let line = vec![
             Arg::Pokemon(battle.pokemon_ref(target)),
             Arg::Hp(battle.hp_info(target)),
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
     }
-    if let Some(hooks) = usable.hooks
-        && !(hooks.hit)(battle, user, target)?
+    let hit = usable.hooks.map(|hooks| hooks.hit);
+    if hit.is_some() {
+        battle.trace_handler(Effect::Move(id), HolderId::Pokemon(user), Handler::Hit);
+    }
+    if let Some(hit) = hit
+        && !hit(battle, user, target)?
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
         battle.attr_last_move(Tag::Still);
