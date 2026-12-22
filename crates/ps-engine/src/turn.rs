@@ -21,6 +21,8 @@
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
 //! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is cancelled.
+//! A move that switches its user out, as U-turn does, stops the turn there until its
+//! player chooses who comes in (`self_switch.rs`), and the turn then goes on.
 //!
 //! After the turn's first event, and after each switch, Mega Evolution and move, Showdown
 //! checks for effects that are waiting to act (`Update`). Nothing the engine has acts
@@ -35,7 +37,8 @@ use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, drag, end_of_turn, mega, moves, next_turn, speed, switch_in,
+    Question, RollId, StepError, drag, end_of_turn, mega, moves, next_turn, self_switch, speed,
+    switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -69,7 +72,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         .filter(|action| action.mega)
         .map(|action| action.user)
         .collect();
-    let mut actions: Vec<(MoveAction, i8)> = actions.into_iter().zip(fractional).collect();
+    let actions: Vec<(MoveAction, i8)> = actions.into_iter().zip(fractional).collect();
     // Showdown sorts them all in one queue, switches before Mega Evolutions.
     let switches = switch_order(battle, switches)?;
     let megas = mega::order(battle, &megas)?;
@@ -97,6 +100,18 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         battle.count_moment(Question::EffectOrder);
     }
 
+    play_moves(battle, actions)
+}
+
+/// The rest of a turn from its moves: the moves still to come, in order, then the end of
+/// the turn. A move that switches its user out, such as U-turn, stops the turn partway
+/// until its player has chosen who comes in (`self_switch.rs`); the step that takes the
+/// choice brings them in and comes back here with the moves left.
+pub(crate) fn play_moves(
+    battle: &mut Battle<'_>,
+    mut actions: Vec<(MoveAction, i8)>,
+) -> Result<(), StepError> {
+    battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     loop {
         // Showdown cancels the move of a Pokémon dragged out before it moved.
         actions.retain(|(action, _)| battle.state.position(action.user).is_some());
@@ -119,7 +134,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         }
         use_move::run(battle, action)?;
         drag::run(battle)?;
-        if battle.after_action() {
+        if battle.after_action() || self_switch::stop(battle, &actions) {
             return Ok(());
         }
     }

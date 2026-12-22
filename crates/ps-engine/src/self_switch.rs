@@ -1,0 +1,63 @@
+//! Moves that switch their user out partway through the turn, such as U-turn, Volt
+//! Switch and Flip Turn: Showdown's `switchFlag` and its mid-turn switch request.
+//!
+//! An attack with `selfSwitch` that hits marks its user to switch out, if the user
+//! still has HP and its side has someone to bring in. A user that faints before its
+//! action is over doesn't switch, as Showdown's `faint` clears the mark.
+//!
+//! Once the move's action is over, after the check for waiting effects that ends every
+//! action, Showdown gives Pursuit its chance, which checks for waiting effects again: a
+//! moment, counted though Champions has no Pursuit. Then it asks the user's player who
+//! comes in, and the other player waits. The turn stops there: the step ends with the
+//! moves still to come kept in the state, in the order Showdown's queue has them, with
+//! their fractions of priority (`RestOfTurn`). The step that takes the choice brings the
+//! Pokémon in as a replacement is (`replacements.rs`), its switch line naming the move
+//! (`[from] U-turn`), with its rolls named after the move's user
+//! (`t1:after-p1a:switch-order`), and then plays the rest of the turn (`turn.rs`).
+//!
+//! Baton Pass, Shed Tail, Parting Shot and Chilly Reception also switch their users out,
+//! but do more, so they aren't ported (`moves.rs`).
+
+use crate::battle::Battle;
+use crate::state::{Progress, RestOfTurn};
+use crate::use_move::MoveAction;
+use crate::{MoveId, PokemonId, Question, Slot};
+
+impl Battle<'_> {
+    /// Marks a Pokémon to switch out once its move's action is over, if it still has HP
+    /// and its side has someone to bring in.
+    pub(crate) fn switch_out(&mut self, user: PokemonId, id: MoveId) {
+        if self.state.pokemon(user).hp() > 0 && self.can_bring_in(user.side) {
+            self.switching_out = Some((user, id));
+        }
+    }
+}
+
+/// After an action, stops the turn to ask who replaces a Pokémon its move switched out,
+/// keeping `actions`, the moves still to come. Says whether it stopped.
+pub(crate) fn stop(battle: &mut Battle<'_>, actions: &[(MoveAction, i8)]) -> bool {
+    let Some((user, source)) = battle.switching_out.take() else {
+        return false;
+    };
+    let Some(position) = battle.state.position(user) else {
+        return false;
+    };
+    if battle.state.pokemon(user).hp() == 0 || !battle.can_bring_in(user.side) {
+        return false;
+    }
+    // Pursuit's chance, then the check for waiting effects after it.
+    battle.count_moment(Question::EffectOrder);
+    let mut slots = [[false; 2]; 2];
+    let slot = match position.slot {
+        Slot::A => 0,
+        Slot::B => 1,
+    };
+    slots[user.side.index()][slot] = true;
+    battle.state.progress = Progress::Switch(slots);
+    battle.state.rest_of_turn = Some(RestOfTurn {
+        moves: actions.to_vec(),
+        after: position,
+        source,
+    });
+    true
+}

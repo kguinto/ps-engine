@@ -73,8 +73,10 @@ impl std::error::Error for StepError {}
 /// The first step starts the battle and takes no choices: it ends at team preview. The
 /// second takes both teams and ends when the players choose their first moves. Each one
 /// after that plays a turn with the moves chosen, and ends when the players choose the
-/// next turn's, or who replaces Pokémon that fainted, or when the battle is won. A step
-/// that takes replacements brings them in and ends at the next turn's choice.
+/// next turn's, or who replaces Pokémon that fainted, or one that a move such as U-turn
+/// switched out partway through the turn, or when the battle is won. A step that takes
+/// replacements brings them in and ends at the next turn's choice, after playing the
+/// rest of the turn if it stopped partway.
 ///
 /// # Errors
 ///

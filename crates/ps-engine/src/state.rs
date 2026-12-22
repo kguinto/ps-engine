@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::reveal::Revealed;
 use crate::spec::SpecError;
+use crate::use_move::MoveAction;
 use crate::{
     BattleSpec, ConditionId, EffectName, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
     RegulationId, Requests, RollId, SideId, Slot, ask,
@@ -34,6 +35,23 @@ pub struct BattleState {
     pub(crate) sides: [Side; 2],
     /// What names this turn's rolls so far, kept while the turn waits for replacements.
     pub(crate) counts: TurnCounts,
+    /// The rest of the turn, kept while it waits for a Pokémon to replace one that left
+    /// partway through it, as with U-turn (`self_switch.rs`).
+    pub(crate) rest_of_turn: Option<RestOfTurn>,
+}
+
+/// What's left of a turn that stopped partway for a switch: Showdown's queue, which
+/// isn't sorted again when the turn goes on.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct RestOfTurn {
+    /// The moves still to come, each with the fraction of priority it was given when
+    /// choices were made (`turn.rs`).
+    pub moves: Vec<(MoveAction, i8)>,
+    /// Where the Pokémon whose move made the switch is: the moment the switches are
+    /// named after.
+    pub after: Position,
+    /// The move that switches its user out, which the line for the one coming in names.
+    pub source: MoveId,
 }
 
 /// The counts that name a turn's rolls (`battle.rs`), kept in the state when a step ends
@@ -119,6 +137,7 @@ impl BattleState {
                 Side::new(SideId::P2, p2, &patch)?,
             ],
             counts: TurnCounts::default(),
+            rest_of_turn: None,
         })
     }
 

@@ -1,7 +1,8 @@
 //! Sending a Pokémon onto the field: the one in its place leaves, it comes in, and the
 //! log says so. Showdown's `switchIn`, for a switch the player chose, a Pokémon replacing
-//! one that fainted, one dragged in by a move such as Roar (`drag.rs`), and the leads at
-//! the start of the battle. What happens once it's in is `switch_in.rs`.
+//! one that fainted or that a move such as U-turn switched out (`self_switch.rs`), one
+//! dragged in by a move such as Roar (`drag.rs`), and the leads at the start of the
+//! battle. What happens once it's in is `switch_in.rs`.
 //!
 //! A Pokémon leaving loses everything that lasts only while it's on the field: its stat
 //! changes, its volatile conditions, any ability it was given and the move it last used.
@@ -20,7 +21,10 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::{Arg, HpInfo, LineKind, PokemonId, Position, Question, Slot, StepError, speed};
+use crate::{
+    Arg, Effect, HpInfo, LineKind, MoveId, PokemonId, Position, Question, Slot, StepError, Tag,
+    speed,
+};
 
 /// A switch chosen for this turn.
 #[derive(Clone, Copy, Debug)]
@@ -52,17 +56,24 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     Ok(())
 }
 
-/// Brings a Pokémon in to replace one that fainted. Nothing happens to the fainted one
-/// but losing its status, which Showdown empties then.
-pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction) {
+/// Brings a Pokémon in to replace one that fainted, or one that `source`, a move such as
+/// U-turn, switched out. Nothing happens to a fainted one but losing its status, which
+/// Showdown empties then. One switched out loses what lasts only on the field, and the
+/// line for the one coming in names the move. Pursuit has had its chance already.
+pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction, source: Option<MoveId>) {
     let SwitchAction { user, target } = action;
     let position = battle
         .state
         .position(user)
         .expect("a Pokémon to replace is on the field");
-    battle.state.pokemon_mut(user).clear_fainted_status();
+    if battle.state.pokemon(user).hp() > 0 {
+        battle.state.pokemon_mut(user).leave_field();
+    } else {
+        battle.state.pokemon_mut(user).clear_fainted_status();
+    }
     take_place(battle, target, position);
-    come_in(battle, target, Entry::Switch);
+    let entry = source.map_or(Entry::Switch, Entry::SwitchedOutBy);
+    come_in(battle, target, entry);
 }
 
 /// Drags a Pokémon in to take the place of one a move forced out, as Showdown's `dragIn`.
@@ -83,6 +94,8 @@ pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) {
 pub(crate) enum Entry {
     /// Sent out by its player.
     Switch,
+    /// Sent out by its player for one that a move such as U-turn switched out.
+    SwitchedOutBy(MoveId),
     /// Dragged in by a move. Showdown runs its switch-in effects straight away rather than
     /// queueing them, so its Speed isn't recorded.
     Drag,
@@ -114,9 +127,15 @@ pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId, entry: Entry) {
         status: pokemon.status(),
     };
     let shown = battle.pokemon_ref(id);
-    let args = vec![Arg::Pokemon(shown), Arg::Details(shown), Arg::Hp(hp)];
+    let mut args = vec![Arg::Pokemon(shown), Arg::Details(shown), Arg::Hp(hp)];
+    if let Entry::SwitchedOutBy(id) = entry {
+        args.push(Arg::Tag(
+            Tag::From,
+            Some(Box::new(Arg::Effect(Effect::Move(id)))),
+        ));
+    }
     let kind = match entry {
-        Entry::Switch => LineKind::Switch,
+        Entry::Switch | Entry::SwitchedOutBy(_) => LineKind::Switch,
         Entry::Drag => LineKind::Drag,
     };
     battle.add_with_hp(id, kind, args);
