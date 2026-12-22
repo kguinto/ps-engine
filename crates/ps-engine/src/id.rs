@@ -116,8 +116,9 @@ id!(
     }
 );
 
-/// Showdown's shared conditions that can come up in Champions.
-const CONDITIONS: [&str; 25] = [
+/// Showdown's shared conditions that can come up in Champions, and `recoil`, which
+/// Showdown names as the cause of recoil damage.
+const CONDITIONS: [&str; 26] = [
     "brn",
     "choicelock",
     "commanded",
@@ -134,6 +135,7 @@ const CONDITIONS: [&str; 25] = [
     "partiallytrapped",
     "psn",
     "raindance",
+    "recoil",
     "sandstorm",
     "slp",
     "snowscape",

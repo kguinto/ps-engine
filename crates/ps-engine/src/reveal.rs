@@ -23,6 +23,12 @@
 //! the request already showed as disabled is refused as unavailable once, then as
 //! invalid. Being trapped is shown the same way in Showdown, but switching isn't
 //! supported yet, so nothing here does that.
+//!
+//! Two parts of `updateDisabledRequest` aren't needed yet. When every move in the request
+//! ends up disabled, it also takes away `canMegaEvo`, which matters once Mega Evolution is
+//! ported. And in singles it doesn't show the moves hidden by `maybeDisabled`; instead,
+//! choosing a move while it's set means the choice can't be taken back (`cantUndo`). The
+//! engine only plays doubles.
 
 use serde::{Deserialize, Serialize};
 
