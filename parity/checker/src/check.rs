@@ -313,7 +313,7 @@ pub(crate) fn read_choices(
     state: &BattleState,
 ) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
-        let names = |name: &str| {
+        let pokemon = |name: &str| {
             let lineup = state.side(side).lineup();
             let place = lineup.iter().position(|&index| {
                 let pokemon = state.pokemon(ps_engine::PokemonId { side, index });
@@ -321,6 +321,22 @@ pub(crate) fn read_choices(
                     || pokemon.species().as_str() == ps_data::to_id(name)
             })?;
             u8::try_from(place).ok()
+        };
+        // Showdown counts the Pokémon choosing as the engine does: those on the field that
+        // haven't fainted, from the left.
+        let moves = |place: usize, id: &str| {
+            let (_, chooser) = state
+                .active()
+                .into_iter()
+                .filter(|(position, id)| position.side == side && state.pokemon(*id).hp() > 0)
+                .nth(place)?;
+            let known = state.pokemon(chooser).moves();
+            let index = known.iter().position(|slot| slot.id.as_str() == id)?;
+            u8::try_from(index).ok()
+        };
+        let names = choice::Names {
+            pokemon: &pokemon,
+            moves: &moves,
         };
         let Some(text) = choice.as_deref() else {
             return Ok(None);
@@ -340,7 +356,7 @@ pub(crate) fn read_choices(
         {
             return Err(format!("{text:?} brings more than {bring}"));
         }
-        choice::parse(side, text, &names).map(Some)
+        choice::parse(side, text, names).map(Some)
     };
     Ok(ps_engine::Choices {
         p1: read(SideId::P1, &choices.p1)?,

@@ -39,6 +39,8 @@ pub(crate) struct MoveAction {
     pub id: MoveId,
     /// The position it's aimed at, for moves that need one chosen.
     pub target: Option<Position>,
+    /// Its user Mega Evolves first (`mega.rs`).
+    pub mega: bool,
 }
 
 /// Uses a move, if its user is still on the field.

@@ -153,7 +153,7 @@ pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), St
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 13] = [
+const QUIET: [&str; 15] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison
@@ -163,9 +163,11 @@ const QUIET: [&str; 13] = [
     "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects
     // Items.
-    "damprock",        // no code: rain checks for it
-    "heatrock",        // no code: sun checks for it
-    "icyrock",         // no code: snow checks for it
+    "abomasite",   // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "aggronite",   // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "damprock",    // no code: rain checks for it
+    "heatrock",    // no code: sun checks for it
+    "icyrock",     // no code: snow checks for it
     "sitrusberry", // only acts at half HP or less: the engine stops where it would (field_countdown.rs, attack.rs)
     "smoothrock",  // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
