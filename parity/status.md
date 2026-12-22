@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 151 of 1553 |
+| Scenarios matched | 155 of 1553 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -20,7 +20,6 @@
 | unported: ability: Inner Focus | 15 |
 | unported: ability: Sheer Force | 15 |
 | unported: ability: Aroma Veil | 14 |
-| unported: ability: Compound Eyes | 14 |
 | unported: ability: Frisk | 14 |
 | unported: ability: Infiltrator | 14 |
 | unported: ability: Limber | 14 |
@@ -28,7 +27,6 @@
 | unported: ability: Technician | 14 |
 | unported: ability: Torrent | 14 |
 | unported: ability: Ice Body | 13 |
-| unported: ability: Keen Eye | 13 |
 | unported: ability: Pressure | 13 |
 | unported: ability: Pickup | 12 |
 | unported: ability: Flash Fire | 11 |
@@ -53,6 +51,7 @@
 | unported: ability: Scrappy | 7 |
 | unported: ability: Stance Change | 7 |
 | unported: ability: Telepathy | 7 |
+| unported: item: Light Clay | 7 |
 | unported: ability: Competitive | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
@@ -78,8 +77,9 @@
 | unported: ability: Tough Claws | 5 |
 | unported: ability: Water Bubble | 5 |
 | unported: ability: Zero to Hero | 5 |
+| unported: item: Babiri Berry | 5 |
 | unported: item: Charcoal | 5 |
-| unported: item: Light Clay | 5 |
+| unported: item: Meowsticite | 5 |
 | unported: item: Mystic Water | 5 |
 | unported: ability: Adaptability | 4 |
 | unported: ability: Gale Wings | 4 |
@@ -95,23 +95,25 @@
 | unported: ability: Sand Rush | 4 |
 | unported: ability: Sharpness | 4 |
 | unported: ability: Shed Skin | 4 |
-| unported: ability: Snow Cloak | 4 |
 | unported: ability: Solid Rock | 4 |
 | unported: ability: Thick Fat | 4 |
-| unported: item: Babiri Berry | 4 |
+| unported: item: Aspear Berry | 4 |
 | unported: item: Big Root | 4 |
+| unported: item: Binding Band | 4 |
 | unported: item: Black Belt | 4 |
 | unported: item: Charti Berry | 4 |
 | unported: item: Eject Button | 4 |
+| unported: item: Focus Band | 4 |
+| unported: item: Froslassite | 4 |
 | unported: item: Kasib Berry | 4 |
 | unported: item: Light Ball | 4 |
+| unported: item: Persim Berry | 4 |
 | unported: item: Rocky Helmet | 4 |
 | unported: item: Shell Bell | 4 |
 | unported: ability: Battle Armor | 3 |
 | unported: ability: Cheek Pouch | 3 |
 | unported: ability: Cud Chew | 3 |
 | unported: ability: Dry Skin | 3 |
-| unported: ability: Flower Veil | 3 |
 | unported: ability: Forecast | 3 |
 | unported: ability: Gooey | 3 |
 | unported: ability: Heavy Metal | 3 |
@@ -136,17 +138,17 @@
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Vital Spirit | 3 |
 | unported: item: Air Balloon | 3 |
-| unported: item: Aspear Berry | 3 |
-| unported: item: Binding Band | 3 |
 | unported: item: Colbur Berry | 3 |
 | unported: item: Fairy Feather | 3 |
 | unported: item: Flame Orb | 3 |
-| unported: item: Focus Band | 3 |
 | unported: item: Gengarite | 3 |
 | unported: item: Grassy Seed | 3 |
+| unported: item: Leek | 3 |
+| unported: item: Leppa Berry | 3 |
 | unported: item: Muscle Band | 3 |
-| unported: item: Persim Berry | 3 |
+| unported: item: Oran Berry | 3 |
 | unported: item: Poison Barb | 3 |
+| unported: item: Psychic Seed | 3 |
 | unported: item: Roseli Berry | 3 |
 | unported: item: Sceptilite | 3 |
 | unported: item: Silver Powder | 3 |
@@ -182,6 +184,7 @@
 | unported: ability: Volt Absorb | 2 |
 | unported: ability: Water Absorb | 2 |
 | unported: item: Assault Vest | 2 |
+| unported: item: Black Glasses | 2 |
 | unported: item: Bright Powder | 2 |
 | unported: item: Cheri Berry | 2 |
 | unported: item: Chesto Berry | 2 |
@@ -189,21 +192,25 @@
 | unported: item: Chimechite | 2 |
 | unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
+| unported: item: Expert Belt | 2 |
 | unported: item: Garchompite | 2 |
 | unported: item: Garchompite Z | 2 |
 | unported: item: Haban Berry | 2 |
-| unported: item: Leek | 2 |
+| unported: item: Hard Stone | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Lum Berry | 2 |
 | unported: item: Metagrossite | 2 |
 | unported: item: Metronome | 2 |
+| unported: item: Miracle Seed | 2 |
 | unported: item: Mirror Herb | 2 |
+| unported: item: Normal Gem | 2 |
 | unported: item: Occa Berry | 2 |
-| unported: item: Oran Berry | 2 |
 | unported: item: Payapa Berry | 2 |
-| unported: item: Psychic Seed | 2 |
+| unported: item: Pecha Berry | 2 |
 | unported: item: Rindo Berry | 2 |
 | unported: item: Sharpedonite | 2 |
+| unported: item: Shuca Berry | 2 |
+| unported: item: Toxic Orb | 2 |
 | unported: item: Twisted Spoon | 2 |
 | unported: item: Yache Berry | 2 |
 | unported: ability: Analytic | 1 |
@@ -236,39 +243,35 @@
 | unported: ability: White Smoke | 1 |
 | unported: item: Adrenaline Orb | 1 |
 | unported: item: Banettite | 1 |
-| unported: item: Black Glasses | 1 |
 | unported: item: Blazikenite | 1 |
 | unported: item: Charizardite Y | 1 |
 | unported: item: Chesnaughtite | 1 |
 | unported: item: Choice Band | 1 |
 | unported: item: Choice Specs | 1 |
+| unported: item: Chople Berry | 1 |
 | unported: item: Coba Berry | 1 |
 | unported: item: Crabominite | 1 |
-| unported: item: Expert Belt | 1 |
+| unported: item: Electric Seed | 1 |
+| unported: item: Floettite | 1 |
 | unported: item: Focus Sash | 1 |
-| unported: item: Froslassite | 1 |
-| unported: item: Hard Stone | 1 |
 | unported: item: Iron Ball | 1 |
 | unported: item: Kebia Berry | 1 |
 | unported: item: King's Rock | 1 |
 | unported: item: Latiosite | 1 |
-| unported: item: Leppa Berry | 1 |
+| unported: item: Life Orb | 1 |
 | unported: item: Magnet | 1 |
-| unported: item: Miracle Seed | 1 |
+| unported: item: Misty Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
-| unported: item: Normal Gem | 1 |
 | unported: item: Passho Berry | 1 |
-| unported: item: Pecha Berry | 1 |
 | unported: item: Pinsirite | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Scizorite | 1 |
 | unported: item: Scope Lens | 1 |
 | unported: item: Shed Shell | 1 |
-| unported: item: Shuca Berry | 1 |
+| unported: item: Silk Scarf | 1 |
 | unported: item: Soft Sand | 1 |
 | unported: item: Staraptite | 1 |
 | unported: item: Tanga Berry | 1 |
-| unported: item: Toxic Orb | 1 |
 | unported: item: Tyranitarite | 1 |
 | unported: item: Wacan Berry | 1 |
 | unported: item: Wise Glasses | 1 |
@@ -324,8 +327,8 @@
 | ability/commander-only-once | unported: ability: Commander |
 | ability/commander-partner-switches | unported: ability: Commander |
 | ability/competitive-foe-lowers-stat | unported: ability: Competitive |
-| ability/compound-eyes-helps-accuracy | unported: ability: Compound Eyes |
-| ability/compound-eyes-hurricane-in-rain | unported: ability: Compound Eyes |
+| ability/compound-eyes-helps-accuracy | unported: move: Sleep Powder |
+| ability/compound-eyes-hurricane-in-rain | unported: move: Rain Dance |
 | ability/contrary-reverses-stat-changes | unported: ability: Contrary |
 | ability/corrosion-poisons-steel-type | unported: ability: Corrosion |
 | ability/costar-copies-boosts | unported: move: Dragon Cheer |
@@ -367,20 +370,20 @@
 | ability/electromorphosis-charges-up | unported: ability: Electromorphosis |
 | ability/emergency-exit-leaves-below-half | unported: ability: Emergency Exit |
 | ability/emergency-exit-nobody-left | unported: ability: Emergency Exit |
-| ability/fairy-aura-boosts-everyone | unported: ability: Flower Veil |
-| ability/fairy-aura-does-not-stack | unported: ability: Flower Veil |
-| ability/fairy-aura-not-announced-under-mold-breaker | unported: ability: Flower Veil |
+| ability/fairy-aura-boosts-everyone | unported: item: Floettite |
+| ability/fairy-aura-does-not-stack | unported: item: Floettite |
+| ability/fairy-aura-not-announced-under-mold-breaker | unported: item: Floettite |
 | ability/filter-weakens-super-effective | unported: ability: Filter |
 | ability/fire-mane-boosts-fire-moves | unported: ability: Unnerve |
 | ability/flame-body-burns | unported: ability: Flame Body |
 | ability/flame-body-does-not-always-burn | unported: ability: Flame Body |
 | ability/flash-fire-boosts-physical | unported: ability: Flash Fire |
 | ability/flash-fire-boosts-special | unported: ability: Flash Fire |
-| ability/flower-veil-allows-rest | unported: ability: Flower Veil |
-| ability/flower-veil-blocks-side-effect-silently | unported: ability: Flower Veil |
-| ability/flower-veil-blocks-stat-drop | unported: ability: Flower Veil |
-| ability/flower-veil-blocks-status | unported: ability: Flower Veil |
-| ability/flower-veil-blocks-synchronize | unported: ability: Flower Veil |
+| ability/flower-veil-allows-rest | unported: move: Rest |
+| ability/flower-veil-blocks-side-effect-silently | unported: ability: Static |
+| ability/flower-veil-blocks-stat-drop | match |
+| ability/flower-veil-blocks-status | unported: move: Will-O-Wisp |
+| ability/flower-veil-blocks-synchronize | unported: ability: Synchronize |
 | ability/fluffy-contact-and-fire | unported: ability: Fluffy |
 | ability/forecast-follows-weather | unported: ability: Forecast |
 | ability/forecast-only-castform | unported: ability: Forecast |
@@ -442,9 +445,9 @@
 | ability/intimidate-substitute | unported: move: Substitute |
 | ability/iron-fist-boosts-punches | unported: ability: Iron Fist |
 | ability/justified-dark-hit | unported: ability: Justified |
-| ability/keen-eye-blocks-silently | unported: ability: Keen Eye |
-| ability/keen-eye-ignores-evasion | unported: ability: Keen Eye |
-| ability/keen-eye-stops-reflected-drop | unported: ability: Keen Eye |
+| ability/keen-eye-blocks-silently | match |
+| ability/keen-eye-ignores-evasion | unported: move: Facade |
+| ability/keen-eye-stops-reflected-drop | unported: move: Gravity |
 | ability/klutz-does-not-stop-mega-evolution | unported: ability: Klutz |
 | ability/klutz-given-by-entrainment | unported: ability: Klutz |
 | ability/klutz-ignores-choice-scarf | unported: ability: Klutz |
@@ -612,8 +615,8 @@
 | ability/slow-start-wears-off | unported: ability: Slow Start |
 | ability/slush-rush-doubles-speed | unported: ability: Slush Rush |
 | ability/sniper-strengthens-crits | unported: ability: Sniper |
-| ability/snow-cloak-lowers-accuracy | unported: ability: Snow Cloak |
-| ability/snow-cloak-not-from-sand | unported: ability: Snow Cloak |
+| ability/snow-cloak-lowers-accuracy | unported: move: Snowscape |
+| ability/snow-cloak-not-from-sand | unported: move: Sandstorm |
 | ability/snow-warning-starts-snow | match |
 | ability/solar-power-in-sandstorm | unported: ability: Solar Power |
 | ability/solar-power-in-sun | unported: ability: Solar Power |
@@ -716,9 +719,9 @@
 | attack/charge-and-electric-terrain | unported: move: Charge |
 | attack/charge-beam-raises-special-attack-only-sometimes | match |
 | attack/comeuppance-fails-without-damage-taken | unported: ability: Scrappy |
-| attack/compound-eyes-and-bright-powder | unported: ability: Compound Eyes |
-| attack/compound-eyes-and-gravity | unported: ability: Compound Eyes |
-| attack/compound-eyes-and-sand-veil | unported: ability: Compound Eyes |
+| attack/compound-eyes-and-bright-powder | unported: item: Bright Powder |
+| attack/compound-eyes-and-gravity | unported: move: Gravity |
+| attack/compound-eyes-and-sand-veil | unported: move: Thunder |
 | attack/crit-ignores-attackers-lowered-attack | match |
 | attack/crit-ignores-defense-boost | match |
 | attack/damage-rounded-to-zero-deals-one | unported: item: Shell Bell |
@@ -727,11 +730,11 @@
 | attack/draco-meteor-at-the-lowest-stage | unported: move: Rest |
 | attack/dragon-darts-hits-each-foe-once | unported: move: Dragon Darts |
 | attack/drain-heals-user | match |
-| attack/effects-use-old-speed | unported: ability: Snow Cloak |
+| attack/effects-use-old-speed | unported: item: Sitrus Berry |
 | attack/electric-terrain-and-safeguard | unported: move: Safeguard |
 | attack/electric-terrain-and-safeguard-against-yawn | unported: move: Safeguard |
 | attack/flinch-slower-target | match |
-| attack/flower-veil-and-keen-eye | unported: ability: Keen Eye |
+| attack/flower-veil-and-keen-eye | match |
 | attack/focus-sash | unported: ability: Flame Body |
 | attack/focus-sash-and-endure | unported: item: Focus Sash |
 | attack/foul-play-uses-the-targets-attack | match |
@@ -776,7 +779,7 @@
 | attack/scale-shot-raises-speed-after-its-hits | match |
 | attack/scope-lens-and-dragon-cheer | unported: item: Scope Lens |
 | attack/secondary-lowers-stat | match |
-| attack/sheer-cold-does-not-affect-ice-types | unported: ability: Snow Cloak |
+| attack/sheer-cold-does-not-affect-ice-types | match |
 | attack/sheer-cold-less-accurate-for-other-types | match |
 | attack/sheer-force-and-kings-rock | unported: ability: Sheer Force |
 | attack/sitrus-berry-between-hits | unported: item: Sitrus Berry |
@@ -1075,8 +1078,8 @@
 | mega-stone/excadrite-cannot-be-knocked-off | unported: ability: Sand Rush |
 | mega-stone/falinksite-cannot-be-knocked-off | unported: ability: Battle Armor |
 | mega-stone/feraligite-cannot-be-knocked-off | unported: ability: Torrent |
-| mega-stone/floettite-cannot-be-knocked-off | unported: ability: Flower Veil |
-| mega-stone/froslassite-cannot-be-knocked-off | unported: ability: Snow Cloak |
+| mega-stone/floettite-cannot-be-knocked-off | unported: item: Floettite |
+| mega-stone/froslassite-cannot-be-knocked-off | unported: item: Froslassite |
 | mega-stone/galladite-cannot-be-knocked-off | unported: ability: Steadfast |
 | mega-stone/garchompite-cannot-be-knocked-off | unported: item: Garchompite |
 | mega-stone/garchompitez-cannot-be-knocked-off | unported: item: Garchompite Z |
@@ -1103,14 +1106,14 @@
 | mega-stone/mawilite-cannot-be-knocked-off | unported: item: Mawilite |
 | mega-stone/medichamite-cannot-be-knocked-off | unported: ability: Pure Power |
 | mega-stone/meganiumite-cannot-be-knocked-off | unported: item: Meganiumite |
-| mega-stone/meowsticite-cannot-be-knocked-off | unported: ability: Keen Eye |
+| mega-stone/meowsticite-cannot-be-knocked-off | unported: item: Meowsticite |
 | mega-stone/metagrossite-cannot-be-knocked-off | unported: item: Metagrossite |
-| mega-stone/pidgeotite-cannot-be-knocked-off | unported: ability: Keen Eye |
+| mega-stone/pidgeotite-cannot-be-knocked-off | unported: item: Pidgeotite |
 | mega-stone/pinsirite-cannot-be-knocked-off | unported: item: Pinsirite |
 | mega-stone/pyroarite-cannot-be-knocked-off | unported: ability: Rivalry |
 | mega-stone/raichunitex-cannot-be-knocked-off | unported: ability: Static |
 | mega-stone/raichunitey-cannot-be-knocked-off | unported: ability: Static |
-| mega-stone/sablenite-cannot-be-knocked-off | unported: ability: Keen Eye |
+| mega-stone/sablenite-cannot-be-knocked-off | unported: item: Sablenite |
 | mega-stone/salamencite-cannot-be-knocked-off | unported: item: Salamencite |
 | mega-stone/sceptilite-cannot-be-knocked-off | unported: item: Sceptilite |
 | mega-stone/scizorite-cannot-be-knocked-off | unported: ability: Swarm |
@@ -1118,7 +1121,7 @@
 | mega-stone/scovillainite-cannot-be-knocked-off | unported: ability: Chlorophyll |
 | mega-stone/scraftinite-cannot-be-knocked-off | unported: ability: Shed Skin |
 | mega-stone/sharpedonite-cannot-be-knocked-off | unported: item: Sharpedonite |
-| mega-stone/skarmorite-cannot-be-knocked-off | unported: ability: Keen Eye |
+| mega-stone/skarmorite-cannot-be-knocked-off | unported: item: Skarmorite |
 | mega-stone/slowbronite-cannot-be-knocked-off | unported: ability: Oblivious |
 | mega-stone/staraptite-cannot-be-knocked-off | unported: item: Staraptite |
 | mega-stone/starminite-cannot-be-knocked-off | unported: ability: Illuminate |
@@ -1508,7 +1511,7 @@
 | move/psychic-terrain-ignores-pokemon-in-the-air | unported: move: Psychic Terrain |
 | move/psychic-terrain-stops-priority-moves | unported: move: Psychic Terrain |
 | move/quash-fails-if-target-moved | unported: move: Quash |
-| move/quash-fails-in-singles | unported: ability: Keen Eye |
+| move/quash-fails-in-singles | unported: move: Quash |
 | move/quash-makes-target-move-last | unported: move: Quash |
 | move/quick-guard-blocks-prankster | unported: move: Quick Guard |
 | move/quick-guard-blocks-priority-moves | unported: move: Quick Guard |

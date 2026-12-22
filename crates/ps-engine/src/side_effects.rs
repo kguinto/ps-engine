@@ -23,6 +23,7 @@ use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 use crate::Remaining;
 use crate::battle::Battle;
 use crate::damage::Hit;
+use crate::effects;
 use crate::moves;
 use crate::recharge;
 use crate::trace::Holding;
@@ -122,6 +123,7 @@ fn apply(
                 status_name(status)
             ))));
         }
+        effects::stops_status(battle, hit.target, status, hit.user)?;
         battle.set_status_by_side_effect(hit.target, status);
     }
     match effect.volatile_status.as_deref() {

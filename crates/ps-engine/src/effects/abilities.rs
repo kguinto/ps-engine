@@ -2,13 +2,16 @@
 
 mod blaze;
 mod clearbody;
+mod compoundeyes;
 mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
+mod flowerveil;
 mod grassysurge;
 mod hypercutter;
 mod intimidate;
+mod keeneye;
 mod marvelscale;
 mod mirrorarmor;
 mod overgrow;
@@ -16,12 +19,16 @@ mod prankster;
 mod psychicsurge;
 mod roughskin;
 mod sandstream;
+mod sandveil;
 mod shadowtag;
+mod snowcloak;
 mod snowwarning;
 mod speedboost;
 mod stall;
 mod swiftswim;
 mod trace;
+
+pub(crate) use flowerveil::stops_status;
 
 use super::Hooks;
 use crate::battle::Battle;
@@ -34,13 +41,16 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
         "blaze" => blaze::HOOKS,
         "clearbody" => clearbody::HOOKS,
+        "compoundeyes" => compoundeyes::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "flowerveil" => flowerveil::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "keeneye" => keeneye::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "overgrow" => overgrow::HOOKS,
@@ -48,7 +58,9 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "psychicsurge" => psychicsurge::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandstream" => sandstream::HOOKS,
+        "sandveil" => sandveil::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
+        "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,

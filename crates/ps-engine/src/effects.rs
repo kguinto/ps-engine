@@ -22,6 +22,8 @@
 mod abilities;
 mod items;
 
+pub(crate) use abilities::stops_status;
+
 use std::borrow::Cow;
 
 use crate::battle::Battle;
@@ -57,12 +59,20 @@ pub(crate) struct Hooks {
     /// Its holder is hit by an attack that uses its Defense: Showdown's `onModifyDef`.
     /// Body Press attacks with its user's Defense, but asks `onModifyAtk` (`damage.rs`).
     pub modify_defense: Option<ModifyStat>,
+    /// A move is aimed at its holder: Showdown's `onModifyAccuracy`, which changes the
+    /// move's accuracy before stages (`hit_steps.rs`).
+    pub modify_accuracy: Option<ModifyAccuracy>,
+    /// Its holder uses a move: Showdown's `onSourceModifyAccuracy`.
+    pub source_modify_accuracy: Option<ModifyAccuracy>,
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
     /// holder and the hit.
     pub damaging_hit: Option<DamagingHit>,
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
+    /// The stats of its holder or a Pokémon beside it are about to change: Showdown's
+    /// `onAllyTryBoost`. Called with the holder; the attempt names whose stats change.
+    pub ally_try_boost: Option<TryBoost>,
 }
 
 /// What an effect does to a change to its holder's stats before it's made, and its
@@ -87,6 +97,15 @@ pub(crate) struct ModifyStat {
     pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> Option<Modifier>,
 }
 
+/// How an effect changes a move's accuracy, and its priority: higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct ModifyAccuracy {
+    /// Showdown's `onModifyAccuracyPriority`, or `onSourceModifyAccuracyPriority`.
+    pub priority: i8,
+    /// The multiplier, if it changes anything, called with the holder.
+    pub run: fn(&Battle<'_>, PokemonId) -> Option<Modifier>,
+}
+
 /// What an effect does at the end of the turn, and when. Lower orders go first.
 #[derive(Clone, Copy)]
 pub(crate) struct Residual {
@@ -108,8 +127,11 @@ impl Hooks {
         residual: None,
         modify_attack: None,
         modify_defense: None,
+        modify_accuracy: None,
+        source_modify_accuracy: None,
         damaging_hit: None,
         try_boost: None,
+        ally_try_boost: None,
     };
 }
 
@@ -211,14 +233,13 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 15] = [
+const QUIET: [&str; 14] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
-    "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "abomasite",   // a Mega Stone: only stops it being taken, and nothing takes items yet
