@@ -13,11 +13,12 @@
 //! A finished step's log, requests and state are put in Showdown's form by
 //! [`showdown`] to be compared. Speed ties are given to the engine by name, and a name
 //! that doesn't fit what Showdown has under it is a difference; [`compare`] says when
-//! one fits. Its other rolls so far are chances, such as accuracy, which take their
-//! numbers from the recording's in order: each is compared with Showdown's as how many
-//! results were possible and the number drawn. Rolls of other kinds can't be compared
-//! yet, so a step that makes one is unported. When the numbers run out, the step is
-//! played again with more, only to see whether a tie under a wrong name used them up.
+//! one fits. Its other rolls so far are chances, such as accuracy, and damage rolls,
+//! which take their numbers from the recording's in order: each is compared with
+//! Showdown's as how many results were possible and the number drawn. Rolls of other
+//! kinds can't be compared yet, so a step that makes one is unported. When the numbers
+//! run out, the step is played again with more, only to see whether a tie under a wrong
+//! name used them up.
 
 use std::collections::BTreeMap;
 
@@ -277,9 +278,11 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
             }
+            // Showdown's damage roll is `random(16)`.
+            (RollValue::Damage(_), false) => rolls.push(Roll(16, record.numbers[0])),
             _ => {
                 return Err(Stop::Unported(
-                    "comparing rolls other than speed ties and chances".to_owned(),
+                    "comparing rolls other than speed ties, chances and damage".to_owned(),
                 ));
             }
         }
@@ -413,7 +416,10 @@ mod tests {
     fn the_engine_starts_the_battle_and_stops_at_the_first_attack() {
         let (scenario, recording) = example();
         let outcome = check(&scenario, &recording);
-        assert_eq!(outcome.verdict, Verdict::Unported("attacks".to_owned()));
+        assert_eq!(
+            outcome.verdict,
+            Verdict::Unported("attacks that hit more than one Pokémon".to_owned())
+        );
         let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
         assert_eq!(outcome.lines, started);
         assert_eq!((outcome.steps, outcome.step), (2, Some(2)));

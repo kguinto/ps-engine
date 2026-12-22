@@ -252,7 +252,8 @@ mod tests {
         /// Saves a status where the example matched, so now it no longer does.
         fn matched_before(&self) {
             let status = self.read("parity/status.json");
-            let matched = status.replace("unported: attacks", "match");
+            let matched =
+                status.replace("unported: attacks that hit more than one Pokémon", "match");
             assert_ne!(status, matched);
             self.write("parity/status.json", &matched);
         }
@@ -280,7 +281,10 @@ mod tests {
         repo.write("base/status.json", &repo.read("parity/status.json"));
         repo.matched_before();
         let why = repo.compare().1.unwrap_err();
-        assert_eq!(why, "this used to match: turn/example: unported: attacks");
+        assert_eq!(
+            why,
+            "this used to match: turn/example: unported: attacks that hit more than one Pokémon"
+        );
         assert!(repo.read("reports/comparison.md").contains("| 0 of 1 |"));
         assert_eq!(repo.read("reports/random.txt"), "");
         // Nothing differs, so there's nothing to show.
