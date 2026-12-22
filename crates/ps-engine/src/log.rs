@@ -8,7 +8,7 @@ use std::borrow::Cow;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Effect, PokemonId, Position, SideId, SpeciesId, StatusId};
+use crate::{BoostStat, Effect, PokemonId, Position, SideId, SpeciesId, StatusId};
 
 /// A line in the log.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,12 +42,18 @@ pub struct Line {
 pub enum Arg {
     /// A Pokémon.
     Pokemon(PokemonRef),
+    /// What a Pokémon looks like: its species and forme, level, gender and whether it's
+    /// shiny.
+    Details(PokemonRef),
     /// A side.
     Side(SideId),
     /// A move, ability, item or condition.
     Effect(Effect),
-    /// HP and status.
+    /// HP and status. Its own player sees it exactly, and everyone else as a share of
+    /// the maximum, so a line with one is always a [`LogEntry::Split`].
     Hp(HpInfo),
+    /// A stat that can be raised or lowered.
+    Stat(BoostStat),
     /// An extra detail, such as what caused the line.
     Tag(Tag, Option<Box<Arg>>),
     /// A number.
@@ -124,6 +130,9 @@ pub enum Tag {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LineKind {
+    /// An empty line, which comes before each turn's actions and before the effects at
+    /// the end of a turn.
+    Spacer,
     /// A player's name.
     Player,
     /// How many Pokémon a player brings.

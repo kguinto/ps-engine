@@ -442,7 +442,7 @@ mod tests {
         assert!(page.contains("<a href=\"next.html\">Next →</a>") && !page.contains("Previous"));
         assert!(page.contains("kind-damage"));
         assert!(page.contains("Engine: <span class=\"differs\">stopped here"));
-        assert!(page.contains("not reached: it stopped at an earlier step"));
+        assert!(page.contains("Engine: <span class=\"mute\">the same as Showdown"));
         assert!(page.contains(
             "<details class=\"setup\"><summary><b>Before the battle:</b> the engine has the same"
         ));
@@ -461,6 +461,10 @@ mod tests {
     #[test]
     fn a_difference_is_linked_to_and_marked() {
         let mut view = view();
+        for step in &mut view.steps {
+            step.engine = EngineStep::NotReached;
+        }
+        view.steps[0].engine = EngineStep::Stopped { log: None };
         view.verdict = line_differs(0, 1, "a", "b");
         let page = html(&view, &Around::default());
         assert!(page.contains("<a href=\"#s0-l1\">Go to the first difference</a>"));

@@ -1,14 +1,20 @@
 //! Reads choices in Showdown's syntax: `move 1 +2 mega, switch 3`.
+//!
+//! A switch can name the Pokémon instead, by its name or species, as Showdown allows:
+//! `switch Alakazam`. Which one that is depends on the battle, so the caller says.
 
 use ps_engine::{Position, SideChoice, SideId, Slot, SlotChoice};
+
+/// Finds a Pokémon by name for a switch: its place among the side's Pokémon, from 0.
+pub type Names<'a> = &'a dyn Fn(&str) -> Option<u8>;
 
 /// Reads one side's choice.
 ///
 /// # Errors
 ///
-/// If it isn't a choice in the form the harness writes. Showdown also accepts names,
-/// such as `move Protect`, but those aren't needed here.
-pub fn parse(side: SideId, text: &str) -> Result<SideChoice, String> {
+/// If it isn't a choice in the form the harness writes. Showdown also accepts moves by
+/// name, such as `move Protect`, but those aren't needed here.
+pub fn parse(side: SideId, text: &str, names: Names<'_>) -> Result<SideChoice, String> {
     let error = || format!("can't read the choice {text:?}");
     if let Some(order) = text.strip_prefix("team ") {
         let places = order.chars().map(|c| c.to_digit(10).and_then(from_one));
@@ -18,13 +24,18 @@ pub fn parse(side: SideId, text: &str) -> Result<SideChoice, String> {
             .ok_or_else(error);
     }
     text.split(',')
-        .map(|part| parse_slot(side, part.trim()))
+        .map(|part| parse_slot(side, part.trim(), names))
         .collect::<Option<_>>()
         .map(SideChoice::Slots)
         .ok_or_else(error)
 }
 
-fn parse_slot(side: SideId, text: &str) -> Option<SlotChoice> {
+fn parse_slot(side: SideId, text: &str, names: Names<'_>) -> Option<SlotChoice> {
+    if let Some(name) = text.strip_prefix("switch ")
+        && name.parse::<u32>().is_err()
+    {
+        return names(name).map(SlotChoice::Switch);
+    }
     let mut words = text.split(' ');
     let choice = match words.next()? {
         "pass" => SlotChoice::Pass,
@@ -82,6 +93,27 @@ mod tests {
             target,
             mega,
         }
+    }
+
+    fn no_names(_: &str) -> Option<u8> {
+        None
+    }
+
+    fn parse(side: SideId, text: &str) -> Result<SideChoice, String> {
+        super::parse(side, text, &no_names)
+    }
+
+    #[test]
+    fn a_switch_can_name_the_pokemon() {
+        let names = |name: &str| (name == "Mr. Mime").then_some(2);
+        assert_eq!(
+            super::parse(SideId::P1, "switch Mr. Mime, move 1", &names),
+            Ok(SideChoice::Slots(vec![
+                SlotChoice::Switch(2),
+                attack(0, None, false)
+            ]))
+        );
+        assert!(super::parse(SideId::P1, "switch Alakazam", &names).is_err());
     }
 
     #[test]

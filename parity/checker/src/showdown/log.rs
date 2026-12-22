@@ -1,0 +1,163 @@
+//! Writes the engine's log as Showdown's raw log: `|switch|p1a: Chompy|Garchomp, L50, M|183/183`.
+//!
+//! Each line is its kind's name, then its arguments, joined by `|`. A line only one side
+//! sees exactly, such as one with HP, is written as Showdown does: `|split|p1`, the line
+//! that side sees, then the one everyone else sees.
+//!
+//! Showdown names an effect on its own by its name (`White Herb`), and after `[from]`
+//! with its kind (`item: White Herb`). Terrain is the exception: its lines name it with
+//! its kind, as `move: Electric Terrain`.
+//!
+//! Pokémon are named as they were when the line was written, from the state after the
+//! step for what can't change: their names, genders and whether they're shiny.
+
+use ps_engine::{Arg, BattleState, BoostStat, Effect, Line, LineKind, LogEntry, PokemonRef, Tag};
+
+use super::text;
+
+/// Which half of a split line is being written.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Half {
+    Secret,
+    Public,
+}
+
+/// The raw log, with both halves of each split line.
+///
+/// # Errors
+///
+/// For something this doesn't know how Showdown writes yet, named.
+pub fn lines(log: &[LogEntry], state: &BattleState) -> Result<Vec<String>, String> {
+    let mut lines = Vec::new();
+    for entry in log {
+        match entry {
+            LogEntry::Line(line) => lines.push(write(line, state, Half::Secret)?),
+            LogEntry::Split {
+                side,
+                secret,
+                public,
+            } => {
+                lines.push(format!("|split|{side}"));
+                lines.push(write(secret, state, Half::Secret)?);
+                lines.push(match public {
+                    Some(public) => write(public, state, Half::Public)?,
+                    None => String::new(),
+                });
+            }
+        }
+    }
+    Ok(lines)
+}
+
+fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String> {
+    let mut text = format!("|{}", kind(line.kind)?);
+    for arg in &line.args {
+        text.push('|');
+        text.push_str(&self::arg(arg, line.kind, state, half)?);
+    }
+    Ok(text)
+}
+
+fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<String, String> {
+    Ok(match arg {
+        Arg::Pokemon(pokemon) => pokemon_name(pokemon, state),
+        Arg::Details(pokemon) => {
+            let real = state.pokemon(pokemon.looks_like);
+            text::details(pokemon.species, real.gender(), real.shiny())
+        }
+        Arg::Side(side) => side.to_string(),
+        Arg::Effect(effect) => match (kind, effect) {
+            (LineKind::FieldStart | LineKind::FieldEnd, Effect::Move(_)) => {
+                text::full_effect(*effect)?
+            }
+            _ => text::effect(*effect)?,
+        },
+        Arg::Hp(hp) => match half {
+            Half::Secret => text::exact_hp(hp),
+            Half::Public => text::shared_hp(hp),
+        },
+        Arg::Stat(stat) => stat_name(*stat).to_owned(),
+        Arg::Tag(tag, value) => {
+            let value = match value.as_deref() {
+                None => None,
+                Some(Arg::Effect(effect)) => Some(text::full_effect(*effect)?),
+                Some(other) => Some(self::arg(other, kind, state, half)?),
+            };
+            let tag = tag_name(*tag);
+            value.map_or_else(|| format!("[{tag}]"), |value| format!("[{tag}] {value}"))
+        }
+        Arg::Number(n) => n.to_string(),
+        Arg::Text(text) => text.to_string(),
+    })
+}
+
+/// `p1a: Chompy` on the field, `p1: Chompy` off it.
+fn pokemon_name(pokemon: &PokemonRef, state: &BattleState) -> String {
+    let name = state.pokemon(pokemon.looks_like).name();
+    match pokemon.position {
+        Some(position) => format!("{position}: {name}"),
+        None => format!("{}: {name}", pokemon.looks_like.side),
+    }
+}
+
+const fn stat_name(stat: BoostStat) -> &'static str {
+    match stat {
+        BoostStat::Atk => "atk",
+        BoostStat::Def => "def",
+        BoostStat::Spa => "spa",
+        BoostStat::Spd => "spd",
+        BoostStat::Spe => "spe",
+        BoostStat::Accuracy => "accuracy",
+        BoostStat::Evasion => "evasion",
+    }
+}
+
+const fn tag_name(tag: Tag) -> &'static str {
+    match tag {
+        Tag::From => "from",
+        Tag::Of => "of",
+        Tag::Silent => "silent",
+        Tag::Still => "still",
+        Tag::Miss => "miss",
+        Tag::NoTarget => "notarget",
+        Tag::Anim => "anim",
+        Tag::Spread => "spread",
+        Tag::Upkeep => "upkeep",
+        Tag::Msg => "msg",
+        Tag::Eat => "eat",
+        Tag::Weaken => "weaken",
+        Tag::Fatigue => "fatigue",
+        Tag::Wisher => "wisher",
+        Tag::PartiallyTrapped => "partiallytrapped",
+        Tag::Damage => "damage",
+        Tag::Interrupt => "interrupt",
+    }
+}
+
+/// The name Showdown gives a kind of line.
+fn kind(kind: LineKind) -> Result<&'static str, String> {
+    Ok(match kind {
+        LineKind::Spacer => "",
+        LineKind::Player => "player",
+        LineKind::TeamSize => "teamsize",
+        LineKind::GameType => "gametype",
+        LineKind::Gen => "gen",
+        LineKind::Tier => "tier",
+        LineKind::Rule => "rule",
+        LineKind::ClearPoke => "clearpoke",
+        LineKind::Poke => "poke",
+        LineKind::TeamPreview => "teampreview",
+        LineKind::Start => "start",
+        LineKind::Turn => "turn",
+        LineKind::Switch => "switch",
+        LineKind::Ability => "-ability",
+        LineKind::Boost => "-boost",
+        LineKind::Unboost => "-unboost",
+        LineKind::ClearNegativeBoost => "-clearnegativeboost",
+        LineKind::EndItem => "-enditem",
+        LineKind::Weather => "-weather",
+        LineKind::FieldStart => "-fieldstart",
+        LineKind::FieldEnd => "-fieldend",
+        other => return Err(format!("how Showdown writes a {other:?} line")),
+    })
+}

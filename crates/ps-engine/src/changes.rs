@@ -1,0 +1,172 @@
+//! The ways effects change a battle: stat stages, items, weather and terrain.
+//!
+//! Effects never change the state themselves; they call these, which change it and
+//! write the log lines, as Showdown's `boost`, `useItem`, `setWeather` and `setTerrain`
+//! do. Showdown also asks other effects first whether each change may happen, and tells
+//! them afterwards. No effect the engine has ported answers either, and a battle stops
+//! before one that isn't ported can come in (`effects.rs`), so there's nothing to ask
+//! yet.
+
+use crate::battle::Battle;
+use crate::state::Lasting;
+use crate::{
+    Arg, BoostStat, ConditionId, Effect, ItemId, LineKind, MoveId, PokemonId, Question, Tag,
+};
+
+/// How long weather and terrain last, unless their setter holds the item that makes
+/// them last longer.
+const TURNS: u8 = 5;
+const LONGER_TURNS: u8 = 8;
+
+impl Battle<'_> {
+    /// The foes of a Pokémon that are on the field and haven't fainted, from the left.
+    pub(crate) fn foes(&self, pokemon: PokemonId) -> Vec<PokemonId> {
+        self.state
+            .active()
+            .into_iter()
+            .map(|(_, id)| id)
+            .filter(|id| id.side != pokemon.side && self.state.pokemon(*id).hp() > 0)
+            .collect()
+    }
+
+    /// Raises or lowers stats, as Showdown's `boost`. `secondary` is for a change that
+    /// comes with something else, such as Intimidate's, which says so even when the
+    /// stat can't go any further.
+    pub(crate) fn boost(
+        &mut self,
+        target: PokemonId,
+        changes: &[(BoostStat, i8)],
+        effect: Effect,
+        secondary: bool,
+    ) {
+        if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
+            return;
+        }
+        let foe = target.side.foe();
+        let foe_left = self
+            .state
+            .side(foe)
+            .lineup()
+            .iter()
+            .any(|&index| self.state.pokemon(PokemonId { side: foe, index }).hp() > 0);
+        if !foe_left {
+            return;
+        }
+        // Whether the ability has been shown.
+        let mut shown = secondary;
+        for &(stat, change) in changes {
+            let boosts = self.state.pokemon_mut(target).boosts_mut();
+            let before = boosts.get(stat);
+            let after = (before + change).clamp(-6, 6);
+            boosts.set(stat, after);
+            let by = after - before;
+            let (kind, by) = if change < 0 || after == -6 {
+                (LineKind::Unboost, -by)
+            } else {
+                (LineKind::Boost, by)
+            };
+            let line = |battle: &Self| {
+                vec![
+                    Arg::Pokemon(battle.pokemon_ref(target)),
+                    Arg::Stat(stat),
+                    Arg::Number(i32::from(by)),
+                ]
+            };
+            if by != 0 {
+                match effect {
+                    Effect::Move(_) => self.add(kind, line(self)),
+                    Effect::Item(_) => {
+                        let mut args = line(self);
+                        args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
+                        self.add(kind, args);
+                    }
+                    Effect::Ability(_) | Effect::Condition(_) => {
+                        if matches!(effect, Effect::Ability(_)) && !shown {
+                            let args = vec![
+                                Arg::Pokemon(self.pokemon_ref(target)),
+                                Arg::Effect(effect),
+                                Arg::Text("boost".into()),
+                            ];
+                            self.add(LineKind::Ability, args);
+                            shown = true;
+                        }
+                        self.add(kind, line(self));
+                    }
+                }
+            } else if matches!(effect, Effect::Ability(_)) == secondary {
+                // Nothing changed. An ability's side effect still says so, and so does
+                // any other change that isn't a side effect.
+                self.add(kind, line(self));
+            }
+        }
+    }
+
+    /// Starts using up a Pokémon's item, as Showdown's `useItem`, and says whether it
+    /// can. The item's own effect comes next, then [`Pokemon::use_up_item`](crate::Pokemon).
+    pub(crate) fn use_item(&mut self, holder: PokemonId) -> bool {
+        let pokemon = self.state.pokemon(holder);
+        let Some(item) = pokemon.item() else {
+            return false;
+        };
+        if pokemon.hp() == 0 || self.state.position(holder).is_none() {
+            return false;
+        }
+        let args = vec![
+            Arg::Pokemon(self.pokemon_ref(holder)),
+            Arg::Effect(Effect::Item(item)),
+        ];
+        self.add(LineKind::EndItem, args);
+        true
+    }
+
+    /// Sets the weather, as Showdown's `setWeather` for weather from an ability.
+    pub(crate) fn set_weather(&mut self, weather: ConditionId, source: PokemonId, effect: Effect) {
+        if self.state.weather.is_some_and(|now| now.id == weather) {
+            return;
+        }
+        let rock = match weather.as_str() {
+            "raindance" => "damprock",
+            "sunnyday" => "heatrock",
+            "sandstorm" => "smoothrock",
+            "snowscape" => "icyrock",
+            other => unreachable!("{other} isn't weather"),
+        };
+        let turns = self.lasting(source, rock);
+        self.state.weather = Some(Lasting { id: weather, turns });
+        let args = self.started_by(Arg::Effect(Effect::Condition(weather)), source, effect);
+        self.add(LineKind::Weather, args);
+        // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
+        self.count_moment(Question::WeatherOrder);
+    }
+
+    /// Sets the terrain, as Showdown's `setTerrain` for terrain from an ability.
+    pub(crate) fn set_terrain(&mut self, terrain: MoveId, source: PokemonId, effect: Effect) {
+        if self.state.terrain.is_some_and(|now| now.id == terrain) {
+            return;
+        }
+        let turns = self.lasting(source, "terrainextender");
+        self.state.terrain = Some(Lasting { id: terrain, turns });
+        let args = self.started_by(Arg::Effect(Effect::Move(terrain)), source, effect);
+        self.add(LineKind::FieldStart, args);
+        // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
+        self.count_moment(Question::TerrainOrder);
+    }
+
+    fn lasting(&self, source: PokemonId, item: &str) -> u8 {
+        let holds = self.state.pokemon(source).item() == ItemId::new(item);
+        if holds { LONGER_TURNS } else { TURNS }
+    }
+
+    /// A field effect's line, saying which ability started it and whose it was.
+    fn started_by(&self, what: Arg, source: PokemonId, effect: Effect) -> Vec<Arg> {
+        let mut args = vec![what];
+        if matches!(effect, Effect::Ability(_)) {
+            args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
+            args.push(Arg::Tag(
+                Tag::Of,
+                Some(Box::new(Arg::Pokemon(self.pokemon_ref(source)))),
+            ));
+        }
+        args
+    }
+}

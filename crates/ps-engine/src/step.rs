@@ -1,11 +1,14 @@
 //! Moving a battle on to its next decision.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 
+use crate::battle::Battle;
+use crate::state::Progress;
 use crate::{
     BattleState, Choices, LogEntry, Phase, Position, Requests, RollId, RollRecord, Rolls,
-    SideChoice, SideId, SlotChoice,
+    SideChoice, SideId, SlotChoice, start,
 };
 
 /// What a step produced.
@@ -33,8 +36,8 @@ pub enum StepError {
     UnavailableChoice(String),
     /// The list of numbers ran out.
     RollsExhausted,
-    /// The engine doesn't support something yet.
-    Unported(&'static str),
+    /// The engine doesn't support something yet, named.
+    Unported(Cow<'static, str>),
 }
 
 impl fmt::Display for StepError {
@@ -52,25 +55,30 @@ impl std::error::Error for StepError {}
 
 /// Moves a battle on to its next decision, or to its end.
 ///
+/// The first step starts the battle and takes no choices: it ends at team preview. The
+/// second takes both teams and ends when the players choose their first moves.
+///
 /// # Errors
 ///
 /// If a choice isn't allowed, the numbers run out, or the battle needs something
-/// the engine doesn't support yet. At the moment that's every battle.
+/// the engine doesn't support yet, such as playing a turn.
 pub fn step(
     state: &BattleState,
     choices: &Choices,
     rolls: Rolls<'_>,
 ) -> Result<StepOutput, StepError> {
-    // Nothing rolls yet.
-    let _ = rolls;
-    match state.phase() {
-        Phase::NotStarted if !choices.is_none() => Err(StepError::InvalidChoice(
-            "the battle hasn't started, so there's nothing to choose".to_owned(),
-        )),
-        Phase::NotStarted => Err(StepError::Unported("battle start")),
-        Phase::Awaiting(_) => Err(StepError::Unported("taking a turn")),
-        Phase::Ended(_) => Err(StepError::InvalidChoice("the battle is over".to_owned())),
+    let mut battle = Battle::new(state, rolls);
+    match state.progress {
+        Progress::NotStarted if !choices.is_none() => {
+            return Err(StepError::InvalidChoice(
+                "the battle hasn't started, so there's nothing to choose".to_owned(),
+            ));
+        }
+        Progress::NotStarted => start::preview(&mut battle)?,
+        Progress::TeamPreview => start::begin(&mut battle, choices)?,
+        Progress::Move => return Err(StepError::Unported(Cow::Borrowed("taking a turn"))),
     }
+    Ok(battle.finish())
 }
 
 /// Everything one side could choose right now. Empty if it has nothing to choose.
@@ -83,7 +91,7 @@ pub fn legal_choices(state: &BattleState, side: SideId) -> Result<Vec<SideChoice
     let _ = side;
     match state.phase() {
         Phase::NotStarted | Phase::Ended(_) => Ok(Vec::new()),
-        Phase::Awaiting(_) => Err(StepError::Unported("listing choices")),
+        Phase::Awaiting(_) => Err(StepError::Unported(Cow::Borrowed("listing choices"))),
     }
 }
 
@@ -132,8 +140,8 @@ pub struct TurnOutput {
 ///
 /// # Errors
 ///
-/// As [`step`]. At the moment it always fails.
+/// As [`step`]. No turn can be played yet, so at the moment it always fails.
 pub fn run_turn(state: &BattleState, input: &TurnInput<'_>) -> Result<TurnOutput, StepError> {
     let _ = (state, input);
-    Err(StepError::Unported("playing a whole turn"))
+    Err(StepError::Unported(Cow::Borrowed("playing a whole turn")))
 }

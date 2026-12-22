@@ -1,0 +1,259 @@
+//! Where a step's random results come from as it runs, and the record of each one.
+//!
+//! A roll is looked up by name among the caller's chosen results first. Otherwise it's
+//! the likeliest result, or comes from the caller's list of numbers, each turned into a
+//! result with Showdown's arithmetic: `random(n)` is the number times `n`, shifted
+//! right by 32 bits.
+//!
+//! So far the only rolls are speed ties. A tie under a list of numbers is broken the
+//! way Showdown shuffles, one number for each place but the last. The engine starts
+//! from its own order rather than Showdown's, which it doesn't have, so the same
+//! numbers needn't give Showdown's order: the parity check gives ties by name instead.
+
+use std::collections::BTreeSet;
+
+use crate::{Odds, Position, Rest, RollId, RollOption, RollRecord, RollValue, Rolls, StepError};
+
+/// The random results of one step.
+pub(crate) struct Dice<'a> {
+    rolls: Rolls<'a>,
+    consumed: usize,
+    records: Vec<RollRecord>,
+    came_up: BTreeSet<RollId>,
+    unfit: BTreeSet<RollId>,
+}
+
+/// What a step's rolls came to.
+pub(crate) struct Thrown {
+    pub records: Vec<RollRecord>,
+    pub consumed: usize,
+    pub unused: Vec<RollId>,
+}
+
+impl<'a> Dice<'a> {
+    pub(crate) const fn new(rolls: Rolls<'a>) -> Self {
+        Self {
+            rolls,
+            consumed: 0,
+            records: Vec::new(),
+            came_up: BTreeSet::new(),
+            unfit: BTreeSet::new(),
+        }
+    }
+
+    /// Puts each group of tied positions in order. Each group comes in the order the
+    /// likeliest result gives it, and has at least two positions.
+    pub(crate) fn order(
+        &mut self,
+        id: RollId,
+        groups: &[Vec<Position>],
+    ) -> Result<Vec<Vec<Position>>, StepError> {
+        let chosen = match self.rolls.chosen.get(&id) {
+            Some(RollValue::Order(order)) => Some(order),
+            Some(_) => {
+                self.unfit.insert(id);
+                None
+            }
+            None => None,
+        };
+        let ordered = if let Some(order) = chosen {
+            self.came_up.insert(id);
+            groups
+                .iter()
+                .map(|group| {
+                    let mut group = group.clone();
+                    group.sort_by_key(|p| order.iter().position(|q| q == p).unwrap_or(usize::MAX));
+                    group
+                })
+                .collect()
+        } else {
+            match self.rolls.rest {
+                Rest::Likeliest => groups.to_vec(),
+                Rest::List(_) => {
+                    let mut ordered = Vec::with_capacity(groups.len());
+                    for group in groups {
+                        ordered.push(self.shuffle(group)?);
+                    }
+                    ordered
+                }
+            }
+        };
+        let options = every_order(groups);
+        let total = u32::try_from(options.len()).expect("ties are between a few Pokémon");
+        self.records.push(RollRecord {
+            id,
+            options: options
+                .into_iter()
+                .map(|value| RollOption {
+                    value: RollValue::Order(value),
+                    odds: Odds {
+                        numerator: 1,
+                        denominator: total,
+                    },
+                })
+                .collect(),
+            default: RollValue::Order(groups.concat()),
+            value: RollValue::Order(ordered.concat()),
+            chosen: chosen.is_some(),
+            matters: true,
+            numbers: groups
+                .iter()
+                .zip(&ordered)
+                .flat_map(|(start, end)| numbers_for(start, end))
+                .collect(),
+        });
+        Ok(ordered)
+    }
+
+    /// Showdown's shuffle: for each place but the last, swap in one from it onwards.
+    fn shuffle(&mut self, group: &[Position]) -> Result<Vec<Position>, StepError> {
+        let mut group = group.to_vec();
+        let len = group.len();
+        for i in 0..len.saturating_sub(1) {
+            let left = u32::try_from(len - i).expect("ties are between a few Pokémon");
+            let pick = random(self.number()?, left) as usize;
+            group.swap(i, i + pick);
+        }
+        Ok(group)
+    }
+
+    fn number(&mut self) -> Result<u32, StepError> {
+        let Rest::List(numbers) = self.rolls.rest else {
+            unreachable!("only a list has numbers");
+        };
+        let number = *numbers
+            .get(self.consumed)
+            .ok_or(StepError::RollsExhausted)?;
+        self.consumed += 1;
+        Ok(number)
+    }
+
+    /// The records of every roll, how many numbers were used, and the chosen rolls that
+    /// didn't come up or didn't fit.
+    pub(crate) fn finish(self) -> Thrown {
+        let mut unused: BTreeSet<RollId> = self
+            .rolls
+            .chosen
+            .keys()
+            .filter(|id| !self.came_up.contains(id))
+            .copied()
+            .collect();
+        unused.extend(self.unfit);
+        Thrown {
+            records: self.records,
+            consumed: self.consumed,
+            unused: unused.into_iter().collect(),
+        }
+    }
+}
+
+/// Showdown's `random(n)`: a result from 0 up to, but not including, `n`.
+const fn random(number: u32, n: u32) -> u32 {
+    ((number as u64 * n as u64) >> 32) as u32
+}
+
+/// The numbers that make [`Dice::shuffle`] turn `start` into `end`.
+fn numbers_for(start: &[Position], end: &[Position]) -> Vec<u32> {
+    let mut group = start.to_vec();
+    let len = group.len();
+    (0..len.saturating_sub(1))
+        .map(|i| {
+            let at = group[i..]
+                .iter()
+                .position(|p| *p == end[i])
+                .expect("an order has the same positions");
+            group.swap(i, i + at);
+            let left = (len - i) as u64;
+            // The smallest number for which `random(number, left)` is `at`.
+            u32::try_from((at as u64 * (1 << 32)).div_ceil(left))
+                .expect("it's less than 2^32 because `at` is less than `left`")
+        })
+        .collect()
+}
+
+/// Every order the groups can come in, each group in every order.
+fn every_order(groups: &[Vec<Position>]) -> Vec<Vec<Position>> {
+    groups.iter().fold(vec![Vec::new()], |sofar, group| {
+        let orders = permutations(group);
+        sofar
+            .iter()
+            .flat_map(|before| {
+                orders.iter().map(move |order| {
+                    let mut all = before.clone();
+                    all.extend(order);
+                    all
+                })
+            })
+            .collect()
+    })
+}
+
+fn permutations(items: &[Position]) -> Vec<Vec<Position>> {
+    if items.len() <= 1 {
+        return vec![items.to_vec()];
+    }
+    (0..items.len())
+        .flat_map(|i| {
+            let mut rest = items.to_vec();
+            let first = rest.remove(i);
+            permutations(&rest).into_iter().map(move |mut order| {
+                order.insert(0, first);
+                order
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::{Moment, Question};
+
+    fn id() -> RollId {
+        RollId {
+            turn: 0,
+            moment: Moment::SwitchIn,
+            occurrence: 1,
+            question: Question::EffectOrder,
+        }
+    }
+
+    const TIED: [Position; 3] = [Position::P1A, Position::P1B, Position::P2A];
+
+    #[test]
+    fn a_chosen_order_puts_those_left_out_last() {
+        let chosen = BTreeMap::from([(id(), RollValue::Order(vec![Position::P2A]))]);
+        let mut dice = Dice::new(Rolls {
+            chosen: &chosen,
+            rest: Rest::Likeliest,
+        });
+        let order = dice.order(id(), &[TIED.to_vec()]).unwrap();
+        assert_eq!(order, [[Position::P2A, Position::P1A, Position::P1B]]);
+        let thrown = dice.finish();
+        assert!(thrown.unused.is_empty());
+        assert!(thrown.records[0].chosen);
+        assert_eq!(thrown.records[0].options.len(), 6);
+    }
+
+    #[test]
+    fn a_list_shuffles_and_its_numbers_play_it_again() {
+        for numbers in [[0, 0], [u32::MAX, u32::MAX], [0x9000_0000, 0x1000_0000]] {
+            let mut dice = Dice::new(Rolls::list(&numbers));
+            let order = dice.order(id(), &[TIED.to_vec()]).unwrap();
+            let thrown = dice.finish();
+            assert_eq!(thrown.consumed, 2);
+            let again = thrown.records[0].numbers.clone();
+            let mut dice = Dice::new(Rolls::list(&again));
+            assert_eq!(dice.order(id(), &[TIED.to_vec()]).unwrap(), order);
+        }
+    }
+
+    #[test]
+    fn running_out_of_numbers_is_an_error() {
+        let mut dice = Dice::new(Rolls::list(&[1]));
+        let result = dice.order(id(), &[TIED.to_vec()]);
+        assert_eq!(result, Err(StepError::RollsExhausted));
+    }
+}

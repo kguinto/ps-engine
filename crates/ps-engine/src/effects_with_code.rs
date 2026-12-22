@@ -21,13 +21,6 @@ const LIST: &str = include_str!("../effects-with-code.txt");
 impl Effect {
     /// Whether Showdown has code for this effect. If it does and the engine has
     /// none, the engine hasn't ported it; if it doesn't, there's nothing to port.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the engine plays no effects yet; it will once it does"
-        )
-    )]
     pub(crate) fn has_code(self) -> bool {
         let (kind, id) = match self {
             Self::Move(id) => ("move", id.as_str()),
