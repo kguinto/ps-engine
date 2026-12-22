@@ -20,7 +20,7 @@
 //! target. Pokémon knocked out faint after the last hit, before the hit count and
 //! recoil (`faint.rs`).
 
-use ps_data::{MultiHit, SelfSwitch};
+use ps_data::{MoveFlag, MultiHit, SelfSwitch};
 
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
@@ -30,8 +30,8 @@ use crate::moves::{self, Usable};
 use crate::side_effects;
 use crate::trace::Holding;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, ItemId, LineKind, Moment,
-    PokemonId, Position, Question, RollId, RollTarget, RollValue, StepError, Tag,
+    AbilityId, Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, ItemId, LineKind,
+    Moment, PokemonId, Position, Question, RollId, RollTarget, RollValue, StepError, Tag,
 };
 
 /// An attack on the targets it reached.
@@ -80,7 +80,8 @@ pub(crate) fn moment(
 pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), StepError> {
     let data = attack.usable.data;
     if !attack.targets.is_empty() {
-        let hits = hits(battle, attack)?;
+        let bond = parental_bond(battle, attack);
+        let hits = if bond { 2 } else { hits(battle, attack)? };
         let mut total = 0;
         let mut done: u8 = 0;
         for hit in 1..=hits {
@@ -93,8 +94,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             {
                 break;
             }
-            let number = data.multihit.is_some().then_some(hit);
-            total += hit_once(battle, attack, number)?;
+            let number = (data.multihit.is_some() || bond).then_some(hit);
+            total += hit_once(battle, attack, number, bond && hit > 1)?;
             done += 1;
             if battle.state.pokemon(attack.user).hp() == 0 && attack.targets.len() == 1 {
                 break;
@@ -102,7 +103,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         }
         // The hits' knockouts are told now, before the hit count and recoil.
         battle.resolve_hit_faints(attack.user);
-        if data.multihit.is_some() {
+        // Parental Bond says so only if it hit twice.
+        if data.multihit.is_some() || (bond && done > 1) {
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(attack.targets[0])),
                 Arg::Number(i32::from(done)),
@@ -146,6 +148,23 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     Ok(())
 }
 
+/// Whether Parental Bond makes the attack hit twice, as Showdown's `onPrepareHit` for
+/// it.
+fn parental_bond(battle: &Battle<'_>, attack: &Attack<'_>) -> bool {
+    let data = attack.usable.data;
+    let parental_bond = AbilityId::new("parentalbond").expect("an ability");
+    let flags = [
+        MoveFlag::Noparentalbond,
+        MoveFlag::Charge,
+        MoveFlag::Futuremove,
+    ];
+    battle.state.pokemon(attack.user).ability() == parental_bond
+        && data.multihit.is_none()
+        && !attack.spread
+        && data.ohko.is_none()
+        && !flags.iter().any(|flag| data.flags.contains(flag))
+}
+
 /// How many times the attack hits. Showdown samples 2 to 5 hits from a list in which
 /// 2 and 3 come seven times each and 4 and 5 three times each.
 fn hits(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<u8, StepError> {
@@ -182,6 +201,7 @@ fn hit_once(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
     number: Option<u8>,
+    bond_again: bool,
 ) -> Result<u32, StepError> {
     let effect = Effect::Move(attack.usable.id).name();
     let hits: Vec<Hit<'_>> = attack
@@ -192,6 +212,7 @@ fn hit_once(
             user: attack.user,
             target,
             spread: attack.spread,
+            bond_again,
             moment: moment(battle, attack.position, effect, attack.user, target, number),
             occurrence: attack.occurrence,
         })

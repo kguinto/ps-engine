@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 151 of 1553 |
-| Battle engine scenarios matched | 97 of 195 |
+| Scenarios matched | 153 of 1553 |
+| Battle engine scenarios matched | 99 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 27 of 47 |
-| &emsp;in `attack/` | 29 of 106 |
+| &emsp;in `attack/` | 31 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
 | Effect scenarios matched | 54 of 1358 |
 | &emsp;in `ability/` | 16 of 427 |
@@ -26,7 +26,6 @@
 | | Battles |
 |---|---|
 | unported: ability: Unnerve | 20 |
-| unported: ability: Friend Guard | 17 |
 | unported: ability: Sturdy | 16 |
 | unported: ability: Inner Focus | 15 |
 | unported: ability: Sheer Force | 15 |
@@ -47,10 +46,10 @@
 | unported: ability: Sweet Veil | 11 |
 | unported: ability: Chlorophyll | 10 |
 | unported: ability: Static | 10 |
+| unported: ability: Steadfast | 10 |
 | unported: ability: Battle Bond | 9 |
 | unported: ability: Defiant | 9 |
 | unported: ability: Iron Fist | 9 |
-| unported: ability: Steadfast | 9 |
 | unported: ability: Weak Armor | 9 |
 | unported: ability: Commander | 8 |
 | unported: ability: Guts | 8 |
@@ -76,6 +75,7 @@
 | unported: ability: Soundproof | 6 |
 | unported: ability: Storm Drain | 6 |
 | unported: ability: Unburden | 6 |
+| unported: item: Rocky Helmet | 6 |
 | unported: ability: Corrosion | 5 |
 | unported: ability: Cute Charm | 5 |
 | unported: ability: Damp | 5 |
@@ -92,6 +92,7 @@
 | unported: item: Charcoal | 5 |
 | unported: item: Light Clay | 5 |
 | unported: item: Mystic Water | 5 |
+| unported: item: Shell Bell | 5 |
 | unported: ability: Adaptability | 4 |
 | unported: ability: Gale Wings | 4 |
 | unported: ability: Harvest | 4 |
@@ -107,17 +108,17 @@
 | unported: ability: Sharpness | 4 |
 | unported: ability: Shed Skin | 4 |
 | unported: ability: Snow Cloak | 4 |
-| unported: ability: Solid Rock | 4 |
 | unported: ability: Thick Fat | 4 |
 | unported: item: Babiri Berry | 4 |
 | unported: item: Big Root | 4 |
 | unported: item: Black Belt | 4 |
 | unported: item: Charti Berry | 4 |
 | unported: item: Eject Button | 4 |
+| unported: item: Focus Band | 4 |
 | unported: item: Kasib Berry | 4 |
 | unported: item: Light Ball | 4 |
-| unported: item: Rocky Helmet | 4 |
-| unported: item: Shell Bell | 4 |
+| unported: item: Magnet | 4 |
+| unported: item: Spell Tag | 4 |
 | unported: ability: Battle Armor | 3 |
 | unported: ability: Cheek Pouch | 3 |
 | unported: ability: Cud Chew | 3 |
@@ -152,7 +153,6 @@
 | unported: item: Colbur Berry | 3 |
 | unported: item: Fairy Feather | 3 |
 | unported: item: Flame Orb | 3 |
-| unported: item: Focus Band | 3 |
 | unported: item: Gengarite | 3 |
 | unported: item: Grassy Seed | 3 |
 | unported: item: Muscle Band | 3 |
@@ -161,11 +161,14 @@
 | unported: item: Roseli Berry | 3 |
 | unported: item: Sceptilite | 3 |
 | unported: item: Silver Powder | 3 |
-| unported: item: Spell Tag | 3 |
+| unported: item: Toxic Orb | 3 |
+| unported: item: Twisted Spoon | 3 |
 | unported: item: Weakness Policy | 3 |
 | unported: item: Wide Lens | 3 |
+| unported: item: Yache Berry | 3 |
 | unported: ability: Aftermath | 2 |
 | unported: ability: Anger Point | 2 |
+| unported: ability: Bulletproof | 2 |
 | unported: ability: Download | 2 |
 | unported: ability: Dragon's Maw | 2 |
 | unported: ability: Emergency Exit | 2 |
@@ -179,7 +182,6 @@
 | unported: ability: Mummy | 2 |
 | unported: ability: Overcoat | 2 |
 | unported: ability: Pixilate | 2 |
-| unported: ability: Ripen | 2 |
 | unported: ability: Run Away | 2 |
 | unported: ability: Sand Force | 2 |
 | unported: ability: Screen Cleaner | 2 |
@@ -194,10 +196,12 @@
 | unported: ability: Water Absorb | 2 |
 | unported: item: Assault Vest | 2 |
 | unported: item: Bright Powder | 2 |
+| unported: item: Cameruptite | 2 |
 | unported: item: Cheri Berry | 2 |
 | unported: item: Chesto Berry | 2 |
 | unported: item: Chilan Berry | 2 |
 | unported: item: Chimechite | 2 |
+| unported: item: Choice Band | 2 |
 | unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
 | unported: item: Garchompite | 2 |
@@ -215,12 +219,11 @@
 | unported: item: Psychic Seed | 2 |
 | unported: item: Rindo Berry | 2 |
 | unported: item: Sharpedonite | 2 |
-| unported: item: Twisted Spoon | 2 |
-| unported: item: Yache Berry | 2 |
+| unported: item: Shed Shell | 2 |
+| unported: item: Shuca Berry | 2 |
 | unported: ability: Analytic | 1 |
 | unported: ability: Anticipation | 1 |
 | unported: ability: Berserk | 1 |
-| unported: ability: Bulletproof | 1 |
 | unported: ability: Color Change | 1 |
 | unported: ability: Costar | 1 |
 | unported: ability: Curious Medicine | 1 |
@@ -251,7 +254,6 @@
 | unported: item: Blazikenite | 1 |
 | unported: item: Charizardite Y | 1 |
 | unported: item: Chesnaughtite | 1 |
-| unported: item: Choice Band | 1 |
 | unported: item: Choice Specs | 1 |
 | unported: item: Coba Berry | 1 |
 | unported: item: Crabominite | 1 |
@@ -264,25 +266,25 @@
 | unported: item: King's Rock | 1 |
 | unported: item: Latiosite | 1 |
 | unported: item: Leppa Berry | 1 |
-| unported: item: Magnet | 1 |
+| unported: item: Life Orb | 1 |
+| unported: item: Metal Coat | 1 |
 | unported: item: Miracle Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Normal Gem | 1 |
 | unported: item: Passho Berry | 1 |
 | unported: item: Pecha Berry | 1 |
 | unported: item: Pinsirite | 1 |
+| unported: item: Rawst Berry | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Scizorite | 1 |
 | unported: item: Scope Lens | 1 |
-| unported: item: Shed Shell | 1 |
-| unported: item: Shuca Berry | 1 |
 | unported: item: Soft Sand | 1 |
 | unported: item: Staraptite | 1 |
 | unported: item: Tanga Berry | 1 |
-| unported: item: Toxic Orb | 1 |
 | unported: item: Tyranitarite | 1 |
 | unported: item: Wacan Berry | 1 |
 | unported: item: Wise Glasses | 1 |
+| unported: item: Zoom Lens | 1 |
 
 ## Scenarios
 
@@ -399,7 +401,7 @@
 | ability/forewarn-no-attacks | unported: ability: Forewarn |
 | ability/forewarn-strongest-move | unported: ability: Forewarn |
 | ability/forewarn-tie | unported: ability: Forewarn |
-| ability/friend-guard-protects-ally | unported: ability: Friend Guard |
+| ability/friend-guard-protects-ally | unported: move: Facade |
 | ability/frisk-reveals-items | unported: ability: Frisk |
 | ability/fur-coat-doubles-defense | unported: ability: Fur Coat |
 | ability/gale-wings-first-at-full-hp | unported: ability: Gale Wings |
@@ -583,9 +585,9 @@
 | ability/refrigerate-makes-normal-moves-ice | unported: ability: Refrigerate |
 | ability/regenerator-at-full-hp | unported: ability: Regenerator |
 | ability/regenerator-switch-out | unported: ability: Regenerator |
-| ability/ripen-doubles-resist-berry | unported: ability: Ripen |
-| ability/ripen-doubles-sitrus-berry | unported: ability: Ripen |
-| ability/ripen-mentions-leftovers | unported: ability: Ripen |
+| ability/ripen-doubles-resist-berry | unported: item: Yache Berry |
+| ability/ripen-doubles-sitrus-berry | unported: move: Super Fang |
+| ability/ripen-mentions-leftovers | unported: item: Leftovers |
 | ability/rivalry-depends-on-gender | unported: ability: Rivalry |
 | ability/rock-head-no-recoil | unported: ability: Rock Head |
 | ability/run-away-escapes-mean-look | unported: ability: Run Away |
@@ -628,7 +630,7 @@
 | ability/snow-warning-starts-snow | match |
 | ability/solar-power-in-sandstorm | unported: ability: Solar Power |
 | ability/solar-power-in-sun | unported: ability: Solar Power |
-| ability/solid-rock-weakens-super-effective | unported: ability: Solid Rock |
+| ability/solid-rock-weakens-super-effective | unported: move: Stomping Tantrum |
 | ability/soundproof-blocks-heal-bell | unported: ability: Soundproof |
 | ability/soundproof-blocks-sound-moves | unported: ability: Soundproof |
 | ability/special-order-raises-special-attack | unported: ability: Storm Drain |
@@ -746,8 +748,8 @@
 | attack/focus-sash | unported: ability: Flame Body |
 | attack/focus-sash-and-endure | unported: item: Focus Sash |
 | attack/foul-play-uses-the-targets-attack | match |
-| attack/friend-guard-and-light-screen | unported: ability: Friend Guard |
-| attack/friend-guard-and-solid-rock | unported: ability: Solid Rock |
+| attack/friend-guard-and-light-screen | unported: move: Light Screen |
+| attack/friend-guard-and-solid-rock | match |
 | attack/fur-coat-in-snow | unported: ability: Fur Coat |
 | attack/giga-drain-at-full-hp | unported: ability: Chlorophyll |
 | attack/helping-hand | match |
@@ -770,7 +772,7 @@
 | attack/neutral-hit | match |
 | attack/normal-gem-and-helping-hand | unported: item: Normal Gem |
 | attack/normal-gem-and-substitute | unported: item: Normal Gem |
-| attack/parental-bond-and-shield-dust | unported: ability: Parental Bond |
+| attack/parental-bond-and-shield-dust | match |
 | attack/parental-bond-with-a-multi-hit-move | unported: ability: Scrappy |
 | attack/payapa-berry-and-light-screen | unported: item: Payapa Berry |
 | attack/phantom-force-breaks-protect | unported: ability: Guts |
@@ -967,7 +969,7 @@
 | item/leppa-berry-after-knockout | unported: item: Leppa Berry |
 | item/leppa-berry-flung-with-pp-full | unported: item: Leppa Berry |
 | item/leppa-berry-restores-pp | unported: item: Leppa Berry |
-| item/leppa-berry-stolen-with-bug-bite | unported: ability: Ripen |
+| item/leppa-berry-stolen-with-bug-bite | unported: item: Leppa Berry |
 | item/light-ball-doubles-pikachu-attacks | unported: item: Light Ball |
 | item/light-ball-only-for-pikachu | unported: item: Light Ball |
 | item/lum-berry-cures-burn | unported: item: Lum Berry |

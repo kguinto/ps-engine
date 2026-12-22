@@ -7,7 +7,9 @@
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
 //! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
 //! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`), once an
-//! attack has hurt it (`onDamagingHit`) and before its stats change (`onTryBoost`).
+//! attack has hurt it (`onDamagingHit`), before its stats change (`onTryBoost`), and at
+//! the end of the damage calculation for a hit on it or on anyone
+//! (`onSourceModifyDamage`, `onAnyModifyDamage`).
 //! Some act only in a calculation, such as Choice Scarf on Speed or Prankster on
 //! priority, and have no moments: their files say where the calculation is.
 //!
@@ -63,6 +65,11 @@ pub(crate) struct Hooks {
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
+    /// Its holder is hit by an attack: Showdown's `onSourceModifyDamage`, one of the
+    /// final modifiers (`damage.rs`).
+    pub source_modify_damage: Option<ModifyDamage>,
+    /// Anyone is hit by an attack: Showdown's `onAnyModifyDamage`, as Friend Guard has.
+    pub any_modify_damage: Option<ModifyDamage>,
 }
 
 /// What an effect does to a change to its holder's stats before it's made, and its
@@ -72,6 +79,17 @@ pub(crate) struct TryBoost {
     /// Showdown's `onTryBoostPriority`.
     pub priority: i8,
     pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
+}
+
+/// How an effect changes an attack's damage at the end of the calculation, and its
+/// priority: higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct ModifyDamage {
+    /// Showdown's `onSourceModifyDamagePriority` or `onAnyModifyDamagePriority`.
+    pub priority: i8,
+    /// The multiplier, if it changes anything, called with the holder, the hit and its
+    /// type effectiveness: how many times the damage was doubled, or halved if negative.
+    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>, i8) -> Option<Modifier>,
 }
 
 /// What an effect does once an attack has hurt its holder, called with the holder and
@@ -110,6 +128,8 @@ impl Hooks {
         modify_defense: None,
         damaging_hit: None,
         try_boost: None,
+        source_modify_damage: None,
+        any_modify_damage: None,
     };
 }
 
@@ -211,13 +231,14 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 15] = [
+const QUIET: [&str; 16] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
+    "ripen", // only acts on berries, and on healing from Leftovers and Berry Juice, none of which is ported
     "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.

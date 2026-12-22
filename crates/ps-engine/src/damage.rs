@@ -4,15 +4,16 @@
 //! First the critical hit is rolled, then the move's power, the attacker's attacking stat
 //! and the target's defending stat are worked out, each with its stage and then what
 //! effects make of it. They give the base damage, which goes through Champions' steps in
-//! order: two is added, then the spread modifier, the weather, a critical hit, the
-//! damage roll, the same-type bonus, type effectiveness, a burn, and the final
-//! modifiers. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move
+//! order: two is added, then the spread modifier (or Parental Bond's, for its second
+//! hit), the weather, a critical hit, the damage roll, the same-type bonus, type
+//! effectiveness, a burn, and the final modifiers, such as Solid Rock's. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move
 //! skips all of that and takes its target's maximum HP.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
 //! The effects that can answer here are the field's weather and terrain, Helping Hand,
-//! and the abilities ported with a hook for it (`effects.rs`). A battle stops before any
+//! and the abilities ported with a hook for it (`effects.rs`): the user's, and for the
+//! final modifiers the target's and anyone's. A battle stops before any
 //! other effect with code can be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
@@ -51,6 +52,8 @@ pub(crate) struct Hit<'a> {
     pub target: PokemonId,
     /// Whether the move hits more than one target, which weakens it.
     pub spread: bool,
+    /// Whether this is Parental Bond's second hit, which is weaker still.
+    pub bond_again: bool,
     /// When its rolls happen, for their names.
     pub moment: EffectMoment,
     /// Which use of the move this is in the turn.
@@ -352,6 +355,11 @@ fn modify(
         let spread = Modifier::THREE_QUARTERS.apply(damage);
         calculation.push(Step::new("spread", Some(damage), spread).by(Modifier::THREE_QUARTERS));
         damage = spread;
+    } else if hit.bond_again {
+        let quarter = Modifier::of(1024);
+        let weakened = quarter.apply(damage);
+        calculation.push(Step::new("spread", Some(damage), weakened).by(quarter));
+        damage = weakened;
     }
     let (modifier, weather) = self::weather(battle, hit);
     let after = modifier.apply(damage);
@@ -407,13 +415,54 @@ fn modify(
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));
         damage = burned;
     }
-    // No final modifiers are ported.
-    calculation.push(Step::new("final", Some(damage), damage));
+    let (modifier, effects) = final_modifier(battle, hit, steps);
+    let last = modifier.apply(damage);
+    calculation.push(changed("final", damage, last, modifier, effects));
+    damage = last;
     if damage == 0 {
         calculation.push(Step::new("minimum", Some(0), 1));
         return Ok(1);
     }
     Ok(damage % (1 << 16))
+}
+
+/// The final modifiers, as Showdown's `ModifyDamage` event: the target's effects (Solid
+/// Rock) and anyone's (Friend Guard), by priority, then their holders' recorded speed,
+/// chained and applied once. Showdown orders a tie between different holders at random,
+/// which the harness records as `damage-order`; the engine keeps the order it gathered
+/// them in, as two multipliers chain to the same result either way, and no more than
+/// two of those it has can apply to one hit at the same priority from different holders
+/// with the same Speed. An effect ported later that makes a third has to use the roll.
+fn final_modifier(
+    battle: &Battle<'_>,
+    hit: &Hit<'_>,
+    effectiveness: i8,
+) -> (Modifier, Vec<Effect>) {
+    let mut hooks = Vec::new();
+    for (_, holder) in battle.state.active() {
+        if battle.fainted(holder) {
+            continue;
+        }
+        let speed = battle.state.pokemon(holder).recorded_speed();
+        for (effect, hooks_of) in effects::of(battle, holder) {
+            let own = hooks_of
+                .source_modify_damage
+                .filter(|_| holder == hit.target);
+            for hook in [own, hooks_of.any_modify_damage].into_iter().flatten() {
+                hooks.push((hook.priority, speed, holder, effect, hook));
+            }
+        }
+    }
+    hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
+    let mut modifier = Modifier::ONE;
+    let mut changed = Vec::new();
+    for (_, _, holder, effect, hook) in hooks {
+        if let Some(by) = (hook.run)(battle, holder, hit, effectiveness) {
+            modifier = modifier.chain(by);
+            changed.push(effect);
+        }
+    }
+    (modifier, changed)
 }
 
 /// The weather's change to damage, by the target's weather, and the weather if it

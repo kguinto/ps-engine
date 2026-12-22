@@ -6,18 +6,21 @@ mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
+mod friendguard;
 mod grassysurge;
 mod hypercutter;
 mod intimidate;
 mod marvelscale;
 mod mirrorarmor;
 mod overgrow;
+mod parentalbond;
 mod prankster;
 mod psychicsurge;
 mod roughskin;
 mod sandstream;
 mod shadowtag;
 mod snowwarning;
+mod solidrock;
 mod speedboost;
 mod stall;
 mod swiftswim;
@@ -38,18 +41,21 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "friendguard" => friendguard::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "overgrow" => overgrow::HOOKS,
+        "parentalbond" => parentalbond::HOOKS,
         "prankster" => prankster::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
+        "solidrock" => solidrock::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
