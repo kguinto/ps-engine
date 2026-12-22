@@ -265,6 +265,9 @@ fn modify_accuracy(battle: &Battle<'_>, user: PokemonId, target: PokemonId) -> M
             }
         }
     }
+    // Showdown orders a tie of priority and speed between the two holders at random.
+    // The order is kept instead: two multipliers chain to the same result either way,
+    // and each holder has at most one ported effect here.
     hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
     hooks
         .into_iter()

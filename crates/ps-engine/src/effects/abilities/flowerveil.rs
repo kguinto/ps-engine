@@ -70,6 +70,7 @@ pub(crate) fn stops_status(
             && !battle.fainted(id)
             && battle.state.pokemon(id).ability() == flower_veil
     });
+    // Showdown lets Yawn's sleep through, which needs checking once Yawn is ported.
     if grass && veiled && source != target {
         return Err(StepError::Unported(Cow::Borrowed(
             "ability: Flower Veil stopping a status",

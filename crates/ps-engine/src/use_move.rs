@@ -253,10 +253,11 @@ fn apply(
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
     }
-    // A status that can't start stops the rest of what the move does.
+    // Flower Veil stopping the status isn't ported.
     if let Some(status) = usable.data.status {
         effects::stops_status(battle, target, status, user)?;
     }
+    // A status that can't start stops the rest of what the move does.
     if let Some(status) = usable.data.status
         && !battle.set_status_by_move(target, status, user)
     {

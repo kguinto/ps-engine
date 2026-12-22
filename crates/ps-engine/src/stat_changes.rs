@@ -179,7 +179,11 @@ fn try_boost(battle: &mut Battle<'_>, target: PokemonId, attempt: &mut Attempt) 
             }
         }
     }
-    // Stable, so an ability stays before its holder's item.
+    // Stable, so an ability stays before its holder's item. Showdown orders a tie of
+    // priority and speed between different holders at random, and the harness doesn't
+    // name that tie, so it isn't settled as Showdown does. It can only come up with a
+    // Flower Veil beside a Grass type at the same Speed with a handler of its own, such
+    // as Clear Body: both keep the same drops out, but only the first says so.
     hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
     for (_, _, holder, effect, hook, handler) in hooks {
         battle.trace_handler(effect, Holding::Pokemon(holder), handler);
