@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 151 of 1553 |
+| Scenarios matched | 159 of 1553 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -302,8 +302,8 @@
 | ability/berserk-two-hits | unported: ability: Berserk |
 | ability/big-pecks-blocks-screech | unported: ability: Big Pecks |
 | ability/big-pecks-blocks-silently | unported: ability: Big Pecks |
-| ability/blaze-boosts-physical | unported: move: Super Fang |
-| ability/blaze-boosts-special | unported: move: Super Fang |
+| ability/blaze-boosts-physical | unported: status: brn |
+| ability/blaze-boosts-special | unported: status: brn |
 | ability/bulletproof-blocks-shadow-ball | unported: ability: Bulletproof |
 | ability/cheek-pouch-heals-after-berry | unported: ability: Cheek Pouch |
 | ability/chlorophyll-doubles-speed-in-sun | unported: ability: Chlorophyll |
@@ -529,8 +529,8 @@
 | ability/opportunist-copies-switch-in-boost | unported: ability: Opportunist |
 | ability/overcoat-blocks-powder | unported: ability: Overcoat |
 | ability/overcoat-on-grass-type | unported: ability: Overcoat |
-| ability/overgrow-boosts-physical | unported: move: Super Fang |
-| ability/overgrow-boosts-special | unported: move: Super Fang |
+| ability/overgrow-boosts-physical | match |
+| ability/overgrow-boosts-special | match |
 | ability/own-tempo-blocks-confusion | unported: ability: Own Tempo |
 | ability/own-tempo-cures-confusion | unported: ability: Own Tempo |
 | ability/parental-bond-hits-twice | unported: item: Kangaskhanite |
@@ -751,7 +751,7 @@
 | attack/life-orb-and-passho-berry | unported: item: Life Orb |
 | attack/lowers-own-stats | unported: ability: Flash Fire |
 | attack/meteor-mash-raises-attack-only-sometimes | match |
-| attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: move: Pollen Puff |
+| attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: a move whose target has gone |
 | attack/move-retargets-when-its-target-faints | unported: a move whose target has gone |
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | match |
@@ -788,7 +788,7 @@
 | attack/spread-hits-partner | match |
 | attack/spread-one-misses | match |
 | attack/stab-and-super-effective | unported: ability: Flame Body |
-| attack/steel-beam-costs-half-its-users-hp | unported: move: Steel Beam |
+| attack/steel-beam-costs-half-its-users-hp | match |
 | attack/steel-wing-raises-defense-only-sometimes | match |
 | attack/storm-drain-and-counter | unported: ability: Storm Drain |
 | attack/sturdy-and-endure | unported: ability: Sturdy |
@@ -803,7 +803,7 @@
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
-| attack/tri-attack-usually-does-nothing-more | unported: move: Tri Attack |
+| attack/tri-attack-usually-does-nothing-more | match |
 | attack/triple-axel-accuracy-with-lowered-accuracy | unported: ability: Pressure |
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: ability: Pressure |
 | attack/triple-axel-accuracy-with-stages | unported: ability: Pressure |
@@ -1449,15 +1449,15 @@
 | move/misty-terrain-stops-yawn-taking-effect | unported: move: Misty Terrain |
 | move/misty-terrain-weakens-dragon-moves | unported: move: Misty Terrain |
 | move/moonlight-heals-half | unported: move: Moonlight |
-| move/moonlight-heals-less-in-rain | unported: move: Super Fang |
-| move/moonlight-heals-less-in-sandstorm | unported: move: Super Fang |
-| move/moonlight-heals-less-in-snow | unported: move: Super Fang |
-| move/moonlight-heals-more-in-sun | unported: move: Super Fang |
+| move/moonlight-heals-less-in-rain | unported: move: Rain Dance |
+| move/moonlight-heals-less-in-sandstorm | unported: move: Sandstorm |
+| move/moonlight-heals-less-in-snow | unported: move: Snowscape |
+| move/moonlight-heals-more-in-sun | unported: move: Sunny Day |
 | move/morning-sun-heals-half | unported: move: Morning Sun |
-| move/morning-sun-heals-less-in-rain | unported: move: Super Fang |
-| move/morning-sun-heals-less-in-sandstorm | unported: move: Super Fang |
-| move/morning-sun-heals-less-in-snow | unported: move: Super Fang |
-| move/morning-sun-heals-more-in-sun | unported: move: Super Fang |
+| move/morning-sun-heals-less-in-rain | unported: move: Rain Dance |
+| move/morning-sun-heals-less-in-sandstorm | unported: move: Sandstorm |
+| move/morning-sun-heals-less-in-snow | unported: move: Snowscape |
+| move/morning-sun-heals-more-in-sun | unported: move: Sunny Day |
 | move/mortal-spin-clears-side-through-substitute | unported: move: Leech Seed |
 | move/mortal-spin-clears-users-side | unported: move: Leech Seed |
 | move/no-retreat-raises-stats-and-traps | unported: move: No Retreat |
@@ -1483,9 +1483,9 @@
 | move/pluck-cannot-take-item | unported: item: Leftovers |
 | move/pluck-eats-berry | unported: move: Pluck |
 | move/pluck-eats-leppa-berry | unported: item: Leppa Berry |
-| move/pollen-puff-blocked-by-heal-block | unported: move: Pollen Puff |
-| move/pollen-puff-damages-foe | unported: move: Pollen Puff |
-| move/pollen-puff-heals-partner | unported: move: Pollen Puff |
+| move/pollen-puff-blocked-by-heal-block | unported: move: Psychic Noise |
+| move/pollen-puff-damages-foe | match |
+| move/pollen-puff-heals-partner | match |
 | move/poltergeist-uses-targets-item | unported: item: Metronome |
 | move/power-split-averages-attacks | unported: move: Power Split |
 | move/power-swap-swaps-attack-boosts | unported: move: Power Swap |
@@ -1615,7 +1615,7 @@
 | move/spite-drains-pp | match |
 | move/spite-has-no-effect-on-struggle | unported: move: Taunt |
 | move/stealth-rock-hurts-by-type | unported: move: Stealth Rock |
-| move/steel-beam-costs-hp | unported: move: Steel Beam |
+| move/steel-beam-costs-hp | unported: move: Protect |
 | move/steel-beam-with-parental-bond | unported: ability: Inner Focus |
 | move/steel-roller-ends-terrain-through-substitute | unported: move: Steel Roller |
 | move/steel-roller-needs-terrain | unported: move: Steel Roller |
@@ -1628,7 +1628,7 @@
 | move/stone-axe-with-sheer-force | unported: ability: Sheer Force |
 | move/stored-power-stronger-with-boosts | unported: move: Stored Power |
 | move/strength-sap-at-full-hp | unported: move: Strength Sap |
-| move/strength-sap-fails-at-lowest-attack | unported: move: Super Fang |
+| move/strength-sap-fails-at-lowest-attack | unported: move: Strength Sap |
 | move/strength-sap-heals-by-attack | unported: move: Strength Sap |
 | move/struggle-recoil-after-rocky-helmet-knocks-out-its-user | unported: item: Rocky Helmet |
 | move/struggle-recoils-when-disguise-takes-the-hit | unported: ability: Disguise |
@@ -1650,7 +1650,7 @@
 | move/sucker-punch-fails-if-target-moved | unported: move: Sucker Punch |
 | move/sucker-punch-hits-attacking-target | unported: move: Sucker Punch |
 | move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: ability: Chlorophyll |
-| move/super-fang-halves-hp | unported: move: Super Fang |
+| move/super-fang-halves-hp | match |
 | move/supercell-slam-crashes | unported: move: Supercell Slam |
 | move/swallow-at-full-hp | unported: move: Stockpile |
 | move/swallow-heals-half-with-two-stockpiles | unported: move: Stockpile |
@@ -1666,10 +1666,10 @@
 | move/switcheroo-swaps-items | unported: item: Metronome |
 | move/switcheroo-takes-item | unported: item: Metronome |
 | move/synthesis-heals-half | unported: move: Synthesis |
-| move/synthesis-heals-less-in-rain | unported: move: Super Fang |
-| move/synthesis-heals-less-in-sandstorm | unported: move: Super Fang |
-| move/synthesis-heals-less-in-snow | unported: move: Super Fang |
-| move/synthesis-heals-more-in-sun | unported: move: Super Fang |
+| move/synthesis-heals-less-in-rain | unported: move: Rain Dance |
+| move/synthesis-heals-less-in-sandstorm | unported: move: Sandstorm |
+| move/synthesis-heals-less-in-snow | unported: move: Snowscape |
+| move/synthesis-heals-more-in-sun | unported: move: Sunny Day |
 | move/syrup-bomb-ends-when-user-leaves | unported: move: Syrup Bomb |
 | move/syrup-bomb-lowers-speed-each-turn | unported: move: Syrup Bomb |
 | move/tailwind-doubles-speed | match |
@@ -1709,9 +1709,9 @@
 | move/transform-copies-target | unported: move: Transform |
 | move/transform-fails-on-illusion | unported: ability: Illusion |
 | move/transform-fails-on-transformed-target | unported: move: Transform |
-| move/tri-attack-burns | unported: move: Tri Attack |
-| move/tri-attack-freezes | unported: move: Tri Attack |
-| move/tri-attack-paralyzes | unported: move: Tri Attack |
+| move/tri-attack-burns | unported: status: brn |
+| move/tri-attack-freezes | unported: status: frz |
+| move/tri-attack-paralyzes | match |
 | move/trick-blocked-by-sticky-hold | unported: item: Metronome |
 | move/trick-cannot-give-away-mega-stone | unported: item: Gardevoirite |
 | move/trick-cannot-give-mega-stone-to-its-owner | unported: item: Metagrossite |

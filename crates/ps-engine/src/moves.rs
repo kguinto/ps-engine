@@ -13,15 +13,21 @@
 //! user's stats, switching the user out, as U-turn does, forcing the target out, and side
 //! effects that change stats, give a status, or make the target flinch or confused, and
 //! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
-//! Anything else stops the battle with an error naming it when it's used.
+//! Attacks with code of their own are used if it's ported too, with hooks for the
+//! points of an attack it acts at (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super
+//! Fang's and Tri Attack's are. Anything else stops the battle with an error naming it when it's used.
 
 mod curse;
 mod helpinghand;
 pub(crate) mod imprison;
 mod partingshot;
+mod pollenpuff;
 mod revivalblessing;
 mod spite;
+mod steelbeam;
+mod superfang;
 mod tailwind;
+mod triattack;
 mod trickroom;
 
 use std::borrow::Cow;
@@ -29,6 +35,7 @@ use std::borrow::Cow;
 use ps_data::{BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
 
 use crate::battle::Battle;
+use crate::damage::Hit;
 use crate::{
     BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StatusId, StepError,
     TypeName,
@@ -42,6 +49,43 @@ pub(crate) struct MoveHooks {
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
     /// says whether it did anything.
     pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>,
+}
+
+/// What an attack does to a target on hitting it, given its user and the target.
+pub(crate) type OnHit = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
+
+/// What an attack's side effect does to the target of a hit.
+pub(crate) type OnSideEffect = fn(&mut Battle<'_>, &Hit<'_>) -> Result<(), StepError>;
+
+/// What a ported attack does beyond its data. Each is optional.
+#[derive(Clone, Copy)]
+pub(crate) struct AttackHooks {
+    /// Whether it has no power against a target, given its user and the target, as
+    /// Pollen Puff's `onTryHit` makes it against an ally. It then does no damage, and
+    /// rolls nothing for damage, as Showdown's `getDamage` with no power.
+    pub powerless: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
+    /// The damage it does to a target, given its user and the target, worked out its
+    /// own way, as Showdown's `damageCallback`. Nothing is rolled for it.
+    pub damage: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> u32>,
+    /// What it does to a target on hitting it, after any damage, as Showdown's `onHit`.
+    pub hit: Option<OnHit>,
+    /// What its side effect's code does once the side effect's chance comes up, as the
+    /// side effect's `onHit`. ps-data has the side effect, but not its code.
+    pub side_effect: Option<OnSideEffect>,
+    /// What it does to its user when it reaches none of its targets, as Showdown's
+    /// `onMoveFail`.
+    pub move_fail: Option<fn(&mut Battle<'_>, PokemonId)>,
+}
+
+impl AttackHooks {
+    /// No hooks, to fill in the rest of a move's.
+    pub const NONE: Self = Self {
+        powerless: None,
+        damage: None,
+        hit: None,
+        side_effect: None,
+        move_fail: None,
+    };
 }
 
 /// Moves whose data lists the stats they change in an order other than ps-data's.
@@ -75,11 +119,24 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
     })
 }
 
+/// What a ported attack does beyond its data, or `None` if it has no code in Showdown.
+fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
+    Some(match id.as_str() {
+        "pollenpuff" => pollenpuff::HOOKS,
+        "steelbeam" => steelbeam::HOOKS,
+        "superfang" => superfang::HOOKS,
+        "triattack" => triattack::HOOKS,
+        _ => return None,
+    })
+}
+
 /// A move the engine can use: its data, and what it does beyond that.
 pub(crate) struct Usable {
     pub id: MoveId,
     pub data: &'static Move,
     pub hooks: Option<MoveHooks>,
+    /// What an attack does beyond its data.
+    pub attack: Option<AttackHooks>,
 }
 
 /// The move, if the engine can use it.
@@ -92,7 +149,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     let unported = || StepError::Unported(Cow::Owned(format!("move: {}", data.name)));
     let attack = data.category != MoveCategory::Status;
     let hooks = hooks(id);
-    if hooks.is_none() && Effect::Move(id).has_code() {
+    let attack_hooks = attack_hooks(id).filter(|_| attack);
+    if hooks.is_none() && attack_hooks.is_none() && Effect::Move(id).has_code() {
         return Err(unported());
     }
     let aimed = matches!(
@@ -134,7 +192,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
         || data.breaks_protect.is_some()
         || data.has_crash_damage.is_some()
-        || data.mind_blown_recoil.is_some()
+        // Recoil of half the user's HP is ported for attacks, as Steel Beam's.
+        || (data.mind_blown_recoil.is_some() && !attack)
         || data.struggle_recoil.is_some()
         || data.sleep_usable.is_some()
         || data.thaws_target.is_some()
@@ -147,7 +206,12 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     if !aimed || more {
         return Err(unported());
     }
-    Ok(Usable { id, data, hooks })
+    Ok(Usable {
+        id,
+        data,
+        hooks,
+        attack: attack_hooks,
+    })
 }
 
 /// A move's priority when this Pokémon uses it: Prankster raises a status move's by 1.
@@ -169,7 +233,8 @@ fn multihit_ported(data: &Move) -> bool {
 
 /// Whether the engine can do what an attack's side effects and stat changes to its user
 /// do: change stats, give a status, or make its target flinch or confused. Code in
-/// them, or anything else, isn't ported.
+/// them, or anything else, isn't ported, except where the attack's hooks do what it
+/// does, as Tri Attack's (`AttackHooks::side_effect`).
 fn side_effects_ported(data: &Move) -> bool {
     let secondaries = data
         .secondaries

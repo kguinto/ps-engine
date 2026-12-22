@@ -7,7 +7,8 @@
 //! order: two is added, then the spread modifier, the weather, a critical hit, the
 //! damage roll, the same-type bonus, type effectiveness, a burn, and the final
 //! modifiers. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move
-//! skips all of that and takes its target's maximum HP.
+//! skips all of that and takes its target's maximum HP, and a move that works out its
+//! damage its own way, as Super Fang does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
@@ -106,6 +107,10 @@ fn calculate(
             u32::from(battle.state.pokemon(hit.target).stats().hp),
             false,
         ));
+    }
+    // Damage the move works out its own way comes next, with no rolls.
+    if let Some(damage) = hit.usable.attack.and_then(|hooks| hooks.damage) {
+        return Ok((damage(battle, hit.user, hit.target), false));
     }
     match data.damage {
         Some(Damage::Level) => return Ok((LEVEL, false)),

@@ -5,14 +5,17 @@
 //! likelier 2 or 3, as Showdown samples them. Each hit goes through every target in
 //! steps: the damage to each is worked out (`damage.rs`), then dealt, writing a
 //! `-damage` line even when it's 0, as Showdown does, with a draining move healing its
-//! user after each. Then come changes to the user's stats and side effects
+//! user after each. An attack with no power against a target, as Pollen Puff against an
+//! ally, does no damage to it and writes no line. Then the attack's own code for
+//! hitting runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come changes to the user's stats and side effects
 //! (`side_effects.rs`), with a move such as U-turn marking its user to switch out before
 //! them (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
 //! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
 //! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
 //! (`Update`); of those, only Sitrus Berry could act, so the battle stops where it
 //! would. After the last hit, a multi-hit move says how many times it hit, a move with
-//! recoil hurts its user by a share of all the damage, a one-hit knockout move that
+//! recoil hurts its user by a share of all the damage, Steel Beam by half its maximum HP
+//! if it did any damage, a one-hit knockout move that
 //! knocked its target out says so (`-ohko`), and a spread move says which positions it
 //! hit. Last, a move such as Scale Shot changes its user's stats.
 //!
@@ -26,11 +29,11 @@ use crate::battle::Battle;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::effects;
-use crate::moves::{self, Usable};
+use crate::moves::{self, AttackHooks, Usable};
 use crate::side_effects;
 use crate::trace::Holding;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, ItemId, LineKind, Moment,
+    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, ItemId, LineKind, Moment, MoveId,
     PokemonId, Position, Question, RollId, RollTarget, RollValue, StepError, Tag,
 };
 
@@ -116,6 +119,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
             battle.damage(attack.user, amount, Some((recoil, attack.user)));
         }
+        if data.mind_blown_recoil == Some(true) && total > 0 {
+            half_hp_recoil(battle, attack.user, attack.usable.id);
+        }
         // A one-hit knockout move says so once its target has fainted.
         if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
             battle.add(LineKind::Ohko, Vec::new());
@@ -196,12 +202,22 @@ fn hit_once(
             occurrence: attack.occurrence,
         })
         .collect();
+    let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
+    // `None` for no damage at all, from an attack with no power against the target.
     let mut dealt = Vec::with_capacity(hits.len());
     for hit in &hits {
-        dealt.push(damage::damage(battle, hit)?);
+        let powerless = hooks
+            .powerless
+            .is_some_and(|powerless| powerless(battle, attack.user, hit.target));
+        dealt.push(if powerless {
+            None
+        } else {
+            Some(damage::damage(battle, hit)?)
+        });
     }
     let data = attack.usable.data;
     for (hit, &amount) in hits.iter().zip(&dealt) {
+        let Some(amount) = amount else { continue };
         battle.damage(hit.target, amount, None);
         if let Some((numerator, denominator)) = data.drain
             && amount > 0
@@ -209,6 +225,13 @@ fn hit_once(
             // Showdown rounds to the nearest, halves up.
             let healed = (amount * numerator * 2 + denominator) / (denominator * 2);
             drain(battle, attack.user, healed, hit.target);
+        }
+    }
+    if let Some(hit_hook) = hooks.hit {
+        for hit in &hits {
+            let effect = Effect::Move(attack.usable.id);
+            battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::Hit);
+            hit_hook(battle, attack.user, hit.target)?;
         }
     }
     // U-turn marks its user to switch out, as Showdown's `runMoveEffects` does.
@@ -234,7 +257,12 @@ fn hit_once(
     // Rough Skin rolls nothing, Cursed Body's roll is made either way, even if Rough Skin
     // has knocked the attacker out, and Cursed Body stops the battle if it disables.
     // Porting Disable, or another effect with an order, has to sort them as Showdown.
-    for hit in &hits {
+    // Only a hit that did damage, even 0, counts.
+    let damaged = hits
+        .iter()
+        .zip(&dealt)
+        .filter(|(_, amount)| amount.is_some());
+    for (hit, _) in damaged {
         for (effect, hooks) in effects::of(battle, hit.target) {
             if let Some(react) = hooks.damaging_hit
                 && effects::still_has(battle, hit.target, effect)
@@ -246,7 +274,18 @@ fn hit_once(
         }
     }
     update(battle)?;
-    Ok(dealt.iter().sum())
+    Ok(dealt.iter().flatten().sum())
+}
+
+/// Hurts an attack's user by half its maximum HP, rounded, as Steel Beam does. Showdown
+/// says it's from a condition named after the move, which doesn't exist, so the log
+/// shows the move's id: `[from] steelbeam`.
+pub(crate) fn half_hp_recoil(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+    let max = u32::from(battle.state.pokemon(user).stats().hp);
+    let cause = ConditionId::new(id.as_str())
+        .expect("Steel Beam is the only move ported with this recoil, and has a condition");
+    let cause = Effect::Condition(cause);
+    battle.damage(user, max.div_ceil(2), Some((cause, user)));
 }
 
 /// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,
