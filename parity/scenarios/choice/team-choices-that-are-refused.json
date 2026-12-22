@@ -1,5 +1,5 @@
 {
-  "about": "At Team Preview, choices that name a Pokémon twice or one that isn't there, or that move or switch, are refused; a team in brackets is accepted",
+  "about": "At Team Preview, choices that name a Pokémon twice or one that isn't there, that name too many in brackets, or that move, switch or pass, are refused; a team in brackets is accepted",
   "expect": ["|turn|1"],
   "regulation": "M-D",
   "patch": null,
@@ -110,6 +110,12 @@
         },
         {
           "p1": "pass 1"
+        },
+        {
+          "p1": "team [1, 2, 3, 4, 5]"
+        },
+        {
+          "p1": "pass"
         }
       ],
       "p1": "team [1, 2, 3, 4]",

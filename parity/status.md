@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1467 |
+| Scenarios matched | 0 of 1504 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -61,6 +61,7 @@
 | ability/color-change-takes-type | unported: battle start |
 | ability/commander-copied-by-ditto | unported: battle start |
 | ability/commander-does-nothing-in-singles | unported: singles |
+| ability/commander-dondozo-cannot-be-roared | unported: battle start |
 | ability/commander-dondozo-faints | unported: battle start |
 | ability/commander-enters-dondozo | unported: battle start |
 | ability/commander-only-once | unported: battle start |
@@ -86,6 +87,7 @@
 | ability/disguise-infiltrator | unported: battle start |
 | ability/disguise-stealth-rock | unported: battle start |
 | ability/disguise-takes-first-hit | unported: battle start |
+| ability/download-in-wonder-room | unported: battle start |
 | ability/download-raises-attack | unported: battle start |
 | ability/download-raises-special-attack | unported: battle start |
 | ability/dragonize-makes-normal-moves-dragon | unported: battle start |
@@ -98,6 +100,7 @@
 | ability/dry-skin-in-sun-and-rain | unported: battle start |
 | ability/dry-skin-weak-to-fire | unported: battle start |
 | ability/earth-eater-heals | unported: battle start |
+| ability/eelevate-avoids-ground-moves | unported: battle start |
 | ability/eelevate-knockout-raises-best-stat | unported: battle start |
 | ability/effect-spore-can-do-nothing | unported: battle start |
 | ability/effect-spore-paralysis | unported: battle start |
@@ -139,6 +142,7 @@
 | ability/grassy-surge-starts-terrain | unported: battle start |
 | ability/guard-dog-raises-attack-on-intimidate | unported: battle start |
 | ability/guard-dog-stops-roar | unported: battle start |
+| ability/guard-dog-taken-by-wandering-spirit-stops-dragon-tail | unported: battle start |
 | ability/guts-boosts-when-burned | unported: battle start |
 | ability/harvest-can-fail-without-sun | unported: battle start |
 | ability/harvest-can-work-without-sun | unported: battle start |
@@ -165,11 +169,13 @@
 | ability/immunity-blocks-poison | unported: battle start |
 | ability/immunity-cures-poison | unported: battle start |
 | ability/imposter-becomes-foe | unported: battle start |
+| ability/imposter-copies-disguise-that-does-nothing | unported: battle start |
 | ability/imposter-copies-levitate | unported: battle start |
 | ability/infiltrator-does-not-pass-protect | unported: battle start |
 | ability/infiltrator-ignores-reflect | unported: battle start |
 | ability/infiltrator-passes-substitute | unported: battle start |
 | ability/innards-out-hurts-attacker | unported: battle start |
+| ability/innards-out-misses-future-sight-user-that-left | unported: battle start |
 | ability/innards-out-two-hits | unported: battle start |
 | ability/inner-focus-blocks-intimidate | unported: battle start |
 | ability/inner-focus-stops-flinching | unported: battle start |
@@ -224,6 +230,7 @@
 | ability/magma-armor-cures-freeze | unported: battle start |
 | ability/marvel-scale-when-statused | unported: battle start |
 | ability/mega-launcher-boosts-pulses | unported: battle start |
+| ability/mega-sol-hides-sun-from-leaf-guard | unported: battle start |
 | ability/mega-sol-treats-weather-as-sun | unported: battle start |
 | ability/merciless-crits-poisoned | unported: battle start |
 | ability/mimicry-copied-by-ditto | unported: battle start |
@@ -248,6 +255,7 @@
 | ability/moxie-knockout-raises-attack | unported: battle start |
 | ability/multiscale-at-full-hp | unported: battle start |
 | ability/mummy-ability-cannot-be-replaced | unported: battle start |
+| ability/mummy-after-rocky-helmet-knocks-out-attacker | unported: battle start |
 | ability/mummy-spreads | unported: battle start |
 | ability/natural-cure-switch-out | unported: battle start |
 | ability/no-guard-hits-underground-foe | unported: battle start |
@@ -298,9 +306,12 @@
 | ability/rain-dish-heals-in-rain | unported: battle start |
 | ability/rattled-raises-speed | unported: battle start |
 | ability/receiver-cannot-take-some-abilities | unported: battle start |
+| ability/receiver-copies-psychic-surge-at-end-of-turn | unported: battle start |
 | ability/receiver-takes-ally-ability | unported: battle start |
+| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: battle start |
 | ability/reckless-boosts-recoil-moves | unported: battle start |
 | ability/refrigerate-makes-normal-moves-ice | unported: battle start |
+| ability/regenerator-at-full-hp | unported: battle start |
 | ability/regenerator-switch-out | unported: battle start |
 | ability/ripen-doubles-resist-berry | unported: battle start |
 | ability/ripen-doubles-sitrus-berry | unported: battle start |
@@ -323,6 +334,7 @@
 | ability/seed-sower-starts-terrain | unported: battle start |
 | ability/shadow-tag-does-not-trap-shadow-tag | unported: battle start |
 | ability/shadow-tag-gone-after-skill-swap | unported: battle start |
+| ability/shadow-tag-on-pokemon-already-trapped | unported: battle start |
 | ability/shadow-tag-traps-foes | unported: battle start |
 | ability/sharpness-boosts-slicing | unported: battle start |
 | ability/shed-skin-cures-status | unported: battle start |
@@ -352,6 +364,7 @@
 | ability/special-order-raises-special-attack | unported: battle start |
 | ability/speed-boost-raises-speed | unported: battle start |
 | ability/spicy-spray-burns-attacker | unported: battle start |
+| ability/spicy-spray-misses-future-sight-user-that-left | unported: battle start |
 | ability/stakeout-doubles-physical | unported: battle start |
 | ability/stakeout-doubles-special | unported: battle start |
 | ability/stall-moves-last | unported: battle start |
@@ -476,6 +489,7 @@
 | attack/life-orb-and-passho-berry | unported: battle start |
 | attack/lowers-own-stats | unported: battle start |
 | attack/meteor-mash-raises-attack-only-sometimes | unported: battle start |
+| attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: battle start |
 | attack/move-retargets-when-its-target-faints | unported: battle start |
 | attack/muddy-water-lowers-accuracy-only-sometimes | unported: battle start |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | unported: battle start |
@@ -507,6 +521,7 @@
 | attack/solar-power-and-thick-fat | unported: battle start |
 | attack/special-attack | unported: battle start |
 | attack/spread-hits-both-foes | unported: battle start |
+| attack/spread-hits-only-the-partner-after-both-foes-faint | unported: battle start |
 | attack/spread-hits-partner | unported: battle start |
 | attack/spread-one-misses | unported: battle start |
 | attack/stab-and-super-effective | unported: battle start |
@@ -532,10 +547,16 @@
 | attack/volt-absorb-and-lightning-rod | unported: battle start |
 | attack/will-o-wisp-on-a-fire-type | unported: battle start |
 | choice/both-mega-evolving-is-refused | unported: battle start |
+| choice/choices-for-a-fainted-pokemons-place-are-refused | unported: battle start |
 | choice/choices-that-can-never-work-are-refused | unported: battle start |
+| choice/default-replaces-fainted-pokemon-in-order | unported: battle start |
+| choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
+| choice/default-skips-moves-the-request-shows-disabled | unported: battle start |
 | choice/move-blocked-by-imprison-is-refused | unported: battle start |
 | choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
 | choice/move-choices-that-are-refused | unported: battle start |
+| choice/move-named-while-recharging-needs-a-target | unported: battle start |
+| choice/revival-blessing-choices | unported: battle start |
 | choice/switch-choices-that-are-refused | unported: battle start |
 | choice/switch-while-trapped-is-refused | unported: battle start |
 | choice/team-choices-that-are-refused | unported: battle start |
@@ -741,6 +762,7 @@
 | item/wacan-berry-behind-substitute | unported: battle start |
 | item/wacan-berry-halves-electric | unported: battle start |
 | item/weakness-policy-after-super-effective-hit | unported: battle start |
+| item/weakness-policy-holder-knocked-out | unported: battle start |
 | item/white-herb-after-mega-intimidate | unported: battle start |
 | item/white-herb-after-own-attack | unported: battle start |
 | item/white-herb-at-the-end-of-the-turn | unported: battle start |
@@ -836,6 +858,7 @@
 | mega-stone/venusaurite-cannot-be-knocked-off | unported: battle start |
 | mega-stone/victreebelite-cannot-be-knocked-off | unported: battle start |
 | move/acrobatics-stronger-without-item | unported: battle start |
+| move/acupressure-aimed-at-a-fainted-partner-raises-its-users-stat | unported: battle start |
 | move/acupressure-fails-with-all-stats-maxed | unported: battle start |
 | move/acupressure-on-an-ally | unported: battle start |
 | move/acupressure-raises-random-stat | unported: battle start |
@@ -882,6 +905,7 @@
 | move/belly-drum-maximizes-attack | unported: battle start |
 | move/blizzard-never-misses-in-snow | unported: battle start |
 | move/block-cannot-trap-ghost | unported: battle start |
+| move/block-traps-a-second-foe-after-mean-look | unported: battle start |
 | move/block-traps-target | unported: battle start |
 | move/bounce-avoids-most-moves | unported: battle start |
 | move/brick-break-removes-aurora-veil | unported: battle start |
@@ -962,7 +986,11 @@
 | move/dragon-cheer-fails-after-focus-energy | unported: battle start |
 | move/dragon-cheer-on-another-type | unported: battle start |
 | move/dragon-cheer-raises-critical-hits | unported: battle start |
+| move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: battle start |
 | move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: singles |
+| move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: battle start |
+| move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: battle start |
+| move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: battle start |
 | move/dragon-energy-weaker-when-hurt | unported: battle start |
 | move/eerie-spell-after-struggle | unported: battle start |
 | move/eerie-spell-cuts-pp | unported: battle start |
@@ -1024,8 +1052,10 @@
 | move/focus-punch-user-does-not-flinch | unported: battle start |
 | move/follow-me-draws-attacks | unported: battle start |
 | move/follow-me-draws-both-dragon-darts | unported: battle start |
+| move/follow-me-draws-outrage | unported: battle start |
 | move/forests-curse-adds-grass-type | unported: battle start |
 | move/freeze-dry-strong-against-water | unported: battle start |
+| move/future-sight-aimed-at-the-partner-after-ally-switch | unported: battle start |
 | move/future-sight-hits-two-turns-later | unported: battle start |
 | move/gastro-acid-fails-on-some-abilities | unported: battle start |
 | move/gastro-acid-not-passed-to-some-abilities | unported: battle start |
@@ -1068,6 +1098,7 @@
 | move/heat-crash-on-light-targets | unported: battle start |
 | move/heavy-slam-on-heavy-targets | unported: battle start |
 | move/heavy-slam-on-light-targets | unported: battle start |
+| move/helping-hand-chosen-by-default-aims-at-the-partner | unported: battle start |
 | move/helping-hand-fails-after-partner-moved | unported: battle start |
 | move/helping-hand-has-no-target-in-singles | unported: singles |
 | move/helping-hand-repeated-by-instruct | unported: battle start |
@@ -1121,6 +1152,7 @@
 | move/magnetic-flux-with-defenses-maxed | unported: battle start |
 | move/mean-look-cannot-trap-ghost | unported: battle start |
 | move/mean-look-traps-target | unported: battle start |
+| move/mean-look-user-and-target-faint-together | unported: battle start |
 | move/metal-burst-after-disguise | unported: battle start |
 | move/metal-burst-fails-without-damage | unported: battle start |
 | move/metal-burst-returns-damage | unported: battle start |
@@ -1210,6 +1242,7 @@
 | move/recycle-restores-berry | unported: battle start |
 | move/recycle-while-holding-item | unported: battle start |
 | move/recycle-with-nothing-to-restore | unported: battle start |
+| move/reflect-does-not-weaken-the-users-attacks | unported: battle start |
 | move/reflect-halves-damage-in-singles | unported: singles |
 | move/reflect-ignored-by-critical-hit | unported: battle start |
 | move/reflect-light-clay-lasts-longer | unported: battle start |
@@ -1217,6 +1250,7 @@
 | move/reflect-type-copies-only-added-type | unported: battle start |
 | move/reflect-type-copies-partner | unported: battle start |
 | move/reflect-type-fails-on-typeless-target | unported: battle start |
+| move/reflect-type-with-added-type-shown-next-turn | unported: battle start |
 | move/reflect-weakens-physical-attacks | unported: battle start |
 | move/rest-fails-in-electric-terrain | unported: battle start |
 | move/rest-fails-when-already-asleep | unported: battle start |
@@ -1226,6 +1260,7 @@
 | move/reversal-stronger-with-less-hp | unported: battle start |
 | move/revival-blessing-brings-back-ally | unported: battle start |
 | move/revival-blessing-fails-with-no-fainted | unported: battle start |
+| move/revival-blessing-revives-ally-still-on-field | unported: battle start |
 | move/rising-voltage-on-airborne-foe-and-ally | unported: battle start |
 | move/rising-voltage-on-electric-terrain | unported: battle start |
 | move/roar-can-bring-in-the-last-benched-pokemon | unported: battle start |
@@ -1458,6 +1493,7 @@
 | turn/choice-scarf-and-tailwind | unported: battle start |
 | turn/chosen-move-runs-out-of-pp | unported: battle start |
 | turn/disable-and-imprison | unported: battle start |
+| turn/emergency-exit-on-stealth-rock-during-double-switch | unported: battle start |
 | turn/future-sight-ends-the-battle | unported: singles |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | unported: battle start |
 | turn/ice-body-in-sun | unported: battle start |
@@ -1481,6 +1517,7 @@
 | turn/switch-chosen-by-name | unported: battle start |
 | turn/switches-under-trick-room | unported: battle start |
 | turn/taunt-and-torment | unported: battle start |
+| turn/toxic-spikes-absorbed-before-second-switch-in | unported: battle start |
 | turn/trick-room-and-prankster | unported: battle start |
 | turn/trick-room-and-priority | unported: battle start |
 | turn/trick-room-and-quick-claw | unported: battle start |

@@ -1,5 +1,5 @@
 {
-  "about": "Choices that could never work are refused as invalid: a move the Pokémon doesn't have, and both slots switching to one Pokémon",
+  "about": "Choices that could never work are refused as invalid: a move the Pokémon doesn't have, both slots switching to one Pokémon, and a choice that isn't one",
   "expect": ["|move|p1a: Snorlax|Nasty Plot|"],
   "regulation": "M-D",
   "patch": null,
@@ -74,7 +74,7 @@
   "choices": [
     { "p1": "team 123", "p2": "team 12" },
     {
-      "refused": [{ "p1": "move 7, move 1" }, { "p1": "switch 3, switch 3" }],
+      "refused": [{ "p1": "move 7, move 1" }, { "p1": "switch 3, switch 3" }, { "p1": "fly away" }],
       "p1": "move 1, move 1",
       "p2": "move 1, move 1"
     }
