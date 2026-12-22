@@ -1,11 +1,23 @@
 //! Finds the first thing that differs between a step on Showdown and the same step on
 //! the engine.
 //!
-//! The parts are compared in order: the rolls, then ties, the log, the requests and
+//! The parts are compared in order: the rolls and ties, then the log, the requests and
 //! the state. The first part to go wrong usually says most about why. A [`Difference`]
 //! names the part and where in it, such as a line of the log or a path into the
 //! state, and has what came just before. `verdict.rs` turns it into text.
+//!
+//! Ties are checked by the names the engine looked them up under. A wrong name that
+//! the recording also has would otherwise give the wrong order without a word, and
+//! show only as a different log. So each name has to fit: Showdown has a tie under
+//! it, of the same kind, settling every position the engine tied, and the engine uses
+//! it once. That can't catch a wrong name whose order happens to include everyone,
+//! such as an effect order of every Pokémon in the battle. A tie under a name Showdown
+//! doesn't have takes numbers meant for later rolls, so rolls and ties are taken in
+//! the order the engine made them.
 
+use std::collections::BTreeSet;
+
+use ps_engine::{Position, RollId, RollValue};
 use serde_json::Value as Json;
 
 use crate::recording::{Requests, Roll, Snapshot, Step};
@@ -16,20 +28,29 @@ use crate::verdict::{Difference, Part, Place, Value};
 pub struct Played {
     /// The rolls it made from the list of numbers.
     pub rolls: Vec<Roll>,
-    /// Ties it had to break that Showdown didn't have.
+    /// The ties it broke, in order, under the names it looked them up by.
     ///
     /// Only this direction is checked. Showdown breaks ties where the order can't
     /// matter, and the engine doesn't roll for those, so a tie only in the recording
-    /// is expected. A tie the engine does break is looked up by its name in the
-    /// recording, and played in Showdown's order; if the name isn't there, it lands
-    /// here.
-    pub unexpected_ties: Vec<String>,
+    /// is expected.
+    pub ties: Vec<Tie>,
     /// The raw log.
     pub log: Vec<String>,
     /// What it asked each side next.
     pub requests: Requests,
     /// The state afterwards.
     pub state: Snapshot,
+}
+
+/// A tie the engine broke.
+#[derive(Clone, Debug)]
+pub struct Tie {
+    /// The name it looked the order up by.
+    pub name: RollId,
+    /// Every position that was tied, in any group.
+    pub tied: Vec<Position>,
+    /// How many of [`Played::rolls`] came before it.
+    pub rolls_before: usize,
 }
 
 /// How many lines to show before a difference.
@@ -44,23 +65,24 @@ pub fn step(index: usize, expected: &Step, played: &Played) -> Option<Difference
         engine: found.engine,
         before: found.before,
     };
-    // A wrong log line is easier to understand than the wrong rolls behind it, so when
-    // rolls differ, show how far the log agreed.
-    if let Some((number, mut found)) =
-        lists(&expected.rolls, &played.rolls, |roll| Value::Roll(*roll))
-    {
-        let same = expected.log.iter().zip(&played.log);
-        let same = same.take_while(|(a, b)| a == b).count();
-        found.before = tail(&expected.log[..same]);
-        return Some(difference(Part::Roll(number), found));
-    }
-    if let Some(tie) = played.unexpected_ties.first() {
-        let found = Found {
-            showdown: Value::Text("no tie".to_owned()),
-            engine: Value::Text("a tie".to_owned()),
-            before: Vec::new(),
-        };
-        return Some(difference(Part::Tie(tie.clone()), found));
+    let roll = lists(&expected.rolls, &played.rolls, |roll| Value::Roll(*roll));
+    let tie = unfit_tie(expected, &played.ties);
+    // A tie under a name Showdown doesn't have takes numbers meant for later rolls,
+    // so whichever went wrong first is shown.
+    match (roll, tie) {
+        (Some((number, _)), Some((tie, name, found))) if tie.rolls_before < number => {
+            return Some(difference(Part::Tie(name), found));
+        }
+        // A wrong log line is easier to understand than the wrong rolls behind it, so
+        // when rolls differ, show how far the log agreed.
+        (Some((number, mut found)), _) => {
+            let same = expected.log.iter().zip(&played.log);
+            let same = same.take_while(|(a, b)| a == b).count();
+            found.before = tail(&expected.log[..same]);
+            return Some(difference(Part::Roll(number), found));
+        }
+        (None, Some((_, name, found))) => return Some(difference(Part::Tie(name), found)),
+        (None, None) => {}
     }
     if let Some((number, mut found)) =
         lists(&expected.log, &played.log, |line| Value::Text(line.clone()))
@@ -72,6 +94,43 @@ pub fn step(index: usize, expected: &Step, played: &Played) -> Option<Difference
         return Some(difference(Part::Requests(path), found));
     }
     values(&expected.state, &played.state).map(|(path, found)| difference(Part::State(path), found))
+}
+
+/// The first tie whose name doesn't fit what Showdown has under it.
+fn unfit_tie<'a>(expected: &Step, ties: &'a [Tie]) -> Option<(&'a Tie, String, Found)> {
+    let mut used = BTreeSet::new();
+    ties.iter().find_map(|tie| {
+        let first = used.insert(tie.name);
+        let showdown = match expected.named.get(&tie.name) {
+            _ if !first => "one tie".to_owned(),
+            None => "no tie".to_owned(),
+            Some(RollValue::Order(order)) if tie.tied.iter().all(|p| order.contains(p)) => {
+                return None;
+            }
+            Some(RollValue::Order(order)) => format!("an order of {}", list(order)),
+            Some(other) => format!(
+                "{}, not an order of positions",
+                serde_json::to_string(other).expect("roll values can be written")
+            ),
+        };
+        let between = list(&tie.tied);
+        let engine = if first {
+            format!("a tie between {between}")
+        } else {
+            format!("a second tie, between {between}")
+        };
+        let found = Found {
+            showdown: Value::Text(showdown),
+            engine: Value::Text(engine),
+            before: Vec::new(),
+        };
+        Some((tie, tie.name.to_string(), found))
+    })
+}
+
+fn list(positions: &[Position]) -> String {
+    let names: Vec<_> = positions.iter().map(ToString::to_string).collect();
+    names.join(", ")
 }
 
 /// What's on each side of a difference, and what came before it.
@@ -143,6 +202,8 @@ fn json_difference(a: &Json, b: &Json) -> Option<(String, Value, Value)> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use crate::recording::tests::example;
 
@@ -150,7 +211,7 @@ pub(crate) mod tests {
     pub(crate) fn perfect(step: &Step) -> Played {
         Played {
             rolls: step.rolls.clone(),
-            unexpected_ties: Vec::new(),
+            ties: Vec::new(),
             log: step.log.clone(),
             requests: step.requests.clone(),
             state: step.state.clone(),
@@ -228,11 +289,90 @@ pub(crate) mod tests {
         assert_eq!(missing.engine, Value::Nothing);
     }
 
+    fn tie(name: &str, tied: &[Position]) -> Tie {
+        Tie {
+            name: name.parse().unwrap(),
+            tied: tied.to_vec(),
+            rolls_before: 0,
+        }
+    }
+
+    /// Finds a difference in the ties of a step that has one named order.
+    fn tie_found(named: (&str, RollValue), ties: &[Tie]) -> Option<Difference> {
+        let mut expected = last();
+        expected.named = [(named.0.parse().unwrap(), named.1)].into();
+        let mut played = perfect(&expected);
+        played.ties = ties.to_vec();
+        step(2, &expected, &played)
+    }
+
+    const NAME: &str = "t1:start:move-order";
+    const OTHER: &str = "t1:after-p1a:move-order";
+
+    fn order() -> RollValue {
+        RollValue::Order(vec![Position::P2A, Position::P1A, Position::P1B])
+    }
+
+    #[test]
+    fn a_tie_that_fits_its_name_is_no_difference() {
+        let ties = [tie(NAME, &[Position::P1A, Position::P2A])];
+        assert_eq!(tie_found((NAME, order()), &ties), None);
+    }
+
     #[test]
     fn a_tie_showdown_didnt_have_is_found() {
-        let tie = "t1:start:move-order".to_owned();
-        let difference = found(|played| played.unexpected_ties.push(tie.clone()));
-        assert_eq!(difference.place, at(Part::Tie(tie)));
+        let ties = [tie(OTHER, &[Position::P1A, Position::P2A])];
+        let difference = tie_found((NAME, order()), &ties).unwrap();
+        assert_eq!(difference.place, at(Part::Tie(OTHER.to_owned())));
+        assert_eq!(difference.showdown, text("no tie"));
+        assert_eq!(difference.engine, text("a tie between p1a, p2a"));
+    }
+
+    #[test]
+    fn a_tie_with_someone_showdown_didnt_order_is_found() {
+        let ties = [tie(NAME, &[Position::P1A, Position::P2B])];
+        let difference = tie_found((NAME, order()), &ties).unwrap();
+        assert_eq!(difference.place, at(Part::Tie(NAME.to_owned())));
+        assert_eq!(difference.showdown, text("an order of p2a, p1a, p1b"));
+        assert_eq!(difference.engine, text("a tie between p1a, p2b"));
+    }
+
+    #[test]
+    fn a_name_used_twice_is_found() {
+        let ties = [
+            tie(NAME, &[Position::P1A, Position::P2A]),
+            tie(NAME, &[Position::P1A, Position::P1B]),
+        ];
+        let difference = tie_found((NAME, order()), &ties).unwrap();
+        assert_eq!(difference.place, at(Part::Tie(NAME.to_owned())));
+        assert_eq!(difference.showdown, text("one tie"));
+        assert_eq!(difference.engine, text("a second tie, between p1a, p1b"));
+    }
+
+    #[test]
+    fn a_wrong_tie_is_found_before_the_rolls_after_it() {
+        let found = |rolls_before| {
+            let mut expected = last();
+            expected.named = BTreeMap::new();
+            let mut played = perfect(&expected);
+            played.rolls[1].0 += 1;
+            let mut tie = tie(NAME, &[Position::P1A, Position::P2A]);
+            tie.rolls_before = rolls_before;
+            played.ties = vec![tie];
+            step(2, &expected, &played).unwrap().place
+        };
+        assert_eq!(found(1), at(Part::Tie(NAME.to_owned())));
+        assert_eq!(found(2), at(Part::Roll(2)));
+    }
+
+    #[test]
+    fn a_name_for_another_kind_of_roll_is_found() {
+        let ties = [tie(NAME, &[Position::P1A, Position::P2A])];
+        let difference = tie_found((NAME, RollValue::Happens(true)), &ties).unwrap();
+        assert_eq!(
+            difference.showdown,
+            text("{\"happens\":true}, not an order of positions")
+        );
     }
 
     #[test]

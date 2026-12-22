@@ -11,12 +11,13 @@
 //! nothing more to play.
 //!
 //! A finished step's log, requests and state are put in Showdown's form by
-//! [`showdown`] to be compared. Speed ties are given to the engine by name, and one it
-//! had to roll for that Showdown didn't have is a difference. Its other rolls so far are
-//! chances, such as accuracy, which take their numbers from the recording's in order:
-//! each is compared with Showdown's as how many results were possible and the number
-//! drawn. Rolls of other kinds can't be compared yet, so a step that makes one is
-//! unported.
+//! [`showdown`] to be compared. Speed ties are given to the engine by name, and a name
+//! that doesn't fit what Showdown has under it is a difference; [`compare`] says when
+//! one fits. Its other rolls so far are chances, such as accuracy, which take their
+//! numbers from the recording's in order: each is compared with Showdown's as how many
+//! results were possible and the number drawn. Rolls of other kinds can't be compared
+//! yet, so a step that makes one is unported. When the numbers run out, the step is
+//! played again with more, only to see whether a tie under a wrong name used them up.
 
 use std::collections::BTreeMap;
 
@@ -27,11 +28,11 @@ use ps_engine::{
 
 use crate::choice;
 use crate::compare;
-use crate::recording::{Choices, GameType, Recording, Requests, Roll, Scenario, Snapshot};
+use crate::recording::{Choices, GameType, Recording, Requests, Roll, Scenario, Snapshot, Step};
 use crate::refusals;
 use crate::showdown;
 use crate::starting_pokemon::{self, StartingPokemon};
-use crate::verdict::{Difference, Failure, Mismatch, Place, Verdict};
+use crate::verdict::{Difference, Failure, Mismatch, Part, Place, Verdict};
 
 /// How a scenario went, and how far it got.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -159,7 +160,7 @@ fn play(
         let choices =
             read_choices(&expected.choices, &state).map_err(|why| failure(Some(index), why))?;
         let (played, next, used) = take_step(&state, &choices, &expected.named, left, see)
-            .map_err(|stop| stop.verdict(index))?;
+            .map_err(|stop| stop.verdict(index, expected))?;
         if let Some(difference) = compare::step(index, expected, &played) {
             progress.engine_log = Some(played.log);
             return Err(Verdict::Mismatch(Mismatch::Difference(difference)));
@@ -188,18 +189,39 @@ pub(crate) fn failure(step: Option<usize>, why: String) -> Verdict {
 enum Stop {
     Unported(String),
     Failed(String),
+    /// The numbers ran out. Holds what the engine did when given more, in case a tie
+    /// under a wrong name took them.
+    RanOut(Box<compare::Played>),
 }
 
 impl Stop {
-    fn verdict(self, step: usize) -> Verdict {
+    fn verdict(self, step: usize, expected: &Step) -> Verdict {
         match self {
             Self::Unported(what) => Verdict::Unported(what),
             Self::Failed(why) => failure(Some(step), why),
+            // Only a tie is trusted: past the end of the real numbers, rolls are made up.
+            Self::RanOut(played) => match compare::step(step, expected, &played) {
+                Some(difference)
+                    if matches!(
+                        difference.place,
+                        Place::Step {
+                            part: Part::Tie(_),
+                            ..
+                        }
+                    ) =>
+                {
+                    Verdict::Mismatch(Mismatch::Difference(difference))
+                }
+                _ => failure(Some(step), StepError::RollsExhausted.to_string()),
+            },
         }
     }
 }
 
 type Taken = (compare::Played, BattleState, usize);
+
+/// How many numbers are added when they run out, to see what used them up.
+const MORE_NUMBERS: usize = 1000;
 
 fn take_step(
     state: &BattleState,
@@ -208,23 +230,47 @@ fn take_step(
     numbers: &[u32],
     see: &mut dyn FnMut(&StepResult),
 ) -> Result<Taken, Stop> {
-    let rolls = Rolls {
-        chosen: named,
-        rest: Rest::List(numbers),
+    let step = |numbers| {
+        let rolls = Rolls {
+            chosen: named,
+            rest: Rest::List(numbers),
+        };
+        ps_engine::step(state, choices, rolls)
     };
-    let result = ps_engine::step(state, choices, rolls);
+    let result = step(numbers);
     see(&result);
     let output = match result {
         Ok(output) => output,
         Err(StepError::Unported(what)) => return Err(Stop::Unported(what.into_owned())),
+        Err(StepError::RollsExhausted) => {
+            let more: Vec<u32> = numbers
+                .iter()
+                .copied()
+                .chain(std::iter::repeat_n(0, MORE_NUMBERS))
+                .collect();
+            let more = step(&more).ok().and_then(|output| played(&output).ok());
+            return Err(more.map_or_else(
+                || Stop::Failed(StepError::RollsExhausted.to_string()),
+                |played| Stop::RanOut(Box::new(played)),
+            ));
+        }
         Err(error) => return Err(Stop::Failed(error.to_string())),
     };
-    let mut unexpected_ties = Vec::new();
+    let played = played(&output)?;
+    Ok((played, output.state, output.consumed))
+}
+
+/// What the engine did in a step, in the form the recordings use.
+fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
+    let mut ties = Vec::new();
     let mut rolls = Vec::new();
     for record in &output.rolls {
-        match (&record.value, record.chosen) {
-            (RollValue::Order(_), true) => {}
-            (RollValue::Order(_), false) => unexpected_ties.push(record.id.to_string()),
+        match (&record.default, record.chosen) {
+            (RollValue::Order(positions), _) => ties.push(compare::Tie {
+                name: record.id,
+                tied: positions.clone(),
+                rolls_before: rolls.len(),
+            }),
             (RollValue::Happens(_), false) => {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
@@ -245,14 +291,13 @@ fn take_step(
             p2: serde_json::Value::Null,
         },
     };
-    let played = compare::Played {
+    Ok(compare::Played {
         rolls,
-        unexpected_ties,
+        ties,
         log,
         requests,
         state: showdown::snapshot::snapshot(&output.state),
-    };
-    Ok((played, output.state, output.consumed))
+    })
 }
 
 /// Reads a step's choices into the engine's terms. A switch to a Pokémon by name looks

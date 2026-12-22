@@ -150,15 +150,17 @@ cargo xtask parity check --write          # and update status.md
 ```
 
 The checker plays each recording on the engine with Showdown's random results, and
-compares each step in order: the rolls, then ties, the log, the requests and the
+compares each step in order: the rolls and ties, then the log, the requests and the
 state. It reports the first difference, with what came just before. The engine's
 log, requests and state are typed, and know nothing of Showdown's text formats;
 `checker/src/showdown/` writes them in Showdown's form to be compared. The log is
 compared with both halves of each `|split|`, so HP is checked both as its own player
-sees it and as everyone else does. Speed ties are given to the engine by name. Its other
-rolls so far are chances, such as a move's accuracy, which take the recording's numbers in
-order and are compared with Showdown's: how many results were possible, and the number
-drawn. A step that makes any other kind of roll is unported until those can be compared.
+sees it and as everyone else does. Speed ties are given to the engine by name, and each
+name it used has to fit the step: Showdown has a tie under it that orders every Pokémon
+the engine tied, and the engine uses it only once. Otherwise a wrong name would show
+only as a different log, or as numbers running out. Its other rolls so far are chances,
+such as a move's accuracy, which take the recording's numbers in order and are compared
+with Showdown's: how many results were possible, and the number drawn. A step that makes any other kind of roll is unported until those can be compared.
 
 The random battles aren't committed: they're made again from their numbers, into
 `.cache/`, split across processes. The check fails if a scenario that matched stops
