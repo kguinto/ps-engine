@@ -39,9 +39,9 @@
 //! so the same step always gives the same trace.
 //!
 //! Effects that only change a calculation, such as Choice Scarf on Speed, run no handler
-//! here, so they aren't in the trace yet, and nor is the order of a Pokémon's own
-//! effects on a calculation, which has no tie to settle. The engine's own bookkeeping between turns
-//! (`next_turn.rs`), such as ending a Choice item's lock, isn't either.
+//! here, so they aren't in the trace yet. Nor is the order of a Pokémon's own effects on
+//! a calculation, which has no tie to settle, or the engine's own bookkeeping between
+//! turns (`next_turn.rs`), such as ending a Choice item's lock.
 //!
 //! **The trace is unstable until the engine's first release.** Its events' names and
 //! shapes may change between versions before then, and will grow as the engine plays
@@ -75,8 +75,10 @@ pub enum TraceEvent {
         /// Which of its handlers.
         handler: Handler,
         /// The moment the battle was at, which names the ties settled in it, such as
-        /// `after-p1a` in `t3:after-p1a:effect-order`. During a move, it's the moment of
-        /// the move's action; the move's own rolls are named after the move.
+        /// `after-p1a` in `t3:after-p1a:effect-order`. It leaves out which time the moment
+        /// has come up, which a tie's name counts for each question, as in
+        /// `t3:after-p1a#2:effect-order`. During a move, it's the moment of the move's
+        /// action; the move's own rolls are named after the move.
         moment: Moment,
     },
     /// Actions or handlers were put in order, as Showdown's `speedSort`. It comes after

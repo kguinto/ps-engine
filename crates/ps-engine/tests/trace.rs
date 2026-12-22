@@ -490,3 +490,113 @@ fn a_status_is_a_change() {
         changes(&turn)
     );
 }
+
+/// The ties a step's trace has: each one's name, groups, and whether it was rolled.
+fn ties(output: &StepOutput) -> Vec<(String, Vec<Vec<Position>>, bool)> {
+    output
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Tie {
+                name, tied, rolled, ..
+            } => Some((name.to_string(), tied.clone(), *rolled)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn pokemon_coming_in_with_nothing_to_do_are_tied_but_not_rolled() {
+    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
+    let output = step(&state, &teams(), Rolls::likeliest()).unwrap();
+    let all = vec![Position::P1A, Position::P1B, Position::P2A, Position::P2B];
+    assert!(
+        ties(&output).contains(&("t0:switch-in:effect-order".to_owned(), vec![all], false)),
+        "{:?}",
+        ties(&output)
+    );
+    assert!(output.rolls.is_empty());
+}
+
+#[test]
+fn the_weathers_ties_are_traced_whether_or_not_they_are_rolled() {
+    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let tied = vec![vec![Position::P2A, Position::P2B]];
+
+    // The weather's event on everyone is its step's second moment, `end-1#2`. Rain does
+    // nothing to anyone, so its tie isn't rolled.
+    let rain = preview(
+        [
+            set("pelipper", "drizzle", None, &["nastyplot"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [snorlax(), snorlax()],
+    );
+    let rain = step(&rain, &teams(), Rolls::likeliest()).unwrap().state;
+    let turn = step(&rain, &own_moves(), Rolls::likeliest()).unwrap();
+    assert!(
+        ties(&turn).contains(&("t1:end-1#2:effect-order".to_owned(), tied.clone(), false)),
+        "{:?}",
+        ties(&turn)
+    );
+
+    // A sandstorm hurts both, so it rolls for their order.
+    let sand = preview(
+        [
+            set("tyranitar", "sandstream", None, &["nastyplot"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [snorlax(), snorlax()],
+    );
+    let sand = step(&sand, &teams(), Rolls::likeliest()).unwrap().state;
+    let turn = step(&sand, &own_moves(), Rolls::likeliest()).unwrap();
+    assert!(
+        ties(&turn).contains(&("t1:end-1#2:effect-order".to_owned(), tied, true)),
+        "{:?}",
+        ties(&turn)
+    );
+    assert!(
+        turn.rolls
+            .iter()
+            .any(|roll| roll.id.to_string() == "t1:end-1#2:effect-order")
+    );
+}
+
+#[test]
+fn conditions_that_run_out_together_are_tied_but_not_rolled() {
+    let helper = || set("snorlax", "immunity", None, &["helpinghand"]);
+    let state = preview([helper(), helper()], [helper(), helper()]);
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let ally = |target| SlotChoice::Move {
+        index: 0,
+        target: Some(target),
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            ally(Position::P1B),
+            ally(Position::P1A),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            ally(Position::P2B),
+            ally(Position::P2A),
+        ])),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let lasting: Vec<_> = ties(&turn)
+        .into_iter()
+        .filter(|(name, _, _)| name == "t1:end:effect-order")
+        .collect();
+    assert_eq!(lasting.len(), 1, "{:?}", ties(&turn));
+    let (_, tied, rolled) = &lasting[0];
+    assert!(!rolled);
+    assert_eq!(tied.len(), 1);
+    assert_eq!(tied[0].len(), 2, "{tied:?}");
+    assert!(
+        !turn
+            .rolls
+            .iter()
+            .any(|roll| roll.id.to_string() == "t1:end:effect-order")
+    );
+}

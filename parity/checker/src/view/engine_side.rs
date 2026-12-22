@@ -226,7 +226,7 @@ pub const fn engine_event_kind(event: &EngineEvent) -> &'static str {
 /// them together: an order with Showdown's move order, and a tie with its ties and
 /// targets.
 #[must_use]
-pub const fn engine_event_shown_with(event: &EngineEvent) -> Option<&'static str> {
+pub const fn engine_event_filter(event: &EngineEvent) -> Option<&'static str> {
     match event {
         EngineEvent::Order { .. } => Some("order"),
         EngineEvent::Tie { .. } => Some("named"),
@@ -348,8 +348,8 @@ mod tests {
             "t1:end:effect-order: p1a, p2a; p1b, p2b \
              (not rolled: the order couldn't change anything)"
         );
-        assert_eq!(engine_event_shown_with(&tie(false)), Some("named"));
-        assert_eq!(engine_event_shown_with(&order), Some("order"));
+        assert_eq!(engine_event_filter(&tie(false)), Some("named"));
+        assert_eq!(engine_event_filter(&order), Some("order"));
 
         let handler = |moment: &str| EngineEvent::Handler {
             at: 0,
@@ -367,7 +367,7 @@ mod tests {
             engine_event(&handler("")),
             "ability:speedboost (p1a) onResidual"
         );
-        assert_eq!(engine_event_shown_with(&handler("")), None);
+        assert_eq!(engine_event_filter(&handler("")), None);
     }
 
     #[test]

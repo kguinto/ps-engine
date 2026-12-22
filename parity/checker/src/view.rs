@@ -40,7 +40,7 @@ mod step_html;
 pub mod summary;
 pub mod text;
 
-pub use engine_side::{engine_event, engine_event_kind, engine_event_shown_with, step_in_words};
+pub use engine_side::{engine_event, engine_event_filter, engine_event_kind, step_in_words};
 pub use setup::{PokemonSetup, Setup, SetupField};
 
 use ps_engine::{Pick, RollId, RollValue};
