@@ -33,6 +33,7 @@ use std::borrow::Cow;
 use ps_data::Patch;
 
 use crate::battle::Battle;
+use crate::speed::{Precedence, Ranked};
 use crate::{
     Arg, Effect, Handler, ItemId, LineKind, PokemonId, Position, Question, SpeciesId, StepError,
     effects, speed,
@@ -89,7 +90,7 @@ pub(crate) fn order(
         .iter()
         .map(|&user| {
             let speed = speed::action_speed(&battle.state, user);
-            (-speed, position(battle, user))
+            Ranked::new(Precedence::speed(speed), position(battle, user))
         })
         .collect();
     let order = battle.speed_sort(keyed, name)?;

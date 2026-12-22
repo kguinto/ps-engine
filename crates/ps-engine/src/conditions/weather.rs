@@ -19,6 +19,7 @@ use std::borrow::Cow;
 
 use super::{ConditionHooks, ConditionKind, ConditionResidual, Weather};
 use crate::battle::Battle;
+use crate::speed::{self, Precedence, Ranked};
 use crate::trace::Holding;
 use crate::{AbilityId, Arg, Effect, ItemId, LineKind, Question, RollId, StepError, Tag, TypeName};
 
@@ -44,6 +45,9 @@ fn upkeep(battle: &mut Battle<'_>, _: Holding) -> Result<(), StepError> {
     let name = battle.count_moment(Question::EffectOrder);
     if weather == Weather::Sandstorm {
         sandstorm(battle, name)?;
+    } else {
+        // Showdown runs `Weather` on everyone on the field. Only a sandstorm does anything.
+        battle.trace_field_ties(name);
     }
     // Showdown then checks for waiting effects.
     battle.check_waiting()
@@ -53,7 +57,8 @@ fn upkeep(battle: &mut Battle<'_>, _: Holding) -> Result<(), StepError> {
 fn end(battle: &mut Battle<'_>, _: Holding, _: Effect) {
     battle.add(LineKind::Weather, vec![Arg::Text("none".into())]);
     // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
-    battle.count_moment(Question::WeatherOrder);
+    let name = battle.count_moment(Question::WeatherOrder);
+    battle.trace_field_ties(name);
 }
 
 /// A sandstorm hurts everyone on the field it can, fastest first.
@@ -71,8 +76,16 @@ fn sandstorm(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
                 .any(|t| matches!(t, TypeName::Rock | TypeName::Ground | TypeName::Steel));
             pokemon.hp() > 0 && !immune && pokemon.ability() != sand_veil
         })
-        .map(|(position, id)| (-battle.state.pokemon(id).recorded_speed(), position))
+        .map(|(position, id)| {
+            let speed = battle.state.pokemon(id).recorded_speed();
+            Ranked::new(Precedence::speed(speed), position)
+        })
         .collect();
+    // Showdown sorts everyone on the field, so it meets ties between those the
+    // sandstorm can't hurt too.
+    if !speed::has_tie(&hurt) {
+        battle.trace_field_ties(name);
+    }
     let sandstorm = Weather::Sandstorm.effect();
     for position in battle.speed_sort(hurt, name)? {
         let id = battle.state.at(position).expect("it's on the field");

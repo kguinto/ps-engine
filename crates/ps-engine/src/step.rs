@@ -25,10 +25,11 @@ pub struct StepOutput {
     pub consumed: usize,
     /// Chosen rolls that didn't come up, or whose value didn't fit.
     pub unused: Vec<RollId>,
-    /// What the engine did, in order: which effects' handlers ran, what changed, the rolls
-    /// and damage calculations, each placed in the log. See [`TraceEvent`]. Empty if
-    /// [`StepOptions::trace`] was off. Unstable until the first release: it may change
-    /// between versions, so show it, but don't store it or parse it for logic.
+    /// What the engine did, in order: which effects' handlers ran, what changed, the rolls,
+    /// the orders and ties, and damage calculations, each placed in the log. See
+    /// [`TraceEvent`]. Empty if [`StepOptions::trace`] was off. Unstable until the first
+    /// release: it may change between versions, so show it, but don't store it or parse it
+    /// for logic.
     pub trace: Vec<TraceEvent>,
 }
 
