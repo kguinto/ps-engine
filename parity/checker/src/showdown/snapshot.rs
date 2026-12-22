@@ -63,10 +63,18 @@ fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> Po
     let table = pokemon.stats();
     PokemonSnapshot {
         species: pokemon.species().to_string(),
-        position: state.position(id).map(|position| position.to_string()),
+        // Showdown counts a fainted Pokémon as off the field, though it keeps its place.
+        position: state
+            .position(id)
+            .filter(|_| pokemon.hp() > 0)
+            .map(|position| position.to_string()),
         hp: pokemon.hp(),
         maxhp: table.hp,
-        status: pokemon.status().map(|status| written(&status)),
+        status: if pokemon.marked_fainted() {
+            Some("fnt".to_owned())
+        } else {
+            pokemon.status().map(|status| written(&status))
+        },
         item: pokemon.item().map(|item| item.to_string()),
         ability: pokemon.ability().to_string(),
         types: pokemon.types().iter().map(written).collect(),

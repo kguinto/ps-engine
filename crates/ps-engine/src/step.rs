@@ -8,7 +8,7 @@ use crate::battle::Battle;
 use crate::state::Progress;
 use crate::{
     BattleState, Choices, LogEntry, Phase, Position, Requests, RollId, RollRecord, Rolls,
-    SideChoice, SideId, SlotChoice, TraceEvent, start, turn,
+    SideChoice, SideId, SlotChoice, TraceEvent, replacements, start, turn,
 };
 
 /// What a step produced.
@@ -78,7 +78,8 @@ impl std::error::Error for StepError {}
 /// The first step starts the battle and takes no choices: it ends at team preview. The
 /// second takes both teams and ends when the players choose their first moves. Each one
 /// after that plays a turn with the moves chosen, and ends when the players choose the
-/// next turn's.
+/// next turn's, or who replaces Pokémon that fainted, or when the battle is won. A step
+/// that takes replacements brings them in and ends at the next turn's choice.
 ///
 /// # Errors
 ///
@@ -132,6 +133,10 @@ fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
         Progress::NotStarted => start::preview(battle),
         Progress::TeamPreview => start::begin(battle, choices),
         Progress::Move => turn::play(battle, choices),
+        Progress::Switch(slots) => replacements::play(battle, slots, choices),
+        Progress::Ended(_) => Err(StepError::InvalidChoice(
+            "the battle is over, so there's nothing to choose".to_owned(),
+        )),
     }
 }
 

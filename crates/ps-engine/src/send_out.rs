@@ -1,6 +1,6 @@
 //! Sending a Pokémon onto the field: the one in its place leaves, it comes in, and the
-//! log says so. Showdown's `switchIn`, for a switch the player chose and for the leads at
-//! the start of the battle. What happens once it's in is `switch_in.rs`.
+//! log says so. Showdown's `switchIn`, for a switch the player chose, a Pokémon replacing
+//! one that fainted, and the leads at the start of the battle. What happens once it's in is `switch_in.rs`.
 //!
 //! A Pokémon leaving loses everything that lasts only while it's on the field: its stat
 //! changes, its volatile conditions, any ability it was given and the move it last used.
@@ -49,6 +49,19 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     take_place(battle, target, position);
     come_in(battle, target);
     Ok(())
+}
+
+/// Brings a Pokémon in to replace one that fainted. Nothing happens to the fainted one
+/// but losing its status, which Showdown empties then.
+pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction) {
+    let SwitchAction { user, target } = action;
+    let position = battle
+        .state
+        .position(user)
+        .expect("a Pokémon to replace is on the field");
+    battle.state.pokemon_mut(user).clear_fainted_status();
+    take_place(battle, target, position);
+    come_in(battle, target);
 }
 
 /// Puts a Pokémon in a position in its side's lineup, swapping places with whoever was

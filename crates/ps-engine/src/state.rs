@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use crate::reveal::Revealed;
 use crate::spec::SpecError;
 use crate::{
-    BattleSpec, ConditionId, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
-    RegulationId, Requests, SideId, Slot, ask,
+    BattleSpec, ConditionId, EffectName, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
+    RegulationId, Requests, RollId, SideId, Slot, ask,
 };
 
 /// How many Pokémon each side has on the field at once. Every battle is doubles.
@@ -32,6 +32,20 @@ pub struct BattleState {
     /// named by the move that makes them, with the turns each has left.
     pub(crate) field: BTreeMap<MoveId, u8>,
     pub(crate) sides: [Side; 2],
+    /// What names this turn's rolls so far, kept while the turn waits for replacements.
+    pub(crate) counts: TurnCounts,
+}
+
+/// The counts that name a turn's rolls (`battle.rs`), kept in the state when a step ends
+/// before the turn does, so that the next step names its rolls as Showdown's harness
+/// does: `t1:switch-in#3:effect-order` after two earlier switch-ins that turn.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct TurnCounts {
+    /// How many times each moment has come up for each question, by the name of its
+    /// first roll.
+    pub moments: Vec<(RollId, u8)>,
+    /// How many times each position has used each move, or effect that rolls.
+    pub uses: Vec<(Position, EffectName, u8)>,
 }
 
 /// How far the battle has got: what the players are being asked.
@@ -43,6 +57,11 @@ pub(crate) enum Progress {
     TeamPreview,
     /// Each side chooses what its Pokémon on the field do this turn.
     Move,
+    /// Sides replace Pokémon that fainted. For each side, then each of its slots, whether
+    /// the Pokémon there has to be replaced: Showdown's `switchFlag`.
+    Switch([[bool; 2]; 2]),
+    /// The battle is over.
+    Ended(BattleResult),
 }
 
 /// An effect on the field and how many turns it has left, counting this one.
@@ -99,6 +118,7 @@ impl BattleState {
                 Side::new(SideId::P1, p1, &patch)?,
                 Side::new(SideId::P2, p2, &patch)?,
             ],
+            counts: TurnCounts::default(),
         })
     }
 
@@ -107,7 +127,10 @@ impl BattleState {
     pub fn phase(&self) -> Phase {
         match self.progress {
             Progress::NotStarted => Phase::NotStarted,
-            Progress::TeamPreview | Progress::Move => Phase::Awaiting(ask::requests(self)),
+            Progress::TeamPreview | Progress::Move | Progress::Switch(_) => {
+                Phase::Awaiting(ask::requests(self))
+            }
+            Progress::Ended(result) => Phase::Ended(result),
         }
     }
 
@@ -177,7 +200,15 @@ impl BattleState {
 
     /// Whether the Pokémon are on the field yet.
     pub(crate) const fn started(&self) -> bool {
-        matches!(self.progress, Progress::Move)
+        matches!(
+            self.progress,
+            Progress::Move | Progress::Switch(_) | Progress::Ended(_)
+        )
+    }
+
+    /// Whether the battle is over.
+    pub(crate) const fn ended(&self) -> bool {
+        matches!(self.progress, Progress::Ended(_))
     }
 
     /// Where a Pokémon is, or `None` if it isn't on the field.

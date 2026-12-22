@@ -13,7 +13,7 @@
 //! - a handler, by the dispatchers that run effects at a moment (`switch_in.rs`,
 //!   `effects.rs` after a move, `end_of_turn.rs`, and `use_move.rs` for a move's own);
 //! - a change, by the operations in `changes.rs`, which effects change the battle
-//!   through;
+//!   through, and a Pokémon fainting, in `faint.rs`;
 //! - a damage calculation's steps, by `damage.rs`, which keeps them only when the trace
 //!   is on;
 //! - a roll, from the records in `dice.rs`. Each is added just before the next event or
@@ -222,6 +222,11 @@ pub enum Change {
         pokemon: PokemonRef,
         /// The status.
         status: StatusId,
+    },
+    /// A Pokémon fainted, and left the field.
+    Fainted {
+        /// Who, as it was before it left.
+        pokemon: PokemonRef,
     },
     /// An item was used up.
     ItemUsedUp {

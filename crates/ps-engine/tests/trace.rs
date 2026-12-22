@@ -368,3 +368,41 @@ fn a_damage_calculation_is_traced_step_by_step() {
     assert!(off.trace.is_empty());
     assert_eq!(off.state, turn.state);
 }
+
+#[test]
+fn a_status_is_a_change() {
+    let state = preview(
+        [
+            set("raichu", "honeygather", None, &["thunderwave"]),
+            set("milotic", "honeygather", None, &["nastyplot"]),
+        ],
+        [
+            set("snorlax", "immunity", None, &["nastyplot"]),
+            set("kangaskhan", "earlybird", None, &["nastyplot"]),
+        ],
+    );
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let mut choices = own_moves();
+    choices.p1 = Some(SideChoice::Slots(vec![
+        SlotChoice::Move {
+            index: 0,
+            target: Some(Position::P2A),
+            mega: false,
+        },
+        SlotChoice::Move {
+            index: 0,
+            target: None,
+            mega: false,
+        },
+    ]));
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    assert!(
+        changes(&turn).iter().any(|change| matches!(
+            change,
+            Change::Status { pokemon, status: ps_engine::StatusId::Par }
+                if pokemon.position == Some(Position::P2A)
+        )),
+        "{:?}",
+        changes(&turn)
+    );
+}

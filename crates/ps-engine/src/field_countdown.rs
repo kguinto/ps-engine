@@ -5,9 +5,9 @@
 //! which is its step's second moment for rolls (`end-1#2`), and checks for waiting
 //! effects, its third. Only a sandstorm does anything to Pokémon: it takes a sixteenth of
 //! the HP of each that isn't a Rock, Ground or Steel type and doesn't have Sand Veil,
-//! fastest first. A Pokémon that faints from it, or that has a Sitrus Berry to eat, stops
-//! the battle, as neither is ported. So does Grassy Terrain if anyone could be healed by
-//! it.
+//! fastest first; one it knocks out faints once the weather is done (`faint.rs`). A
+//! Pokémon that has a Sitrus Berry to eat stops the battle, as that isn't ported. So does
+//! Grassy Terrain if anyone could be healed by it.
 
 use std::borrow::Cow;
 
@@ -68,12 +68,10 @@ fn sandstorm(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
         let pokemon = battle.state.pokemon(id);
         let max = pokemon.stats().hp;
         let hp = pokemon.hp().saturating_sub((max / 16).max(1));
-        // Fainting isn't ported. The damage line is written first, but the step fails, so
-        // nothing comes of it.
-        if hp == 0 {
-            return Err(StepError::Unported(Cow::Borrowed("fainting")));
-        }
         battle.set_hp(id, hp);
+        if hp == 0 {
+            battle.queue_faint(id);
+        }
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(id)),
             Arg::Hp(battle.hp_info(id)),
@@ -81,7 +79,7 @@ fn sandstorm(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
         ];
         battle.add_with_hp(id, LineKind::Damage, args);
         let sitrus = ItemId::new("sitrusberry").expect("an item");
-        if battle.state.pokemon(id).item() == Some(sitrus) && hp <= max / 2 {
+        if battle.state.pokemon(id).item() == Some(sitrus) && hp > 0 && hp <= max / 2 {
             return Err(StepError::Unported(Cow::Borrowed("item: Sitrus Berry")));
         }
     }

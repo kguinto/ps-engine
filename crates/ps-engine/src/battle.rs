@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use ps_data::Patch;
 
 use crate::dice::Dice;
+use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
 use crate::{
     Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, PokemonId, PokemonRef,
@@ -37,6 +38,9 @@ pub(crate) struct Battle<'a> {
     pub pending: Vec<PokemonId>,
     /// Where the last `move` line is in the log, for details added to it later.
     last_move_line: Option<usize>,
+    /// Pokémon out of HP that haven't fainted yet, in the order they ran out
+    /// (`faint.rs`).
+    pub faint_queue: Vec<PokemonId>,
     /// What the engine has done so far, for the step's trace.
     pub recorder: Recorder,
 }
@@ -50,10 +54,21 @@ impl<'a> Battle<'a> {
             dice: Dice::new(rolls),
             log: Vec::new(),
             moment: Moment::Start,
-            counts: BTreeMap::new(),
-            uses: BTreeMap::new(),
+            counts: state
+                .counts
+                .moments
+                .iter()
+                .map(|(id, n)| ((id.turn, id.moment, id.question), *n))
+                .collect(),
+            uses: state
+                .counts
+                .uses
+                .iter()
+                .map(|&(at, effect, n)| ((at, effect), n))
+                .collect(),
             pending: Vec::new(),
             last_move_line: None,
+            faint_queue: Vec::new(),
             recorder: Recorder::new(trace),
         }
     }
@@ -150,6 +165,31 @@ impl<'a> Battle<'a> {
 
     /// The new state, and everything else the step produced.
     pub(crate) fn finish(mut self) -> StepOutput {
+        // A step that ends partway through a turn keeps its counts for the next.
+        self.state.counts = if matches!(self.state.progress, Progress::Switch(_)) {
+            TurnCounts {
+                moments: self
+                    .counts
+                    .iter()
+                    .map(|(&(turn, moment, question), &n)| {
+                        let id = RollId {
+                            turn,
+                            moment,
+                            occurrence: 1,
+                            question,
+                        };
+                        (id, n)
+                    })
+                    .collect(),
+                uses: self
+                    .uses
+                    .iter()
+                    .map(|(&(at, effect), &n)| (at, effect, n))
+                    .collect(),
+            }
+        } else {
+            TurnCounts::default()
+        };
         self.trace_rolls();
         let trace = std::mem::take(&mut self.recorder).finish();
         let thrown = self.dice.finish();

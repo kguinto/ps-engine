@@ -63,6 +63,7 @@ t3:p1a:shadowball:p2b:evasion-down
 
 # Speed ties
 t3:start:switch-order
+t3:end:switch-order
 t3:start:mega-order
 t3:start:charge-order
 t3:start:move-order

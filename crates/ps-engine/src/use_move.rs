@@ -94,25 +94,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
-    let slot = battle
-        .state
-        .pokemon_mut(user)
-        .moves_mut()
-        .iter_mut()
-        .find(|slot| slot.id == id)
-        .expect("a chosen move is one of its user's");
-    slot.used = true;
-    let pp = slot.pp;
-    if pp == 0 {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Text("nopp".into()),
-            Arg::Effect(Effect::Move(id)),
-        ];
-        battle.add(LineKind::Cant, args);
+    if !take_pp(battle, user, id) {
         return Ok(());
     }
-    battle.set_pp(user, id, pp - 1);
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user);
     let occurrence = battle.count_use(position, name);
@@ -136,6 +120,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
             apply(battle, &usable, user, target)?;
+            battle.resolve_hit_faints(user);
         }
     } else {
         let attack = Attack {
@@ -161,7 +146,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::EffectOrder,
     };
-    effects::after_move(battle, after)
+    effects::after_move(battle, after)?;
+    battle.resolve_move_faints();
+    Ok(())
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
@@ -176,6 +163,31 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId) {
     if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
         battle.set_condition(Holding::Pokemon(user), lock, Remaining::UntilEnded);
     }
+}
+
+/// Takes a PP for the move, or says it can't be used if there's none left. The move
+/// counts as used either way.
+fn take_pp(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    let slot = battle
+        .state
+        .pokemon_mut(user)
+        .moves_mut()
+        .iter_mut()
+        .find(|slot| slot.id == id)
+        .expect("a chosen move is one of its user's");
+    slot.used = true;
+    let pp = slot.pp;
+    if pp == 0 {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(user)),
+            Arg::Text("nopp".into()),
+            Arg::Effect(Effect::Move(id)),
+        ];
+        battle.add(LineKind::Cant, args);
+        return false;
+    }
+    battle.set_pp(user, id, pp - 1);
+    true
 }
 
 /// What a move does on hitting, as Showdown's `runMoveEffects` for one target.
@@ -227,6 +239,12 @@ fn apply(
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
         battle.attr_last_move(Tag::Still, None);
+    }
+    // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
+    // 0 HP, with no line until the faint is told.
+    if usable.data.selfdestruct == Some(ps_data::SelfDestruct::IfHit) {
+        battle.set_hp(user, 0);
+        battle.queue_faint(user);
     }
     Ok(())
 }
