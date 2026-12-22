@@ -1,7 +1,7 @@
 {
   "about": "Dragon Darts hits the other foe twice when it misses one of two foes, without showing the miss",
   "expect": [
-    "|move|p1a: Dragapult|Dragon Darts|p2b: Snorlax\n|split|p2\n|-damage|p2b: Snorlax|"
+    "|move|p1a: Dragapult|Dragon Darts|p2b: Snorlax\n|split|p2\n|-damage|p2b: Snorlax|186/235\n|-damage|p2b: Snorlax|79/100\n|-anim|p1a: Dragapult|Dragon Darts|p2b: Snorlax\n|split|p2\n|-damage|p2b: Snorlax|131/235\n|-damage|p2b: Snorlax|55/100\n|move|p1b: Snorlax|Nasty Plot|p1b: Snorlax"
   ],
   "regulation": "M-D",
   "patch": null,
