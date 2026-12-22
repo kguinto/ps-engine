@@ -1,10 +1,11 @@
 //! The part of the list of effects that's about Showdown's battle engine: for each of its
-//! classes, the code no scenario runs. It has its own total, so that gaps in the battle
+//! classes, the code no scenario runs, and then the outcomes of its rolls (`outcomes.rs`). It has its own total, so that gaps in the battle
 //! engine and in the effects can't hide each other.
 
 use std::fmt::Write;
 
 use super::effects::missed_code;
+use super::outcomes;
 use crate::exercised::Exercised;
 use crate::frame::escape;
 
@@ -28,7 +29,7 @@ pub(super) fn section(exercised: &Exercised) -> String {
             missed_code(&class.not_run, &class.missed)
         );
     }
-    out
+    out + &outcomes::of_engine(exercised)
 }
 
 #[cfg(test)]

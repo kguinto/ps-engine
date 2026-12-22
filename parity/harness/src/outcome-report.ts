@@ -11,6 +11,8 @@
 // calls, would never be complete, so two different answers are enough for it. The damage roll is
 // the exception: it needs all 16.
 
+import type { ExcludedOutcome } from './exclusions.ts';
+import { outcomeKey } from './exclusions.ts';
 import { ENGINE } from './outcomes.ts';
 import type { Answer, Outcome } from './outcomes.ts';
 
@@ -91,11 +93,19 @@ const sorted = (answers: Iterable<Answer>) =>
   });
 
 /** One question's report. */
-function reportQuestion(effect: string, question: string, tally: Tally): QuestionOutcomes {
+function reportQuestion(
+  effect: string,
+  question: string,
+  tally: Tally,
+  excluded: Set<string>,
+): QuestionOutcomes {
   const fromEvery = effect === FROM_EVERY_BATTLE.effect && question === FROM_EVERY_BATTLE.question;
   const seen = fromEvery ? tally.any : tally.scenarios;
-  const two = !fromEvery && tally.possible.size > MOST_FOR_EVERY;
-  const missing = two && seen.size >= 2 ? [] : [...tally.possible].filter(a => !seen.has(a));
+  const possible = [...tally.possible].filter(
+    answer => !excluded.has(outcomeKey({ effect, question, answer })),
+  );
+  const two = !fromEvery && possible.length > MOST_FOR_EVERY;
+  const missing = two && seen.size >= 2 ? [] : possible.filter(a => !seen.has(a));
   return {
     seen: sorted(seen),
     ...(missing.length > 0 && { missing: sorted(missing) }),
@@ -103,8 +113,12 @@ function reportQuestion(effect: string, question: string, tally: Tally): Questio
   };
 }
 
-/** Each effect's outcomes, by effect and then question. */
-export function reportOutcomes(tallies: Tallies): Map<string, OutcomesReport> {
+/** Each effect's outcomes, by effect and then question, without the answers that are excluded. */
+export function reportOutcomes(
+  tallies: Tallies,
+  excludedOutcomes: ExcludedOutcome[] = [],
+): Map<string, OutcomesReport> {
+  const excluded = new Set(excludedOutcomes.map(outcomeKey));
   return new Map(
     [...tallies].map(([effect, questions]) => [
       effect,
@@ -113,7 +127,7 @@ export function reportOutcomes(tallies: Tallies): Map<string, OutcomesReport> {
           .toSorted()
           .map(question => [
             question,
-            reportQuestion(effect, question, questions.get(question) as Tally),
+            reportQuestion(effect, question, questions.get(question) as Tally, excluded),
           ]),
       ),
     ]),

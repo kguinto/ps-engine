@@ -152,7 +152,7 @@ fn untested(coverage: &Coverage) -> String {
         ),
         (
             "partly",
-            "Tested, with some code missed",
+            "Tested, with some code or outcomes of rolls missed",
             count(&|e| e.state() == "partly"),
         ),
     ] {

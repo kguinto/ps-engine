@@ -17,6 +17,7 @@ mod effects;
 mod engine;
 mod levels;
 mod list_filter;
+mod outcomes;
 mod overview;
 mod search;
 
