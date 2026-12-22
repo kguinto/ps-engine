@@ -4,8 +4,9 @@
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, and healing
 //! the user, aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`)
-//! is used only if it's ported, in a file of its own under `moves/`. Anything else
-//! stops the battle with an error naming it when it's used. Attacks wait for damage.
+//! is used only if it's ported, in a file of its own under `moves/`. Attacks with no
+//! code are used if they hit one Pokémon once, with nothing more than damage, draining
+//! and recoil. Anything else stops the battle with an error naming it when it's used.
 
 mod helpinghand;
 mod spite;
@@ -69,9 +70,7 @@ pub(crate) struct Usable {
 pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepError> {
     let data: &'static Move = battle.patch.moves[id.as_str()];
     let unported = || StepError::Unported(Cow::Owned(format!("move: {}", data.name)));
-    if data.category != MoveCategory::Status {
-        return Err(StepError::Unported(Cow::Borrowed("attacks")));
-    }
+    let attack = data.category != MoveCategory::Status;
     let hooks = hooks(id);
     if hooks.is_none() && Effect::Move(id).has_code() {
         return Err(unported());
@@ -85,6 +84,11 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             | MoveTarget::AdjacentAlly
             | MoveTarget::AdjacentAllyOrSelf
     );
+    if attack && !aimed {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "attacks that hit more than one Pokémon",
+        )));
+    }
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus` asks.
     let more = data.status.is_some()
@@ -105,7 +109,16 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || data.calls_move.is_some()
         || data.multihit.is_some()
         || data.ohko.is_some()
-        || data.damage.is_some()
+        || data.breaks_protect.is_some()
+        || data.has_crash_damage.is_some()
+        || data.mind_blown_recoil.is_some()
+        || data.struggle_recoil.is_some()
+        || data.sleep_usable.is_some()
+        || data.thaws_target.is_some()
+        // An attack's stat changes come from its side effects, which aren't ported.
+        || (attack && (data.boosts.is_some() || data.heal.is_some()))
+        // Damage that doesn't depend on stats is only for attacks.
+        || (!attack && data.damage.is_some())
         // Powder moves don't affect Grass types, which isn't ported.
         || data.flags.contains(&MoveFlag::Powder);
     if !aimed || more {

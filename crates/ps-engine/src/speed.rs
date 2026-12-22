@@ -26,7 +26,7 @@ pub(crate) fn action_speed(pokemon: &Pokemon) -> i32 {
 /// A stat at a stage. Showdown multiplies by 1, 1.5, 2 … 4 for a raised stage and
 /// divides for a lowered one, rounding down. In halves, that's (2 + stage) / 2 and
 /// 2 / (2 + |stage|).
-const fn staged(stat: i32, stage: i32) -> i32 {
+pub(crate) const fn staged(stat: i32, stage: i32) -> i32 {
     if stage >= 0 {
         stat * (2 + stage) / 2
     } else {

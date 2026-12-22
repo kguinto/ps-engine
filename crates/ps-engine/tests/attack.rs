@@ -1,0 +1,241 @@
+//! Attacks: damage, critical hits, immunity, draining, recoil and what reacts to a hit.
+//!
+//! These check the engine's own rules and the names of its rolls. Whether it attacks
+//! as Showdown does is checked against recordings of Showdown, in `parity/`.
+
+use std::collections::BTreeMap;
+
+use ps_engine::{
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, Line, LineKind, LogEntry, MoveId,
+    NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId, RollValue,
+    Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, step,
+};
+
+fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
+    PokemonSet {
+        nickname: None,
+        species: SpeciesId::new(species).unwrap(),
+        gender: Some(Gender::M),
+        shiny: false,
+        ability: AbilityId::new(ability).unwrap(),
+        item: None,
+        nature: NatureId::new("serious").unwrap(),
+        stat_points: StatsTable {
+            hp: 0,
+            atk: 0,
+            def: 0,
+            spa: 0,
+            spd: 0,
+            spe: 0,
+        },
+        moves: moves.iter().map(|id| MoveId::new(id).unwrap()).collect(),
+    }
+}
+
+/// A battle at its first turn: Kangaskhan with `attacker`'s moves and a partner against
+/// `target` and a partner. Everyone else uses Nasty Plot.
+fn started(attacker: &[&str], target: PokemonSet) -> BattleState {
+    let plot = |species| set(species, "honeygather", &["nastyplot"]);
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        patch: None,
+        players: [
+            player(
+                "Red",
+                vec![
+                    set("kangaskhan", "honeygather", attacker),
+                    plot("metagross"),
+                ],
+            ),
+            player("Blue", vec![target, plot("garchomp")]),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let teams = || Some(SideChoice::Team(vec![0, 1]));
+    let teams = Choices {
+        p1: teams(),
+        p2: teams(),
+    };
+    step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+/// Kangaskhan uses its first move at the Pokémon in `p2a`; everyone else uses theirs.
+fn attack_with(state: &BattleState, rolls: Rolls<'_>) -> Result<StepOutput, StepError> {
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(Some(Position::P2A)),
+            slot(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+    };
+    step(state, &choices, rolls)
+}
+
+/// The same, with these rolls chosen by name and the rest the likeliest.
+fn attack(state: &BattleState, chosen: &[(&str, RollValue)]) -> Result<StepOutput, StepError> {
+    let chosen: BTreeMap<RollId, RollValue> = chosen
+        .iter()
+        .map(|(name, value)| (name.parse().unwrap(), value.clone()))
+        .collect();
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    attack_with(state, rolls)
+}
+
+const KANGASKHAN: PokemonId = PokemonId {
+    side: SideId::P1,
+    index: 0,
+};
+const TARGET: PokemonId = PokemonId {
+    side: SideId::P2,
+    index: 0,
+};
+
+/// The lines of a kind, as everyone sees them.
+fn lines(output: &StepOutput, kind: LineKind) -> Vec<Line> {
+    output
+        .log
+        .iter()
+        .filter_map(|entry| match entry {
+            LogEntry::Line(line) => Some(line),
+            LogEntry::Split { public, .. } => public.as_ref(),
+        })
+        .filter(|line| line.kind == kind)
+        .cloned()
+        .collect()
+}
+
+fn hp_lost(before: &BattleState, after: &StepOutput, id: PokemonId) -> u16 {
+    before.pokemon(id).hp() - after.state.pokemon(id).hp()
+}
+
+#[test]
+fn damage_follows_the_rolls_and_a_crit_is_stronger() {
+    let snorlax = || set("snorlax", "honeygather", &["nastyplot"]);
+    let state = started(&["aerialace"], snorlax());
+    // Aerial Ace never misses, so it only rolls for a crit and damage.
+    let hit = attack(&state, &[]).unwrap();
+    let names: Vec<String> = hit.rolls.iter().map(|r| r.id.to_string()).collect();
+    assert_eq!(
+        names,
+        ["t1:p1a:aerialace:p2a:crit", "t1:p1a:aerialace:p2a:damage"]
+    );
+    assert_eq!(hit.rolls[0].options[0].odds.denominator, 24);
+    // Base damage 35, plus 2, at the likeliest roll of 93%.
+    assert_eq!(hp_lost(&state, &hit, TARGET), 34);
+
+    let full = attack(
+        &state,
+        &[("t1:p1a:aerialace:p2a:damage", RollValue::Damage(100))],
+    )
+    .unwrap();
+    assert_eq!(hp_lost(&state, &full, TARGET), 37);
+    let crit = attack(
+        &state,
+        &[
+            ("t1:p1a:aerialace:p2a:damage", RollValue::Damage(100)),
+            ("t1:p1a:aerialace:p2a:crit", RollValue::Happens(true)),
+        ],
+    )
+    .unwrap();
+    // A crit is half as strong again, rounded down.
+    assert_eq!(hp_lost(&state, &crit, TARGET), 55);
+    assert_eq!(lines(&crit, LineKind::Crit).len(), 1);
+
+    // The same numbers give the same result.
+    let numbers: Vec<u32> = crit.rolls.iter().flat_map(|r| r.numbers.clone()).collect();
+    let again = attack_with(&state, Rolls::list(&numbers)).unwrap();
+    assert_eq!(again.state, crit.state);
+}
+
+#[test]
+fn types_change_damage_and_can_make_a_pokemon_immune() {
+    // Fighting against Normal is super effective.
+    let state = started(
+        &["drainpunch"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let strong = attack(&state, &[]).unwrap();
+    let lines_said = lines(&strong, LineKind::SuperEffective);
+    assert_eq!(lines_said.len(), 1);
+    assert_eq!(lines_said[0].args[1], Arg::Number(1));
+
+    let state = started(
+        &["quickattack"],
+        set("gengar", "honeygather", &["nastyplot"]),
+    );
+    let immune = attack(&state, &[]).unwrap();
+    assert_eq!(hp_lost(&state, &immune, TARGET), 0);
+    assert_eq!(lines(&immune, LineKind::Immune).len(), 1);
+    // Nothing is rolled for a move that can't affect its target.
+    assert!(immune.rolls.is_empty());
+
+    let state = started(&["drillrun"], set("snorlax", "levitate", &["nastyplot"]));
+    let levitating = attack(&state, &[]).unwrap();
+    let immune = lines(&levitating, LineKind::Immune);
+    assert_eq!(immune.len(), 1);
+    assert!(matches!(immune[0].args[1], Arg::Tag(..)));
+}
+
+#[test]
+fn draining_heals_and_recoil_hurts_the_user() {
+    let state = started(
+        &["doubleedge"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let recoil = attack(&state, &[]).unwrap();
+    let dealt = hp_lost(&state, &recoil, TARGET);
+    // A third of the damage, rounded.
+    assert_eq!(
+        hp_lost(&state, &recoil, KANGASKHAN),
+        (dealt * 33 + 50) / 100
+    );
+
+    // At full HP, draining heals nothing and says nothing.
+    let state = started(
+        &["gigadrain"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let drained = attack(&state, &[]).unwrap();
+    assert!(lines(&drained, LineKind::Heal).is_empty());
+}
+
+#[test]
+fn rough_skin_hurts_an_attacker_that_makes_contact() {
+    let state = started(&["aerialace"], set("snorlax", "roughskin", &["nastyplot"]));
+    let hit = attack(&state, &[]).unwrap();
+    // An eighth of Kangaskhan's 180 HP.
+    assert_eq!(hp_lost(&state, &hit, KANGASKHAN), 22);
+    let damage = lines(&hit, LineKind::Damage);
+    assert_eq!(damage.len(), 2);
+    assert_eq!(damage[1].args.len(), 4);
+}
+
+#[test]
+fn a_knockout_isnt_supported_yet() {
+    let mut state = started(
+        &["aerialace"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    // Six hits of 34 leave Snorlax 31 of its 235 HP; the seventh knocks it out.
+    for _ in 0..6 {
+        state = attack(&state, &[]).unwrap().state;
+    }
+    assert_eq!(state.pokemon(TARGET).hp(), 31);
+    let error = attack(&state, &[]).unwrap_err();
+    assert_eq!(error, StepError::Unported("fainting".into()));
+}

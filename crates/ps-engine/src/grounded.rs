@@ -1,0 +1,34 @@
+//! Whether a Pokémon is on the ground: Showdown's `isGrounded`, which decides whether
+//! Ground moves can hit it and whether terrains affect it.
+//!
+//! Flying types and Levitate are off the ground. Showdown also checks Gravity, Ingrain,
+//! Smack Down, Iron Ball, Magnet Rise, Telekinesis, Air Balloon and Eelevate. None of
+//! those is ported, so a battle stops before any can be in play.
+
+use crate::battle::Battle;
+use crate::{AbilityId, PokemonId, TypeName};
+
+/// How a Pokémon is kept off the ground, if it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Grounded {
+    /// It's on the ground.
+    Yes,
+    /// It's a Flying type.
+    Flying,
+    /// Its ability is Levitate, which Showdown names when it makes a move miss.
+    Levitate,
+}
+
+impl Battle<'_> {
+    /// Whether a Pokémon is on the ground, and if not, why.
+    pub(crate) fn grounded(&self, id: PokemonId) -> Grounded {
+        let pokemon = self.state.pokemon(id);
+        if pokemon.types().contains(&TypeName::Flying) {
+            Grounded::Flying
+        } else if pokemon.ability() == AbilityId::new("levitate").expect("an ability") {
+            Grounded::Levitate
+        } else {
+            Grounded::Yes
+        }
+    }
+}

@@ -1,29 +1,59 @@
 //! The abilities the engine has ported, one file each.
 
+mod blaze;
+mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
 mod grassysurge;
 mod intimidate;
+mod overgrow;
 mod psychicsurge;
+mod roughskin;
 mod sandstream;
 mod snowwarning;
 mod speedboost;
 
 use super::Hooks;
+use crate::battle::Battle;
+use crate::damage::Hit;
+use crate::modifier::Modifier;
+use crate::{PokemonId, TypeName};
 
 /// What an ability does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
+        "blaze" => blaze::HOOKS,
+        "cursedbody" => cursedbody::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "overgrow" => overgrow::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
+        "roughskin" => roughskin::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "speedboost" => speedboost::HOOKS,
         _ => return None,
     })
 }
+
+/// The boost of Blaze and Overgrow: half again to moves of one type once the holder is
+/// down to a third of its HP or less. Showdown's priority for it is 5, for both Attack
+/// and Special Attack.
+fn pinch(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    hit: &Hit<'_>,
+    kind: TypeName,
+) -> Option<Modifier> {
+    let pokemon = battle.state.pokemon(holder);
+    // Showdown: hp <= maxhp / 3, in floating point.
+    let low = u32::from(pokemon.hp()) * 3 <= u32::from(pokemon.stats().hp);
+    (hit.kind() == kind && low).then_some(Modifier::ONE_AND_A_HALF)
+}
+
+/// Showdown's priority for Blaze and Overgrow.
+const PINCH_PRIORITY: i8 = 5;
