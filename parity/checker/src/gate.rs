@@ -190,7 +190,7 @@ fn check_all(
 }
 
 /// Writes CI's reports, comparing with the files in `base`, and gives what was verified
-/// there and no longer is.
+/// there and no longer is, or that that can't be told.
 fn write_reports(
     found: &Found,
     (exercised, verified): (&Exercised, &Verified),
@@ -208,11 +208,11 @@ fn write_reports(
             ));
         })
         .ok();
-    let base_verified: Option<Verified> = read_or_empty(&base.join("verified.json"))
-        .map_err(|why| say(&format!("what was verified before can't be read: {why}\n")))
-        .ok();
+    // Unlike the others, one that can't be read fails, since nothing lost could be found.
+    // One that isn't there, as before it was written, has nothing to lose.
+    let base_verified: Result<Verified, String> = read_or_empty(&base.join("verified.json"));
     // Its numbers are of the effects and methods of its time.
-    let earlier = base_verified.as_ref().zip(base_exercised.as_ref());
+    let earlier = base_verified.as_ref().ok().zip(base_exercised.as_ref());
     let comparison = format!(
         "{}\n{}\n{}",
         found.status.comparison(&base_status),
@@ -228,7 +228,16 @@ fn write_reports(
     if let Some(text) = job_summary::summary(&shown, total) {
         write_file(&reports.join("mismatches.md"), &text)?;
     }
-    Ok(base_verified.map_or_else(Vec::new, |before| verified.lost_since(&before)))
+    Ok(match base_verified {
+        Ok(before) => verified
+            .lost_since(&before)
+            .iter()
+            .map(|lost| format!("this used to be verified: {lost}"))
+            .collect(),
+        Err(why) => vec![format!(
+            "what was verified before can't be read, so nothing lost can be found: {why}"
+        )],
+    })
 }
 
 /// Reads a JSON file, or gives an empty value if there isn't one.
@@ -463,6 +472,17 @@ mod tests {
             &verified_json(&["turn/x"], &["item:x"]).replace("abc", "def"),
         );
         assert_eq!(repo.compare().1, Ok(()));
+        // One that can't be read fails, rather than finding nothing lost.
+        repo.write("base/verified.json", "{\"another\":\"form\"}");
+        let why = repo.compare().1.unwrap_err();
+        assert!(
+            why.contains("what was verified before can't be read"),
+            "{why}"
+        );
+        assert!(
+            repo.read("reports/comparison.md")
+                .contains("couldn't be read")
+        );
     }
 
     #[test]

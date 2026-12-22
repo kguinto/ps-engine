@@ -11,6 +11,9 @@
 // Which scenarios name an effect as a subject is checked against all of them. A name that's
 // wrong for the matching ones is wrong for all of them too, so it's only reported once.
 
+import { readFileSync } from 'node:fs';
+
+import { missedBlocks } from './code-blocks.ts';
 import type { EffectReport } from './effect-report.ts';
 import { reportEffects } from './effect-report.ts';
 import { ENGINE } from './engine-code.ts';
@@ -27,6 +30,11 @@ import { withSubjects } from './subjects.ts';
 export interface EngineReport extends Pick<EffectReport, 'not_run' | 'missed'> {
   /** How many methods it has, excluded ones too. */
   methods: number;
+  /**
+   * Where each block in `missed` is, as `start-end` in characters from the start of its method,
+   * in the same order. Only when asked for.
+   */
+  spans?: Record<string, string[]>;
 }
 
 /** What some of the scenarios run. */
@@ -57,6 +65,8 @@ export interface ScenarioMeasures extends Pick<
   /** The effects each scenario counted names as its subjects. */
   subjects: Map<string, string[]>;
   excluded: Exclusion[];
+  /** Whether to say where each block of the battle engine's that's missed is. */
+  spans?: boolean;
 }
 
 /** Only these scenarios' uses of each effect, with no random battles. */
@@ -81,6 +91,7 @@ export function reportScenarios({
   seenIn,
   subjects,
   excluded,
+  spans = false,
 }: ScenarioMeasures): ScenarioReport {
   const { effects: withNames, problems } = withSubjects(
     withoutExcluded(reportEffects({ callbacks, withoutCode, generation, uses, ran }), excluded),
@@ -110,14 +121,18 @@ export function reportScenarios({
     { engine: methods, generation, ran },
   );
   const engine = Object.fromEntries(
-    Object.entries(engineReports).map(([name, { not_run, missed }]) => [
-      name.slice(ENGINE.length),
-      {
-        methods: methods.filter(m => m.effect === name).length,
-        ...(not_run && { not_run }),
-        ...(missed && { missed }),
-      },
-    ]),
+    Object.entries(engineReports).map(([name, { not_run, missed }]) => {
+      const where = spans && missed && spansOf(name, missed, { engine: methods, generation, ran });
+      return [
+        name.slice(ENGINE.length),
+        {
+          methods: methods.filter(m => m.effect === name).length,
+          ...(not_run && { not_run }),
+          ...(missed && { missed }),
+          ...(where && { spans: where }),
+        },
+      ];
+    }),
   );
   return {
     // What's excluded among the battle engine's blocks that have just been moved to an effect.
@@ -126,6 +141,43 @@ export function reportScenarios({
     outcomes: outcomeReports.get(ENGINE_ROLLS) ?? {},
     problems,
   };
+}
+
+/**
+ * Where each of a class's missed blocks is, by method, from the start of the method. A block's
+ * name can't tell a block that grew from one that moved, and this can.
+ *
+ * @param part - the class, such as `engine:pokemon`
+ * @param missed - its blocks that are missed, by method, as reported
+ */
+function spansOf(
+  part: string,
+  missed: Record<string, string[]>,
+  { engine, generation, ran }: Pick<Measured, 'engine' | 'generation' | 'ran'>,
+): Record<string, string[]> {
+  const spans: Record<string, string[]> = {};
+  const texts = new Map([...ran.keys()].map(file => [file, readFileSync(file, 'utf8')]));
+
+  for (const { effect, name, place } of engine) {
+    const names = effect === part && Object.hasOwn(missed, name) ? missed[name] : undefined;
+    const marks = ran.get(place.file);
+    const text = texts.get(place.file);
+
+    if (names && marks && text !== undefined) {
+      const blocks = missedBlocks(text, marks, place, generation);
+      spans[name] = names.map(block => {
+        const found = blocks.find(b => b.name === block);
+
+        if (!found) {
+          throw new Error(`${part} ${name}: can't find ${block}`);
+        }
+
+        return `${found.start - place.start}-${found.end - place.start}`;
+      });
+    }
+  }
+
+  return spans;
 }
 
 /** How many blocks of code these reports miss. A function that didn't run is one. */

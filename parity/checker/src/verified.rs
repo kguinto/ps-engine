@@ -112,9 +112,10 @@ impl Verified {
     /// differs.
     ///
     /// An effect or a method is compared whole. Within a method that was only partly
-    /// verified, a block counts as lost if its code isn't part of a block that was missed
-    /// before. Blocks are only named while they're missed, so that's how they can be
-    /// compared: one with the same code as another in the method may go unnoticed.
+    /// verified, a block counts as lost if it isn't inside a block that was missed before,
+    /// by where they are in the method. A block can grow or split as more of it is verified,
+    /// which changes its name, so names alone can't tell. Without where they are, as in a
+    /// file from before that was written, only a block with the same name was missed before.
     #[must_use]
     pub fn lost_since(&self, before: &Self) -> Vec<String> {
         if !self.is_measured() || before.showdown != self.showdown {
@@ -247,16 +248,21 @@ fn lost_in_class(class: &str, then: &EngineClass, now: &EngineClass) -> Vec<Stri
         if then.not_run.contains(method) {
             continue;
         }
-        let before = then.missed.get(method);
-        // Not run at all now, or all of it was verified before.
-        if blocks.is_empty() || before.is_none() {
+        let Some(before) = then.missed.get(method).filter(|_| !blocks.is_empty()) else {
+            // Not run at all now, or all of it was verified before.
             lost.push(format!("method {class}.{method}"));
             continue;
-        }
-        let before = before.map_or(none, Vec::as_slice);
-        for block in blocks {
-            let code = code_of(block);
-            if !before.iter().any(|missed| code_of(missed).contains(code)) {
+        };
+        let (spans_then, spans_now) = (spans_of(then, method), spans_of(now, method));
+        for (at, block) in blocks.iter().enumerate() {
+            let missed_before = match (&spans_then, spans_now.as_ref().map(|s| s[at])) {
+                (Some(then), Some((start, end))) => {
+                    then.iter().any(|&(from, to)| from <= start && end <= to)
+                }
+                // Without where they are, only the same block can be told apart.
+                _ => before.contains(block),
+            };
+            if !missed_before {
                 lost.push(format!("block of {class}.{method}: {block}"));
             }
         }
@@ -264,20 +270,14 @@ fn lost_in_class(class: &str, then: &EngineClass, now: &EngineClass) -> Vec<Stri
     lost
 }
 
-/// The code a block's name shows, without the number that tells it from earlier ones with
-/// the same code, or the mark of code cut short.
-fn code_of(name: &str) -> &str {
-    let name = match name.rsplit_once(" (") {
-        Some((code, number))
-            if number
-                .strip_suffix(')')
-                .is_some_and(|n| n.parse::<usize>().is_ok()) =>
-        {
-            code
-        }
-        _ => name,
+/// Where each of a method's missed blocks is, if that's known for all of them.
+fn spans_of(class: &EngineClass, method: &str) -> Option<Vec<(usize, usize)>> {
+    let read = |span: &String| {
+        let (start, end) = span.split_once('-')?;
+        Some((start.parse().ok()?, end.parse().ok()?))
     };
-    name.strip_suffix('…').unwrap_or(name)
+    let spans: Option<Vec<_>> = class.spans.get(method)?.iter().map(read).collect();
+    spans.filter(|spans| Some(spans.len()) == class.missed.get(method).map(Vec::len))
 }
 
 #[cfg(test)]
@@ -290,17 +290,25 @@ mod tests {
     use crate::disk::read_json;
     use crate::exercised::Answer;
 
-    fn class(not_run: &[&str], missed: &[(&str, &[&str])]) -> EngineClass {
+    /// A class of 10 methods. Each missed block is given as its code and where it is.
+    fn class(not_run: &[&str], missed: &[(&str, &[(&str, &str)])]) -> EngineClass {
+        let by_method = |second: bool| {
+            missed
+                .iter()
+                .map(|(name, blocks)| {
+                    let blocks = blocks
+                        .iter()
+                        .map(|b| if second { b.1 } else { b.0 }.to_owned())
+                        .collect();
+                    ((*name).to_owned(), blocks)
+                })
+                .collect()
+        };
         EngineClass {
             methods: 10,
             not_run: not_run.iter().map(|&n| n.to_owned()).collect(),
-            missed: missed
-                .iter()
-                .map(|(name, blocks)| {
-                    let blocks = blocks.iter().map(|&b| b.to_owned()).collect();
-                    ((*name).to_owned(), blocks)
-                })
-                .collect(),
+            missed: by_method(false),
+            spans: by_method(true),
         }
     }
 
@@ -342,7 +350,10 @@ mod tests {
 
     #[test]
     fn methods_are_verified_when_every_block_runs() {
-        let now = verified(class(&["getNature"], &[("heal", &["a;", "b;"])]), &[]);
+        let now = verified(
+            class(&["getNature"], &[("heal", &[("a;", "0-2"), ("b;", "5-7")])]),
+            &[],
+        );
         assert_eq!(now.methods_verified(), 8);
         assert_eq!(now.engine_blocks_unverified(), 3);
         assert_eq!(now.engine_outcomes().to_string(), "1 of 2");
@@ -351,17 +362,24 @@ mod tests {
     #[test]
     fn losing_an_effect_a_method_a_block_or_an_answer_is_found() {
         let before = verified(
-            class(&["a"], &[("b", &["x; y; z;"]), ("c", &["w;"])]),
+            class(
+                &["a"],
+                &[
+                    ("b", &[("x; y; z;", "10-18")]),
+                    ("c", &[("return;", "40-47")]),
+                ],
+            ),
             &[("item:kept", true), ("item:lost", true)],
         );
-        // `a` now runs in part, and `b` has less missed than before: neither is lost.
+        // `a` now runs in part, and `b` has less missed than before, split in two: neither
+        // is lost. `c` has its block, and another with the same code, elsewhere.
         let mut now = verified(
             class(
                 &["d"],
                 &[
-                    ("a", &["q;"]),
-                    ("b", &["x;", "z; (2)"]),
-                    ("c", &["w;", "v;"]),
+                    ("a", &[("q;", "0-2")]),
+                    ("b", &[("x;", "10-12"), ("z;", "16-18")]),
+                    ("c", &[("return;", "20-27"), ("return; (2)", "40-47")]),
                 ],
             ),
             &[("item:kept", true), ("item:lost", false)],
@@ -372,7 +390,7 @@ mod tests {
             [
                 "effect item:lost",
                 "method pokemon.d",
-                "block of pokemon.c: v;",
+                "block of pokemon.c: return;",
                 "the battle engine's roll crit: false",
             ]
         );
@@ -389,10 +407,16 @@ mod tests {
     }
 
     #[test]
-    fn a_block_name_is_compared_by_its_code() {
-        assert_eq!(code_of("return; (2)"), "return;");
-        assert_eq!(code_of("if (a) {…"), "if (a) {");
-        assert_eq!(code_of("f(x) (y)"), "f(x) (y)");
+    fn without_spans_only_the_same_block_was_missed_before() {
+        let mut before = verified(class(&[], &[("b", &[("x; y;", "0-5")])]), &[]);
+        let mut now = verified(
+            class(&[], &[("b", &[("x; y;", "0-5"), ("y;", "9-11")])]),
+            &[],
+        );
+        for verified in [&mut before, &mut now] {
+            verified.engine.get_mut("pokemon").unwrap().spans.clear();
+        }
+        assert_eq!(now.lost_since(&before), ["block of pokemon.b: y;"]);
     }
 
     #[test]

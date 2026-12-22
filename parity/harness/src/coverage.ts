@@ -205,6 +205,7 @@ const verified = reportScenarios({
   uses: usesIn(uses, matched),
   seenIn: 'matching',
   subjects: new Map([...subjects].filter(([name]) => matched.has(name))),
+  spans: true,
 });
 const { effects, engine } = exercised;
 

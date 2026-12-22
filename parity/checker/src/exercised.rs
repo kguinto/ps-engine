@@ -126,6 +126,10 @@ pub struct EngineClass {
     /// For its other methods, the code of each block that no scenario runs.
     #[serde(default)]
     pub missed: BTreeMap<String, Vec<String>>,
+    /// Where each block in `missed` is, by method, as `start-end` in characters from the
+    /// start of the method, in the same order. Only `verified.json` has them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub spans: BTreeMap<String, Vec<String>>,
 }
 
 impl EngineClass {
@@ -488,6 +492,7 @@ pub(crate) mod tests {
             methods: 97,
             not_run: vec!["getNature".to_owned()],
             missed: BTreeMap::from([("heal".to_owned(), vec!["return <b>;".to_owned()])]),
+            spans: BTreeMap::new(),
         };
         Coverage {
             exercised: Exercised {
@@ -589,7 +594,7 @@ pub(crate) mod tests {
                 EngineClass {
                     methods: 97,
                     not_run: vec!["getNature".to_owned(), "heal".to_owned()],
-                    missed: BTreeMap::new(),
+                    ..EngineClass::default()
                 },
             )]),
             outcomes: BTreeMap::new(),
@@ -694,6 +699,15 @@ pub(crate) mod tests {
         assert!(page.contains("rolls a scenario gives | couldn't be read | 1 of 2 |"));
         assert!(page.contains("rolls given | couldn't be read | 0 of 0 |"));
         assert!(!page.contains("not measured") && !page.contains("**"));
+    }
+
+    #[test]
+    fn site_data_from_before_verified_was_measured_still_reads() {
+        let mut data = serde_json::to_value(coverage()).unwrap();
+        data.as_object_mut().unwrap().remove("verified");
+        let old: Coverage = serde_json::from_value(data).unwrap();
+        assert!(!old.verified.is_measured());
+        assert_eq!(old.exercised, coverage().exercised);
     }
 
     #[test]

@@ -75,6 +75,25 @@ test('blocks that never ran are named by their code, over several battles', asyn
   counter.stop();
 });
 
+test('a function counts every call, even once it is called often', async () => {
+  const file = join(folder, 'often.cjs');
+  writeFileSync(file, 'module.exports = list => list.filter(x => x > 1);\n');
+  const counter = await BlockCounter.start();
+  const often = createRequire(import.meta.url)(file) as (list: number[]) => number[];
+  const [place] = (await counter.locate([often])) as [Place];
+
+  // Often enough that V8 would optimize it, and stop counting its calls.
+  for (let i = 0; i < 200_000; i += 1) {
+    often([1, 2, 3]);
+  }
+
+  await counter.ran();
+  often([1, 2, 3]);
+  assert.ok(hasRun(await counter.ran(), place));
+  assert.ok(!hasRun(await counter.ran(), place));
+  counter.stop();
+});
+
 /** What's missed in generation 9 if `code` never ran and what's before it did. */
 function missedAfter(before: string, code: string): string[] {
   const text = `${before}${code}`;
