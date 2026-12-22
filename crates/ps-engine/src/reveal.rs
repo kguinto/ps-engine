@@ -24,11 +24,13 @@
 //! invalid. Being trapped is shown the same way in Showdown, but switching isn't
 //! supported yet, so nothing here does that.
 //!
-//! Two parts of `updateDisabledRequest` aren't needed yet. When every move in the request
-//! ends up disabled, it also takes away `canMegaEvo`, which matters once Mega Evolution is
-//! ported. And in singles it doesn't show the moves hidden by `maybeDisabled`; instead,
-//! choosing a move while it's set means the choice can't be taken back (`cantUndo`). The
-//! engine only plays doubles.
+//! When every move in the request ends up disabled, `updateDisabledRequest` also takes
+//! away `canMegaEvo`, but that can't happen: a move is only refused while the Pokémon has
+//! another it can use, which the request still shows as usable, since with none Showdown
+//! takes the choice as Struggle first (`parity/coverage-excluded.toml` leaves the block
+//! out for that reason). In singles it doesn't show the moves hidden by `maybeDisabled`;
+//! instead, choosing a move while it's set means the choice can't be taken back
+//! (`cantUndo`). The engine only plays doubles, so that isn't needed yet.
 
 use serde::{Deserialize, Serialize};
 

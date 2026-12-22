@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 96 of 1535 |
+| Scenarios matched | 99 of 1535 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -59,6 +59,8 @@
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
 | unported: ability: Magic Bounce | 6 |
+| unported: ability: Mold Breaker | 6 |
+| unported: ability: Oblivious | 6 |
 | unported: ability: Own Tempo | 6 |
 | unported: ability: Pickpocket | 6 |
 | unported: ability: Sniper | 6 |
@@ -71,9 +73,7 @@
 | unported: ability: Disguise | 5 |
 | unported: ability: Flame Body | 5 |
 | unported: ability: Lightning Rod | 5 |
-| unported: ability: Mold Breaker | 5 |
 | unported: ability: Moody | 5 |
-| unported: ability: Oblivious | 5 |
 | unported: ability: Poison Point | 5 |
 | unported: ability: Protean | 5 |
 | unported: ability: Symbiosis | 5 |
@@ -182,7 +182,6 @@
 | unported: ability: Unaware | 2 |
 | unported: ability: Volt Absorb | 2 |
 | unported: ability: Water Absorb | 2 |
-| unported: item: Abomasite | 2 |
 | unported: item: Assault Vest | 2 |
 | unported: item: Bright Powder | 2 |
 | unported: item: Cheri Berry | 2 |
@@ -807,7 +806,7 @@
 | attack/triple-axel-stops-on-miss | unported: ability: Pressure |
 | attack/volt-absorb-and-lightning-rod | unported: ability: Volt Absorb |
 | attack/will-o-wisp-on-a-fire-type | unported: move: Will-O-Wisp |
-| choice/both-mega-evolving-is-refused | unported: item: Abomasite |
+| choice/both-mega-evolving-is-refused | match |
 | choice/choices-after-the-battle-is-over-are-refused | unported: move: Fissure |
 | choice/choices-for-a-fainted-pokemons-place-are-refused | unported: move: Memento |
 | choice/choices-that-can-never-work-are-refused | match |
@@ -818,7 +817,7 @@
 | choice/disabled-move-is-refused-as-unavailable-then-invalid | match |
 | choice/move-blocked-by-imprison-is-refused | unported: move: Imprison |
 | choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
-| choice/move-choices-that-are-refused | unported: Mega Evolution |
+| choice/move-choices-that-are-refused | match |
 | choice/move-named-while-recharging-needs-a-target | unported: move: Hyper Beam |
 | choice/revival-blessing-choices | unported: move: Memento |
 | choice/switch-choices-that-are-refused | unported: move: Memento |
@@ -1040,7 +1039,7 @@
 | item/yache-berry-behind-substitute | unported: ability: Infiltrator |
 | item/yache-berry-halves-ice | unported: item: Yache Berry |
 | item/zoom-lens-after-the-target | unported: item: Zoom Lens |
-| mega-stone/abomasite-cannot-be-knocked-off | unported: item: Abomasite |
+| mega-stone/abomasite-cannot-be-knocked-off | unported: ability: Static |
 | mega-stone/absolite-cannot-be-knocked-off | unported: ability: Pressure |
 | mega-stone/absolitez-cannot-be-knocked-off | unported: ability: Pressure |
 | mega-stone/aerodactylite-cannot-be-knocked-off | unported: ability: Rock Head |
@@ -1415,7 +1414,7 @@
 | move/low-kick-on-heavy-targets | unported: move: Low Kick |
 | move/low-kick-on-light-targets | unported: move: Low Kick |
 | move/magic-powder-makes-target-psychic | unported: move: Magic Powder |
-| move/magic-room-does-not-stop-mega-evolution | unported: item: Abomasite |
+| move/magic-room-does-not-stop-mega-evolution | unported: move: Magic Room |
 | move/magic-room-stops-items | unported: item: Leftovers |
 | move/magic-room-used-again-ends-it | unported: move: Magic Room |
 | move/magnet-rise-avoids-ground-moves | unported: move: Magnet Rise |
@@ -1785,8 +1784,8 @@
 | turn/ice-body-in-sun | unported: ability: Ice Body |
 | turn/leftovers-fastest-first | unported: item: Leftovers |
 | turn/mean-look-and-whirlpool | unported: move: Mean Look |
-| turn/mega-evolution-speed-counts-this-turn | unported: item: Abomasite |
-| turn/mega-evolved-pokemon-faints | unported: item: Abomasite |
+| turn/mega-evolution-speed-counts-this-turn | match |
+| turn/mega-evolved-pokemon-faints | unported: fainting |
 | turn/order-all-tied | match |
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |
