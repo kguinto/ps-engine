@@ -739,13 +739,6 @@
   "missed": {
    "addSlotCondition": [
     "return false;"
-   ],
-   "chooseMove": [
-    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…"
-   ],
-   "choose": [
-    "? `Can't do anything: The game is over`",
-    "{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }"
    ]
   }
  },
@@ -773,9 +766,6 @@
    ],
    "getTypes": [
     "types.push(this.battle.gen >= 5 ? \"Normal\" : \"???\");"
-   ],
-   "runImmunity": [
-    "else { this.battle.add(\"-immune\", this); }"
    ]
   }
  },
