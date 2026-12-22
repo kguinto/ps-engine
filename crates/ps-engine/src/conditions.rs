@@ -1,5 +1,6 @@
 //! Conditions: effects that sit on the field, a side, a slot or a Pokémon for a while,
-//! such as rain, Trick Room, Tailwind or Revival Blessing's mark on its user's slot.
+//! such as rain, Trick Room, Tailwind, Revival Blessing's mark on its user's slot or
+//! Helping Hand's on a Pokémon, and a Pokémon's status.
 //!
 //! Each kind of condition is an enum with a variant per condition, named in Rust case
 //! after Showdown's id (`TrickRoom` for `trickroom`), and saved under that id. A variant
@@ -12,20 +13,26 @@
 //! their handlers in, which matters wherever it sorts handlers without breaking ties, or
 //! shuffles tied ones with the caller's numbers. A map sorted by name would lose it.
 //!
-//! The kinds are in files of their own: the field's (`field.rs`), a side's (`side.rs`) and
-//! a slot's (`slot.rs`). What each condition does is in the file of the move or effect
-//! that makes it, or in `weather.rs` and `terrain.rs`. Only the operations in
-//! `lifecycle.rs` change conditions: what's here can be read anywhere but changed only
-//! there, so every change is numbered, checked and traced in one place.
+//! The kinds are in files of their own: the field's (`field.rs`), a side's (`side.rs`), a
+//! slot's (`slot.rs`), a Pokémon's (`volatile.rs`) and statuses (`status.rs`). What each
+//! condition does is in the file of the move or effect that makes it, or in a file of its
+//! own here if several make it, such as `weather.rs` or `choicelock.rs`. Only the
+//! operations in `lifecycle.rs` change conditions: what's here can be read anywhere but
+//! changed only there, so every change is numbered, checked and traced in one place.
 //!
-//! Conditions on a Pokémon (volatiles) and statuses don't use these types yet, though
-//! their states are numbered as Showdown numbers them (`numbering.rs`).
+//! A status is one per Pokémon and has no duration, so it isn't kept in an
+//! [`EffectState`]: the Pokémon keeps its status, and its status's number apart, because
+//! Showdown's number outlives the status when a Pokémon faints (`numbering.rs`).
 
+mod choicelock;
 mod field;
+mod flinch;
 mod lifecycle;
 mod side;
 mod slot;
+mod status;
 mod terrain;
+mod volatile;
 mod weather;
 
 use serde::{Deserialize, Serialize};
@@ -35,6 +42,8 @@ pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
 pub use side::{SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
+pub use status::{Paralysis, Status};
+pub use volatile::{ChoiceLock, Flinch, HelpingHand, Imprison, MustRecharge, Volatile};
 
 use crate::battle::Battle;
 use crate::trace::Holding;

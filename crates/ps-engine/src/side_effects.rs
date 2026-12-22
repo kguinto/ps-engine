@@ -20,15 +20,15 @@ use std::borrow::Cow;
 
 use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
-use crate::Remaining;
 use crate::battle::Battle;
 use crate::conditions::Weather;
+use crate::conditions::{Flinch, Volatile};
 use crate::damage::Hit;
 use crate::moves;
 use crate::recharge;
 use crate::{
-    AbilityId, BoostStat, Direction, Effect, EffectName, Moment, Question, RollId, RollTarget,
-    StepError, TypeName,
+    AbilityId, BoostStat, Direction, Effect, Moment, Question, RollId, RollTarget, StepError,
+    TypeName,
 };
 
 /// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
@@ -126,16 +126,15 @@ fn apply(
     }
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
-            let flinch = EffectName::new("flinch").expect("an effect");
             // It lasts until the end of the turn.
-            if !battle
+            if battle
                 .state
                 .pokemon(hit.target)
                 .volatiles()
-                .contains_key(&flinch)
+                .get::<Flinch>()
+                .is_none()
             {
-                let on = hit.target;
-                battle.set_condition(on, flinch, Remaining::Turns(1));
+                battle.start_volatile(hit.target, Volatile::Flinch(Flinch {}), Some(1));
             }
         }
         Some(other) => {

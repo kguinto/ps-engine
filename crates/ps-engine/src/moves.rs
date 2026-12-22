@@ -16,7 +16,7 @@
 //! Anything else stops the battle with an error naming it when it's used.
 
 mod curse;
-mod helpinghand;
+pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 mod partingshot;
 pub(crate) mod revivalblessing;

@@ -156,10 +156,13 @@ fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
     let mut modifier = Modifier::ONE;
     let mut effects = Vec::new();
     let user = battle.state.pokemon(hit.user);
-    let helping_hand = crate::EffectName::new("helpinghand").expect("an effect");
     // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
     // in a turn, which takes Instruct or Dancer; neither is ported.
-    if user.volatiles().contains_key(&helping_hand) {
+    if user
+        .volatiles()
+        .get::<crate::conditions::HelpingHand>()
+        .is_some()
+    {
         modifier = modifier.chain(Modifier::ONE_AND_A_HALF);
         effects.push(Effect::Move(MoveId::new("helpinghand").expect("a move")));
     }

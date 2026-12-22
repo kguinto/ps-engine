@@ -6,25 +6,25 @@
 //! the ally's attack half as strong again (`damage.rs`).
 
 use super::MoveHooks;
-use crate::{Arg, EffectName, LineKind, Remaining, Tag};
+use crate::conditions::{ConditionHooks, HelpingHand, Volatile};
+use crate::{Arg, LineKind, Tag};
 
-/// Showdown's name for the condition, which is the move's.
-fn condition() -> EffectName {
-    EffectName::new("helpinghand").expect("Helping Hand is an effect")
-}
+/// What the condition does beyond strengthening a move: it lasts until the end of the
+/// turn, and ends saying nothing.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: true,
+    residual: None,
+    end: None,
+};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     // Nothing can come in partway through a turn yet, so only moving counts.
     try_hit: Some(|battle, _, target| battle.will_move(target)),
     hit: |battle, user, target| {
         // The condition lasts for this turn, and ends at its end.
-        if !battle
-            .state
-            .pokemon(target)
-            .volatiles()
-            .contains_key(&condition())
-        {
-            battle.set_condition(target, condition(), Remaining::Turns(1));
+        let helped = battle.state.pokemon(target).volatiles();
+        if helped.get::<HelpingHand>().is_none() {
+            battle.start_volatile(target, Volatile::HelpingHand(HelpingHand {}), Some(1));
         }
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(target)),

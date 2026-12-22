@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
+use crate::conditions::{ChoiceLock, Flinch, Volatile};
 use crate::drag;
 use crate::effects;
 use crate::hit_steps;
@@ -37,8 +38,8 @@ use crate::recharge;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
-    Arg, Effect, EffectMoment, EffectName, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId,
-    Position, Question, Remaining, RollId, Stage, StepError, Tag,
+    Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId, Position,
+    Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -85,8 +86,13 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     )?;
     // A flinch stops the move before PP is taken, and before effects that act after a
     // move: Showdown's `BeforeMove`.
-    let flinch = EffectName::new("flinch").expect("an effect");
-    if battle.state.pokemon(user).volatiles().contains_key(&flinch) {
+    if battle
+        .state
+        .pokemon(user)
+        .volatiles()
+        .get::<Flinch>()
+        .is_some()
+    {
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(user)),
             Arg::Text("flinch".into()),
@@ -106,7 +112,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
     battle.state.pokemon_mut(user).set_last_move(id);
-    lock_choice(battle, user);
+    lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
     let after = RollId {
         turn: battle.state.turn(),
@@ -179,16 +185,23 @@ fn no_target(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
-/// for it.
-fn lock_choice(battle: &mut Battle<'_>, user: PokemonId) {
+/// for it, unless it's locked already. The lock keeps the move (`conditions/choicelock.rs`).
+fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     let choice = battle
         .state
         .pokemon(user)
         .item()
         .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
-    let lock = EffectName::new("choicelock").expect("an effect");
-    if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
-        battle.set_condition(user, lock, Remaining::UntilEnded);
+    if choice
+        && battle
+            .state
+            .pokemon(user)
+            .volatiles()
+            .get::<ChoiceLock>()
+            .is_none()
+    {
+        let lock = Volatile::ChoiceLock(ChoiceLock { move_id: id });
+        battle.start_volatile(user, lock, None);
     }
 }
 
