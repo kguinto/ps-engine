@@ -22,8 +22,9 @@ use crate::battle::Battle;
 use crate::effects;
 use crate::moves::{self, Usable};
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, HpInfo, LineKind, Moment, MoveId,
-    MoveTarget, PokemonId, Position, Question, RollId, RollTarget, Stage, StepError, Tag,
+    AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, HpInfo, LineKind,
+    Moment, MoveId, MoveTarget, PokemonId, Position, Question, RollId, RollTarget, Stage,
+    StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -66,6 +67,21 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     slot.pp -= 1;
     battle.state.pokemon_mut(user).set_last_move(id);
+    // A Choice item locks its holder into the move, as Showdown's `onModifyMove` for it.
+    let choice = battle
+        .state
+        .pokemon(user)
+        .item()
+        .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
+    if choice {
+        let lock = EffectName::new("choicelock").expect("an effect");
+        battle
+            .state
+            .pokemon_mut(user)
+            .volatiles_mut()
+            .entry(lock)
+            .or_insert(None);
+    }
     let occurrence = battle.count_use(position, id);
     let moment = |target, stage| EffectMoment {
         user: position,
@@ -118,7 +134,11 @@ fn target(
 ) -> Result<PokemonId, StepError> {
     let user = battle.state.pokemon(action.user);
     let kind = moves::target_type(battle.patch, user, action.id);
-    if kind == MoveTarget::Self_ {
+    // Moves aimed at the user, its side or the whole field show the user as their target.
+    if matches!(
+        kind,
+        MoveTarget::Self_ | MoveTarget::AllySide | MoveTarget::All
+    ) {
         return Ok(action.user);
     }
     let aimed = action
@@ -152,11 +172,25 @@ fn hits(
     // isn't grounded, which isn't ported.
     let psychic = MoveId::new("psychicterrain").expect("a move");
     if battle.state.terrain().is_some_and(|t| t.id == psychic)
-        && usable.data.priority > 0
+        && moves::priority(&battle.state, user, usable.data) > 0
         && user.side != target.side
     {
         return Err(StepError::Unported(Cow::Borrowed(
             "Psychic Terrain stopping a move",
+        )));
+    }
+    // A move made faster by Prankster doesn't affect a Dark-type foe.
+    let prankster = AbilityId::new("prankster").expect("an ability");
+    if battle.state.pokemon(user).ability() == prankster
+        && user.side != target.side
+        && battle
+            .state
+            .pokemon(target)
+            .types()
+            .contains(&crate::TypeName::Dark)
+    {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "Prankster's move at a Dark type",
         )));
     }
     let Some(accuracy) = accuracy(battle, usable, user, target)? else {

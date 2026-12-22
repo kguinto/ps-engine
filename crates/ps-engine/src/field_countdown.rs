@@ -1,5 +1,5 @@
-//! What the weather and terrain do at the end of the turn, in their steps of it
-//! (`end_of_turn.rs`): count down, and end when they run out.
+//! What the weather, terrain, Trick Room and Tailwind do at the end of the turn, in their
+//! steps of it (`end_of_turn.rs`): count down, and end when they run out.
 //!
 //! The weather says it's still there, then makes every Pokémon on the field react to it,
 //! which is its step's second moment for rolls (`end-1#2`), and checks for waiting
@@ -13,8 +13,8 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::{
-    AbilityId, Arg, ConditionId, Effect, ItemId, LineKind, MoveId, Question, RollId, StepError,
-    Tag, TypeName,
+    AbilityId, Arg, ConditionId, Effect, ItemId, LineKind, MoveId, Question, RollId, SideId,
+    StepError, Tag, TypeName,
 };
 
 pub(crate) fn weather(battle: &mut Battle<'_>) -> Result<(), StepError> {
@@ -114,4 +114,30 @@ pub(crate) fn terrain(battle: &mut Battle<'_>) -> Result<(), StepError> {
         battle.count_moment(Question::TerrainOrder);
     }
     Ok(())
+}
+
+/// Trick Room counts down, and ends when it runs out.
+pub(crate) fn trick_room(battle: &mut Battle<'_>) {
+    let id = MoveId::new("trickroom").expect("a move");
+    if let Some(turns) = battle.state.field.get_mut(&id) {
+        *turns -= 1;
+        if *turns == 0 {
+            battle.state.field.remove(&id);
+            battle.add(LineKind::FieldEnd, vec![Arg::Effect(Effect::Move(id))]);
+        }
+    }
+}
+
+/// Tailwind on a side counts down, and ends when it runs out.
+pub(crate) fn tailwind(battle: &mut Battle<'_>, side: SideId) {
+    let id = MoveId::new("tailwind").expect("a move");
+    let conditions = &mut battle.state.side_mut(side).conditions;
+    if let Some(turns) = conditions.get_mut(&id) {
+        *turns -= 1;
+        if *turns == 0 {
+            conditions.remove(&id);
+            let args = vec![Arg::Side(side), Arg::Effect(Effect::Move(id))];
+            battle.add(LineKind::SideEnd, args);
+        }
+    }
 }

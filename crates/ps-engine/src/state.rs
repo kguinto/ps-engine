@@ -3,6 +3,8 @@
 //! It holds only facts. What the players are asked is worked out from them each time
 //! (`ask.rs`), so the two can't disagree.
 
+use std::collections::BTreeMap;
+
 use ps_data::Patch;
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +26,9 @@ pub struct BattleState {
     pub(crate) turn: u16,
     pub(crate) weather: Option<Lasting<ConditionId>>,
     pub(crate) terrain: Option<Lasting<MoveId>>,
+    /// Effects on the whole field other than weather and terrain, such as Trick Room,
+    /// named by the move that makes them, with the turns each has left.
+    pub(crate) field: BTreeMap<MoveId, u8>,
     pub(crate) sides: [Side; 2],
 }
 
@@ -87,6 +92,7 @@ impl BattleState {
             turn: 0,
             weather: None,
             terrain: None,
+            field: BTreeMap::new(),
             sides: [
                 Side::new(SideId::P1, p1, &patch)?,
                 Side::new(SideId::P2, p2, &patch)?,
@@ -132,6 +138,19 @@ impl BattleState {
     #[must_use]
     pub const fn terrain(&self) -> Option<Lasting<MoveId>> {
         self.terrain
+    }
+
+    /// Effects on the whole field other than weather and terrain, such as Trick Room,
+    /// named by the move that makes them, with the turns each has left, counting this
+    /// one.
+    #[must_use]
+    pub const fn field(&self) -> &BTreeMap<MoveId, u8> {
+        &self.field
+    }
+
+    /// Whether an effect on the whole field is there, such as Trick Room.
+    pub(crate) fn has_field(&self, id: &str) -> bool {
+        self.field.keys().any(|key| key.as_str() == id)
     }
 
     /// One side of the battle.
@@ -241,6 +260,9 @@ pub struct Side {
     name: String,
     pokemon: Vec<Pokemon>,
     pub(crate) lineup: Vec<u8>,
+    /// Effects on the side, such as Tailwind, named by the move that makes them, with
+    /// the turns each has left.
+    pub(crate) conditions: BTreeMap<MoveId, u8>,
 }
 
 impl Side {
@@ -265,7 +287,20 @@ impl Side {
             name: player.name.clone(),
             lineup: (0..).take(count).collect(),
             pokemon,
+            conditions: BTreeMap::new(),
         })
+    }
+
+    /// Effects on the side, such as Tailwind, named by the move that makes them, with
+    /// the turns each has left, counting this one.
+    #[must_use]
+    pub const fn conditions(&self) -> &BTreeMap<MoveId, u8> {
+        &self.conditions
+    }
+
+    /// Whether an effect is on the side, such as Tailwind.
+    pub(crate) fn has_condition(&self, id: &str) -> bool {
+        self.conditions.keys().any(|key| key.as_str() == id)
     }
 
     /// The player's name.
