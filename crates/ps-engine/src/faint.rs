@@ -21,7 +21,7 @@
 
 use crate::battle::Battle;
 use crate::state::{ACTIVE_PER_SIDE, Progress};
-use crate::{Arg, BattleResult, LineKind, PokemonId, Position, Question, SideId, Slot};
+use crate::{Arg, BattleResult, Change, LineKind, PokemonId, Position, Question, SideId, Slot};
 
 impl Battle<'_> {
     /// Whether a Pokémon counts as fainted: out of HP, and no longer waiting to faint.
@@ -54,6 +54,9 @@ impl Battle<'_> {
             let id = self.faint_queue.remove(0);
             let args = vec![Arg::Pokemon(self.pokemon_ref(id))];
             self.add(LineKind::Faint, args);
+            self.trace_change(|battle| Change::Fainted {
+                pokemon: battle.pokemon_ref(id),
+            });
             self.state.pokemon_mut(id).leave_field();
             last = Some(id);
         }

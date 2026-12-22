@@ -20,10 +20,11 @@ impl Folder {
         let scenario = read_json(&example.join("scenario.json")).unwrap();
         let recording = read_json(&example.join("recording.json")).unwrap();
         let trace = read_json(&example.join("trace.json")).unwrap();
-        let outcome = check::check(&scenario, &recording);
+        let (outcome, engine) = check::check_traced(&scenario, &recording);
         let about = About {
             name: "example",
             outcome: &outcome,
+            engine: &engine,
         };
         let view = view::build(&about, &scenario, &recording, &trace).unwrap();
         let json = serde_json::to_string(&view).unwrap();

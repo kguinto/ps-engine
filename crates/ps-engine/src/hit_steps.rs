@@ -13,9 +13,11 @@ use std::borrow::Cow;
 
 use ps_data::{Accuracy, MoveCategory};
 
+use crate::Handler;
 use crate::battle::Battle;
 use crate::grounded::Grounded;
 use crate::moves::{self, Usable};
+use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, Effect, LineKind, MoveId, MoveTarget, PokemonId,
@@ -36,7 +38,12 @@ pub(crate) fn reached(
     spread: bool,
     name: impl Fn(&Battle<'_>, PokemonId) -> RollId,
 ) -> Result<Vec<PokemonId>, StepError> {
-    if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit)
+    let try_hit = usable.hooks.and_then(|hooks| hooks.try_hit);
+    if try_hit.is_some() {
+        let effect = Effect::Move(usable.id);
+        battle.trace_handler(effect, Holding::Pokemon(user), Handler::TryHit);
+    }
+    if let Some(try_hit) = try_hit
         && !targets.iter().any(|&target| try_hit(battle, user, target))
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);

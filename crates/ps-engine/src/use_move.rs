@@ -28,9 +28,10 @@ use crate::moves::{self, Usable};
 use crate::paralysis;
 use crate::recharge;
 use crate::targets;
+use crate::trace::Holding;
 use crate::{
-    Arg, Effect, EffectMoment, EffectName, HpInfo, LineKind, Moment, MoveId, PokemonId, Position,
-    Question, RollId, Stage, StepError, Tag,
+    Arg, Effect, EffectMoment, EffectName, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId,
+    Position, Question, Remaining, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -93,24 +94,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
-    let slot = battle
-        .state
-        .pokemon_mut(user)
-        .moves_mut()
-        .iter_mut()
-        .find(|slot| slot.id == id)
-        .expect("a chosen move is one of its user's");
-    slot.used = true;
-    if slot.pp == 0 {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Text("nopp".into()),
-            Arg::Effect(Effect::Move(id)),
-        ];
-        battle.add(LineKind::Cant, args);
+    if !take_pp(battle, user, id) {
         return Ok(());
     }
-    slot.pp -= 1;
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user);
     let occurrence = battle.count_use(position, name);
@@ -173,15 +159,35 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId) {
         .pokemon(user)
         .item()
         .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
-    if choice {
-        let lock = EffectName::new("choicelock").expect("an effect");
-        battle
-            .state
-            .pokemon_mut(user)
-            .volatiles_mut()
-            .entry(lock)
-            .or_insert(None);
+    let lock = EffectName::new("choicelock").expect("an effect");
+    if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
+        battle.set_condition(Holding::Pokemon(user), lock, Remaining::UntilEnded);
     }
+}
+
+/// Takes a PP for the move, or says it can't be used if there's none left. The move
+/// counts as used either way.
+fn take_pp(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    let slot = battle
+        .state
+        .pokemon_mut(user)
+        .moves_mut()
+        .iter_mut()
+        .find(|slot| slot.id == id)
+        .expect("a chosen move is one of its user's");
+    slot.used = true;
+    let pp = slot.pp;
+    if pp == 0 {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(user)),
+            Arg::Text("nopp".into()),
+            Arg::Effect(Effect::Move(id)),
+        ];
+        battle.add(LineKind::Cant, args);
+        return false;
+    }
+    battle.set_pp(user, id, pp - 1);
+    true
 }
 
 /// What a move does on hitting, as Showdown's `runMoveEffects` for one target.
@@ -211,7 +217,7 @@ fn apply(
         // Showdown rounds to the nearest, halves up, and heals at least 1.
         let amount = ((max * numerator * 2 + denominator) / (denominator * 2)).max(1);
         let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
-        battle.state.pokemon_mut(target).set_hp(healed);
+        battle.set_hp(target, healed);
         let line = vec![
             Arg::Pokemon(battle.pokemon_ref(target)),
             Arg::Hp(battle.hp_info(target)),
@@ -224,8 +230,12 @@ fn apply(
     {
         return Ok(());
     }
-    if let Some(hooks) = usable.hooks
-        && !(hooks.hit)(battle, user, target)?
+    let hit = usable.hooks.map(|hooks| hooks.hit);
+    if hit.is_some() {
+        battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Hit);
+    }
+    if let Some(hit) = hit
+        && !hit(battle, user, target)?
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
         battle.attr_last_move(Tag::Still, None);
@@ -233,7 +243,7 @@ fn apply(
     // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
     // 0 HP, with no line until the faint is told.
     if usable.data.selfdestruct == Some(ps_data::SelfDestruct::IfHit) {
-        battle.state.pokemon_mut(user).set_hp(0);
+        battle.set_hp(user, 0);
         battle.queue_faint(user);
     }
     Ok(())

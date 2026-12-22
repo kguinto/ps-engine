@@ -21,11 +21,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(false);
         };
         slot.used = true;
-        let taken = slot.pp.min(TAKES);
+        let pp = slot.pp;
+        let taken = pp.min(TAKES);
         if taken == 0 {
             return Ok(false);
         }
-        slot.pp -= taken;
+        battle.set_pp(target, last, pp - taken);
         let spite = MoveId::new("spite").expect("Spite is a move");
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(target)),

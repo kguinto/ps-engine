@@ -24,9 +24,10 @@ use crate::damage::{self, Hit};
 use crate::effects;
 use crate::moves::{self, Usable};
 use crate::side_effects;
+use crate::trace::Holding;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, EffectName, ItemId, LineKind, Moment, PokemonId,
-    Position, Question, RollId, RollTarget, RollValue, StepError, Tag,
+    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, ItemId, LineKind, Moment,
+    PokemonId, Position, Question, RollId, RollTarget, RollValue, StepError, Tag,
 };
 
 /// An attack on the targets it reached.
@@ -214,6 +215,8 @@ fn hit_once(
             if let Some(react) = hooks.damaging_hit
                 && effects::still_has(battle, hit.target, effect)
             {
+                let holder = Holding::Pokemon(hit.target);
+                battle.trace_handler(effect, holder, Handler::DamagingHit);
                 react(battle, hit.target, hit)?;
             }
         }
@@ -231,7 +234,7 @@ fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, target: PokemonI
         return;
     }
     let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
-    battle.state.pokemon_mut(user).set_hp(healed);
+    battle.set_hp(user, healed);
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
         Arg::Hp(battle.hp_info(user)),

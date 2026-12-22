@@ -1,6 +1,6 @@
 //! The working battle during one step: the state being changed, with the log written so
-//! far, the step's random results, and the count of each moment that can have a speed
-//! tie.
+//! far, the step's random results, its trace (`trace.rs`), and the count of each moment
+//! that can have a speed tie.
 //!
 //! A step changes its own copy of the state, so the caller's is never touched. Once the
 //! step is done, [`Battle::finish`] hands back the new state with everything else the
@@ -16,6 +16,7 @@ use ps_data::Patch;
 
 use crate::dice::Dice;
 use crate::state::{Progress, TurnCounts};
+use crate::trace::Recorder;
 use crate::{
     Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, PokemonId, PokemonRef,
     Position, Question, RollId, Rolls, StepOutput, Tag, patch_data,
@@ -40,10 +41,13 @@ pub(crate) struct Battle<'a> {
     /// Pokémon out of HP that haven't fainted yet, in the order they ran out
     /// (`faint.rs`).
     pub faint_queue: Vec<PokemonId>,
+    /// What the engine has done so far, for the step's trace.
+    pub recorder: Recorder,
 }
 
 impl<'a> Battle<'a> {
-    pub(crate) fn new(state: &BattleState, rolls: Rolls<'a>) -> Self {
+    /// A battle starting a step from `state`, recording a trace if `trace` is on.
+    pub(crate) fn new(state: &BattleState, rolls: Rolls<'a>, trace: bool) -> Self {
         Self {
             patch: patch_data::patch(state.patch()),
             state: state.clone(),
@@ -65,17 +69,25 @@ impl<'a> Battle<'a> {
             pending: Vec::new(),
             last_move_line: None,
             faint_queue: Vec::new(),
+            recorder: Recorder::new(trace),
         }
+    }
+
+    /// How many entries the log has so far.
+    pub(crate) const fn log_len(&self) -> usize {
+        self.log.len()
     }
 
     /// Writes a line that everyone sees the same.
     pub(crate) fn add(&mut self, kind: LineKind, args: Vec<Arg>) {
+        self.trace_rolls();
         self.log.push(LogEntry::Line(Line { kind, args }));
     }
 
     /// Writes a line with a Pokémon's HP in it, which its own player sees exactly and
     /// everyone else as a share.
     pub(crate) fn add_with_hp(&mut self, pokemon: PokemonId, kind: LineKind, args: Vec<Arg>) {
+        self.trace_rolls();
         let line = Line { kind, args };
         self.log.push(LogEntry::Split {
             side: pokemon.side,
@@ -178,6 +190,8 @@ impl<'a> Battle<'a> {
         } else {
             TurnCounts::default()
         };
+        self.trace_rolls();
+        let trace = std::mem::take(&mut self.recorder).finish();
         let thrown = self.dice.finish();
         StepOutput {
             state: self.state,
@@ -185,6 +199,7 @@ impl<'a> Battle<'a> {
             rolls: thrown.records,
             consumed: thrown.consumed,
             unused: thrown.unused,
+            trace,
         }
     }
 }

@@ -3,7 +3,9 @@
 //! A battle is a value. [`BattleState::new`] builds one from a [`BattleSpec`],
 //! and [`step`] takes a state, the players' [`Choices`] and the [`Rolls`], and
 //! returns the state at the next decision. The same inputs always give the same
-//! result, and the state passed in is never changed.
+//! result, and the state passed in is never changed. With the state come the step's
+//! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
+//! [`step_with`] can leave out.
 //!
 //! **A battle can be started, and turns played in which every Pokémon uses a status
 //! move, an attack or a switch, until one side has no Pokémon left.** Setting one up
@@ -115,6 +117,7 @@ mod step;
 mod switch_in;
 mod targets;
 mod team_choice;
+mod trace;
 mod trapping;
 mod turn;
 mod turn_choice;
@@ -138,6 +141,9 @@ pub use rolls::{
 pub use spec::{BattleSpec, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
 pub use step::{
-    MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, Unavailable,
-    legal_choices, run_turn, step,
+    MidTurnPlan, StepError, StepOptions, StepOutput, SwitchReason, TurnInput, TurnOutput,
+    Unavailable, legal_choices, run_turn, step, step_with,
+};
+pub use trace::{
+    CalculationStep, Change, DamageCalculation, Handler, Holder, Remaining, TraceEvent,
 };

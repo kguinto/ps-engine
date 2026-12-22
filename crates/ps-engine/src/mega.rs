@@ -34,8 +34,8 @@ use ps_data::Patch;
 
 use crate::battle::Battle;
 use crate::{
-    Arg, Effect, ItemId, LineKind, PokemonId, Position, Question, SpeciesId, StepError, effects,
-    speed,
+    Arg, Effect, Handler, ItemId, LineKind, PokemonId, Position, Question, SpeciesId, StepError,
+    effects, speed,
 };
 
 /// The forme a species Mega Evolves into with an item, if it's a Mega Stone for it.
@@ -135,6 +135,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     // Its old ability ends, which nothing the engine has reacts to, and its new one starts.
     let ability = battle.state.pokemon(user).ability();
     if let Some(hook) = effects::ability(ability).and_then(|hooks| hooks.switch_in) {
+        let effect = Effect::Ability(ability);
+        battle.trace_handler(effect, crate::trace::Holding::Pokemon(user), Handler::Start);
         (hook.run)(battle, user)?;
     }
     let count = battle.state.side(user.side).pokemon().len();

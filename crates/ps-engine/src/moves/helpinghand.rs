@@ -6,7 +6,8 @@
 //! the ally's attack half as strong again (`damage.rs`).
 
 use super::MoveHooks;
-use crate::{Arg, EffectName, LineKind, Tag};
+use crate::trace::Holding;
+use crate::{Arg, EffectName, LineKind, Remaining, Tag};
 
 /// Showdown's name for the condition, which is the move's.
 fn condition() -> EffectName {
@@ -18,12 +19,14 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: Some(|battle, _, target| battle.will_move(target)),
     hit: |battle, user, target| {
         // The condition lasts for this turn, and ends at its end.
-        battle
+        if !battle
             .state
-            .pokemon_mut(target)
-            .volatiles_mut()
-            .entry(condition())
-            .or_insert(Some(1));
+            .pokemon(target)
+            .volatiles()
+            .contains_key(&condition())
+        {
+            battle.set_condition(Holding::Pokemon(target), condition(), Remaining::Turns(1));
+        }
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(target)),
             Arg::Effect(crate::Effect::Move(

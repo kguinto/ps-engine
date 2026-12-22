@@ -137,11 +137,12 @@ fn view(name: &str, trace: &str, output: &str) -> Result<(), String> {
 /// Lays out a battle from its trace, with the checker's verdict.
 fn make_view(files: &BattleFiles, name: &str, trace: &Path) -> Result<View, String> {
     let (scenario, recording) = files.load(name)?;
-    let outcome = files.check(&scenario, &recording)?;
+    let (outcome, engine) = files.check_traced(&scenario, &recording)?;
     let trace: Trace = read_json(trace)?;
     let about = About {
         name,
         outcome: &outcome,
+        engine: &engine,
     };
     view::build(&about, &scenario, &recording, &trace).map_err(|why| format!("{name}: {why}"))
 }

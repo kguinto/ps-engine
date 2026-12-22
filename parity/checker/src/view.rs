@@ -22,7 +22,15 @@
 //! there or first differed there, perhaps with its own log, or never got there. A page shows
 //! that log beside Showdown's, with what differs marked. Until the engine can finish a step,
 //! there's none to show.
+//!
+//! A step the engine finished also has the engine's own trace ([`EngineEvent`]): which of
+//! its effects' handlers ran, what changed, and its rolls, each placed before the line of
+//! its log that followed. Pages and the terminal show it beside Showdown's trace;
+//! `view/engine_side.rs` places it, and finds where a damage calculation first differs. A
+//! view without one, such as one where the engine stopped at the first step, is written as
+//! before it had them.
 
+mod engine_side;
 pub mod html;
 mod log_diff;
 mod row_html;
@@ -31,12 +39,14 @@ mod step_html;
 pub mod summary;
 pub mod text;
 
+pub use engine_side::{engine_event, engine_event_kind, step_in_words};
 pub use setup::{PokemonSetup, Setup, SetupField};
 
 use ps_engine::{Pick, RollId, RollValue};
 use serde::{Deserialize, Serialize};
 
 use crate::check::Outcome;
+use crate::engine_events::EngineEvent;
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot};
 use crate::trace::{
     AccuracyTrace, ActionTrace, DamageTrace, EffectTrace, Event, Source, SpeedTrace, StackFrame,
@@ -82,6 +92,10 @@ pub struct StepView {
     pub rows: Vec<Row>,
     /// How many times an effect ran and changed nothing. They aren't shown.
     pub quiet: usize,
+    /// The engine's trace of the step, if it finished it. Each event is placed by the lines
+    /// of the engine's own log before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub engine_trace: Vec<EngineEvent>,
 }
 
 /// What the engine did with a step.
@@ -190,6 +204,8 @@ pub struct About<'a> {
     pub name: &'a str,
     /// How the checker found it.
     pub outcome: &'a Outcome,
+    /// The engine's trace of each step it finished, from [`check::check_traced`](crate::check::check_traced).
+    pub engine: &'a [Vec<EngineEvent>],
 }
 
 /// What the engine did with each step, from where the checker's verdict is. If it
@@ -267,6 +283,7 @@ pub fn build(
                 engine,
                 rows,
                 quiet: traced.quiet,
+                engine_trace: about.engine.get(index).cloned().unwrap_or_default(),
             })
         })
         .collect::<Result<_, String>>()?;
@@ -536,6 +553,18 @@ pub fn effect_did(effect: &EffectTrace) -> String {
     did.join(", ")
 }
 
+/// An effect on a step of a calculation, for showing: what it is, whose, and what it
+/// did, if that's known.
+#[must_use]
+pub fn step_effect(effect: &EffectTrace) -> String {
+    let did = effect_did(effect);
+    if did.is_empty() {
+        format!("{} ({})", effect.effect, holder(effect))
+    } else {
+        format!("{} ({}): {did}", effect.effect, holder(effect))
+    }
+}
+
 /// Who has an effect, for showing: `p1a`, `p1`, or `field`.
 #[must_use]
 pub fn holder(effect: &EffectTrace) -> &str {
@@ -564,10 +593,11 @@ pub(crate) mod tests {
         recording: &Recording,
         trace: &Trace,
     ) -> Result<View, String> {
-        let outcome = check::check(scenario, recording);
+        let (outcome, engine) = check::check_traced(scenario, recording);
         let about = About {
             name: "example",
             outcome: &outcome,
+            engine: &engine,
         };
         build(&about, scenario, recording, trace)
     }
@@ -682,6 +712,7 @@ pub(crate) mod tests {
         let about = About {
             name: "example",
             outcome: &outcome,
+            engine: &[],
         };
         let view = build(&about, &scenario, &recording, &trace).unwrap();
         let engine: Vec<_> = view.steps.iter().map(|step| step.engine.clone()).collect();
@@ -731,6 +762,7 @@ pub(crate) mod tests {
         let about = About {
             name: "example",
             outcome: &outcome,
+            engine: &[],
         };
         build(&about, &scenario, &recording, &trace).unwrap()
     }
