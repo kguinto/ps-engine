@@ -128,8 +128,13 @@ pub(super) fn of_one(effect: &Effect) -> String {
 /// Whether an effect has got to a level, as a cell of the list.
 pub(super) fn cell(level: Level, effect: &Effect) -> String {
     let words = match (level, level.reached(effect)) {
-        (Level::HasScenario, Some(true)) if effect.blocks_missed() > 0 => {
-            return "<td><span class=\"status partly\">code missed</span></td>".to_owned();
+        (Level::HasScenario, Some(true)) if effect.missed_anything() => {
+            let what = if effect.blocks_missed() > 0 {
+                "code missed"
+            } else {
+                "outcomes missed"
+            };
+            return format!("<td><span class=\"status partly\">{what}</span></td>");
         }
         (_, Some(true)) => {
             return "<td><span class=\"status all\"><span class=\"unseen\">yes</span></span></td>"

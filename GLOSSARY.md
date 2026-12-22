@@ -24,3 +24,15 @@ The first thing that isn't the same on both sides, with where it is and what eac
 **Failure**:
 A **mismatch** with nothing to compare, such as the engine refusing a choice that Showdown accepted.
 _Avoid_: error, crash
+
+## What the scenarios test
+
+**Roll**:
+One random result in a battle, with a name that says when it happens, whose it is and the **question** it answers, such as `t3:p1a:rockslide:p2b:crit`.
+
+**Question**:
+What a **roll** decides, as its name writes it: `crit`, `turns`, `focusband`.
+
+**Outcome**:
+One answer to one of an effect's **questions**, such as Focus Band's `focusband` being `false`. An effect isn't verified until scenarios give every outcome its rolls can have, or two different ones when there are more than 8, unless an outcome is excluded with a reason. The battle engine's own rolls, such as crits, count once for the whole engine.
+_Avoid_: result (that's a **verdict**), roll (that's the random result, not its answer)

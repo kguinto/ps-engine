@@ -3,9 +3,24 @@
 // rather than ignored: one whose code has run, or that Showdown no longer has. So is one
 // that needs something Showdown has never heard of: a test in `xtask` checks that ps-data
 // doesn't have it, which a misspelt name would always pass.
+//
+// An exclusion can also name answers to a roll's question that no battle can give. One of
+// those is wrong if any battle gives it. It's also wrong if no call that asks the question
+// could have given it, because then the answer can't come up at all and nothing needs
+// excluding.
 
 import type { EffectReport } from './effect-report.ts';
+import type { Tallies } from './outcome-report.ts';
+import type { Answer } from './outcomes.ts';
 import type { DataTable, Dex } from './showdown.ts';
+
+/** An answer to one of an effect's rolls that no battle can give. */
+export interface ExcludedOutcome {
+  /** Such as `item:focusband`, or `engine` for the battle engine's own rolls. */
+  effect: string;
+  question: string;
+  answer: Answer;
+}
 
 /** Code that doesn't count, and why. */
 export interface Exclusion {
@@ -19,6 +34,39 @@ export interface Exclusion {
    * callback, which no battle runs.
    */
   blocks: { effect: string; callback: string; code?: string }[];
+  /** Answers no battle can give. Left out when there are none. */
+  outcomes?: ExcludedOutcome[];
+}
+
+/** An excluded outcome as text, to find it and to report it. */
+export const outcomeKey = ({ effect, question, answer }: ExcludedOutcome) =>
+  `${effect} ${question} ${JSON.stringify(answer)}`;
+
+/**
+ * What's wrong with the exclusions of outcomes.
+ *
+ * @param tallies - the outcomes of every battle, random ones included
+ */
+export function outcomeExclusionProblems(tallies: Tallies, exclusions: Exclusion[]): string[] {
+  const seen = new Set<string>();
+  const problems: string[] = [];
+
+  for (const outcome of exclusions.flatMap(e => e.outcomes ?? [])) {
+    const key = outcomeKey(outcome);
+    const tally = tallies.get(outcome.effect)?.get(outcome.question);
+
+    if (!tally?.possible.has(outcome.answer)) {
+      problems.push(`${key} can't come up at all, so it needn't be excluded`);
+    } else if (tally.any.has(outcome.answer)) {
+      problems.push(`${key} has come up`);
+    } else if (seen.has(key)) {
+      problems.push(`${key} is excluded twice`);
+    }
+
+    seen.add(key);
+  }
+
+  return problems;
 }
 
 /**
