@@ -172,6 +172,11 @@ The random battles aren't committed: they're made again from their numbers, into
 matching, if fewer random battles match, if `status.md` is out of date, or if a
 recording's scenario is gone, as happens when one is renamed or deleted.
 
+`status.md` and CI's comment count scenarios overall, then for the battle engine (the
+folders `start`, `turn`, `attack` and `choice`) and for effects (`ability`, `item`,
+`move`, `condition` and `mega-stone`), folder by folder. A folder has to be listed in
+`parity/checker/src/scenario_kinds.rs`, or the check fails.
+
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
 push. The same table is in the parity job's summary, followed by what differs from

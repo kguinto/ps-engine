@@ -233,6 +233,8 @@ pub enum Handler {
     Update,
     /// The effect's holder is about to have its stats changed: `onTryBoost`.
     TryBoost,
+    /// A move is about to force the effect's holder out: `onDragOut`.
+    DragOut,
 }
 
 impl Handler {
@@ -251,6 +253,7 @@ impl Handler {
             Self::DamagingHit => "onDamagingHit",
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
+            Self::DragOut => "onDragOut",
         }
     }
 }
