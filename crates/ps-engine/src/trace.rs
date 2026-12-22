@@ -203,6 +203,8 @@ pub enum Holder {
     Pokemon(PokemonRef),
     /// A side.
     Side(SideId),
+    /// A position on the field, whoever is in it.
+    Slot(Position),
     /// The whole field.
     Field,
 }
@@ -462,6 +464,7 @@ impl Battle<'_> {
         match holder {
             Holding::Pokemon(id) => Holder::Pokemon(self.pokemon_ref(id)),
             Holding::Side(side) => Holder::Side(side),
+            Holding::Slot(position) => Holder::Slot(position),
             Holding::Field => Holder::Field,
         }
     }
@@ -509,5 +512,6 @@ pub(crate) fn tied_groups<K: PartialEq>(sorted: &[(K, Position)]) -> Vec<Vec<Pos
 pub(crate) enum Holding {
     Pokemon(PokemonId),
     Side(SideId),
+    Slot(Position),
     Field,
 }

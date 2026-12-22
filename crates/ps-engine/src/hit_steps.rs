@@ -15,13 +15,14 @@ use ps_data::{Accuracy, MoveCategory, Ohko};
 
 use crate::Handler;
 use crate::battle::Battle;
+use crate::conditions::{Terrain, Weather};
 use crate::grounded::Grounded;
 use crate::moves::{self, Usable};
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, Effect, LineKind, MoveId, MoveTarget, PokemonId,
-    RollId, StepError, Tag, TypeName,
+    AbilityId, Arg, BoostStat, Effect, LineKind, MoveTarget, PokemonId, RollId, StepError, Tag,
+    TypeName,
 };
 
 /// The targets the move reaches, in order, writing why it didn't reach the others.
@@ -52,8 +53,7 @@ pub(crate) fn reached(
     }
     // Psychic Terrain stops a move with raised priority aimed at a foe, unless the foe
     // isn't grounded, which isn't ported.
-    let psychic = MoveId::new("psychicterrain").expect("a move");
-    if battle.state.terrain().is_some_and(|t| t.id == psychic)
+    if battle.state.field().terrain_is(Terrain::PsychicTerrain)
         && moves::priority(&battle.state, user, usable.data) > 0
         && targets.iter().any(|target| user.side != target.side)
     {
@@ -214,8 +214,7 @@ fn accuracy(
             30
         }));
     }
-    let sandstorm = ConditionId::new("sandstorm").expect("a condition");
-    if has(target, "sandveil") && battle.state.weather().is_some_and(|w| w.id == sandstorm) {
+    if has(target, "sandveil") && battle.state.field().weather_is(Weather::Sandstorm) {
         return Err(StepError::Unported(Cow::Borrowed(
             "ability: Sand Veil's evasion in a sandstorm",
         )));

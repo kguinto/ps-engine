@@ -12,15 +12,14 @@
 
 use super::MoveHooks;
 use crate::battle::Battle;
-use crate::trace::Holding;
-use crate::{Arg, ConditionId, Effect, EffectName, LineKind, MoveId, PokemonId, Remaining, Tag};
+use crate::conditions::Weather;
+use crate::{Arg, Effect, EffectName, LineKind, MoveId, PokemonId, Remaining, Tag};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let id = id();
-        let snow = ConditionId::new("snowscape").expect("a weather");
-        let snowed = battle.set_weather(snow, user, Effect::Move(id));
+        let snowed = battle.set_weather(Weather::Snowscape, user, Effect::Move(id));
         battle.switch_out(user, id);
         Ok(snowed || battle.can_bring_in(user.side))
     },
@@ -36,7 +35,7 @@ fn condition() -> EffectName {
 
 /// Marks the user before any move is used, as Showdown's `priorityChargeCallback`.
 pub(super) fn charge(battle: &mut Battle<'_>, user: PokemonId) {
-    battle.set_condition(Holding::Pokemon(user), condition(), Remaining::Turns(1));
+    battle.set_condition(user, condition(), Remaining::Turns(1));
 }
 
 /// Writes the joke, if the user was marked and is about to use Chilly Reception.

@@ -290,10 +290,10 @@ fn weather_counts_down_and_ends() {
     };
     for left in (1..5).rev() {
         state = step(&state, &choices, Rolls::likeliest()).unwrap().state;
-        assert_eq!(state.weather().unwrap().turns, left);
+        assert_eq!(state.field().weather().unwrap().duration(), Some(left));
     }
     let last = step(&state, &choices, Rolls::likeliest()).unwrap();
-    assert_eq!(last.state.weather(), None);
+    assert_eq!(last.state.field().weather(), None);
     let kinds = kinds(&last.log);
     let ended = kinds.iter().position(|k| *k == LineKind::Weather).unwrap();
     assert_eq!(kinds[ended + 1], LineKind::Upkeep);
@@ -447,17 +447,22 @@ fn trick_room_reverses_the_order_and_tailwind_doubles_speed() {
     };
     let turn = step(&state, &first, Rolls::likeliest()).unwrap();
     assert_eq!(
-        turn.state.field().values().copied().collect::<Vec<_>>(),
-        [4]
+        turn.state
+            .field()
+            .pseudo_weather()
+            .iter()
+            .map(ps_engine::EffectState::duration)
+            .collect::<Vec<_>>(),
+        [Some(4)]
     );
     assert_eq!(
         turn.state
             .side(SideId::P1)
             .conditions()
-            .values()
-            .copied()
+            .iter()
+            .map(ps_engine::EffectState::duration)
             .collect::<Vec<_>>(),
-        [3]
+        [Some(3)]
     );
     let second = Choices {
         p1: Some(moves([(1, None), (1, None)])),

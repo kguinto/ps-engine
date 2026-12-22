@@ -329,6 +329,7 @@ fn holder_name(holder: &Holder) -> Option<String> {
             |position| position.to_string(),
         )),
         Holder::Side(side) => Some(side.to_string()),
+        Holder::Slot(position) => Some(position.to_string()),
         Holder::Field => None,
     }
 }

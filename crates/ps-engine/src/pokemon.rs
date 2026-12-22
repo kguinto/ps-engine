@@ -8,12 +8,18 @@
 //! changes forme for good, as when it Mega Evolves (`mega.rs`). Whether it can Mega Evolve
 //! is settled when the battle is set up, from the item it starts with, as Showdown's
 //! `canMegaEvo` is: losing the item later doesn't change it.
+//!
+//! It keeps the numbers Showdown gives the states of its ability, item and status
+//! (`StartOrder`), which outlive them as Showdown's do: a Pokémon that leaves the field
+//! keeps its ability's, and one that faints keeps its status's. Which change hands out a
+//! number is in `numbering.rs`.
 
 use std::collections::BTreeMap;
 
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
+use crate::conditions::StartOrder;
 use crate::spec::SpecProblem;
 use crate::{
     AbilityId, Boosts, EffectName, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId,
@@ -48,6 +54,9 @@ pub struct Pokemon {
     last_move: Option<MoveId>,
     active_turns: u16,
     volatiles: BTreeMap<EffectName, Option<u8>>,
+    ability_order: StartOrder,
+    item_order: StartOrder,
+    status_order: StartOrder,
     can_mega: Option<SpeciesId>,
     pub(crate) unseen: Unseen,
     marked_fainted: bool,
@@ -167,6 +176,9 @@ impl Pokemon {
             last_move: None,
             active_turns: 0,
             volatiles: BTreeMap::new(),
+            ability_order: StartOrder::NONE,
+            item_order: StartOrder::NONE,
+            status_order: StartOrder::NONE,
             can_mega,
             unseen: Unseen::default(),
             marked_fainted: false,
@@ -285,6 +297,38 @@ impl Pokemon {
     #[must_use]
     pub const fn volatiles(&self) -> &BTreeMap<EffectName, Option<u8>> {
         &self.volatiles
+    }
+
+    /// When the state of its ability was made: Showdown's `abilityState.effectOrder`.
+    #[must_use]
+    pub const fn ability_order(&self) -> StartOrder {
+        self.ability_order
+    }
+
+    /// When the state of its item was made: Showdown's `itemState.effectOrder`. It's
+    /// [`StartOrder::NONE`] while it has no item.
+    #[must_use]
+    pub const fn item_order(&self) -> StartOrder {
+        self.item_order
+    }
+
+    /// When the state of its status was last made: Showdown's `statusState.effectOrder`.
+    /// It stays when the Pokémon faints, as Showdown's does.
+    #[must_use]
+    pub const fn status_order(&self) -> StartOrder {
+        self.status_order
+    }
+
+    pub(crate) const fn set_ability_order(&mut self, order: StartOrder) {
+        self.ability_order = order;
+    }
+
+    pub(crate) const fn set_item_order(&mut self, order: StartOrder) {
+        self.item_order = order;
+    }
+
+    pub(crate) const fn set_status_order(&mut self, order: StartOrder) {
+        self.status_order = order;
     }
 
     /// Whether its status is Showdown's `fnt`, which Showdown gives a fainted Pokémon on
