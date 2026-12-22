@@ -2,7 +2,7 @@
 
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, PatchId, Phase,
-    PlayerSpec, PokemonId, PokemonSet, RegulationId, Rolls, Seed, SideChoice, SideId, SpecError,
+    PlayerSpec, PokemonId, PokemonSet, RegulationId, Rolls, SideChoice, SideId, SpecError,
     SpecProblem, SpeciesId, StatsTable, StepError, legal_choices, step,
 };
 
@@ -42,7 +42,6 @@ fn spec(team: Vec<PokemonSet>) -> BattleSpec {
     BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
-        seed: Seed([0; 32]),
         players: [
             PlayerSpec {
                 name: "Red".to_owned(),
@@ -283,7 +282,7 @@ fn the_first_step_takes_no_choices_and_isnt_supported() {
     assert_eq!(legal_choices(&state, SideId::P1), Ok(vec![]));
 
     let before = state.clone();
-    for rolls in [Rolls::generator(), Rolls::likeliest(), Rolls::list(&[7])] {
+    for rolls in [Rolls::likeliest(), Rolls::list(&[7])] {
         assert_eq!(
             step(&state, &Choices::none(), rolls),
             Err(StepError::Unported("battle start"))

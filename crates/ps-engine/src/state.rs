@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::spec::{SpecError, SpecProblem};
 use crate::{
     AbilityId, BattleSpec, Gender, ItemId, MoveId, PatchId, PlayerSpec, PokemonId, PokemonSet,
-    RegulationId, Requests, Seed, SideId, SpeciesId, StatsTable, stats,
+    RegulationId, Requests, SideId, SpeciesId, StatsTable, stats,
 };
 
 /// A battle at a point where it's waiting for something, or over.
@@ -14,7 +14,6 @@ use crate::{
 pub struct BattleState {
     regulation: RegulationId,
     patch: PatchId,
-    seed: Seed,
     progress: Progress,
     sides: [Side; 2],
 }
@@ -62,7 +61,6 @@ impl BattleState {
         Ok(Self {
             regulation: spec.regulation,
             patch: patch.id,
-            seed: spec.seed,
             progress: Progress::NotStarted,
             sides: [
                 Side::new(SideId::P1, p1, &patch)?,
