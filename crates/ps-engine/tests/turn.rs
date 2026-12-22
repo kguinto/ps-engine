@@ -407,3 +407,28 @@ fn spite_takes_pp_from_the_last_move_used() {
     assert!(kinds(&second.log).contains(&LineKind::Activate));
     assert_eq!(second.state.pokemon(target).moves()[0].pp, 14);
 }
+
+#[test]
+fn helping_hand_lasts_until_the_end_of_the_turn() {
+    let state = started(
+        [
+            set("snorlax", 32, &["helpinghand"]),
+            set("garchomp", 0, &["nastyplot"]),
+        ],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves([(0, Some(Position::P1B)), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    assert!(kinds(&turn.log).contains(&LineKind::SingleTurn));
+    let garchomp = PokemonId {
+        side: SideId::P1,
+        index: 1,
+    };
+    assert!(turn.state.pokemon(garchomp).volatiles().is_empty());
+}
