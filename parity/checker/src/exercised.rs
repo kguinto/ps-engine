@@ -7,6 +7,10 @@
 //! whether the engine gets it right: the engine isn't involved. Random battles are counted
 //! beside that but never change a total, since they run an effect by chance rather than to
 //! test it.
+//!
+//! An effect that rolls also has the outcomes of its rolls: for each question, the answers seen
+//! in a scenario and those possible but never seen. The battle engine's own rolls, such as
+//! crits and the damage roll, are counted once for the whole engine.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -33,6 +37,44 @@ pub struct Exercised {
     /// was measured.
     #[serde(default)]
     pub engine: BTreeMap<String, EngineClass>,
+    /// The outcomes of the battle engine's own rolls, by question, such as `crit`. Empty in a
+    /// file from before they were measured.
+    #[serde(default)]
+    pub outcomes: BTreeMap<String, Outcomes>,
+}
+
+/// An answer to a roll's question.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Answer {
+    /// Such as whether it hit.
+    Yes(bool),
+    /// Such as how many turns.
+    Number(i64),
+    /// Such as which stat, or a position.
+    Id(String),
+}
+
+/// How many answers to a question count as seeing all of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Rule {
+    /// Two different answers, for a question with too many to see them all.
+    Two,
+}
+
+/// Which ways one of an effect's rolls has gone in a scenario.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outcomes {
+    /// The answers a scenario gave.
+    pub seen: Vec<Answer>,
+    /// Answers possible but never seen in a scenario.
+    #[serde(default)]
+    pub missing: Vec<Answer>,
+    /// Left out when every answer is needed.
+    #[serde(default)]
+    pub rule: Option<Rule>,
 }
 
 /// How much of one of the battle engine's classes ran.
@@ -74,6 +116,9 @@ pub struct Effect {
     /// For its other functions, the code of each block that no scenario runs.
     #[serde(default)]
     pub missed: BTreeMap<String, Vec<String>>,
+    /// The outcomes of its own rolls, by question, such as `turns`. Empty if it doesn't roll.
+    #[serde(default)]
+    pub outcomes: BTreeMap<String, Outcomes>,
 }
 
 impl Effect {
@@ -99,6 +144,12 @@ impl Effect {
     #[must_use]
     pub fn blocks_missed(&self) -> usize {
         self.not_run.len() + self.missed.values().map(Vec::len).sum::<usize>()
+    }
+
+    /// Answers to its rolls that are possible but that no scenario gives.
+    #[must_use]
+    pub fn outcomes_missing(&self) -> usize {
+        self.outcomes.values().map(|o| o.missing.len()).sum()
     }
 }
 
@@ -325,6 +376,7 @@ pub(crate) mod tests {
                     ("item:unused".to_owned(), unused),
                 ]),
                 engine: BTreeMap::from([("pokemon".to_owned(), pokemon)]),
+                outcomes: BTreeMap::new(),
             },
             excluded: vec![
                 Exclusion {
@@ -375,6 +427,7 @@ pub(crate) mod tests {
                 random,
                 not_run: vec!["onStart".to_owned()],
                 missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
+                outcomes: BTreeMap::new(),
             };
             (name.to_owned(), effect)
         };
@@ -382,6 +435,22 @@ pub(crate) mod tests {
             effects: effects.iter().map(effect).collect(),
             ..Exercised::default()
         }
+    }
+
+    #[test]
+    fn outcomes_are_read_with_what_is_missing() {
+        let effect: Effect = serde_json::from_str(
+            r#"{"scenarios": [], "random": 0, "outcomes": {
+                "turns": {"seen": [2], "missing": [3]},
+                "move": {"seen": ["tackle"], "missing": ["ember", "growl"], "rule": "two"},
+                "focusband": {"seen": [false, true]}
+            }}"#,
+        )
+        .unwrap();
+        assert_eq!(effect.outcomes_missing(), 3);
+        assert_eq!(effect.outcomes["turns"].seen, [Answer::Number(2)]);
+        assert_eq!(effect.outcomes["move"].rule, Some(Rule::Two));
+        assert_eq!(effect.outcomes["focusband"].seen[1], Answer::Yes(true));
     }
 
     #[test]

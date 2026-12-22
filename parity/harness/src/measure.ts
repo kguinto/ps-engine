@@ -5,6 +5,8 @@
 //
 // Every battle has to come out exactly as recorded, so what's measured is what the
 // recordings hold.
+//
+// It also watches each battle's rolls (outcomes.ts), and counts which ways they went.
 
 import { readFileSync } from 'node:fs';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -15,6 +17,9 @@ import { abilitiesAndItems, effectCallbacks } from './effects.ts';
 import { effectsWithoutCode, watchUses } from './effects-without-code.ts';
 import type { Callback } from './effects.ts';
 import { engineCallbacks } from './engine-code.ts';
+import { addOutcome } from './outcome-report.ts';
+import type { Tallies } from './outcome-report.ts';
+import { watchOutcomes } from './outcomes.ts';
 import { replay } from './recorder.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
@@ -57,6 +62,8 @@ export interface Measured {
   ran: Ran;
   /** The code that ran in a scenario. */
   ranInScenarios: Ran;
+  /** The rolls' outcomes, in scenarios and in any battle. */
+  outcomes: Tallies;
 }
 
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
@@ -91,16 +98,25 @@ export async function measure(job: Job): Promise<Measured> {
   const uses: Measured['uses'] = new Map();
   const total: Ran = new Map();
   const inScenarios: Ran = new Map();
+  const outcomes: Tallies = new Map();
 
   for (const battle of job.battles) {
     const { scenario, recording } = load(battle);
     const mattered = new Set<string>();
-    const difference = replay(showdown, scenario, recording, played =>
-      watchUses(played, showdown, withoutCode, effect => mattered.add(effect)),
-    );
+    const inScenario = !('random' in battle);
+    const file = 'random' in battle ? battle.random : battle.scenario;
+    let difference;
+
+    try {
+      difference = replay(showdown, scenario, recording, (played, names) => {
+        watchUses(played, showdown, withoutCode, effect => mattered.add(effect));
+        watchOutcomes(played, names, outcome => addOutcome(outcomes, outcome, inScenario));
+      });
+    } catch (error) {
+      throw new Error(`${file}: ${(error as Error).message}`, { cause: error });
+    }
 
     if (difference) {
-      const file = 'random' in battle ? battle.random : battle.scenario;
       throw new Error(`${file} doesn't play back as recorded: ${difference}`);
     }
 
@@ -140,6 +156,7 @@ export async function measure(job: Job): Promise<Measured> {
     uses,
     ran: total,
     ranInScenarios: inScenarios,
+    outcomes,
   };
 }
 

@@ -310,7 +310,7 @@ export function record(
   scenario: Scenario,
   source: Source,
   tape?: Iterator<number>,
-  watch?: (battle: Battle) => void,
+  watch?: (battle: Battle, names: Names) => void,
 ): Recording {
   const session = new Session(showdown, scenario, tape, watch);
   const steps = [session.take({})];
@@ -341,7 +341,7 @@ export function replay(
   showdown: Showdown,
   scenario: Scenario,
   recording: Recording,
-  watch?: (battle: Battle) => void,
+  watch?: (battle: Battle, names: Names) => void,
 ): string | null {
   const numbers = recording.steps.flatMap(step => step.numbers);
   const tape = numbers[Symbol.iterator]();

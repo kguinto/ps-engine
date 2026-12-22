@@ -24,7 +24,7 @@ scenario step by step.
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it, or the maintainer left it out for now |
-| `exercised.json` | Which code of effects and of the battle engine the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
+| `exercised.json` | Which code of effects and of the battle engine the scenarios run on Showdown, and which ways their rolls went. Written by `cargo xtask parity coverage` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
@@ -176,7 +176,8 @@ Recording everything does it too. For each effect the file has:
 - `scenarios`: every scenario its code ran in;
 - `not_run`: its functions that no scenario runs;
 - `missed`: for its other functions, the code of each block that no scenario runs;
-- `random`: how many random battles it also ran in, counted up to 20.
+- `random`: how many random battles it also ran in, counted up to 20;
+- `outcomes`: for an effect that rolls, which ways each roll went in a scenario (below).
 
 **Only scenarios count.** A scenario is written to test something. A random battle runs an
 effect by chance, among many others, so it's for finding problems nobody thought to test.
@@ -196,6 +197,18 @@ The battle engine is under `engine`, by class, such as `pokemon`, with the same 
 so that effects and the battle engine can't hide each other's gaps. Code that only
 runs once a check has found one effect counts towards that effect instead, under the method
 it's in, such as `engine:pokemon isGrounded`.
+
+Rolls are counted too. An effect's `outcomes` has, for each question its rolls answer, such as
+Focus Band's `focusband` or sleep's `turns`, the answers a scenario gave (`seen`) and those
+possible but never given (`missing`). What's possible comes from how Showdown drew the number,
+so a roll a scenario forces, such as a move that can't miss, misses nothing. A question with
+more than 8 possible answers, such as which move Sleep Talk calls, has `"rule": "two"`: two
+different answers are enough. The battle engine's own rolls, such as accuracy, crits, the
+number of hits and side effects' chances, are counted once for the whole engine, under the
+top-level `outcomes`. The damage roll is the one roll that counts random battles too, and the
+command fails unless all 16 values come up. Speed ties and random targets aren't counted:
+they're given to the engine by name. `parity/harness/src/outcomes.ts` says how each roll is
+attributed.
 
 A move that isn't in ps-data is listed for its condition alone, because something else can
 start that, as Psychic Noise does with Heal Block's.
