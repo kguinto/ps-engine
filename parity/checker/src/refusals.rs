@@ -9,6 +9,12 @@
 //! same kind. A choice the checker can't put in the engine's terms could never be made, so it
 //! counts as refused as invalid.
 //!
+//! Two refusals can't be put to the engine at all yet (#114), so a step stops as unported at
+//! the first of them. One is a choice Showdown refuses by sending a new request rather than an
+//! error, as it does with `testfight` while a Pokémon may be locked into a move. The other is
+//! a choice made after the side's own and before the other side's, which Showdown refuses
+//! when the first can't be taken back: the engine takes both sides' choices at once.
+//!
 //! What the player is asked after a refusal isn't compared yet, since the engine can't give
 //! it back (#114). So a step with refused choices is unported until then, even when every
 //! refusal matches.
@@ -29,6 +35,9 @@ pub(crate) fn try_refusals(
     numbers: &[u32],
 ) -> Result<(), Verdict> {
     for (at, refusal) in expected.refused.iter().enumerate() {
+        if let Some(what) = unported(refusal) {
+            return Err(Verdict::Unported(what.to_owned()));
+        }
         let engine = match read_choices(&tried(&expected.choices, refusal), state) {
             Err(_) => RefusalKind::Invalid,
             Ok(choices) => {
@@ -59,6 +68,17 @@ pub(crate) fn try_refusals(
         Err(Verdict::Unported(
             "the request after a refused choice".to_owned(),
         ))
+    }
+}
+
+/// What stops a refusal being put to the engine, if anything.
+fn unported(refusal: &Refusal) -> Option<&'static str> {
+    if refusal.after_own_choice {
+        Some("a choice refused after the side's own")
+    } else if refusal.kind == RefusalKind::Updated {
+        Some("a choice refused with a new request")
+    } else {
+        None
     }
 }
 
@@ -105,6 +125,7 @@ mod tests {
             side,
             choice: choice.to_owned(),
             kind,
+            after_own_choice: false,
             error: "refused".to_owned(),
             request: serde_json::Value::Null,
         }
@@ -149,6 +170,37 @@ mod tests {
             difference.showdown,
             Value::Text("refused as unavailable".to_owned())
         );
+    }
+
+    /// Refusals the engine can't be asked about yet stop the step as unported, but only once
+    /// those before them have been tried.
+    #[test]
+    fn refusals_the_engine_cant_take_yet_are_unported() {
+        let (scenario, _) = example();
+        let state = set_up(&scenario).unwrap();
+        let after_own_choice = Refusal {
+            after_own_choice: true,
+            ..refusal(SideId::P1, "move 1, move 1", RefusalKind::Invalid)
+        };
+        let updated = refusal(SideId::P1, "testfight, move 1", RefusalKind::Updated);
+        for (refused, what) in [
+            (after_own_choice, "a choice refused after the side's own"),
+            (updated, "a choice refused with a new request"),
+        ] {
+            let mut step = refused_before(RefusalKind::Invalid);
+            step.refused.push(refused.clone());
+            assert_eq!(
+                try_refusals(1, &state, &step, &[]),
+                Err(Verdict::Unported(what.to_owned()))
+            );
+            // One before it that differs is found first.
+            let mut step = refused_before(RefusalKind::Unavailable);
+            step.refused.push(refused);
+            assert!(matches!(
+                try_refusals(1, &state, &step, &[]),
+                Err(Verdict::Mismatch(_))
+            ));
+        }
     }
 
     /// The engine is never given a side's choice as missing just because the other side's was

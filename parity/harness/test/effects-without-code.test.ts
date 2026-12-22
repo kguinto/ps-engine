@@ -1,13 +1,15 @@
 // Tests noticing when an effect with no function of its own matters, by playing recorded
 // scenarios on the newest Showdown that's built: one Showdown asks about by name, and one
-// that's only a fixed value.
+// that's only a fixed value. Also tests telling them apart from those that do nothing
+// without playing a battle, for the engine's list of effects that have code.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { effectsWithoutCode, watchUses } from '../src/effects-without-code.ts';
+import { effectsWithoutCode, handledElsewhere, watchUses } from '../src/effects-without-code.ts';
+import { engineCallbacks } from '../src/engine-code.ts';
 import { replay } from '../src/playback.ts';
 import type { Recording, Scenario } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
@@ -45,5 +47,19 @@ test('only effects with no function are listed', () => {
   assert.deepEqual(
     [...effectsWithoutCode(['ability:drizzle', 'ability:levitate'], callbacks)],
     ['ability:levitate'],
+  );
+});
+
+test('an effect counts as handled elsewhere if code names it or it has a fixed value', () => {
+  // `Pokemon.isGrounded` names Levitate. Battle Armor has `onCriticalHit: false`.
+  const functions = engineCallbacks(showdown, 'M-D').filter(({ name }) => name === 'isGrounded');
+  assert.equal(functions.length, 1);
+  assert.deepEqual(
+    handledElsewhere(
+      ['ability:battlearmor', 'ability:honeygather', 'ability:levitate'],
+      functions,
+      showdown.Dex.mod('champions'),
+    ),
+    ['ability:battlearmor', 'ability:levitate'],
   );
 });

@@ -6,12 +6,12 @@
 //! needs: Showdown's `onStart` for abilities and items, run when their holder comes in,
 //! and `onAnySwitchIn`, run when anyone does. Each has Showdown's priority.
 //!
-//! An ability or item that isn't listed here is unported: a battle stops with an error
-//! naming it as soon as a Pokémon holding it comes in, rather than going on without it.
-//! [`QUIET_AT_START`] lists those that need nothing yet: their code in Showdown can't do
-//! anything until the first turn, which the engine can't play yet. Each was checked
-//! against Showdown's code. Once turns can be played, they have to be ported or checked
-//! again.
+//! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
+//! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
+//! holding it comes in, rather than going on without it. [`QUIET_AT_START`] lists those
+//! that need nothing yet: their code in Showdown can't do anything until the first turn,
+//! which the engine can't play yet. Each was checked against Showdown's code. Once turns
+//! can be played, they have to be ported or checked again.
 
 mod abilities;
 mod items;
@@ -19,7 +19,7 @@ mod items;
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::{AbilityId, ItemId, PokemonId, StepError};
+use crate::{AbilityId, Effect, ItemId, PokemonId, StepError};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -48,19 +48,18 @@ impl Hooks {
 /// Abilities and items whose code in Showdown can't do anything before the first
 /// turn: they have none, or only for things that can't happen at the start of a
 /// battle, such as being hit, or an HP or status a Pokémon can't have yet.
-const QUIET_AT_START: [&str; 17] = [
+const QUIET_AT_START: [&str; 16] = [
     // Abilities.
-    "blaze",       // only changes Attack and Special Attack when they're used
-    "earlybird",   // no code: sleep checks for it
-    "honeygather", // no code
-    "immunity",    // only cures or prevents poison
-    "levitate",    // no code: being grounded checks for it
-    "lightmetal",  // only changes weight
-    "noguard",     // only changes accuracy and whether a move can hit
-    "overgrow",    // only changes Attack and Special Attack when they're used
-    "roughskin",   // only acts on being hit
-    "sandveil",    // only changes accuracy, and stops sandstorm's damage
-    "shielddust",  // only stops moves' side effects
+    "blaze",      // only changes Attack and Special Attack when they're used
+    "earlybird",  // no code: sleep checks for it
+    "immunity",   // only cures or prevents poison
+    "levitate",   // no code: being grounded checks for it
+    "lightmetal", // only changes weight
+    "noguard",    // only changes accuracy and whether a move can hit
+    "overgrow",   // only changes Attack and Special Attack when they're used
+    "roughskin",  // only acts on being hit
+    "sandveil",   // only changes accuracy, and stops sandstorm's damage
+    "shielddust", // only stops moves' side effects
     // Items.
     "damprock",        // no code: rain checks for it
     "heatrock",        // no code: sun checks for it
@@ -72,16 +71,17 @@ const QUIET_AT_START: [&str; 17] = [
 
 /// What an ability does, or `None` if it isn't ported.
 pub(crate) fn ability(id: AbilityId) -> Option<Hooks> {
-    abilities::hooks(id.as_str()).or_else(|| quiet(id.as_str()))
+    abilities::hooks(id.as_str()).or_else(|| quiet(Effect::Ability(id), id.as_str()))
 }
 
 /// What an item does, or `None` if it isn't ported.
 pub(crate) fn item(id: ItemId) -> Option<Hooks> {
-    items::hooks(id.as_str()).or_else(|| quiet(id.as_str()))
+    items::hooks(id.as_str()).or_else(|| quiet(Effect::Item(id), id.as_str()))
 }
 
-fn quiet(id: &str) -> Option<Hooks> {
-    QUIET_AT_START.contains(&id).then_some(Hooks::NONE)
+/// Nothing, for an effect with nothing to do yet, or `None` if it needs porting.
+fn quiet(effect: Effect, id: &str) -> Option<Hooks> {
+    (QUIET_AT_START.contains(&id) || !effect.has_code()).then_some(Hooks::NONE)
 }
 
 /// The error for a Pokémon coming in with an ability or item the engine doesn't have.
@@ -110,8 +110,14 @@ mod tests {
     #[test]
     fn quiet_effects_exist_and_arent_ported_too() {
         for id in QUIET_AT_START {
-            let known = AbilityId::new(id).is_some() || ItemId::new(id).is_some();
-            assert!(known, "{id} isn't an ability or item");
+            let effect = AbilityId::new(id)
+                .map(Effect::Ability)
+                .or_else(|| ItemId::new(id).map(Effect::Item))
+                .unwrap_or_else(|| panic!("{id} isn't an ability or item"));
+            assert!(
+                effect.has_code(),
+                "{id} has no code, so it needn't be listed"
+            );
             assert!(abilities::hooks(id).is_none() && items::hooks(id).is_none());
         }
     }

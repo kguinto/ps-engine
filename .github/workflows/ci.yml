@@ -54,6 +54,32 @@ jobs:
           tool: cargo-nextest@0.9.152
       - run: cargo nextest run --workspace --locked --profile ci
       - run: cargo test --workspace --doc --locked
+      # Roll names are permanent, because saved data refers to them. The tests check
+      # that the engine still reads every listed name; this checks that the list
+      # still has every name the base had. The checkout has no base, so it comes
+      # from the API, as in the parity job.
+      - name: Check that no roll name was removed or changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          LIST: crates/ps-engine/roll-names.txt
+        run: |
+          before="$RUNNER_TEMP/roll-names-before.txt"
+          if ! gh api "repos/$REPO/contents/$LIST?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw" > "$before" 2> "$before.err"; then
+            cat "$before.err"
+            # Only a base from before the list existed has nothing to compare with.
+            grep -q "HTTP 404" "$before.err" || exit 1
+            echo "::notice::The base has no $LIST to compare with"
+            exit 0
+          fi
+          missing=$(grep -v -e '^#' -e '^$' "$before" | grep -vxF -f "$LIST" || true)
+          if [ -n "$missing" ]; then
+            echo "::error file=$LIST::Roll names are permanent, but these were removed or changed:"
+            echo "$missing"
+            exit 1
+          fi
       # PRs from forks and Dependabot get a read-only token and can't create
       # check runs, so they skip the report. The test steps still fail the job.
       - uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
@@ -137,8 +163,11 @@ jobs:
           key: showdown-${{ runner.os }}-${{ hashFiles('parity/versions.toml') }}
       - run: cargo xtask showdown fetch all
       - run: cargo xtask parity record
-      # Recording again has to give what's in the repo.
-      - run: git add --intent-to-add parity && git diff --exit-code parity
+      # Recording again has to give what's in the repo, including the engine's list of
+      # effects that have code, which coverage writes.
+      - run: |
+          files=(parity crates/ps-engine/effects-with-code.txt)
+          git add --intent-to-add "${files[@]}" && git diff --exit-code "${files[@]}"
       # The numbers to compare with: the PR's base, or for a push, the commit before.
       # The checkout has neither, so they come from the API. None at all counts as empty.
       - name: Get the numbers to compare with
