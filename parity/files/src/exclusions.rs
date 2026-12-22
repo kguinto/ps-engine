@@ -4,9 +4,11 @@
 //!
 //! `cargo xtask parity coverage` passes these to the harness as JSON, and the parity site's
 //! data has them too, so a change to their form has to be one that `main`'s site can read.
-//! `kind` was the exception: it's required, since the site groups entries by it, so the
-//! preview of the pull request that added it couldn't be read by `main`'s site until it was
-//! merged. Data from before it can't be read now, as with any data `main` can't read.
+//! `kind` was the exception: it's required, since the site groups entries by it. `main`'s
+//! site, which draws every preview, reads the whole of `coverage.json` or none of it, so the
+//! preview of the pull request that added `kind` had its battles but not what the scenarios
+//! test, and its comment said so. That happened once, until it was merged. Making `kind`
+//! optional to avoid it would have left every later reader to guess a kind.
 
 use serde::{Deserialize, Serialize};
 
