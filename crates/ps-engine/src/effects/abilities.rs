@@ -1,13 +1,16 @@
 //! The abilities the engine has ported, one file each.
 
 mod blaze;
+mod clearbody;
 mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
 mod grassysurge;
+mod hypercutter;
 mod intimidate;
 mod marvelscale;
+mod mirrorarmor;
 mod overgrow;
 mod prankster;
 mod psychicsurge;
@@ -30,13 +33,16 @@ use crate::{PokemonId, TypeName};
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
         "blaze" => blaze::HOOKS,
+        "clearbody" => clearbody::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
+        "hypercutter" => hypercutter::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
+        "mirrorarmor" => mirrorarmor::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "prankster" => prankster::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,

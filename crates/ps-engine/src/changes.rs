@@ -2,12 +2,13 @@
 //! conditions such as weather and terrain.
 //!
 //! Effects never change the state themselves; they call these, which change it and
-//! write the log lines, as Showdown's `damage`, `heal`, `boost`, `setStatus`, `useItem`,
-//! `setAbility`, `setWeather` and `setTerrain` do. Showdown also asks other effects first
-//! whether each change may happen, and tells them afterwards. No effect the engine has
-//! ported answers either, and a battle stops before one that isn't ported can come in
-//! (`effects.rs`), so there's nothing to ask yet. Electric Terrain does answer whether
-//! a status may start, but only to stop sleep.
+//! write the log lines, as Showdown's `damage`, `heal`, `setStatus`, `useItem`,
+//! `setAbility`, `setWeather` and `setTerrain` do. Stats are changed in
+//! `stat_changes.rs`, where effects such as Clear Body are asked first. Showdown also asks
+//! other effects whether each of these changes may happen, and tells them afterwards. No
+//! effect the engine has ported answers either, and a battle stops before one that isn't
+//! ported can come in (`effects.rs`), so there's nothing to ask yet. Electric Terrain
+//! does answer whether a status may start, but only to stop sleep.
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]
 //! and [`Battle::set_condition`]: their callers write the line. Each change is recorded
@@ -26,8 +27,8 @@ use crate::state::Lasting;
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, Change, ConditionId, Effect, EffectName, ItemId, LineKind, MoveId,
-    PokemonId, Question, Remaining, StatusId, StepError, Tag,
+    AbilityId, Arg, Change, ConditionId, Effect, EffectName, ItemId, LineKind, MoveId, PokemonId,
+    Question, Remaining, StatusId, StepError, Tag,
 };
 
 /// The weathers, which are conditions on the field kept apart from the rest.
@@ -94,77 +95,6 @@ impl Battle<'_> {
         source: PokemonId,
     ) {
         self.damage(target, u32::from(amount), Some((effect, source)));
-    }
-
-    /// Raises or lowers stats, as Showdown's `boost`. `secondary` is for a change that
-    /// comes with something else, such as Intimidate's, which says so even when the
-    /// stat can't go any further.
-    pub(crate) fn boost(
-        &mut self,
-        target: PokemonId,
-        changes: &[(BoostStat, i8)],
-        effect: Effect,
-        secondary: bool,
-    ) {
-        if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
-            return;
-        }
-        let foe = target.side.foe();
-        let foe_left = self
-            .state
-            .side(foe)
-            .lineup()
-            .iter()
-            .any(|&index| self.state.pokemon(PokemonId { side: foe, index }).hp() > 0);
-        if !foe_left {
-            return;
-        }
-        // Whether the ability has been shown.
-        let mut shown = secondary;
-        for &(stat, change) in changes {
-            let before = self.state.pokemon(target).boosts().get(stat);
-            let after = (before + change).clamp(-6, 6);
-            self.set_boost(target, stat, after);
-            let by = after - before;
-            let (kind, by) = if change < 0 || after == -6 {
-                (LineKind::Unboost, -by)
-            } else {
-                (LineKind::Boost, by)
-            };
-            let line = |battle: &Self| {
-                vec![
-                    Arg::Pokemon(battle.pokemon_ref(target)),
-                    Arg::Stat(stat),
-                    Arg::Number(i32::from(by)),
-                ]
-            };
-            if by != 0 {
-                match effect {
-                    Effect::Move(_) => self.add(kind, line(self)),
-                    Effect::Item(_) => {
-                        let mut args = line(self);
-                        args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
-                        self.add(kind, args);
-                    }
-                    Effect::Ability(_) | Effect::Condition(_) => {
-                        if matches!(effect, Effect::Ability(_)) && !shown {
-                            let args = vec![
-                                Arg::Pokemon(self.pokemon_ref(target)),
-                                Arg::Effect(effect),
-                                Arg::Text("boost".into()),
-                            ];
-                            self.add(LineKind::Ability, args);
-                            shown = true;
-                        }
-                        self.add(kind, line(self));
-                    }
-                }
-            } else if matches!(effect, Effect::Ability(_)) == secondary {
-                // Nothing changed. An ability's side effect still says so, and so does
-                // any other change that isn't a side effect.
-                self.add(kind, line(self));
-            }
-        }
     }
 
     /// Gives a Pokémon the status a move's data names, such as Thunder Wave's
@@ -243,21 +173,6 @@ impl Battle<'_> {
         ];
         self.add(LineKind::EndItem, args);
         true
-    }
-
-    /// Sets a stat stage, with no line.
-    pub(crate) fn set_boost(&mut self, pokemon: PokemonId, stat: BoostStat, to: i8) {
-        let boosts = self.state.pokemon_mut(pokemon).boosts_mut();
-        let from = boosts.get(stat);
-        boosts.set(stat, to);
-        if from != to {
-            self.trace_change(|battle| Change::Boost {
-                pokemon: battle.pokemon_ref(pokemon),
-                stat,
-                from,
-                to,
-            });
-        }
     }
 
     /// Gives a Pokémon a status, with no line.

@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 139 of 1551 |
+| Scenarios matched | 146 of 1552 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -14,7 +14,7 @@
 
 | | Battles |
 |---|---|
-| unported: ability: Unnerve | 19 |
+| unported: ability: Unnerve | 20 |
 | unported: ability: Friend Guard | 17 |
 | unported: ability: Sturdy | 16 |
 | unported: ability: Inner Focus | 15 |
@@ -47,14 +47,12 @@
 | unported: ability: Poison Touch | 8 |
 | unported: ability: Swarm | 8 |
 | unported: ability: Synchronize | 8 |
-| unported: ability: Hyper Cutter | 7 |
 | unported: ability: Plus | 7 |
 | unported: ability: Regenerator | 7 |
 | unported: ability: Sap Sipper | 7 |
 | unported: ability: Scrappy | 7 |
 | unported: ability: Stance Change | 7 |
 | unported: ability: Telepathy | 7 |
-| unported: ability: Clear Body | 6 |
 | unported: ability: Competitive | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
@@ -80,6 +78,7 @@
 | unported: ability: Tough Claws | 5 |
 | unported: ability: Water Bubble | 5 |
 | unported: ability: Zero to Hero | 5 |
+| unported: item: Charcoal | 5 |
 | unported: item: Light Clay | 5 |
 | unported: item: Mystic Water | 5 |
 | unported: ability: Adaptability | 4 |
@@ -101,9 +100,10 @@
 | unported: ability: Thick Fat | 4 |
 | unported: item: Babiri Berry | 4 |
 | unported: item: Big Root | 4 |
-| unported: item: Charcoal | 4 |
+| unported: item: Black Belt | 4 |
 | unported: item: Charti Berry | 4 |
 | unported: item: Eject Button | 4 |
+| unported: item: Kasib Berry | 4 |
 | unported: item: Light Ball | 4 |
 | unported: item: Rocky Helmet | 4 |
 | unported: item: Shell Bell | 4 |
@@ -138,14 +138,12 @@
 | unported: item: Air Balloon | 3 |
 | unported: item: Aspear Berry | 3 |
 | unported: item: Binding Band | 3 |
-| unported: item: Black Belt | 3 |
 | unported: item: Colbur Berry | 3 |
 | unported: item: Fairy Feather | 3 |
 | unported: item: Flame Orb | 3 |
 | unported: item: Focus Band | 3 |
 | unported: item: Gengarite | 3 |
 | unported: item: Grassy Seed | 3 |
-| unported: item: Kasib Berry | 3 |
 | unported: item: Muscle Band | 3 |
 | unported: item: Persim Berry | 3 |
 | unported: item: Poison Barb | 3 |
@@ -153,6 +151,7 @@
 | unported: item: Sceptilite | 3 |
 | unported: item: Silver Powder | 3 |
 | unported: item: Spell Tag | 3 |
+| unported: item: Weakness Policy | 3 |
 | unported: item: Wide Lens | 3 |
 | unported: ability: Aftermath | 2 |
 | unported: ability: Anger Point | 2 |
@@ -192,18 +191,20 @@
 | unported: item: Eelektrossite | 2 |
 | unported: item: Garchompite | 2 |
 | unported: item: Garchompite Z | 2 |
+| unported: item: Haban Berry | 2 |
 | unported: item: Leek | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Lum Berry | 2 |
+| unported: item: Metagrossite | 2 |
 | unported: item: Metronome | 2 |
 | unported: item: Mirror Herb | 2 |
 | unported: item: Occa Berry | 2 |
 | unported: item: Oran Berry | 2 |
 | unported: item: Payapa Berry | 2 |
+| unported: item: Psychic Seed | 2 |
 | unported: item: Rindo Berry | 2 |
 | unported: item: Sharpedonite | 2 |
 | unported: item: Twisted Spoon | 2 |
-| unported: item: Weakness Policy | 2 |
 | unported: item: Yache Berry | 2 |
 | unported: ability: Analytic | 1 |
 | unported: ability: Anticipation | 1 |
@@ -222,7 +223,6 @@
 | unported: ability: Magician | 1 |
 | unported: ability: Magma Armor | 1 |
 | unported: ability: Minus | 1 |
-| unported: ability: Mirror Armor | 1 |
 | unported: ability: Quick Feet | 1 |
 | unported: ability: Rain Dish | 1 |
 | unported: ability: Receiver | 1 |
@@ -241,22 +241,25 @@
 | unported: item: Charizardite Y | 1 |
 | unported: item: Chesnaughtite | 1 |
 | unported: item: Choice Band | 1 |
+| unported: item: Choice Specs | 1 |
 | unported: item: Coba Berry | 1 |
+| unported: item: Crabominite | 1 |
 | unported: item: Expert Belt | 1 |
 | unported: item: Focus Sash | 1 |
 | unported: item: Froslassite | 1 |
-| unported: item: Haban Berry | 1 |
 | unported: item: Hard Stone | 1 |
 | unported: item: Iron Ball | 1 |
 | unported: item: Kebia Berry | 1 |
 | unported: item: King's Rock | 1 |
 | unported: item: Latiosite | 1 |
-| unported: item: Metagrossite | 1 |
+| unported: item: Leppa Berry | 1 |
+| unported: item: Magnet | 1 |
 | unported: item: Miracle Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Normal Gem | 1 |
 | unported: item: Passho Berry | 1 |
-| unported: item: Psychic Seed | 1 |
+| unported: item: Pecha Berry | 1 |
+| unported: item: Pinsirite | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Scizorite | 1 |
 | unported: item: Scope Lens | 1 |
@@ -275,8 +278,8 @@
 | | |
 |---|---|
 | ability/adaptability-boosts-own-type | unported: ability: Adaptability |
-| ability/aerilate-makes-normal-moves-flying | unported: ability: Hyper Cutter |
-| ability/aerilate-not-weather-ball | unported: ability: Hyper Cutter |
+| ability/aerilate-makes-normal-moves-flying | unported: item: Pinsirite |
+| ability/aerilate-not-weather-ball | unported: item: Pinsirite |
 | ability/aftermath-hurts-attacker | unported: ability: Aftermath |
 | ability/analytic-boosts-when-last | unported: ability: Analytic |
 | ability/anger-point-critical-hit | unported: ability: Anger Point |
@@ -304,9 +307,9 @@
 | ability/bulletproof-blocks-shadow-ball | unported: ability: Bulletproof |
 | ability/cheek-pouch-heals-after-berry | unported: ability: Cheek Pouch |
 | ability/chlorophyll-doubles-speed-in-sun | unported: ability: Chlorophyll |
-| ability/clear-body-blocks-side-effects-silently | unported: ability: Clear Body |
-| ability/clear-body-blocks-stat-drop | unported: ability: Clear Body |
-| ability/clear-body-ignored-by-mold-breaker | unported: ability: Clear Body |
+| ability/clear-body-blocks-side-effects-silently | unported: move: Octolock |
+| ability/clear-body-blocks-stat-drop | unported: move: Swagger |
+| ability/clear-body-ignored-by-mold-breaker | unported: ability: Mold Breaker |
 | ability/cloud-nine-does-not-stop-electric-terrain | unported: ability: Cloud Nine |
 | ability/cloud-nine-keeps-weather-ball-normal | unported: ability: Cloud Nine |
 | ability/cloud-nine-stops-swift-swim | unported: ability: Cloud Nine |
@@ -411,8 +414,8 @@
 | ability/hunger-switch-changes-form | unported: ability: Hunger Switch |
 | ability/hustle-stronger-but-less-accurate | unported: ability: Hustle |
 | ability/hydration-cures-status-in-rain | unported: ability: Hydration |
-| ability/hyper-cutter-blocks-side-effect-silently | unported: ability: Hyper Cutter |
-| ability/hyper-cutter-keeps-attack | unported: ability: Hyper Cutter |
+| ability/hyper-cutter-blocks-side-effect-silently | match |
+| ability/hyper-cutter-keeps-attack | match |
 | ability/ice-body-does-not-stop-sandstorm | unported: ability: Ice Body |
 | ability/ice-body-heals-in-snow | unported: ability: Ice Body |
 | ability/illuminate-blocks-silently | unported: ability: Illuminate |
@@ -457,8 +460,8 @@
 | ability/light-metal-halves-weight | unported: move: Low Kick |
 | ability/lightning-rod-draws-ally-move | unported: ability: Lightning Rod |
 | ability/lightning-rod-draws-electric-move | unported: ability: Lightning Rod |
-| ability/lightning-rod-draws-electrified-dragon-darts | unported: ability: Clear Body |
-| ability/lightning-rod-draws-electrified-outrage | unported: ability: Clear Body |
+| ability/lightning-rod-draws-electrified-dragon-darts | unported: item: Iron Ball |
+| ability/lightning-rod-draws-electrified-outrage | unported: item: Iron Ball |
 | ability/lightning-rod-immune-at-highest-boost | unported: ability: Lightning Rod |
 | ability/limber-blocks-paralysis | unported: ability: Limber |
 | ability/limber-cures-paralysis | unported: ability: Limber |
@@ -491,10 +494,10 @@
 | ability/mimicry-copied-by-ditto | unported: ability: Mimicry |
 | ability/mimicry-follows-terrain | unported: ability: Mimicry |
 | ability/minus-boosts-beside-plus | unported: ability: Minus |
-| ability/mirror-armor-attacker-fainted | unported: ability: Mirror Armor |
-| ability/mirror-armor-does-not-return-twice | unported: ability: Mirror Armor |
-| ability/mirror-armor-returns-stat-drop | unported: ability: Mirror Armor |
-| ability/mirror-armor-stops-at-lowest-stat | unported: ability: Mirror Armor |
+| ability/mirror-armor-attacker-fainted | unported: ability: Gooey |
+| ability/mirror-armor-does-not-return-twice | match |
+| ability/mirror-armor-returns-stat-drop | unported: move: Curse |
+| ability/mirror-armor-stops-at-lowest-stat | unported: move: Topsy-Turvy |
 | ability/mold-breaker-does-not-stop-focus-sash | unported: ability: Mold Breaker |
 | ability/mold-breaker-does-not-stop-rough-skin | unported: ability: Mold Breaker |
 | ability/mold-breaker-hits-levitate | unported: ability: Mold Breaker |
@@ -722,7 +725,7 @@
 | attack/damage-with-stat-stages | match |
 | attack/damp-and-metronome | unported: item: Metronome |
 | attack/draco-meteor-at-the-lowest-stage | unported: move: Rest |
-| attack/dragon-darts-hits-each-foe-once | unported: ability: Clear Body |
+| attack/dragon-darts-hits-each-foe-once | unported: move: Dragon Darts |
 | attack/drain-heals-user | match |
 | attack/effects-use-old-speed | unported: ability: Snow Cloak |
 | attack/electric-terrain-and-safeguard | unported: move: Safeguard |
@@ -1006,7 +1009,7 @@
 | item/red-card-kept-with-nobody-to-bring-in | unported: item: Red Card |
 | item/rindo-berry-behind-substitute | unported: ability: Infiltrator |
 | item/rindo-berry-halves-grass | unported: item: Rindo Berry |
-| item/rocky-helmet-hurts-even-when-disguise-takes-the-hit | unported: ability: Clear Body |
+| item/rocky-helmet-hurts-even-when-disguise-takes-the-hit | unported: ability: Disguise |
 | item/rocky-helmet-hurts-on-contact | unported: item: Rocky Helmet |
 | item/roseli-berry-behind-substitute | unported: ability: Infiltrator |
 | item/roseli-berry-halves-fairy | unported: item: Roseli Berry |
@@ -1062,7 +1065,7 @@
 | mega-stone/chesnaughtite-cannot-be-knocked-off | unported: item: Chesnaughtite |
 | mega-stone/chimechite-cannot-be-knocked-off | unported: item: Chimechite |
 | mega-stone/clefablite-cannot-be-knocked-off | unported: ability: Cute Charm |
-| mega-stone/crabominite-cannot-be-knocked-off | unported: ability: Hyper Cutter |
+| mega-stone/crabominite-cannot-be-knocked-off | unported: item: Crabominite |
 | mega-stone/delphoxite-cannot-be-knocked-off | unported: item: Delphoxite |
 | mega-stone/dragalgite-cannot-be-knocked-off | unported: ability: Poison Point |
 | mega-stone/dragoninite-cannot-be-knocked-off | unported: ability: Inner Focus |
@@ -1097,13 +1100,13 @@
 | mega-stone/lucarionitez-cannot-be-knocked-off | unported: ability: Steadfast |
 | mega-stone/malamarite-cannot-be-knocked-off | unported: ability: Contrary |
 | mega-stone/manectite-cannot-be-knocked-off | unported: ability: Static |
-| mega-stone/mawilite-cannot-be-knocked-off | unported: ability: Hyper Cutter |
+| mega-stone/mawilite-cannot-be-knocked-off | unported: item: Mawilite |
 | mega-stone/medichamite-cannot-be-knocked-off | unported: ability: Pure Power |
 | mega-stone/meganiumite-cannot-be-knocked-off | unported: item: Meganiumite |
 | mega-stone/meowsticite-cannot-be-knocked-off | unported: ability: Keen Eye |
-| mega-stone/metagrossite-cannot-be-knocked-off | unported: ability: Clear Body |
+| mega-stone/metagrossite-cannot-be-knocked-off | unported: item: Metagrossite |
 | mega-stone/pidgeotite-cannot-be-knocked-off | unported: ability: Keen Eye |
-| mega-stone/pinsirite-cannot-be-knocked-off | unported: ability: Hyper Cutter |
+| mega-stone/pinsirite-cannot-be-knocked-off | unported: item: Pinsirite |
 | mega-stone/pyroarite-cannot-be-knocked-off | unported: ability: Rivalry |
 | mega-stone/raichunitex-cannot-be-knocked-off | unported: ability: Static |
 | mega-stone/raichunitey-cannot-be-knocked-off | unported: ability: Static |
@@ -1256,7 +1259,7 @@
 | move/dragon-cheer-on-another-type | unported: move: Dragon Cheer |
 | move/dragon-cheer-raises-critical-hits | unported: move: Dragon Cheer |
 | move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: item: Iron Ball |
-| move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: ability: Clear Body |
+| move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: item: Bright Powder |
 | move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: move: Dragon Darts |
@@ -1467,9 +1470,10 @@
 | move/order-up-without-tatsugiri | unported: move: Order Up |
 | move/pain-split-shares-hp | unported: move: Pain Split |
 | move/parabolic-charge-drains-nothing-after-liquid-ooze-knocks-out-its-user | unported: item: Focus Sash |
-| move/parting-shot-lowers-stats-and-switches | unported: move: Parting Shot |
-| move/parting-shot-no-switch-if-stats-stay | unported: ability: Clear Body |
-| move/parting-shot-switches-against-mirror-armor | unported: ability: Mirror Armor |
+| move/parting-shot-lowers-stats-and-switches | match |
+| move/parting-shot-no-switch-if-stats-stay | match |
+| move/parting-shot-switches-against-mirror-armor | match |
+| move/parting-shot-with-no-one-to-bring-in-stays-in | match |
 | move/payback-on-target-switching-in | unported: move: Payback |
 | move/payback-stronger-after-target-moves | unported: move: Payback |
 | move/perish-song-counts-down | unported: move: Perish Song |
@@ -1780,7 +1784,7 @@
 | start/trace-and-intimidate-tied | match |
 | turn/agility-changes-order | match |
 | turn/assault-vest-and-taunt | unported: item: Assault Vest |
-| turn/battle-ends-with-over-500-unsent-lines | unported: ability: Clear Body |
+| turn/battle-ends-with-over-500-unsent-lines | unported: ability: Inner Focus |
 | turn/both-last-pokemon-faint-and-the-last-to-faint-wins | match |
 | turn/both-sides-faint-together-from-perish-song | unported: ability: Inner Focus |
 | turn/both-slots-switch | match |
