@@ -26,12 +26,12 @@ pub(super) const HOOKS: Hooks = Hooks {
                 .types()
                 .contains(&TypeName::Grass);
             if attempt.source == Some(target) || !grass {
-                return;
+                return Ok(());
             }
             let before = attempt.changes.len();
             attempt.changes.retain(|&(_, change)| change >= 0);
             if attempt.changes.len() == before || attempt.by_move_with_side_effects(battle) {
-                return;
+                return Ok(());
             }
             let flower_veil = AbilityId::new("flowerveil").expect("an ability");
             let of = Arg::Pokemon(battle.pokemon_ref(holder));
@@ -41,6 +41,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                 Arg::Tag(Tag::Of, Some(Box::new(of))),
             ];
             battle.add(LineKind::Block, args);
+            Ok(())
         },
     }),
     ..Hooks::NONE

@@ -81,7 +81,7 @@ pub(crate) struct Hooks {
 pub(crate) struct TryBoost {
     /// Showdown's `onTryBoostPriority`.
     pub priority: i8,
-    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
+    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>,
 }
 
 /// What an effect does once an attack has hurt its holder, called with the holder and

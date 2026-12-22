@@ -58,7 +58,7 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
         .dice
         .chance(name, u32::from(own.chance.unwrap_or(100)), 100)?
     {
-        boost(battle, hit, true, boosts);
+        boost(battle, hit, true, boosts)?;
     }
     Ok(())
 }
@@ -112,7 +112,7 @@ fn apply(
     effect: &SecondaryEffect,
 ) -> Result<(), StepError> {
     if let Some(boosts) = &effect.boosts {
-        boost(battle, hit, false, boosts);
+        boost(battle, hit, false, boosts)?;
     }
     if let Some(status) = effect.status
         && can_have(battle, hit, status)
@@ -152,14 +152,19 @@ fn apply(
         ..
     }) = &effect.self_
     {
-        boost(battle, hit, true, boosts);
+        boost(battle, hit, true, boosts)?;
     }
     Ok(())
 }
 
 /// Changes the user's stats, or the target's, as a side effect: nothing is said of a
 /// stat that can't go any further.
-fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable) {
+fn boost(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    own: bool,
+    table: &BoostsTable,
+) -> Result<(), StepError> {
     let changes = moves::changes(table, hit.usable.id.as_str());
     let who = if own { hit.user } else { hit.target };
     battle.boost(
@@ -168,7 +173,8 @@ fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable)
         Some(hit.user),
         Effect::Move(hit.usable.id),
         true,
-    );
+    )?;
+    Ok(())
 }
 
 /// Whether a status could start on the target, as far as the effects the engine has

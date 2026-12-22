@@ -141,7 +141,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             Some(attack.user),
             Effect::Move(attack.usable.id),
             true,
-        );
+        )?;
     }
     Ok(())
 }

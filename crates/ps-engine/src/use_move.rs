@@ -229,7 +229,7 @@ fn apply(
     let id = usable.id;
     let boosts = moves::boosts(usable.data);
     if !boosts.is_empty() {
-        battle.boost(target, &boosts, Some(user), Effect::Move(id), false);
+        battle.boost(target, &boosts, Some(user), Effect::Move(id), false)?;
     }
     if let Some((numerator, denominator)) = usable.data.heal {
         let pokemon = battle.state.pokemon(target);

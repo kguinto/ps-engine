@@ -252,3 +252,20 @@ fn flower_veil_stopping_a_status_is_not_supported_yet() {
         StepError::Unported("ability: Flower Veil stopping a status".into())
     );
 }
+
+#[test]
+fn a_tie_between_flower_veil_and_another_handler_is_not_supported_yet() {
+    // Venusaur and Meganium are equally fast, so Showdown would order Clear Body and
+    // Flower Veil at random, and only the first would say it kept the drop out.
+    let state = started(
+        [set("kangaskhan", "honeygather", &["charm"]), plot("snorlax")],
+        [
+            set("venusaur", "clearbody", &["nastyplot"]),
+            set("meganium", "flowerveil", &["nastyplot"]),
+        ],
+    );
+    assert_eq!(
+        turn(&state, true).unwrap_err(),
+        StepError::Unported("a tie between effects that stop stat changes".into())
+    );
+}
