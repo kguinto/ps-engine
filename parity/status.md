@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1446 |
+| Scenarios matched | 0 of 1449 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -521,6 +521,7 @@
 | choice/both-mega-evolving-is-refused | unported: battle start |
 | choice/choices-that-can-never-work-are-refused | unported: battle start |
 | choice/move-blocked-by-imprison-is-refused | unported: battle start |
+| choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
 | choice/move-choices-that-are-refused | unported: battle start |
 | choice/switch-choices-that-are-refused | unported: battle start |
 | choice/switch-while-trapped-is-refused | unported: battle start |
@@ -946,6 +947,7 @@
 | move/dragon-cheer-fails-after-focus-energy | unported: battle start |
 | move/dragon-cheer-on-another-type | unported: battle start |
 | move/dragon-cheer-raises-critical-hits | unported: battle start |
+| move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: singles |
 | move/dragon-energy-weaker-when-hurt | unported: battle start |
 | move/eerie-spell-after-struggle | unported: battle start |
 | move/eerie-spell-cuts-pp | unported: battle start |
@@ -1052,6 +1054,7 @@
 | move/heavy-slam-on-heavy-targets | unported: battle start |
 | move/heavy-slam-on-light-targets | unported: battle start |
 | move/helping-hand-fails-after-partner-moved | unported: battle start |
+| move/helping-hand-has-no-target-in-singles | unported: singles |
 | move/helping-hand-repeated-by-instruct | unported: battle start |
 | move/hex-stronger-on-status | unported: battle start |
 | move/high-jump-kick-crashes | unported: battle start |
