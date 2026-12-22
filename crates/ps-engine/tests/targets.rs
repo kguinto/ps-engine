@@ -1,6 +1,7 @@
 //! Moves whose target has gone by the time they're used: a foe that has fainted is
-//! replaced by another at random, a partner that has fainted isn't, and a spread move
-//! with no foe left hits only its user's partner.
+//! replaced by another at random, and a partner that has fainted isn't, unless the move
+//! can be aimed at its user, which it then is. A spread move with no foe left hits only
+//! its user's partner.
 //!
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
@@ -227,4 +228,28 @@ fn a_spread_move_with_no_foe_left_hits_only_the_partner_and_names_it() {
         .map(|line| position(&line.args[0]))
         .collect();
     assert_eq!(damaged, [Some(Position::P1B)]);
+}
+
+#[test]
+fn a_move_that_can_aim_at_its_user_does_when_the_partner_has_fainted() {
+    let state = started(
+        vec![
+            set("gengar", "honeygather", &["memento"]),
+            set("gogoat", "honeygather", &["milkdrink"]),
+        ],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            aimed(Some(Position::P2A)),
+            aimed(Some(Position::P1A)),
+        ])),
+        p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let milk_drink = from_move(&turn, "milkdrink");
+    // It reaches its user, which is at full HP, so it fails, which hides its target.
+    assert_eq!(milk_drink[1].kind, LineKind::Fail);
+    assert_eq!(position(&milk_drink[1].args[0]), Some(Position::P1B));
+    assert_eq!(milk_drink[1].args[1], Arg::Text("heal".into()));
 }
