@@ -176,8 +176,17 @@ Recording everything does it too. For each effect the file has:
 - `subject_of`: the scenarios written to test it, from their `subjects`;
 - `scenarios`: every scenario its code ran in;
 - `not_run`: its functions that no scenario runs;
-- `missed`: for its other functions, the code of each block that no scenario runs;
+- `missed`: for its other functions, the code of each block that no scenario runs, numbered
+  if the same code is in the function before it, whether that ran or not (see below);
 - `random`: how many random battles it also ran in, counted up to 20.
+
+A block is named by its code, with whitespace collapsed and cut short after 120 characters,
+so that a change elsewhere in Showdown doesn't rename it. If that code is also in the
+function's source before the block, the name has a number: `return false; (3)` has
+`return false;` twice before it, counting places that ran, places inside longer blocks, and
+comments. So running one block can't rename another, which would break an exclusion or a
+link that names it. Only running part of the block itself, or a change to Showdown's code,
+can.
 
 **Only scenarios count.** A scenario is written to test something. A random battle runs an
 effect by chance, among many others, so it's for finding problems nobody thought to test.
