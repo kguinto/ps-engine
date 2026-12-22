@@ -7,11 +7,13 @@ mod drought;
 mod electricsurge;
 mod grassysurge;
 mod intimidate;
+mod marvelscale;
 mod overgrow;
 mod prankster;
 mod psychicsurge;
 mod roughskin;
 mod sandstream;
+mod shadowtag;
 mod snowwarning;
 mod speedboost;
 mod stall;
@@ -33,11 +35,13 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "electricsurge" => electricsurge::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "marvelscale" => marvelscale::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "prankster" => prankster::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandstream" => sandstream::HOOKS,
+        "shadowtag" => shadowtag::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,

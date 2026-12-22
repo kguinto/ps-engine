@@ -53,9 +53,13 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     let mut text = format!("|{}", kind(line.kind)?);
     for (i, arg) in line.args.iter().enumerate() {
         text.push('|');
-        // What an `-activate` line is about is named with its kind, unlike the rest of it:
-        // `-activate|p1a: Snorlax|move: Spite|Recover|4`.
-        let full = line.kind == LineKind::Activate && i == 1;
+        // What an `-activate`, `-start` or `cant` line is about is named with its kind,
+        // unlike the rest of it: `-activate|p1a: Snorlax|move: Spite|Recover|4`,
+        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`.
+        let full = matches!(
+            line.kind,
+            LineKind::Activate | LineKind::VolatileStart | LineKind::Cant
+        ) && i == 1;
         match arg {
             Arg::Effect(effect) if full => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
@@ -97,6 +101,7 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
             let tag = tag_name(*tag);
             value.map_or_else(|| format!("[{tag}]"), |value| format!("[{tag}] {value}"))
         }
+        Arg::Species(species) => text::species(*species),
         Arg::Number(n) => n.to_string(),
         Arg::Text(text) => text.to_string(),
     })
@@ -171,10 +176,17 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Resisted => "-resisted",
         LineKind::Crit => "-crit",
         LineKind::Immune => "-immune",
+        LineKind::HitCount => "-hitcount",
+        LineKind::Status => "-status",
+        LineKind::Hint => "-hint",
         LineKind::Heal => "-heal",
         LineKind::Activate => "-activate",
         LineKind::SingleTurn => "-singleturn",
+        LineKind::VolatileStart => "-start",
+        LineKind::MustRecharge => "-mustrecharge",
         LineKind::Switch => "switch",
+        LineKind::DetailsChange => "detailschange",
+        LineKind::Mega => "-mega",
         LineKind::Ability => "-ability",
         LineKind::Boost => "-boost",
         LineKind::Unboost => "-unboost",

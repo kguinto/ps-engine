@@ -9,9 +9,9 @@ The idea is to play a battle on Showdown, write down everything that happened,
 then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
 difference. Both halves exist, but the engine can only play part of a battle so far: it
-plays team preview, sends out the leads, and plays turns of status moves, of attacks
-that hit one Pokémon once, and of switches. It stops at the first knockout, or other
-thing it doesn't support, naming it. `status.md` shows how far it's got, and
+plays team preview, sends out the leads, and plays turns of status moves, of attacks,
+and of switches. It stops at the first knockout, or other thing it doesn't support,
+naming it. `status.md` shows how far it's got, and
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every scenario step
 by step.
 
@@ -113,15 +113,15 @@ refuse it as the same kind, and the side's request afterwards has to be the same
 isn't compared. An unavailable refusal gives back the engine's state with what it showed, and
 the next refusal and the step are played from there.
 
-Three refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
-refused with no error, only a new request; its kind is `updated`. A choice that can't be taken
-back makes Showdown refuse that side's next choice in the turn, so a refused choice marked
-`"after_own_choice": true` is tried after its side's own choice and before the other side's.
-That side chooses first, the other side has to choose in the same step, and these come after a
-step's other refused choices. The engine takes both sides' choices at once, leaving it to the
-app to stop a player taking one back, and has no `testfight`, so the checker counts a step with
-either of these as unported. And once the battle is over, one last step can have refused
-choices and nothing else.
+Two refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
+refused with no error, only a new request; its kind is `updated`. The engine has no
+`testfight`, so the checker counts a step with one as unported. And once the battle is over,
+one last step can have refused choices and nothing else.
+
+Refused choices are only tried before both sides choose. The engine takes both sides' choices
+for a turn at once, so how they're collected is up to the harness or app around it: taking
+them one player at a time, and taking one back or choosing again after it, including
+Showdown's "Can't undo" refusal (#200). Showdown's code for that is left out of coverage.
 
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
@@ -208,8 +208,8 @@ with a 32-bit `usize`; WASI only gives the checker its files. It needs
 `rustup target add wasm32-wasip1` and Wasmtime installed.
 
 CI's parity job fingerprints every battle twice, in separate processes, then runs the
-check and the fingerprints as WebAssembly and compares them with Linux's. On pushes to
-`main`, a macOS job does the same with the random battles the Linux job recorded.
+check and the fingerprints as WebAssembly and compares them with Linux's. CI only runs
+on Linux; the commands work the same on macOS.
 
 ### What the scenarios test
 

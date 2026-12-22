@@ -11,11 +11,18 @@
 //! or trapped. A refused choice can show them, and what it showed is in the state
 //! (`reveal.rs`). Showdown edits the request it sent rather than making a new one, so
 //! whether to offer Struggle is still decided by what the request first showed.
+//!
+//! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle or has
+//! to recharge, as Showdown leaves it out when a Pokémon is locked into a move.
+//!
+//! A Pokémon that has to recharge is offered only Recharge, and told it's trapped, with
+//! nothing hidden (`recharge.rs`).
 
+use crate::pokemon::Trapped;
 use crate::state::{ACTIVE_PER_SIDE, Progress};
 use crate::{
     ActiveOptions, BattleState, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId, PokemonInfo,
-    Position, Request, Requests, SideId, SideInfo, Slot, TypeName, patch_data, reveal,
+    Position, Request, Requests, SideId, SideInfo, Slot, TypeName, patch_data, recharge, reveal,
 };
 
 /// How many Pokémon each player brings from team preview. Showdown's Flat Rules set it
@@ -52,9 +59,21 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
 }
 
 /// What a Pokémon on the field can do.
-fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOptions {
+pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOptions {
     let patch = patch_data::patch(state.patch());
     let pokemon = state.pokemon(id);
+    // Locked into recharging, it's told it's trapped, and nothing is hidden.
+    if recharge::must(pokemon) {
+        return ActiveOptions {
+            moves: Vec::new(),
+            recharge: true,
+            can_mega: false,
+            trapped: true,
+            maybe_trapped: false,
+            maybe_disabled: false,
+            maybe_locked: false,
+        };
+    }
     let last = reveal::is_last_active(state, position);
     let hides = reveal::hides(state, position);
     let revealed = state.revealed(position);
@@ -81,11 +100,11 @@ fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOpti
             }
         })
         .collect();
-    if pokemon
+    let struggles = pokemon
         .moves()
         .iter()
-        .all(|slot| shown_disabled(slot, last))
-    {
+        .all(|slot| shown_disabled(slot, last));
+    if struggles {
         moves = vec![MoveOption {
             id: MoveId::new("struggle").expect("Struggle is a move"),
             pp: None,
@@ -95,11 +114,20 @@ fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOpti
         }];
     }
     let unseen = pokemon.unseen;
+    // Being trapped is only said when there's someone to switch to. The last Pokémon on
+    // the field is told only that it might be, until trying to switch shows it.
+    let can_switch = can_switch_in(state, position.side);
+    let trapped_shown = match pokemon.trapped {
+        Trapped::No => false,
+        Trapped::Hidden => !last || revealed.trapped,
+        Trapped::Openly => true,
+    };
     ActiveOptions {
         moves,
-        can_mega: false,
-        trapped: false,
-        maybe_trapped: last && can_switch_in(state, position.side) && unseen.maybe_trapped,
+        recharge: false,
+        can_mega: pokemon.can_mega_evolve().is_some() && !struggles,
+        trapped: can_switch && trapped_shown,
+        maybe_trapped: can_switch && last && !trapped_shown && unseen.maybe_trapped,
         maybe_disabled: hides && unseen.maybe_disabled,
         maybe_locked: hides && (unseen.maybe_locked || unseen.maybe_disabled),
     }

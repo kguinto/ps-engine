@@ -35,7 +35,9 @@
 //! `#[non_exhaustive]`.
 
 use crate::battle::Battle;
-use crate::{BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef, SideId};
+use crate::{
+    BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef, SideId, StatusId,
+};
 
 /// Something the engine did during a step. Each says where it happened in the step's
 /// log, `at`: how many entries of [`StepOutput::log`](crate::StepOutput::log) came
@@ -213,6 +215,13 @@ pub enum Change {
         from: u8,
         /// After.
         to: u8,
+    },
+    /// A Pokémon was given a status.
+    Status {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The status.
+        status: StatusId,
     },
     /// An item was used up.
     ItemUsedUp {

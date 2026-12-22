@@ -21,20 +21,23 @@
 //! Choosing a disabled move always changes the request the first time: Showdown marks
 //! the move with an empty `disabledSource` (`chooseMove` in `sim/side.ts`), so a move
 //! the request already showed as disabled is refused as unavailable once, then as
-//! invalid. Being trapped is shown the same way in Showdown, but switching isn't
-//! supported yet, so nothing here does that.
+//! invalid. Being trapped is shown the same way: a trapped Pokémon that tries to switch
+//! is refused as unavailable if its request didn't already say it's trapped, and from
+//! then on it does.
 //!
-//! Two parts of `updateDisabledRequest` aren't needed yet. When every move in the request
-//! ends up disabled, it also takes away `canMegaEvo`, which matters once Mega Evolution is
-//! ported. And in singles it doesn't show the moves hidden by `maybeDisabled`; instead,
-//! choosing a move while it's set means the choice can't be taken back (`cantUndo`). The
-//! engine only plays doubles.
+//! When every move in the request ends up disabled, `updateDisabledRequest` also takes
+//! away `canMegaEvo`, but that can't happen: a move is only refused while the Pokémon has
+//! another it can use, which the request still shows as usable, since with none Showdown
+//! takes the choice as Struggle first (`parity/coverage-excluded.toml` leaves the block
+//! out for that reason). In singles it doesn't show the moves hidden by `maybeDisabled`;
+//! instead, choosing a move while it's set means the choice can't be taken back
+//! (`cantUndo`). The engine only plays doubles, so that isn't needed yet.
 
 use serde::{Deserialize, Serialize};
 
 use crate::state::ACTIVE_PER_SIDE;
 use crate::step::Unavailable;
-use crate::{BattleState, MoveId, Position, Slot, StepError};
+use crate::{BattleState, MoveId, Position, Slot, StepError, ask};
 
 /// What refused choices have shown one side's player in the current decision.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,6 +57,8 @@ pub(crate) struct SlotRevealed {
     pub shown: bool,
     /// Moves its player chose and was told are disabled.
     pub refused: Vec<MoveId>,
+    /// Its player tried to switch it out and was told it's trapped.
+    pub trapped: bool,
 }
 
 impl BattleState {
@@ -121,6 +126,22 @@ pub(crate) fn refuse_disabled(
     if !changed {
         return StepError::InvalidChoice(why);
     }
+    revealed.updated = true;
+    StepError::UnavailableChoice(Box::new(Unavailable { why, state: next }))
+}
+
+/// Refuses a switch by a trapped Pokémon, as Showdown's `chooseSwitch`. It's unavailable
+/// if the request didn't already say it's trapped, and the error holds the state with it
+/// said; otherwise invalid.
+pub(crate) fn refuse_trapped(state: &BattleState, position: Position, why: String) -> StepError {
+    let id = state.at(position).expect("it's on the field");
+    let shown = ask::options(state, position, id);
+    if shown.trapped && !shown.maybe_trapped {
+        return StepError::InvalidChoice(why);
+    }
+    let mut next = state.clone();
+    let revealed = &mut next.side_mut(position.side).revealed;
+    revealed.slots[slot_index(position.slot)].trapped = true;
     revealed.updated = true;
     StepError::UnavailableChoice(Box::new(Unavailable { why, state: next }))
 }

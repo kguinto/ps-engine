@@ -5,16 +5,18 @@
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), at the end of the turn (`onResidual`), as its holder attacks
-//! (`onModifyAtk`) and once an attack has hurt it (`onDamagingHit`). Some act only in
-//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
-//! moments: their files say where the calculation is.
+//! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`) and once an
+//! attack has hurt it (`onDamagingHit`). Some act only in a calculation, such as
+//! Choice Scarf on Speed or Prankster on priority, and have no moments: their files say
+//! where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
 //! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have no status conditions, and only some attacks. Each was checked against
-//! Showdown's code. As the engine plays more, they have to be ported or checked again.
+//! play, which have only some attacks, and no status but paralysis. Each was checked
+//! against Showdown's code. As the engine plays more, they have to be ported or checked
+//! again.
 
 mod abilities;
 mod items;
@@ -47,7 +49,10 @@ pub(crate) struct Hooks {
     pub residual: Option<Residual>,
     /// Its holder attacks: Showdown's `onModifyAtk` and `onModifySpA`, which change the
     /// attacking stat.
-    pub modify_attack: Option<ModifyAttack>,
+    pub modify_attack: Option<ModifyStat>,
+    /// Its holder is hit by an attack that uses its Defense: Showdown's `onModifyDef`.
+    /// Body Press attacks with its user's Defense, but asks `onModifyAtk` (`damage.rs`).
+    pub modify_defense: Option<ModifyStat>,
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
     /// holder and the hit.
     pub damaging_hit: Option<DamagingHit>,
@@ -57,12 +62,12 @@ pub(crate) struct Hooks {
 /// the hit.
 pub(crate) type DamagingHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
 
-/// How an effect changes its holder's attacking stat, and its priority: higher goes
-/// first.
+/// How an effect changes one of its holder's stats in an attack, and its priority:
+/// higher goes first.
 #[derive(Clone, Copy)]
-pub(crate) struct ModifyAttack {
+pub(crate) struct ModifyStat {
     pub priority: i8,
-    /// The multiplier, if it changes anything, for its holder's hit.
+    /// The multiplier, if it changes anything, for a hit its holder gives or takes.
     pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> Option<Modifier>,
 }
 
@@ -85,6 +90,7 @@ impl Hooks {
         any_after_move: None,
         residual: None,
         modify_attack: None,
+        modify_defense: None,
         damaging_hit: None,
     };
 }
@@ -155,19 +161,21 @@ pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), St
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 13] = [
+const QUIET: [&str; 15] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
-    "immunity",   // only cures or prevents poison
+    "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
     "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
-    "shielddust", // only stops moves' side effects
+    "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
-    "damprock",        // no code: rain checks for it
-    "heatrock",        // no code: sun checks for it
-    "icyrock",         // no code: snow checks for it
+    "abomasite",   // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "aggronite",   // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "damprock",    // no code: rain checks for it
+    "heatrock",    // no code: sun checks for it
+    "icyrock",     // no code: snow checks for it
     "sitrusberry", // only acts at half HP or less: the engine stops where it would (field_countdown.rs, attack.rs)
     "smoothrock",  // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it

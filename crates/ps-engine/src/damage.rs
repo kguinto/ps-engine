@@ -225,7 +225,7 @@ const fn boost_stat(stat: StatIdExceptHp) -> BoostStat {
 }
 
 /// The attacking stat. Foul Play uses its target's. A critical hit ignores a lowered
-/// stage. Then the user's effects change it, by the stat the move's category uses.
+/// stage. Then the user's effects change it, by the stat used.
 fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
     let data = hit.usable.data;
     let attacker = match data.override_offensive_pokemon {
@@ -246,29 +246,44 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps
         let raw = stat_at(battle, attacker, stat, 0);
         steps.push(Step::new("attack-stat", Some(raw), value).at_stage(stage));
     }
-    // Showdown asks the user's effects, whoever's stat it is.
-    let mut modifier = Modifier::ONE;
-    let mut effects = Vec::new();
-    let mut hooks: Vec<_> = effects::of(battle, hit.user)
-        .into_iter()
-        .filter_map(|(effect, hooks)| hooks.modify_attack.map(|hook| (effect, hook)))
-        .collect();
-    hooks.sort_by_key(|(_, hook)| -hook.priority);
-    for (effect, hook) in hooks {
-        if let Some(change) = (hook.run)(battle, hit.user, hit) {
-            modifier = modifier.chain(change);
-            effects.push(effect);
-        }
-    }
+    // Showdown asks the user's effects, whoever's stat it is, as `ModifyAtk` or
+    // `ModifySpA` by the move's category, even for Body Press, which attacks with
+    // Defense: `getDamage` sets the stat back to Attack or Special Attack before the
+    // event. So nothing that changes Defense, such as snow, applies to it.
+    let (modifier, effects) = modifier(battle, hit.user, hit, |hooks| hooks.modify_attack);
     let attack = modifier.apply(value);
     steps.push(changed("attack", value, attack, modifier, effects));
     attack
 }
 
+/// What a Pokémon's effects that change a stat make of it together, in order of
+/// priority, and the effects that changed it.
+fn modifier(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    hit: &Hit<'_>,
+    which: fn(&effects::Hooks) -> Option<effects::ModifyStat>,
+) -> (Modifier, Vec<Effect>) {
+    let mut hooks: Vec<_> = effects::of(battle, holder)
+        .into_iter()
+        .filter_map(|(effect, hooks)| which(&hooks).map(|hook| (effect, hook)))
+        .collect();
+    hooks.sort_by_key(|(_, hook)| -hook.priority);
+    let mut modifier = Modifier::ONE;
+    let mut changed = Vec::new();
+    for (effect, hook) in hooks {
+        if let Some(change) = (hook.run)(battle, holder, hit) {
+            modifier = modifier.chain(change);
+            changed.push(effect);
+        }
+    }
+    (modifier, changed)
+}
+
 /// The defending stat. A critical hit ignores a raised stage, and so do moves that
 /// ignore the target's stages. Then the weather can change it: a sandstorm raises a
 /// Rock type's Special Defense, and snow an Ice type's Defense, each rounded straight
-/// away.
+/// away. Last, the target's effects change its Defense, such as Marvel Scale's.
 fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
     let (_, stat) = stats(hit);
     let target = battle.state.pokemon(hit.target);
@@ -285,17 +300,31 @@ fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Step
     let raised = |condition: &str, kind, which| {
         weather == ConditionId::new(condition) && target.types().contains(&kind) && stat == which
     };
-    let (defense, modifier, effects) = match weather {
-        Some(id)
-            if raised("sandstorm", TypeName::Rock, StatIdExceptHp::Spd)
-                || raised("snowscape", TypeName::Ice, StatIdExceptHp::Def) =>
-        {
-            let raised = Modifier::ONE_AND_A_HALF;
-            (raised.apply(value), raised, vec![Effect::Condition(id)])
+    let mut effects = Vec::new();
+    let mut by = Vec::new();
+    let mut defense = value;
+    if let Some(id) = weather
+        && (raised("sandstorm", TypeName::Rock, StatIdExceptHp::Spd)
+            || raised("snowscape", TypeName::Ice, StatIdExceptHp::Def))
+    {
+        defense = Modifier::ONE_AND_A_HALF.apply(defense);
+        effects.push(Effect::Condition(id));
+        by.push(Modifier::ONE_AND_A_HALF);
+    }
+    if stat == StatIdExceptHp::Def {
+        let (modifier, changed) = modifier(battle, hit.target, hit, |hooks| hooks.modify_defense);
+        defense = modifier.apply(defense);
+        if !changed.is_empty() {
+            effects.extend(changed);
+            by.push(modifier);
         }
-        _ => (value, Modifier::ONE, Vec::new()),
-    };
-    steps.push(changed("defence", value, defense, modifier, effects));
+    }
+    // Each is rounded on its own, so one multiplier says it only if one source changed it.
+    let step = Step::new("defence", Some(value), defense).with(effects);
+    steps.push(match by[..] {
+        [only] => step.by(only),
+        _ => step,
+    });
     defense
 }
 

@@ -78,8 +78,8 @@ pub struct Choices {
     /// Player 2's choice, if they were asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub p2: Option<String>,
-    /// Choices Showdown refuses, tried in order before these, except those that come after
-    /// their side's own. After the battle ends, one last step can have only these.
+    /// Choices Showdown refuses, tried in order before these. After the battle ends, one last
+    /// step can have only these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<OneSidedChoice>,
 }
@@ -95,18 +95,6 @@ pub struct OneSidedChoice {
     /// Player 2's choice, if it's theirs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub p2: Option<String>,
-    /// Whether it's tried after the side's own choice in the step, and before the other
-    /// side's, rather than before both.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub after_own_choice: bool,
-}
-
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde passes a reference"
-)]
-fn is_false(value: &bool) -> bool {
-    !*value
 }
 
 /// A choice Showdown refused, and what it said.
@@ -119,9 +107,6 @@ pub struct Refusal {
     pub choice: String,
     /// Whether it could never work, or can't right now, or was refused with a new request.
     pub kind: RefusalKind,
-    /// Whether it was tried after the side's own choice, rather than before both sides'.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub after_own_choice: bool,
     /// What Showdown told the player, or nothing for [`RefusalKind::Updated`]. Not
     /// compared: it's only for players.
     pub error: String,

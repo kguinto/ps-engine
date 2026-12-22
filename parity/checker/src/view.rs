@@ -695,13 +695,10 @@ pub(crate) mod tests {
         assert_eq!(view.steps[0].engine, EngineStep::Played);
         assert_eq!(view.steps[1].engine, EngineStep::Played);
         assert_eq!(view.steps[2].engine, EngineStep::Stopped { log: None });
-        assert_eq!(
-            view.verdict,
-            unported("attacks that hit more than one Pokémon")
-        );
+        assert_eq!(view.verdict, unported("move: Protect"));
         assert_eq!(
             view.steps[2].engine.describe(&view.verdict),
-            "stopped here: unported: attacks that hit more than one Pokémon"
+            "stopped here: unported: move: Protect"
         );
         let (scenario, recording, trace) = traced();
         let outcome = Outcome {

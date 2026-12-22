@@ -19,10 +19,9 @@
 // invalid or unavailable, and the request afterwards. Showdown says which kind in the error it
 // sends the player, so that's where it's read from. A choice refused with no error, only a new
 // request, as `testfight` is when a Pokémon may be locked into a move, is a third kind,
-// `updated`. A refused choice can instead come after its side's own choice and before the
-// other side's, which is when Showdown refuses to let a choice be taken back; that side then
-// chooses first. And once the battle is over, one last step can have refused choices and
-// nothing else.
+// `updated`. And once the battle is over, one last step can have refused choices and nothing
+// else. Refused choices only come before both sides choose: taking a choice back, or choosing
+// again after one, is left to whatever collects the players' choices, not the engine (#200).
 //
 // The tracer (trace.ts) builds on this: playback's hooks let it wrap more of the battle
 // before it starts and take its events as each step ends, and it counts positions in the log with
@@ -52,8 +51,6 @@ import { snapshot } from './snapshot.ts';
 const SIDES = ['p1', 'p2'] as const;
 
 type Side = (typeof SIDES)[number];
-
-const otherSide = (side: Side): Side => (side === 'p1' ? 'p2' : 'p1');
 
 /** A refused choice's side and text, checking that it's only one side's. */
 function oneSide(refused: OneSidedChoice): { side: Side; choice: string } {
@@ -251,58 +248,20 @@ export class Session {
     return this.battle.sides[side === 'p1' ? 0 : 1]?.activeRequest ?? null;
   }
 
-  /**
-   * Tries the choices a scenario says Showdown refuses, then makes both sides' choices.
-   *
-   * @remarks
-   * Refused choices are tried before both sides choose, except those that come after their
-   * side's own choice. Those are tried after it and before the other side's, so that side
-   * chooses first. Throws if Showdown accepts a choice it should refuse, or refuses one it
-   * should accept. The session can't be used afterwards, since Showdown has changed its state.
-   */
+  /** Tries the choices a scenario says Showdown refuses, then makes both sides' choices.
+   * Throws if Showdown accepts one it should refuse, or refuses one it should accept. The
+   * session can't be used afterwards, since Showdown has changed its state. */
   choose(choices: Choices) {
-    const refused = choices.refused ?? [];
-    const firstAfter = refused.findIndex(choice => choice.after_own_choice === true);
-    const before = firstAfter < 0 ? refused : refused.slice(0, firstAfter);
-    const after = firstAfter < 0 ? [] : refused.slice(firstAfter);
-
-    if (!after.every(choice => choice.after_own_choice === true)) {
-      throw new UnplayableChoices(
-        "refused choices that come after their side's own come after all the others",
-      );
+    for (const refused of choices.refused ?? []) {
+      this.#refuse(refused);
     }
 
-    const afterSides = [...new Set(after.map(choice => oneSide(choice).side))];
-
-    if (afterSides.length > 1) {
-      throw new UnplayableChoices("only one side's refused choices can come after its own");
-    }
-
-    const [first] = afterSides;
-
-    if (first !== undefined && (choices.p1 === undefined || choices.p2 === undefined)) {
-      // Otherwise the side's own choice would end the decision.
-      throw new UnplayableChoices(
-        "a refused choice can come after its side's own only when both sides choose",
-      );
-    }
-
-    for (const choice of before) {
-      this.#refuse(choice);
-    }
-
-    for (const side of first === undefined ? SIDES : [first, otherSide(first)]) {
+    for (const side of SIDES) {
       const choice = choices[side];
 
       if (choice !== undefined && !this.battle.choose(side, choice)) {
         const { error } = this.battle.sides[side === 'p1' ? 0 : 1]?.choice ?? {};
         throw new RefusedChoice(side, choice, error ?? 'refused');
-      }
-
-      if (side === first) {
-        for (const refusedAfter of after) {
-          this.#refuse(refusedAfter);
-        }
       }
     }
   }
@@ -334,7 +293,6 @@ export class Session {
       side,
       choice,
       kind,
-      ...(refused.after_own_choice === true && { after_own_choice: true }),
       error,
       request: copyRequest(this.request(side)),
     });

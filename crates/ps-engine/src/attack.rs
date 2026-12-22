@@ -1,58 +1,203 @@
-//! What an attack does once it's known to hit: Showdown's `hitStepMoveHitLoop` and
-//! `spreadMoveHit`, for an attack that hits once.
+//! What an attack does once its targets are known: Showdown's `hitStepMoveHitLoop` and
+//! `spreadMoveHit`.
 //!
-//! The damage is worked out (`damage.rs`) and dealt, writing a `-damage` line even when
-//! it's 0, as Showdown does. A move that drains heals its user by a share of the damage.
-//! Then the target's effects that react to being hurt act (Showdown's `DamagingHit`),
-//! such as Rough Skin. Showdown then checks for effects waiting to act (`Update`); of
-//! those, only Sitrus Berry could act, so the battle stops where it would. Last, a move
-//! with recoil hurts its user by a share of the damage.
+//! A multi-hit move rolls how many times it hits (`t1:p1a:bulletseed:hits`): 2 to 5,
+//! likelier 2 or 3, as Showdown samples them. Each hit goes through every target in
+//! steps: the damage to each is worked out (`damage.rs`), then dealt, writing a
+//! `-damage` line even when it's 0, as Showdown does, with a draining move healing its
+//! user after each. Then come changes to the user's stats and side effects
+//! (`side_effects.rs`), then the targets' effects that react to being hurt (Showdown's
+//! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
+//! (`Update`); of those, only Sitrus Berry could act, so the battle stops where it
+//! would. After the last hit, a multi-hit move says how many times it hit, a move with
+//! recoil hurts its user by a share of all the damage, and a spread move says which
+//! positions it hit. Last, a move such as Scale Shot changes its user's stats.
 //!
 //! A hit that would knock a Pokémon out stops the battle, since fainting isn't ported.
+
+use ps_data::MultiHit;
 
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
 use crate::effects;
+use crate::moves::{self, Usable};
+use crate::side_effects;
 use crate::trace::Holding;
-use crate::{Arg, ConditionId, Effect, Handler, ItemId, LineKind, PokemonId, StepError, Tag};
+use crate::{
+    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, ItemId, LineKind, Moment,
+    PokemonId, Position, Question, RollId, RollTarget, RollValue, StepError, Tag,
+};
 
-/// The hit of an attack on its target.
+/// An attack on the targets it reached.
+pub(crate) struct Attack<'a> {
+    pub usable: &'a Usable,
+    pub user: PokemonId,
+    /// Where its user is, for the names of its rolls.
+    pub position: Position,
+    /// Whom it reached, in order.
+    pub targets: Vec<PokemonId>,
+    /// Whether it was aimed at more than one Pokémon, which weakens it.
+    pub spread: bool,
+    /// Which use of the move this is in the turn.
+    pub occurrence: u8,
+}
+
+/// When a roll during a move happens, for its name: who it's applied to, and which hit
+/// of a multi-hit move.
+pub(crate) fn moment(
+    battle: &Battle<'_>,
+    user_at: Position,
+    effect: EffectName,
+    user: PokemonId,
+    target: PokemonId,
+    hit: Option<u8>,
+) -> EffectMoment {
+    let target = if target == user {
+        RollTarget::User
+    } else {
+        RollTarget::Position(battle.state.position(target).expect("it's on the field"))
+    };
+    EffectMoment {
+        user: user_at,
+        effect,
+        target: Some(target),
+        hit,
+        stage: None,
+    }
+}
+
+/// The attack's hits on its targets.
 ///
 /// # Errors
 ///
-/// If a roll can't be made, or the hit needs something that isn't ported.
-pub(crate) fn hit(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
-    let dealt = damage::damage(battle, hit)?;
-    battle.damage(hit.target, dealt, None)?;
-    let data = hit.usable.data;
-    if let Some((numerator, denominator)) = data.drain
-        && dealt > 0
-    {
-        // Showdown rounds to the nearest, halves up.
-        let amount = (dealt * numerator * 2 + denominator) / (denominator * 2);
-        drain(battle, hit.user, amount, hit.target);
-    }
-
-    // Effects of the target's that react to being hurt.
-    for (effect, hooks) in effects::of(battle, hit.target) {
-        if let Some(react) = hooks.damaging_hit
-            && effects::still_has(battle, hit.target, effect)
+/// If a roll can't be made, or a hit needs something that isn't ported.
+pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), StepError> {
+    let data = attack.usable.data;
+    if !attack.targets.is_empty() {
+        let hits = hits(battle, attack)?;
+        let mut total = 0;
+        for hit in 1..=hits {
+            let number = data.multihit.is_some().then_some(hit);
+            total += hit_once(battle, attack, number)?;
+        }
+        if data.multihit.is_some() {
+            let args = vec![
+                Arg::Pokemon(battle.pokemon_ref(attack.targets[0])),
+                Arg::Number(i32::from(hits)),
+            ];
+            battle.add(LineKind::HitCount, args);
+        }
+        if let Some((numerator, denominator)) = data.recoil
+            && total > 0
         {
-            let holder = Holding::Pokemon(hit.target);
-            battle.trace_handler(effect, holder, Handler::DamagingHit);
-            react(battle, hit.target, hit)?;
+            let amount = ((total * numerator * 2 + denominator) / (denominator * 2)).max(1);
+            let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
+            battle.damage(attack.user, amount, Some((recoil, attack.user)))?;
+        }
+        update(battle)?;
+    }
+    if attack.spread {
+        let hit: Vec<String> = attack
+            .targets
+            .iter()
+            .filter_map(|&id| battle.state.position(id))
+            .map(|at| at.to_string())
+            .collect();
+        battle.attr_last_move(Tag::Spread, Some(Arg::Text(hit.join(",").into())));
+    }
+    if let Some(own) = &data.self_boost
+        && !attack.targets.is_empty()
+    {
+        let changes = moves::changes(&own.boosts, attack.usable.id.as_str());
+        battle.boost(attack.user, &changes, Effect::Move(attack.usable.id), true);
+    }
+    Ok(())
+}
+
+/// How many times the attack hits. Showdown samples 2 to 5 hits from a list in which
+/// 2 and 3 come seven times each and 4 and 5 three times each.
+fn hits(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<u8, StepError> {
+    match attack.usable.data.multihit {
+        None => Ok(1),
+        Some(MultiHit::Fixed(hits)) => Ok(hits),
+        Some(MultiHit::Range(..)) => {
+            let list: Vec<RollValue> = [(2, 7), (3, 7), (4, 3), (5, 3)]
+                .iter()
+                .flat_map(|&(hits, times)| std::iter::repeat_n(RollValue::Number(hits), times))
+                .collect();
+            let name = RollId {
+                turn: battle.state.turn(),
+                moment: Moment::Effect(EffectMoment {
+                    user: attack.position,
+                    effect: Effect::Move(attack.usable.id).name(),
+                    target: None,
+                    hit: None,
+                    stage: None,
+                }),
+                occurrence: attack.occurrence,
+                question: Question::Hits,
+            };
+            match battle.dice.sample(name, &list)? {
+                RollValue::Number(hits) => Ok(hits),
+                _ => unreachable!("only numbers are listed"),
+            }
+        }
+    }
+}
+
+/// One hit on every target, returning the damage dealt.
+fn hit_once(
+    battle: &mut Battle<'_>,
+    attack: &Attack<'_>,
+    number: Option<u8>,
+) -> Result<u32, StepError> {
+    let effect = Effect::Move(attack.usable.id).name();
+    let hits: Vec<Hit<'_>> = attack
+        .targets
+        .iter()
+        .map(|&target| Hit {
+            usable: attack.usable,
+            user: attack.user,
+            target,
+            spread: attack.spread,
+            moment: moment(battle, attack.position, effect, attack.user, target, number),
+            occurrence: attack.occurrence,
+        })
+        .collect();
+    let mut dealt = Vec::with_capacity(hits.len());
+    for hit in &hits {
+        dealt.push(damage::damage(battle, hit)?);
+    }
+    let data = attack.usable.data;
+    for (hit, &amount) in hits.iter().zip(&dealt) {
+        battle.damage(hit.target, amount, None)?;
+        if let Some((numerator, denominator)) = data.drain
+            && amount > 0
+        {
+            // Showdown rounds to the nearest, halves up.
+            let healed = (amount * numerator * 2 + denominator) / (denominator * 2);
+            drain(battle, attack.user, healed, hit.target);
+        }
+    }
+    // The user's stat changes come once per hit, whatever the number of targets.
+    side_effects::self_drops(battle, &hits[0])?;
+    for hit in &hits {
+        side_effects::secondaries(battle, hit)?;
+    }
+    // Effects of the targets' that react to being hurt.
+    for hit in &hits {
+        for (effect, hooks) in effects::of(battle, hit.target) {
+            if let Some(react) = hooks.damaging_hit
+                && effects::still_has(battle, hit.target, effect)
+            {
+                let holder = Holding::Pokemon(hit.target);
+                battle.trace_handler(effect, holder, Handler::DamagingHit);
+                react(battle, hit.target, hit)?;
+            }
         }
     }
     update(battle)?;
-
-    if let Some((numerator, denominator)) = data.recoil
-        && dealt > 0
-    {
-        let amount = ((dealt * numerator * 2 + denominator) / (denominator * 2)).max(1);
-        let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
-        battle.damage(hit.user, amount, Some((recoil, hit.user)))?;
-    }
-    Ok(())
+    Ok(dealt.iter().sum())
 }
 
 /// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,

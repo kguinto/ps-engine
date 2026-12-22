@@ -11,11 +11,14 @@
 //! The effects the engine has that change Speed are Choice Scarf (×1.5), Swift Swim in
 //! rain (×2) and Tailwind (×2). Showdown chains their multipliers in 4096ths, rounding
 //! each time, then applies the result rounding half down. These multipliers chain
-//! exactly, so their order doesn't matter. A battle stops before any other effect that
-//! changes Speed can come in or be used. Speed is at most 10,000.
+//! exactly, so their order doesn't matter. Paralysis comes after them all: it applies
+//! them, then halves what it gets. A battle stops before any other effect that changes
+//! Speed can come in or be used. Speed is at most 10,000.
 
 use crate::battle::Battle;
-use crate::{AbilityId, BattleState, BoostStat, ItemId, PokemonId, Position, RollId, StepError};
+use crate::{
+    AbilityId, BattleState, BoostStat, ItemId, PokemonId, Position, RollId, StatusId, StepError,
+};
 
 /// Showdown's highest Speed.
 const MOST: i32 = 10_000;
@@ -41,7 +44,13 @@ pub(crate) fn speed(state: &BattleState, id: PokemonId) -> i32 {
         modifier = chain(modifier, 8192);
     }
     // Showdown's `modify`: the value times the multiplier, rounded half down.
-    ((stat * modifier + 2047) / 4096).min(MOST)
+    let mut speed = (stat * modifier + 2047) / 4096;
+    // Paralysis acts last: it applies the multipliers so far, then halves the result,
+    // rounding down. Showdown skips the halving for Quick Feet, which isn't ported.
+    if pokemon.status() == Some(StatusId::Par) {
+        speed = speed * 50 / 100;
+    }
+    speed.min(MOST)
 }
 
 /// A Pokémon's Speed for ordering, as Champions' `getActionSpeed`: negative under Trick

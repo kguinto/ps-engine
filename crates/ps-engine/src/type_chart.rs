@@ -5,8 +5,12 @@
 //! that is weak to the move adds one, and each that resists it takes one away, so 2
 //! means four times the damage. A type that's immune makes the whole Pokémon immune,
 //! which is checked separately, before damage.
+//!
+//! Showdown's type chart also lists types immune to a status condition, and Dark's
+//! immunity to moves made faster by Prankster. ps-data's chart has only the attacking
+//! types, so those are written here, from Showdown's `data/typechart.ts`.
 
-use ps_data::{DamageTaken, Patch, TypeName};
+use ps_data::{DamageTaken, Patch, StatusId, TypeName};
 
 /// How many steps more or less effective a move of this type is against these types.
 pub(crate) fn effectiveness(patch: &Patch, attacking: TypeName, types: &[TypeName]) -> i8 {
@@ -25,6 +29,25 @@ pub(crate) fn immune(patch: &Patch, attacking: TypeName, types: &[TypeName]) -> 
     types
         .iter()
         .any(|&defending| taken(patch, attacking, defending) == DamageTaken::Immune)
+}
+
+/// Whether any of these types can't have a status condition, as Showdown's
+/// `getImmunity` for a status: Electric types can't be paralysed, Fire types burned, Ice
+/// types frozen, and Poison and Steel types poisoned.
+pub(crate) fn immune_to_status(status: StatusId, types: &[TypeName]) -> bool {
+    let immune: &[TypeName] = match status {
+        StatusId::Par => &[TypeName::Electric],
+        StatusId::Brn => &[TypeName::Fire],
+        StatusId::Frz => &[TypeName::Ice],
+        StatusId::Psn | StatusId::Tox => &[TypeName::Poison, TypeName::Steel],
+        StatusId::Slp => &[],
+    };
+    types.iter().any(|kind| immune.contains(kind))
+}
+
+/// Whether any of these types is immune to a move made faster by Prankster: Dark is.
+pub(crate) fn immune_to_prankster(types: &[TypeName]) -> bool {
+    types.contains(&TypeName::Dark)
 }
 
 fn taken(patch: &Patch, attacking: TypeName, defending: TypeName) -> DamageTaken {
@@ -60,5 +83,17 @@ mod tests {
             &[TypeName::Fire, TypeName::Flying]
         ));
         assert!(!immune(&patch, TypeName::Water, &ground));
+    }
+
+    #[test]
+    fn status_immunities_go_by_any_type() {
+        let rotom = [TypeName::Electric, TypeName::Ghost];
+        assert!(immune_to_status(StatusId::Par, &rotom));
+        assert!(!immune_to_status(StatusId::Brn, &rotom));
+        assert!(immune_to_status(
+            StatusId::Tox,
+            &[TypeName::Water, TypeName::Steel]
+        ));
+        assert!(immune_to_prankster(&[TypeName::Fairy, TypeName::Dark]));
     }
 }

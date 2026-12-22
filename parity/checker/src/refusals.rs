@@ -15,12 +15,10 @@
 //! keeps what it showed for the rest of the decision. After each refusal, the refused
 //! side's request on the engine is compared with Showdown's.
 //!
-//! Two refusals can't be put to the engine yet, so a step stops as unported at the first of
-//! them. One is a choice Showdown refuses by sending a new request rather than an error, as
-//! it does with `testfight` while a Pokémon may be locked into a move: the engine's choices
-//! have no `testfight`. The other is a choice made after the side's own and before the other
-//! side's, which Showdown refuses when the first can't be taken back: the engine takes both
-//! sides' choices at once, so stopping a player taking one back is up to the app.
+//! One refusal can't be put to the engine, so a step stops as unported there: a choice
+//! Showdown refuses by sending a new request rather than an error, as it does with
+//! `testfight` while a Pokémon may be locked into a move. The engine's choices have no
+//! `testfight`.
 
 use ps_engine::{BattleState, Phase, Rest, Rolls, SideId, StepError};
 
@@ -96,9 +94,7 @@ pub(crate) fn try_refusals(
 
 /// What stops a refusal being put to the engine, if anything.
 fn unported(refusal: &Refusal) -> Option<&'static str> {
-    if refusal.after_own_choice {
-        Some("a choice refused after the side's own")
-    } else if refusal.kind == RefusalKind::Updated {
+    if refusal.kind == RefusalKind::Updated {
         Some("a choice refused with a new request")
     } else {
         None
@@ -148,7 +144,6 @@ mod tests {
             side,
             choice: choice.to_owned(),
             kind,
-            after_own_choice: false,
             error: "refused".to_owned(),
             request: serde_json::Value::Null,
         }
@@ -218,34 +213,27 @@ mod tests {
         assert_eq!(difference.showdown, Value::Text("3".to_owned()));
     }
 
-    /// Refusals the engine can't be asked about yet stop the step as unported, but only once
-    /// those before them have been tried.
+    /// A refusal the engine can't be asked about stops the step as unported, but only once
+    /// those before it have been tried.
     #[test]
-    fn refusals_the_engine_cant_take_yet_are_unported() {
+    fn a_refusal_the_engine_cant_take_is_unported() {
         let state = at_team_preview();
-        let after_own_choice = Refusal {
-            after_own_choice: true,
-            ..refusal(SideId::P1, "move 1, move 1", RefusalKind::Invalid)
-        };
         let updated = refusal(SideId::P1, "testfight, move 1", RefusalKind::Updated);
-        for (refused, what) in [
-            (after_own_choice, "a choice refused after the side's own"),
-            (updated, "a choice refused with a new request"),
-        ] {
-            let mut step = refused_before(RefusalKind::Invalid);
-            step.refused.push(refused.clone());
-            assert_eq!(
-                try_refusals(1, &state, &step, &[], &mut |_| {}),
-                Err(Verdict::Unported(what.to_owned()))
-            );
-            // One before it that differs is found first.
-            let mut step = refused_before(RefusalKind::Unavailable);
-            step.refused.push(refused);
-            assert!(matches!(
-                try_refusals(1, &state, &step, &[], &mut |_| {}),
-                Err(Verdict::Mismatch(_))
-            ));
-        }
+        let mut step = refused_before(RefusalKind::Invalid);
+        step.refused.push(updated.clone());
+        assert_eq!(
+            try_refusals(1, &state, &step, &[], &mut |_| {}),
+            Err(Verdict::Unported(
+                "a choice refused with a new request".to_owned()
+            ))
+        );
+        // One before it that differs is found first.
+        let mut step = refused_before(RefusalKind::Unavailable);
+        step.refused.push(updated);
+        assert!(matches!(
+            try_refusals(1, &state, &step, &[], &mut |_| {}),
+            Err(Verdict::Mismatch(_))
+        ));
     }
 
     /// The engine is never given a side's choice as missing just because the other side's was
