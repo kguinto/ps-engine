@@ -38,8 +38,8 @@
 
 use crate::battle::Battle;
 use crate::{
-    AbilityId, BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef, SideId,
-    StatusId,
+    AbilityId, BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef, Position,
+    SideId, StatusId,
 };
 
 /// Something the engine did during a step. Each says where it happened in the step's
@@ -138,6 +138,8 @@ pub enum Holder {
     Pokemon(PokemonRef),
     /// A side.
     Side(SideId),
+    /// A position on the field, whoever is in it.
+    Slot(Position),
     /// The whole field.
     Field,
 }
@@ -345,6 +347,7 @@ impl Battle<'_> {
         match holder {
             Holding::Pokemon(id) => Holder::Pokemon(self.pokemon_ref(id)),
             Holding::Side(side) => Holder::Side(side),
+            Holding::Slot(position) => Holder::Slot(position),
             Holding::Field => Holder::Field,
         }
     }
@@ -382,5 +385,6 @@ impl Battle<'_> {
 pub(crate) enum Holding {
     Pokemon(PokemonId),
     Side(SideId),
+    Slot(Position),
     Field,
 }

@@ -2,34 +2,24 @@
 //! battle that are compared after each step (`recording::Snapshot`).
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
-//! weren't brought. The only slot condition the engine has is Revival Blessing's, while
-//! its user's player chooses whom to revive; there's an entry for each slot on the
-//! field. It has no side conditions with layers.
+//! weren't brought. There's an entry of slot conditions for each slot on the field. The
+//! engine has no side conditions with layers.
 
 use std::collections::BTreeMap;
 
-use ps_engine::{BattleState, Pokemon, PokemonId, Position, SideId, Slot};
+use ps_engine::{BattleState, ConditionKind, Conditions, Pokemon, PokemonId, SideId, Slot};
 
 use crate::recording::{PokemonSnapshot, SideCondition, SideSnapshot, Snapshot, Timed};
 
 /// The state, as compared.
 #[must_use]
 pub fn snapshot(state: &BattleState) -> Snapshot {
-    let lasting = |lasting: Option<(String, u8)>| -> Timed {
-        lasting
-            .map(|(id, turns)| (id, Some(u32::from(turns))))
-            .into_iter()
-            .collect()
-    };
+    let field = state.field();
     Snapshot {
         turn: u32::from(state.turn()),
-        weather: lasting(state.weather().map(|w| (w.id.to_string(), w.turns))),
-        terrain: lasting(state.terrain().map(|t| (t.id.to_string(), t.turns))),
-        field: state
-            .field()
-            .iter()
-            .map(|(id, turns)| (id.to_string(), Some(u32::from(*turns))))
-            .collect(),
+        weather: field.weather().into_iter().map(entry).collect(),
+        terrain: field.terrain().into_iter().map(entry).collect(),
+        field: timed(field.pseudo_weather()),
         sides: SideId::ALL.map(|side| side_snapshot(state, side)),
     }
 }
@@ -40,24 +30,17 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
         conditions: info
             .conditions()
             .iter()
-            .map(|(id, turns)| {
+            .map(|state| {
                 let condition = SideCondition {
-                    duration: Some(u32::from(*turns)),
+                    duration: state.duration().map(u32::from),
                     layers: None,
                 };
-                (id.to_string(), condition)
+                (state.condition().id().to_owned(), condition)
             })
             .collect(),
         slots: [Slot::A, Slot::B][..state.game_type().active_per_side()]
             .iter()
-            .map(|&slot| {
-                // Revival Blessing's slot condition, on its user's slot until it revives.
-                let reviving = state.reviving() == Some(Position::new(side, slot));
-                reviving
-                    .then(|| ("revivalblessing".to_owned(), Some(1)))
-                    .into_iter()
-                    .collect()
-            })
+            .map(|&slot| timed(info.slot_conditions(slot)))
             .collect(),
         pokemon: (0..)
             .zip(info.pokemon())
@@ -68,6 +51,18 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
             })
             .collect(),
     }
+}
+
+/// Conditions by Showdown's id, with the turns each has left.
+fn timed<C: ConditionKind>(conditions: &Conditions<C>) -> Timed {
+    conditions.iter().map(entry).collect()
+}
+
+fn entry<C: ConditionKind>(state: &ps_engine::EffectState<C>) -> (String, Option<u32>) {
+    (
+        state.condition().id().to_owned(),
+        state.duration().map(u32::from),
+    )
 }
 
 fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> PokemonSnapshot {

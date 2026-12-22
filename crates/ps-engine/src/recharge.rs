@@ -27,7 +27,6 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::trace::Holding;
 use crate::{Arg, EffectName, LineKind, Pokemon, PokemonId, Remaining, StepError};
 
 /// Showdown's name for the condition.
@@ -53,7 +52,7 @@ pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId) {
     {
         return;
     }
-    battle.set_condition(Holding::Pokemon(user), condition(), Remaining::Turns(TURNS));
+    battle.set_condition(user, condition(), Remaining::Turns(TURNS));
     let args = vec![Arg::Pokemon(battle.pokemon_ref(user))];
     battle.add(LineKind::MustRecharge, args);
 }
@@ -77,7 +76,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
             "Recharge without having to recharge",
         )));
     }
-    battle.set_condition(Holding::Pokemon(user), condition(), Remaining::Ended);
+    battle.set_condition(user, condition(), Remaining::Ended);
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
         Arg::Text("recharge".into()),

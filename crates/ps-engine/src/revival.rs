@@ -7,6 +7,9 @@
 //! side's that has fainted; one that hasn't is refused as invalid. `default` picks the
 //! first that has fainted, in the lineup's order.
 //!
+//! The mark Revival Blessing put on its user's slot comes off once the Pokémon is
+//! revived, as in Showdown (`moves/revivalblessing.rs`).
+//!
 //! The Pokémon comes back with half its HP, rounded down, and no status, written
 //! `-heal|p1: Snorlax|117/235|[from] move: Revival Blessing`. Showdown doesn't sort or
 //! name this action, but checks for waiting effects after it (`Update`), a moment named
@@ -24,6 +27,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::conditions::At;
 use crate::send_out;
 use crate::state::RestOfTurn;
 use crate::{
@@ -71,6 +75,8 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         ),
     ];
     battle.add_with_hp(revived, LineKind::Heal, args);
+    // Showdown takes the mark off its user's slot once the Pokémon is revived.
+    battle.remove_condition(At::Slot(rest.after, "revivalblessing"));
     if battle.after_action()? {
         return Ok(());
     }

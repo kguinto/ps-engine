@@ -188,7 +188,7 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId) {
         .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
     let lock = EffectName::new("choicelock").expect("an effect");
     if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
-        battle.set_condition(Holding::Pokemon(user), lock, Remaining::UntilEnded);
+        battle.set_condition(user, lock, Remaining::UntilEnded);
     }
 }
 

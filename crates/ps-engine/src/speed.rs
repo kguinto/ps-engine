@@ -16,6 +16,7 @@
 //! Speed can come in or be used. Speed is at most 10,000.
 
 use crate::battle::Battle;
+use crate::conditions::{PseudoWeather, Tailwind, Weather};
 use crate::{
     AbilityId, BattleState, BoostStat, ItemId, PokemonId, Position, RollId, StatusId, StepError,
 };
@@ -34,13 +35,11 @@ pub(crate) fn speed(state: &BattleState, id: PokemonId) -> i32 {
     if pokemon.item() == ItemId::new("choicescarf") {
         modifier = chain(modifier, 6144);
     }
-    let rain = state
-        .weather()
-        .is_some_and(|weather| weather.id.as_str() == "raindance");
+    let rain = state.field().weather_is(Weather::RainDance);
     if rain && pokemon.ability() == AbilityId::new("swiftswim").expect("an ability") {
         modifier = chain(modifier, 8192);
     }
-    if state.side(id.side).has_condition("tailwind") {
+    if state.side(id.side).conditions().get::<Tailwind>().is_some() {
         modifier = chain(modifier, 8192);
     }
     // Showdown's `modify`: the value times the multiplier, rounded half down.
@@ -57,7 +56,7 @@ pub(crate) fn speed(state: &BattleState, id: PokemonId) -> i32 {
 /// Room, so that the slowest go first.
 pub(crate) fn action_speed(state: &BattleState, id: PokemonId) -> i32 {
     let speed = speed(state, id);
-    if state.has_field("trickroom") {
+    if state.field().has(PseudoWeather::TrickRoom) {
         -speed
     } else {
         speed

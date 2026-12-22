@@ -21,7 +21,6 @@ use std::borrow::Cow;
 
 use super::MoveHooks;
 use crate::battle::Battle;
-use crate::trace::Holding;
 use crate::{Arg, Effect, EffectName, LineKind, MoveId, PokemonId, Remaining, StepError};
 
 /// Showdown's name for the condition, which is the move's.
@@ -44,7 +43,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         {
             return Ok(false);
         }
-        let on = Holding::Pokemon(user);
+        let on = user;
         battle.set_condition(on, condition(), Remaining::UntilEnded);
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(user)),

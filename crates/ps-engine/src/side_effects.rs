@@ -22,13 +22,13 @@ use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
 use crate::Remaining;
 use crate::battle::Battle;
+use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::moves;
 use crate::recharge;
-use crate::trace::Holding;
 use crate::{
-    AbilityId, BoostStat, ConditionId, Direction, Effect, EffectName, Moment, Question, RollId,
-    RollTarget, StepError, TypeName,
+    AbilityId, BoostStat, Direction, Effect, EffectName, Moment, Question, RollId, RollTarget,
+    StepError, TypeName,
 };
 
 /// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
@@ -134,7 +134,7 @@ fn apply(
                 .volatiles()
                 .contains_key(&flinch)
             {
-                let on = Holding::Pokemon(hit.target);
+                let on = hit.target;
                 battle.set_condition(on, flinch, Remaining::Turns(1));
             }
         }
@@ -172,10 +172,7 @@ fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
     let immune = match status {
         StatusId::Brn => has(TypeName::Fire),
         StatusId::Par => has(TypeName::Electric),
-        StatusId::Frz => {
-            let sun = ConditionId::new("sunnyday").expect("a condition");
-            has(TypeName::Ice) || battle.state.weather().is_some_and(|w| w.id == sun)
-        }
+        StatusId::Frz => has(TypeName::Ice) || battle.state.field().weather_is(Weather::SunnyDay),
         StatusId::Psn | StatusId::Tox => {
             let immunity = AbilityId::new("immunity").expect("an ability");
             has(TypeName::Poison) || has(TypeName::Steel) || target.ability() == immunity

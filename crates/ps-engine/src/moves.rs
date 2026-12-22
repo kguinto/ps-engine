@@ -18,10 +18,10 @@
 mod curse;
 mod helpinghand;
 pub(crate) mod imprison;
-mod revivalblessing;
+pub(crate) mod revivalblessing;
 mod spite;
-mod tailwind;
-mod trickroom;
+pub(crate) mod tailwind;
+pub(crate) mod trickroom;
 
 use std::borrow::Cow;
 

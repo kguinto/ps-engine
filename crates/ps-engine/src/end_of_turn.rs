@@ -19,25 +19,25 @@
 //! Pokémon knocked out by an effect faint once it's done (`faint.rs`), and if that wins
 //! the battle, the end of the turn stops there, without its `upkeep` line.
 //!
-//! What the weather, terrain, Trick Room and Tailwind do then is in
-//! `field_countdown.rs`.
+//! Conditions on the field, a side or a slot come in with their steps from their own
+//! hooks (`conditions.rs`); this counts down those that last a number of turns, through
+//! `conditions/lifecycle.rs`, then runs what they do if they're still there. What the
+//! weather and terrain do is in `conditions/weather.rs` and `conditions/terrain.rs`.
 
 use crate::battle::Battle;
+use crate::conditions::{At, ConditionResidual};
 use crate::effects::{self, Residual};
-use crate::field_countdown;
 use crate::trace::Holding;
 use crate::{
-    BattleState, Effect, EffectName, Handler, LineKind, Moment, MoveId, PokemonId, Position,
-    Question, SideId, Slot, StepError,
+    BattleState, Effect, EffectName, Handler, LineKind, Moment, PokemonId, Position, Question,
+    Remaining, Slot, StepError,
 };
 
 /// An effect that acts at the end of the turn.
 #[derive(Clone, Copy)]
 enum Waiting {
-    Weather,
-    Tailwind(SideId),
-    TrickRoom,
-    Terrain,
+    /// A condition on the field, a side or a slot.
+    Condition { at: At, residual: ConditionResidual },
     Effect {
         holder: PokemonId,
         position: Position,
@@ -46,19 +46,14 @@ enum Waiting {
     },
     /// A condition on a Pokémon that runs out. None of those the engine has do anything
     /// else at the end of the turn, or say anything when they end.
-    Lasting {
-        holder: PokemonId,
-        name: EffectName,
-    },
+    Lasting { holder: PokemonId, name: EffectName },
 }
 
 impl Waiting {
     /// Its step, or `None` for the last, unnumbered one.
     const fn step(self) -> Option<u8> {
         match self {
-            Self::Weather => Some(1),
-            Self::Tailwind(_) => Some(26),
-            Self::TrickRoom | Self::Terrain => Some(27),
+            Self::Condition { residual, .. } => residual.order,
             Self::Effect { residual, .. } => Some(residual.order),
             Self::Lasting { .. } => None,
         }
@@ -113,22 +108,11 @@ const fn moment(step: Option<u8>) -> Moment {
 }
 
 fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
-    let mut waiting = Vec::new();
-    if battle.state.weather().is_some() {
-        waiting.push(Waiting::Weather);
-    }
-    for side in SideId::ALL {
-        if battle.state.side(side).has_condition("tailwind") {
-            waiting.push(Waiting::Tailwind(side));
-        }
-    }
-    // Trick Room's sub-order is 1 and the terrain's 7, in the same step.
-    if battle.state.has_field("trickroom") {
-        waiting.push(Waiting::TrickRoom);
-    }
-    if battle.state.terrain().is_some() {
-        waiting.push(Waiting::Terrain);
-    }
+    let mut waiting: Vec<Waiting> = battle
+        .residual_conditions()
+        .into_iter()
+        .map(|(at, residual)| Waiting::Condition { at, residual })
+        .collect();
     for (position, holder) in battle.state.active() {
         if battle.state.pokemon(holder).hp() == 0 {
             continue;
@@ -155,18 +139,24 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
     waiting
 }
 
-/// One step's effects in order. Effects of Pokémon go by recorded speed, then by kind,
-/// and Tailwind on each side as if it had a Speed of 0, with ties settled by the step's
-/// roll. The field's effects are alone in their steps, or in a fixed order, and the
-/// conditions that run out do nothing else, so their order doesn't matter.
+/// One step's effects in order. Effects of Pokémon and conditions on slots go by the
+/// recorded speed of the Pokémon there, then by kind, and conditions on a side as if it
+/// had a Speed of 0, with ties settled by the step's roll. The field's conditions are
+/// alone in their steps, or in order of their sub-orders (Trick Room's 1, then the
+/// terrain's 7), and the conditions on a Pokémon that run out do nothing else, so their
+/// order doesn't matter.
 fn order(
     battle: &mut Battle<'_>,
     here: Vec<Waiting>,
     name: crate::RollId,
 ) -> Result<Vec<Waiting>, StepError> {
-    let (mut keyed, fixed): (Vec<Waiting>, Vec<Waiting>) = here
+    let (mut keyed, mut fixed): (Vec<Waiting>, Vec<Waiting>) = here
         .into_iter()
         .partition(|w| key(&battle.state, w).is_some());
+    fixed.sort_by_key(|w| match w {
+        Waiting::Condition { residual, .. } => residual.sub_order,
+        _ => u8::MAX,
+    });
     if keyed.len() < 2 {
         return Ok(fixed.into_iter().chain(keyed).collect());
     }
@@ -199,41 +189,45 @@ fn key(state: &BattleState, waiting: &Waiting) -> Option<((i32, u8), Position)> 
             let speed = state.pokemon(holder).recorded_speed();
             Some(((-speed, residual.sub_order), position))
         }
-        // A side has no Speed, and 5 is Tailwind's `onSideResidualSubOrder`.
-        Waiting::Tailwind(side) => Some(((0, 5), Position::new(side, Slot::A))),
+        // A side has no Speed.
+        Waiting::Condition {
+            at: At::Side(side, _),
+            residual,
+        } => Some(((0, residual.sub_order), Position::new(side, Slot::A))),
+        // Showdown finds a slot's conditions through the Pokémon in it.
+        Waiting::Condition {
+            at: At::Slot(position, _),
+            residual,
+        } => {
+            let speed = state
+                .at(position)
+                .map_or(0, |id| state.pokemon(id).recorded_speed());
+            Some(((-speed, residual.sub_order), position))
+        }
         _ => None,
     }
 }
 
 fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
-    let on_field = |battle: &mut Battle<'_>, effect| {
-        battle.trace_handler(effect, Holding::Field, Handler::FieldResidual);
-    };
     match waiting {
-        Waiting::Weather => {
-            if let Some(weather) = battle.state.weather() {
-                on_field(battle, Effect::Condition(weather.id));
+        Waiting::Condition { at, residual } => {
+            let Some(effect) = battle.condition_effect(at) else {
+                return Ok(());
+            };
+            let handler = match at {
+                At::Weather | At::Terrain | At::PseudoWeather(_) => Handler::FieldResidual,
+                At::Side(..) => Handler::SideResidual,
+                At::Slot(..) => Handler::Residual,
+            };
+            battle.trace_handler(effect, at.holding(), handler);
+            if let Some(error) = residual.unported.and_then(|unported| unported(battle)) {
+                return Err(error);
             }
-            field_countdown::weather(battle)
-        }
-        Waiting::Terrain => {
-            if let Some(terrain) = battle.state.terrain() {
-                on_field(battle, Effect::Move(terrain.id));
+            if battle.count_down(at)
+                && let Some(run) = residual.run
+            {
+                run(battle, at.holding())?;
             }
-            field_countdown::terrain(battle)
-        }
-        Waiting::TrickRoom => {
-            on_field(
-                battle,
-                Effect::Move(MoveId::new("trickroom").expect("a move")),
-            );
-            field_countdown::trick_room(battle);
-            Ok(())
-        }
-        Waiting::Tailwind(side) => {
-            let tailwind = Effect::Move(MoveId::new("tailwind").expect("a move"));
-            battle.trace_handler(tailwind, Holding::Side(side), Handler::SideResidual);
-            field_countdown::tailwind(battle, side);
             Ok(())
         }
         Waiting::Effect {
@@ -251,8 +245,11 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
         Waiting::Lasting { holder, name } => {
             let volatiles = battle.state.pokemon(holder).volatiles();
             if let Some(&Some(turns)) = volatiles.get(&name) {
-                let left = field_countdown::count_down(turns);
-                battle.set_condition(Holding::Pokemon(holder), name, left);
+                let left = match turns.saturating_sub(1) {
+                    0 => Remaining::Ended,
+                    left => Remaining::Turns(left),
+                };
+                battle.set_condition(holder, name, left);
             }
             Ok(())
         }

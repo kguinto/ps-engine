@@ -111,6 +111,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     };
     let patch = battle.patch;
     battle.state.pokemon_mut(user).change_forme(forme, patch);
+    // Showdown's `formeChange` gives it the forme's ability with `setAbility`, which
+    // makes the ability's state anew.
+    battle.number_ability(user);
     let shown = battle.pokemon_ref(user);
     battle.add(
         LineKind::DetailsChange,
