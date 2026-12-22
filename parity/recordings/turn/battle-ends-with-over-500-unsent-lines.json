@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "3f64d2d64baee0a8c1cf18fc7665793ba7fb6a2679df9f47f42601ca811b2394",
+"scenario": "f07690fff0e342a385ed1a977bb314a41cc1c587781fed20013849349aa1c8b1",
 "winner": "Blue",
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"gengar","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"cursedbody","types":["Ghost","Poison"],"stats":{"atk":85,"def":80,"spa":150,"spd":95,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["perishsong",8,8],["nastyplot",20,20],["haze",20,20]]},{"species":"metagross","position":null,"hp":155,"maxhp":155,"status":null,"item":null,"ability":"clearbody","types":["Steel","Psychic"],"stats":{"atk":155,"def":150,"spa":115,"spd":110,"spe":90},"boosts":{},"speed":90,"volatiles":{},"moves":[["irondefense",16,16],["cosmicpower",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"alakazam","position":null,"hp":130,"maxhp":130,"status":null,"item":null,"ability":"innerfocus","types":["Psychic"],"stats":{"atk":70,"def":65,"spa":155,"spd":115,"spe":140},"boosts":{},"speed":140,"volatiles":{},"moves":[["calmmind",20,20],["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"immunity","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["amnesia",20,20],["helpinghand",20,20]]}]}]},
 "steps": [

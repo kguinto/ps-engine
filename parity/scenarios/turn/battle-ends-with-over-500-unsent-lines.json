@@ -19,19 +19,8 @@
           "ability": "cursedbody",
           "item": null,
           "nature": "serious",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "perishsong",
-            "nastyplot",
-            "haze"
-          ]
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["perishsong", "nastyplot", "haze"]
         },
         {
           "nickname": null,
@@ -41,18 +30,8 @@
           "ability": "clearbody",
           "item": null,
           "nature": "serious",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "irondefense",
-            "cosmicpower"
-          ]
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["irondefense", "cosmicpower"]
         }
       ]
     },
@@ -67,18 +46,8 @@
           "ability": "innerfocus",
           "item": null,
           "nature": "serious",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "calmmind",
-            "nastyplot"
-          ]
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["calmmind", "nastyplot"]
         },
         {
           "nickname": null,
@@ -88,150 +57,44 @@
           "ability": "immunity",
           "item": null,
           "nature": "serious",
-          "stat_points": {
-            "hp": 0,
-            "atk": 0,
-            "def": 0,
-            "spa": 0,
-            "spd": 0,
-            "spe": 0
-          },
-          "moves": [
-            "amnesia",
-            "helpinghand"
-          ]
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["amnesia", "helpinghand"]
         }
       ]
     }
   ],
   "choices": [
-    {
-      "p1": "team 12",
-      "p2": "team 12"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 1, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    },
-    {
-      "p1": "move 3, move 2",
-      "p2": "move 2, move 2 -1"
-    },
-    {
-      "p1": "move 2, move 1",
-      "p2": "move 1, move 1"
-    }
+    { "p1": "team 12", "p2": "team 12" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 1, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" },
+    { "p1": "move 3, move 2", "p2": "move 2, move 2 -1" },
+    { "p1": "move 2, move 1", "p2": "move 1, move 1" }
   ]
 }
