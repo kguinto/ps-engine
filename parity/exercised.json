@@ -502,7 +502,7 @@
   "move:icespinner": {"scenarios":["move/ice-spinner-ends-terrain","move/ice-spinner-ends-terrain-through-substitute"],"random":20,"subject_of":["move/ice-spinner-ends-terrain","move/ice-spinner-ends-terrain-through-substitute"]},
   "move:imprison": {"scenarios":["choice/move-blocked-by-imprison-is-refused","choice/move-blocked-by-imprison-is-refused-in-singles","move/imprison-blocks-shared-moves","turn/disable-and-imprison"],"random":20,"subject_of":["move/imprison-blocks-shared-moves","turn/disable-and-imprison"]},
   "move:infernalparade": {"scenarios":["move/infernal-parade-stronger-on-status"],"random":0,"subject_of":["move/infernal-parade-stronger-on-status"]},
-  "move:ingrain": {"scenarios":["move/ingrain-heals-and-holds-ground"],"random":12,"subject_of":["move/ingrain-heals-and-holds-ground"],"missed":{"engine:pokemon isGrounded":["&& this.battle.gen >= 4","return true;"]}},
+  "move:ingrain": {"scenarios":["move/ingrain-heals-and-holds-ground"],"random":12,"subject_of":["move/ingrain-heals-and-holds-ground"],"missed":{"engine:pokemon isGrounded":["&& this.battle.gen >= 4","return true; (2)"]}},
   "move:instruct": {"scenarios":["move/baneful-bunker-ends-repeated-raging-fury","move/fake-out-fails-when-repeated","move/first-impression-fails-when-repeated","move/helping-hand-fails-after-partner-moved","move/helping-hand-repeated-by-instruct","move/instruct-before-target-moves","move/instruct-cannot-repeat-recharge-move","move/instruct-repeats-move","move/kings-shield-ends-repeated-raging-fury","move/protect-ends-raging-fury-used-twice","move/spiky-shield-ends-raging-fury-used-twice"],"random":3,"subject_of":["move/instruct-before-target-moves","move/instruct-cannot-repeat-recharge-move","move/instruct-repeats-move"]},
   "move:jawlock": {"scenarios":["move/jaw-lock-cannot-trap-ghost","move/jaw-lock-traps-both"],"random":1,"subject_of":["move/jaw-lock-cannot-trap-ghost","move/jaw-lock-traps-both"]},
   "move:kingsshield": {"scenarios":["ability/stance-change-by-move","move/kings-shield-ends-repeated-raging-fury","move/kings-shield-lets-status-through","move/kings-shield-lowers-attack-on-contact","move/kings-shield-stops-outrage","move/kings-shield-turns-away-dragon-darts"],"random":0,"subject_of":["move/kings-shield-ends-repeated-raging-fury","move/kings-shield-lets-status-through","move/kings-shield-lowers-attack-on-contact","move/kings-shield-stops-outrage","move/kings-shield-turns-away-dragon-darts"]},
@@ -678,8 +678,8 @@
   "missed": {
    "fieldEvent": [
     "return;",
-    "{ continue; }",
-    "{ continue; } (2)"
+    "{ continue; } (2)",
+    "{ continue; } (3)"
    ],
    "runEvent": [
     "continue;",
@@ -775,8 +775,8 @@
     "&& damage.some((val, i) => val === 0 && !!targetsCopy[i])"
    ],
    "spreadMoveHit": [
-    "targets[i] = false;",
-    "targets[i] = false; (2)"
+    "targets[i] = false; (2)",
+    "targets[i] = false; (3)"
    ],
    "getSpreadDamage": [
     "{ if (damage[i] === false && !isSecondary && !isSelf) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[sti…"
@@ -835,15 +835,15 @@
     "{ for (const [i, moveRequest] of request.maxMoves.maxMoves.entries()) { if (moveid === moveRequest.move) { moveid = requ…",
     "{ for (const [i, moveRequest] of request.canZMove.entries()) { if (!moveRequest) continue; if (moveid === (0, import_dex…",
     "{ return this.emitChoiceError(`Can't move: Your ${pokemon.name} doesn't have a move matching ${moveid}`); }",
-    "continue;",
-    "continue; (2)",
+    "continue; (3)",
+    "continue; (4)",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }",
     "|| 0",
     "this.choice.cantUndo = true;",
     "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…",
     "{ disabledSource = m.disabledSource; }",
-    "&& !mixandmega"
+    "&& !mixandmega (2)"
    ],
    "updateDisabledRequest": [
     "{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…"
@@ -852,7 +852,7 @@
     "return this.emitChoiceError(`Can't switch: You sent more choices than unfainted Pok\\xE9mon`); }",
     "{ slot = 0; while (!this.pokemon[slot].fainted) slot++; }",
     "return this.choosePass();",
-    "slot++;",
+    "slot++; (2)",
     "{ return this.emitChoiceError(`Can't switch: You have to pass to a fainted Pok\\xE9mon`); }",
     "{ return this.emitChoiceError(`Can't switch: You can't switch to a fainted Pok\\xE9mon`); }"
    ],
@@ -862,10 +862,10 @@
    "choose": [
     "? `Can't do anything: The game is over`",
     "{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }",
-    "return error();",
-    "return error(); (2)",
+    "return error(); (3)",
+    "return error(); (4)",
     "case \"auto\":",
-    "return false;",
+    "return false; (6)",
     "default: this.emitChoiceError(`Unrecognized choice: ${choiceString}`); break;"
    ],
    "choosePass": [
@@ -892,7 +892,7 @@
     "return { targets: [], pressureTargets: [] };"
    ],
    "ignoringAbility": [
-    "return true;"
+    "return true; (2)"
    ],
    "ignoringItem": [
     "return true;"
@@ -914,7 +914,7 @@
     "return false; (4)"
    ],
    "setStatus": [
-    "return false;",
+    "return false; (2)",
     "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); }"
    ],
    "eatItem": [
@@ -927,13 +927,13 @@
     "return false;",
     "&& source === this",
     "{ return false; }",
-    "return false; (2)"
+    "return false; (4)"
    ],
    "setAbility": [
     "return false;"
    ],
    "addVolatile": [
-    "return false;",
+    "return false; (2)",
     "{ this.battle.add(\"-immune\", this); }",
     "else { source.volatiles[linkedStatus.toString()].linkedPokemon.push(this); }"
    ],
