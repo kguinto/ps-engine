@@ -28,6 +28,7 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
+use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
 use crate::trace::Holding;
 use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError};
@@ -157,6 +158,15 @@ pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepEr
     run_on_field(battle, name, Handler::Update, |hooks| hooks.update)
 }
 
+/// Showdown's sub-order for an ability's or an item's handler, which puts abilities
+/// before items when all else is the same.
+pub(crate) const fn sub_order(effect: Effect) -> u8 {
+    match effect {
+        Effect::Item(_) => 8,
+        _ => 7,
+    }
+}
+
 impl Battle<'_> {
     /// Showdown's check for effects waiting to act (`Update`), made after each action
     /// and at set points in a turn: a moment, counted whether or not anything acts, then
@@ -182,23 +192,29 @@ fn run_on_field(
         }
         for (effect, hooks) in of(battle, holder) {
             if let Some(hook) = which(&hooks) {
-                let kind = u8::from(matches!(effect, Effect::Item(_)));
                 let speed = battle.state.pokemon(holder).recorded_speed();
-                waiting.push((
-                    (-hook.priority, -speed, kind),
-                    position,
-                    holder,
-                    effect,
-                    hook,
-                ));
+                let precedence = Precedence::speed(speed)
+                    .priority(hook.priority)
+                    .sub_order(sub_order(effect));
+                waiting.push((precedence, position, holder, effect, hook));
             }
         }
+    }
+    waiting.sort_by_key(|w| (w.0, w.1));
+    let ranked: Vec<Ranked> = waiting
+        .iter()
+        .map(|w| Ranked::new(w.0, w.1).of(w.3))
+        .collect();
+    // Showdown runs `Update` on everyone on the field, sorted by recorded speed, so it
+    // meets a tie between them even where nothing that acts is tied, and nothing is
+    // rolled.
+    if handler == Handler::Update && !speed::has_tie(&ranked) {
+        battle.trace_field_ties(name);
     }
     if waiting.is_empty() {
         return Ok(());
     }
-    waiting.sort_by_key(|w| (w.0, w.1));
-    let order = battle.speed_sort(waiting.iter().map(|w| (w.0, w.1)).collect(), name)?;
+    let order = battle.speed_sort(ranked, name)?;
     // A holder with two effects is in the order twice: each time, its next one acts.
     let mut done = vec![false; waiting.len()];
     for position in order {

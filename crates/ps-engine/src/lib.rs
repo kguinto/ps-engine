@@ -87,6 +87,7 @@ mod battle;
 mod boosts;
 mod changes;
 mod choice;
+mod conditions;
 mod damage;
 mod dice;
 mod drag;
@@ -94,7 +95,6 @@ mod effects;
 mod effects_with_code;
 mod end_of_turn;
 mod faint;
-mod field_countdown;
 mod grounded;
 mod hit_steps;
 mod id;
@@ -103,6 +103,7 @@ mod mega;
 mod modifier;
 mod moves;
 mod next_turn;
+mod numbering;
 mod paralysis;
 mod patch_data;
 mod pokemon;
@@ -136,6 +137,11 @@ mod use_move;
 
 pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
+pub use conditions::{
+    ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, EffectState, Field,
+    Flinch, HelpingHand, Imprison, MustRecharge, Paralysis, PseudoWeather, RevivalBlessing,
+    SideCondition, SlotCondition, StartOrder, Status, Tailwind, Terrain, Volatile, Weather,
+};
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
 };
@@ -149,11 +155,12 @@ pub use rolls::{
     RollId, RollOption, RollRecord, RollTarget, RollValue, Rolls, Stage,
 };
 pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
-pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
+pub use state::{BattleResult, BattleState, Phase, Side};
 pub use step::{
     MidTurnPlan, StepError, StepOptions, StepOutput, SwitchReason, TurnInput, TurnOutput,
     Unavailable, legal_choices, run_turn, step, step_with,
 };
 pub use trace::{
-    CalculationStep, Change, DamageCalculation, Handler, Holder, Remaining, TraceEvent,
+    CalculationStep, Change, ConditionChange, DamageCalculation, Handler, Holder, OrderEntry,
+    TraceEvent,
 };

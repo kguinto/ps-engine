@@ -601,6 +601,45 @@ mod tests {
     }
 
     #[test]
+    fn the_engines_orders_and_ties_hide_with_showdowns() {
+        use crate::engine_events::{EngineEvent, OrderEntry};
+        let mut view = view();
+        let name = "t0:switch-in:effect-order".parse().unwrap();
+        let entry = |who: &str| OrderEntry {
+            who: who.to_owned(),
+            what: Some("ability:intimidate".to_owned()),
+            priority: Some(0),
+            fraction: None,
+            speed: Some(50),
+            sub_order: Some(7),
+        };
+        view.steps[1].engine_trace.extend([
+            EngineEvent::Tie {
+                at: 0,
+                name,
+                tied: vec![vec!["p1a".to_owned(), "p2a".to_owned()]],
+                rolled: true,
+            },
+            EngineEvent::Order {
+                at: 0,
+                name,
+                entries: vec![entry("p2a"), entry("p1a")],
+            },
+        ]);
+        let page = html(&view, &Around::default());
+        assert!(page.contains(
+            "<tr class=\"kind-engine kind-named\"><td class=\"n\"></td><td></td><td class=\"n\"></td><td>\
+             <span class=\"tag engine\">tie</span>t0:switch-in:effect-order: p1a, p2a</td></tr>"
+        ));
+        assert!(page.contains(
+            "<span class=\"tag engine\">order</span>t0:switch-in:effect-order: \
+             p2a ability:intimidate (priority 0, speed 50, sub-order 7) → \
+             p1a ability:intimidate (priority 0, speed 50, sub-order 7)</td></tr>"
+        ));
+        assert!(page.contains("<tr class=\"kind-engine kind-order\">"));
+    }
+
+    #[test]
     fn a_line_only_one_side_has_leaves_a_gap() {
         let (view, last) = view_that_differs(|log| {
             log.remove(1);

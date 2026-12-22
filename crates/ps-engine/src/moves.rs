@@ -17,15 +17,15 @@
 //! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
 //! Anything else stops the battle with an error naming it when it's used.
 
-mod chillyreception;
+pub(crate) mod chillyreception;
 mod curse;
-mod helpinghand;
+pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 mod partingshot;
-mod revivalblessing;
+pub(crate) mod revivalblessing;
 mod spite;
-mod tailwind;
-mod trickroom;
+pub(crate) mod tailwind;
+pub(crate) mod trickroom;
 
 use std::borrow::Cow;
 

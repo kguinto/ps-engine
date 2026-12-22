@@ -49,3 +49,13 @@ _Avoid_: result (that's a **verdict**), roll (that's the random result, not its 
 **Verified**:
 Run by scenarios whose **verdict** is a **match**, rather than only by scenarios on Showdown. An effect is verified when a scenario written to test it matches, every block of its code runs in a matching scenario, and its rolls give every **outcome** they need there. A method of the battle engine is verified when every block of it runs in a matching scenario. Random battles never count.
 _Avoid_: checked, covered
+
+## The battle engine
+
+**Condition**:
+An effect that stays on something for a while: on the whole field (weather, terrain, or others such as Trick Room), on a side (Tailwind), on a slot, whoever is in it (Revival Blessing's mark), or on a Pokémon (Helping Hand's, which Showdown calls a volatile). Each kind is an enum with a variant per condition, named by Showdown's id.
+_Avoid_: effect (that's anything that can cause things, conditions included)
+
+**Start order**:
+The number Showdown gives an effect's state when it's made, from one count for the whole battle: its `effectOrder`. Conditions on a side or slot, and a Pokémon's ability, item, status and volatile conditions while it's on the field, are numbered; conditions on the whole field aren't. Showdown uses it to break some ties, such as between entry hazards.
+_Avoid_: effect order (that's the **question** that settles ties between effects in a step)
