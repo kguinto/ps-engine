@@ -1052,6 +1052,9 @@ blocks = [
   { effect = "engine:actions", callback = "modifyDamage", code = '{ stab = 2; }' },
   { effect = "engine:side", callback = "chooseMove", code = '''{ return this.emitChoiceError(`Can't move: You can't Z-move more than once per battle`); }''' },
   { effect = "engine:side", callback = "chooseMove", code = '&& this.battle.gen !== 9' },
+  { effect = "engine:side", callback = "chooseMove", code = '{ for (const [i, moveRequest] of request.maxMoves.maxMoves.entries()) { if (moveid === moveRequest.move) { moveid = requ…' },
+  { effect = "engine:side", callback = "chooseMove", code = '{ for (const [i, moveRequest] of request.canZMove.entries()) { if (!moveRequest) continue; if (moveid === (0, import_dex…' },
+  { effect = "engine:side", callback = "chooseMove", code = '&& !mixandmega (2)' },
   { effect = "engine:pokemon", callback = "getUndynamaxedHP", code = '{ return Math.ceil(hp * this.baseMaxhp / this.maxhp); }' },
   { effect = "engine:pokemon", callback = "getMoves", code = '{ const canCauseStruggle = ["Encore", "Disable", "Taunt", "Assault Vest", "Belch", "Stuff Cheeks"]; disabled = this.maxM…' },
   { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'if (this.species.isMega || this.species.isPrimal' },
@@ -1263,6 +1266,8 @@ blocks = [
   { effect = "engine:pokemon", callback = "transformInto", code = 'return false; (3)' },
   { effect = "engine:pokemon", callback = "setSpecies", code = 'return null;' },
   { effect = "engine:pokemon", callback = "formeChange", code = 'return false;' },
+  { effect = "engine:rules", callback = "teampreview.onBegin", code = '{ this.add("rule", "Tera Type Preview: Tera Types are shown at Team Preview"); }' },
+  { effect = "engine:rules", callback = "teampreview.onTeamPreview", code = '{ for (const side of this.sides) { let buf = ``; for (const pokemon of side.pokemon) { buf += buf ? ` / ` : `raw|${side.…' },
 ]
 
 [[excluded]]
@@ -2157,4 +2162,56 @@ blocks = [
 reason = "a move aimed at a side or the whole field always has its user, or a place on the foes' side, as its target, and both are in the list"
 blocks = [
   { effect = "engine:pokemon", callback = "getMoveTargets", code = '{ this.battle.retargetLastMove(targets[targets.length - 1]); }' },
+]
+
+[[excluded]]
+reason = "every caller deals a share of the Pokémon's maximum HP, or Struggle's recoil of at least 1, so the damage is never 0"
+blocks = [
+  { effect = "engine:battle", callback = "directDamage", code = 'return 0; (2)' },
+]
+
+[[excluded]]
+reason = "Champions' formeChange only marks a Pokémon to change back when it faints for Terastallization, which Champions doesn't have, and Power Construct marks it only for Zygarde"
+needs = ["pokemon:zygarde"]
+blocks = [
+  { effect = "engine:battle", callback = "resolveFaints", code = '&& !pokemon.transformed' },
+  { effect = "engine:battle", callback = "resolveFaints", code = '{ pokemon.baseSpecies = this.dex.species.get(pokemon.set.species || pokemon.set.name); pokemon.baseAbility = (0, import_…' },
+  { effect = "engine:battle", callback = "resolveFaints", code = '{ pokemon.details = pokemon.getUpdatedDetails(); if (!illusion) this.add("detailschange", pokemon, pokemon.details, "[si…' },
+]
+
+[[excluded]]
+reason = "a Pokémon locked into a move has `maybeLocked` cleared by the request made at the start of chooseMove, and nothing in Champions handles SemiLockMove"
+blocks = [
+  { effect = "engine:side", callback = "chooseMove", code = 'this.choice.cantUndo = true;' },
+]
+
+[[excluded]]
+reason = "getMoves doesn't copy a move's `disabledSource`, so there's never one to copy here"
+blocks = [
+  { effect = "engine:side", callback = "chooseMove", code = '{ disabledSource = m.disabledSource; }' },
+]
+
+[[excluded]]
+reason = "autoChoose always returns true, or throws"
+blocks = [
+  { effect = "engine:side", callback = "choose", code = 'return false; (6)' },
+]
+
+[[excluded]]
+reason = "a move always gets here with a target, and for a fainted foe Champions' getRandomTarget always gives a Pokémon: it gives none only for a move aimed at an ally, which never has a foe as its target"
+blocks = [
+  { effect = "engine:pokemon", callback = "getMoveTargets", code = 'return { targets: [], pressureTargets: [] };' },
+]
+
+[[excluded]]
+reason = "only Eject Pack refuses to be used, and it isn't in ps-data"
+needs = ["item:ejectpack"]
+blocks = [
+  { effect = "engine:pokemon", callback = "useItem", code = 'return false; (4)' },
+]
+
+[[excluded]]
+reason = "Champions' VGC and BSS formats give Item Clause a value, through Flat Rules (`Item Clause = 1`)"
+blocks = [
+  { effect = "engine:rules", callback = "itemclause.onBegin", code = '|| 1' },
 ]

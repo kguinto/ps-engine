@@ -700,8 +700,7 @@
     "{ retVals[i] = false; continue; }"
    ],
    "directDamage": [
-    "return 0;",
-    "return 0; (2)"
+    "return 0;"
    ],
    "heal": [
     "damage = 1;",
@@ -721,10 +720,7 @@
     ": null"
    ],
    "resolveFaints": [
-    "return true;",
-    "&& !pokemon.transformed",
-    "{ pokemon.baseSpecies = this.dex.species.get(pokemon.set.species || pokemon.set.name); pokemon.baseAbility = (0, import_…",
-    "{ pokemon.details = pokemon.getUpdatedDetails(); if (!illusion) this.add(\"detailschange\", pokemon, pokemon.details, \"[si…"
+    "return true;"
    ],
    "runAction": [
     "{ this.queue.addChoice({ choice: \"instaswitch\", pokemon: action.target, target: action.target }); }"
@@ -831,17 +827,12 @@
    "chooseMove": [
     "{ return this.emitChoiceError(`Can't move: You sent more choices than unfainted Pok\\xE9mon.`); }",
     "|| \"normal\"",
-    "{ for (const [i, moveRequest] of request.maxMoves.maxMoves.entries()) { if (moveid === moveRequest.move) { moveid = requ…",
-    "{ for (const [i, moveRequest] of request.canZMove.entries()) { if (!moveRequest) continue; if (moveid === (0, import_dex…",
     "continue; (3)",
     "continue; (4)",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }",
     "|| 0",
-    "this.choice.cantUndo = true;",
-    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…",
-    "{ disabledSource = m.disabledSource; }",
-    "&& !mixandmega (2)"
+    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…"
    ],
    "updateDisabledRequest": [
     "{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…"
@@ -863,7 +854,6 @@
     "return error(); (3)",
     "return error(); (4)",
     "case \"auto\":",
-    "return false; (6)",
     "default: this.emitChoiceError(`Unrecognized choice: ${choiceString}`); break;"
    ],
    "choosePass": [
@@ -886,8 +876,7 @@
     "{ move.smartTarget = false; return [target2]; }"
    ],
    "getMoveTargets": [
-    "{ this.battle.retargetLastMove(targets[targets.length - 1]); } (2)",
-    "return { targets: [], pressureTargets: [] };"
+    "{ this.battle.retargetLastMove(targets[targets.length - 1]); } (2)"
    ],
    "ignoringAbility": [
     "return true; (2)"
@@ -924,8 +913,7 @@
     "&& !this.getItem().isGem",
     "return false;",
     "&& source === this",
-    "{ return false; }",
-    "return false; (4)"
+    "{ return false; }"
    ],
    "setAbility": [
     "return false;"
@@ -954,18 +942,7 @@
   }
  },
  "rules": {
-  "methods": 7,
-  "missed": {
-   "itemclause.onBegin": [
-    "|| 1"
-   ],
-   "teampreview.onBegin": [
-    "{ this.add(\"rule\", \"Tera Type Preview: Tera Types are shown at Team Preview\"); }"
-   ],
-   "teampreview.onTeamPreview": [
-    "{ for (const side of this.sides) { let buf = ``; for (const pokemon of side.pokemon) { buf += buf ? ` / ` : `raw|${side.…"
-   ]
-  }
+  "methods": 7
  }
 },
 "outcomes": {
