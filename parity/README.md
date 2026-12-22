@@ -198,8 +198,8 @@ for older generations and what's in `coverage-excluded.toml`. Each exclusion is 
 maintainer's decision, with a reason, for code that no Champions battle can reach, singles
 included, or, as for the turn limit, that one can but the maintainer left out for now. Each
 also has a kind, such as `cant-happen` for a guard that can't fail, which the site groups them
-by; the file's opening comment lists them. The
-command fails if any battle, even a random one, runs it. Where the reason is that Champions
+by; the file's opening comment lists them. The command fails if any battle, even a random
+one, runs it. Where the reason is that Champions
 doesn't have something, such as an item, a test fails if ps-data gets it.
 The command also fails if Showdown doesn't know the name of what's missing, as when it's
 misspelt.
