@@ -6,9 +6,8 @@
 //! Then the target's effects that react to being hurt act (Showdown's `DamagingHit`),
 //! such as Rough Skin. Showdown then checks for effects waiting to act (`Update`); of
 //! those, only Sitrus Berry could act, so the battle stops where it would. Last, a move
-//! with recoil hurts its user by a share of the damage.
-//!
-//! A hit that would knock a Pokémon out stops the battle, since fainting isn't ported.
+//! with recoil hurts its user by a share of the damage, after any Pokémon the hit knocked
+//! out has fainted (`faint.rs`).
 
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
@@ -22,7 +21,7 @@ use crate::{Arg, ConditionId, Effect, ItemId, LineKind, PokemonId, StepError, Ta
 /// If a roll can't be made, or the hit needs something that isn't ported.
 pub(crate) fn hit(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
     let dealt = damage::damage(battle, hit)?;
-    battle.damage(hit.target, dealt, None)?;
+    battle.damage(hit.target, dealt, None);
     let data = hit.usable.data;
     if let Some((numerator, denominator)) = data.drain
         && dealt > 0
@@ -41,13 +40,17 @@ pub(crate) fn hit(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepErro
         }
     }
     update(battle)?;
+    // The hit's knockouts are told now, before recoil. The battle is only checked for a
+    // win here if the user has fainted too.
+    let user_fainted = battle.state.pokemon(hit.user).hp() == 0;
+    battle.resolve_faints(user_fainted, false);
 
     if let Some((numerator, denominator)) = data.recoil
         && dealt > 0
     {
         let amount = ((dealt * numerator * 2 + denominator) / (denominator * 2)).max(1);
         let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
-        battle.damage(hit.user, amount, Some((recoil, hit.user)))?;
+        battle.damage(hit.user, amount, Some((recoil, hit.user)));
     }
     Ok(())
 }
@@ -82,7 +85,11 @@ fn update(battle: &Battle<'_>) -> Result<(), StepError> {
     let sitrus = ItemId::new("sitrusberry").expect("an item");
     for (_, id) in battle.state.active() {
         let pokemon = battle.state.pokemon(id);
-        if pokemon.item() == Some(sitrus) && pokemon.hp() <= pokemon.stats().hp / 2 {
+        // A Pokémon out of HP can't eat it.
+        if pokemon.item() == Some(sitrus)
+            && pokemon.hp() > 0
+            && pokemon.hp() <= pokemon.stats().hp / 2
+        {
             return Err(StepError::Unported("item: Sitrus Berry".into()));
         }
     }

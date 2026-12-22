@@ -121,6 +121,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if hits(battle, &usable, user, target, accuracy)? {
         if usable.data.category == MoveCategory::Status {
             apply(battle, &usable, user, target)?;
+            // Showdown tells of knockouts after a move's hits, status moves' too, and
+            // checks for a win only if the user has fainted.
+            let user_fainted = battle.state.pokemon(user).hp() == 0;
+            battle.resolve_faints(user_fainted, false);
         } else {
             let hit = Hit {
                 usable: &usable,
@@ -140,7 +144,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::EffectOrder,
     };
-    effects::after_move(battle, after)
+    effects::after_move(battle, after)?;
+    battle.resolve_faints(true, false);
+    if !battle.state.ended() {
+        battle.check_win(None);
+    }
+    Ok(())
 }
 
 /// Who the move is aimed at.
@@ -349,6 +358,12 @@ fn apply(
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
         battle.attr_last_move(Tag::Still);
+    }
+    // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
+    // 0 HP, with no line until the faint is told.
+    if usable.data.selfdestruct == Some(ps_data::SelfDestruct::IfHit) {
+        battle.state.pokemon_mut(user).set_hp(0);
+        battle.queue_faint(user);
     }
     Ok(())
 }

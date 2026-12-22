@@ -37,6 +37,7 @@ pub struct Pokemon {
     active_turns: u16,
     volatiles: BTreeMap<EffectName, Option<u8>>,
     pub(crate) unseen: Unseen,
+    marked_fainted: bool,
 }
 
 /// What its player isn't told while it's the last Pokémon on its side's field, as
@@ -133,6 +134,7 @@ impl Pokemon {
             active_turns: 0,
             volatiles: BTreeMap::new(),
             unseen: Unseen::default(),
+            marked_fainted: false,
         })
     }
 
@@ -246,6 +248,25 @@ impl Pokemon {
     #[must_use]
     pub const fn volatiles(&self) -> &BTreeMap<EffectName, Option<u8>> {
         &self.volatiles
+    }
+
+    /// Whether its status is Showdown's `fnt`, which Showdown gives a fainted Pokémon on
+    /// the field once it's to be replaced, in place of any other status, until it is.
+    #[must_use]
+    pub const fn marked_fainted(&self) -> bool {
+        self.marked_fainted
+    }
+
+    /// Marks it fainted, waiting to be replaced.
+    pub(crate) const fn mark_fainted(&mut self) {
+        self.status = None;
+        self.marked_fainted = true;
+    }
+
+    /// Takes away its status as a fainted Pokémon is replaced: Showdown empties it then.
+    pub(crate) const fn clear_fainted_status(&mut self) {
+        self.status = None;
+        self.marked_fainted = false;
     }
 
     pub(crate) const fn volatiles_mut(&mut self) -> &mut BTreeMap<EffectName, Option<u8>> {

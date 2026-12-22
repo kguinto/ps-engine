@@ -232,7 +232,7 @@ fn rough_skin_hurts_an_attacker_that_makes_contact() {
 }
 
 #[test]
-fn a_knockout_isnt_supported_yet() {
+fn a_knocked_out_pokemon_faints_and_its_slot_passes() {
     let mut state = started(
         &["aerialace"],
         set("snorlax", "honeygather", &["nastyplot"]),
@@ -242,8 +242,29 @@ fn a_knockout_isnt_supported_yet() {
         state = attack(&state, &[]).unwrap().state;
     }
     assert_eq!(state.pokemon(TARGET).hp(), 31);
-    let error = attack(&state, &[]).unwrap_err();
-    assert_eq!(error, StepError::Unported("fainting".into()));
+    let knockout = attack(&state, &[]).unwrap();
+    assert_eq!(knockout.state.pokemon(TARGET).hp(), 0);
+    let fainted = knockout
+        .log
+        .iter()
+        .any(|entry| matches!(entry, LogEntry::Line(line) if line.kind == LineKind::Faint));
+    assert!(fainted);
+    // Blue has no one to bring in, so the next turn starts with Snorlax's slot passed.
+    let turn = knockout.state.turn();
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(Some(Position::P2B)),
+            slot(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![slot(None)])),
+    };
+    let next = step(&knockout.state, &choices, Rolls::likeliest()).unwrap();
+    assert_eq!(next.state.turn(), turn + 1);
 }
 
 #[test]

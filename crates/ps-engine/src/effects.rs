@@ -103,7 +103,7 @@ pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)>
 /// was set, as White Herb is used up.
 pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) -> bool {
     let pokemon = battle.state.pokemon(holder);
-    pokemon.hp() > 0
+    !battle.fainted(holder)
         && match effect {
             Effect::Ability(id) => pokemon.ability() == id,
             Effect::Item(id) => pokemon.item() == Some(id),
@@ -117,6 +117,9 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
 pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
     let mut waiting = Vec::new();
     for (position, holder) in battle.state.active() {
+        if battle.fainted(holder) {
+            continue;
+        }
         for (effect, hooks) in of(battle, holder) {
             if let Some(hook) = hooks.any_after_move {
                 let kind = u8::from(matches!(effect, Effect::Item(_)));

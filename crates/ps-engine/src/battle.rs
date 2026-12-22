@@ -36,6 +36,9 @@ pub(crate) struct Battle<'a> {
     pub pending: Vec<PokemonId>,
     /// Where the last `move` line is in the log, for details added to it later.
     last_move_line: Option<usize>,
+    /// Pokémon out of HP that haven't fainted yet, in the order they ran out
+    /// (`faint.rs`).
+    pub faint_queue: Vec<PokemonId>,
 }
 
 impl<'a> Battle<'a> {
@@ -50,6 +53,7 @@ impl<'a> Battle<'a> {
             uses: BTreeMap::new(),
             pending: Vec::new(),
             last_move_line: None,
+            faint_queue: Vec::new(),
         }
     }
 

@@ -43,6 +43,11 @@ pub(crate) enum Progress {
     TeamPreview,
     /// Each side chooses what its Pokémon on the field do this turn.
     Move,
+    /// Sides replace Pokémon that fainted. For each side, then each of its slots, whether
+    /// the Pokémon there has to be replaced: Showdown's `switchFlag`.
+    Switch([[bool; 2]; 2]),
+    /// The battle is over.
+    Ended(BattleResult),
 }
 
 /// An effect on the field and how many turns it has left, counting this one.
@@ -107,7 +112,10 @@ impl BattleState {
     pub fn phase(&self) -> Phase {
         match self.progress {
             Progress::NotStarted => Phase::NotStarted,
-            Progress::TeamPreview | Progress::Move => Phase::Awaiting(ask::requests(self)),
+            Progress::TeamPreview | Progress::Move | Progress::Switch(_) => {
+                Phase::Awaiting(ask::requests(self))
+            }
+            Progress::Ended(result) => Phase::Ended(result),
         }
     }
 
@@ -177,7 +185,15 @@ impl BattleState {
 
     /// Whether the Pokémon are on the field yet.
     pub(crate) const fn started(&self) -> bool {
-        matches!(self.progress, Progress::Move)
+        matches!(
+            self.progress,
+            Progress::Move | Progress::Switch(_) | Progress::Ended(_)
+        )
+    }
+
+    /// Whether the battle is over.
+    pub(crate) const fn ended(&self) -> bool {
+        matches!(self.progress, Progress::Ended(_))
     }
 
     /// Where a Pokémon is, or `None` if it isn't on the field.

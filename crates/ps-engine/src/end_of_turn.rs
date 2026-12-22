@@ -16,6 +16,9 @@
 //! then makes every Pokémon on the field react to it, which is the same step's second
 //! moment (`end-1#2`), and checks for waiting effects, its third.
 //!
+//! Pokémon knocked out by an effect faint once it's done (`faint.rs`), and if that wins
+//! the battle, the end of the turn stops there, without its `upkeep` line.
+//!
 //! What the weather, terrain, Trick Room and Tailwind do then is in
 //! `field_countdown.rs`.
 
@@ -87,6 +90,11 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             .collect();
         for w in order(battle, here, name)? {
             act(battle, w)?;
+            // Showdown tells of knockouts after each effect, and stops if the battle is won.
+            battle.resolve_faints(true, false);
+            if battle.state.ended() {
+                return Ok(());
+            }
         }
     }
 

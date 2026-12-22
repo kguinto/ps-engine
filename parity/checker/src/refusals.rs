@@ -76,7 +76,13 @@ pub(crate) fn try_refusals(
             return Err(differs(index, number, refused_as(engine), refusal.kind));
         }
         let asked = match state.phase() {
-            Phase::Awaiting(requests) => showdown::request::request(requests.side(refusal.side)),
+            Phase::Awaiting(requests) => {
+                let both = showdown::request::requests(&requests);
+                match refusal.side {
+                    SideId::P1 => both.p1,
+                    SideId::P2 => both.p2,
+                }
+            }
             Phase::NotStarted | Phase::Ended(_) => serde_json::Value::Null,
         };
         if let Some((path, found)) = compare::values(&refusal.request, &asked) {

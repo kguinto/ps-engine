@@ -3,8 +3,8 @@
 //! Showdown leaves out a flag that's false, such as `trapped`, from what a Pokémon on
 //! the field can do, and so does this. A request changed by a refused choice is marked
 //! `update`, and a move its player was told is disabled has an empty `disabledSource`.
-//! Showdown adds `noCancel` when only one side is asked something, which this doesn't
-//! yet: no step the engine plays ends that way.
+//! Showdown adds `noCancel` when only one side is asked something, as when only one side
+//! has Pokémon to replace.
 
 use ps_engine::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};
 use serde_json::{Map, Value, json};
@@ -15,10 +15,15 @@ use crate::recording;
 /// Both sides' requests.
 #[must_use]
 pub fn requests(requests: &Requests) -> recording::Requests {
-    recording::Requests {
-        p1: request(&requests.p1),
-        p2: request(&requests.p2),
+    let mut p1 = request(&requests.p1);
+    let mut p2 = request(&requests.p2);
+    let waits = |request: &Request| matches!(request, Request::Wait { .. });
+    match (waits(&requests.p1), waits(&requests.p2)) {
+        (false, true) => p1["noCancel"] = Value::Bool(true),
+        (true, false) => p2["noCancel"] = Value::Bool(true),
+        _ => {}
     }
+    recording::Requests { p1, p2 }
 }
 
 /// One side's request.
