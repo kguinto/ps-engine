@@ -369,10 +369,16 @@ impl Battle<'_> {
         });
     }
 
-    /// Sets the weather, as Showdown's `setWeather` for weather from an ability.
-    pub(crate) fn set_weather(&mut self, weather: ConditionId, source: PokemonId, effect: Effect) {
+    /// Sets the weather, as Showdown's `setWeather` for weather from an ability or a
+    /// move, and says whether it did: not if the same weather is already there.
+    pub(crate) fn set_weather(
+        &mut self,
+        weather: ConditionId,
+        source: PokemonId,
+        effect: Effect,
+    ) -> bool {
         if self.state.weather.is_some_and(|now| now.id == weather) {
-            return;
+            return false;
         }
         let rock = match weather.as_str() {
             "raindance" => "damprock",
@@ -388,6 +394,7 @@ impl Battle<'_> {
         self.add(LineKind::Weather, args);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
         self.count_moment(Question::WeatherOrder);
+        true
     }
 
     /// Gives a Pokémon another Pokémon's ability through an ability of its own, as Trace
