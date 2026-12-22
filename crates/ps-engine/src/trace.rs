@@ -166,6 +166,8 @@ pub enum Handler {
     DamagingHit,
     /// A check for effects waiting to act, after each action: `onUpdate`.
     Update,
+    /// The effect's holder is about to have its stats changed: `onTryBoost`.
+    TryBoost,
 }
 
 impl Handler {
@@ -183,6 +185,7 @@ impl Handler {
             Self::Hit => "onHit",
             Self::DamagingHit => "onDamagingHit",
             Self::Update => "onUpdate",
+            Self::TryBoost => "onTryBoost",
         }
     }
 }

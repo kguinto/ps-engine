@@ -160,7 +160,13 @@ fn apply(
 fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable) {
     let changes = moves::changes(table, hit.usable.id.as_str());
     let who = if own { hit.user } else { hit.target };
-    battle.boost(who, &changes, Effect::Move(hit.usable.id), true);
+    battle.boost(
+        who,
+        &changes,
+        Some(hit.user),
+        Effect::Move(hit.usable.id),
+        true,
+    );
 }
 
 /// Whether a status could start on the target, as far as the effects the engine has
