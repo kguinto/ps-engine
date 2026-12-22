@@ -209,7 +209,8 @@ with a 32-bit `usize`; WASI only gives the checker its files. It needs
 
 CI's parity job fingerprints every battle twice, in separate processes, then runs the
 check and the fingerprints as WebAssembly and compares them with Linux's. On pushes to
-`main`, a macOS job does the same with the random battles the Linux job recorded.
+`main`, a macOS job, on Intel, does the same with the random battles the Linux job
+recorded.
 
 ### What the scenarios test
 

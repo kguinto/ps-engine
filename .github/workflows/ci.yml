@@ -281,15 +281,17 @@ jobs:
             gh pr comment "$PR" --repo "$REPO" --body-file "$comment"
           fi
 
-  # The same check on macOS (ARM), with the random battles Linux recorded. macOS runners
-  # are slow to start and cost more, and a result that differs only by machine is rare,
-  # so this only runs on main, and isn't one of the jobs "CI passed" needs. A failure
-  # still fails the run.
+  # The same check on macOS, with the random battles Linux recorded. macOS runners are
+  # slow to start and cost more, and a result that differs only by machine is rare, so
+  # this only runs on main, and isn't one of the jobs "CI passed" needs. A failure still
+  # fails the run. It's on Intel because, in December 2026, jobs for GitHub's ARM macOS
+  # runners (macos-latest, macos-15, macos-26) were never given one, and were cancelled
+  # after 15 minutes. ARM would be better, as most Macs are; try it again later.
   parity-macos:
     name: Parity on macOS
     if: github.event_name == 'push'
     needs: parity
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
