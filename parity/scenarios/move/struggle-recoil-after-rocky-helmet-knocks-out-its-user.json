@@ -1,5 +1,8 @@
 {
   "about": "Struggle's recoil does nothing when Rocky Helmet has already knocked out its user",
+  "subjects": [
+    "item:rockyhelmet"
+  ],
   "expect": [
     "|move|p1a: Snorlax|Struggle|p2b: Slowbro\n|split|p2\n|-damage|p2b: Slowbro|93/170\n|-damage|p2b: Slowbro|54/100\n|split|p1\n|-damage|p1a: Snorlax|0 fnt|[from] item: Rocky Helmet|[of] p2b: Slowbro\n|-damage|p1a: Snorlax|0 fnt|[from] item: Rocky Helmet|[of] p2b: Slowbro\n|faint|p1a: Snorlax"
   ],
