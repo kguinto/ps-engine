@@ -1,7 +1,7 @@
 //! Replacing Pokémon that fainted, at the end of a turn, or that a move such as U-turn
 //! switched out partway through one: the step that takes the players' choices of who
 //! comes in, as Showdown's `instaswitch` actions, and goes on with the turn, or to the
-//! next.
+//! next. After Revival Blessing, it reads whom to revive instead (`revival.rs`).
 //!
 //! A side is asked only for the slots it has to fill (`faint.rs` marks them), and only
 //! as many as it has Pokémon to bring in: the rest pass. Its choices are read slot by
@@ -23,7 +23,7 @@ use crate::send_out::{self, SwitchAction};
 use crate::state::Progress;
 use crate::{
     Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError, next_turn,
-    switch_in, turn, turn_choice,
+    revival, switch_in, turn, turn_choice,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -33,6 +33,9 @@ pub(crate) fn play(
     slots: [[bool; 2]; 2],
     choices: &Choices,
 ) -> Result<(), StepError> {
+    if revival::waiting(battle) {
+        return revival::play(battle, choices);
+    }
     let mut switches = Vec::new();
     for side in SideId::ALL {
         switches.extend(read_side(

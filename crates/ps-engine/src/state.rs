@@ -212,6 +212,16 @@ impl BattleState {
         &self.field
     }
 
+    /// The position whose Pokémon used Revival Blessing, while its player is choosing
+    /// whom to revive: Showdown's slot condition for it, which lasts until then.
+    #[must_use]
+    pub fn reviving(&self) -> Option<Position> {
+        self.rest_of_turn
+            .as_ref()
+            .filter(|rest| rest.source == crate::self_switch::revival_blessing())
+            .map(|rest| rest.after)
+    }
+
     /// Whether an effect on the whole field is there, such as Trick Room.
     pub(crate) fn has_field(&self, id: &str) -> bool {
         self.field.keys().any(|key| key.as_str() == id)
