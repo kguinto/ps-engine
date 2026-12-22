@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 122 of 1545 |
+| Scenarios matched | 124 of 1547 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -1310,6 +1310,7 @@
 | move/fling-leppa-berry-restores-pp | unported: item: Leppa Berry |
 | move/fling-throws-item | unported: item: Iron Ball |
 | move/fling-white-herb-restores-stats | unported: move: Fling |
+| move/flip-turn-switches-its-user-out | match |
 | move/fly-avoids-most-moves | unported: move: Fly |
 | move/flying-press-counts-both-types | unported: move: Flying Press |
 | move/focus-energy-copied-by-psych-up | unported: move: Focus Energy |
@@ -1726,6 +1727,7 @@
 | move/uproar-wakes-everyone | unported: move: Hypnosis |
 | move/venoshock-stronger-on-poisoned | unported: move: Venoshock |
 | move/volt-switch-brings-in-intimidate-before-the-turn-goes-on | match |
+| move/volt-switch-on-a-ground-type-doesnt-switch-out | match |
 | move/water-shuriken-hits-several-times | unported: move: Water Shuriken |
 | move/water-spout-weaker-when-hurt | unported: move: Water Spout |
 | move/weather-ball-after-rain-dance-in-the-same-turn | unported: move: Rain Dance |

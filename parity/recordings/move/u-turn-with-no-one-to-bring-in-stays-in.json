@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "9b722e6aaad049518034f1611394ded234c83ec11b85256c358b0d6fcc1a0f57",
+"scenario": "053ea322a84fc23b030dae2195bb301efcbdacef55910e9cddf983e7813f77f1",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"arcanine","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"honeygather","types":["Fire"],"stats":{"atk":130,"def":100,"spa":120,"spd":100,"spe":115},"boosts":{},"speed":115,"volatiles":{},"moves":[["uturn",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"machamp","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"honeygather","types":["Fighting"],"stats":{"atk":150,"def":100,"spa":85,"spd":105,"spe":75},"boosts":{},"speed":75,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

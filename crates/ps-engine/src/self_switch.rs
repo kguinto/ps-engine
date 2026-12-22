@@ -11,7 +11,7 @@
 //! comes in, and the other player waits. The turn stops there: the step ends with the
 //! moves still to come kept in the state, in the order Showdown's queue has them, with
 //! their fractions of priority (`RestOfTurn`). The step that takes the choice brings the
-//! Pokémon in as a replacement is (`replacements.rs`), its switch line naming the move
+//! Pokémon in as a replacement (`replacements.rs`), its switch line naming the move
 //! (`[from] U-turn`), with its rolls named after the move's user
 //! (`t1:after-p1a:switch-order`), and then plays the rest of the turn (`turn.rs`).
 //!

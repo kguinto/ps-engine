@@ -160,3 +160,48 @@ fn u_turn_with_no_one_to_bring_in_doesnt_stop_the_turn() {
     assert_eq!(lines(&turn, LineKind::Boost).len(), 3);
     assert_eq!(turn.state.turn(), 2);
 }
+
+#[test]
+fn a_user_that_faints_after_hitting_doesnt_switch_out() {
+    let mut garchomp = set("garchomp", &["nastyplot"]);
+    garchomp.ability = AbilityId::new("roughskin").unwrap();
+    let mut state = started(
+        vec![
+            set("arcanine", &["pound", "uturn"]),
+            set("snorlax", &["nastyplot"]),
+            set("gengar", &["nastyplot"]),
+        ],
+        vec![garchomp, set("machamp", &["nastyplot"])],
+    );
+    let arcanine = PokemonId {
+        side: SideId::P1,
+        index: 0,
+    };
+    let choose = |index| Choices {
+        p1: Some(SideChoice::Slots(vec![
+            SlotChoice::Move {
+                index,
+                target: Some(Position::P2A),
+                mega: false,
+            },
+            aimed(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
+    };
+    // Rough Skin takes an eighth of Arcanine's HP for each Pound, until one more hit
+    // knocks it out.
+    let eighth = state.pokemon(arcanine).stats().hp / 8;
+    while state.pokemon(arcanine).hp() > eighth {
+        state = step(&state, &choose(0), Rolls::likeliest()).unwrap().state;
+    }
+    let turn = step(&state, &choose(1), Rolls::likeliest()).unwrap();
+    assert_eq!(turn.state.pokemon(arcanine).hp(), 0);
+    // The turn didn't stop for a switch: it went on to its end, where Arcanine is to be
+    // replaced.
+    assert_eq!(lines(&turn, LineKind::Upkeep).len(), 1);
+    let Phase::Awaiting(requests) = turn.state.phase() else {
+        panic!("the battle goes on");
+    };
+    assert!(matches!(&requests.p1, Request::Switch { slots, .. } if slots == &[true, false]));
+    assert_eq!(turn.state.side(SideId::P1).lineup(), [0, 1, 2]);
+}
