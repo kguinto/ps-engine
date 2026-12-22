@@ -7,6 +7,7 @@
 //! - a scenario has no recording, or one made from an older version of it or on the wrong
 //!   Showdown;
 //! - a recording's scenario is gone;
+//! - a scenario's folder is neither battle engine nor effects;
 //! - `parity/status.json` or `status.md` is out of date, unless it's writing them.
 //!
 //! The order matters. Reports are written before it fails, so that a regression shows up in
@@ -25,6 +26,7 @@ use crate::disk::{read_json, write_file};
 use crate::exercised::Exercised;
 use crate::job_summary::{self, Differing};
 use crate::report::{Random, Status};
+use crate::scenario_kinds;
 use crate::verdict::Verdict;
 
 /// What to do besides checking.
@@ -118,6 +120,14 @@ fn check_all(
             }
             Err(why) => problems.push(format!("{name}: {why}")),
         }
+    }
+    // Its scenarios would count in the total but in neither kind, so the pages wouldn't add
+    // up.
+    for folder in scenario_kinds::unknown_folders(scenarios.keys()) {
+        problems.push(format!(
+            "parity/scenarios/{folder} is neither battle engine nor effects: add it to \
+             `FOLDERS` in parity/checker/src/scenario_kinds.rs"
+        ));
     }
     // A recording left behind by a scenario that was renamed or deleted would never be
     // checked, and recording again doesn't remove it.
@@ -270,8 +280,22 @@ mod tests {
         let (said, result) = Repo::new("passes").run(&Mode::Check);
         assert_eq!(result, Ok(()));
         assert!(said.contains("| Scenarios matched | 0 of 1 |"), "{said}");
+        assert!(said.contains("| Battle engine scenarios matched | 0 of 1 |"));
+        assert!(said.contains("| &emsp;in `turn/` | 0 of 1 |"));
         // The list of scenarios is only in the page.
         assert!(!said.contains("turn/example"), "{said}");
+    }
+
+    #[test]
+    fn a_folder_of_neither_kind_fails() {
+        let repo = Repo::new("unknown-folder");
+        repo.write("parity/scenarios/new/example.json", SCENARIO);
+        repo.write("parity/recordings/new/example.json", RECORDING);
+        let why = repo.run(&Mode::Write).1.unwrap_err();
+        assert!(
+            why.contains("parity/scenarios/new is neither battle engine nor effects"),
+            "{why}"
+        );
     }
 
     #[test]
