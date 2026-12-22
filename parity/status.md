@@ -7,6 +7,17 @@
 | | |
 |---|---|
 | Scenarios matched | 151 of 1553 |
+| Battle engine scenarios matched | 97 of 195 |
+| &emsp;in `start/` | 24 of 24 |
+| &emsp;in `turn/` | 27 of 47 |
+| &emsp;in `attack/` | 29 of 106 |
+| &emsp;in `choice/` | 17 of 18 |
+| Effect scenarios matched | 54 of 1358 |
+| &emsp;in `ability/` | 16 of 427 |
+| &emsp;in `item/` | 4 of 152 |
+| &emsp;in `move/` | 27 of 631 |
+| &emsp;in `condition/` | 7 of 63 |
+| &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
