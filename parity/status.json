@@ -469,7 +469,7 @@
     "attack/insomnia-and-safeguard": "unported: ability: Insomnia",
     "attack/kings-rock-in-wonder-room": "unported: move: Wonder Room",
     "attack/last-pokemon-knocked-out-ends-the-battle": "match",
-    "attack/last-pokemon-of-both-sides-knocked-out-by-explosion": "unported: move: Explosion",
+    "attack/last-pokemon-of-both-sides-knocked-out-by-explosion": "mismatch: step 2: the list of numbers ran out",
     "attack/life-orb": "match",
     "attack/life-orb-and-passho-berry": "match",
     "attack/lowers-own-stats": "unported: ability: Flash Fire",
@@ -527,10 +527,10 @@
     "attack/thunder-wave-does-not-affect-electric-or-ground-types": "match",
     "attack/thunder-wave-on-a-paralysed-pokemon": "match",
     "attack/tri-attack-usually-does-nothing-more": "match",
-    "attack/triple-axel-accuracy-with-lowered-accuracy": "unported: move: Triple Axel",
-    "attack/triple-axel-accuracy-with-lowered-evasion": "unported: move: Triple Axel",
-    "attack/triple-axel-accuracy-with-stages": "unported: move: Triple Axel",
-    "attack/triple-axel-stops-on-miss": "unported: move: Triple Axel",
+    "attack/triple-axel-accuracy-with-lowered-accuracy": "match",
+    "attack/triple-axel-accuracy-with-lowered-evasion": "unported: move: Sweet Scent",
+    "attack/triple-axel-accuracy-with-stages": "match",
+    "attack/triple-axel-stops-on-miss": "match",
     "attack/volt-absorb-and-lightning-rod": "unported: ability: Volt Absorb",
     "attack/will-o-wisp-on-a-fire-type": "unported: move: Will-O-Wisp",
     "choice/both-mega-evolving-is-refused": "match",
@@ -1818,9 +1818,9 @@
       "unported": 139
     },
     "move": {
-      "ported": 16,
+      "ported": 17,
       "quiet": 0,
-      "unported": 264
+      "unported": 263
     }
   }
 }

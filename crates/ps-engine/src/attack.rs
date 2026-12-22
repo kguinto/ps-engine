@@ -17,7 +17,8 @@
 //! recoil hurts its user by a share of all the damage, Steel Beam by half its maximum HP
 //! if it did any damage, a one-hit knockout move that
 //! knocked its target out says so (`-ohko`), and a spread move says which positions it
-//! hit. Then a move such as Scale Shot changes its user's stats. Last, the user's effects
+//! hit. An attack that reached none of its targets fails, which costs Steel Beam's user
+//! half its HP. Then a move such as Scale Shot changes its user's stats. Last, the user's effects
 //! that act once it has attacked do, such as Life Orb (Showdown's
 //! `AfterMoveSecondarySelf`).
 //!
@@ -25,7 +26,8 @@
 //! the HP the hits took, which is no more than their targets had.
 //!
 //! Hits stop early once every target is out of HP, or once the user is if it has one
-//! target. Pokémon knocked out faint after the last hit, before the hit count and
+//! target. A move such as Triple Axel checks its accuracy before each hit after the
+//! first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`), and stops at a miss. Pokémon knocked out faint after the last hit, before the hit count and
 //! recoil (`faint.rs`).
 
 use ps_data::{MoveFlag, MultiHit, SelfSwitch};
@@ -34,6 +36,7 @@ use crate::battle::Battle;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::effects;
+use crate::hit_steps;
 use crate::moves::{self, AttackHooks, Usable};
 use crate::side_effects;
 use crate::trace::Holding;
@@ -105,6 +108,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
                 break;
             }
             let number = (data.multihit.is_some() || bond).then_some(hit);
+            // A move such as Triple Axel checks its accuracy again before each later hit,
+            // and stops at a miss without saying so.
+            if hit > 1 && data.multiaccuracy == Some(true) && !hits_again(battle, attack, number)? {
+                break;
+            }
             total += hit_once(battle, attack, number, bond && hit > 1)?;
             done += 1;
             if battle.state.pokemon(attack.user).hp() == 0 && attack.targets.len() == 1 {
@@ -147,6 +155,14 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             .map(|at| at.to_string())
             .collect();
         battle.attr_last_move(Tag::Spread, Some(Arg::Text(hit.join(",").into())));
+    }
+    // An attack that reached none of its targets failed: Showdown's `MoveFail`.
+    if let Some(move_fail) = attack.usable.attack.and_then(|hooks| hooks.move_fail)
+        && attack.targets.is_empty()
+    {
+        let effect = Effect::Move(attack.usable.id);
+        battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::MoveFail);
+        move_fail(battle, attack.user);
     }
     if let Some(own) = &data.self_boost
         && !attack.targets.is_empty()
@@ -191,6 +207,31 @@ fn parental_bond(battle: &Battle<'_>, attack: &Attack<'_>) -> bool {
         && !attack.spread
         && data.ohko.is_none()
         && !flags.iter().any(|flag| data.flags.contains(flag))
+}
+
+/// Whether a move that checks its accuracy for each hit reaches its target again, at
+/// hit `number` (`hit_steps.rs`).
+fn hits_again(
+    battle: &mut Battle<'_>,
+    attack: &Attack<'_>,
+    number: Option<u8>,
+) -> Result<bool, StepError> {
+    let target = attack.targets[0];
+    let effect = Effect::Move(attack.usable.id).name();
+    let name = RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(moment(
+            battle,
+            attack.position,
+            effect,
+            attack.user,
+            target,
+            number,
+        )),
+        occurrence: attack.occurrence,
+        question: Question::Accuracy,
+    };
+    hit_steps::hits_again(battle, attack.usable, attack.user, target, name)
 }
 
 /// How many times the attack hits. Showdown samples 2 to 5 hits from a list in which

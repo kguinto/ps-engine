@@ -309,3 +309,51 @@ fn super_fang_doesnt_affect_a_ghost_type() {
     assert_eq!(lines(&turn, LineKind::Immune).len(), 1);
     assert!(!names(&turn).iter().any(|name| name.contains(":superfang:")));
 }
+
+#[test]
+fn explosion_makes_its_user_faint_before_it_hits_and_faints_first() {
+    let state = started(
+        vec![set("snorlax", &["explosion"]), snorlax(), snorlax()],
+        vec![
+            set("gengar", &["nastyplot"]),
+            set("pawmot", &["nastyplot"]),
+            snorlax(),
+        ],
+    );
+    let turn = play(&state, [[None, None], [None, None]], &[]).unwrap();
+    assert_eq!(turn.state.pokemon(P1A).hp(), 0);
+    // Gengar is immune; Pawmot and the user's partner are hit.
+    assert!(turn.state.pokemon(P1B).hp() < state.pokemon(P1B).hp());
+    let faints = lines(&turn, LineKind::Faint);
+    assert!(matches!(&faints[0].args[0], Arg::Pokemon(p) if p.id == P1A));
+}
+
+#[test]
+fn triple_axel_checks_accuracy_before_each_later_hit_and_stops_at_a_miss() {
+    let state = started(
+        vec![set("weavile", &["tripleaxel"]), snorlax()],
+        vec![snorlax(), snorlax()],
+    );
+    let all = play(&state, AT_P2A, &[]).unwrap();
+    let rolls = names(&all);
+    for name in [
+        "t1:p1a:tripleaxel:p2a:accuracy",
+        "t1:p1a:tripleaxel:p2a:hit2:accuracy",
+        "t1:p1a:tripleaxel:p2a:hit3:accuracy",
+    ] {
+        assert!(rolls.contains(&name.to_owned()), "{name}");
+    }
+    let count = |turn: &StepOutput| lines(turn, LineKind::HitCount)[0].args[1].clone();
+    assert_eq!(count(&all), Arg::Number(3));
+    let miss = (
+        "t1:p1a:tripleaxel:p2a:hit2:accuracy",
+        RollValue::Happens(false),
+    );
+    let one = play(&state, AT_P2A, &[miss]).unwrap();
+    assert_eq!(count(&one), Arg::Number(1));
+    assert!(lines(&one, LineKind::Miss).is_empty());
+    // Its power grows with each hit: 20, then 40 and 60 make up the rest.
+    let first = state.pokemon(P2A).hp() - one.state.pokemon(P2A).hp();
+    let total = state.pokemon(P2A).hp() - all.state.pokemon(P2A).hp();
+    assert!(total > first * 4, "{first} then {total}");
+}

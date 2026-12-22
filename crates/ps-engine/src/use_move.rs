@@ -13,6 +13,9 @@
 //! Roar marks its target to be forced out (`drag.rs`). Stats that can't go any further
 //! say so on their own lines. Last, effects that act after any move do.
 //!
+//! An attack such as Explosion makes its user faint just after the log says it was used,
+//! before anything is hit.
+//!
 //! A move with nobody to hit, as one aimed only at an ally in singles or at a partner
 //! that has fainted, is marked `[notarget]` and fails, after its PP is taken. Its `move`
 //! line names whom it was aimed at, or `null` for nobody.
@@ -125,6 +128,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         shown,
     ];
     battle.add_move_line(args);
+    // Explosion and the like make their user faint before anything is hit, even if
+    // there's nobody to hit, so long as there's somebody to aim at.
+    if aim.shown.is_some() {
+        self_destruct(battle, &usable, user);
+    }
     pressure(battle, &usable, user, &aim.targets);
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
@@ -160,15 +168,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             spread,
             occurrence,
         };
-        let failed = attack.targets.is_empty();
         attack::run(battle, &attack)?;
-        // An attack that reached none of its targets failed: Showdown's `MoveFail`.
-        if let Some(move_fail) = usable.attack.and_then(|hooks| hooks.move_fail)
-            && failed
-        {
-            battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::MoveFail);
-            move_fail(battle, user);
-        }
     }
 
     effects::after_move(battle, after, own_after_move(battle, user, id))?;
@@ -204,6 +204,15 @@ fn own_after_move(
     id: MoveId,
 ) -> Option<(PokemonId, Effect, effects::Hook)> {
     moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
+}
+
+/// Makes the user of a move such as Explosion faint, as Showdown's `faint`: straight to
+/// 0 HP, with no line until the faint is told.
+fn self_destruct(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) {
+    if usable.data.selfdestruct == Some(ps_data::SelfDestruct::Always) {
+        battle.set_hp(user, 0);
+        battle.queue_faint(user);
+    }
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`

@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 244 of 1556 |
-| Battle engine scenarios matched | 134 of 195 |
+| Scenarios matched | 247 of 1556 |
+| Battle engine scenarios matched | 137 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 63 of 106 |
+| &emsp;in `attack/` | 66 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
 | Effect scenarios matched | 110 of 1361 |
 | &emsp;in `ability/` | 33 of 427 |
@@ -28,9 +28,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 210 of 331 |
-| Battle engine blocks not run | 0 | 298 |
+| Battle engine blocks not run | 0 | 293 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 53 of 63 |
-| Effects tested in full | 665 of 665 | 48 of 665 |
+| Effects tested in full | 665 of 665 | 49 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 106 | 13 | 688 | 807 |
+| Effects with code | 107 | 13 | 687 | 807 |
 | &emsp;Abilities | 49 | 6 | 260 | 315 |
 | &emsp;Items | 32 | 7 | 139 | 178 |
-| &emsp;Moves | 16 | 0 | 264 | 280 |
+| &emsp;Moves | 17 | 0 | 263 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
 
 ## What stopped the scenarios
@@ -153,7 +153,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Throat Chop | 4 |
 | unported: move: Toxic | 4 |
 | unported: move: Transform | 4 |
-| unported: move: Triple Axel | 4 |
 | unported: status: brn | 4 |
 | unported: status: frz | 4 |
 | unported: Curse from a Ghost type | 3 |
@@ -486,7 +485,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Entrainment | 1 |
 | unported: move: Eruption | 1 |
 | unported: move: Expanding Force | 1 |
-| unported: move: Explosion | 1 |
 | unported: move: Fairy Lock | 1 |
 | unported: move: Fell Stinger | 1 |
 | unported: move: Fickle Beam | 1 |
@@ -534,6 +532,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Sticky Web | 1 |
 | unported: move: Stored Power | 1 |
 | unported: move: Supercell Slam | 1 |
+| unported: move: Sweet Scent | 1 |
 | unported: move: Switcheroo | 1 |
 | unported: move: Synthesis | 1 |
 | unported: move: Teatime | 1 |
@@ -1265,7 +1264,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/insomnia-and-safeguard | unported: ability: Insomnia |
 | attack/kings-rock-in-wonder-room | unported: move: Wonder Room |
 | attack/last-pokemon-knocked-out-ends-the-battle | match |
-| attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: move: Explosion |
+| attack/last-pokemon-of-both-sides-knocked-out-by-explosion | mismatch: step 2: the list of numbers ran out |
 | attack/life-orb | match |
 | attack/life-orb-and-passho-berry | match |
 | attack/lowers-own-stats | unported: ability: Flash Fire |
@@ -1323,10 +1322,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | match |
-| attack/triple-axel-accuracy-with-lowered-accuracy | unported: move: Triple Axel |
-| attack/triple-axel-accuracy-with-lowered-evasion | unported: move: Triple Axel |
-| attack/triple-axel-accuracy-with-stages | unported: move: Triple Axel |
-| attack/triple-axel-stops-on-miss | unported: move: Triple Axel |
+| attack/triple-axel-accuracy-with-lowered-accuracy | match |
+| attack/triple-axel-accuracy-with-lowered-evasion | unported: move: Sweet Scent |
+| attack/triple-axel-accuracy-with-stages | match |
+| attack/triple-axel-stops-on-miss | match |
 | attack/volt-absorb-and-lightning-rod | unported: ability: Volt Absorb |
 | attack/will-o-wisp-on-a-fire-type | unported: move: Will-O-Wisp |
 | choice/both-mega-evolving-is-refused | match |

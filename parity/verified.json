@@ -97,6 +97,9 @@
  "attack/thunder-wave-does-not-affect-electric-or-ground-types",
  "attack/thunder-wave-on-a-paralysed-pokemon",
  "attack/tri-attack-usually-does-nothing-more",
+ "attack/triple-axel-accuracy-with-lowered-accuracy",
+ "attack/triple-axel-accuracy-with-stages",
+ "attack/triple-axel-stops-on-miss",
  "choice/both-mega-evolving-is-refused",
  "choice/choices-after-the-battle-is-over-are-refused",
  "choice/choices-for-a-fainted-pokemons-place-are-refused",
@@ -262,7 +265,7 @@
   "ability:guarddog": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"],"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"]},
   "ability:hugepower": {"scenarios":["ability/huge-power-doubles-attack","attack/blaze-and-thick-fat"],"subject_of":["ability/huge-power-doubles-attack"]},
   "ability:hypercutter": {"scenarios":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"],"subject_of":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"]},
-  "ability:immunity": {"scenarios":["attack/accuracy-miss","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/drain-heals-user","attack/flinch-slower-target","attack/helping-hand","attack/hits-five-times","attack/life-orb","attack/neutral-hit","attack/resist-berry","attack/resisted-hit","attack/rough-skin-on-contact","attack/secondary-lowers-stat","attack/special-attack","attack/spread-hits-both-foes","attack/spread-hits-partner","attack/spread-one-misses","attack/targets-partner","start/bring-four-of-six","start/no-entry-effects","start/stat-points-and-natures","turn/agility-changes-order","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/speed-changed-mid-turn","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"missed":{"onUpdate":["{ this.add(\"-activate\", pokemon, \"ability: Immunity\"); pokemon.cureStatus(); }"]},"not_run":["onSetStatus"]},
+  "ability:immunity": {"scenarios":["attack/accuracy-miss","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/drain-heals-user","attack/flinch-slower-target","attack/helping-hand","attack/hits-five-times","attack/life-orb","attack/neutral-hit","attack/resist-berry","attack/resisted-hit","attack/rough-skin-on-contact","attack/secondary-lowers-stat","attack/special-attack","attack/spread-hits-both-foes","attack/spread-hits-partner","attack/spread-one-misses","attack/targets-partner","attack/triple-axel-stops-on-miss","start/bring-four-of-six","start/no-entry-effects","start/stat-points-and-natures","turn/agility-changes-order","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/speed-changed-mid-turn","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"missed":{"onUpdate":["{ this.add(\"-activate\", pokemon, \"ability: Immunity\"); pokemon.cureStatus(); }"]},"not_run":["onSetStatus"]},
   "ability:innerfocus": {"scenarios":["ability/inner-focus-blocks-intimidate","move/helping-hand-has-no-target-in-singles"],"not_run":["onTryAddVolatile"],"subject_of":["ability/inner-focus-blocks-intimidate"]},
   "ability:intimidate": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/scrappy-blocks-intimidate","ability/trace-copies-a-replacement","attack/crit-ignores-attackers-lowered-attack","attack/damage-rounded-to-zero-deals-one","move/dragon-tail-brings-in-intimidate-at-once","move/volt-switch-brings-in-intimidate-before-the-turn-goes-on","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-on-a-pokemon-at-minus-six","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied","turn/replacements-count-earlier-switch-ins","turn/two-replacements-come-in-together","turn/white-herb-after-intimidate"],"missed":{"onStart":["{ this.add(\"-immune\", target); }"]},"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/trace-copies-a-replacement","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"]},
   "ability:keeneye": {"scenarios":["ability/keen-eye-blocks-silently","attack/flower-veil-and-keen-eye"],"missed":{"onTryBoost":["{ this.add(\"-fail\", target, \"unboost\", \"accuracy\", \"[from] ability: Keen Eye\", `[of] ${target}`); }"]},"subject_of":["ability/keen-eye-blocks-silently","attack/flower-veil-and-keen-eye"]},
@@ -272,10 +275,11 @@
   "ability:overgrow": {"scenarios":["ability/overgrow-boosts-physical","ability/overgrow-boosts-special","attack/drain-heals-user","attack/hits-five-times","attack/sitrus-berry-between-hits"],"subject_of":["ability/overgrow-boosts-physical","ability/overgrow-boosts-special"]},
   "ability:parentalbond": {"scenarios":["attack/parental-bond-and-shield-dust"],"missed":{"onPrepareHit":["return;"]},"subject_of":["attack/parental-bond-and-shield-dust"]},
   "ability:prankster": {"scenarios":["move/prankster-thunder-wave-fails-on-dark-type","turn/trick-room-and-prankster"],"subject_of":["move/prankster-thunder-wave-fails-on-dark-type","turn/trick-room-and-prankster"]},
+  "ability:pressure": {"scenarios":["attack/triple-axel-accuracy-with-lowered-accuracy","attack/triple-axel-accuracy-with-stages","attack/triple-axel-stops-on-miss"]},
   "ability:psychicsurge": {"scenarios":["ability/psychic-surge-starts-terrain","move/psychic-terrain-from-psychic-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied"],"subject_of":["ability/psychic-surge-starts-terrain","move/psychic-terrain-from-psychic-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied"]},
   "ability:ripen": {"scenarios":["ability/ripen-doubles-sitrus-berry","attack/ripen-and-unnerve"],"missed":{"onTryHeal":["{ this.add(\"-activate\", target, \"ability: Ripen\"); }"],"onSourceModifyDamage":["{ target.abilityState.berryWeaken = false; return this.chainModify(0.5); }"]},"subject_of":["ability/ripen-doubles-sitrus-berry","attack/ripen-and-unnerve"]},
   "ability:rockhead": {"scenarios":["ability/rock-head-no-recoil","attack/sturdy-and-rock-head"],"subject_of":["ability/rock-head-no-recoil","attack/sturdy-and-rock-head"]},
-  "ability:roughskin": {"scenarios":["ability/sheer-force-does-not-stop-rough-skin","attack/rough-skin-on-contact","turn/both-last-pokemon-faint-and-the-last-to-faint-wins"],"subject_of":["ability/sheer-force-does-not-stop-rough-skin","attack/rough-skin-on-contact"]},
+  "ability:roughskin": {"scenarios":["ability/sheer-force-does-not-stop-rough-skin","attack/rough-skin-on-contact","attack/triple-axel-accuracy-with-lowered-accuracy","turn/both-last-pokemon-faint-and-the-last-to-faint-wins"],"subject_of":["ability/sheer-force-does-not-stop-rough-skin","attack/rough-skin-on-contact"]},
   "ability:sandstream": {"scenarios":["ability/sand-stream-starts-sandstorm","attack/compound-eyes-and-sand-veil","attack/sandstorm-and-assault-vest","condition/sandstorm-from-sand-stream","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"],"subject_of":["ability/sand-stream-starts-sandstorm","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"]},
   "ability:sandveil": {"scenarios":["attack/compound-eyes-and-sand-veil","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/helping-hand","attack/neutral-hit","attack/resist-berry","attack/resisted-hit","attack/secondary-lowers-stat","attack/sitrus-berry-between-hits","attack/special-attack","attack/spread-hits-both-foes","attack/targets-partner","turn/agility-changes-order","turn/order-all-tied","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"subject_of":["attack/compound-eyes-and-sand-veil"]},
   "ability:scrappy": {"scenarios":["ability/scrappy-blocks-intimidate"],"missed":{"onModifyMove":["move.ignoreImmunity = {};","{ move.ignoreImmunity[\"Fighting\"] = true; move.ignoreImmunity[\"Normal\"] = true; }"]},"subject_of":["ability/scrappy-blocks-intimidate"]},
@@ -345,6 +349,7 @@
   "move:thunder": {"scenarios":["attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","attack/compound-eyes-and-sand-veil"],"missed":{"onModifyMove":["case \"raindance\":","case \"primordialsea\": move.accuracy = true; break;","case \"sunnyday\":","case \"desolateland\": move.accuracy = 50; break;"]}},
   "move:triattack": {"scenarios":["move/tri-attack-paralyzes"],"subject_of":["move/tri-attack-paralyzes"],"outcomes":{"status":{"seen":["par"],"missing":["brn","frz"]}}},
   "move:trickroom": {"scenarios":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"],"subject_of":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"]},
+  "move:tripleaxel": {"scenarios":["attack/triple-axel-accuracy-with-lowered-accuracy","attack/triple-axel-accuracy-with-stages","attack/triple-axel-stops-on-miss"],"subject_of":["attack/triple-axel-stops-on-miss"]},
   "condition:choicelock": {"scenarios":["choice/default-skips-moves-the-request-shows-disabled","item/choice-scarf-boosts-and-locks","turn/chlorophyll-and-choice-scarf","turn/choice-scarf-and-tailwind","turn/swift-swim-and-tailwind"],"missed":{"onStart":["return false;"],"onBeforeMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","&& move.id !== \"struggle\"","{ this.addMove(\"move\", pokemon, move.name); this.attrLastMove(\"[still]\"); this.debug(\"Disabled by Choice item lock\"); th…"],"onDisableMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","{ return; }"]},"subject_of":["item/choice-scarf-boosts-and-locks"]},
   "condition:flinch": {"scenarios":["attack/flinch-slower-target","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/flinch-slower-target"]},
   "condition:gem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["item/normal-gem-boosts-one-attack"]},
@@ -645,8 +650,6 @@
     "&& sourceEffect.pp",
     "? sourceEffect",
     "|| callerMoveForPressure",
-    "{ extraPP += ppDrop || 0; }",
-    "{ pokemon.deductPP(callerMoveForPressure || moveOrMoveName, extraPP); }",
     "{ return tryMoveResult; }",
     "{ this.battle.faint(pokemon, pokemon, move); }",
     "pokemon.moveThisTurnResult = null;"
@@ -671,7 +674,6 @@
    ],
    "hitStepAccuracy": [
     "{ accuracy = this.battle.trunc(accuracy * (3 + boost) / 3); }",
-    "{ accuracy = this.battle.trunc(accuracy * 3 / (3 - boost)); }",
     "&& this.battle.gen >= 8",
     "&& pokemon.hasType(\"Poison\")",
     "{ move.smartTarget = false; }"
@@ -691,8 +693,7 @@
     "&& targets.length > 1",
     "{ targetsCopy = [targets[hit - 1]]; damage = [damage[hit - 1]]; }",
     "{ if (hit > 1) { this.battle.addMove(\"-anim\", pokemon, move.name, target); } else { this.battle.retargetLastMove(target)…",
-    "&& hit > 1",
-    "{ let accuracy = move.accuracy; const boostTable = [1, 4 / 3, 5 / 3, 2, 7 / 3, 8 / 3, 3]; if (accuracy !== true) { if (!…",
+    "{ accuracy *= boostTable[-boost]; }",
     "{ moveDamage.push(...moveDamageThisHit); }",
     "&& i !== hit - 1",
     "continue;",
@@ -737,7 +738,6 @@
    "getDamage": [
     "{ return false; }",
     "{ return source.level; }",
-    "{ basePower = move.basePowerCallback.call(this.battle, source, target, move); }",
     "return 0;"
    ],
    "modifyDamage": [
@@ -777,8 +777,6 @@
     "3417-3435",
     "3436-3450",
     "3481-3505",
-    "3687-3732",
-    "3764-3849",
     "4084-4119",
     "4371-4427",
     "4673-4707"
@@ -803,7 +801,6 @@
    ],
    "hitStepAccuracy": [
     "1417-1500",
-    "1521-1604",
     "1671-1694",
     "1695-1723",
     "2054-2101"
@@ -823,8 +820,7 @@
     "1539-1560",
     "1562-1655",
     "1815-2002",
-    "2044-2054",
-    "2056-3370",
+    "2954-3019",
     "3614-3674",
     "3908-3924",
     "3926-3935",
@@ -869,7 +865,6 @@
    "getDamage": [
     "433-460",
     "661-695",
-    "872-961",
     "2007-2016"
    ],
    "modifyDamage": [
