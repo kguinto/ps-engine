@@ -113,7 +113,8 @@ again. A scenario that has matched must keep matching.
 - **Randomness is an input.** The engine never makes a random choice of its own,
   and never reads the clock, files or environment.
 - **Roll names are permanent.** Saved data refers to them, so don't rename or
-  remove one unless asked. `crates/ps-engine/src/rolls.rs` describes them.
+  remove one unless asked. `crates/ps-engine/src/rolls.rs` describes them, and
+  `crates/ps-engine/roll-names.txt` lists them: add a line for a new one.
 - **Same input, same output.** Don't iterate over a `HashMap` or `HashSet` where
   the order can reach a result. Use whole numbers, not floats.
 - **Say what isn't supported.** Return an error naming it rather than guessing.
