@@ -1,5 +1,6 @@
 //! Development commands, run as `cargo xtask <command>`.
 
+mod checker;
 mod coverage;
 mod harness;
 mod hooks;
@@ -35,6 +36,11 @@ usage: cargo xtask <command>
                                       the status.json and exercised.json in the folder
                                       <before>, what differs from Showdown, and
                                       random battles to view
+  parity check ... --wasm             the same, as WebAssembly, with Wasmtime
+  parity fingerprint <file> [--same-as <file>] [--wasm]
+                                      write a fingerprint of everything the engine
+                                      gives back for each battle; --same-as fails if
+                                      they differ from another run's
   parity view <scenario> [--html | --step <n>]
                                       show a scenario, or a random battle such as
                                       random/0279, step by step; --html writes a page
@@ -67,6 +73,7 @@ fn main() -> ExitCode {
         ["parity", "coverage"] => coverage::write(),
         ["parity", "pairs"] => parity::pairs(),
         ["parity", "check", args @ ..] => parity::check(args),
+        ["parity", "fingerprint", args @ ..] => parity::fingerprint(args),
         ["parity", "view", args @ ..] => parity::view(args),
         ["parity", "views", "--data", folder, names @ ..] => parity::view_data(folder, names),
         ["parity", "views", names @ ..] => parity::views(names),

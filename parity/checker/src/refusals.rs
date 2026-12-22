@@ -15,7 +15,7 @@
 
 use ps_engine::{BattleState, Rest, Rolls, SideId, StepError};
 
-use crate::check::{failure, read_choices};
+use crate::check::{StepResult, failure, read_choices};
 #[cfg(test)]
 use crate::recording::OneSidedChoice;
 use crate::recording::{Choices, Refusal, RefusalKind, Step};
@@ -27,6 +27,7 @@ pub(crate) fn try_refusals(
     state: &BattleState,
     expected: &Step,
     numbers: &[u32],
+    see: &mut dyn FnMut(&StepResult),
 ) -> Result<(), Verdict> {
     for (at, refusal) in expected.refused.iter().enumerate() {
         let engine = match read_choices(&tried(&expected.choices, refusal), state) {
@@ -36,7 +37,9 @@ pub(crate) fn try_refusals(
                     chosen: &expected.named,
                     rest: Rest::List(numbers),
                 };
-                match ps_engine::step(state, &choices, rolls) {
+                let result = ps_engine::step(state, &choices, rolls);
+                see(&result);
+                match result {
                     Ok(_) => {
                         return Err(differs(index, at + 1, "accepted".to_owned(), refusal.kind));
                     }
@@ -123,7 +126,7 @@ mod tests {
     fn a_refused_choice_the_engine_can_never_make_counts_as_invalid() {
         let (scenario, _) = example();
         let state = set_up(&scenario).unwrap();
-        let tried = |kind| try_refusals(1, &state, &refused_before(kind), &[]);
+        let tried = |kind| try_refusals(1, &state, &refused_before(kind), &[], &mut |_| {});
         // As Showdown said, so what's left is the request afterwards, which isn't compared yet.
         assert_eq!(
             tried(RefusalKind::Invalid),
