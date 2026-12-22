@@ -249,7 +249,7 @@
   "item:blackglasses": {"scenarios":["item/black-glasses-boosts-dark"],"random":20,"subject_of":["item/black-glasses-boosts-dark"]},
   "item:blastoisinite": {"scenarios":["mega-stone/blastoisinite-cannot-be-knocked-off"],"random":0,"subject_of":["mega-stone/blastoisinite-cannot-be-knocked-off"]},
   "item:blazikenite": {"scenarios":["mega-stone/blazikenite-cannot-be-knocked-off"],"random":1,"subject_of":["mega-stone/blazikenite-cannot-be-knocked-off"]},
-  "item:brightpowder": {"scenarios":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss"],"random":20,"subject_of":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss"]},
+  "item:brightpowder": {"scenarios":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss","move/dragon-darts-hits-the-other-foe-twice-after-missing-one"],"random":20,"subject_of":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss"]},
   "item:cameruptite": {"scenarios":["mega-stone/cameruptite-cannot-be-knocked-off"],"random":1,"subject_of":["mega-stone/cameruptite-cannot-be-knocked-off"]},
   "item:chandelurite": {"scenarios":["mega-stone/chandelurite-cannot-be-knocked-off"],"random":1,"subject_of":["mega-stone/chandelurite-cannot-be-knocked-off"]},
   "item:charcoal": {"scenarios":["attack/charcoal-and-helping-hand","item/charcoal-boosts-fire"],"random":20,"subject_of":["attack/charcoal-and-helping-hand","item/charcoal-boosts-fire"]},
@@ -306,7 +306,7 @@
   "item:heatranite": {"scenarios":["mega-stone/heatranite-cannot-be-knocked-off"],"random":1,"subject_of":["mega-stone/heatranite-cannot-be-knocked-off"]},
   "item:heracronite": {"scenarios":["mega-stone/heracronite-cannot-be-knocked-off"],"random":0,"subject_of":["mega-stone/heracronite-cannot-be-knocked-off"]},
   "item:houndoominite": {"scenarios":["mega-stone/houndoominite-cannot-be-knocked-off","move/thief-gets-nothing"],"random":1,"subject_of":["mega-stone/houndoominite-cannot-be-knocked-off"]},
-  "item:ironball": {"scenarios":["ability/armor-tail-blocks-prankster-perish-song","ability/lightning-rod-draws-electrified-dragon-darts","ability/lightning-rod-draws-electrified-outrage","ability/queenly-majesty-blocks-prankster-perish-song","item/iron-ball-grounds-and-slows","item/iron-ball-in-gravity","move/fling-throws-item","move/quick-guard-frees-locked-attacker","move/smack-down-without-effect-on-grounded","move/wide-guard-frees-locked-attacker","turn/paralysis-and-iron-ball"],"random":20,"subject_of":["item/iron-ball-grounds-and-slows","item/iron-ball-in-gravity","turn/paralysis-and-iron-ball"]},
+  "item:ironball": {"scenarios":["ability/armor-tail-blocks-prankster-perish-song","ability/lightning-rod-draws-electrified-dragon-darts","ability/lightning-rod-draws-electrified-outrage","ability/queenly-majesty-blocks-prankster-perish-song","item/iron-ball-grounds-and-slows","item/iron-ball-in-gravity","move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other","move/fling-throws-item","move/quick-guard-frees-locked-attacker","move/smack-down-without-effect-on-grounded","move/wide-guard-frees-locked-attacker","turn/paralysis-and-iron-ball"],"random":20,"subject_of":["item/iron-ball-grounds-and-slows","item/iron-ball-in-gravity","turn/paralysis-and-iron-ball"]},
   "item:kangaskhanite": {"scenarios":["mega-stone/kangaskhanite-cannot-be-knocked-off"],"random":2,"subject_of":["mega-stone/kangaskhanite-cannot-be-knocked-off"]},
   "item:kasibberry": {"scenarios":["item/kasib-berry-behind-substitute","item/kasib-berry-halves-ghost"],"random":20,"subject_of":["item/kasib-berry-behind-substitute","item/kasib-berry-halves-ghost"]},
   "item:kebiaberry": {"scenarios":["item/kebia-berry-behind-substitute","item/kebia-berry-halves-poison"],"random":20,"subject_of":["item/kebia-berry-behind-substitute","item/kebia-berry-halves-poison"]},
@@ -398,10 +398,10 @@
   "item:yacheberry": {"scenarios":["ability/ripen-doubles-resist-berry","item/yache-berry-behind-substitute","item/yache-berry-halves-ice"],"random":20,"subject_of":["item/yache-berry-behind-substitute","item/yache-berry-halves-ice"]},
   "item:zoomlens": {"scenarios":["item/zoom-lens-after-the-target"],"random":20,"subject_of":["item/zoom-lens-after-the-target"]},
   "move:acrobatics": {"scenarios":["move/acrobatics-stronger-without-item","move/counter-after-losing-no-health"],"random":20,"subject_of":["move/acrobatics-stronger-without-item"]},
-  "move:acupressure": {"scenarios":["move/acupressure-fails-with-all-stats-maxed","move/acupressure-on-an-ally","move/acupressure-raises-random-stat"],"random":11,"subject_of":["move/acupressure-fails-with-all-stats-maxed","move/acupressure-on-an-ally","move/acupressure-raises-random-stat"],"outcomes":{"stat":{"seen":["accuracy","atk","def","evasion","spa","spd","spe"]}}},
+  "move:acupressure": {"scenarios":["move/acupressure-aimed-at-a-fainted-partner-raises-its-users-stat","move/acupressure-fails-with-all-stats-maxed","move/acupressure-on-an-ally","move/acupressure-raises-random-stat"],"random":11,"subject_of":["move/acupressure-aimed-at-a-fainted-partner-raises-its-users-stat","move/acupressure-fails-with-all-stats-maxed","move/acupressure-on-an-ally","move/acupressure-raises-random-stat"],"outcomes":{"stat":{"seen":["accuracy","atk","def","evasion","spa","spd","spe"]}}},
   "move:afteryou": {"scenarios":["move/after-you-fails-if-target-moved","move/after-you-fails-in-singles","move/after-you-moves-target-next","move/quick-guard-frees-locked-attacker"],"random":16,"subject_of":["move/after-you-fails-if-target-moved","move/after-you-fails-in-singles","move/after-you-moves-target-next"]},
   "move:alluringvoice": {"scenarios":["move/alluring-voice-confuses-boosted-target"],"random":20,"subject_of":["move/alluring-voice-confuses-boosted-target"]},
-  "move:allyswitch": {"scenarios":["condition/future-move-at-its-user","move/ally-switch-fails-in-singles","move/ally-switch-fails-without-partner","move/ally-switch-partner-takes-hit","move/ally-switch-repeated-fails","move/ally-switch-repeated-works-less-often","move/healing-wish-waits-for-hurt-pokemon","move/shell-side-arm-with-no-target"],"random":20,"subject_of":["move/ally-switch-fails-in-singles","move/ally-switch-fails-without-partner","move/ally-switch-partner-takes-hit","move/ally-switch-repeated-fails","move/ally-switch-repeated-works-less-often"],"outcomes":{"works":{"seen":[false,true]}}},
+  "move:allyswitch": {"scenarios":["condition/future-move-at-its-user","move/ally-switch-fails-in-singles","move/ally-switch-fails-without-partner","move/ally-switch-partner-takes-hit","move/ally-switch-repeated-fails","move/ally-switch-repeated-works-less-often","move/future-sight-aimed-at-the-partner-after-ally-switch","move/healing-wish-waits-for-hurt-pokemon","move/shell-side-arm-with-no-target"],"random":20,"subject_of":["move/ally-switch-fails-in-singles","move/ally-switch-fails-without-partner","move/ally-switch-partner-takes-hit","move/ally-switch-repeated-fails","move/ally-switch-repeated-works-less-often","move/future-sight-aimed-at-the-partner-after-ally-switch"],"outcomes":{"works":{"seen":[false,true]}}},
   "move:aquaring": {"scenarios":["move/aqua-ring-heals-each-turn","move/electric-terrain-stops-yawn-taking-effect","move/misty-terrain-stops-yawn-taking-effect","move/sticky-web-lowers-speed"],"random":8,"subject_of":["move/aqua-ring-heals-each-turn"]},
   "move:assurance": {"scenarios":["move/assurance-stronger-on-hurt-target"],"random":20,"subject_of":["move/assurance-stronger-on-hurt-target"]},
   "move:attract": {"scenarios":["ability/cute-charm-infatuates","ability/oblivious-cures-attract-taunt","item/mental-herb-cures-attract","item/mental-herb-flung-at-infatuated-ally","mega-stone/lopunnite-cannot-be-knocked-off","move/attract-ends-when-user-leaves","move/attract-fails-on-same-gender","move/attract-from-cute-charm","move/attract-from-cute-charm-same-gender","move/attract-stops-some-moves"],"random":20,"subject_of":["move/attract-ends-when-user-leaves","move/attract-fails-on-same-gender","move/attract-from-cute-charm","move/attract-from-cute-charm-same-gender","move/attract-stops-some-moves"],"outcomes":{"stopped":{"seen":[false,true]}}},
@@ -417,7 +417,7 @@
   "move:belch": {"scenarios":["move/belch-needs-eaten-berry"],"random":19,"subject_of":["move/belch-needs-eaten-berry"]},
   "move:bellydrum": {"scenarios":["ability/magic-guard-does-not-stop-belly-drum","ability/sap-sipper-raises-attack","ability/symbiosis-passes-choice-scarf","item/sitrus-berry-given-by-trick","move/belly-drum-fails-at-low-hp","move/belly-drum-fails-at-maximum-attack","move/belly-drum-maximizes-attack","move/covet-takes-sitrus-berry","move/transform-copies-stat-changes","move/worry-seed-stops-rest","turn/stealth-rock-knocks-out-a-pokemon-coming-in"],"random":13,"subject_of":["ability/magic-guard-does-not-stop-belly-drum","move/belly-drum-fails-at-low-hp","move/belly-drum-fails-at-maximum-attack","move/belly-drum-maximizes-attack","move/transform-copies-stat-changes"]},
   "move:blizzard": {"scenarios":["ability/no-guard-holder-hit-in-the-air","move/blizzard-never-misses-in-snow"],"random":20,"subject_of":["move/blizzard-never-misses-in-snow"]},
-  "move:block": {"scenarios":["condition/trapped-until-trapper-leaves","move/block-cannot-trap-ghost","move/block-traps-target"],"random":15,"subject_of":["move/block-cannot-trap-ghost","move/block-traps-target"]},
+  "move:block": {"scenarios":["condition/trapped-until-trapper-leaves","move/block-cannot-trap-ghost","move/block-traps-a-second-foe-after-mean-look","move/block-traps-target"],"random":15,"subject_of":["move/block-cannot-trap-ghost","move/block-traps-a-second-foe-after-mean-look","move/block-traps-target"]},
   "move:bounce": {"scenarios":["attack/throat-chop-and-gravity","move/bounce-avoids-most-moves"],"random":20,"subject_of":["move/bounce-avoids-most-moves"]},
   "move:brickbreak": {"scenarios":["ability/aerilate-makes-normal-moves-flying","ability/berserk-before-berry","ability/dragonize-makes-normal-moves-dragon","ability/effect-spore-can-do-nothing","ability/effect-spore-paralysis","ability/effect-spore-poison","ability/effect-spore-sleep","ability/electromorphosis-charges-up","ability/flame-body-burns","ability/flame-body-does-not-always-burn","ability/gooey-slows-attacker","ability/iron-fist-boosts-punches","ability/opportunist-against-opportunist","ability/opportunist-copies-end-of-turn-boost","ability/pickpocket-steals-item","ability/protean-changes-type-once","ability/scrappy-hits-ghosts","ability/sheer-force-trades-effect-for-power","ability/unseen-fist-through-protect","move/brick-break-removes-aurora-veil","move/brick-break-removes-screens","move/reflect-type-copies-only-added-type"],"random":20,"subject_of":["move/brick-break-removes-aurora-veil","move/brick-break-removes-screens"]},
   "move:bugbite": {"scenarios":["item/leppa-berry-stolen-with-bug-bite","move/bug-bite-cannot-take-item","move/bug-bite-eats-berry","move/bug-bite-eats-leppa-berry"],"random":20,"subject_of":["move/bug-bite-cannot-take-item","move/bug-bite-eats-berry","move/bug-bite-eats-leppa-berry"]},
@@ -469,14 +469,14 @@
   "move:firstimpression": {"scenarios":["move/first-impression-fails-when-repeated","move/first-impression-on-first-turn"],"random":15,"subject_of":["move/first-impression-fails-when-repeated","move/first-impression-on-first-turn"]},
   "move:flail": {"scenarios":["move/flail-stronger-with-less-hp"],"random":20,"subject_of":["move/flail-stronger-with-less-hp"]},
   "move:fling": {"scenarios":["item/leppa-berry-flung-with-pp-full","item/mental-herb-flung-at-infatuated-ally","item/mental-herb-gone-when-fling-is-disabled","item/white-herb-flung-at-ally","move/fling-berry-is-eaten-by-target","move/fling-berry-with-cud-chew","move/fling-cannot-throw-gem","move/fling-cannot-throw-own-mega-stone","move/fling-fails-in-magic-room","move/fling-fails-without-item","move/fling-flame-orb-burns","move/fling-kings-rock-causes-flinch","move/fling-leppa-berry-restores-pp","move/fling-throws-item","move/fling-white-herb-restores-stats"],"random":20,"subject_of":["move/fling-berry-is-eaten-by-target","move/fling-berry-with-cud-chew","move/fling-cannot-throw-gem","move/fling-cannot-throw-own-mega-stone","move/fling-fails-in-magic-room","move/fling-fails-without-item","move/fling-flame-orb-burns","move/fling-kings-rock-causes-flinch","move/fling-leppa-berry-restores-pp","move/fling-throws-item","move/fling-white-herb-restores-stats"]},
-  "move:fly": {"scenarios":["ability/no-guard-holder-hit-in-the-air","item/metronome-with-fly","move/fly-avoids-most-moves","move/gravity-brings-down-flying-user","move/perish-song-misses-some","move/psychic-terrain-ignores-pokemon-in-the-air","move/smack-down-hits-flying-user"],"random":20,"subject_of":["move/fly-avoids-most-moves"]},
+  "move:fly": {"scenarios":["ability/no-guard-holder-hit-in-the-air","item/metronome-with-fly","move/dragon-darts-hits-the-other-foe-twice-past-fly","move/fly-avoids-most-moves","move/gravity-brings-down-flying-user","move/perish-song-misses-some","move/psychic-terrain-ignores-pokemon-in-the-air","move/smack-down-hits-flying-user"],"random":20,"subject_of":["move/fly-avoids-most-moves"]},
   "move:flyingpress": {"scenarios":["move/flying-press-counts-both-types"],"random":0,"subject_of":["move/flying-press-counts-both-types"]},
   "move:focusenergy": {"scenarios":["ability/costar-copies-focus-energy","ability/sniper-strengthens-crits","move/dragon-cheer-fails-after-focus-energy","move/focus-energy-copied-by-psych-up","move/focus-energy-fails-after-dragon-cheer","move/focus-energy-raises-critical-hits","move/psych-up-copies-stat-changes"],"random":20,"subject_of":["move/focus-energy-copied-by-psych-up","move/focus-energy-fails-after-dragon-cheer","move/focus-energy-raises-critical-hits"]},
   "move:focuspunch": {"scenarios":["move/focus-punch-hits-if-undisturbed","move/focus-punch-stopped-by-damage","move/focus-punch-user-does-not-flinch"],"random":20,"subject_of":["move/focus-punch-hits-if-undisturbed","move/focus-punch-stopped-by-damage","move/focus-punch-user-does-not-flinch"]},
-  "move:followme": {"scenarios":["ability/stalwart-ignores-follow-me","move/follow-me-draws-attacks","move/follow-me-draws-both-dragon-darts"],"random":5,"subject_of":["move/follow-me-draws-attacks","move/follow-me-draws-both-dragon-darts"]},
+  "move:followme": {"scenarios":["ability/stalwart-ignores-follow-me","move/follow-me-draws-attacks","move/follow-me-draws-both-dragon-darts","move/follow-me-draws-outrage"],"random":5,"subject_of":["move/follow-me-draws-attacks","move/follow-me-draws-both-dragon-darts","move/follow-me-draws-outrage"]},
   "move:forestscurse": {"scenarios":["ability/overcoat-on-grass-type","move/forests-curse-adds-grass-type","move/reflect-type-copies-only-added-type"],"random":1,"subject_of":["move/forests-curse-adds-grass-type"]},
   "move:freezedry": {"scenarios":["move/freeze-dry-strong-against-water"],"random":8,"subject_of":["move/freeze-dry-strong-against-water"]},
-  "move:futuresight": {"scenarios":["condition/commanding-cannot-be-dragged-out","condition/future-move-at-fainted-target","condition/future-move-at-its-user","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-infiltrator","condition/future-move-with-life-orb","move/future-sight-hits-two-turns-later","turn/future-sight-ends-the-battle"],"random":20,"subject_of":["move/future-sight-hits-two-turns-later"]},
+  "move:futuresight": {"scenarios":["condition/commanding-cannot-be-dragged-out","condition/future-move-at-fainted-target","condition/future-move-at-its-user","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-infiltrator","condition/future-move-with-life-orb","move/future-sight-aimed-at-the-partner-after-ally-switch","move/future-sight-hits-two-turns-later","turn/future-sight-ends-the-battle"],"random":20,"subject_of":["move/future-sight-aimed-at-the-partner-after-ally-switch","move/future-sight-hits-two-turns-later"]},
   "move:gastroacid": {"scenarios":["ability/slow-start-ends-with-gastro-acid","ability/supreme-overlord-ends-with-gastro-acid","ability/unburden-ends-with-ability","move/gastro-acid-fails-on-some-abilities","move/gastro-acid-not-passed-to-some-abilities","move/gastro-acid-passed-by-baton-pass","move/gastro-acid-removes-ability"],"random":6,"subject_of":["move/gastro-acid-fails-on-some-abilities","move/gastro-acid-not-passed-to-some-abilities","move/gastro-acid-passed-by-baton-pass","move/gastro-acid-removes-ability"]},
   "move:glaiverush": {"scenarios":["move/glaive-rush-leaves-user-open"],"random":1,"subject_of":["move/glaive-rush-leaves-user-open"]},
   "move:grassknot": {"scenarios":["move/grass-knot-on-heavy-targets","move/grass-knot-on-light-targets"],"random":20,"subject_of":["move/grass-knot-on-heavy-targets","move/grass-knot-on-light-targets"]},
@@ -495,7 +495,7 @@
   "move:healpulse": {"scenarios":["ability/moody-with-every-stat-highest","ability/moody-with-every-stat-lowest","ability/telepathy-avoids-ally-attack","move/belly-drum-fails-at-maximum-attack","move/clangorous-soul-fails-at-max-stats","move/heal-pulse-heals-foe","move/heal-pulse-heals-target","move/heal-pulse-with-mega-launcher"],"random":18,"subject_of":["move/heal-pulse-heals-foe","move/heal-pulse-heals-target","move/heal-pulse-with-mega-launcher"]},
   "move:heatcrash": {"scenarios":["move/heat-crash-on-heavy-targets","move/heat-crash-on-light-targets"],"random":12,"subject_of":["move/heat-crash-on-heavy-targets","move/heat-crash-on-light-targets"]},
   "move:heavyslam": {"scenarios":["ability/heavy-metal-doubles-weight","move/heavy-slam-on-heavy-targets","move/heavy-slam-on-light-targets"],"random":20,"subject_of":["move/heavy-slam-on-heavy-targets","move/heavy-slam-on-light-targets"]},
-  "move:helpinghand": {"scenarios":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","move/encore-after-target-moved","move/helping-hand-fails-after-partner-moved","move/helping-hand-repeated-by-instruct","turn/order-by-priority"],"random":20,"subject_of":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","move/helping-hand-fails-after-partner-moved","move/helping-hand-repeated-by-instruct"]},
+  "move:helpinghand": {"scenarios":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","move/encore-after-target-moved","move/helping-hand-chosen-by-default-aims-at-the-partner","move/helping-hand-fails-after-partner-moved","move/helping-hand-repeated-by-instruct","turn/order-by-priority"],"random":20,"subject_of":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","move/helping-hand-fails-after-partner-moved","move/helping-hand-repeated-by-instruct"]},
   "move:hex": {"scenarios":["move/hex-stronger-on-status"],"random":20,"subject_of":["move/hex-stronger-on-status"]},
   "move:highjumpkick": {"scenarios":["move/high-jump-kick-crashes"],"random":5,"subject_of":["move/high-jump-kick-crashes"]},
   "move:hurricane": {"scenarios":["ability/compound-eyes-hurricane-in-rain","move/bounce-avoids-most-moves","move/fly-avoids-most-moves","move/hurricane-in-rain","move/hurricane-in-sun"],"random":20,"subject_of":["move/hurricane-in-rain","move/hurricane-in-sun"]},
@@ -518,7 +518,7 @@
   "move:magicroom": {"scenarios":["condition/choice-lock-after-magic-room","move/fling-fails-in-magic-room","move/magic-room-does-not-stop-mega-evolution","move/magic-room-stops-items","move/magic-room-used-again-ends-it"],"random":20,"subject_of":["move/magic-room-does-not-stop-mega-evolution","move/magic-room-stops-items","move/magic-room-used-again-ends-it"]},
   "move:magneticflux": {"scenarios":["move/magnetic-flux-fails-without-plus-or-minus","move/magnetic-flux-raises-defenses","move/magnetic-flux-with-defenses-maxed"],"random":2,"subject_of":["move/magnetic-flux-fails-without-plus-or-minus","move/magnetic-flux-raises-defenses","move/magnetic-flux-with-defenses-maxed"]},
   "move:magnetrise": {"scenarios":["attack/sand-force-and-magnet-rise","move/gravity-brings-down-flying-user","move/magnet-rise-avoids-ground-moves","move/magnet-rise-does-not-stop-status","move/magnet-rise-fails-after-smack-down","move/smack-down-ends-magnet-rise"],"random":8,"subject_of":["attack/sand-force-and-magnet-rise","move/magnet-rise-avoids-ground-moves","move/magnet-rise-does-not-stop-status","move/magnet-rise-fails-after-smack-down"]},
-  "move:meanlook": {"scenarios":["ability/run-away-escapes-mean-look","item/shed-shell-allows-switching","move/mean-look-cannot-trap-ghost","move/mean-look-traps-target","move/no-retreat-when-already-trapped","turn/mean-look-and-whirlpool"],"random":20,"subject_of":["move/mean-look-cannot-trap-ghost","move/mean-look-traps-target"]},
+  "move:meanlook": {"scenarios":["ability/run-away-escapes-mean-look","item/shed-shell-allows-switching","move/block-traps-a-second-foe-after-mean-look","move/mean-look-cannot-trap-ghost","move/mean-look-traps-target","move/no-retreat-when-already-trapped","turn/mean-look-and-whirlpool"],"random":20,"subject_of":["move/block-traps-a-second-foe-after-mean-look","move/mean-look-cannot-trap-ghost","move/mean-look-traps-target"]},
   "move:metalburst": {"scenarios":["move/metal-burst-after-disguise","move/metal-burst-fails-without-damage","move/metal-burst-returns-damage"],"random":11,"subject_of":["move/metal-burst-after-disguise","move/metal-burst-fails-without-damage","move/metal-burst-returns-damage"]},
   "move:meteorbeam": {"scenarios":["move/meteor-beam-charges-then-hits"],"random":19,"subject_of":["move/meteor-beam-charges-then-hits"]},
   "move:minimize": {"scenarios":["move/minimize-makes-some-moves-stronger"],"random":7,"subject_of":["move/minimize-makes-some-moves-stronger"]},
@@ -537,7 +537,7 @@
   "move:perishsong": {"scenarios":["ability/armor-tail-blocks-prankster-perish-song","ability/queenly-majesty-blocks-prankster-perish-song","condition/partially-trapped-by-fainted-user","move/perish-song-counts-down","move/perish-song-misses-some","turn/both-sides-faint-together-from-perish-song"],"random":7,"subject_of":["move/perish-song-counts-down","move/perish-song-misses-some"]},
   "move:phantomforce": {"scenarios":["attack/phantom-force-breaks-protect","move/phantom-force-vanishes-then-hits"],"random":20,"subject_of":["move/phantom-force-vanishes-then-hits"]},
   "move:pluck": {"scenarios":["move/pluck-cannot-take-item","move/pluck-eats-berry","move/pluck-eats-leppa-berry"],"random":9,"subject_of":["move/pluck-cannot-take-item","move/pluck-eats-berry","move/pluck-eats-leppa-berry"]},
-  "move:pollenpuff": {"scenarios":["move/heal-block-stops-healing-from-an-ally","move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"],"random":20,"subject_of":["move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"]},
+  "move:pollenpuff": {"scenarios":["attack/move-aimed-at-a-fainted-partner-does-not-retarget","move/heal-block-stops-healing-from-an-ally","move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"],"random":20,"subject_of":["move/pollen-puff-blocked-by-heal-block","move/pollen-puff-damages-foe","move/pollen-puff-heals-partner"]},
   "move:poltergeist": {"scenarios":["move/poltergeist-uses-targets-item"],"random":20,"subject_of":["move/poltergeist-uses-targets-item"]},
   "move:powersplit": {"scenarios":["move/power-split-averages-attacks"],"random":15,"subject_of":["move/power-split-averages-attacks"]},
   "move:powerswap": {"scenarios":["move/power-swap-swaps-attack-boosts"],"random":16,"subject_of":["move/power-swap-swaps-attack-boosts"]},
@@ -638,9 +638,9 @@
   "condition:confusion": {"scenarios":["ability/aroma-veil-blocks-taunt","ability/clear-body-blocks-stat-drop","ability/mirror-armor-returns-stat-drop","ability/no-guard-hits-underground-foe","ability/own-tempo-cures-confusion","ability/tangled-feet-while-confused","ability/water-compaction-water-hit","ability/white-smoke-blocks-stat-drop","condition/confusion-from-axe-kick","condition/confusion-hurts-and-wears-off","condition/locked-move-ends-in-confusion","item/lum-berry-cures-confusion","item/persim-berry-cures-confusion","item/wide-lens-raises-accuracy","item/zoom-lens-after-the-target","move/alluring-voice-confuses-boosted-target","move/baneful-bunker-stops-outrage","move/gravity-stops-chosen-jump","move/kings-shield-stops-outrage","move/magnet-rise-does-not-stop-status","move/misty-terrain-prevents-status","move/safeguard-ignored-by-infiltrator"],"random":20,"subject_of":["condition/confusion-from-axe-kick","condition/confusion-hurts-and-wears-off"],"outcomes":{"hurts-itself":{"seen":[false,true]},"turns":{"seen":[2,3,4,5]}}},
   "condition:flinch": {"scenarios":["ability/inner-focus-stops-flinching","ability/libero-changes-type-once","ability/steadfast-raises-speed-on-flinch","ability/steely-spirit-boosts-both","ability/stench-adds-nothing-to-dark-pulse","ability/stench-can-flinch","ability/torrent-boosts-physical","ability/unnerve-does-not-stop-leftovers","attack/flinch-slower-target","condition/two-turn-move-interrupted","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head","move/fake-out-fails-when-repeated","move/fake-out-flinches-on-first-turn","move/fling-kings-rock-causes-flinch","move/sky-attack-charges-then-hits","move/snore-only-while-asleep","move/upper-hand-beats-priority-move","move/upper-hand-fails-if-target-moved"],"random":20,"subject_of":["attack/flinch-slower-target"]},
   "condition:frz": {"scenarios":["ability/magma-armor-cures-freeze","condition/freeze-not-thawed-by-spent-burn-up","condition/freeze-stops-moves-then-thaws","condition/freeze-thawed-by-being-scalded","condition/freeze-thawed-by-fire-attack","condition/freeze-thawed-by-using-scald","item/aspear-berry-cures-freeze","move/blizzard-never-misses-in-snow","move/tri-attack-freezes"],"random":20,"subject_of":["condition/freeze-not-thawed-by-spent-burn-up","condition/freeze-stops-moves-then-thaws","condition/freeze-thawed-by-being-scalded","condition/freeze-thawed-by-fire-attack","condition/freeze-thawed-by-using-scald"],"outcomes":{"thaw":{"seen":[false,true]}}},
-  "condition:futuremove": {"scenarios":["condition/commanding-cannot-be-dragged-out","condition/future-move-at-fainted-target","condition/future-move-at-its-user","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-infiltrator","condition/future-move-with-life-orb","move/future-sight-hits-two-turns-later","turn/future-sight-ends-the-battle"],"random":20,"subject_of":["condition/future-move-at-fainted-target","condition/future-move-at-its-user","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-infiltrator","condition/future-move-with-life-orb"]},
+  "condition:futuremove": {"scenarios":["condition/commanding-cannot-be-dragged-out","condition/future-move-at-fainted-target","condition/future-move-at-its-user","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-infiltrator","condition/future-move-with-life-orb","move/future-sight-aimed-at-the-partner-after-ally-switch","move/future-sight-hits-two-turns-later","turn/future-sight-ends-the-battle"],"random":20,"subject_of":["condition/future-move-at-fainted-target","condition/future-move-at-its-user","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-infiltrator","condition/future-move-with-life-orb"]},
   "condition:gem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"random":20,"subject_of":["item/normal-gem-boosts-one-attack"]},
-  "condition:lockedmove": {"scenarios":["condition/locked-move-ends-in-confusion","condition/locked-move-ends-with-sleep","condition/locked-move-stopped-early","move/baneful-bunker-ends-repeated-raging-fury","move/baneful-bunker-stops-outrage","move/kings-shield-ends-repeated-raging-fury","move/kings-shield-stops-outrage","move/protect-ends-raging-fury-used-twice","move/quick-guard-frees-locked-attacker","move/spiky-shield-ends-raging-fury-used-twice","move/wide-guard-frees-locked-attacker"],"random":20,"subject_of":["condition/locked-move-ends-in-confusion","condition/locked-move-ends-with-sleep","condition/locked-move-stopped-early"],"outcomes":{"turns":{"seen":[2,3]}},"missed":{"engine:actions runMove":["delete pokemon.volatiles[\"lockedmove\"];"]}},
+  "condition:lockedmove": {"scenarios":["condition/locked-move-ends-in-confusion","condition/locked-move-ends-with-sleep","condition/locked-move-stopped-early","move/baneful-bunker-ends-repeated-raging-fury","move/baneful-bunker-stops-outrage","move/follow-me-draws-outrage","move/kings-shield-ends-repeated-raging-fury","move/kings-shield-stops-outrage","move/protect-ends-raging-fury-used-twice","move/quick-guard-frees-locked-attacker","move/spiky-shield-ends-raging-fury-used-twice","move/wide-guard-frees-locked-attacker"],"random":20,"subject_of":["condition/locked-move-ends-in-confusion","condition/locked-move-ends-with-sleep","condition/locked-move-stopped-early"],"outcomes":{"turns":{"seen":[2,3]}},"missed":{"engine:actions runMove":["delete pokemon.volatiles[\"lockedmove\"];"]}},
   "condition:mustrecharge": {"scenarios":["choice/move-named-while-recharging-needs-a-target","condition/must-recharge-after-hyper-beam","move/instruct-cannot-repeat-recharge-move","turn/recharge-and-paralysis"],"random":20,"subject_of":["condition/must-recharge-after-hyper-beam","turn/recharge-and-paralysis"]},
   "condition:par": {"scenarios":["ability/armor-tail-allows-side-moves-and-self-moves","ability/berserk-two-hits","ability/commander-enters-dondozo","ability/commander-only-once","ability/commander-partner-switches","ability/effect-spore-paralysis","ability/harvest-can-fail-without-sun","ability/harvest-can-work-without-sun","ability/ice-body-heals-in-snow","ability/immunity-blocks-poison","ability/insomnia-blocks-sleep","ability/leaf-guard-blocks-side-effect-silently","ability/limber-cures-paralysis","ability/magic-bounce-does-not-bounce-twice","ability/magic-bounce-returns-status-move","ability/natural-cure-switch-out","ability/overcoat-blocks-powder","ability/pickup-needs-empty-hands","ability/pickup-takes-used-berry","ability/static-paralyses","ability/symbiosis-cannot-give-mega-stone","ability/symbiosis-passes-item","ability/symbiosis-without-item","ability/thermal-exchange-fire-hit","ability/unnerve-stops-berries","ability/vital-spirit-blocks-sleep","ability/water-veil-blocks-burn","attack/compound-eyes-and-sand-veil","attack/fur-coat-in-snow","attack/move-retargets-when-its-target-faints","attack/thunder-wave-on-a-paralysed-pokemon","attack/volt-absorb-and-lightning-rod","condition/paralysis-from-static","condition/paralysis-slows-and-stops","item/cheri-berry-cures-paralysis","move/beat-up-hits-once-per-healthy-ally","move/dire-claw-paralyzes","move/hex-stronger-on-status","move/lock-on-makes-next-move-hit","move/tri-attack-paralyzes","turn/chlorophyll-and-paralysis","turn/paralysis-and-iron-ball","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"random":20,"subject_of":["condition/paralysis-from-static","condition/paralysis-slows-and-stops","turn/chlorophyll-and-paralysis","turn/paralysis-and-iron-ball","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"outcomes":{"stopped":{"seen":[false,true]}}},
   "condition:partiallytrapped": {"scenarios":["condition/partially-trapped-by-fainted-user","condition/partially-trapped-by-whirlpool","condition/partially-trapped-with-binding-band","move/mortal-spin-clears-side-through-substitute","move/mortal-spin-clears-users-side","move/rapid-spin-clears-side-through-substitute","move/rapid-spin-clears-users-side","move/substitute-frees-user-from-wrap","turn/mean-look-and-whirlpool"],"random":20,"subject_of":["condition/partially-trapped-by-fainted-user","condition/partially-trapped-by-whirlpool","condition/partially-trapped-with-binding-band","turn/mean-look-and-whirlpool"],"outcomes":{"turns":{"seen":[5,6]}}},
@@ -652,8 +652,8 @@
   "condition:stall": {"scenarios":["ability/armor-tail-allows-side-moves-and-self-moves","ability/commander-only-once","ability/infiltrator-does-not-pass-protect","ability/klutz-item-does-nothing","ability/magician-faints-from-recoil","ability/opportunist-against-opportunist","ability/opportunist-copies-end-of-turn-boost","ability/opportunist-copies-mega-boost","ability/opportunist-copies-move-boost","ability/opportunist-copies-switch-in-boost","ability/piercing-drill-through-protect","ability/queenly-majesty-allows-side-moves-and-self-moves","ability/stance-change-by-move","ability/unseen-fist-through-protect","attack/focus-sash-and-endure","attack/phantom-force-breaks-protect","attack/protect-on-psychic-terrain","attack/sturdy-and-endure","condition/locked-move-stopped-early","condition/stall-protect-in-a-row","move/baneful-bunker-ends-repeated-raging-fury","move/baneful-bunker-lets-tearful-look-through","move/baneful-bunker-poisons-on-contact","move/baneful-bunker-stops-outrage","move/baneful-bunker-turns-away-dragon-darts","move/baton-pass-after-protect","move/copycat-cannot-copy-detect","move/counter-after-losing-no-health","move/court-change-leaves-guards","move/detect-fails-when-moving-last","move/detect-protects-user","move/endure-does-not-stop-poison","move/endure-repeated-fails","move/endure-survives-with-one-hp","move/high-jump-kick-crashes","move/kings-shield-ends-repeated-raging-fury","move/kings-shield-lets-status-through","move/kings-shield-lowers-attack-on-contact","move/kings-shield-stops-outrage","move/kings-shield-turns-away-dragon-darts","move/mirror-coat-after-losing-no-health","move/protect-blocks-attacks","move/protect-does-not-block-some-moves","move/protect-ends-raging-fury-used-twice","move/protect-repeated-fails","move/protect-sends-dragon-darts-to-partner","move/psychic-terrain-stops-priority-moves","move/quick-guard-blocks-prankster","move/quick-guard-blocks-priority-moves","move/quick-guard-frees-locked-attacker","move/sparkling-aria-does-nothing-if-blocked","move/spiky-shield-does-not-block-some-moves","move/spiky-shield-ends-raging-fury-used-twice","move/spiky-shield-hurts-on-contact","move/spiky-shield-repeated-fails","move/spiky-shield-sends-dragon-darts-to-partner","move/steel-beam-costs-hp","move/steel-beam-with-parental-bond","move/substitute-fails-with-little-health","move/supercell-slam-crashes","move/wide-guard-blocks-spread-moves","move/wide-guard-frees-locked-attacker","move/wide-guard-ignored-by-unseen-fist"],"random":20,"subject_of":["condition/stall-protect-in-a-row"],"outcomes":{"works":{"seen":[false,true]}}},
   "condition:sunnyday": {"scenarios":["ability/chlorophyll-doubles-speed-in-sun","ability/drought-starts-sun","ability/dry-skin-in-sun-and-rain","ability/forecast-follows-weather","ability/forecast-only-castform","ability/harvest-regrows-berry-in-sun","ability/leaf-guard-blocks-side-effect-silently","ability/leaf-guard-blocks-status-in-sun","ability/mega-sol-treats-weather-as-sun","ability/solar-power-in-sun","attack/solar-power-and-choice-specs","attack/solar-power-and-thick-fat","condition/sun-changes-fire-and-water","condition/sun-ends-after-five-turns","condition/sun-from-drought","condition/sun-lasts-eight-turns-with-heat-rock","condition/sun-prevents-freezing","mega-stone/charizarditey-cannot-be-knocked-off","move/growth-doubles-in-sun","move/hurricane-in-sun","move/moonlight-heals-more-in-sun","move/morning-sun-heals-more-in-sun","move/skill-swap-gives-drought","move/solar-beam-at-once-in-sun","move/solar-blade-at-once-in-sun","move/sunny-day-speeds-up-chlorophyll-in-the-same-turn","move/synthesis-heals-more-in-sun","move/thunder-in-sun","move/weather-ball-in-sun","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/chlorophyll-and-choice-scarf","turn/chlorophyll-and-paralysis","turn/ice-body-in-sun"],"random":20,"subject_of":["condition/sun-changes-fire-and-water","condition/sun-ends-after-five-turns","condition/sun-from-drought","condition/sun-lasts-eight-turns-with-heat-rock","condition/sun-prevents-freezing","move/sunny-day-speeds-up-chlorophyll-in-the-same-turn","turn/ice-body-in-sun"]},
   "condition:tox": {"scenarios":["ability/corrosion-poisons-steel-type","ability/leaf-guard-blocks-status-in-sun","ability/limber-blocks-paralysis","ability/magic-guard-stops-poison-damage","ability/merciless-crits-poisoned","ability/poison-heal-restores-hp","ability/quick-feet-when-poisoned","ability/stench-adds-nothing-to-dark-pulse","ability/toxic-boost-when-poisoned","ability/water-bubble-prevents-burns","attack/poison-fang-badly-poisons-only-sometimes","condition/bad-poison-grows-until-switching","item/pecha-berry-cures-bad-poison","item/toxic-orb-poisons-holder","move/dig-hit-by-other-moves","move/dive-hit-by-other-moves","move/endure-does-not-stop-poison","move/healing-wish-restores-next-pokemon","move/misty-terrain-prevents-status","move/order-up-after-tatsugiri-faints","move/safeguard-ignored-by-infiltrator","move/safeguard-prevents-status","move/toxic-spikes-two-layers-at-most","move/yawn-fails-on-status","turn/poison-knocks-out-the-last-pokemon"],"random":20,"subject_of":["ability/magic-guard-stops-poison-damage","condition/bad-poison-grows-until-switching","item/toxic-orb-poisons-holder"]},
-  "condition:trapped": {"scenarios":["ability/run-away-escapes-mean-look","condition/trapped-until-trapper-leaves","item/shed-shell-allows-switching","move/block-traps-target","move/jaw-lock-traps-both","move/mean-look-traps-target","move/no-retreat-raises-stats-and-traps","move/no-retreat-when-already-trapped","move/spirit-shackle-traps-target","turn/mean-look-and-whirlpool"],"random":20,"subject_of":["condition/trapped-until-trapper-leaves","turn/mean-look-and-whirlpool"]},
-  "condition:twoturnmove": {"scenarios":["ability/magic-bounce-not-while-underground","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","attack/phantom-force-breaks-protect","attack/throat-chop-and-gravity","condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-picks-the-left-slot-with-no-foe-standing","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing","item/metronome-with-fly","move/bounce-avoids-most-moves","move/dig-avoids-most-moves","move/dig-avoids-sandstorm","move/dig-hit-by-other-moves","move/dig-hit-harder-by-earthquake","move/dive-avoids-most-moves","move/dive-avoids-sandstorm","move/dive-hit-by-other-moves","move/dive-hit-harder-by-surf","move/electro-shot-charges-then-hits","move/fly-avoids-most-moves","move/gravity-brings-down-flying-user","move/lock-on-makes-next-move-hit","move/meteor-beam-charges-then-hits","move/perish-song-misses-some","move/phantom-force-vanishes-then-hits","move/psychic-terrain-ignores-pokemon-in-the-air","move/sky-attack-charges-then-hits","move/smack-down-hits-flying-user","move/solar-beam-takes-two-turns","move/solar-beam-weaker-in-rain","move/solar-blade-takes-two-turns","move/solar-blade-weaker-in-rain","move/teatime-misses-pokemon-out-of-reach"],"random":20,"subject_of":["condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-picks-the-left-slot-with-no-foe-standing","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing"],"outcomes":{"target":{"seen":["a","b"]}}},
+  "condition:trapped": {"scenarios":["ability/run-away-escapes-mean-look","condition/trapped-until-trapper-leaves","item/shed-shell-allows-switching","move/block-traps-a-second-foe-after-mean-look","move/block-traps-target","move/jaw-lock-traps-both","move/mean-look-traps-target","move/no-retreat-raises-stats-and-traps","move/no-retreat-when-already-trapped","move/spirit-shackle-traps-target","turn/mean-look-and-whirlpool"],"random":20,"subject_of":["condition/trapped-until-trapper-leaves","turn/mean-look-and-whirlpool"]},
+  "condition:twoturnmove": {"scenarios":["ability/magic-bounce-not-while-underground","ability/no-guard-hits-underground-foe","ability/no-guard-holder-hit-in-the-air","attack/phantom-force-breaks-protect","attack/throat-chop-and-gravity","condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-picks-the-left-slot-with-no-foe-standing","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing","item/metronome-with-fly","move/bounce-avoids-most-moves","move/dig-avoids-most-moves","move/dig-avoids-sandstorm","move/dig-hit-by-other-moves","move/dig-hit-harder-by-earthquake","move/dive-avoids-most-moves","move/dive-avoids-sandstorm","move/dive-hit-by-other-moves","move/dive-hit-harder-by-surf","move/dragon-darts-hits-the-other-foe-twice-past-fly","move/electro-shot-charges-then-hits","move/fly-avoids-most-moves","move/gravity-brings-down-flying-user","move/lock-on-makes-next-move-hit","move/meteor-beam-charges-then-hits","move/perish-song-misses-some","move/phantom-force-vanishes-then-hits","move/psychic-terrain-ignores-pokemon-in-the-air","move/sky-attack-charges-then-hits","move/smack-down-hits-flying-user","move/solar-beam-takes-two-turns","move/solar-beam-weaker-in-rain","move/solar-blade-takes-two-turns","move/solar-blade-weaker-in-rain","move/teatime-misses-pokemon-out-of-reach"],"random":20,"subject_of":["condition/two-turn-move-copied-with-copycat","condition/two-turn-move-interrupted","condition/two-turn-move-picks-the-left-slot-with-no-foe-standing","condition/two-turn-move-solar-beam","condition/two-turn-move-with-no-foe-standing"],"outcomes":{"target":{"seen":["a","b"]}}},
   "move:healblock": {"scenarios":["item/oran-berry-waits-for-heal-block","item/sitrus-berry-waits-for-heal-block","move/heal-block-stops-and-disables-healing-moves","move/heal-block-stops-healing-from-an-ally","move/heal-block-stops-healing-move-called-by-sleep-talk","move/pollen-puff-blocked-by-heal-block"],"random":20,"subject_of":["move/heal-block-stops-and-disables-healing-moves","move/heal-block-stops-healing-from-an-ally","move/heal-block-stops-healing-move-called-by-sleep-talk"]},
   "ability:battlearmor": {"scenarios":["ability/battle-armor-blocks-critical-hits"],"random":1,"subject_of":["ability/battle-armor-blocks-critical-hits"]},
   "ability:corrosion": {"scenarios":["ability/corrosion-poisons-steel-type"],"random":6,"subject_of":["ability/corrosion-poisons-steel-type"]},
@@ -700,31 +700,15 @@
     "{ retVals[i] = false; continue; }"
    ],
    "directDamage": [
-    "return 0;",
-    "return 0; (2)"
+    "return 0;"
    ],
    "heal": [
     "damage = 1;",
     "return false;",
     "return false; (2)"
    ],
-   "validTargetLoc": [
-    "case \"randomNormal\":"
-   ],
-   "getTarget": [
-    ": this.getRandomTarget(pokemon, move)",
-    "? pokemon",
-    "{ if (move.target === \"adjacentAllyOrSelf\" && this.gen !== 5) { return pokemon; } return target; }"
-   ],
-   "getRandomTarget": [
-    "const adjacentAllies = pokemon.adjacentAllies().filter((ally) => !ally.volatiles[\"commanding\"]); return adjacentAllies.l…",
-    ": null"
-   ],
    "resolveFaints": [
-    "return true;",
-    "&& !pokemon.transformed",
-    "{ pokemon.baseSpecies = this.dex.species.get(pokemon.set.species || pokemon.set.name); pokemon.baseAbility = (0, import_…",
-    "{ pokemon.details = pokemon.getUpdatedDetails(); if (!illusion) this.add(\"detailschange\", pokemon, pokemon.details, \"[si…"
+    "return true;"
    ],
    "runAction": [
     "{ this.queue.addChoice({ choice: \"instaswitch\", pokemon: action.target, target: action.target }); }"
@@ -755,17 +739,8 @@
     "{ pokemon.addVolatile(move.id); }",
     "{ this.battle.add(\"-hint\", `Some effects can force a Pokemon to use ${move.name} again in a row.`); }"
    ],
-   "trySpreadMoveHit": [
-    "move.smartTarget = false;"
-   ],
-   "hitStepInvulnerabilityEvent": [
-    "{ move.smartTarget = false; }"
-   ],
    "hitStepTryImmunity": [
     "&& !this.dex.getImmunity(move.status, target)"
-   ],
-   "hitStepAccuracy": [
-    "{ move.smartTarget = false; }"
    ],
    "hitStepMoveHitLoop": [
     "&& damage.some((val, i) => val === 0 && !!targetsCopy[i])"
@@ -825,23 +800,17 @@
     "return false;"
    ],
    "chooseMove": [
-    "{ for (const [i, moveRequest] of request.maxMoves.maxMoves.entries()) { if (moveid === moveRequest.move) { moveid = requ…",
-    "{ for (const [i, moveRequest] of request.canZMove.entries()) { if (!moveRequest) continue; if (moveid === (0, import_dex…",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }",
     "|| 0",
-    "this.choice.cantUndo = true;",
-    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…",
-    "{ disabledSource = m.disabledSource; }",
-    "&& !mixandmega (2)"
+    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…"
    ],
    "updateDisabledRequest": [
     "{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…"
    ],
    "choose": [
     "? `Can't do anything: The game is over`",
-    "{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }",
-    "return false; (6)"
+    "{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }"
    ]
   }
  },
@@ -856,10 +825,6 @@
    ],
    "getSmartTargets": [
     "{ move.smartTarget = false; return [target2]; }"
-   ],
-   "getMoveTargets": [
-    "{ this.battle.retargetLastMove(targets[targets.length - 1]); } (2)",
-    "return { targets: [], pressureTargets: [] };"
    ],
    "ignoringAbility": [
     "return true; (2)"
@@ -896,16 +861,14 @@
     "&& !this.getItem().isGem",
     "return false;",
     "&& source === this",
-    "{ return false; }",
-    "return false; (4)"
+    "{ return false; }"
    ],
    "setAbility": [
     "return false;"
    ],
    "addVolatile": [
     "return false; (2)",
-    "{ this.battle.add(\"-immune\", this); }",
-    "else { source.volatiles[linkedStatus.toString()].linkedPokemon.push(this); }"
+    "{ this.battle.add(\"-immune\", this); }"
    ],
    "removeVolatile": [
     "return false;"
@@ -920,24 +883,12 @@
     "|| sourceEffect.effectType === \"Weather\""
    ],
    "runImmunity": [
-    "return false;",
     "else if (this.hasAbility(\"eelevate\")) { this.battle.add(\"-immune\", this, \"[from] ability: Eelevate\"); } else { this.batt…"
    ]
   }
  },
  "rules": {
-  "methods": 7,
-  "missed": {
-   "itemclause.onBegin": [
-    "|| 1"
-   ],
-   "teampreview.onBegin": [
-    "{ this.add(\"rule\", \"Tera Type Preview: Tera Types are shown at Team Preview\"); }"
-   ],
-   "teampreview.onTeamPreview": [
-    "{ for (const side of this.sides) { let buf = ``; for (const pokemon of side.pokemon) { buf += buf ? ` / ` : `raw|${side.…"
-   ]
-  }
+  "methods": 7
  }
 },
 "outcomes": {
