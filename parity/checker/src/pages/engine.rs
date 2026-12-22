@@ -1,54 +1,278 @@
-//! The part of the list of effects that's about Showdown's battle engine: for each of its
-//! classes, the code no scenario runs, and then the outcomes of its rolls (`outcomes.rs`).
-//! It has its own total, so that gaps in the battle engine and in the effects can't hide
-//! each other.
+//! The page about Showdown's battle engine: turn order, damage, switching and the rest of the
+//! code that isn't in any effect. It has how far the battle engine has got, counted in methods;
+//! a table of its classes; the code no scenario runs, by class and method; every answer to its
+//! own rolls (`outcomes.rs`); and what of it isn't counted (`not_counted.rs`).
+//!
+//! It's apart from the effects, with its own totals, so that gaps in one can't hide in the
+//! other. `exercised.json` counts the methods of each class, but not its blocks, so the page
+//! says "x of y methods" and never "x of y blocks".
 
 use std::fmt::Write;
 
+use super::Contents;
 use super::effects::missed_code;
+use super::levels::{self, Total};
+use super::not_counted::{self, Part};
 use super::outcomes;
-use crate::exercised::Exercised;
-use crate::frame::escape;
+use crate::exercised::{Coverage, EngineClass};
+use crate::frame::{Page, Section, escape};
 
-/// The section, or nothing if the battle engine wasn't measured.
-pub(super) fn section(exercised: &Exercised) -> String {
-    if exercised.engine.is_empty() {
-        return String::new();
+/// What each of the classes does, as `parity/harness/src/engine-code.ts` names them. A class
+/// that isn't here is shown without.
+const ABOUT: [(&str, &str); 7] = [
+    (
+        "battle",
+        "The battle as a whole: events, turns, choices, requests, fainting and the end",
+    ),
+    (
+        "actions",
+        "Moves and switching: each step of a hit, damage, secondary effects, Mega Evolution",
+    ),
+    ("queue", "The order of a turn's actions"),
+    ("field", "Weather, terrain and effects on the whole field"),
+    (
+        "side",
+        "One player: their Pokémon, side conditions, choices and requests",
+    ),
+    (
+        "pokemon",
+        "One Pokémon: stats, types, HP, status, volatiles, items and abilities",
+    ),
+    (
+        "rules",
+        "The handlers of the format's rules, such as Team Preview",
+    ),
+];
+
+/// Styles for this page.
+const STYLE: &str = include_str!("../styles/battle-engine.css");
+
+pub(super) fn page(contents: &Contents<'_>) -> String {
+    let body = match contents.coverage {
+        None => "<h1>Showdown's battle engine</h1><p>What the scenarios test isn't known here: \
+                 the data for it is missing, or in a form this site can't read.</p>"
+            .to_owned(),
+        Some(coverage) if coverage.exercised.engine.is_empty() => {
+            "<h1>Showdown's battle engine</h1><p>The data here is from before the battle engine \
+             was measured.</p>"
+                .to_owned()
+        }
+        Some(coverage) => body(coverage),
+    };
+    Page {
+        title: "Battle engine: parity",
+        section: Section::BattleEngine,
+        top: "",
+        body: &body,
+        style: &format!("{}{STYLE}", levels::STYLE),
+        script: "",
     }
+    .html()
+}
+
+fn body(coverage: &Coverage) -> String {
+    let exercised = &coverage.exercised;
+    let commit: String = exercised.showdown.chars().take(7).collect();
+    let methods = exercised.engine_methods();
+    let run = methods - exercised.engine_methods_not_run();
     let mut out = format!(
-        "<h2>Showdown's battle engine</h2><p class=\"mute\">Turn order, damage, switching and the \
-         rest of what isn't in any effect. No scenario runs {} blocks of it.</p>",
-        exercised.engine_blocks_missed()
+        "<h1>Showdown's battle engine</h1><p class=\"mute\">Turn order, damage, switching and the \
+         rest of what isn't in any effect, on Showdown <code>{}</code>. This says what the \
+         scenarios run there, not whether the engine gets it right: that isn't counted yet.</p>{}",
+        escape(&commit),
+        levels::strip(
+            "How far the battle engine has got",
+            &[
+                Total {
+                    name: "Listed",
+                    count: Some(methods),
+                    of: methods,
+                    means: "methods with code in Showdown",
+                    address: None,
+                },
+                Total {
+                    name: "Run by a scenario",
+                    count: Some(run),
+                    of: methods,
+                    means: "some scenario runs some of it",
+                    address: None,
+                },
+                Total {
+                    name: "Ported",
+                    count: None,
+                    of: methods,
+                    means: "",
+                    address: None,
+                },
+                Total {
+                    name: "Verified",
+                    count: None,
+                    of: methods,
+                    means: "",
+                    address: None,
+                },
+            ],
+        )
     );
-    for (name, class) in &exercised.engine {
+    out += &classes(coverage);
+    out += &missed(coverage);
+    out += &outcomes::of_engine(exercised);
+    out + &not_counted::section(&coverage.excluded, Part::BattleEngine)
+}
+
+/// The anchor of a class's missed code. Only a plain name gives one, since it comes from the
+/// data.
+fn anchor(class: &str) -> Option<String> {
+    let plain = (1..=40).contains(&class.len()) && class.bytes().all(|b| b.is_ascii_lowercase());
+    plain.then(|| format!("class-{class}"))
+}
+
+/// A row for each class.
+fn classes(coverage: &Coverage) -> String {
+    let mut out = "<h2>Classes</h2><div class=\"scroll\"><table class=\"list classes\"><tr>\
+                   <th>Class</th><th class=\"wide\">What it does</th><th class=\"r\">Methods</th>\
+                   <th class=\"r\">Not run</th><th class=\"r\">Partly run</th>\
+                   <th class=\"r\">Blocks missed</th><th class=\"r\">Not counted</th></tr>"
+        .to_owned();
+    let count = |n: usize| {
+        if n == 0 {
+            "–".to_owned()
+        } else {
+            n.to_string()
+        }
+    };
+    for (name, class) in &coverage.exercised.engine {
+        let about = ABOUT
+            .iter()
+            .find(|(known, _)| known == name)
+            .map_or("", |(_, about)| about);
+        let shown = match anchor(name).filter(|_| class.blocks_missed() > 0) {
+            Some(anchor) => format!("<a href=\"#{anchor}\">{}</a>", escape(name)),
+            None => escape(name),
+        };
+        let missed = match class.blocks_missed() {
+            0 => "<span class=\"status all\">none</span>".to_owned(),
+            n => format!("<span class=\"status partly\">{n}</span>"),
+        };
+        let effect = format!("engine:{name}");
+        let excluded = coverage
+            .excluded
+            .iter()
+            .flat_map(|exclusion| &exclusion.blocks)
+            .filter(|block| block.effect == effect)
+            .count();
         let _ = write!(
             out,
-            "<details><summary>{}: {} missed, in {} methods</summary>{}</details>",
-            escape(name),
-            class.blocks_missed(),
+            "<tr><td><code>{shown}</code></td><td class=\"mute wide\">{about}</td>\
+             <td class=\"r\">{}</td><td class=\"r\">{}</td><td class=\"r\">{}</td>\
+             <td class=\"r\">{missed}</td><td class=\"r mute\">{}</td></tr>",
             class.methods,
-            missed_code(&class.not_run, &class.missed)
+            count(class.not_run.len()),
+            count(class.missed.len()),
+            count(excluded)
         );
     }
-    out + &outcomes::of_engine(exercised)
+    out + "</table></div>"
+}
+
+/// The code no scenario runs, by class and method.
+fn missed(coverage: &Coverage) -> String {
+    let exercised = &coverage.exercised;
+    let mut out = format!(
+        "<h2 id=\"missed\">Code no scenario runs</h2><p class=\"mute\">{}.</p>",
+        match exercised.engine_blocks_missed() {
+            0 => "None: scenarios run all of it".to_owned(),
+            1 => "1 block".to_owned(),
+            n => format!("{n} blocks"),
+        }
+    );
+    for (name, class) in exercised
+        .engine
+        .iter()
+        .filter(|(_, c)| c.blocks_missed() > 0)
+    {
+        out += &class_missed(name, class);
+    }
+    out
+}
+
+fn class_missed(name: &str, class: &EngineClass) -> String {
+    let id = anchor(name).map_or_else(String::new, |anchor| format!(" id=\"{anchor}\""));
+    format!(
+        "<h3{id}><code>{}</code>: {} missed, in {} methods</h3>{}",
+        escape(name),
+        class.blocks_missed(),
+        class.methods,
+        missed_code(&class.not_run, &class.missed)
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::exercised::Exercised;
     use crate::exercised::tests::coverage;
 
-    #[test]
-    fn each_class_has_the_code_no_scenario_runs() {
-        let html = section(&coverage().exercised);
-        assert!(html.contains("No scenario runs 2 blocks of it."));
-        assert!(html.contains("<summary>pokemon: 2 missed, in 97 methods</summary>"));
-        assert!(html.contains("<p><code>getNature</code>: all of it</p>"));
-        assert!(html.contains("<p><code>heal</code>:</p><pre>return &lt;b&gt;;</pre>"));
+    fn page_of(coverage: Option<&Coverage>) -> String {
+        page(&Contents {
+            battles: &[],
+            coverage,
+            main: None,
+        })
     }
 
     #[test]
-    fn a_file_from_before_it_was_measured_has_no_section() {
-        assert_eq!(section(&Exercised::default()), "");
+    fn each_class_has_a_row_and_the_code_no_scenario_runs() {
+        let page = page_of(Some(&coverage()));
+        assert!(page.contains("<a href=\"engine.html\" aria-current=\"page\">Battle engine</a>"));
+        assert!(page.contains("<b>Listed</b><strong>97</strong>methods"));
+        assert!(page.contains("<b>Run by a scenario</b><strong>96</strong>"));
+        assert!(page.contains(
+            "<td><code><a href=\"#class-pokemon\">pokemon</a></code></td><td class=\"mute wide\">\
+             One Pokémon"
+        ));
+        // Methods, not run, partly run, missed, not counted.
+        assert!(page.contains(
+            "<td class=\"r\">97</td><td class=\"r\">1</td><td class=\"r\">1</td><td class=\"r\">\
+             <span class=\"status partly\">2</span></td><td class=\"r mute\">1</td>"
+        ));
+        let at = |text: &str| page.find(text).unwrap_or_else(|| panic!("{text}"));
+        assert!(at("<p class=\"mute\">2 blocks.</p>") < at("id=\"class-pokemon\""));
+        assert!(page.contains("<p><code>getNature</code>: all of it</p>"));
+        assert!(page.contains("<p><code>heal</code>:</p><pre>return &lt;b&gt;;</pre>"));
+        assert!(at("id=\"rolls\"") < at("id=\"not-counted\""));
+        assert!(page.contains("<p>engine:pokemon <code>getNature</code>:</p><pre>x;</pre>"));
+        assert!(!page.contains("move:taunt"));
+    }
+
+    #[test]
+    fn a_class_with_nothing_missed_has_nothing_to_link_to() {
+        let mut coverage = coverage();
+        let pokemon = coverage.exercised.engine.get_mut("pokemon").unwrap();
+        pokemon.not_run.clear();
+        pokemon.missed.clear();
+        let page = page_of(Some(&coverage));
+        assert!(page.contains("<td><code>pokemon</code></td>"));
+        assert!(page.contains("<span class=\"status all\">none</span>"));
+        assert!(page.contains("None: scenarios run all of it."));
+        assert!(!page.contains("class-pokemon"));
+    }
+
+    #[test]
+    fn only_a_plain_class_has_an_anchor() {
+        assert_eq!(anchor("pokemon").unwrap(), "class-pokemon");
+        for bad in ["", "Pokemon", "a b", "\"x", "a-b"] {
+            assert_eq!(anchor(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn without_data_the_page_says_so() {
+        assert!(page_of(None).contains("isn't known here"));
+        let old = Coverage {
+            exercised: Exercised::default(),
+            ..coverage()
+        };
+        assert!(page_of(Some(&old)).contains("from before the battle engine was measured"));
     }
 }

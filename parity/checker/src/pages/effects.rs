@@ -1,7 +1,7 @@
 //! The list of effects, and a page for each: which scenarios are written to test it, which
 //! others run it, the code none of them runs, and the outcomes of its rolls none of them gives
-//! (`outcomes.rs`). The list ends with Showdown's battle engine
-//! (`engine.rs`) and what isn't counted.
+//! (`outcomes.rs`). The list ends with a link to the battle engine's page (`engine.rs`), and
+//! what of the effects isn't counted (`not_counted.rs`).
 //!
 //! How many random battles ran an effect is on its page, but changes no status: they run it by
 //! chance rather than to test it.
@@ -9,12 +9,10 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use parity_files::Exclusion;
-
 use super::battles::table;
-use super::engine;
 use super::levels::{self, Level};
 use super::list_filter::{self, button};
+use super::not_counted::{self, Part};
 use super::outcomes;
 use super::{Contents, KINDS, effect_file};
 use crate::exercised::{Coverage, Effect};
@@ -61,7 +59,9 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
     for (kind, title) in KINDS {
         body += &table_of_kind(contents, coverage, kind, title);
     }
-    body + &engine::section(&coverage.exercised) + &excluded_html(&coverage.excluded)
+    body + "<p class=\"mute\">The code that isn't in any effect, such as turn order and damage, \
+            is under <a href=\"engine.html\">Battle engine</a>.</p>"
+        + &not_counted::section(&coverage.excluded, Part::Effects)
 }
 
 /// The buttons and box that filter the list, with how many effects each button shows.
@@ -271,44 +271,6 @@ pub(super) fn missed_code(not_run: &[String], missed: &BTreeMap<String, Vec<Stri
     out
 }
 
-fn excluded_html(excluded: &[Exclusion]) -> String {
-    if excluded.is_empty() {
-        return String::new();
-    }
-    let mut out = "<h2>Not counted</h2><p class=\"mute\">No Champions battle can reach these, \
-                   unless the reason says so. Code for older generations isn't counted \
-                   either.</p>"
-        .to_owned();
-    for exclusion in excluded {
-        let count = exclusion.effects.len() + exclusion.blocks.len() + exclusion.outcomes.len();
-        let _ = write!(
-            out,
-            "<details><summary>{count}: {}</summary>",
-            escape(&exclusion.reason)
-        );
-        if !exclusion.effects.is_empty() {
-            let _ = write!(out, "<p>{}</p>", escape(&exclusion.effects.join(", ")));
-        }
-        for block in &exclusion.blocks {
-            let (effect, callback) = (escape(&block.effect), escape(&block.callback));
-            // Data from before `code` could be left out has an empty one instead.
-            let code = block.code.as_deref().unwrap_or_default();
-            let _ = if code.is_empty() {
-                write!(out, "<p>{effect} <code>{callback}</code>: all of it</p>")
-            } else {
-                let code = escape(code);
-                write!(
-                    out,
-                    "<p>{effect} <code>{callback}</code>:</p><pre>{code}</pre>"
-                )
-            };
-        }
-        out += &outcomes::excluded(&exclusion.outcomes);
-        out += "</details>";
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -352,7 +314,9 @@ mod tests {
         assert!(page.contains("data-is=\"none\" aria-pressed=\"false\">In no scenario 1</button>"));
         assert!(page.contains("<summary>1: nothing has it</summary><p>ability:airlock</p>"));
         assert!(page.contains("<p>move:taunt <code>onHit</code>:</p><pre>throw;</pre>"));
-        assert!(page.contains("<p>move:curse <code>onEnd</code>: all of it</p>"));
+        // The battle engine has a page of its own.
+        assert!(page.contains("is under <a href=\"engine.html\">Battle engine</a>"));
+        assert!(!page.contains("getNature") && !page.contains("engine:pokemon"));
     }
 
     #[test]

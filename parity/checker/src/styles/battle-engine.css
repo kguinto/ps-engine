@@ -1,0 +1,59 @@
+/*
+ * Styles for the battle engine's page (`pages/engine.rs`), after the frame's and the levels'.
+ *
+ * Each answer to a roll is a chip: green with a tick if a scenario gave it, red with a cross if
+ * none did, and grey if it's possible but not needed. The mark is there so that colour isn't
+ * the only way to tell them apart. The colours are the frame's, which are at least 4.5:1
+ * against the background in light and dark.
+ */
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.answer {
+  font: 12px var(--mono);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.answer::before {
+  margin-right: 4px;
+  font-weight: 700;
+}
+
+.answer.seen {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.answer.seen::before {
+  content: '✓';
+}
+
+.answer.missing {
+  border-color: var(--bad);
+  color: var(--bad);
+  background: var(--badbg);
+}
+
+.answer.missing::before {
+  content: '✗';
+}
+
+.answer.possible {
+  color: var(--mute);
+}
+
+.answer.possible::before {
+  content: '○';
+}
+
+h3 {
+  font-size: 15px;
+  margin: 20px 0 6px;
+}

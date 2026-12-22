@@ -1,7 +1,7 @@
 //! Which code of effects, and of Showdown's battle engine, the scenarios run, from
 //! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
 //! what isn't counted, from `parity/coverage-excluded.toml`, and effects' names, for the
-//! site's pages (`pages/effects.rs`).
+//! site's pages (`pages/`).
 //!
 //! `parity/harness/src/coverage.ts` writes the file. It says what the scenarios reach, not
 //! whether the engine gets it right: the engine isn't involved. Random battles are counted
@@ -302,6 +302,42 @@ impl Exercised {
         self.engine.values().map(EngineClass::blocks_missed).sum()
     }
 
+    /// How many methods the battle engine has, excluded ones too.
+    #[must_use]
+    pub fn engine_methods(&self) -> usize {
+        self.engine.values().map(|class| class.methods).sum()
+    }
+
+    /// The battle engine's methods that no scenario runs.
+    #[must_use]
+    pub fn engine_methods_not_run(&self) -> usize {
+        self.engine.values().map(|class| class.not_run.len()).sum()
+    }
+
+    /// The battle engine's methods that scenarios run, but with some blocks missed.
+    #[must_use]
+    pub fn engine_methods_partly_run(&self) -> usize {
+        self.engine.values().map(|class| class.missed.len()).sum()
+    }
+
+    /// Blocks of effects' code that no scenario runs.
+    #[must_use]
+    pub fn effect_blocks_missed(&self) -> usize {
+        self.effects.values().map(Effect::blocks_missed).sum()
+    }
+
+    /// Answers to effects' rolls that are possible but that no scenario gives.
+    #[must_use]
+    pub fn effect_outcomes_missing(&self) -> usize {
+        self.effects.values().map(Effect::outcomes_missing).sum()
+    }
+
+    /// Answers to the battle engine's own rolls that are possible but never given.
+    #[must_use]
+    pub fn engine_outcomes_missing(&self) -> usize {
+        self.outcomes.values().map(|o| o.missing.len()).sum()
+    }
+
     /// How many of the outcomes needed of effects' rolls a scenario gives.
     #[must_use]
     pub fn effect_outcomes(&self) -> Progress {
@@ -333,10 +369,7 @@ impl Exercised {
             Some(exercised) if exercised.effects.is_empty() => "not measured".to_owned(),
             Some(exercised) => number(exercised),
         };
-        let missed = |exercised: &Self| {
-            let blocks = exercised.effects.values().map(Effect::blocks_missed);
-            blocks.sum::<usize>().to_string()
-        };
+        let missed = |exercised: &Self| exercised.effect_blocks_missed().to_string();
         let engine = |exercised: &Self| {
             if exercised.engine.is_empty() {
                 return "not measured".to_owned();
@@ -423,7 +456,8 @@ pub(crate) mod tests {
 
     use super::*;
 
-    /// An ability that ran, with a block missed, an item that never ran, and exclusions.
+    /// An ability that ran, with a block missed, an item that never ran, a class of the battle
+    /// engine with a method not run and a block missed, and exclusions of both.
     pub(crate) fn coverage() -> Coverage {
         let drizzle = Effect {
             subject_of: vec!["turn/rain".to_owned()],
@@ -479,6 +513,11 @@ pub(crate) mod tests {
                             effect: "move:curse".to_owned(),
                             callback: "onEnd".to_owned(),
                             code: None,
+                        },
+                        Block {
+                            effect: "engine:pokemon".to_owned(),
+                            callback: "getNature".to_owned(),
+                            code: Some("x;".to_owned()),
                         },
                     ],
                     needs: vec![],
