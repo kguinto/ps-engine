@@ -124,7 +124,7 @@ fn each_side_brings_three_and_sends_out_one() {
     let Phase::Awaiting(requests) = state.phase() else {
         panic!("it's at the first turn");
     };
-    let Request::Move { active, side } = requests.p1 else {
+    let Request::Move { active, side, .. } = requests.p1 else {
         panic!("it asks for moves");
     };
     assert_eq!(active.len(), 1);

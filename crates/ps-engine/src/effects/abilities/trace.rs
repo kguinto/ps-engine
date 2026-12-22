@@ -4,9 +4,10 @@
 //! random even if there's only one, by the roll `t<turn>:<holder>:trace:target`. The
 //! copied ability then starts as if its holder had just come in, so Intimidate acts again
 //! (`changes.rs`). With nobody to copy, it waits: Showdown checks again after each action
-//! (`Update`), as long as its holder still has Trace. In a battle the engine can play,
-//! a foe's ability can change only by Trace, so only another Trace can give it something
-//! to copy.
+//! (`Update`), as long as its holder still has Trace, so it copies a foe that comes in
+//! later, or one that gains a traceable ability. Showdown's `seek` is set as it starts,
+//! so a Trace that has just come in as a replacement doesn't act at the check made
+//! before replacements' abilities start (`replacements.rs`).
 //!
 //! Showdown's Trace also stops for the item Ability Shield, and for a foe with no ability
 //! at all. Neither is in Champions.
@@ -16,17 +17,30 @@ use ps_data::AbilityFlag;
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks};
 use crate::{
-    AbilityId, Effect, EffectMoment, Moment, Pick, PokemonId, Question, RollId, StepError,
-};
-
-const SEEK: Hook = Hook {
-    priority: 0,
-    run: seek,
+    AbilityId, Effect, EffectMoment, Moment, Pick, PokemonId, Question, RollId, RollValue,
+    StepError,
 };
 
 pub(super) const HOOKS: Hooks = Hooks {
-    switch_in: Some(SEEK),
-    update: Some(SEEK),
+    switch_in: Some(Hook {
+        priority: 0,
+        run: |battle, holder| {
+            battle.state.pokemon_mut(holder).seeking = true;
+            seek(battle, holder)
+        },
+    }),
+    // Only once it has started: a Pokémon coming in to replace one that fainted is on
+    // the field at a check before its ability starts.
+    update: Some(Hook {
+        priority: 0,
+        run: |battle, holder| {
+            if battle.state.pokemon(holder).seeking {
+                seek(battle, holder)
+            } else {
+                Ok(())
+            }
+        },
+    }),
     ..Hooks::NONE
 };
 
@@ -58,11 +72,14 @@ fn seek(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
         occurrence: 1,
         question: Question::Target,
     };
-    let options: Vec<Pick> = foes.iter().map(|foe| Pick::Position(at(*foe))).collect();
-    let picked = battle.dice.pick(name, &options)?;
-    let target = foes[options
+    let list: Vec<RollValue> = foes
         .iter()
-        .position(|option| *option == picked)
+        .map(|foe| RollValue::Pick(Pick::Position(at(*foe))))
+        .collect();
+    let picked = battle.dice.sample(name, &list)?;
+    let target = foes[list
+        .iter()
+        .position(|value| *value == picked)
         .expect("it's one of them")];
     let ability = battle.state.pokemon(target).ability();
     battle.set_ability(holder, ability, target, Effect::Ability(trace))

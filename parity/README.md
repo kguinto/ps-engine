@@ -9,9 +9,9 @@ The idea is to play a battle on Showdown, write down everything that happened,
 then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
 difference. Both halves exist, but the engine can only play part of a battle so far: it
-plays team preview, sends out the leads, and plays turns of status moves and of attacks
-that hit one Pokémon once. It stops at the first switch, knockout, or other thing it
-doesn't support, naming it. `status.md` shows how far it's got, and
+plays team preview, sends out the leads, and plays turns of status moves, of attacks,
+and of switches, with knockouts, replacements and the end of the battle. It stops at
+the first thing it doesn't support, naming it. `status.md` shows how far it's got, and
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every scenario step
 by step.
 
@@ -107,18 +107,21 @@ with one side's choice: `"refused": [{ "p1": "move 1, switch 3" }]`. Recording f
 Showdown accepts one. For each, the recording keeps whether Showdown called it invalid (it
 could never work) or unavailable (it can't right now), its message, and the request afterwards,
 which for the last active Pokémon on a side can show something it was only told by trying, such
-as being trapped. The checker tries each on the engine first: it has to refuse it as the same
-kind. The message isn't compared, and neither is the request yet (#114), so until then a step
-with refused choices is unported even if the engine refuses them the same way.
+as being trapped. Showdown calls a refusal unavailable exactly when it changes the request,
+which it then sends again marked `update`. The checker tries each on the engine first: it has to
+refuse it as the same kind, and the side's request afterwards has to be the same. The message
+isn't compared. An unavailable refusal gives back the engine's state with what it showed, and
+the next refusal and the step are played from there.
 
-Three refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
-refused with no error, only a new request; its kind is `updated`. A choice that can't be taken
-back makes Showdown refuse that side's next choice in the turn, so a refused choice marked
-`"after_own_choice": true` is tried after its side's own choice and before the other side's.
-That side chooses first, the other side has to choose in the same step, and these come after a
-step's other refused choices. The engine takes both sides' choices at once, and has no
-`updated` kind, so the checker counts a step with either of these as unported (#114). And once
-the battle is over, one last step can have refused choices and nothing else.
+Two refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
+refused with no error, only a new request; its kind is `updated`. The engine has no
+`testfight`, so the checker counts a step with one as unported. And once the battle is over,
+one last step can have refused choices and nothing else.
+
+Refused choices are only tried before both sides choose. The engine takes both sides' choices
+for a turn at once, so how they're collected is up to the harness or app around it: taking
+them one player at a time, and taking one back or choosing again after it, including
+Showdown's "Can't undo" refusal (#200). Showdown's code for that is left out of coverage.
 
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
@@ -205,8 +208,8 @@ with a 32-bit `usize`; WASI only gives the checker its files. It needs
 `rustup target add wasm32-wasip1` and Wasmtime installed.
 
 CI's parity job fingerprints every battle twice, in separate processes, then runs the
-check and the fingerprints as WebAssembly and compares them with Linux's. On pushes to
-`main`, a macOS job does the same with the random battles the Linux job recorded.
+check and the fingerprints as WebAssembly and compares them with Linux's. CI only runs
+on Linux; the commands work the same on macOS.
 
 ### What the scenarios test
 
@@ -382,6 +385,18 @@ Each step says what the engine did with it: played it, stopped there, or never r
 If the engine went wrong before the battle, it reached none, and the reason is at the top.
 The engine's side is empty for a step it didn't finish, which is every step until it can play
 one. For the step where it first differs, the two logs are lined up, with what differs marked.
+
+For a step it finished, the engine's side also has its own trace, which every step gives back:
+which of its effects' handlers ran, such as `ability:intimidate (p1a) onStart`, what changed
+through its operations, such as `p2a atk 0 → -1`, each roll, with its name and whether its
+result was drawn, given by name or the likeliest, and each damage calculation step by step,
+with its steps named as the harness names Showdown's. Where a calculation differs from
+Showdown's of the same hit, the first step that differs is named, with both sides' values.
+Each comes just above the line of the
+engine's log that followed it, beside Showdown's trace for the same line, so where the two do
+different things the first can be found, not only the line that came out wrong. It's only
+shown, never compared: the two record different things at different places. The checker puts
+it in the viewer's terms in `checker/src/engine_events.rs`.
 A step runs from one decision to the next, so a turn can take several, when someone has to
 choose a Pokémon partway through.
 

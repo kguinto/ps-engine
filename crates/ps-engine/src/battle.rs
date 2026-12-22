@@ -1,6 +1,6 @@
 //! The working battle during one step: the state being changed, with the log written so
-//! far, the step's random results, and the count of each moment that can have a speed
-//! tie.
+//! far, the step's random results, its trace (`trace.rs`), and the count of each moment
+//! that can have a speed tie.
 //!
 //! A step changes its own copy of the state, so the caller's is never touched. Once the
 //! step is done, [`Battle::finish`] hands back the new state with everything else the
@@ -15,6 +15,8 @@ use std::collections::BTreeMap;
 use ps_data::Patch;
 
 use crate::dice::Dice;
+use crate::state::{Progress, TurnCounts};
+use crate::trace::Recorder;
 use crate::{
     Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, PokemonId, PokemonRef,
     Position, Question, RollId, Rolls, StepOutput, Tag, patch_data,
@@ -36,31 +38,56 @@ pub(crate) struct Battle<'a> {
     pub pending: Vec<PokemonId>,
     /// Where the last `move` line is in the log, for details added to it later.
     last_move_line: Option<usize>,
+    /// Pokémon out of HP that haven't fainted yet, in the order they ran out
+    /// (`faint.rs`).
+    pub faint_queue: Vec<PokemonId>,
+    /// What the engine has done so far, for the step's trace.
+    pub recorder: Recorder,
 }
 
 impl<'a> Battle<'a> {
-    pub(crate) fn new(state: &BattleState, rolls: Rolls<'a>) -> Self {
+    /// A battle starting a step from `state`, recording a trace if `trace` is on.
+    pub(crate) fn new(state: &BattleState, rolls: Rolls<'a>, trace: bool) -> Self {
         Self {
             patch: patch_data::patch(state.patch()),
             state: state.clone(),
             dice: Dice::new(rolls),
             log: Vec::new(),
             moment: Moment::Start,
-            counts: BTreeMap::new(),
-            uses: BTreeMap::new(),
+            counts: state
+                .counts
+                .moments
+                .iter()
+                .map(|(id, n)| ((id.turn, id.moment, id.question), *n))
+                .collect(),
+            uses: state
+                .counts
+                .uses
+                .iter()
+                .map(|&(at, effect, n)| ((at, effect), n))
+                .collect(),
             pending: Vec::new(),
             last_move_line: None,
+            faint_queue: Vec::new(),
+            recorder: Recorder::new(trace),
         }
+    }
+
+    /// How many entries the log has so far.
+    pub(crate) const fn log_len(&self) -> usize {
+        self.log.len()
     }
 
     /// Writes a line that everyone sees the same.
     pub(crate) fn add(&mut self, kind: LineKind, args: Vec<Arg>) {
+        self.trace_rolls();
         self.log.push(LogEntry::Line(Line { kind, args }));
     }
 
     /// Writes a line with a Pokémon's HP in it, which its own player sees exactly and
     /// everyone else as a share.
     pub(crate) fn add_with_hp(&mut self, pokemon: PokemonId, kind: LineKind, args: Vec<Arg>) {
+        self.trace_rolls();
         let line = Line { kind, args };
         self.log.push(LogEntry::Split {
             side: pokemon.side,
@@ -88,7 +115,7 @@ impl<'a> Battle<'a> {
 
     /// Adds a detail to the last `move` line, as Showdown's `attrLastMove`. A move with
     /// no animation, marked `[still]`, doesn't show its target.
-    pub(crate) fn attr_last_move(&mut self, tag: Tag) {
+    pub(crate) fn attr_last_move(&mut self, tag: Tag, value: Option<Arg>) {
         let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get_mut(i))
         else {
             return;
@@ -98,7 +125,7 @@ impl<'a> Battle<'a> {
         {
             *target = Arg::Text("".into());
         }
-        line.args.push(Arg::Tag(tag, None));
+        line.args.push(Arg::Tag(tag, value.map(Box::new)));
     }
 
     /// Whether a Pokémon's move this turn is still to come, as Showdown's `willMove`.
@@ -112,6 +139,12 @@ impl<'a> Battle<'a> {
         let count = self.uses.entry((user, effect)).or_insert(0);
         *count += 1;
         *count
+    }
+
+    /// Which use of a move, or an effect that rolls, by whoever is in a position the
+    /// next one will be, without counting it.
+    pub(crate) fn next_use(&self, user: Position, effect: EffectName) -> u8 {
+        self.uses.get(&(user, effect)).copied().unwrap_or(0) + 1
     }
 
     /// Counts the current moment for a question, and names a roll for it.
@@ -131,7 +164,34 @@ impl<'a> Battle<'a> {
     }
 
     /// The new state, and everything else the step produced.
-    pub(crate) fn finish(self) -> StepOutput {
+    pub(crate) fn finish(mut self) -> StepOutput {
+        // A step that ends partway through a turn keeps its counts for the next.
+        self.state.counts = if matches!(self.state.progress, Progress::Switch(_)) {
+            TurnCounts {
+                moments: self
+                    .counts
+                    .iter()
+                    .map(|(&(turn, moment, question), &n)| {
+                        let id = RollId {
+                            turn,
+                            moment,
+                            occurrence: 1,
+                            question,
+                        };
+                        (id, n)
+                    })
+                    .collect(),
+                uses: self
+                    .uses
+                    .iter()
+                    .map(|(&(at, effect), &n)| (at, effect, n))
+                    .collect(),
+            }
+        } else {
+            TurnCounts::default()
+        };
+        self.trace_rolls();
+        let trace = std::mem::take(&mut self.recorder).finish();
         let thrown = self.dice.finish();
         StepOutput {
             state: self.state,
@@ -139,6 +199,7 @@ impl<'a> Battle<'a> {
             rolls: thrown.records,
             consumed: thrown.consumed,
             unused: thrown.unused,
+            trace,
         }
     }
 }

@@ -6,16 +6,18 @@
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
 //! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
-//! (`onModifyAtk`) and once an attack has hurt it (`onDamagingHit`). Some act only in
-//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
-//! moments: their files say where the calculation is.
+//! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`) and once an
+//! attack has hurt it (`onDamagingHit`). Some act only in a calculation, such as
+//! Choice Scarf on Speed or Prankster on priority, and have no moments: their files say
+//! where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
 //! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have no status conditions or switching, and only some attacks. Each was checked against
-//! Showdown's code. As the engine plays more, they have to be ported or checked again.
+//! play, which have only some attacks, and no status but paralysis. Each was checked
+//! against Showdown's code. As the engine plays more, they have to be ported or checked
+//! again.
 
 mod abilities;
 mod items;
@@ -25,7 +27,8 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
-use crate::{AbilityId, Effect, ItemId, PokemonId, RollId, StepError};
+use crate::trace::Holding;
+use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -49,7 +52,10 @@ pub(crate) struct Hooks {
     pub residual: Option<Residual>,
     /// Its holder attacks: Showdown's `onModifyAtk` and `onModifySpA`, which change the
     /// attacking stat.
-    pub modify_attack: Option<ModifyAttack>,
+    pub modify_attack: Option<ModifyStat>,
+    /// Its holder is hit by an attack that uses its Defense: Showdown's `onModifyDef`.
+    /// Body Press attacks with its user's Defense, but asks `onModifyAtk` (`damage.rs`).
+    pub modify_defense: Option<ModifyStat>,
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
     /// holder and the hit.
     pub damaging_hit: Option<DamagingHit>,
@@ -59,12 +65,12 @@ pub(crate) struct Hooks {
 /// the hit.
 pub(crate) type DamagingHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
 
-/// How an effect changes its holder's attacking stat, and its priority: higher goes
-/// first.
+/// How an effect changes one of its holder's stats in an attack, and its priority:
+/// higher goes first.
 #[derive(Clone, Copy)]
-pub(crate) struct ModifyAttack {
+pub(crate) struct ModifyStat {
     pub priority: i8,
-    /// The multiplier, if it changes anything, for its holder's hit.
+    /// The multiplier, if it changes anything, for a hit its holder gives or takes.
     pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> Option<Modifier>,
 }
 
@@ -88,6 +94,7 @@ impl Hooks {
         update: None,
         residual: None,
         modify_attack: None,
+        modify_defense: None,
         damaging_hit: None,
     };
 }
@@ -107,7 +114,7 @@ pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)>
 /// was set, as White Herb is used up.
 pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) -> bool {
     let pokemon = battle.state.pokemon(holder);
-    pokemon.hp() > 0
+    !battle.fainted(holder)
         && match effect {
             Effect::Ability(id) => pokemon.ability() == id,
             Effect::Item(id) => pokemon.item() == Some(id),
@@ -119,13 +126,25 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
 /// by priority, then recorded speed, abilities before items, with ties settled by the
 /// roll `name`.
 pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
-    run_on_field(battle, name, |hooks| hooks.any_after_move)
+    run_on_field(battle, name, Handler::AnyAfterMove, |hooks| {
+        hooks.any_after_move
+    })
 }
 
 /// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
 /// field after each action. They go as in [`after_move`].
 pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
-    run_on_field(battle, name, |hooks| hooks.update)
+    run_on_field(battle, name, Handler::Update, |hooks| hooks.update)
+}
+
+impl Battle<'_> {
+    /// Showdown's check for effects waiting to act (`Update`), made after each action
+    /// and at set points in a turn: a moment, counted whether or not anything acts, then
+    /// the effects that act at it.
+    pub(crate) fn check_waiting(&mut self) -> Result<(), StepError> {
+        let name = self.count_moment(Question::EffectOrder);
+        update(self, name)
+    }
 }
 
 /// Runs one hook of everyone on the field, by priority, then recorded speed, abilities
@@ -133,10 +152,14 @@ pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepEr
 fn run_on_field(
     battle: &mut Battle<'_>,
     name: RollId,
+    handler: Handler,
     which: fn(&Hooks) -> Option<Hook>,
 ) -> Result<(), StepError> {
     let mut waiting = Vec::new();
     for (position, holder) in battle.state.active() {
+        if battle.fainted(holder) {
+            continue;
+        }
         for (effect, hooks) in of(battle, holder) {
             if let Some(hook) = which(&hooks) {
                 let kind = u8::from(matches!(effect, Effect::Item(_)));
@@ -164,6 +187,7 @@ fn run_on_field(
         done[i] = true;
         let (_, _, holder, effect, hook) = waiting[i];
         if still_has(battle, holder, effect) {
+            battle.trace_handler(effect, Holding::Pokemon(holder), handler);
             (hook.run)(battle, holder)?;
         }
     }
@@ -173,19 +197,21 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 13] = [
+const QUIET: [&str; 15] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
-    "immunity",   // only cures or prevents poison
+    "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
     "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
-    "shielddust", // only stops moves' side effects
+    "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
-    "damprock",        // no code: rain checks for it
-    "heatrock",        // no code: sun checks for it
-    "icyrock",         // no code: snow checks for it
+    "abomasite",   // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "aggronite",   // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "damprock",    // no code: rain checks for it
+    "heatrock",    // no code: sun checks for it
+    "icyrock",     // no code: snow checks for it
     "sitrusberry", // only acts at half HP or less: the engine stops where it would (field_countdown.rs, attack.rs)
     "smoothrock",  // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it

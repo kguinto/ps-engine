@@ -13,11 +13,14 @@
 
 use crate::battle::Battle;
 use crate::effects::{self, Hook};
-use crate::{Effect, Moment, PokemonId, Position, Question, StepError};
+use crate::trace::Holding;
+use crate::{Effect, Handler, Moment, PokemonId, Position, Question, StepError};
 
 /// An effect waiting to act.
 struct Waiting {
     hook: Hook,
+    /// Whether it acts because anyone came in, rather than its holder.
+    handler: Handler,
     holder: PokemonId,
     position: Position,
     effect: Effect,
@@ -51,12 +54,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(),
             Effect::Move(_) | Effect::Condition(_) => unreachable!("only abilities and items"),
         };
         if holder.hp() > 0 && still {
+            battle.trace_handler(w.effect, Holding::Pokemon(w.holder), w.handler);
             (w.hook.run)(battle, w.holder)?;
         }
     }
     // Showdown runs `Update` on everyone on the field.
-    let name = battle.count_moment(Question::EffectOrder);
-    effects::update(battle, name)
+    battle.check_waiting()
 }
 
 /// Every effect that acts now. An effect that acts when anyone comes in doesn't also act
@@ -64,6 +67,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(),
 fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
     let mut waiting = Vec::new();
     for (position, holder) in battle.state.active() {
+        if battle.fainted(holder) {
+            continue;
+        }
         let pokemon = battle.state.pokemon(holder);
         let ability = Effect::Ability(pokemon.ability());
         let item = pokemon.item().map(Effect::Item);
@@ -75,10 +81,15 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
             let hooks = hooks.expect("everyone on the field has only ported effects");
             let hook = hooks
                 .any_switch_in
-                .or_else(|| hooks.switch_in.filter(|_| entering.contains(&holder)));
-            if let Some(hook) = hook {
+                .map(|hook| (hook, Handler::AnySwitchIn))
+                .or_else(|| {
+                    let start = hooks.switch_in.filter(|_| entering.contains(&holder));
+                    start.map(|hook| (hook, Handler::Start))
+                });
+            if let Some((hook, handler)) = hook {
                 waiting.push(Waiting {
                     hook,
+                    handler,
                     holder,
                     position,
                     effect,

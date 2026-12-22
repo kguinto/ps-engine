@@ -1,5 +1,12 @@
 //! Playing a turn: Showdown's `commitChoices` and `turnLoop`, for turns in which every
-//! Pokémon on the field uses a move.
+//! Pokémon on the field uses a move or switches out.
+//!
+//! Switches go first, fastest first by the Speed of the Pokémon leaving, in the order
+//! set when choices are made, with ties settled by `t3:start:switch-order`. Each Pokémon
+//! coming in has its effects run straight away (`switch_in.rs`), before the next switch.
+//!
+//! Pokémon that chose to Mega Evolve do so next, before any move, in their own order
+//! (`mega.rs`).
 //!
 //! When choices are made, each move gets a fraction of priority (Stall, Quick Claw),
 //! fixed for the turn. Quick Claw rolls for it then, and says so if it works, before the
@@ -10,40 +17,83 @@
 //! changed partway through the turn moves at its new Speed. Pokémon with the same
 //! priority and Speed are tied, and the tie is settled again at each sort, by the roll
 //! for that moment: `t3:start:move-order` before the first move, and
-//! `t3:after-p1a:move-order` after the move of whoever is in `p1a`.
+//! `t3:after-p1a:move-order` after the move, or Mega Evolution, of whoever is in `p1a`.
 //!
-//! After the turn's first event, and after each move, Showdown checks for effects that
-//! are waiting to act (`Update`), such as Trace with nobody to copy yet. Each check is a
-//! moment, counted whether or not anything acts, so that later rolls are named as the
+//! After the turn's first event, and after each switch, Mega Evolution and move, Showdown
+//! checks for effects that are waiting to act (`Update`), such as Trace with nobody to
+//! copy yet. Each check is a moment, counted whether or not anything acts, so that later
+//! rolls are named as the
 //! harness names them. The sorting of moves when choices are made is settled again
 //! before the first move, so it isn't a moment.
 
 use crate::battle::Battle;
-use crate::use_move::{self, MoveAction};
+use crate::send_out::{self, SwitchAction};
+use crate::state::Progress;
+use crate::turn_choice::{self, TurnAction};
+use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, effects, end_of_turn, moves, next_turn, speed, turn_choice,
+    Question, RollId, StepError, end_of_turn, mega, moves, next_turn, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
-    let actions = turn_choice::read(battle, choices)?;
+    let chosen = turn_choice::read(battle, choices)?;
+    let mut actions = Vec::new();
+    let mut switches = Vec::new();
+    for action in chosen {
+        match action {
+            TurnAction::Move(action) => actions.push(action),
+            TurnAction::Switch(action) => switches.push(action),
+        }
+    }
     // Some moves add actions of their own before the turn's moves, which changes when
     // things happen, so every move has to be one the engine can use before any is.
     for action in &actions {
-        moves::usable(battle, action.id)?;
+        if let Chosen::Move(id) = action.id {
+            moves::usable(battle, id)?;
+        }
+        if action.mega {
+            mega::usable(battle, action.user)?;
+        }
     }
+    battle.update_speed();
     let mut fractional = Vec::new();
     for action in &actions {
         fractional.push(fractional_priority(battle, action.user)?);
     }
+    let megas: Vec<PokemonId> = actions
+        .iter()
+        .filter(|action| action.mega)
+        .map(|action| action.user)
+        .collect();
     let mut actions: Vec<(MoveAction, i8)> = actions.into_iter().zip(fractional).collect();
+    // Showdown sorts them all in one queue, switches before Mega Evolutions.
+    let switches = switch_order(battle, switches)?;
+    let megas = mega::order(battle, &megas)?;
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     battle.moment = Moment::Start;
     battle.add(LineKind::Spacer, Vec::new());
     // The turn's first event, then the check for waiting effects after it.
-    let name = battle.count_moment(Question::EffectOrder);
-    effects::update(battle, name)?;
+    battle.check_waiting()?;
+
+    for switch in switches {
+        battle.moment = Moment::After(position(battle, switch.user));
+        send_out::switch(battle, switch)?;
+        if battle.after_action()? {
+            return Ok(());
+        }
+        switch_in::run(battle, &[switch.target])?;
+        if battle.state.ended() {
+            return Ok(());
+        }
+    }
+
+    for user in megas {
+        battle.moment = Moment::After(position(battle, user));
+        mega::run(battle, user)?;
+        battle.check_waiting()?;
+    }
 
     while !actions.is_empty() {
         battle.update_speed();
@@ -57,13 +107,63 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         if let Some(position) = battle.state.position(action.user) {
             battle.moment = Moment::After(position);
         }
+        // A Pokémon that has fainted or left doesn't act, and Showdown skips everything
+        // that follows an action.
+        if battle.state.pokemon(action.user).hp() == 0
+            || battle.state.position(action.user).is_none()
+        {
+            continue;
+        }
         use_move::run(battle, action)?;
-        let name = battle.count_moment(Question::EffectOrder);
-        effects::update(battle, name)?;
+        if battle.after_action()? {
+            return Ok(());
+        }
     }
 
     end_of_turn::run(battle)?;
+    if battle.state.ended() {
+        return Ok(());
+    }
+    battle.resolve_faints(true, true);
+    if battle.state.ended() {
+        return Ok(());
+    }
+    if let Some(slots) = battle.mark_for_replacement() {
+        battle.state.progress = Progress::Switch(slots);
+        return Ok(());
+    }
     next_turn::begin(battle)
+}
+
+/// The switches in the order they'll be made, fastest first by the Speed of the Pokémon
+/// leaving, as Showdown sorts its queue when choices are made. They aren't sorted again,
+/// since nothing comes between them that sorts the queue. Ties are settled by the roll
+/// `t3:start:switch-order`.
+pub(crate) fn switch_order(
+    battle: &mut Battle<'_>,
+    switches: Vec<SwitchAction>,
+) -> Result<Vec<SwitchAction>, StepError> {
+    if switches.is_empty() {
+        return Ok(switches);
+    }
+    let name = battle.count_moment(Question::SwitchOrder);
+    let keyed = switches
+        .iter()
+        .map(|switch| {
+            let speed = speed::action_speed(&battle.state, switch.user);
+            (-speed, position(battle, switch.user))
+        })
+        .collect();
+    let order = battle.speed_sort(keyed, name)?;
+    Ok(order
+        .into_iter()
+        .map(|place| {
+            *switches
+                .iter()
+                .find(|switch| battle.state.position(switch.user) == Some(place))
+                .expect("each in the order has a switch")
+        })
+        .collect())
 }
 
 /// The moves still to come in the order they'll be used, as Showdown sorts its queue:
@@ -77,10 +177,16 @@ fn order(
         .iter()
         .map(|&(action, fraction)| {
             let position = position(battle, action.user);
-            let data = battle.patch.moves[action.id.as_str()];
+            // Recharge has priority 0.
+            let priority = match action.id {
+                Chosen::Move(id) => {
+                    let data = battle.patch.moves[id.as_str()];
+                    moves::priority(&battle.state, action.user, data)
+                }
+                Chosen::Recharge => 0,
+            };
             // In tenths, as fractions of priority are ±0.1.
-            let priority = i16::from(moves::priority(&battle.state, action.user, data)) * 10
-                + i16::from(fraction);
+            let priority = i16::from(priority) * 10 + i16::from(fraction);
             let speed = speed::action_speed(&battle.state, action.user);
             ((-priority, -speed), position)
         })

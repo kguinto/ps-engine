@@ -14,7 +14,8 @@ pub(super) const HOOKS: Hooks = Hooks {
         }
         let max = battle.state.pokemon(hit.user).stats().hp;
         let effect = Effect::Ability(AbilityId::new("roughskin").expect("an ability"));
-        battle.damage_by(hit.user, (max / 8).max(1), effect, holder)
+        battle.damage_by(hit.user, (max / 8).max(1), effect, holder);
+        Ok(())
     }),
     ..Hooks::NONE
 };

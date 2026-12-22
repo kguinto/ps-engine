@@ -1,23 +1,51 @@
-//! Reading each side's choices for a turn into the moves to be used, as Showdown's
-//! `chooseMove` checks them.
+//! Reading each side's choices for a turn into the moves to be used and the switches to
+//! be made, as Showdown's `chooseMove` and `chooseSwitch` check them.
 //!
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
-//! for a move that needs one in doubles. In singles a target can be given or left out,
-//! as Showdown asks for one only when a side has two places on the field. A side can
-//! also leave every choice to Showdown's automatic choice, which takes each Pokémon's
-//! first move that it can use. Switching, Mega Evolution and Struggle aren't supported
-//! yet, nor an automatic choice in doubles of a move that needs a target, which
-//! Showdown aims at random.
+//! for a move that needs one in doubles, or a Pokémon to switch to by its place in the
+//! side's lineup. In singles a target can be given or left out, as Showdown asks for one
+//! only when a side has two places on the field. A side can also leave every choice to
+//! Showdown's automatic choice, which takes each Pokémon's first move that it can use.
+//! Struggle isn't supported yet, nor an automatic choice in doubles of a move that needs
+//! a target, which Showdown aims at random.
+//!
+//! A move can be chosen with Mega Evolution (`mega.rs`). It's refused as invalid if the
+//! Pokémon can't Mega Evolve, or if another Pokémon on its side chose to in the same
+//! choice. Showdown checks those last, after the move itself.
+//!
+//! A Pokémon that has to recharge can only choose Recharge, as its first move
+//! (`recharge.rs`).
+//!
+//! A switch is refused as invalid if there's no Pokémon in that place, it's already on
+//! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
+//! switching out is trapped (`trapping.rs`), it's refused as unavailable or invalid, by
+//! whether the refusal shows its player something new (`reveal.rs`).
+//!
+//! A disabled move is refused as unavailable when the refusal shows the player something
+//! new, and as invalid when it doesn't, as Showdown names them (`reveal.rs`). Whether it's
+//! disabled is the truth, not what the request shows: a move hidden from the last
+//! Pokémon on the field is refused too.
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::moves;
-use crate::use_move::MoveAction;
-use crate::{Choices, GameType, Position, SideChoice, SideId, SlotChoice, StepError};
+use crate::pokemon::Trapped;
+use crate::recharge;
+use crate::reveal;
+use crate::send_out::SwitchAction;
+use crate::use_move::{Chosen, MoveAction};
+use crate::{Choices, GameType, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError};
 
-/// The moves both sides chose, player 1's first, each side's from its left.
-pub(crate) fn read(battle: &Battle<'_>, choices: &Choices) -> Result<Vec<MoveAction>, StepError> {
+/// What a Pokémon on the field chose to do this turn.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum TurnAction {
+    Move(MoveAction),
+    Switch(SwitchAction),
+}
+
+/// What both sides chose, player 1's first, each side's from its left.
+pub(crate) fn read(battle: &Battle<'_>, choices: &Choices) -> Result<Vec<TurnAction>, StepError> {
     let mut actions = Vec::new();
     for side in SideId::ALL {
         actions.extend(read_side(battle, side, choices.side(side))?);
@@ -29,7 +57,7 @@ fn read_side(
     battle: &Battle<'_>,
     side: SideId,
     choice: Option<&SideChoice>,
-) -> Result<Vec<MoveAction>, StepError> {
+) -> Result<Vec<TurnAction>, StepError> {
     let invalid = |why: String| StepError::InvalidChoice(format!("{side}: {why}"));
     let slots = match choice {
         Some(SideChoice::Slots(slots)) => slots,
@@ -40,38 +68,140 @@ fn read_side(
         }
         None => return Err(invalid("it has to choose what its Pokémon do".to_owned())),
     };
-    let positions: Vec<Position> = battle
-        .state
-        .slots()
-        .iter()
-        .map(|slot| Position::new(side, *slot))
-        .filter(|position| {
-            battle
-                .state
-                .at(*position)
-                .is_some_and(|id| battle.state.pokemon(id).hp() > 0)
-        })
-        .collect();
-    let all_default = slots[..] == [SlotChoice::Default];
-    if !all_default && slots.len() != positions.len() {
+    let active = battle.state.game_type().active_per_side();
+    if slots.len() > active {
         return Err(invalid(format!(
-            "it chose for {} Pokémon, but has {} on the field",
-            slots.len(),
-            positions.len()
+            "it chose for {} Pokémon, but has {active} slots",
+            slots.len()
         )));
     }
-    positions
-        .iter()
-        .enumerate()
-        .map(|(i, position)| {
-            let slot = if all_default {
-                SlotChoice::Default
-            } else {
-                slots[i]
-            };
-            read_slot(battle, *position, slot)
-        })
-        .collect()
+    // Showdown reads the choices slot by slot from the left. A slot whose Pokémon has
+    // fainted is passed over without being named, but can be passed explicitly.
+    let can_act = |index: usize| {
+        let position = Position::new(side, battle.state.slots()[index]);
+        battle
+            .state
+            .at(position)
+            .filter(|id| battle.state.pokemon(*id).hp() > 0)
+            .map(|_| position)
+    };
+    let skip_fainted = |index: &mut usize| {
+        while *index < active && can_act(*index).is_none() {
+            *index += 1;
+        }
+    };
+    let mut index = 0;
+    let mut switching_in = Vec::new();
+    let mut actions = Vec::new();
+    let mut read = |slot: SlotChoice, index: &mut usize| -> Result<(), StepError> {
+        if slot == SlotChoice::Pass {
+            if *index >= active {
+                return Err(invalid("it chose for more Pokémon than it has".to_owned()));
+            }
+            if let Some(position) = can_act(*index) {
+                return Err(StepError::InvalidChoice(format!(
+                    "{position}: it can't pass while it can act"
+                )));
+            }
+            *index += 1;
+            return Ok(());
+        }
+        skip_fainted(index);
+        let Some(position) = (*index < active).then(|| can_act(*index)).flatten() else {
+            return Err(invalid(
+                "it chose for more Pokémon than it has that can act".to_owned(),
+            ));
+        };
+        let action = match slot {
+            SlotChoice::Switch(place) => {
+                let target = read_switch(battle, position, place, &switching_in)?;
+                refuse_if_trapped(battle, position)?;
+                switching_in.push(place);
+                TurnAction::Switch(SwitchAction {
+                    user: battle.state.at(position).expect("it's on the field"),
+                    target,
+                })
+            }
+            _ => TurnAction::Move(read_slot(battle, position, slot)?),
+        };
+        let megas = |done: &TurnAction| matches!(done, TurnAction::Move(chosen) if chosen.mega);
+        if megas(&action) && actions.iter().any(megas) {
+            return Err(StepError::InvalidChoice(format!(
+                "{position}: only one Pokémon on a side can Mega Evolve"
+            )));
+        }
+        actions.push(action);
+        *index += 1;
+        Ok(())
+    };
+    for &slot in slots {
+        if slots[..] == [SlotChoice::Default] {
+            // A side's automatic choice alone, as Showdown's `default`, fills every slot.
+            loop {
+                skip_fainted(&mut index);
+                if index >= active {
+                    break;
+                }
+                read(SlotChoice::Default, &mut index)?;
+            }
+        } else {
+            read(slot, &mut index)?;
+        }
+    }
+    skip_fainted(&mut index);
+    if index < active {
+        return Err(invalid(
+            "it has to choose for each of its Pokémon that can act".to_owned(),
+        ));
+    }
+    Ok(actions)
+}
+
+/// The Pokémon a slot chose to switch to, by its place in the side's lineup.
+pub(crate) fn read_switch(
+    battle: &Battle<'_>,
+    position: Position,
+    place: u8,
+    switching_in: &[u8],
+) -> Result<PokemonId, StepError> {
+    let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
+    let lineup = battle.state.side(position.side).lineup();
+    let Some(&index) = lineup.get(usize::from(place)) else {
+        return Err(invalid(format!(
+            "there's no Pokémon in place {} to switch to",
+            place + 1
+        )));
+    };
+    if usize::from(place) < battle.state.game_type().active_per_side() {
+        return Err(invalid(
+            "it can't switch to a Pokémon on the field".to_owned(),
+        ));
+    }
+    if switching_in.contains(&place) {
+        return Err(invalid(format!(
+            "the Pokémon in place {} can only switch in once",
+            place + 1
+        )));
+    }
+    let target = PokemonId {
+        side: position.side,
+        index,
+    };
+    if battle.state.pokemon(target).hp() == 0 {
+        return Err(invalid("it can't switch to a fainted Pokémon".to_owned()));
+    }
+    Ok(target)
+}
+
+/// Refuses a switch out of a position whose Pokémon is trapped. Only a switch chosen for
+/// a turn can be: replacing a Pokémon that fainted never is, as in Showdown.
+fn refuse_if_trapped(battle: &Battle<'_>, position: Position) -> Result<(), StepError> {
+    let user = battle.state.at(position).expect("it's on the field");
+    if battle.state.pokemon(user).trapped != Trapped::No {
+        let why = format!("{position}: it's trapped");
+        return Err(reveal::refuse_trapped(&battle.state, position, why));
+    }
+    Ok(())
 }
 
 fn read_slot(
@@ -84,6 +214,9 @@ fn read_slot(
     let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
     // In singles, a move that would need a target in doubles can be left without one.
     let doubles = battle.state.game_type() == GameType::Doubles;
+    if recharge::must(pokemon) {
+        return read_recharge(position, user, choice);
+    }
     let usable = |index: usize| {
         pokemon
             .moves()
@@ -93,11 +226,12 @@ fn read_slot(
     if !(0..pokemon.moves().len()).any(usable) {
         return Err(StepError::Unported(Cow::Borrowed("Struggle")));
     }
-    let (index, target) = match choice {
-        SlotChoice::Move { mega: true, .. } => {
-            return Err(StepError::Unported(Cow::Borrowed("Mega Evolution")));
-        }
-        SlotChoice::Move { index, target, .. } => (usize::from(index), target),
+    let (index, target, mega) = match choice {
+        SlotChoice::Move {
+            index,
+            target,
+            mega,
+        } => (usize::from(index), target, mega),
         SlotChoice::Default => {
             let first = (0..pokemon.moves().len())
                 .find(|&i| usable(i))
@@ -108,9 +242,9 @@ fn read_slot(
                     "a move aimed at random by an automatic choice",
                 )));
             }
-            (first, None)
+            (first, None, false)
         }
-        SlotChoice::Switch(_) => return Err(StepError::Unported(Cow::Borrowed("switching"))),
+        SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
         SlotChoice::Pass => {
             return Err(invalid("it can't pass while it can act".to_owned()));
         }
@@ -139,14 +273,49 @@ fn read_slot(
         target => target,
     };
     if !usable(index) {
-        return Err(StepError::UnavailableChoice(format!(
-            "{position}: {} is disabled",
-            slot.id
-        )));
+        let why = format!("{position}: {} is disabled", slot.id);
+        return Err(reveal::refuse_disabled(
+            &battle.state,
+            position,
+            slot.id,
+            why,
+        ));
+    }
+    if mega && pokemon.can_mega_evolve().is_none() {
+        return Err(invalid(format!("{} can't Mega Evolve", pokemon.name())));
     }
     Ok(MoveAction {
         user,
-        id: slot.id,
+        id: Chosen::Move(slot.id),
         target,
+        mega,
     })
+}
+
+/// The choice of a Pokémon that has to recharge, whose only option is Recharge, as its
+/// first move with no target. Showdown takes it before looking at Mega Evolution, so a
+/// choice to Mega Evolve too is taken, and the Mega Evolution left out.
+fn read_recharge(
+    position: Position,
+    user: PokemonId,
+    choice: SlotChoice,
+) -> Result<MoveAction, StepError> {
+    let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
+    match choice {
+        SlotChoice::Move { index, .. } if index > 0 => Err(invalid(format!(
+            "it has to recharge, so it doesn't have a move {}",
+            index + 1
+        ))),
+        SlotChoice::Move {
+            target: Some(_), ..
+        } => Err(invalid("Recharge can't be given a target".to_owned())),
+        SlotChoice::Move { .. } | SlotChoice::Default => Ok(MoveAction {
+            user,
+            id: Chosen::Recharge,
+            target: None,
+            mega: false,
+        }),
+        SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
+        SlotChoice::Pass => Err(invalid("it can't pass while it can act".to_owned())),
+    }
 }

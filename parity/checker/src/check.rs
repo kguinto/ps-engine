@@ -6,15 +6,17 @@
 //! Showdown made, in order, and its tie orders and targets by name. The first step
 //! that differs is a mismatch. A step the engine can't play yet is unported, naming
 //! what it stopped at. Before each step, the choices Showdown refused there are tried
-//! on the engine, which has to refuse them too; [`refusals`] does that. A recording can
+//! on the engine, which has to refuse them too and ask the same afterwards; [`refusals`]
+//! does that, and the step is played from the state the last refusal left. A recording can
 //! end with a step after the battle is over that has only refused choices, so there's
 //! nothing more to play.
 //!
 //! A finished step's log, requests and state are put in Showdown's form by
 //! [`showdown`] to be compared. Speed ties are given to the engine by name, and a name
 //! that doesn't fit what Showdown has under it is a difference; [`compare`] says when
-//! one fits. Its other rolls so far are chances, such as accuracy, and damage rolls,
-//! which take their numbers from the recording's in order: each is compared with
+//! one fits. Random targets are given by name too. Its other rolls so far are chances,
+//! such as accuracy, damage rolls and picks from a list, such as a move's number of
+//! hits, which take their numbers from the recording's in order: each is compared with
 //! Showdown's as how many results were possible and the number drawn. Rolls of other
 //! kinds can't be compared yet, so a step that makes one is unported. When the numbers
 //! run out, the step is played again with more, only to see whether a tie under a wrong
@@ -29,6 +31,7 @@ use ps_engine::{
 
 use crate::choice;
 use crate::compare;
+use crate::engine_events::{self, EngineEvent};
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot, Step};
 use crate::refusals;
 use crate::showdown;
@@ -91,6 +94,19 @@ pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
     check_seeing(scenario, recording, &mut |_| {})
 }
 
+/// Checks a scenario as [`check`] does, and also gives the engine's trace of each step it
+/// played, as far as the steps it finished: the one it stopped at has none if it didn't
+/// finish it.
+#[must_use]
+pub fn check_traced(
+    scenario: &Scenario,
+    recording: &Recording,
+) -> (Outcome, Vec<Vec<EngineEvent>>) {
+    let mut traces = Vec::new();
+    let outcome = checking(scenario, recording, &mut |_| {}, Some(&mut traces));
+    (outcome, traces)
+}
+
 /// Checks a scenario as [`check`] does, giving `see` everything the engine gives back, in
 /// order: each step it took, and each refused choice it was tried with.
 pub fn check_seeing(
@@ -98,7 +114,19 @@ pub fn check_seeing(
     recording: &Recording,
     see: &mut dyn FnMut(&StepResult),
 ) -> Outcome {
-    let mut progress = Progress::default();
+    checking(scenario, recording, see, None)
+}
+
+fn checking(
+    scenario: &Scenario,
+    recording: &Recording,
+    see: &mut dyn FnMut(&StepResult),
+    traces: Option<&mut Vec<Vec<EngineEvent>>>,
+) -> Outcome {
+    let mut progress = Progress {
+        traces,
+        ..Progress::default()
+    };
     let verdict = match play(scenario, recording, &mut progress, see) {
         Ok(()) => Verdict::Match,
         Err(verdict) => verdict,
@@ -118,7 +146,9 @@ pub fn check_seeing(
 
 /// How far a check has got.
 #[derive(Default)]
-struct Progress {
+struct Progress<'a> {
+    /// The engine's trace of each step, if it's wanted.
+    traces: Option<&'a mut Vec<Vec<EngineEvent>>>,
     /// Lines of the log in the steps that matched.
     lines: usize,
     /// Steps that matched.
@@ -132,7 +162,7 @@ struct Progress {
 fn play(
     scenario: &Scenario,
     recording: &Recording,
-    progress: &mut Progress,
+    progress: &mut Progress<'_>,
     see: &mut dyn FnMut(&StepResult),
 ) -> Result<(), Verdict> {
     let mut state = set_up(scenario).map_err(|why| failure(None, why))?;
@@ -149,22 +179,28 @@ fn play(
 
     for (index, expected) in recording.steps.iter().enumerate() {
         progress.step = Some(index);
-        refusals::try_refusals(index, &state, expected, left, see)?;
+        state = refusals::try_refusals(index, &state, expected, left, see)?;
         if index > 0 && expected.choices.p1.is_none() && expected.choices.p2.is_none() {
             // Only refused choices, after the end.
+            if let Some(traces) = progress.traces.as_deref_mut() {
+                traces.push(Vec::new());
+            }
             progress.steps += 1;
             continue;
         }
         let choices =
             read_choices(&expected.choices, &state).map_err(|why| failure(Some(index), why))?;
-        let (played, next, used) = take_step(&state, &choices, &expected.named, left, see)
+        let (played, output) = take_step(&state, &choices, &expected.named, left, see)
             .map_err(|stop| stop.verdict(index, expected))?;
+        if let Some(traces) = progress.traces.as_deref_mut() {
+            traces.push(engine_events::events(&output));
+        }
         if let Some(difference) = compare::step(index, expected, &played) {
             progress.engine_log = Some(played.log);
             return Err(Verdict::Mismatch(Mismatch::Difference(difference)));
         }
-        state = next;
-        left = &left[used..];
+        state = output.state;
+        left = &left[output.consumed..];
         progress.lines += expected.log.len();
         progress.steps += 1;
     }
@@ -216,7 +252,7 @@ impl Stop {
     }
 }
 
-type Taken = (compare::Played, BattleState, usize);
+type Taken = (compare::Played, StepOutput);
 
 /// How many numbers are added when they run out, to see what used them up.
 const MORE_NUMBERS: usize = 1000;
@@ -257,7 +293,7 @@ fn take_step(
         Err(error) => return Err(Stop::Failed(error.to_string())),
     };
     let played = played(&output)?;
-    Ok((played, output.state, output.consumed))
+    Ok((played, output))
 }
 
 /// What the engine did in a step, in the form the recordings use.
@@ -271,15 +307,29 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
                 tied: positions.clone(),
                 rolls_before: rolls.len(),
             }),
-            (RollValue::Happens(_) | RollValue::Pick(_), false) => {
+            (RollValue::Happens(_), false) => {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
             }
             // Showdown's damage roll is `random(16)`.
             (RollValue::Damage(_), false) => rolls.push(Roll(16, record.numbers[0])),
+            // A sample from a list, such as how many times a move hits.
+            (RollValue::Number(_), false) => {
+                let n = record.options.first().map_or(0, |o| o.odds.denominator);
+                rolls.push(Roll(n, record.numbers[0]));
+            }
+            // Random targets are given by name, as ties are.
+            (RollValue::Pick(_), true) => {}
+            (RollValue::Pick(_), false) => {
+                return Err(Stop::Failed(format!(
+                    "a random target Showdown has no name for: {}",
+                    record.id
+                )));
+            }
             _ => {
                 return Err(Stop::Unported(
-                    "comparing rolls other than speed ties, chances, picks and damage".to_owned(),
+                    "comparing rolls other than speed ties, chances, damage, samples and targets"
+                        .to_owned(),
                 ));
             }
         }
@@ -309,7 +359,7 @@ pub(crate) fn read_choices(
     state: &BattleState,
 ) -> Result<ps_engine::Choices, String> {
     let read = |side, choice: &Option<String>| {
-        let names = |name: &str| {
+        let pokemon = |name: &str| {
             let lineup = state.side(side).lineup();
             let place = lineup.iter().position(|&index| {
                 let pokemon = state.pokemon(ps_engine::PokemonId { side, index });
@@ -318,10 +368,41 @@ pub(crate) fn read_choices(
             })?;
             u8::try_from(place).ok()
         };
-        choice
-            .as_deref()
-            .map(|text| choice::parse(side, text, &names))
-            .transpose()
+        // Showdown counts the Pokémon choosing as the engine does: those on the field that
+        // haven't fainted, from the left.
+        let moves = |place: usize, id: &str| {
+            let (_, chooser) = state
+                .active()
+                .into_iter()
+                .filter(|(position, id)| position.side == side && state.pokemon(*id).hp() > 0)
+                .nth(place)?;
+            let known = state.pokemon(chooser).moves();
+            let index = known.iter().position(|slot| slot.id.as_str() == id)?;
+            u8::try_from(index).ok()
+        };
+        let names = choice::Names {
+            pokemon: &pokemon,
+            moves: &moves,
+        };
+        let Some(text) = choice.as_deref() else {
+            return Ok(None);
+        };
+        // The engine drops extra Pokémon from a team choice, which Showdown doesn't do for
+        // one in brackets: it refuses it as invalid.
+        let bring = match state.phase() {
+            Phase::Awaiting(requests) => match requests.side(side) {
+                ps_engine::Request::TeamPreview { bring, .. } => Some(usize::from(*bring)),
+                _ => None,
+            },
+            Phase::NotStarted | Phase::Ended(_) => None,
+        };
+        let listed = text.strip_prefix("team ").and_then(choice::bracketed);
+        if let (Some(listed), Some(bring)) = (listed, bring)
+            && listed.split(',').count() > bring
+        {
+            return Err(format!("{text:?} brings more than {bring}"));
+        }
+        choice::parse(side, text, names).map(Some)
     };
     Ok(ps_engine::Choices {
         p1: read(SideId::P1, &choices.p1)?,
@@ -415,7 +496,7 @@ mod tests {
         let outcome = check(&scenario, &recording);
         assert_eq!(
             outcome.verdict,
-            Verdict::Unported("attacks that hit more than one Pokémon".to_owned())
+            Verdict::Unported("move: Protect".to_owned())
         );
         let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
         assert_eq!(outcome.lines, started);

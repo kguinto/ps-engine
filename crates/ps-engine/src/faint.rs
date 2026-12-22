@@ -1,0 +1,170 @@
+//! Fainting and the end of the battle: Showdown's faint queue, `resolveFaints`,
+//! `checkWin` and `checkFainted`.
+//!
+//! A Pokémon whose HP reaches 0 doesn't faint straight away. Showdown queues it, and says
+//! it fainted only when the queue is resolved: after an attack's hits, at the end of a
+//! move, after each effect at the end of the turn, and after each action. Each Pokémon in
+//! the queue, in the order it was queued, writes its `faint` line and loses everything
+//! that lasts only on the field, as a Pokémon switching out does. None of the effects
+//! the engine has reacts to fainting.
+//!
+//! The battle is won when the other side has no Pokémon left, counting those queued to
+//! faint as left until they do. If neither side has any left, Showdown gives the win to
+//! the side whose Pokémon fainted last (`checkWin`), so both sides' last Pokémon fainting
+//! together isn't a tie. It's a tie only if the check finds both sides empty with no
+//! faint to go by, which nothing the engine has can lead to.
+//!
+//! At the end of a turn, each side that has a Pokémon to bring in marks its fainted
+//! Pokémon on the field to be replaced, and its status becomes `fnt`
+//! (`replacements.rs` brings the new ones in). A side with no one left to bring in
+//! carries on with the slot empty in all but name: the fainted Pokémon stays there.
+
+use crate::battle::Battle;
+use crate::state::{MOST_ACTIVE_PER_SIDE, Progress};
+use crate::{Arg, BattleResult, Change, LineKind, PokemonId, Position, SideId, StepError};
+
+impl Battle<'_> {
+    /// Whether a Pokémon counts as fainted: out of HP, and no longer waiting to faint.
+    pub(crate) fn fainted(&self, id: PokemonId) -> bool {
+        self.state.pokemon(id).hp() == 0 && !self.faint_queue.contains(&id)
+    }
+
+    /// Queues a Pokémon that has just run out of HP to faint, as Showdown's `faint`.
+    pub(crate) fn queue_faint(&mut self, id: PokemonId) {
+        if !self.faint_queue.contains(&id) {
+            self.faint_queue.push(id);
+        }
+    }
+
+    /// Showdown's `resolveFaints`: says each Pokémon in the queue has fainted, then, if
+    /// `check_win`, ends the battle if a side has none left. `if_none` checks for a win
+    /// even if no one was queued.
+    pub(crate) fn resolve_faints(&mut self, check_win: bool, if_none: bool) {
+        if self.state.ended() {
+            return;
+        }
+        if self.faint_queue.is_empty() {
+            if if_none {
+                self.check_win(None);
+            }
+            return;
+        }
+        let mut last = None;
+        while !self.faint_queue.is_empty() {
+            let id = self.faint_queue.remove(0);
+            let args = vec![Arg::Pokemon(self.pokemon_ref(id))];
+            self.add(LineKind::Faint, args);
+            self.trace_change(|battle| Change::Fainted {
+                pokemon: battle.pokemon_ref(id),
+            });
+            self.state.pokemon_mut(id).leave_field();
+            last = Some(id);
+        }
+        if check_win {
+            self.check_win(last);
+        }
+    }
+
+    /// Resolves the faint queue after a move's hits, as Showdown does for status moves
+    /// too, checking for a win only if the user has fainted.
+    pub(crate) fn resolve_hit_faints(&mut self, user: PokemonId) {
+        let user_fainted = self.state.pokemon(user).hp() == 0;
+        self.resolve_faints(user_fainted, false);
+    }
+
+    /// Resolves the faint queue at the end of a move, then checks for a win whether or
+    /// not anyone fainted, as Showdown's `runMove` does.
+    pub(crate) fn resolve_move_faints(&mut self) {
+        self.resolve_faints(true, false);
+        if !self.state.ended() {
+            self.check_win(None);
+        }
+    }
+
+    /// What Showdown does after each action: resolves the faint queue and checks for a win
+    /// even if no one fainted, then checks for waiting effects (`Update`), which is a
+    /// moment. Says whether the battle has ended, when nothing more happens.
+    pub(crate) fn after_action(&mut self) -> Result<bool, StepError> {
+        self.resolve_faints(true, true);
+        if self.state.ended() {
+            return Ok(true);
+        }
+        self.check_waiting()?;
+        Ok(false)
+    }
+
+    /// Showdown's `checkWin`: ends the battle if a side has no Pokémon left, and says
+    /// whether it did. `last` is the Pokémon that fainted last, if a faint led here.
+    pub(crate) fn check_win(&mut self, last: Option<PokemonId>) -> bool {
+        let left = SideId::ALL.map(|side| self.left(side));
+        if left == [0, 0] {
+            self.win(last.map(|id| id.side));
+            return true;
+        }
+        for side in SideId::ALL {
+            if left[side.foe().index()] == 0 {
+                self.win(Some(side));
+                return true;
+            }
+        }
+        false
+    }
+
+    /// How many of a side's Pokémon haven't fainted.
+    fn left(&self, side: SideId) -> usize {
+        self.state
+            .side(side)
+            .lineup()
+            .iter()
+            .filter(|&&index| !self.fainted(PokemonId { side, index }))
+            .count()
+    }
+
+    /// Ends the battle, won by a side or tied.
+    fn win(&mut self, side: Option<SideId>) {
+        self.add(LineKind::Spacer, Vec::new());
+        match side {
+            Some(side) => {
+                let name = self.state.side(side).name().to_owned();
+                self.add(LineKind::Win, vec![Arg::Text(name.into())]);
+            }
+            None => self.add(LineKind::Tie, Vec::new()),
+        }
+        self.state.progress = Progress::Ended(match side {
+            Some(side) => BattleResult::Win(side),
+            None => BattleResult::Tie,
+        });
+    }
+
+    /// Showdown's `checkFainted`: marks the fainted Pokémon on the field of each side that
+    /// has someone to bring in, and gives the slots that have to be replaced, if any.
+    pub(crate) fn mark_for_replacement(&mut self) -> Option<[[bool; 2]; 2]> {
+        let mut slots = [[false; MOST_ACTIVE_PER_SIDE]; 2];
+        for side in SideId::ALL {
+            if !self.can_bring_in(side) {
+                continue;
+            }
+            for (i, &slot) in self.state.slots().iter().enumerate() {
+                let Some(id) = self.state.at(Position::new(side, slot)) else {
+                    continue;
+                };
+                if self.fainted(id) {
+                    self.state.pokemon_mut(id).mark_fainted();
+                    slots[side.index()][i] = true;
+                }
+            }
+        }
+        slots.iter().flatten().any(|&s| s).then_some(slots)
+    }
+
+    /// Whether a side has a Pokémon off the field that hasn't fainted: Showdown's
+    /// `canSwitch`.
+    pub(crate) fn can_bring_in(&self, side: SideId) -> bool {
+        self.state
+            .side(side)
+            .lineup()
+            .iter()
+            .skip(self.state.active_per_side())
+            .any(|&index| !self.fainted(PokemonId { side, index }))
+    }
+}

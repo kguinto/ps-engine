@@ -18,7 +18,7 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::state::Progress;
 use crate::{
-    Arg, Choices, GameType, LineKind, PokemonId, SideId, StepError, next_turn, switch_in,
+    Arg, Choices, GameType, LineKind, PokemonId, SideId, StepError, next_turn, send_out, switch_in,
     team_choice,
 };
 
@@ -116,21 +116,8 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
         {
             let id = PokemonId { side, index };
             leads.push(id);
-            let pokemon = battle.state.pokemon(id);
-            let hp = crate::HpInfo {
-                hp: pokemon.hp(),
-                max_hp: pokemon.stats().hp,
-                status: pokemon.status(),
-            };
-            let shown = battle.pokemon_ref(id);
-            let args = vec![Arg::Pokemon(shown), Arg::Details(shown), Arg::Hp(hp)];
-            battle.add_with_hp(id, LineKind::Switch, args);
+            send_out::come_in(battle, id);
         }
-    }
-    // Showdown records each lead's Speed as it comes in, when it queues what happens next.
-    for id in &leads {
-        let speed = crate::speed::action_speed(&battle.state, *id);
-        battle.state.pokemon_mut(*id).set_recorded_speed(speed);
     }
     switch_in::run(battle, &leads)?;
     next_turn::begin(battle)

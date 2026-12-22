@@ -2,12 +2,17 @@
 //!
 //! Each row is one line, tagged with what kind of row it is. A damage calculation lists
 //! its steps below it, and the roll where the engine first differs lists Showdown's stack
-//! trace. Requests and state are left out, since they're too big to read in a terminal;
+//! trace. The engine's own trace, tagged `engine`, comes after Showdown's rows that led to
+//! a line, before the line, where the engine's log lines up with Showdown's. Requests and state are left out, since they're too big to read in a terminal;
 //! the page has them.
 
 use std::fmt::Write;
 
-use super::{EngineStep, Row, Setup, View, draws, effect_did, holder, modifier, roll_value};
+use super::{
+    EngineStep, Row, Setup, View, draws, effect_did, engine_event, engine_event_kind, holder,
+    modifier, roll_value, step_effect, step_in_words,
+};
+use crate::engine_events::EngineEvent;
 use crate::trace::{AccuracyTrace, CalculationStep, DamageTrace, SpeedTrace, StackFrame};
 
 /// What to show.
@@ -51,8 +56,29 @@ pub fn text(view: &View, options: Options) -> String {
             _ => "2",
         };
         let _ = writeln!(out, "{}", paint.with(code, &engine));
-        for line in step.rows.iter().filter_map(|row| row_text(row, paint)) {
-            let _ = writeln!(out, "{line}");
+        let engine = step.engine_trace_by_showdown_line();
+        let differences = step.damage_differences();
+        let mut damage = 0;
+        let mut engine_before = |out: &mut String, lines: usize| {
+            for (_, event) in engine.iter().filter(|(before, _)| *before == lines) {
+                let mut differs = None;
+                if matches!(event, EngineEvent::Damage { .. }) {
+                    differs = differences.get(damage).copied().flatten();
+                    damage += 1;
+                }
+                let _ = writeln!(out, "{}", engine_text(event, differs, paint));
+            }
+        };
+        for row in &step.rows {
+            if let Row::Line { number, .. } = row {
+                engine_before(&mut out, number - 1);
+            }
+            if let Some(line) = row_text(row, paint) {
+                let _ = writeln!(out, "{line}");
+            }
+            if matches!(row, Row::Requests { .. }) {
+                engine_before(&mut out, step.showdown_log().len());
+            }
         }
         if step.quiet > 0 {
             let quiet = format!("      and {} effects that changed nothing", step.quiet);
@@ -177,6 +203,34 @@ fn row_text(row: &Row, paint: Paint) -> Option<String> {
     })
 }
 
+/// An event of the engine's trace as a line. A damage calculation lists its steps, and
+/// says which first differs from Showdown's, if one does.
+fn engine_text(
+    event: &EngineEvent,
+    differs: Option<(usize, &CalculationStep)>,
+    paint: Paint,
+) -> String {
+    let mut text = format!(
+        "      {} {}: {}",
+        paint.with("32", &format!("{:<7}", "engine")),
+        engine_event_kind(event),
+        engine_event(event)
+    );
+    if let EngineEvent::Damage { trace, .. } = event {
+        text += &steps(&trace.steps);
+        if let Some((place, showdown)) = differs {
+            let line = format!(
+                "first differs from Showdown at {}: engine {}, Showdown {}",
+                trace.steps[place].name,
+                step_in_words(&trace.steps[place]),
+                step_in_words(showdown)
+            );
+            let _ = write!(text, "\n{}{}", " ".repeat(16), paint.with("31", &line));
+        }
+    }
+    text
+}
+
 /// A frame of Showdown's stack trace, as V8 writes one, without the column.
 #[must_use]
 pub fn stack_frame(frame: &StackFrame) -> String {
@@ -251,13 +305,7 @@ pub fn calculation_step(step: &CalculationStep) -> String {
         let _ = write!(text, "  stage {stage:+}");
     }
     for effect in &step.effects {
-        let _ = write!(
-            text,
-            "  [{} ({}): {}]",
-            effect.effect,
-            holder(effect),
-            effect_did(effect)
-        );
+        let _ = write!(text, "  [{}]", step_effect(effect));
     }
     text
 }
@@ -275,7 +323,7 @@ mod tests {
     #[test]
     fn it_has_the_verdict_lines_rolls_and_damage() {
         let text = shown(None);
-        assert!(text.contains("engine: unported: attacks"));
+        assert!(text.contains("engine: unported: move: Protect"));
         assert!(text.contains("|move|"));
         assert!(text.contains("roll    1: 1 of "));
         assert!(text.contains("damage  "));
@@ -301,6 +349,22 @@ mod tests {
         );
         assert!(frames[2].starts_with("at BattleActions.hitStepAccuracy (sim/battle-actions.ts:"));
         assert_eq!(text.matches("Showdown made it in").count(), 1);
+    }
+
+    #[test]
+    fn the_engines_trace_comes_before_the_line_that_follows_it() {
+        let text = shown(Some(1));
+        let (before, _) = text
+            .split_once("|-ability|")
+            .unwrap_or_else(|| panic!("{text}"));
+        // The line before the one with its number.
+        let last = before.lines().rev().nth(1).unwrap_or_default();
+        assert!(
+            last.trim_start()
+                .starts_with("engine  handler: ability:intimidate (p1b) onStart"),
+            "{text}"
+        );
+        assert!(text.contains("engine  change: "), "{text}");
     }
 
     #[test]

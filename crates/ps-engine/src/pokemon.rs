@@ -3,6 +3,11 @@
 //!
 //! Its stats and PP follow Champions' rules (`stats.rs`). Its name is Showdown's: the
 //! nickname or the base species, cut to 20 UTF-16 units.
+//!
+//! Its nature and Stat Points are kept so that its stats can be worked out again when it
+//! changes forme for good, as when it Mega Evolves (`mega.rs`). Whether it can Mega Evolve
+//! is settled when the battle is set up, from the item it starts with, as Showdown's
+//! `canMegaEvo` is: losing the item later doesn't change it.
 
 use std::collections::BTreeMap;
 
@@ -11,8 +16,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::spec::SpecProblem;
 use crate::{
-    AbilityId, Boosts, EffectName, Gender, ItemId, MoveId, PokemonSet, SpeciesId, StatsTable,
-    StatusId, TypeName, stats,
+    AbilityId, Boosts, EffectName, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId,
+    StatsTable, StatusId, TypeName, mega, stats,
 };
 
 /// A Pokémon in a battle.
@@ -25,8 +30,15 @@ pub struct Pokemon {
     shiny: bool,
     base_ability: AbilityId,
     ability: AbilityId,
+    /// Whether its ability has started and is waiting for something to act on, as
+    /// Trace's `seek` in Showdown's ability state. Its ability starting sets it; changing
+    /// ability or leaving the field clears it.
+    #[serde(default)]
+    pub(crate) seeking: bool,
     item: Option<ItemId>,
     last_item: Option<ItemId>,
+    nature: NatureId,
+    stat_points: StatsTable,
     stats: StatsTable,
     hp: u16,
     status: Option<StatusId>,
@@ -36,6 +48,39 @@ pub struct Pokemon {
     last_move: Option<MoveId>,
     active_turns: u16,
     volatiles: BTreeMap<EffectName, Option<u8>>,
+    can_mega: Option<SpeciesId>,
+    pub(crate) unseen: Unseen,
+    marked_fainted: bool,
+    pub(crate) trapped: Trapped,
+}
+
+/// Whether a Pokémon can't switch out this turn, worked out as the turn starts
+/// (`trapping.rs`). Showdown's `trapped`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Trapped {
+    /// It can switch out.
+    #[default]
+    No,
+    /// It can't, but if it's the last Pokémon on its side's field its player isn't told
+    /// until they try, as with a foe's Shadow Tag. Showdown's `'hidden'`.
+    Hidden,
+    /// It can't, and its player is told, as when it has to recharge. Showdown's `true`.
+    Openly,
+}
+
+/// What its player isn't told while it's the last Pokémon on its side's field, as
+/// Showdown's `maybeDisabled`, `maybeLocked` and `maybeTrapped`. The request says only
+/// that something might be so (`ask.rs`), and a refused choice can show it
+/// (`reveal.rs`). They're worked out as each turn starts (`next_turn.rs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Unseen {
+    /// Some of its moves might be disabled: those disabled with [`MoveSlot::hidden`].
+    pub maybe_disabled: bool,
+    /// It might be locked into a move.
+    pub maybe_locked: bool,
+    /// It might not be able to switch out.
+    pub maybe_trapped: bool,
 }
 
 /// One of a Pokémon's moves.
@@ -49,6 +94,10 @@ pub struct MoveSlot {
     pub max_pp: u8,
     /// It can't be chosen this turn.
     pub disabled: bool,
+    /// It's disabled, but its player isn't told while it's the last Pokémon on its
+    /// side's field, as when a foe's Imprison blocks it (Showdown's `disabled:
+    /// 'hidden'`).
+    pub hidden: bool,
     /// It has been used since its Pokémon last came in.
     pub used: bool,
 }
@@ -82,6 +131,7 @@ impl Pokemon {
                     pp: max_pp,
                     max_pp,
                     disabled: false,
+                    hidden: false,
                     used: false,
                 })
             })
@@ -91,6 +141,9 @@ impl Pokemon {
             .or(species.gender)
             .ok_or(SpecProblem::MissingGender)?;
         let stats = stats::stats(&species.base_stats, &set.stat_points, nature);
+        let can_mega = set
+            .item
+            .and_then(|item| mega::forme(patch, &species.name, item));
         Ok(Self {
             name: name(set, species),
             species: set.species,
@@ -99,8 +152,11 @@ impl Pokemon {
             shiny: set.shiny,
             base_ability: set.ability,
             ability: set.ability,
+            seeking: false,
             item: set.item,
             last_item: None,
+            nature: set.nature,
+            stat_points: set.stat_points,
             hp: stats.hp,
             status: None,
             boosts: Boosts::default(),
@@ -111,6 +167,10 @@ impl Pokemon {
             last_move: None,
             active_turns: 0,
             volatiles: BTreeMap::new(),
+            can_mega,
+            unseen: Unseen::default(),
+            marked_fainted: false,
+            trapped: Trapped::No,
         })
     }
 
@@ -144,7 +204,8 @@ impl Pokemon {
         self.shiny
     }
 
-    /// The ability it was entered with.
+    /// The ability it has when nothing in the battle has given it another: the one it was
+    /// entered with, or its Mega forme's once it has Mega Evolved.
     #[must_use]
     pub const fn base_ability(&self) -> AbilityId {
         self.base_ability
@@ -226,12 +287,74 @@ impl Pokemon {
         &self.volatiles
     }
 
+    /// Whether its status is Showdown's `fnt`, which Showdown gives a fainted Pokémon on
+    /// the field once it's to be replaced, in place of any other status, until it is.
+    #[must_use]
+    pub const fn marked_fainted(&self) -> bool {
+        self.marked_fainted
+    }
+
+    /// Marks it fainted, waiting to be replaced.
+    pub(crate) const fn mark_fainted(&mut self) {
+        self.status = None;
+        self.marked_fainted = true;
+    }
+
+    /// Takes away its status as a fainted Pokémon is replaced: Showdown empties it then.
+    pub(crate) const fn clear_fainted_status(&mut self) {
+        self.status = None;
+        self.marked_fainted = false;
+    }
+
+    /// The forme it can Mega Evolve into, or `None` if it can't, or can't any more because
+    /// a Pokémon on its side already has.
+    #[must_use]
+    pub const fn can_mega_evolve(&self) -> Option<SpeciesId> {
+        self.can_mega
+    }
+
+    /// Stops it Mega Evolving, once a Pokémon on its side has.
+    pub(crate) const fn lose_mega_evolution(&mut self) {
+        self.can_mega = None;
+    }
+
+    /// Changes it into another forme for the rest of the battle, as Showdown's
+    /// `formeChange` does when it's permanent: its species, types and stats become the
+    /// forme's, and its ability becomes the forme's first, as its base ability too. Its
+    /// recorded Speed becomes its new Speed stat, as Showdown's `setSpecies` sets it.
+    ///
+    /// Its HP stays as it is. Showdown works out the new maximum HP and heals by the
+    /// difference, but no forme the engine changes into has different base HP; the
+    /// caller checks that.
+    pub(crate) fn change_forme(&mut self, species: SpeciesId, patch: &Patch) {
+        let data = patch.pokedex[species.data_id()];
+        let nature = patch.natures[self.nature.as_str()];
+        let stats = stats::stats(&data.base_stats, &self.stat_points, nature);
+        debug_assert_eq!(
+            stats.hp, self.stats.hp,
+            "the caller checks HP doesn't change"
+        );
+        let ability = AbilityId::new(&ps_data::to_id(&data.abilities.first))
+            .expect("a species' abilities exist");
+        self.species = species;
+        self.types.clone_from(&data.types);
+        self.stats = StatsTable {
+            hp: self.stats.hp,
+            ..stats
+        };
+        self.recorded_speed = i32::from(stats.spe);
+        self.ability = ability;
+        self.seeking = false;
+        self.base_ability = ability;
+    }
+
     pub(crate) const fn volatiles_mut(&mut self) -> &mut BTreeMap<EffectName, Option<u8>> {
         &mut self.volatiles
     }
 
     pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
         self.ability = ability;
+        self.seeking = false;
     }
 
     pub(crate) const fn set_last_move(&mut self, id: MoveId) {
@@ -242,12 +365,37 @@ impl Pokemon {
         self.active_turns = self.active_turns.saturating_add(1);
     }
 
+    /// Loses what lasts only while it's on the field, as it leaves: Showdown's
+    /// `clearVolatile`. Its ability goes back to the one it normally has, and its
+    /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it.
+    pub(crate) fn leave_field(&mut self) {
+        self.boosts = Boosts::default();
+        self.volatiles.clear();
+        self.ability = self.base_ability;
+        self.seeking = false;
+        self.last_move = None;
+        self.recorded_speed = i32::from(self.stats.spe);
+    }
+
+    /// Starts counting its turns on the field again, and forgets which moves it used
+    /// there, as it comes in.
+    pub(crate) fn enter_field(&mut self) {
+        self.active_turns = 0;
+        for slot in &mut self.moves {
+            slot.used = false;
+        }
+    }
+
     pub(crate) const fn set_recorded_speed(&mut self, speed: i32) {
         self.recorded_speed = speed;
     }
 
     pub(crate) const fn set_hp(&mut self, hp: u16) {
         self.hp = hp;
+    }
+
+    pub(crate) const fn set_status(&mut self, status: StatusId) {
+        self.status = Some(status);
     }
 
     pub(crate) const fn boosts_mut(&mut self) -> &mut Boosts {

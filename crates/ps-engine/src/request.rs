@@ -44,6 +44,9 @@ pub enum Request {
         active: Vec<ActiveOptions>,
         /// The player's own side.
         side: SideInfo,
+        /// It has changed since it was first given, because a refused choice showed
+        /// something it hid. Showdown's `update`.
+        updated: bool,
     },
     /// Choose who to switch in.
     Switch {
@@ -62,15 +65,20 @@ pub enum Request {
 /// What one Pokémon on the field can do.
 ///
 /// The `maybe_` fields are for things its player would only find out by trying,
-/// such as a foe's Shadow Tag before the ability has been revealed.
+/// such as a foe's Shadow Tag before the ability has been revealed. Only the last
+/// Pokémon on a side's field has things hidden, as in Showdown; for the others, the
+/// request tells the truth.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "each is a separate fact, as in Showdown's requests"
 )]
 pub struct ActiveOptions {
-    /// The moves it can pick from.
+    /// The moves it can pick from. Empty when it has to recharge.
     pub moves: Vec<MoveOption>,
+    /// It has to recharge, after a move such as Hyper Beam. Its only option is then
+    /// Recharge, which isn't a move: it's chosen as its first move, with no target.
+    pub recharge: bool,
     /// Whether it can Mega Evolve.
     pub can_mega: bool,
     /// It can't switch out.
@@ -94,6 +102,9 @@ pub struct MoveOption {
     pub target: Option<MoveTarget>,
     /// It can't be picked.
     pub disabled: bool,
+    /// Its player picked it in this decision and was told it's disabled. Showdown marks
+    /// it with an empty `disabledSource`.
+    pub refused: bool,
 }
 
 /// A side, as its own player sees it.

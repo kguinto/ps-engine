@@ -3,26 +3,32 @@
 //! A battle is a value. [`BattleState::new`] builds one from a [`BattleSpec`],
 //! and [`step`] takes a state, the players' [`Choices`] and the [`Rolls`], and
 //! returns the state at the next decision. The same inputs always give the same
-//! result, and the state passed in is never changed.
+//! result, and the state passed in is never changed. With the state come the step's
+//! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
+//! [`step_with`] can leave out.
 //!
 //! **A battle can be started, and turns played in which every Pokémon uses a status
-//! move or an attack that hits one Pokémon once.** Setting one up checks that
-//! everything in it exists in the patch and works out stats and PP. The first step
-//! writes the log's header and team preview, and the second takes both teams, sends out
-//! the leads and asks for the first moves. Battles are singles or doubles
-//! ([`GameType`]). Each step after that plays a turn: the moves
-//! in order of priority and Speed, then the end of the turn. Attacks deal damage as
-//! Showdown works it out, with critical hits, type effectiveness and accuracy. Spread
-//! and multi-hit attacks, side effects, knockouts, switching and status conditions
-//! aren't supported yet, and few abilities, items and moves are ported. A battle stops
-//! with [`StepError::Unported`], naming what it needed, when it comes to one: for an
-//! ability or item, when a Pokémon holding it comes in.
+//! move, an attack or a switch, until one side has no Pokémon left.** Setting one up
+//! checks that everything in it exists in the patch and works out stats and PP. The
+//! first step writes the log's header and team preview, and the second takes both
+//! teams, sends out the leads and asks for the first moves. Battles are singles or
+//! doubles ([`GameType`]). Each step after that plays a
+//! turn: the switches, then Mega Evolutions, then the moves in order of priority and
+//! Speed, then the end of the turn. If Pokémon fainted and their sides have others to
+//! bring in, the step ends there, and the next takes who replaces them. Attacks deal
+//! damage as Showdown works it out, with critical hits, type effectiveness and accuracy,
+//! hit one Pokémon or all those next to their user, once or several times, and their
+//! side effects can change stats, make the target flinch, or paralyse it. Paralysis is
+//! the only status condition. U-turn, moves that force a switch, and other status
+//! conditions aren't supported yet, and few abilities, items and moves are ported. A
+//! battle stops with [`StepError::Unported`], naming what it needed, when it comes to
+//! one: for an ability or item, when a Pokémon holding it comes in.
 //!
 //! ```
 //! use ps_engine::{
-//!     AbilityId, BattleSpec, BattleState, Choices, MoveId, NatureId, Phase, PlayerSpec,
-//!     PokemonSet, RegulationId, Request, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable,
-//!     step,
+//!     AbilityId, BattleResult, BattleSpec, BattleState, Choices, MoveId, NatureId, Phase,
+//!     PlayerSpec, PokemonSet, RegulationId, Request, Rolls, SideChoice, SideId, SlotChoice,
+//!     SpeciesId, StatsTable, step,
 //! };
 //!
 //! let garchomp = PokemonSet {
@@ -65,9 +71,10 @@
 //! let turn = step(&started.state, &both_use(0), Rolls::likeliest())?;
 //! assert_eq!(turn.state.turn(), 2);
 //!
-//! // Earthquake hits every Pokémon next to its user.
-//! let error = step(&turn.state, &both_use(1), Rolls::likeliest()).unwrap_err();
-//! assert_eq!(error.to_string(), "not supported yet: attacks that hit more than one Pokémon");
+//! // Earthquake: the two are tied on Speed, Red's goes first by the likeliest result,
+//! // and knocks out Blue's only Pokémon, so Red wins.
+//! let end = step(&turn.state, &both_use(1), Rolls::likeliest())?;
+//! assert_eq!(end.state.phase(), Phase::Ended(BattleResult::Win(SideId::P1)));
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
@@ -82,18 +89,27 @@ mod dice;
 mod effects;
 mod effects_with_code;
 mod end_of_turn;
+mod faint;
 mod field_countdown;
 mod grounded;
+mod hit_steps;
 mod id;
 mod log;
+mod mega;
 mod modifier;
 mod moves;
 mod next_turn;
+mod paralysis;
 mod patch_data;
 mod pokemon;
 mod position;
+mod recharge;
+mod replacements;
 mod request;
+mod reveal;
 mod rolls;
+mod send_out;
+mod side_effects;
 mod spec;
 mod speed;
 mod start;
@@ -101,7 +117,10 @@ mod state;
 mod stats;
 mod step;
 mod switch_in;
+mod targets;
 mod team_choice;
+mod trace;
+mod trapping;
 mod turn;
 mod turn_choice;
 mod type_chart;
@@ -124,6 +143,9 @@ pub use rolls::{
 pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
 pub use step::{
-    MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, legal_choices,
-    run_turn, step,
+    MidTurnPlan, StepError, StepOptions, StepOutput, SwitchReason, TurnInput, TurnOutput,
+    Unavailable, legal_choices, run_turn, step, step_with,
+};
+pub use trace::{
+    CalculationStep, Change, DamageCalculation, Handler, Holder, Remaining, TraceEvent,
 };
