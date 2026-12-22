@@ -672,35 +672,7 @@
 "engine": {
  "battle": {
   "methods": 106,
-  "not_run": [
-   "showOpenTeamSheets"
-  ],
   "missed": {
-   "fieldEvent": [
-    "return;"
-   ],
-   "runEvent": [
-    "{ continue; }"
-   ],
-   "possibleSwitches": [
-    "return [];"
-   ],
-   "boost": [
-    "return false;"
-   ],
-   "heal": [
-    "return false; (2)"
-   ],
-   "resolveFaints": [
-    "return true;"
-   ],
-   "attrLastMove": [
-    "return;",
-    "{ if (args.includes(\"[still]\")) { this.log.splice(this.lastMoveLine, 1); this.lastMoveLine = -1; return; } }"
-   ],
-   "retargetLastMove": [
-    "return;"
-   ],
    "sendUpdates": [
     "?.name",
     "?.name (2)",
@@ -713,88 +685,20 @@
  },
  "actions": {
   "methods": 44,
-  "missed": {
-   "switchIn": [
-    "{ this.battle.hint(\"A switch failed because the Pok\\xE9mon trying to switch in is already in.\"); return false; }"
-   ],
-   "dragIn": [
-    "return false;"
-   ],
-   "getSpreadDamage": [
-    "&& !isSecondary",
-    "&& !isSelf",
-    "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); }"
-   ],
-   "secondaries": [
-    "continue;"
-   ],
-   "runMegaEvo": [
-    "return false;"
-   ]
-  }
+  "missed": {}
  },
  "queue": {
-  "methods": 20,
-  "missed": {
-   "willMove": [
-    "return null;"
-   ]
-  }
+  "methods": 20
  },
  "field": {
   "methods": 17
  },
  "side": {
-  "methods": 40,
-  "missed": {
-   "removeSlotCondition": [
-    "return false;"
-   ],
-   "chooseMove": [
-    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
-    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }",
-    "|| 0",
-    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…"
-   ],
-   "updateDisabledRequest": [
-    "{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…"
-   ],
-   "choose": [
-    "? `Can't do anything: The game is over`",
-    "{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }"
-   ]
-  }
+  "methods": 40
  },
  "pokemon": {
   "methods": 97,
-  "missed": {
-   "isAdjacent": [
-    "return false;"
-   ],
-   "getSmartTargets": [
-    "{ move.smartTarget = false; return [target2]; }"
-   ],
-   "transformInto": [
-    "this.volatiles[volatile].layers = pokemon.volatiles[volatile].layers;"
-   ],
-   "eatItem": [
-    "&& source === this",
-    "{ return false; }"
-   ],
-   "useItem": [
-    "&& source === this",
-    "{ return false; }"
-   ],
-   "addVolatile": [
-    "{ this.battle.add(\"-immune\", this); }"
-   ],
-   "removeLinkedVolatiles": [
-    "continue;"
-   ],
-   "runImmunity": [
-    "else { this.battle.add(\"-immune\", this); }"
-   ]
-  }
+  "missed": {}
  },
  "rules": {
   "methods": 7
