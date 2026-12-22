@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "bd5c440d848358eb2ade19e2032dfbc6d8aa78298ab61c22e49dff45e63239e0",
+"scenario": "470c1f8adcfd5229bc49d3a577a81f662758225f2c13bfa039abc90f12049687",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"slowking","position":null,"hp":170,"maxhp":170,"status":null,"item":null,"ability":"honeygather","types":["Water","Psychic"],"stats":{"atk":95,"def":100,"spa":120,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["chillyreception",12,12]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"abomasnow","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"snowwarning","types":["Grass","Ice"],"stats":{"atk":112,"def":95,"spa":112,"spd":105,"spe":80},"boosts":{},"speed":80,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

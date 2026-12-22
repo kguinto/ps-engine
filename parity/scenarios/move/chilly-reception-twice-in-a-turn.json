@@ -5,7 +5,7 @@
     "|-prepare|p1a: Slowking|Chilly Reception|[premajor]",
     "|-prepare|p1b: Slowking|Chilly Reception|[premajor]\n|move|p1b: Slowking|Chilly Reception|p1b: Slowking",
     "|switch|p1b: Snorlax|Snorlax, L50, M|235/235|[from] Chilly Reception",
-    "|-weather|Snowscape"
+    "|move|p1a: Slowking|Chilly Reception|p1a: Slowking\n|-weather|Snowscape"
   ],
   "regulation": "M-D",
   "patch": null,

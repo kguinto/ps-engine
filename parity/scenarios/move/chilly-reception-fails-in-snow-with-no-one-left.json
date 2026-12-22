@@ -2,7 +2,7 @@
   "about": "Chilly Reception fails when it’s already snowing and its user has no one to switch to",
   "subjects": ["move:chillyreception"],
   "expect": [
-    "|-fail|p1a: Slowking"
+    "|-prepare|p1a: Slowking|Chilly Reception|[premajor]\n|move|p1a: Slowking|Chilly Reception||[still]\n|-fail|p1a: Slowking"
   ],
   "regulation": "M-D",
   "patch": null,
