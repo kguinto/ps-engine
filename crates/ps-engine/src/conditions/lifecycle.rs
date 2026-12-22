@@ -127,7 +127,6 @@ impl Battle<'_> {
 
     /// Counts a condition down by a turn, at the end of the turn. One that runs out is
     /// taken away, then its end handler runs. Says whether it's still there.
-    ///
     pub(crate) fn count_down(&mut self, at: At) -> bool {
         let Some(effect) = self.condition_effect(at) else {
             return false;

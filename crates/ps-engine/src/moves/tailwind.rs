@@ -6,7 +6,9 @@
 
 use super::MoveHooks;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, ConditionResidual, SideCondition, Tailwind};
+use crate::conditions::{
+    ConditionHooks, ConditionKind, ConditionResidual, SideCondition, Tailwind,
+};
 use crate::trace::Holding;
 use crate::{Arg, Effect, LineKind};
 
@@ -26,7 +28,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(false);
         }
         let condition = SideCondition::Tailwind(Tailwind {});
-        let effect = crate::conditions::ConditionKind::effect(&condition);
+        let effect = condition.effect();
         battle.start_side_condition(user.side, condition, Some(TURNS));
         let args = vec![Arg::Side(user.side), Arg::Effect(effect)];
         battle.add(LineKind::SideStart, args);
