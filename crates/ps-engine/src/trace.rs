@@ -28,8 +28,10 @@
 //! here, so they aren't in the trace yet. The engine's own bookkeeping between turns
 //! (`next_turn.rs`), such as ending a Choice item's lock, isn't either.
 //!
-//! **The names and shapes of events aren't stable yet**, unlike roll names: they will
-//! grow as the engine plays more, and may change. The enums are `#[non_exhaustive]`.
+//! **The trace is unstable until the engine's first release.** Its events' names and
+//! shapes may change between versions before then, and will grow as the engine plays
+//! more: show it, but don't store it or parse it for logic. The enums are
+//! `#[non_exhaustive]`.
 
 use crate::battle::Battle;
 use crate::{BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef, SideId};
@@ -37,6 +39,10 @@ use crate::{BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef
 /// Something the engine did during a step. Each says where it happened in the step's
 /// log, `at`: how many entries of [`StepOutput::log`](crate::StepOutput::log) came
 /// before it.
+///
+/// **Unstable until the engine's first release.** The names and shapes of events, and of
+/// the types in them, may change between versions before then, and will grow as the
+/// engine plays more: show them, but don't store them or parse them for logic.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TraceEvent {

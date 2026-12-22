@@ -27,7 +27,8 @@ pub struct StepOutput {
     pub unused: Vec<RollId>,
     /// What the engine did, in order: which effects' handlers ran, what changed, the rolls
     /// and damage calculations, each placed in the log. See [`TraceEvent`]. Empty if
-    /// [`StepOptions::trace`] was off.
+    /// [`StepOptions::trace`] was off. Unstable until the first release: it may change
+    /// between versions, so show it, but don't store it or parse it for logic.
     pub trace: Vec<TraceEvent>,
 }
 
