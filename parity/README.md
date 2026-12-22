@@ -216,7 +216,9 @@ more than 8 possible answers, such as which move Sleep Talk calls, has `"rule": 
 different answers are enough. The battle engine's own rolls, such as accuracy, crits, the
 number of hits and side effects' chances, are counted once for the whole engine, under the
 top-level `outcomes`. The damage roll is the one roll that counts random battles too, and the
-command fails unless all 16 values come up. Speed ties and random targets aren't counted:
+command fails unless all 16 values come up. An effect with an outcome missing is only partly
+tested, as it is with code missed. An answer that no battle can give can be excluded, with a
+reason, in `coverage-excluded.toml`. Speed ties and random targets aren't counted:
 they're given to the engine by name. `parity/harness/src/outcomes.ts` says how each roll is
 attributed.
 
