@@ -1,5 +1,6 @@
-//! `parity/coverage-excluded.toml`: Showdown's code that no Champions battle can reach, so
-//! it isn't counted. The file's opening comment has its rules.
+//! `parity/coverage-excluded.toml`: Showdown's code that no Champions battle can reach, or
+//! that the maintainer left out for now, so it isn't counted. The file's opening comment has
+//! its rules.
 //!
 //! `cargo xtask parity coverage` passes these to the harness as JSON, and the parity site's
 //! data has them too, so a change to their form has to be one that `main`'s site can read.
@@ -12,7 +13,7 @@ use crate::{Repo, read};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exclusion {
-    /// Why no battle can reach it.
+    /// Why no battle can reach it, or why it's left out although one can.
     pub reason: String,
     /// What would let a battle reach it, such as `item:powerherb`, if ps-data ever had it. A
     /// test in `xtask` checks that it doesn't, and the harness that Showdown knows the name.

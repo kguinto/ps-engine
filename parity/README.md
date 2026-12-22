@@ -23,7 +23,7 @@ scenario step by step.
 | `files/` | The `parity-files` crate: where all of this is kept, and how to read `versions.toml` and `coverage-excluded.toml`. `cargo xtask` and the checker share it |
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
-| `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it |
+| `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it, or the maintainer left it out for now |
 | `exercised.json` | Which code of effects and of the battle engine the scenarios run on Showdown. Written by `cargo xtask parity coverage` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
@@ -185,8 +185,9 @@ effect by chance, among many others, so it's for finding problems nobody thought
 It says what Showdown ran, not what the engine gets right. Everything counts, except code
 for older generations and what's in `coverage-excluded.toml`. Each exclusion is the
 maintainer's decision, with a reason, for code that no Champions battle can reach, singles
-included. The command fails if any battle, even a random one, runs it. Where the reason is
-that Champions doesn't have something, such as an item, a test fails if ps-data gets it.
+included, or, as for the turn limit, that one can but the maintainer left out for now. The
+command fails if any battle, even a random one, runs it. Where the reason is that Champions
+doesn't have something, such as an item, a test fails if ps-data gets it.
 The command also fails if Showdown doesn't know the name of what's missing, as when it's
 misspelt.
 

@@ -1,8 +1,8 @@
 // Leaves out the code that `parity/coverage-excluded.toml` says no Champions battle can
-// reach. An exclusion that's wrong is reported rather than ignored: one whose code has
-// run, or that Showdown no longer has. So is one that needs something Showdown has never
-// heard of: a test in `xtask` checks that ps-data doesn't have it, which a misspelt name
-// would always pass.
+// reach, or that the maintainer left out for now. An exclusion that's wrong is reported
+// rather than ignored: one whose code has run, or that Showdown no longer has. So is one
+// that needs something Showdown has never heard of: a test in `xtask` checks that ps-data
+// doesn't have it, which a misspelt name would always pass.
 
 import type { EffectReport } from './effect-report.ts';
 import type { DataTable, Dex } from './showdown.ts';
