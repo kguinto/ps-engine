@@ -217,6 +217,7 @@ jobs:
           name: parity-random-battles
           path: .cache/parity/random
           if-no-files-found: error
+          include-hidden-files: true # they're in .cache
           retention-days: 1
           overwrite: true # when the job is run again
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
