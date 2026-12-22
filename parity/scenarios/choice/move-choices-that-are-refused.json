@@ -1,5 +1,5 @@
 {
-  "about": "Move choices that give two targets, a target out of range, a target to a move that takes none, no target to one that needs it, more Pokémon than there are, or a Mega Evolution that can't happen, or a move the Pokémon doesn't have (such as a Hidden Power named by type), are refused; a move named rather than numbered is accepted",
+  "about": "Move choices that give two targets, a target out of range, a target to a move that takes none, no target to one that needs it, more Pokémon than there are, a Mega Evolution that can't happen or is asked for twice in any form, or a move the Pokémon doesn't have (such as a Hidden Power named by type), are refused; a move named rather than numbered is accepted",
   "expect": ["|move|p1a: Snorlax|Nasty Plot|p1a: Snorlax"],
   "regulation": "M-D",
   "patch": null,
@@ -83,6 +83,12 @@
         },
         {
           "p1": "move 1 mega mega, move 1"
+        },
+        {
+          "p1": "move 1 megax mega, move 1"
+        },
+        {
+          "p1": "move 1 megay mega, move 1"
         },
         {
           "p1": "move 2 3, move 1"
