@@ -5,6 +5,9 @@
 //! set when choices are made, with ties settled by `t3:start:switch-order`. Each Pokémon
 //! coming in has its effects run straight away (`switch_in.rs`), before the next switch.
 //!
+//! Pokémon that chose to Mega Evolve do so next, before any move, in their own order
+//! (`mega.rs`).
+//!
 //! When choices are made, each move gets a fraction of priority (Stall, Quick Claw),
 //! fixed for the turn. Quick Claw rolls for it then, and says so if it works, before the
 //! turn's first line.
@@ -14,13 +17,13 @@
 //! changed partway through the turn moves at its new Speed. Pokémon with the same
 //! priority and Speed are tied, and the tie is settled again at each sort, by the roll
 //! for that moment: `t3:start:move-order` before the first move, and
-//! `t3:after-p1a:move-order` after the move of whoever is in `p1a`.
+//! `t3:after-p1a:move-order` after the move, or Mega Evolution, of whoever is in `p1a`.
 //!
-//! After the turn's first event, and after each switch and move, Showdown checks for
-//! effects that are waiting to act (`Update`). Nothing the engine has acts then, but each check is
-//! still a moment, counted so that later rolls are named as the harness names them. The
-//! sorting of moves when choices are made is settled again before the first move, so it
-//! isn't a moment.
+//! After the turn's first event, and after each switch, Mega Evolution and move, Showdown
+//! checks for effects that are waiting to act (`Update`). Nothing the engine has acts
+//! then, but each check is still a moment, counted so that later rolls are named as the
+//! harness names them. The sorting of moves when choices are made is settled again
+//! before the first move, so it isn't a moment.
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
@@ -28,7 +31,7 @@ use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, end_of_turn, moves, next_turn, speed, switch_in,
+    Question, RollId, StepError, end_of_turn, mega, moves, next_turn, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -48,14 +51,24 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         if let Chosen::Move(id) = action.id {
             moves::usable(battle, id)?;
         }
+        if action.mega {
+            mega::usable(battle, action.user)?;
+        }
     }
     battle.update_speed();
     let mut fractional = Vec::new();
     for action in &actions {
         fractional.push(fractional_priority(battle, action.user)?);
     }
+    let megas: Vec<PokemonId> = actions
+        .iter()
+        .filter(|action| action.mega)
+        .map(|action| action.user)
+        .collect();
     let mut actions: Vec<(MoveAction, i8)> = actions.into_iter().zip(fractional).collect();
+    // Showdown sorts them all in one queue, switches before Mega Evolutions.
     let switches = switch_order(battle, switches)?;
+    let megas = mega::order(battle, &megas)?;
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     battle.moment = Moment::Start;
     battle.add(LineKind::Spacer, Vec::new());
@@ -67,6 +80,12 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         send_out::switch(battle, switch)?;
         battle.count_moment(Question::EffectOrder);
         switch_in::run(battle, &[switch.target])?;
+    }
+
+    for user in megas {
+        battle.moment = Moment::After(position(battle, user));
+        mega::run(battle, user)?;
+        battle.count_moment(Question::EffectOrder);
     }
 
     while !actions.is_empty() {

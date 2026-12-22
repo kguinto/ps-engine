@@ -1,16 +1,19 @@
-//! What an attack does besides damage: changes to its user's stats, or its having to
-//! recharge (`recharge.rs`) (Showdown's `selfDrops`) and its side effects on the target (`secondaries`), in that order,
-//! after the damage and before anything reacts to the hit.
+//! What an attack does besides damage: changes to its user's stats (Showdown's
+//! `selfDrops`), or its having to recharge (`recharge.rs`), and its side effects on the
+//! target (`secondaries`), in that order, after the damage and before anything reacts to
+//! the hit.
 //!
-//! Each rolls a number from 100, even when it always happens, as Showdown does. The
+//! Each change to stats and side effect rolls a number from 100, even when it always
+//! happens, as Showdown does; having to recharge doesn't roll. The
 //! roll is named after what the effect does: `t1:p1a:shadowball:p2a:spd-down`,
 //! `t1:p1a:ancientpower:self:all-up`, `t1:p1a:flamethrower:p2a:brn`, or
 //! `…:effect` for anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status, make the target flinch or
 //! confuse it. Of the statuses only paralysis is ported, and confusion isn't, so if
-//! another would start, the battle stops. A status can't start on a Pokémon whose type is immune to it, or
-//! freeze one in the sun, or poison one with Immunity, and that's checked first.
+//! another would start, the battle stops. A status can't start on a Pokémon whose type is
+//! immune to it, or freeze one in the sun, or poison one with Immunity, and that's
+//! checked first.
 //! Shield Dust keeps only the side effects on the user.
 
 use std::borrow::Cow;

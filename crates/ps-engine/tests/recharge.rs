@@ -7,9 +7,9 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    AbilityId, ActiveOptions, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry,
-    MoveId, NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request,
-    Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable,
+    AbilityId, ActiveOptions, Arg, BattleSpec, BattleState, Choices, Gender, ItemId, LineKind,
+    LogEntry, MoveId, NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId,
+    Request, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable,
     StepError, step,
 };
 
@@ -37,6 +37,11 @@ fn set(moves: &[&str]) -> PokemonSet {
 /// A battle at its first turn: p1a knows Hyper Beam and Nasty Plot, and everyone else
 /// Nasty Plot. Player 1 has a third Pokémon to switch to.
 fn started() -> BattleState {
+    started_with(set(&["hyperbeam", "nastyplot"]))
+}
+
+/// The same, with another Pokémon in p1a.
+fn started_with(p1a: PokemonSet) -> BattleState {
     let nasty_plot = set(&["nastyplot"]);
     let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
         name: name.to_owned(),
@@ -46,14 +51,7 @@ fn started() -> BattleState {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
         players: [
-            player(
-                "Red",
-                vec![
-                    set(&["hyperbeam", "nastyplot"]),
-                    nasty_plot.clone(),
-                    nasty_plot.clone(),
-                ],
-            ),
+            player("Red", vec![p1a, nasty_plot.clone(), nasty_plot.clone()]),
             player("Blue", vec![nasty_plot.clone(), nasty_plot]),
         ],
     })
@@ -85,6 +83,13 @@ fn p1_chooses(p1a: SlotChoice) -> Choices {
 
 /// p1a uses Hyper Beam on p2a, with these rolls chosen by name.
 fn hyper_beam(rolls: &[(&str, RollValue)]) -> (BattleState, Vec<LogEntry>) {
+    hyper_beam_from(&started(), rolls)
+}
+
+fn hyper_beam_from(
+    state: &BattleState,
+    rolls: &[(&str, RollValue)],
+) -> (BattleState, Vec<LogEntry>) {
     let chosen_rolls: BTreeMap<RollId, RollValue> = rolls
         .iter()
         .map(|(name, value)| (name.parse().unwrap(), value.clone()))
@@ -93,12 +98,7 @@ fn hyper_beam(rolls: &[(&str, RollValue)]) -> (BattleState, Vec<LogEntry>) {
         chosen: &chosen_rolls,
         rest: Rest::Likeliest,
     };
-    let turn = step(
-        &started(),
-        &p1_chooses(chosen(0, Some(Position::P2A))),
-        rolls,
-    )
-    .unwrap();
+    let turn = step(state, &p1_chooses(chosen(0, Some(Position::P2A))), rolls).unwrap();
     (turn.state, turn.log)
 }
 
@@ -176,4 +176,27 @@ fn a_hyper_beam_that_misses_needs_no_recharge() {
     let (state, log) = hyper_beam(&[("t1:p1a:hyperbeam:p2a:accuracy", RollValue::Happens(false))]);
     assert!(!kinds(&log).contains(&LineKind::MustRecharge));
     assert!(!p1a_options(&state).recharge);
+}
+
+#[test]
+fn a_pokemon_that_has_to_recharge_isnt_offered_mega_evolution() {
+    let mut abomasnow = set(&["hyperbeam", "nastyplot"]);
+    abomasnow.species = SpeciesId::new("abomasnow").unwrap();
+    abomasnow.item = Some(ItemId::new("abomasite").unwrap());
+    let state = started_with(abomasnow);
+    assert!(p1a_options(&state).can_mega);
+    let (state, _) = hyper_beam_from(&state, &[]);
+    let options = p1a_options(&state);
+    assert!(options.recharge && !options.can_mega);
+    // Asking to Mega Evolve with Recharge is taken, and the Mega Evolution left out, as
+    // Showdown takes the lock first.
+    let mega_recharge = SlotChoice::Move {
+        index: 0,
+        target: None,
+        mega: true,
+    };
+    let turn = step(&state, &p1_chooses(mega_recharge), Rolls::likeliest()).unwrap();
+    let p1a = turn.state.pokemon(P1A);
+    assert_eq!(p1a.species(), SpeciesId::new("abomasnow").unwrap());
+    assert!(p1a_options(&turn.state).can_mega);
 }

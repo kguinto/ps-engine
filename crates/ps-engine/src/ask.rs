@@ -12,6 +12,9 @@
 //! (`reveal.rs`). Showdown edits the request it sent rather than making a new one, so
 //! whether to offer Struggle is still decided by what the request first showed.
 //!
+//! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle or has
+//! to recharge, as Showdown leaves it out when a Pokémon is locked into a move.
+//!
 //! A Pokémon that has to recharge is offered only Recharge, and told it's trapped, with
 //! nothing hidden (`recharge.rs`).
 
@@ -97,11 +100,11 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
             }
         })
         .collect();
-    if pokemon
+    let struggles = pokemon
         .moves()
         .iter()
-        .all(|slot| shown_disabled(slot, last))
-    {
+        .all(|slot| shown_disabled(slot, last));
+    if struggles {
         moves = vec![MoveOption {
             id: MoveId::new("struggle").expect("Struggle is a move"),
             pp: None,
@@ -122,7 +125,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
     ActiveOptions {
         moves,
         recharge: false,
-        can_mega: false,
+        can_mega: pokemon.can_mega_evolve().is_some() && !struggles,
         trapped: can_switch && trapped_shown,
         maybe_trapped: can_switch && last && !trapped_shown && unseen.maybe_trapped,
         maybe_disabled: hides && unseen.maybe_disabled,

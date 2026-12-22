@@ -101,6 +101,7 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
             let tag = tag_name(*tag);
             value.map_or_else(|| format!("[{tag}]"), |value| format!("[{tag}] {value}"))
         }
+        Arg::Species(species) => text::species(*species),
         Arg::Number(n) => n.to_string(),
         Arg::Text(text) => text.to_string(),
     })
@@ -183,6 +184,8 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::VolatileStart => "-start",
         LineKind::MustRecharge => "-mustrecharge",
         LineKind::Switch => "switch",
+        LineKind::DetailsChange => "detailschange",
+        LineKind::Mega => "-mega",
         LineKind::Ability => "-ability",
         LineKind::Boost => "-boost",
         LineKind::Unboost => "-unboost",

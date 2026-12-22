@@ -5,9 +5,9 @@
 //! checked against recordings of Showdown, in `parity/`.
 
 use ps_engine::{
-    AbilityId, ActiveOptions, Arg, BattleSpec, BattleState, Choices, Effect, Gender, LineKind,
-    LogEntry, MoveId, NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, RegulationId, Request,
-    Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, step,
+    AbilityId, ActiveOptions, Arg, BattleSpec, BattleState, Choices, Effect, Gender, ItemId,
+    LineKind, LogEntry, MoveId, NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, RegulationId,
+    Request, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -34,7 +34,24 @@ fn set(species: &str, moves: &[&str]) -> PokemonSet {
 /// A battle at its first turn: two Snorlax that know Nasty Plot and Swords Dance, and a
 /// faster Gengar that knows Imprison and Nasty Plot with a Snorlax.
 fn started() -> BattleState {
-    let snorlax = set("snorlax", &["nastyplot", "swordsdance"]);
+    with_team(snorlax_set(), snorlax_set())
+}
+
+fn snorlax_set() -> PokemonSet {
+    set("snorlax", &["nastyplot", "swordsdance"])
+}
+
+/// The same, with another Pokémon in p1a.
+fn with_p1a(p1a: PokemonSet) -> BattleState {
+    with_team(p1a, snorlax_set())
+}
+
+/// The same, with another Pokémon in p2b.
+fn with_p2b(p2b: PokemonSet) -> BattleState {
+    with_team(snorlax_set(), p2b)
+}
+
+fn with_team(p1a: PokemonSet, p2b: PokemonSet) -> BattleState {
     let mut gengar = set("gengar", &["imprison", "nastyplot"]);
     gengar.ability = AbilityId::new("cursedbody").unwrap();
     let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
@@ -45,8 +62,8 @@ fn started() -> BattleState {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
         players: [
-            player("Red", vec![snorlax.clone(), snorlax.clone()]),
-            player("Blue", vec![gengar, snorlax]),
+            player("Red", vec![p1a, snorlax_set()]),
+            player("Blue", vec![gengar, p2b]),
         ],
     })
     .unwrap();
@@ -156,5 +173,33 @@ fn imprison_disables_the_moves_its_user_knows_out_of_sight_of_the_last() {
         lines(&again.log)
             .iter()
             .any(|(kind, _)| *kind == LineKind::Fail)
+    );
+}
+
+#[test]
+fn a_move_disabled_for_another_reason_too_is_shown_disabled() {
+    // p1a's Choice Scarf locks it into Swords Dance, used as Imprison starts.
+    let mut scarfed = snorlax_set();
+    scarfed.item = Some(ItemId::new("choicescarf").unwrap());
+    let state = with_p1a(scarfed);
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![chosen(1), chosen(0)])),
+        ..imprison_turn()
+    };
+    let state = step(&state, &choices, Rolls::likeliest()).unwrap().state;
+    let nasty_plot = state.pokemon(snorlax(0)).moves()[0];
+    assert!(nasty_plot.disabled && !nasty_plot.hidden);
+    // p1b's is disabled by Imprison alone.
+    let nasty_plot = state.pokemon(snorlax(1)).moves()[0];
+    assert!(nasty_plot.disabled && nasty_plot.hidden);
+}
+
+#[test]
+fn two_foes_with_imprison_stop_the_battle() {
+    let state = with_p2b(set("gengar", &["imprison", "nastyplot"]));
+    let error = step(&state, &imprison_turn(), Rolls::likeliest()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "not supported yet: Imprison used by two foes"
     );
 }

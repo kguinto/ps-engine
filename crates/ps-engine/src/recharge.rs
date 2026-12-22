@@ -15,8 +15,14 @@
 //!
 //! Recharge goes in the turn's order as a move with priority 0. When its turn comes, the
 //! condition stops it before anything else can, at priority 11 in `BeforeMove`:
-//! `cant|p1a: Snorlax|recharge`, and the condition ends. Showdown draws a random target
-//! for Recharge first, which changes nothing, and the engine doesn't.
+//! `cant|p1a: Snorlax|recharge`, and the condition ends. Showdown's also ends Truant's
+//! condition, which isn't ported.
+//!
+//! Before that, Showdown aims Recharge: `chooseMove` gives it the place its user's last
+//! move was aimed at, but Recharge isn't a real move and has no target type, so
+//! `getTarget` finds that place invalid and picks a foe at random (`getRandomTarget`).
+//! The pick changes nothing and the harness doesn't name it, so the engine doesn't make
+//! it.
 
 use std::borrow::Cow;
 

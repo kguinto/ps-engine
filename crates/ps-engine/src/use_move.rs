@@ -40,6 +40,8 @@ pub(crate) struct MoveAction {
     pub id: Chosen,
     /// The position it's aimed at, for moves that need one chosen.
     pub target: Option<Position>,
+    /// Its user Mega Evolves first (`mega.rs`).
+    pub mega: bool,
 }
 
 /// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move
