@@ -10,16 +10,16 @@
 //! checks that everything in it exists in the patch and works out stats and PP. The
 //! first step writes the log's header and team preview, and the second takes both
 //! teams, sends out the leads and asks for the first moves. Each step after that plays a
-//! turn: the switches, then the moves in order of priority and Speed, then the end of
-//! the turn. If Pokémon fainted and their sides have others to bring in, the step ends
-//! there, and the next takes who replaces them. Attacks deal damage as Showdown works it
-//! out, with critical hits, type effectiveness and accuracy, hit one Pokémon or all
-//! those next to their user, once or several times, and their side effects can change
-//! stats, make the target flinch, or paralyse it. Paralysis is the only status
-//! condition. U-turn, moves that force a switch, and other status conditions aren't
-//! supported yet, and few abilities, items and moves are ported. A battle stops with
-//! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability
-//! or item, when a Pokémon holding it comes in.
+//! turn: the switches, then Mega Evolutions, then the moves in order of priority and
+//! Speed, then the end of the turn. If Pokémon fainted and their sides have others to
+//! bring in, the step ends there, and the next takes who replaces them. Attacks deal
+//! damage as Showdown works it out, with critical hits, type effectiveness and accuracy,
+//! hit one Pokémon or all those next to their user, once or several times, and their
+//! side effects can change stats, make the target flinch, or paralyse it. Paralysis is
+//! the only status condition. U-turn, moves that force a switch, and other status
+//! conditions aren't supported yet, and few abilities, items and moves are ported. A
+//! battle stops with [`StepError::Unported`], naming what it needed, when it comes to
+//! one: for an ability or item, when a Pokémon holding it comes in.
 //!
 //! ```
 //! use ps_engine::{
@@ -91,6 +91,7 @@ mod grounded;
 mod hit_steps;
 mod id;
 mod log;
+mod mega;
 mod modifier;
 mod moves;
 mod next_turn;
