@@ -20,8 +20,8 @@
 # "no move but Body Press", is no longer true.
 #
 # Some entries rest on what the harness gives Showdown rather than on Showdown itself: the
-# formats it plays (Champions' VGC and BSS) and what its teams set. Read those again when
-# either changes.
+# formats it plays (Champions' VGC and BSS), and what its teams set, which is limited to
+# what the engine's own team input can say. Read those again when either changes.
 
 [[excluded]]
 reason = "no Pokémon in ps-data has the ability"
