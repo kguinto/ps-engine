@@ -3,15 +3,15 @@
 // Small battles check what a recording holds and how ties and targets are named:
 // move order, the end of a turn, weather and terrain, Magician, and Encore
 // replacing a move. A random battle checks that a recording plays back the same,
-// and that a changed log line, tie or number is noticed. A roll's possible results are
-// counted as Showdown counts them.
+// and that a changed log line, tie or number, or a number left unused, is noticed. A
+// roll's possible results are counted as Showdown counts them.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { randomScenario } from '../src/random.ts';
 import { battleLines, difference, possibleResults, record, replay } from '../src/recorder.ts';
-import type { PokemonSet, Recording, RollValue, Scenario } from '../src/scenario.ts';
+import type { PokemonSet, Recording, RollValue, Scenario, Step } from '../src/scenario.ts';
 import { showdown } from './showdown.ts';
 
 const source = { showdown: 'test', scenario: 'test' };
@@ -216,7 +216,9 @@ test('a recording plays again from its numbers, and any change is noticed', () =
   tied.named = {};
   assert.match(replay(showdown, scenario, ties) ?? '', new RegExp(`^/steps/${name}/named/`));
   const extra = alter(recording, r => r.steps[last]?.numbers.push(1));
-  assert.equal(replay(showdown, scenario, extra), 'not every recorded number was used');
+  assert.match(replay(showdown, scenario, extra) ?? '', new RegExp(`^/steps/${last}/numbers/`));
+  const after = alter(recording, r => r.steps.push({ ...(r.steps[last] as Step), numbers: [1] }));
+  assert.equal(replay(showdown, scenario, after), 'not every recorded number was used');
   const missing = alter(recording, r => r.steps[last]?.numbers.pop());
   assert.throws(() => replay(showdown, scenario, missing), /ran out of recorded numbers/);
 });

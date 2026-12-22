@@ -8,8 +8,10 @@
 // the battle, such as timestamps, are left out of the log.
 //
 // A recording can be played again from its numbers instead of a seed. That's how
-// the harness checks itself: the second recording must be identical, and every
-// number must be used.
+// the harness checks itself: each step must come out identical, and every number must
+// be used. Recording and playing again share one loop, with the same checks on
+// choices and the battle's end, and every way of playing a recording again (checking,
+// coverage and tracing) goes through `replay`, which can call back as each step ends.
 //
 // Showdown is driven directly through its Battle class. Its random number generator
 // is wrapped to see each number; nothing in Showdown is changed.
@@ -19,8 +21,8 @@
 // invalid or unavailable, and the request afterwards. Showdown says which kind in the error it
 // sends the player, so that's where it's read from.
 //
-// The tracer (trace.ts) builds on this: a session's `watch` hook lets it wrap more of
-// the battle before it starts, and it counts positions in the log with
+// The tracer (trace.ts) builds on this: `replay`'s hooks let it wrap more of the battle
+// before it starts and take its events as each step ends, and it counts positions in the log with
 // `battleLineFlags`, so that they count the same lines a recording keeps. It also
 // uses `possibleResults`, so a traced roll has the same number of results as the
 // recorded one.
@@ -303,6 +305,44 @@ export interface Source {
   scenario: string;
 }
 
+/**
+ * Makes a scenario's choices in a session, one step at a time. Before each, checks that the
+ * battle isn't over and that the step asks just the sides that choose. `take` ends each step,
+ * starting with the one before any choice. If it returns a difference, play stops there and
+ * returns it.
+ */
+function play(
+  session: Session,
+  scenario: Scenario,
+  take: (choices: Choices, index: number) => string | null,
+): string | null {
+  let different = take({}, 0);
+
+  for (const [i, choices] of scenario.choices.entries()) {
+    if (different) {
+      return different;
+    }
+
+    if (session.battle.ended) {
+      throw new UnplayableChoices('the scenario goes on after the battle is over');
+    }
+
+    const asked = SIDES.filter(side => !session.request(side)?.wait);
+    const chosen = SIDES.filter(side => choices[side] !== undefined);
+
+    if (!isDeepStrictEqual(asked, chosen)) {
+      throw new UnplayableChoices(
+        `step ${i + 1} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
+      );
+    }
+
+    session.choose(choices);
+    different = take(choices, i + 1);
+  }
+
+  return different;
+}
+
 /** Plays a scenario. With `tape`, uses those numbers rather than the seed. `watch` is called
  * before the battle starts, as in {@link Session}. */
 export function record(
@@ -313,46 +353,62 @@ export function record(
   watch?: (battle: Battle) => void,
 ): Recording {
   const session = new Session(showdown, scenario, tape, watch);
-  const steps = [session.take({})];
-
-  for (const choices of scenario.choices) {
-    if (session.battle.ended) {
-      throw new UnplayableChoices('the scenario goes on after the battle is over');
-    }
-
-    const asked = SIDES.filter(side => !session.request(side)?.wait);
-    const chosen = SIDES.filter(side => choices[side] !== undefined);
-
-    if (!isDeepStrictEqual(asked, chosen)) {
-      throw new UnplayableChoices(
-        `step ${steps.length} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
-      );
-    }
-
-    session.choose(choices);
+  const steps: Step[] = [];
+  play(session, scenario, choices => {
     steps.push(session.take(choices));
-  }
-
+    return null;
+  });
   return { ...source, setup: session.setup, steps, winner: session.winner };
 }
 
-/** Plays a recording again from its numbers, and returns the first difference. */
+/**
+ * Plays a recording again from its numbers, and returns the first difference.
+ *
+ * @remarks
+ * It's played as a scenario is recorded, with the same checks, and each step is compared as
+ * soon as it ends, so the difference named is in the first step that differs. Then come any
+ * numbers left unused, and the rest of the recording, such as the winner. Tracing (trace.ts)
+ * plays recordings here too, so a check added here applies to both.
+ *
+ * @param watch - called before the battle starts, as in {@link Session}
+ * @param stepEnds - called as each step ends, before the session takes it and forgets its
+ * names
+ */
 export function replay(
   showdown: Showdown,
   scenario: Scenario,
   recording: Recording,
-  watch?: (battle: Battle) => void,
+  watch?: (battle: Battle, names: Names) => void,
+  stepEnds?: () => void,
 ): string | null {
   const numbers = recording.steps.flatMap(step => step.numbers);
   const tape = numbers[Symbol.iterator]();
-  const source = { showdown: recording.showdown, scenario: recording.scenario };
   // A different seed, so that a number from the wrong place can't go unnoticed.
-  const again = record(showdown, { ...scenario, seed: 'sodium,0' }, source, tape, watch);
+  const session = new Session(showdown, { ...scenario, seed: 'sodium,0' }, tape, watch);
+  const steps: Step[] = [];
+  const different = play(session, scenario, (choices, i) => {
+    stepEnds?.();
+    const step = session.take(choices);
+    steps.push(step);
+    return difference(recording.steps[i], step, `/steps/${i}`);
+  });
+
+  if (different) {
+    return different;
+  }
 
   if (!tape.next().done) {
     return 'not every recorded number was used';
   }
 
+  const { showdown: commit, scenario: hash } = recording;
+  const again = {
+    showdown: commit,
+    scenario: hash,
+    setup: session.setup,
+    steps,
+    winner: session.winner,
+  };
   return difference(recording, again);
 }
 
