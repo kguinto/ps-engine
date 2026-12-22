@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 102 of 1534 |
+| Scenarios matched | 105 of 1534 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -817,7 +817,7 @@
 | choice/move-blocked-by-imprison-is-refused | match |
 | choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
 | choice/move-choices-that-are-refused | match |
-| choice/move-named-while-recharging-needs-a-target | unported: move: Hyper Beam |
+| choice/move-named-while-recharging-needs-a-target | match |
 | choice/revival-blessing-choices | unported: move: Memento |
 | choice/switch-choices-that-are-refused | unported: move: Memento |
 | choice/switch-while-trapped-is-refused | match |
@@ -849,7 +849,7 @@
 | condition/locked-move-ends-in-confusion | unported: move: Outrage |
 | condition/locked-move-ends-with-sleep | unported: move: Outrage |
 | condition/locked-move-stopped-early | unported: move: Outrage |
-| condition/must-recharge-after-hyper-beam | unported: move: Hyper Beam |
+| condition/must-recharge-after-hyper-beam | match |
 | condition/paralysis-from-static | unported: ability: Static |
 | condition/paralysis-slows-and-stops | match |
 | condition/partially-trapped-by-fainted-user | unported: ability: Soundproof |
@@ -1791,7 +1791,7 @@
 | turn/paralysis-and-iron-ball | unported: item: Iron Ball |
 | turn/paralysis-and-tailwind | match |
 | turn/poison-knocks-out-the-last-pokemon | unported: singles |
-| turn/recharge-and-paralysis | unported: move: Hyper Beam |
+| turn/recharge-and-paralysis | match |
 | turn/recover-heals-and-fails | match |
 | turn/speed-changed-mid-turn | match |
 | turn/stat-boosts-to-limit | match |

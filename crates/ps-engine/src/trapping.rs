@@ -10,12 +10,16 @@
 //! A foe's Shadow Tag counts only while it hasn't fainted, as Showdown's `foes()` leaves
 //! fainted Pokémon out, and a fainted Pokémon isn't trapped.
 //!
+//! A Pokémon that has to recharge is trapped too, openly (`recharge.rs`): Showdown sets
+//! that as it makes the request (`getMoveRequestData`), which comes to the same thing.
+//!
 //! Showdown runs the two events separately, one setting `trapped` and the other
 //! `maybeTrapped`, but for Shadow Tag they come to the same thing, so this sets both at
 //! once.
 
 use crate::battle::Battle;
 use crate::pokemon::Trapped;
+use crate::recharge;
 use crate::{PokemonId, TypeName};
 
 /// Works out whether a Pokémon on the field is trapped this turn, forgetting whether it
@@ -28,7 +32,9 @@ pub(crate) fn work_out(battle: &mut Battle<'_>, id: PokemonId) {
     let immune = pokemon.types().contains(&TypeName::Ghost) || has_shadow_tag(id);
     let shadow_tag = pokemon.hp() > 0 && !immune && battle.foes(id).into_iter().any(has_shadow_tag);
     let pokemon = battle.state.pokemon_mut(id);
-    pokemon.trapped = if shadow_tag {
+    pokemon.trapped = if recharge::must(pokemon) {
+        Trapped::Openly
+    } else if shadow_tag {
         Trapped::Hidden
     } else {
         Trapped::No

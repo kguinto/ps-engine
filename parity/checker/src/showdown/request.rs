@@ -57,10 +57,13 @@ pub fn request(request: &Request) -> Value {
 
 fn active(options: &ActiveOptions) -> Value {
     let mut data = Map::new();
-    data.insert(
-        "moves".to_owned(),
-        options.moves.iter().map(move_option).collect(),
-    );
+    // Recharge isn't a move, so it has no PP, target or `disabled`.
+    let moves = if options.recharge {
+        json!([{ "move": "Recharge", "id": "recharge" }])
+    } else {
+        options.moves.iter().map(move_option).collect()
+    };
+    data.insert("moves".to_owned(), moves);
     let flags = [
         ("trapped", options.trapped),
         ("maybeTrapped", options.maybe_trapped),
