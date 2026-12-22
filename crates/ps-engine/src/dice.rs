@@ -6,9 +6,9 @@
 //! right by 32 bits.
 //!
 //! So far the rolls are speed ties, chances, such as a move's accuracy, and damage
-//! rolls. A chance or a damage roll takes one number. A tie under a list of numbers is broken the way Showdown
-//! shuffles, one number for each place but the last. The engine starts
-//! from its own order rather than Showdown's, which it doesn't have, so the same
+//! rolls. A chance or a damage roll takes one number. A tie under a list of numbers is
+//! broken the way Showdown shuffles, one number for each place but the last. The engine
+//! starts from its own order rather than Showdown's, which it doesn't have, so the same
 //! numbers needn't give Showdown's order: the parity check gives ties by name instead.
 
 use std::collections::BTreeSet;

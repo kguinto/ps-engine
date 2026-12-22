@@ -35,7 +35,13 @@ fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
 /// A battle at its first turn: Kangaskhan with `attacker`'s moves and a partner against
 /// `target` and a partner. Everyone else uses Nasty Plot.
 fn started(attacker: &[&str], target: PokemonSet) -> BattleState {
-    let plot = |species| set(species, "honeygather", &["nastyplot"]);
+    started_beside(attacker, "honeygather", target)
+}
+
+/// The same, with Kangaskhan's partner having an ability, such as one that starts the
+/// weather.
+fn started_beside(attacker: &[&str], partner: &str, target: PokemonSet) -> BattleState {
+    let plot = |species, ability| set(species, ability, &["nastyplot"]);
     let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
         name: name.to_owned(),
         team,
@@ -48,10 +54,10 @@ fn started(attacker: &[&str], target: PokemonSet) -> BattleState {
                 "Red",
                 vec![
                     set("kangaskhan", "honeygather", attacker),
-                    plot("metagross"),
+                    plot("metagross", partner),
                 ],
             ),
-            player("Blue", vec![target, plot("garchomp")]),
+            player("Blue", vec![target, plot("garchomp", "honeygather")]),
         ],
     })
     .unwrap();
@@ -238,4 +244,150 @@ fn a_knockout_isnt_supported_yet() {
     assert_eq!(state.pokemon(TARGET).hp(), 31);
     let error = attack(&state, &[]).unwrap_err();
     assert_eq!(error, StepError::Unported("fainting".into()));
+}
+
+#[test]
+fn rain_and_terrain_change_damage() {
+    let snorlax = || set("snorlax", "honeygather", &["nastyplot"]);
+    // Aqua Tail: 55 before the roll, half again in the rain (82), at 93%.
+    let dry = attack(&started(&["aquatail"], snorlax()), &[]).unwrap();
+    let state = started_beside(&["aquatail"], "drizzle", snorlax());
+    let rain = attack(&state, &[]).unwrap();
+    assert_eq!(hp_lost(&state, &dry, TARGET), 51);
+    assert_eq!(hp_lost(&state, &rain, TARGET), 76);
+
+    // Wild Charge: Electric Terrain raises its power from 90 to 117.
+    let plain = started(&["wildcharge"], snorlax());
+    let plain_hit = attack(&plain, &[]).unwrap();
+    assert_eq!(hp_lost(&plain, &plain_hit, TARGET), 51);
+    let state = started_beside(&["wildcharge"], "electricsurge", snorlax());
+    let boosted = attack(&state, &[]).unwrap();
+    assert_eq!(hp_lost(&state, &boosted, TARGET), 66);
+}
+
+#[test]
+fn sun_weakens_water_and_psychic_terrain_strengthens_psychic() {
+    let snorlax = || set("snorlax", "honeygather", &["nastyplot"]);
+    // Aqua Tail: 55 before the roll, halved in the sun (27), at 93%.
+    let state = started_beside(&["aquatail"], "drought", snorlax());
+    let sun = attack(&state, &[]).unwrap();
+    assert_eq!(hp_lost(&state, &sun, TARGET), 25);
+
+    // Psyshock: Psychic Terrain raises its power from 80 to 104. Grassy Terrain's
+    // boost can't be tested yet: it heals at the end of the turn, which isn't ported.
+    let plain = started(&["psyshock"], snorlax());
+    let plain_hit = attack(&plain, &[]).unwrap();
+    assert_eq!(hp_lost(&plain, &plain_hit, TARGET), 24);
+    let state = started_beside(&["psyshock"], "psychicsurge", snorlax());
+    let boosted = attack(&state, &[]).unwrap();
+    assert_eq!(hp_lost(&state, &boosted, TARGET), 31);
+}
+
+#[test]
+fn sandstorm_and_snow_raise_defences() {
+    // Dragon Pulse is special, so a sandstorm raises a Rock type's Special Defense.
+    let tyranitar = || set("tyranitar", "honeygather", &["nastyplot"]);
+    let plain = started(&["dragonpulse"], tyranitar());
+    let plain_hit = attack(&plain, &[]).unwrap();
+    let state = started_beside(&["dragonpulse"], "sandstream", tyranitar());
+    let sand = attack(&state, &[]).unwrap();
+    // Aerial Ace is physical, so snow raises an Ice type's Defense.
+    let abomasnow = || set("abomasnow", "honeygather", &["nastyplot"]);
+    let plain_ice = started(&["aerialace"], abomasnow());
+    let plain_ice_hit = attack(&plain_ice, &[]).unwrap();
+    let state_snow = started_beside(&["aerialace"], "snowwarning", abomasnow());
+    let snow = attack(&state_snow, &[]).unwrap();
+    assert_eq!(
+        (
+            hp_lost(&plain, &plain_hit, TARGET),
+            hp_lost(&state, &sand, TARGET),
+            hp_lost(&plain_ice, &plain_ice_hit, TARGET),
+            hp_lost(&state_snow, &snow, TARGET),
+        ),
+        // Special Defense 120 becomes 180, and Defense 95 becomes 142.
+        (18, 13, 60, 42)
+    );
+}
+
+#[test]
+fn cursed_body_rolls_and_stops_the_battle_only_if_it_disables() {
+    let state = started(&["aerialace"], set("snorlax", "cursedbody", &["nastyplot"]));
+    // Three in ten: it doesn't happen at the likeliest.
+    let hit = attack(&state, &[]).unwrap();
+    assert!(
+        hit.rolls
+            .iter()
+            .any(|r| r.id.to_string() == "t1:p2a:cursedbody:p1a:activates")
+    );
+    let disabled = [("t1:p2a:cursedbody:p1a:activates", RollValue::Happens(true))];
+    assert_eq!(
+        attack(&state, &disabled).unwrap_err(),
+        StepError::Unported("Cursed Body disabling a move".into())
+    );
+}
+
+#[test]
+fn overgrow_strengthens_grass_moves_at_a_third_of_hp() {
+    // Venusaur is in Kangaskhan's place in the other tests.
+    let venusaur = set("venusaur", "overgrow", &["leafblade"]);
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let plot = |species| set(species, "honeygather", &["nastyplot"]);
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        patch: None,
+        players: [
+            player("Red", vec![venusaur, plot("metagross")]),
+            player(
+                "Blue",
+                vec![
+                    plot("snorlax"),
+                    set("garchomp", "honeygather", &["dragonclaw"]),
+                ],
+            ),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let teams = || Some(SideChoice::Team(vec![0, 1]));
+    let mut state = step(
+        &preview.state,
+        &Choices {
+            p1: teams(),
+            p2: teams(),
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap()
+    .state;
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    // Venusaur hits Snorlax while Garchomp, which is faster, hits Venusaur.
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(Some(Position::P2A)),
+            slot(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            slot(None),
+            slot(Some(Position::P1A)),
+        ])),
+    };
+    let mut lost = Vec::new();
+    for _ in 0..2 {
+        let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+        lost.push((
+            hp_lost(&state, &turn, TARGET),
+            turn.state.pokemon(KANGASKHAN).hp(),
+        ));
+        state = turn.state;
+    }
+    // Venusaur is down to 9 of its 155 HP on the second turn, so its Attack of 102
+    // is raised to 153.
+    assert_eq!(lost, [(67, 82), (100, 9)]);
 }

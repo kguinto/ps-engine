@@ -117,21 +117,27 @@ fn base_power(battle: &Battle<'_>, hit: &Hit<'_>) -> u32 {
     let mut modifier = Modifier::ONE;
     let user = battle.state.pokemon(hit.user);
     let helping_hand = crate::EffectName::new("helpinghand").expect("an effect");
+    // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
+    // in a turn, which takes Instruct or Dancer; neither is ported.
     if user.volatiles().contains_key(&helping_hand) {
         modifier = modifier.chain(Modifier::ONE_AND_A_HALF);
     }
-    if let Some(terrain) = battle.state.terrain() {
+    if let Some(terrain) = battle.state.terrain().map(|t| t.id) {
         let on_ground = |id| battle.grounded(id) == Grounded::Yes;
-        let boosted = match terrain.id.as_str() {
-            "electricterrain" => Some(TypeName::Electric),
-            "grassyterrain" => Some(TypeName::Grass),
-            "psychicterrain" => Some(TypeName::Psychic),
-            _ => None,
+        let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
+        let boosted = if is("electricterrain") {
+            Some(TypeName::Electric)
+        } else if is("grassyterrain") {
+            Some(TypeName::Grass)
+        } else if is("psychicterrain") {
+            Some(TypeName::Psychic)
+        } else {
+            None
         };
         let weakened = ["earthquake", "bulldoze"]
             .iter()
             .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
-        if terrain.id.as_str() == "grassyterrain" && weakened && on_ground(hit.target) {
+        if is("grassyterrain") && weakened && on_ground(hit.target) {
             modifier = modifier.chain(Modifier::HALF);
         } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
             modifier = modifier.chain(Modifier::TERRAIN);

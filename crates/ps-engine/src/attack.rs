@@ -74,8 +74,10 @@ fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, target: PokemonI
     battle.add_with_hp(user, LineKind::Heal, args);
 }
 
-/// Showdown's check for effects waiting to act after a hit. Of the effects the engine
-/// allows, only Sitrus Berry acts then, once its holder is down to half its HP.
+/// Showdown's check for effects waiting to act after a hit (`Update`). Of the effects the
+/// engine allows, only Sitrus Berry acts then, once its holder is down to half its HP.
+/// An effect ported later with an `onUpdate` (see `effects-with-code.txt` for those
+/// Showdown has code for) has to be added here.
 fn update(battle: &Battle<'_>) -> Result<(), StepError> {
     let sitrus = ItemId::new("sitrusberry").expect("an item");
     for (_, id) in battle.state.active() {
