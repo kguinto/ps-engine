@@ -3,8 +3,14 @@
 // Showdown's build comes without types, so these are written by hand. They describe
 // only what the harness touches, and can fall behind if Showdown changes. A wrong
 // one shows up as a type check passing and the harness failing at run time.
+//
+// Loading a build turns on Node's source maps first, so that a stack trace through Showdown
+// names its TypeScript, such as `sim/battle-actions.ts:804`, rather than the JavaScript built
+// from it. They have to be on before the build is loaded, or Node never reads its maps. They
+// change nothing else: Node only uses them to write a stack trace.
 
-import { createRequire } from 'node:module';
+import { realpathSync } from 'node:fs';
+import { createRequire, setSourceMapsSupport } from 'node:module';
 import { resolve } from 'node:path';
 
 import type { GameType } from './scenario.ts';
@@ -197,15 +203,20 @@ export interface Showdown {
   TeamValidator: { get(format: string): Validator };
   /** A name in the form of an id: `Light Clay` is `lightclay`. */
   toID(name: unknown): string;
+  /** Where the build is, as an absolute path with no links in it, as Node names the files it
+   * loads. Not Showdown's: the harness adds it. */
+  dir: string;
 }
 
 /** Loads a build made by `cargo xtask showdown fetch`. */
 export function loadShowdown(dir: string): Showdown {
+  setSourceMapsSupport(true);
   const require = createRequire(import.meta.url);
   const sim = resolve(dir, 'dist/sim');
   // Showdown's build is loaded from a path that's only known when the harness runs.
   // oxlint-disable-next-line import/no-dynamic-require
-  return { ...require(sim), ...require(`${sim}/team-validator`) } as Showdown;
+  const exported = { ...require(sim), ...require(`${sim}/team-validator`) } as object;
+  return { ...exported, dir: realpathSync(dir) } as Showdown;
 }
 
 /** What each kind of format is called, in its name. */

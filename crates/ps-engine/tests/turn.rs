@@ -435,3 +435,173 @@ fn helping_hand_lasts_until_the_end_of_the_turn() {
     };
     assert!(turn.state.pokemon(garchomp).volatiles().is_empty());
 }
+
+#[test]
+fn trick_room_reverses_the_order_and_tailwind_doubles_speed() {
+    let state = started(
+        [
+            set("alakazam", 0, &["trickroom", "nastyplot"]),
+            set("pelipper", 0, &["tailwind", "nastyplot"]),
+        ],
+        [
+            set("snorlax", 0, &["nastyplot"]),
+            set("garchomp", 0, &["nastyplot"]),
+        ],
+    );
+    let first = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &first, Rolls::likeliest()).unwrap();
+    assert_eq!(
+        turn.state.field().values().copied().collect::<Vec<_>>(),
+        [4]
+    );
+    assert_eq!(
+        turn.state
+            .side(SideId::P1)
+            .conditions()
+            .values()
+            .copied()
+            .collect::<Vec<_>>(),
+        [3]
+    );
+    let second = Choices {
+        p1: Some(moves([(1, None), (1, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&turn.state, &second, Rolls::likeliest()).unwrap();
+    // Slowest first: Snorlax (50), Garchomp (122), then Tailwind's side, Pelipper (85,
+    // doubled) and Alakazam (140, doubled).
+    assert_eq!(users(&turn.log), ["p2a", "p2b", "p1b", "p1a"]);
+}
+
+#[test]
+fn quick_claw_rolls_for_each_move() {
+    let mut claw = set("snorlax", 0, &["nastyplot"]);
+    claw.item = Some(ps_engine::ItemId::new("quickclaw").unwrap());
+    let state = started(
+        [claw, set("garchomp", 0, &["nastyplot"])],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let chosen = BTreeMap::from([(
+        "t1:p1a:quickclaw:activates".parse().unwrap(),
+        RollValue::Happens(true),
+    )]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let turn = step(&state, &choices, rolls).unwrap();
+    assert!(turn.unused.is_empty());
+    assert_eq!(users(&turn.log)[0], "p1a");
+    let unlucky = step(&state, &choices, Rolls::likeliest()).unwrap();
+    assert_eq!(users(&unlucky.log)[0], "p1b");
+}
+
+#[test]
+fn quick_claw_rolls_for_a_move_with_raised_priority_too() {
+    // Showdown's check is on the fraction of priority so far, which starts at 0, not
+    // on the move's priority (`parity/scenarios/item/quick-claw-rolls-for-a-priority-move`).
+    let mut claw = set("snorlax", 0, &["helpinghand"]);
+    claw.item = Some(ps_engine::ItemId::new("quickclaw").unwrap());
+    let state = started(
+        [claw, set("garchomp", 0, &["nastyplot"])],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves([(0, Some(Position::P1B)), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &choices, Rolls::list(&[u32::MAX])).unwrap();
+    assert_eq!(turn.consumed, 1);
+    assert_eq!(turn.rolls[0].id.to_string(), "t1:p1a:quickclaw:activates");
+}
+
+#[test]
+fn a_choice_item_locks_its_holder_into_its_move() {
+    let mut scarf = set("snorlax", 0, &["nastyplot", "swordsdance"]);
+    scarf.item = Some(ps_engine::ItemId::new("choicescarf").unwrap());
+    let state = started(
+        [scarf, set("garchomp", 0, &["nastyplot"])],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let holder = PokemonId {
+        side: SideId::P1,
+        index: 0,
+    };
+    let slots = turn.state.pokemon(holder).moves();
+    assert!(!slots[0].disabled && slots[1].disabled);
+    let other = Choices {
+        p1: Some(moves([(1, None), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let error = step(&turn.state, &other, Rolls::likeliest()).unwrap_err();
+    assert!(matches!(error, StepError::UnavailableChoice(_)), "{error}");
+}
+
+#[test]
+fn tailwind_ending_on_both_sides_is_a_tie() {
+    let tailwind = || set("pelipper", 0, &["tailwind"]);
+    let state = started(
+        [tailwind(), set("snorlax", 0, &["nastyplot"])],
+        [tailwind(), set("garchomp", 0, &["nastyplot"])],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let mut state = state;
+    for _ in 0..3 {
+        let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+        state = turn.state;
+    }
+    let last = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let names: Vec<String> = last.rolls.iter().map(|r| r.id.to_string()).collect();
+    assert!(
+        names.contains(&"t4:end-26:effect-order".to_owned()),
+        "{names:?}"
+    );
+    assert!(last.state.side(SideId::P1).conditions().is_empty());
+}
+
+#[test]
+fn prankster_at_a_dark_type_isnt_supported() {
+    let state = started(
+        [
+            with_ability(set("snorlax", 0, &["screech"]), "prankster"),
+            set("garchomp", 0, &["nastyplot"]),
+        ],
+        [
+            set("tyranitar", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves([(0, Some(Position::P2A)), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let error = step(&state, &choices, Rolls::likeliest()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "not supported yet: Prankster's move at a Dark type"
+    );
+}

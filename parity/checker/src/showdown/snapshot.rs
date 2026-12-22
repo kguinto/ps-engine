@@ -2,15 +2,14 @@
 //! battle that are compared after each step (`recording::Snapshot`).
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
-//! weren't brought. The engine doesn't have field effects other than weather and
-//! terrain, or side or slot conditions yet, so those are always empty, with an entry for
-//! each slot on the field.
+//! weren't brought. The engine doesn't have slot conditions yet, so those are always
+//! empty, with an entry for each slot on the field, nor side conditions with layers.
 
 use std::collections::BTreeMap;
 
 use ps_engine::{BattleState, Pokemon, PokemonId, SideId};
 
-use crate::recording::{PokemonSnapshot, SideSnapshot, Snapshot, Timed};
+use crate::recording::{PokemonSnapshot, SideCondition, SideSnapshot, Snapshot, Timed};
 
 /// The state, as compared.
 #[must_use]
@@ -25,7 +24,11 @@ pub fn snapshot(state: &BattleState) -> Snapshot {
         turn: u32::from(state.turn()),
         weather: lasting(state.weather().map(|w| (w.id.to_string(), w.turns))),
         terrain: lasting(state.terrain().map(|t| (t.id.to_string(), t.turns))),
-        field: Timed::new(),
+        field: state
+            .field()
+            .iter()
+            .map(|(id, turns)| (id.to_string(), Some(u32::from(*turns))))
+            .collect(),
         sides: SideId::ALL.map(|side| side_snapshot(state, side)),
     }
 }
@@ -33,7 +36,17 @@ pub fn snapshot(state: &BattleState) -> Snapshot {
 fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
     let info = state.side(side);
     SideSnapshot {
-        conditions: BTreeMap::new(),
+        conditions: info
+            .conditions()
+            .iter()
+            .map(|(id, turns)| {
+                let condition = SideCondition {
+                    duration: Some(u32::from(*turns)),
+                    layers: None,
+                };
+                (id.to_string(), condition)
+            })
+            .collect(),
         slots: vec![Timed::new(); 2],
         pokemon: (0..)
             .zip(info.pokemon())

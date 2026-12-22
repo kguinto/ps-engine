@@ -3,9 +3,10 @@
 // A spread move with Life Orb checks where events are placed in the log, and that a
 // damage calculation shows each step with the effects that changed it. Effects that
 // Showdown runs without `runEvent` are shown once each, under the names coverage uses.
-// Random battles check that tracing doesn't change what Showdown does and that every
-// calculation adds up. A recording that's been altered is refused, and so is a scenario
-// whose choices don't fit the battle, as playing it again would refuse it.
+// Each roll has Showdown's stack trace. Random battles check that tracing doesn't change
+// what Showdown does and that every calculation adds up. A recording that's been altered
+// is refused, and so is a scenario whose choices don't fit the battle, as playing it again
+// would refuse it.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -112,6 +113,27 @@ test('events are placed in the log, and damage is shown step by step', () => {
   );
   assert.ok(recoil?.kind === 'effect' && recoil.trace.wrote);
   assert.ok(turn.log[recoil.at - 1]?.includes('[from] item: Life Orb'));
+});
+
+test("each roll has Showdown's stack trace, and nothing else does", () => {
+  const { steps, stacks } = trace(showdown, lifeOrb, record(showdown, lifeOrb, source));
+  const draws = steps.flatMap(({ events }) => events.flatMap(e => (e.kind === 'draw' ? [e] : [])));
+  assert.ok(draws.some(d => d.source !== 'roll'));
+
+  for (const { source: drawnFor, stack } of draws) {
+    assert.equal(stack === null, drawnFor !== 'roll');
+  }
+
+  // Each is kept once, and in Showdown's source rather than its build.
+  assert.equal(new Set(stacks.map(s => JSON.stringify(s))).size, stacks.length);
+  assert.ok(stacks.flat().every(f => /^(?:sim|data)\/.+\.ts$/.test(f.file) && f.line > 0));
+  const first = draws.find(d => d.roll === 0);
+  const calls = stacks[first?.stack ?? -1]?.map(f => f.call);
+  assert.deepEqual(calls?.slice(0, 3), [
+    'PRNG.randomChance',
+    'Battle.randomChance',
+    'BattleActions.hitStepAccuracy',
+  ]);
 });
 
 /** What effects did in a battle's trace, as "effect holder event". */

@@ -5,7 +5,9 @@
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), at the end of the turn (`onResidual`), as its holder attacks
-//! (`onModifyAtk`) and once an attack has hurt it (`onDamagingHit`).
+//! (`onModifyAtk`) and once an attack has hurt it (`onDamagingHit`). Some act only in
+//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
+//! moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon

@@ -3,7 +3,10 @@
 //!
 //! Each Pokémon on the field counts another turn there, and has its moves checked for
 //! being disabled. A move that can't be used twice in a row, such as Gigaton Hammer, is
-//! disabled if it was the last one used. In Champions, from patch 2026.9.9, Last Resort
+//! disabled if it was the last one used. A Pokémon locked in by its Choice item can
+//! only use the move it's locked into. Showdown keeps that move with the lock; the
+//! engine takes the last move used, which is the same while only the locked move can
+//! be used. In Champions, from patch 2026.9.9, Last Resort
 //! disables itself until its user has used each of its other moves, or if it has no
 //! others. Fake Out and First Impression disable themselves once their user has acted,
 //! which only an attack can follow, and attacks aren't supported yet. Abilities, items
@@ -20,7 +23,7 @@ use crate::battle::Battle;
 use crate::state::Progress;
 use ps_data::MoveFlag;
 
-use crate::{Arg, LineKind, PatchId, StepError};
+use crate::{Arg, EffectName, LineKind, PatchId, StepError};
 
 /// The first patch in which Last Resort disables itself.
 const LAST_RESORT_DISABLES: PatchId = PatchId {
@@ -64,6 +67,19 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
         let patch = battle.patch;
         let pokemon = battle.state.pokemon_mut(id);
         let last = pokemon.last_move();
+        // A Choice item's lock, to the last move used, unless the item has gone.
+        let lock = EffectName::new("choicelock").expect("an effect");
+        let choice = pokemon
+            .item()
+            .is_some_and(|item| patch.items[item.as_str()].is_choice == Some(true));
+        let locked = if pokemon.volatiles().contains_key(&lock) && choice {
+            last.filter(|id| pokemon.moves().iter().any(|slot| slot.id == *id))
+        } else {
+            None
+        };
+        if locked.is_none() {
+            pokemon.volatiles_mut().remove(&lock);
+        }
         let others_unused = pokemon.moves().len() < 2
             || pokemon
                 .moves()
@@ -74,7 +90,9 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
                 .flags
                 .contains(&MoveFlag::Cantusetwice)
                 && last == Some(slot.id);
+            let other = locked.is_some_and(|id| id != slot.id);
             slot.disabled = twice
+                || other
                 || (last_resort_disables && slot.id.as_str() == "lastresort" && others_unused);
         }
     }

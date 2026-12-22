@@ -1,7 +1,7 @@
 //! What the harness writes down when it traces a recording on Showdown, for the
 //! parity viewer: where in the log each number was drawn and each tie was named,
-//! which effects did something, the order moves were put in, and each damage
-//! calculation step by step.
+//! Showdown's stack trace for each roll, which effects did something, the order moves
+//! were put in, and each damage calculation step by step.
 //!
 //! The types match those in `parity/harness/src/scenario.ts`. Both sides refuse fields
 //! they don't know, so the two can't drift apart unnoticed.
@@ -21,6 +21,21 @@ pub struct Trace {
     pub showdown: String,
     /// One for each step of the recording.
     pub steps: Vec<StepTrace>,
+    /// Showdown's stack traces for rolls, each once, innermost frame first. A roll refers to
+    /// its own by its place here.
+    pub stacks: Vec<Vec<StackFrame>>,
+}
+
+/// A call in Showdown's code, from a stack trace.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StackFrame {
+    /// The function, as V8 names it, such as `BattleActions.hitStepAccuracy`.
+    pub call: String,
+    /// The file of Showdown's source, such as `sim/battle-actions.ts`.
+    pub file: String,
+    /// The line in it.
+    pub line: u32,
 }
 
 /// One step's events, in the order they happened.
@@ -49,6 +64,9 @@ pub enum Event {
         result: u32,
         /// For a roll, its place in the step's rolls.
         roll: Option<usize>,
+        /// For a roll, Showdown's stack trace when it was made, as its place in the trace's
+        /// `stacks`.
+        stack: Option<usize>,
     },
     /// A tie's order or a random target was named.
     Named {

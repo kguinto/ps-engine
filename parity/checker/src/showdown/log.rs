@@ -71,11 +71,16 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
             let real = state.pokemon(pokemon.looks_like);
             text::details(pokemon.species, real.gender(), real.shiny())
         }
+        // A side that a condition is on is named with its player: `p1: Red`.
+        Arg::Side(side) if matches!(kind, LineKind::SideStart | LineKind::SideEnd) => {
+            format!("{side}: {}", state.side(*side).name())
+        }
         Arg::Side(side) => side.to_string(),
         Arg::Effect(effect) => match (kind, effect) {
-            (LineKind::FieldStart | LineKind::FieldEnd, Effect::Move(_)) => {
-                text::full_effect(*effect)?
-            }
+            (
+                LineKind::FieldStart | LineKind::FieldEnd | LineKind::SideStart | LineKind::SideEnd,
+                Effect::Move(_),
+            ) => text::full_effect(*effect)?,
             _ => text::effect(*effect)?,
         },
         Arg::Hp(hp) => match half {
@@ -177,6 +182,8 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Weather => "-weather",
         LineKind::FieldStart => "-fieldstart",
         LineKind::FieldEnd => "-fieldend",
+        LineKind::SideStart => "-sidestart",
+        LineKind::SideEnd => "-sideend",
         other => return Err(format!("how Showdown writes a {other:?} line")),
     })
 }

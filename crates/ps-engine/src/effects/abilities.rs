@@ -8,11 +8,14 @@ mod electricsurge;
 mod grassysurge;
 mod intimidate;
 mod overgrow;
+mod prankster;
 mod psychicsurge;
 mod roughskin;
 mod sandstream;
 mod snowwarning;
 mod speedboost;
+mod stall;
+mod swiftswim;
 
 use super::Hooks;
 use crate::battle::Battle;
@@ -31,11 +34,14 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "grassysurge" => grassysurge::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "overgrow" => overgrow::HOOKS,
+        "prankster" => prankster::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "speedboost" => speedboost::HOOKS,
+        "stall" => stall::HOOKS,
+        "swiftswim" => swiftswim::HOOKS,
         _ => return None,
     })
 }

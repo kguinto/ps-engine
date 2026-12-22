@@ -4,12 +4,16 @@
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, and healing
 //! the user, aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`)
-//! is used only if it's ported, in a file of its own under `moves/`. Attacks with no
-//! code are used if they hit one Pokémon once, with nothing more than damage, draining
-//! and recoil. Anything else stops the battle with an error naming it when it's used.
+//! is used only if it's ported, in a file of its own under `moves/`. Ported moves can
+//! also be aimed at the whole field or their own side, as Trick Room and Tailwind are.
+//! Attacks with no code are used if they hit one Pokémon once, with nothing more than
+//! damage, draining and recoil. Anything else stops the battle with an error naming it
+//! when it's used.
 
 mod helpinghand;
 mod spite;
+mod tailwind;
+mod trickroom;
 
 use std::borrow::Cow;
 
@@ -51,6 +55,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "helpinghand" => helpinghand::HOOKS,
         "spite" => spite::HOOKS,
+        "tailwind" => tailwind::HOOKS,
+        "trickroom" => trickroom::HOOKS,
         _ => return None,
     })
 }
@@ -83,19 +89,20 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             | MoveTarget::Any
             | MoveTarget::AdjacentAlly
             | MoveTarget::AdjacentAllyOrSelf
-    );
+    ) || (hooks.is_some()
+        && matches!(data.target, MoveTarget::All | MoveTarget::AllySide));
     if attack && !aimed {
         return Err(StepError::Unported(Cow::Borrowed(
             "attacks that hit more than one Pokémon",
         )));
     }
     // Data the engine doesn't act on yet. A ported move's hooks do what its
-    // `volatileStatus` asks.
+    // `volatileStatus`, `sideCondition` or `pseudoWeather` asks.
     let more = data.status.is_some()
         || (data.volatile_status.is_some() && hooks.is_none())
-        || data.side_condition.is_some()
+        || (data.side_condition.is_some() && hooks.is_none())
         || data.slot_condition.is_some()
-        || data.pseudo_weather.is_some()
+        || (data.pseudo_weather.is_some() && hooks.is_none())
         || data.terrain.is_some()
         || data.weather.is_some()
         || data.secondary.is_some()
@@ -125,6 +132,12 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         return Err(unported());
     }
     Ok(Usable { id, data, hooks })
+}
+
+/// A move's priority when this Pokémon uses it: Prankster raises a status move's by 1.
+pub(crate) fn priority(state: &crate::BattleState, user: PokemonId, data: &Move) -> i8 {
+    let prankster = state.pokemon(user).ability().as_str() == "prankster";
+    data.priority + i8::from(prankster && data.category == MoveCategory::Status)
 }
 
 /// Who a move is aimed at when its user chooses it. Curse is a different move for
