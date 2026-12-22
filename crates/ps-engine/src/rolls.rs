@@ -56,8 +56,6 @@ pub struct Rolls<'a> {
 /// Where the results that weren't set by name come from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rest<'a> {
-    /// The battle's own generator, started from its seed.
-    Generator,
     /// Always the most likely result.
     Likeliest,
     /// These numbers, in order, each turned into a result as Showdown would.
@@ -67,12 +65,6 @@ pub enum Rest<'a> {
 static NOTHING_CHOSEN: BTreeMap<RollId, RollValue> = BTreeMap::new();
 
 impl<'a> Rolls<'a> {
-    /// Nothing chosen; everything comes from the battle's generator.
-    #[must_use]
-    pub const fn generator() -> Self {
-        Self::from_rest(Rest::Generator)
-    }
-
     /// Nothing chosen; everything is the most likely result.
     #[must_use]
     pub const fn likeliest() -> Self {
