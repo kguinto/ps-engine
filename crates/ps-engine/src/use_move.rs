@@ -26,6 +26,7 @@ use crate::effects;
 use crate::hit_steps;
 use crate::moves::{self, Usable};
 use crate::paralysis;
+use crate::recharge;
 use crate::targets;
 use crate::{
     Arg, Effect, EffectMoment, EffectName, HpInfo, LineKind, Moment, MoveId, PokemonId, Position,
@@ -36,14 +37,26 @@ use crate::{
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct MoveAction {
     pub user: PokemonId,
-    pub id: MoveId,
+    pub id: Chosen,
     /// The position it's aimed at, for moves that need one chosen.
     pub target: Option<Position>,
 }
 
+/// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move
+/// but isn't one (`recharge.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Chosen {
+    Move(MoveId),
+    Recharge,
+}
+
 /// Uses a move, if its user is still on the field.
 pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), StepError> {
-    let MoveAction { user, id, .. } = action;
+    let user = action.user;
+    let id = match action.id {
+        Chosen::Move(id) => id,
+        Chosen::Recharge => return recharge::run(battle, user),
+    };
     let Some(position) = battle.state.position(user) else {
         return Ok(());
     };

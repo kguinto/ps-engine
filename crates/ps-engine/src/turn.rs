@@ -25,7 +25,7 @@
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
 use crate::turn_choice::{self, TurnAction};
-use crate::use_move::{self, MoveAction};
+use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
     Question, RollId, StepError, end_of_turn, moves, next_turn, speed, switch_in,
@@ -45,7 +45,9 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     // Some moves add actions of their own before the turn's moves, which changes when
     // things happen, so every move has to be one the engine can use before any is.
     for action in &actions {
-        moves::usable(battle, action.id)?;
+        if let Chosen::Move(id) = action.id {
+            moves::usable(battle, id)?;
+        }
     }
     battle.update_speed();
     let mut fractional = Vec::new();
@@ -129,10 +131,16 @@ fn order(
         .iter()
         .map(|&(action, fraction)| {
             let position = position(battle, action.user);
-            let data = battle.patch.moves[action.id.as_str()];
+            // Recharge has priority 0.
+            let priority = match action.id {
+                Chosen::Move(id) => {
+                    let data = battle.patch.moves[id.as_str()];
+                    moves::priority(&battle.state, action.user, data)
+                }
+                Chosen::Recharge => 0,
+            };
             // In tenths, as fractions of priority are ±0.1.
-            let priority = i16::from(moves::priority(&battle.state, action.user, data)) * 10
-                + i16::from(fraction);
+            let priority = i16::from(priority) * 10 + i16::from(fraction);
             let speed = speed::action_speed(&battle.state, action.user);
             ((-priority, -speed), position)
         })
