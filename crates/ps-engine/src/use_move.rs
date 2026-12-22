@@ -4,7 +4,9 @@
 //! In order: PP is taken, or the move can't be used if there's none left. The log says
 //! the move was used. The move's own check that it can hit runs, then its accuracy is
 //! rolled, unless it can't miss. Then it changes stats, heals, or does what its code
-//! does. If it did nothing at all it fails. Last, effects that act after any move do.
+//! does. Showdown writes `-fail` only where something said it failed: healing at full
+//! HP, or its code. Stats that can't go any further say so on their own lines instead.
+//! Last, effects that act after any move do.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target.

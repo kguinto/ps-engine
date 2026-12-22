@@ -3,8 +3,9 @@
 //! Showdown works out Speed from the stat and its stage, then lets effects change it
 //! (`getStat`), and orders actions by the result, made negative under Trick Room
 //! (Champions' `getActionSpeed`). It keeps the last result as `pokemon.speed`, and
-//! records it again at set points: when choices are made, before each action after the
-//! first, and at the end of the turn. Between those points the recorded speed lags
+//! records it again at set points: when choices are made, before each action (the
+//! engine does both of the first together, as nothing can change Speed between them),
+//! and at the end of the turn. Between those points the recorded speed lags
 //! behind changes, and the order of effects follows the lagging value.
 //!
 //! No effect the engine has ported changes Speed, and a battle stops before one that

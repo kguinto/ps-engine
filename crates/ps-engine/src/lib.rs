@@ -76,6 +76,7 @@ mod dice;
 mod effects;
 mod effects_with_code;
 mod end_of_turn;
+mod field_countdown;
 mod id;
 mod log;
 mod moves;

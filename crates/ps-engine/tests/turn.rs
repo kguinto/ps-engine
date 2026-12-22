@@ -261,3 +261,149 @@ fn what_isnt_supported_is_named() {
     let error = step(&state, &with((0, None)), Rolls::likeliest()).unwrap_err();
     assert!(matches!(error, StepError::InvalidChoice(_)), "{error}");
 }
+
+fn with_ability(mut set: PokemonSet, ability: &str) -> PokemonSet {
+    set.ability = AbilityId::new(ability).unwrap();
+    set
+}
+
+fn kinds(log: &[LogEntry]) -> Vec<LineKind> {
+    log.iter()
+        .map(|entry| match entry {
+            LogEntry::Line(line) => line.kind,
+            LogEntry::Split { secret, .. } => secret.kind,
+        })
+        .collect()
+}
+
+#[test]
+fn weather_counts_down_and_ends() {
+    let mut state = started(
+        [
+            with_ability(set("torkoal", 0, &["nastyplot"]), "drought"),
+            set("snorlax", 0, &["nastyplot"]),
+        ],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    for left in (1..5).rev() {
+        state = step(&state, &choices, Rolls::likeliest()).unwrap().state;
+        assert_eq!(state.weather().unwrap().turns, left);
+    }
+    let last = step(&state, &choices, Rolls::likeliest()).unwrap();
+    assert_eq!(last.state.weather(), None);
+    let kinds = kinds(&last.log);
+    let ended = kinds.iter().position(|k| *k == LineKind::Weather).unwrap();
+    assert_eq!(kinds[ended + 1], LineKind::Upkeep);
+}
+
+#[test]
+fn a_sandstorm_hurts_the_fastest_first_with_ties_named_for_its_step() {
+    let snorlax = || set("snorlax", 0, &["nastyplot"]);
+    let state = started(
+        [
+            with_ability(set("tyranitar", 0, &["nastyplot"]), "sandstream"),
+            snorlax(),
+        ],
+        [snorlax(), snorlax()],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let order = vec![Position::P2B, Position::P1B, Position::P2A];
+    let chosen = BTreeMap::from([(
+        "t1:end-1#2:effect-order".parse().unwrap(),
+        RollValue::Order(order.clone()),
+    )]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let turn = step(&state, &choices, rolls).unwrap();
+    assert!(turn.unused.is_empty());
+    let hurt: Vec<Position> = turn
+        .log
+        .iter()
+        .filter_map(|entry| match entry {
+            LogEntry::Split { secret, .. } if secret.kind == LineKind::Damage => {
+                match &secret.args[0] {
+                    ps_engine::Arg::Pokemon(pokemon) => pokemon.position,
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .collect();
+    // Tyranitar is a Rock type.
+    assert_eq!(hurt, order);
+    let p2a = PokemonId {
+        side: SideId::P2,
+        index: 0,
+    };
+    let pokemon = turn.state.pokemon(p2a);
+    assert_eq!(pokemon.hp(), pokemon.stats().hp - pokemon.stats().hp / 16);
+}
+
+#[test]
+fn speed_boost_raises_speed_at_the_end_of_each_turn() {
+    let state = started(
+        [
+            with_ability(set("blaziken", 0, &["nastyplot"]), "speedboost"),
+            set("snorlax", 0, &["nastyplot"]),
+        ],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let blaziken = PokemonId {
+        side: SideId::P1,
+        index: 0,
+    };
+    let pokemon = turn.state.pokemon(blaziken);
+    assert_eq!(pokemon.boosts().spe, 1);
+    // Its Speed is recorded at the end of the turn, before Speed Boost.
+    assert_eq!(pokemon.recorded_speed(), i32::from(pokemon.stats().spe));
+}
+
+#[test]
+fn spite_takes_pp_from_the_last_move_used() {
+    let state = started(
+        [
+            set("gengar", 0, &["spite"]),
+            set("snorlax", 0, &["nastyplot"]),
+        ],
+        [
+            set("snorlax", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves([(0, Some(Position::P2A)), (0, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let target = PokemonId {
+        side: SideId::P2,
+        index: 0,
+    };
+    // Ties between the two Snorlax take numbers too.
+    // Gengar moves first, before its target has used anything, so it fails.
+    let first = step(&state, &choices, Rolls::list(&[0; 20])).unwrap();
+    assert!(kinds(&first.log).contains(&LineKind::Fail));
+    assert_eq!(first.state.pokemon(target).moves()[0].pp, 19);
+    let second = step(&first.state, &choices, Rolls::list(&[0; 20])).unwrap();
+    assert!(kinds(&second.log).contains(&LineKind::Activate));
+    assert_eq!(second.state.pokemon(target).moves()[0].pp, 14);
+}
