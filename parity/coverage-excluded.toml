@@ -3,6 +3,21 @@
 # code that a battle can reach but the maintainer chose to leave out for now, such as the
 # turn limit; its reason says so.
 #
+# Every entry has a `kind`, which the parity site groups them by:
+#
+# - `left-out`: a battle can reach it, but the maintainer chose to leave it out for now, such
+#   as the turn limit. Its reason says a battle can reach it, and a test checks that only these
+#   say so. They're the only real gaps here, and should eventually go.
+# - `tools`: it's for Showdown's server and tools, not for playing a battle: messages for its
+#   developers, options of whoever runs the battle, and the like.
+# - `other-formats`: only other formats, rules, mods and generations reach it.
+# - `not-in-champions`: it needs something Champions or ps-data doesn't have, such as Dynamax,
+#   or a Pokémon, move, item or ability. Most of these have `needs`.
+# - `cant-happen`: nothing in a battle can make it happen: a guard that can't fail, or a case
+#   the rest of Showdown rules out.
+#
+# Where a reason fits more than one, its kind follows the reason's main point.
+#
 # Each entry was decided by the maintainer: don't add one without asking. An entry names
 # whole effects, or single blocks by their code as `exercised.json` shows it. A block with no
 # `code` is a whole function that the entry's reason keeps every battle out of. Otherwise a
@@ -43,6 +58,7 @@
 # what the engine's own team input can say. Read those again when either changes.
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has the ability"
 effects = [
   "ability:airlock",
@@ -137,12 +153,14 @@ effects = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data learns the move"
 effects = [
   "move:powershift",
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "the condition belongs to a Pokémon that isn't in ps-data"
 needs = ["pokemon:arceus", "pokemon:silvally", "pokemon:zacian", "pokemon:zamazenta"]
 effects = [
@@ -153,6 +171,7 @@ effects = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only an ability that no Pokémon in ps-data has sets this weather"
 needs = ["ability:deltastream", "ability:desolateland", "ability:primordialsea"]
 effects = [
@@ -162,6 +181,7 @@ effects = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only moves that aren't in ps-data use it"
 needs = ["move:hail", "move:iceball", "move:rollout"]
 effects = [
@@ -170,6 +190,7 @@ effects = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions has no Dynamax or Z-Moves"
 effects = [
   "condition:dynamax",
@@ -177,6 +198,7 @@ effects = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Tera Blast isn't in ps-data, and Champions has no Terastallization"
 blocks = [
   { effect = "ability:aerilate", callback = "onModifyType", code = '&& pokemon.terastallized' },
@@ -187,6 +209,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions has no Dynamax or Z-Moves"
 blocks = [
   { effect = "move:destinybond", callback = "condition.onFaint", code = '{ this.add("-hint", "Dynamaxed Pok\xE9mon are immune to Destiny Bond."); return; }' },
@@ -204,6 +227,7 @@ blocks = [
 # ever gets one, since the code could then run.
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions has no Terastallization"
 blocks = [
   { effect = "ability:adaptability", callback = "onModifySTAB", code = '{ return 2.25; }' },
@@ -216,6 +240,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Arceus, Silvally and Terastallized Pokémon can't change type"
 needs = ["pokemon:arceus", "pokemon:silvally"]
 blocks = [
@@ -230,12 +255,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Morpeko can have Hunger Switch, and Champions has no Terastallization"
 blocks = [
   { effect = "ability:hungerswitch", callback = "onResidual", code = 'return;' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions has no Z-Moves"
 blocks = [
   { effect = "ability:contrary", callback = "onChangeBoost", code = 'return;' },
@@ -251,6 +278,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions has no Dynamax, Max Moves or Z-Moves"
 blocks = [
   { effect = "ability:costar", callback = "onStart", code = 'pokemon.volatiles[volatile].layers = ally.volatiles[volatile].layers;' },
@@ -280,6 +308,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Power Herb skips the turn spent charging"
 needs = ["item:powerherb"]
 blocks = [
@@ -296,6 +325,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Ability Shield stops an ability changing here"
 needs = ["item:abilityshield"]
 blocks = [
@@ -313,6 +343,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Utility Umbrella makes a Pokémon's weather differ from the field's here"
 needs = ["item:utilityumbrella"]
 blocks = [
@@ -326,6 +357,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Grip Claw"
 needs = ["item:gripclaw"]
 blocks = [
@@ -333,6 +365,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Destiny Knot"
 needs = ["item:destinyknot"]
 blocks = [
@@ -340,6 +373,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Heavy-Duty Boots"
 needs = ["item:heavydutyboots"]
 blocks = [
@@ -347,6 +381,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Berry in ps-data raises a stat"
 needs = [
   "item:apicotberry",
@@ -363,6 +398,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Kyogre or Groudon, holding its orb"
 needs = ["item:blueorb", "item:redorb", "pokemon:kyogre", "pokemon:groudon"]
 blocks = [
@@ -373,6 +409,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only the move Hail sets hail"
 needs = ["move:hail"]
 blocks = [
@@ -384,6 +421,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Hidden Power"
 needs = ["move:hiddenpower"]
 blocks = [
@@ -398,6 +436,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Secret Power"
 needs = ["move:secretpower"]
 blocks = [
@@ -406,6 +445,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Gust or Twister"
 needs = ["move:gust", "move:twister"]
 blocks = [
@@ -414,6 +454,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Sky Drop"
 needs = ["move:skydrop"]
 blocks = [
@@ -425,6 +466,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Telekinesis"
 needs = ["move:telekinesis"]
 blocks = [
@@ -434,6 +476,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Hydro Steam"
 needs = ["move:hydrosteam"]
 blocks = [
@@ -442,6 +485,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Nightmare"
 needs = ["move:nightmare"]
 blocks = [
@@ -451,6 +495,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Snatch: otherwise the move has already failed without a Stockpile"
 needs = ["move:snatch"]
 blocks = [
@@ -459,6 +504,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Aromatherapy is the only Grass move aimed at its user's side"
 needs = ["move:aromatherapy"]
 blocks = [
@@ -466,6 +512,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no move but Body Press attacks with a different stat, and that uses Defense"
 blocks = [
   { effect = "move:wonderroom", callback = "condition.onModifyMove", code = ': "Sp. "' },
@@ -474,6 +521,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Persistent"
 needs = ["ability:persistent"]
 blocks = [
@@ -492,6 +540,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Misty Surge, the only ability that sets this terrain"
 needs = ["ability:mistysurge"]
 blocks = [
@@ -499,6 +548,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Aura Break"
 needs = ["ability:aurabreak"]
 blocks = [
@@ -506,6 +556,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Mycelium Might"
 needs = ["ability:myceliummight"]
 blocks = [
@@ -513,6 +564,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Normalize"
 needs = ["ability:normalize"]
 blocks = [
@@ -521,6 +573,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Neutralizing Gas, the only thing that starts the ability twice"
 needs = ["ability:neutralizinggas"]
 blocks = [
@@ -528,6 +581,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has an ability that causes this: only Poison Puppeteer confuses, only Toxic Chain badly poisons, and none freezes"
 needs = ["ability:poisonpuppeteer", "ability:toxicchain"]
 blocks = [
@@ -537,6 +591,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Dancer. Otherwise a Pokémon has always moved by the time it can be Disabled"
 needs = ["ability:dancer"]
 blocks = [
@@ -544,6 +599,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon is without an ability"
 needs = ["ability:noability"]
 blocks = [
@@ -551,6 +607,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Cramorant, with Gulp Missile"
 needs = ["pokemon:cramorant", "ability:gulpmissile"]
 blocks = [
@@ -560,6 +617,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Ash-Greninja"
 needs = ["pokemon:greninjaash"]
 blocks = [
@@ -571,6 +629,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Shaymin"
 needs = ["pokemon:shaymin", "pokemon:shayminsky"]
 blocks = [
@@ -580,6 +639,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Totem Mimikyu"
 needs = ["pokemon:mimikyutotem"]
 blocks = [
@@ -590,12 +650,14 @@ blocks = [
 # by reading Showdown, and hold in singles as well as doubles.
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the hit is always noted before this is called"
 blocks = [
   { effect = "ability:berserk", callback = "onAfterMoveSecondary", code = 'return; (2)' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the Pokémon has fainted by then, and a fainted Pokémon's ability is ignored"
 blocks = [
   { effect = "ability:colorchange", callback = "onAfterMoveSecondary", code = 'return;' },
@@ -603,6 +665,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the list of allies it's given leaves out any that have fainted"
 blocks = [
   { effect = "ability:commander", callback = "onUpdate", code = 'pokemon.removeVolatile("commanding"); }' },
@@ -610,12 +673,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the list of foes leaves out any that have fainted, a fainted Pokémon can't be trapped, and in singles and doubles the rest are all adjacent"
 blocks = [
   { effect = "ability:shadowtag", callback = "onFoeMaybeTrapPokemon", code = 'return;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "there's always a target, and immunity is checked before critical hits and effectiveness"
 blocks = [
   { effect = "ability:disguise", callback = "onCriticalHit", code = 'return; (4)' },
@@ -624,12 +689,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a drop to a stat already at -6 has become 0 before this is called"
 blocks = [
   { effect = "ability:mirrorarmor", callback = "onTryBoost", code = 'continue;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "only Palafin can have Zero to Hero"
 blocks = [
   { effect = "ability:zerotohero", callback = "onSwitchOut", code = 'return;' },
@@ -637,30 +704,35 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Champions' Flash Fire doesn't have the code that would end it"
 blocks = [
   { effect = "ability:flashfire", callback = "condition.onEnd" },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "healing always has a cause"
 blocks = [
   { effect = "ability:ripen", callback = "onTryHeal", code = 'return;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the event only goes to the Pokémon that used the item"
 blocks = [
   { effect = "ability:unburden", callback = "onAfterUseItem", code = 'return;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing makes Dragon Darts, the only move that picks its targets this way, a Water move"
 blocks = [
   { effect = "ability:stormdrain", callback = "onAnyRedirectTarget", code = 'move.smartTarget = false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: a move is always being used when this is called"
 blocks = [
   { effect = "ability:rockhead", callback = "onDamage", code = 'throw new Error("Battle.activeMove is null");' },
@@ -669,12 +741,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: confusion damage is always a number"
 blocks = [
   { effect = "condition:confusion", callback = "onBeforeMove", code = 'throw new Error("Confusion damage not dealt");' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the counter starts at 3 and only grows"
 blocks = [
   { effect = "condition:stall", callback = "onStallMove", code = '|| 1' },
@@ -682,18 +756,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "effectiveness is only ever worked out for a target"
 blocks = [
   { effect = "item:ironball", callback = "onEffectiveness", code = 'return;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the holder is active with HP left, and nothing can take its Eject Button before it's used"
 blocks = [
   { effect = "item:ejectbutton", callback = "onAfterMoveSecondary", code = '{ target.switchFlag = false; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the move's `onTry` has already failed it in this case"
 blocks = [
   { effect = "move:comeuppance", callback = "damageCallback", code = 'return 0;' },
@@ -705,6 +782,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a Speed of 0 is out of reach: the slowest Pokémon, with every drop there is, still has 1"
 needs = [
   "move:grasspledge",
@@ -723,24 +801,28 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "an empty place would crash Showdown on the next line, and a fainted partner still fills its place"
 blocks = [
   { effect = "move:allyswitch", callback = "onHit", code = 'success = false; (3)' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "both Pokémon have at least 1 HP, so their average is at least 1"
 blocks = [
   { effect = "move:painsplit", callback = "onHit", code = '|| 1' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "with no foe standing, it's given the one in the first place, which is never empty"
 blocks = [
   { effect = "move:curse", callback = "onHit", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "nothing makes an Encored Pokémon lose the move. Mimic and Sketch aren't in ps-data, and Transform can't be Encored"
 needs = ["move:mimic", "move:sketch"]
 blocks = [
@@ -748,12 +830,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a move like this is never given its own user as the target"
 blocks = [
   { effect = "move:entrainment", callback = "onTryHit", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a move slot is never empty and never Struggle"
 blocks = [
   { effect = "move:imprison", callback = "condition.onFoeDisableMove", code = 'continue;' },
@@ -761,18 +845,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Gravity itself stops the move first"
 blocks = [
   { effect = "move:magnetrise", callback = "onTry", code = '{ this.add("cant", source, "move: Gravity", move); return null; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "being off the ground is checked elsewhere, so this is never asked about Ground"
 blocks = [
   { effect = "move:magnetrise", callback = "condition.onImmunity", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the cause and the Pokémon behind it are always filled in"
 blocks = [
   { effect = "move:safeguard", callback = "condition.onSetStatus", code = 'return;' },
@@ -780,18 +867,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing removes Salt Cure but leaving the field, which doesn't run this"
 blocks = [
   { effect = "move:saltcure", callback = "condition.onEnd" },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Uproar locks its user in and uses no PP, so the user can't have used Struggle"
 blocks = [
   { effect = "move:uproar", callback = "condition.onResidual", code = '{ delete target.volatiles["uproar"]; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the only handler of this event is Destiny Knot's, which never refuses"
 blocks = [
   { effect = "move:attract", callback = "condition.onStart", code = '{ this.debug("Attract event failed"); return false; }' },
@@ -801,6 +891,7 @@ blocks = [
 # though ps-data doesn't have its rules yet.
 
 [[excluded]]
+kind = "other-formats"
 reason = "only in triples"
 blocks = [
   { effect = "move:allyswitch", callback = "onHit", code = '&& pokemon.position === 1' },
@@ -808,6 +899,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only in battles with four players"
 blocks = [
   { effect = "move:courtchange", callback = "onHitField", code = '{ const sides = [this.sides[0], this.sides[3], this.sides[1], this.sides[2]]; const temp = { 0: {}, 1: {}, 2: {}, 3: {} …' },
@@ -815,6 +907,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only under a rule for random teams"
 blocks = [
   { effect = "ability:illusion", callback = "onEnd", code = '''{ this.hint("Illusion Level Mod is active, so this Pok\xE9mon's true level was hidden.", true); }''' },
@@ -822,6 +915,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only the move itself starts its condition, and it isn't in ps-data"
 needs = [
   "move:bide",
@@ -917,6 +1011,7 @@ effects = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Psychic Noise starts Heal Block's condition too, but only the move Heal Block reaches this"
 needs = ["move:healblock"]
 blocks = [
@@ -926,6 +1021,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions has no Z-Moves"
 blocks = [
   { effect = "move:healblock", callback = "condition.onTryHeal", code = 'return damage;' },
@@ -935,6 +1031,7 @@ blocks = [
 # method. What's only partly about one of these reasons still counts.
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions has no Dynamax, Z-Moves, Ultra Burst or Terastallization"
 blocks = [
   { effect = "engine:battle", callback = "checkMoveBypassesProtect", code = '&& !["gmaxoneblow", "gmaxrapidflow"].includes(move.id)' },
@@ -1081,6 +1178,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "tools"
 reason = "it only runs if Showdown has a bug, or prints messages for its developers"
 blocks = [
   { effect = "engine:battle", callback = "debugError" },
@@ -1126,6 +1224,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "tools"
 reason = "it's for Showdown's server and tools, not for playing a battle"
 blocks = [
   { effect = "engine:battle", callback = "toJSON" },
@@ -1169,6 +1268,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "it needs more than two players, or three Pokémon on a side"
 blocks = [
   { effect = "engine:battle", callback = "p3" },
@@ -1214,6 +1314,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "left-out"
 reason = "only a battle that reaches the turn limit gets here, and recording one takes 1,000 turns: the maintainer chose to leave it out for now, though a battle can reach it. `tie`, the parts of `win` for a tie, and `endTurn`'s `return;` have other callers, the 100-switches guard in `makeRequest` and Endless Battle Clause, which no scenario reaches either; if one does, the coverage check fails and this entry needs narrowing"
 blocks = [
   { effect = "engine:battle", callback = "endTurn", code = 'return;' },
@@ -1227,12 +1328,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "left-out"
 reason = "only Force Open Team Sheets, which the Bo3 formats use, and the server's `/showopenteamsheets` call it: the maintainer chose to leave the Bo3 formats out for now, though a battle can reach it. The Bo1 formats the harness plays have Open Team Sheets, which only offers the players a choice"
 blocks = [
   { effect = "engine:battle", callback = "showOpenTeamSheets" },
 ]
 
 [[excluded]]
+kind = "left-out"
 reason = "they're refusals the harness can't record yet: a choice sent after the battle has ended, a second choice after one that can't be undone, and `testfight` from a Pokémon that may be locked, which Showdown answers with a new request rather than an error. The maintainer chose to leave them out until #158 lets the harness record them, though a battle can reach them"
 blocks = [
   { effect = "engine:side", callback = "choose", code = '''? `Can't do anything: The game is over`''' },
@@ -1243,6 +1346,7 @@ blocks = [
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
 
 [[excluded]]
+kind = "tools"
 reason = "it's for an option of whoever runs the battle, which the harness doesn't use"
 blocks = [
   { effect = "engine:battle", callback = "constructor", code = '&& typeof options.forceRandomChance === "boolean"' },
@@ -1263,6 +1367,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only formats and mods that replace parts of Showdown's battle engine reach it, and Champions' formats and mod don't"
 blocks = [
   { effect = "engine:battle", callback = "constructor", code = 'Object.assign(this, format.battle);' },
@@ -1278,6 +1383,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only under a rule that Champions' VGC and BSS formats don't use"
 blocks = [
   { effect = "engine:battle", callback = "statModify", code = '{ const level = set.level; if (statName === "hp") { return tr((2 * stat + 31 + Math.max(2 * evs - 1, 0)) * level / 100) …' },
@@ -1302,6 +1408,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "Champions' VGC and BSS formats always start with Team Preview, which sets how many Pokémon to pick"
 blocks = [
   { effect = "engine:battle", callback = "getRequests", code = '|| void 0' },
@@ -1310,12 +1417,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "every Champions format has Cancel Mod, which turns this off"
 blocks = [
   { effect = "engine:battle", callback = "allChoicesDone", code = 'side.choice.cantUndo = true;' },
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only in an older generation, in a check the coverage rule doesn't recognise"
 blocks = [
   { effect = "engine:battle", callback = "getCallback", code = '&& (effect.effectType === "Ability" || effect.effectType === "Status" && effect.id.split(":")[0] === "ability")' },
@@ -1360,12 +1469,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "no caller deals confusion damage this way: only older generations' mods do"
 blocks = [
   { effect = "engine:battle", callback = "directDamage", code = 'case "confusion": this.add("-damage", target, target.getHealth, "[from] confusion"); break;' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Pursuit"
 needs = ["move:pursuit"]
 blocks = [
@@ -1381,6 +1492,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Protective Pads"
 needs = ["item:protectivepads"]
 blocks = [
@@ -1388,6 +1500,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Powder"
 needs = ["move:powder"]
 blocks = [
@@ -1395,6 +1508,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has a breakable ability that acts on switching in"
 needs = ["ability:aurabreak", "ability:flowergift", "ability:iceface", "ability:pastelveil", "ability:windrider"]
 blocks = [
@@ -1403,6 +1517,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Arceus and Silvally have handlers of their own species"
 needs = ["pokemon:arceus", "pokemon:silvally"]
 blocks = [
@@ -1410,12 +1525,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no species has a handler for the end of the turn or a switch-in"
 blocks = [
   { effect = "engine:battle", callback = "fieldEvent", code = '{ expectedStateLocation = handler.state.target.speciesState; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a weather only runs its start, end-of-turn and end handlers this way, which the check skips"
 blocks = [
   { effect = "engine:battle", callback = "singleEvent", code = '&& this.field.suppressingWeather()' },
@@ -1423,6 +1540,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "of the field's effects, only Grassy Terrain has a handler for each Pokémon's end of turn or switch-in"
 blocks = [
   { effect = "engine:battle", callback = "findFieldEventHandlers", code = '? null' },
@@ -1430,6 +1548,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every place on the field is filled from the start of the battle, and a Pokémon that faints keeps its place"
 blocks = [
   { effect = "engine:battle", callback = "fieldEvent", code = 'continue;' },
@@ -1437,6 +1556,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a side with no Pokémon left has lost, so the battle is over before any request"
 blocks = [
   { effect = "engine:battle", callback = "getRequests", code = 'continue;' },
@@ -1444,18 +1564,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a turn can't force 100 switches: each needs one of a side's few Pokémon to faint or be made to leave"
 blocks = [
   { effect = "engine:battle", callback = "makeRequest", code = '{ this.add("message", `More than ${MAX_SWITCH_REQUESTS_PER_TURN} switches were forced this turn. The battle cannot progr…' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: Showdown gives every format a game type when it loads it, singles if the format names none"
 blocks = [
   { effect = "engine:battle", callback = "constructor", code = '|| "singles"' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: every caller gives the move and the Pokémon using it"
 blocks = [
   { effect = "engine:battle", callback = "setActiveMove", code = '|| null' },
@@ -1464,6 +1587,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: the effect defaults to the one running, which is always set"
 blocks = [
   { effect = "engine:battle", callback = "boost", code = 'break; (4)' },
@@ -1472,18 +1596,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: every caller gives a list of targets"
 blocks = [
   { effect = "engine:battle", callback = "spreadDamage", code = 'return [0];' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "only spreadMoveHit passes `true` as damage: for a target behind a Substitute, which it has already taken out, and getSpreadDamage replaces it for every other target"
 blocks = [
   { effect = "engine:battle", callback = "spreadDamage", code = '? void 0' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no caller in Champions asks for faints to be resolved at once"
 blocks = [
   { effect = "engine:battle", callback = "spreadDamage", code = '{ for (const [i, target] of targetArray.entries()) { if (!retVals[i] || !target) continue; if (target.hp <= 0) { this.de…' },
@@ -1491,60 +1618,70 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: every caller names the kind of request"
 blocks = [
   { effect = "engine:battle", callback = "makeRequest", code = 'else { type = this.requestState; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: it only starts a turn when no request is waiting"
 blocks = [
   { effect = "engine:battle", callback = "turnLoop", code = 'this.requestState = "";' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: no message has two parts that each side sees differently"
 blocks = [
   { effect = "engine:battle", callback = "add", code = '&& side !== split.side' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: no caller gives an order"
 blocks = [
   { effect = "engine:battle", callback = "initEffectState", code = '{ obj.effectOrder = effectOrder; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the check before it always skips the handler, since both need the ability to be breakable"
 blocks = [
   { effect = "engine:battle", callback = "runEvent", code = 'if (!effect.num) { const AttackingEvents = { BeforeMove: 1, BasePower: 1, Immunity: 1, RedirectTarget: 1, Heal: 1, SetSt…' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "an effect in ps-data never gives a fixed value, not a function, for an event run this way"
 blocks = [
   { effect = "engine:battle", callback = "singleEvent", code = 'else { returnVal = callback; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a status only runs this way just after it's set, or at the end of the turn after its state has been checked"
 blocks = [
   { effect = "engine:battle", callback = "singleEvent", code = '{ return relayVar; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a Pokémon is only marked fainted once a move's hits are over, or between actions, and Skill Swap and Wandering Spirit act during a hit"
 blocks = [
   { effect = "engine:battle", callback = "skillSwap", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a Pokémon that faints also leaves the field, which the check before catches"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'return false; (2)' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it runs before any move of the turn, or straight after an Instruct aimed at this Pokémon: nothing before it can make the Pokémon faint, and one made to leave has its actions taken out of the queue"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'return false; (3)' },
@@ -1554,18 +1691,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Counter and Mirror Coat always find a target: with no place chosen, a foe with HP is picked, or else the first foe's place, and it's never empty"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'return false; (5)' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every side starts with Pokémon: the harness always sends a team, and Showdown's team validator rejects an empty one"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = '{ side.active[i] = side.pokemon[i]; side.active[i].fainted = true; side.active[i].hp = 0; }' },
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only mods that let a Pokémon choose between two Mega Evolutions reach it, such as Let's Go's, and Champions' don't"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'case "megaEvoX": this.actions.runMegaEvoX?.(action.pokemon); break;' },
@@ -1579,6 +1719,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing queues an action of this kind"
 blocks = [
   { effect = "engine:battle", callback = "runAction", code = 'case "event": this.runEvent(action.event, action.pokemon); break;' },
@@ -1586,36 +1727,42 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a Pokémon is only forced out after a check that another can come in, and none can come in before it does"
 blocks = [
   { effect = "engine:battle", callback = "getRandomSwitchable", code = ': null' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it compares an ability's name with an id, so it never matches"
 blocks = [
   { effect = "engine:battle", callback = "endTurn", code = '{ continue; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: every species has abilities"
 blocks = [
   { effect = "engine:battle", callback = "endTurn", code = 'continue; (2)' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has an unreleased Hidden Ability"
 blocks = [
   { effect = "engine:battle", callback = "endTurn", code = '{ continue; } (3)' },
 ]
 
 [[excluded]]
+kind = "tools"
 reason = "Showdown runs it when it loads Champions' data, not as a step of a battle"
 blocks = [
   { effect = "engine:battle", callback = "init" },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing in Showdown calls it"
 blocks = [
   { effect = "engine:battle", callback = "chain" },
@@ -1627,18 +1774,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Ally Switch checks this before it swaps, and only triples' shift swaps otherwise"
 blocks = [
   { effect = "engine:battle", callback = "swapPosition", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: every caller passes a slot"
 blocks = [
   { effect = "engine:battle", callback = "getAtSlot", code = 'return null;' },
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only in older generations or in formats that allow Past or Future Pokémon, which Champions' don't. It's for Mega Rayquaza"
 blocks = [
   { effect = "engine:actions", callback = "canMegaEvo", code = '&& altForme?.isMega' },
@@ -1649,6 +1799,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Dancer, the only thing that uses a move outside its user's turn"
 needs = ["ability:dancer"]
 blocks = [
@@ -1662,6 +1813,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Blunder Policy"
 needs = ["item:blunderpolicy"]
 blocks = [
@@ -1670,6 +1822,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Spectral Thief"
 needs = ["move:spectralthief"]
 blocks = [
@@ -1677,6 +1830,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Bide"
 needs = ["move:bide"]
 blocks = [
@@ -1685,6 +1839,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Bide, Dragon Rage and Sonic Boom do a set amount of damage, and none is in ps-data"
 needs = ["move:bide", "move:dragonrage", "move:sonicboom"]
 blocks = [
@@ -1692,6 +1847,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Loaded Dice"
 needs = ["item:loadeddice"]
 blocks = [
@@ -1700,6 +1856,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Diamond Storm raises its user's stats by chance, and it isn't in ps-data"
 needs = ["move:diamondstorm"]
 blocks = [
@@ -1707,6 +1864,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Desolate Land, Primordial Sea and Delta Stream stop the weather changing, and no Pokémon in ps-data has them"
 needs = ["ability:deltastream", "ability:desolateland", "ability:primordialsea"]
 blocks = [
@@ -1714,6 +1872,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Desolate Land, Primordial Sea, Delta Stream and Teraform Zero clear the weather: no Pokémon in ps-data has the first three, and Champions has no Terastallization"
 needs = ["ability:deltastream", "ability:desolateland", "ability:primordialsea"]
 blocks = [
@@ -1721,6 +1880,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it's only called without a source by Echoed Voice, which isn't in ps-data, and by rules that Champions' formats don't use"
 needs = ["move:echoedvoice"]
 blocks = [
@@ -1729,24 +1889,28 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Champions' Encore doesn't have the code that would change the move"
 blocks = [
   { effect = "engine:actions", callback = "runMove", code = '{ baseMove = this.dex.getActiveMove(changedMove); baseMove.priority = priority; if (pranksterBoosted) baseMove.prankster…' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Champions' Natural Cure doesn't have the code that would call this"
 blocks = [
   { effect = "engine:queue", callback = "willSwitch" },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Champions picks random targets its own way, which doesn't call this, and nothing else does"
 blocks = [
   { effect = "engine:side", callback = "randomFoe" },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing passes it a list"
 blocks = [
   { effect = "engine:queue", callback = "insertChoice", code = '{ for (const choice2 of choices) { this.insertChoice(choice2); } return; }' },
@@ -1754,42 +1918,49 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no handler of SwitchOut stops a switch: Natural Cure, Regenerator and Zero to Hero only react to it"
 blocks = [
   { effect = "engine:actions", callback = "switchIn", code = '{ return false; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "only dragIn drags a Pokémon in, and it gives no source"
 blocks = [
   { effect = "engine:actions", callback = "switchIn", code = '? "drag"' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it's only called for a Pokémon that has HP left"
 blocks = [
   { effect = "engine:actions", callback = "dragIn", code = 'return false; (2)' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: the move being used stays active until runMove ends"
 blocks = [
   { effect = "engine:actions", callback = "runMove", code = '?? null' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Instruct and Custap Berry are never the source here: Instruct queues the move with no source, and Custap Berry only changes priority"
 blocks = [
   { effect = "engine:actions", callback = "useMoveInner", code = 'sourceEffect = null;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the only handler of this event is Pressure's, which gives 1 or nothing"
 blocks = [
   { effect = "engine:actions", callback = "useMoveInner", code = '|| 0' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a move's `ignoreImmunity` is always set when the move is made"
 blocks = [
   { effect = "engine:actions", callback = "useMoveInner", code = '{ move.ignoreImmunity = move.category === "Status"; }' },
@@ -1797,24 +1968,28 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing on a target stops a move here with false: those that stop it give null or NOT_FAIL, and a move's own TryHit runs elsewhere"
 blocks = [
   { effect = "engine:actions", callback = "hitStepTryHitEvent", code = '{ this.battle.add("-fail", pokemon); this.battle.attrLastMove("[still]"); }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing stops a move aimed at a side or the field with false: Magic Bounce and Magic Coat give null"
 blocks = [
   { effect = "engine:actions", callback = "tryMoveHit", code = '{ this.battle.add("-fail", pokemon); this.battle.attrLastMove("[still]"); } (2)' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every move with a range of hits has 2 to 5"
 blocks = [
   { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'else { targetHits = this.battle.random(targetHits[0], targetHits[1] + 1); }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a guard that can't fail: each hit puts a number in the list of damage, and if no hit landed the function has already returned"
 blocks = [
   { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'break;' },
@@ -1823,12 +1998,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every move has flags, set when it's made"
 blocks = [
   { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = 'moveData.flags = {};' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a move aimed at a side or the field always has a Pokémon to aim at: a foe in its place, fainted or not, or its user, which still has HP when it moves"
 blocks = [
   { effect = "engine:actions", callback = "spreadMoveHit", code = '|| null' },
@@ -1836,12 +2013,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the targets passed in are always Pokémon: the list is filtered before the hits begin"
 blocks = [
   { effect = "engine:actions", callback = "tryPrimaryHitEvent", code = 'continue;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no move gives a hit effect an `ability` or a `forceStatus`"
 blocks = [
   { effect = "engine:actions", callback = "runMoveEffects", code = '? moveData.ability' },
@@ -1849,12 +2028,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it's only called when the move has secondary effects"
 blocks = [
   { effect = "engine:actions", callback = "secondaries", code = 'return;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it's only ever given a move, never a name or a base power: confusion works out its damage elsewhere"
 blocks = [
   { effect = "engine:actions", callback = "getDamage", code = 'move = this.dex.getActiveMove(move);' },
@@ -1862,30 +2043,35 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every move that gets this far has a critical-hit ratio of at least 1, set when it's made"
 blocks = [
   { effect = "engine:actions", callback = "getDamage", code = '|| 0' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no move uses its user's defence against itself (`overrideDefensivePokemon`)"
 blocks = [
   { effect = "engine:actions", callback = "getDamage", code = '? source' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every move that gets this far has a type"
 blocks = [
   { effect = "engine:actions", callback = "modifyDamage", code = 'move.type = "???";' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "teams are checked first, and Champions' formats allow at most six Pokémon"
 blocks = [
   { effect = "engine:side", callback = "addPokemon", code = 'return null;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every caller gives a Pokémon as the source, or calls it from an event aimed at a Pokémon"
 blocks = [
   { effect = "engine:side", callback = "addSideCondition", code = 'source = source.active[0];' },
@@ -1893,6 +2079,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no side condition or slot condition refuses to start"
 blocks = [
   { effect = "engine:side", callback = "addSideCondition", code = '{ delete this.sideConditions[status.id]; return false; }' },
@@ -1900,18 +2087,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no slot condition has a `durationCallback`"
 blocks = [
   { effect = "engine:side", callback = "addSlotCondition", code = '{ conditionState.duration = status.durationCallback.call(this.battle, this.active[0], source, sourceEffect); }' },
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "Champions' VGC and BSS formats all set how many Pokémon are picked, through Flat Rules"
 blocks = [
   { effect = "engine:side", callback = "pickedTeamSize", code = '|| Infinity' },
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only Force Select and Max Total Level choose teams this way, and Champions' formats don't use them"
 blocks = [
   { effect = "engine:side", callback = "chooseTeam", code = '?.[0]' },
@@ -1919,6 +2109,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no weather, terrain or field condition refuses to start"
 blocks = [
   { effect = "engine:field", callback = "setWeather", code = '{ this.weather = prevWeather; this.weatherState = prevWeatherState; return false; }' },
@@ -1927,18 +2118,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it's only called for a field condition that's up: by Magic Room, Trick Room and Wonder Room to end themselves, and when a field condition's turns run out"
 blocks = [
   { effect = "engine:field", callback = "removePseudoWeather", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every update it's given returns true or false"
 blocks = [
   { effect = "engine:side", callback = "updateRequestForPokemon", code = '?? true' },
 ]
 
 [[excluded]]
+kind = "tools"
 reason = "the engine's teams always give each Pokémon's species, gender, level, Stat Points and moves, all known to Showdown, and never IVs or happiness"
 blocks = [
   { effect = "engine:pokemon", callback = "constructor", code = 'set = { name: set };' },
@@ -1954,12 +2148,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "the Champions mod's own branch always comes first"
 blocks = [
   { effect = "engine:pokemon", callback = "constructor", code = 'else if (this.battle.reportPercentages || this.battle.gen >= 7) { let percentage = Math.ceil(100 * this.hp / this.maxhp)…' },
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only in another game's mod, which Champions doesn't use"
 blocks = [
   { effect = "engine:pokemon", callback = "constructor", code = 'this.happiness = 70;' },
@@ -1972,6 +2168,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a stat stage is never past +6 or -6: boosts stop there, and ModifyBoost handlers only set stages to 0"
 blocks = [
   { effect = "engine:pokemon", callback = "calculateStat", code = 'boost = 6;' },
@@ -1981,6 +2178,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a Speed over 10,000 is out of reach: the fastest Pokémon, Regieleki at 277, with every boost there is (x4, Tailwind, Choice Scarf and a doubling ability) has 6,648"
 blocks = [
   { effect = "engine:pokemon", callback = "getStat", code = '&& !this.battle.format.battle?.trunc' },
@@ -1988,6 +2186,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Return or Frustration"
 needs = ["move:return", "move:frustration"]
 blocks = [
@@ -1996,6 +2195,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Ability Shield or Neutralizing Gas"
 needs = ["item:abilityshield", "ability:neutralizinggas"]
 blocks = [
@@ -2003,6 +2203,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no Pokémon in ps-data has Neutralizing Gas"
 needs = ["ability:neutralizinggas"]
 blocks = [
@@ -2014,6 +2215,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs the Red Orb or Blue Orb"
 needs = ["item:blueorb", "item:redorb"]
 blocks = [
@@ -2022,6 +2224,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Shedinja"
 needs = ["pokemon:shedinja"]
 blocks = [
@@ -2031,6 +2234,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs a Berry that can confuse"
 needs = ["item:aguavberry", "item:figyberry", "item:iapapaberry", "item:magoberry", "item:wikiberry"]
 blocks = [
@@ -2038,6 +2242,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "it needs Zacian or Zamazenta, Mega Rayquaza under an older generation's rules, or more than two players"
 needs = ["pokemon:zacian", "pokemon:zamazenta"]
 blocks = [
@@ -2045,6 +2250,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Rototiller and Thousand Arrows ask about a type by name, and neither is in ps-data"
 needs = ["move:rototiller", "move:thousandarrows"]
 blocks = [
@@ -2052,6 +2258,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Zoroark has Illusion, and no Zoroark in ps-data changes forme"
 blocks = [
   { effect = "engine:pokemon", callback = "formeChange", code = '? this.illusion.species.name' },
@@ -2061,12 +2268,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "only a custom rule asks for an ability slot other than the first, which every species has"
 blocks = [
   { effect = "engine:pokemon", callback = "formeChange", code = '|| species.abilities["0"]' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "no lasting forme change in ps-data changes a Pokémon's base HP: Mega Evolutions, Mimikyu and Palafin keep theirs"
 needs = ["pokemon:zygarde", "pokemon:zygardecomplete"]
 blocks = [
@@ -2078,6 +2287,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the amount is always a whole number of at least 1, given to a Pokémon with HP left"
 blocks = [
   { effect = "engine:pokemon", callback = "damage", code = '&& d > 0' },
@@ -2089,12 +2299,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing asks for a silent cure"
 blocks = [
   { effect = "engine:pokemon", callback = "cureStatus", code = '? "[silent]"' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing asks it for a message"
 blocks = [
   { effect = "engine:pokemon", callback = "runTrappingImmunity", code = 'this.battle.add("-immune", this);' },
@@ -2104,6 +2316,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it's only asked about a status, for a Pokémon that hasn't fainted"
 blocks = [
   { effect = "engine:pokemon", callback = "runStatusImmunity", code = 'return false;' },
@@ -2111,12 +2324,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it's always given a move or a type"
 blocks = [
   { effect = "engine:pokemon", callback = "runImmunity", code = 'return true;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no status has a set duration"
 blocks = [
   { effect = "engine:pokemon", callback = "setStatus", code = 'this.statusState.duration = status.duration;' },
@@ -2124,6 +2339,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no status's start refuses, and no AfterSetStatus handler does either"
 blocks = [
   { effect = "engine:pokemon", callback = "setStatus", code = '{ this.battle.debug("status start [" + status.id + "] interrupted"); this.status = prevStatus; this.statusState = prevSt…' },
@@ -2131,12 +2347,14 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "nothing asks about a list of items"
 blocks = [
   { effect = "engine:pokemon", callback = "hasItem", code = '{ if (!item.map(import_dex.toID).includes(this.item)) return false; }' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Gulp Missile can't be suppressed yet lacks the flags that Trace, Receiver, Role Play, Doodle and Entrainment check, and no Pokémon in ps-data has it"
 needs = ["ability:gulpmissile"]
 blocks = [
@@ -2144,6 +2362,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Trick and Switcheroo don't say who gave the item, so it's never marked as forced on a foe"
 blocks = [
   { effect = "engine:pokemon", callback = "eatItem", code = 'case "external": this.staleness = "external"; break;' },
@@ -2152,36 +2371,42 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Showdown's list of restorative Berries always has Leppa Berry"
 blocks = [
   { effect = "engine:pokemon", callback = "setItem", code = 'else { this.pendingStaleness = void 0; }' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Burn Up and Double Shock leave a type of ???, and nothing in ps-data that can use them can also be Flying"
 blocks = [
   { effect = "engine:pokemon", callback = "isGrounded", code = '&& "roost" in this.volatiles' },
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "nothing in Champions handles SemiLockMove: only older generations' moves do"
 blocks = [
   { effect = "engine:pokemon", callback = "getSemiLockedMove", code = ': lockedMove' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "its only caller that passes the flag already skips it when the Pokémon may be locked"
 blocks = [
   { effect = "engine:pokemon", callback = "getSemiLockedMove", code = 'return null;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "only trapping links two Pokémon's conditions, and neither side of it is passed on"
 blocks = [
   { effect = "engine:pokemon", callback = "copyVolatileFrom", code = '{ delete pokemon.volatiles[i].linkedPokemon; delete pokemon.volatiles[i].linkedStatus; for (const linkedPoke of this.vol…' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no ability or item has a duration, so this is never called when one ends"
 blocks = [
   { effect = "engine:pokemon", callback = "clearItem" },
@@ -2189,18 +2414,21 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a move aimed at a side or the whole field always has its user, or a place on the foes' side, as its target, and both are in the list"
 blocks = [
   { effect = "engine:pokemon", callback = "getMoveTargets", code = '{ this.battle.retargetLastMove(targets[targets.length - 1]); }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every caller deals a share of the Pokémon's maximum HP, or Struggle's recoil of at least 1, so the damage is never 0"
 blocks = [
   { effect = "engine:battle", callback = "directDamage", code = 'return 0; (2)' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Champions' formeChange only marks a Pokémon to change back when it faints for Terastallization, which Champions doesn't have, and Power Construct marks it only for Zygarde"
 needs = ["pokemon:zygarde"]
 blocks = [
@@ -2210,30 +2438,35 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a Pokémon locked into a move has `maybeLocked` cleared by the request made at the start of chooseMove, and nothing in Champions handles SemiLockMove"
 blocks = [
   { effect = "engine:side", callback = "chooseMove", code = 'this.choice.cantUndo = true;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "getMoves doesn't copy a move's `disabledSource`, so there's never one to copy here"
 blocks = [
   { effect = "engine:side", callback = "chooseMove", code = '{ disabledSource = m.disabledSource; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "autoChoose always returns true, or throws"
 blocks = [
   { effect = "engine:side", callback = "choose", code = 'return false; (6)' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a move always gets here with a target, and for a fainted foe Champions' getRandomTarget always gives a Pokémon: it gives none only for a move aimed at an ally, which never has a foe as its target"
 blocks = [
   { effect = "engine:pokemon", callback = "getMoveTargets", code = 'return { targets: [], pressureTargets: [] };' },
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "only Eject Pack refuses to be used, and it isn't in ps-data"
 needs = ["item:ejectpack"]
 blocks = [
@@ -2241,60 +2474,70 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "other-formats"
 reason = "Champions' VGC and BSS formats give Item Clause a value, through Flat Rules (`Item Clause = 1`)"
 blocks = [
   { effect = "engine:rules", callback = "itemclause.onBegin", code = '|| 1' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no effect with a duration ends the battle when it runs out: only Future Sight's end checks for a winner, and it has no duration"
 blocks = [
   { effect = "engine:battle", callback = "fieldEvent", code = 'return;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "no handler that runs before a status's own handler in the same event changes that Pokémon's status"
 blocks = [
   { effect = "engine:battle", callback = "runEvent", code = '{ continue; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a side only runs out in resolveFaints, and everything that asks who it can bring in either has one of that side's Pokémon still in, or comes after a check for a winner"
 blocks = [
   { effect = "engine:battle", callback = "possibleSwitches", code = 'return [];' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "the only call that skips the win check, in Champions' hitStepMoveHitLoop, is always followed by runMove's or Future Sight's own check, so no side is left without Pokémon by the time a check with no faints runs"
 blocks = [
   { effect = "engine:battle", callback = "resolveFaints", code = 'return true;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a Pokémon is only marked to be dragged out when its side has someone to bring in, and nothing before the drag-out takes that away"
 blocks = [
   { effect = "engine:actions", callback = "dragIn", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "only another Mega Evolution on the side takes the chance away, and choosing two in one turn is refused"
 blocks = [
   { effect = "engine:actions", callback = "runMegaEvo", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every caller asks about a Pokémon that hasn't fainted: a move's target never has, Analytic only looks at Pokémon that haven't, a fainted Pokémon can't be given a condition, and the rest ask about a Pokémon that's using a move, being hit or switching in"
 blocks = [
   { effect = "engine:queue", callback = "willMove", code = 'return null;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "every caller removes a slot condition that's there: slot conditions stay with the place, Future Sight and Wish look up the place they were set on, Healing Wish removes only its own, and Revival Blessing's revive comes straight after the move, before its one turn runs out"
 blocks = [
   { effect = "engine:side", callback = "removeSlotCondition", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Showdown ignores the abilities and items of a Pokémon that has left the field, and switching clears its volatiles. Only Future Sight hits for a user that has left, and nothing it sets off raises the user's stats or heals it: Gooey and Tangling Hair need contact"
 blocks = [
   { effect = "engine:battle", callback = "boost", code = 'return false;' },
@@ -2302,6 +2545,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "there's always a move line by then. Only `[still]` after an `-anim` line removes it, and the moves that add one (Solar Beam, Solar Blade and Electro Shot in sun or rain, and Dragon Darts' second hit) can't fail with `[still]` afterwards"
 blocks = [
   { effect = "engine:battle", callback = "attrLastMove", code = 'return;' },
@@ -2309,24 +2553,28 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a target is dropped before secondaries only when it becomes immune to a Ground move between hits, and no Ground move that hits more than once has a secondary effect: Bone Rush has none, and Parental Bond doesn't double Earthquake or Bulldoze while the target's ally is on the field"
 blocks = [
   { effect = "engine:actions", callback = "secondaries", code = 'continue;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a locked Pokémon always recorded a target place for its last move, since only an ally-only move with no ally records none, and such moves don't lock"
 blocks = [
   { effect = "engine:side", callback = "chooseMove", code = '|| 0' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "Dragon Darts' target always has HP and isn't commanding: faints are resolved before another move can start, and Follow Me, Rage Powder and Lightning Rod turn off its double hit when they redirect it"
 blocks = [
   { effect = "engine:pokemon", callback = "getSmartTargets", code = '{ move.smartTarget = false; return [target2]; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "items only use themselves, during an event that began while their holder held them, and a held item only changes mid-event by being given to a Pokémon that held none"
 blocks = [
   { effect = "engine:pokemon", callback = "eatItem", code = '&& source === this' },
@@ -2336,6 +2584,7 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "not-in-champions"
 reason = "Oblivious, the only immunity here to a volatile, only meets Attract and Cute Charm, neither of which has a `status`. Powder's volatile, the other one a Pokémon can be immune to, isn't in ps-data"
 needs = ["move:powder"]
 blocks = [
@@ -2343,42 +2592,49 @@ blocks = [
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "trapped and trapper are the only linked volatiles, every removal unlinks both Pokémon, and nothing deletes either directly"
 blocks = [
   { effect = "engine:pokemon", callback = "removeLinkedVolatiles", code = 'continue;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "both callers that can be reached need `getMoves()` to still have an enabled move, which stays enabled in the request; when every move is disabled, chooseMove takes the Struggle path first"
 blocks = [
   { effect = "engine:side", callback = "updateDisabledRequest", code = '{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "a switch's target is always on the bench: a queued switch's target counts as already switching in, so choosing it again is refused, `default` skips it, and dragIn's possibleSwitches leaves it out"
 blocks = [
   { effect = "engine:actions", callback = "switchIn", code = '{ this.battle.hint("A switch failed because the Pok\xE9mon trying to switch in is already in."); return false; }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "only Pokémon with HP are compared, since lists of allies and foes leave out the rest and a fainted Pokémon's handlers don't run"
 blocks = [
   { effect = "engine:pokemon", callback = "isAdjacent", code = 'return false;' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "isGrounded only gives null for Levitate and Eelevate, and both have their own message"
 blocks = [
   { effect = "engine:pokemon", callback = "runImmunity", code = 'else { this.battle.add("-immune", this); }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "only Solar Beam and Solar Blade in sun, Electro Shot in rain and Dragon Darts' second hit write an `-anim` line, and nothing can then call `[still]` for them: Armor Tail, Dazzling and Queenly Majesty need raised priority, which none can get; Powder, Primordial Sea and Desolate Land aren't in Champions; and only status moves have a TryHit that returns false"
 blocks = [
   { effect = "engine:battle", callback = "attrLastMove", code = '{ if (args.includes("[still]")) { this.log.splice(this.lastMoveLine, 1); this.lastMoveLine = -1; return; } }' },
 ]
 
 [[excluded]]
+kind = "cant-happen"
 reason = "it can never run: `damage[i]` is set to undefined just before it's checked"
 blocks = [
   { effect = "engine:actions", callback = "getSpreadDamage", code = '&& !isSecondary' },

@@ -64,7 +64,7 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
         section: Section::BattleEngine,
         top: "",
         body: &body,
-        style: &format!("{}{STYLE}", levels::STYLE),
+        style: &format!("{}{STYLE}{}", levels::STYLE, not_counted::STYLE),
         script: "",
     }
     .html()
@@ -241,7 +241,7 @@ mod tests {
         assert!(page.contains("<p><code>getNature</code>: all of it</p>"));
         assert!(page.contains("<p><code>heal</code>:</p><pre>return &lt;b&gt;;</pre>"));
         assert!(at("id=\"rolls\"") < at("id=\"not-counted\""));
-        assert!(page.contains("<p>engine:pokemon <code>getNature</code>:</p><pre>x;</pre>"));
+        assert!(page.contains("<td><code>pokemon.getNature</code></td><td><pre>x;</pre>"));
         assert!(!page.contains("move:taunt"));
     }
 
