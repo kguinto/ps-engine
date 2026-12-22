@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1344 |
+| Scenarios matched | 0 of 1446 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -53,6 +53,7 @@
 | ability/clear-body-blocks-side-effects-silently | unported: battle start |
 | ability/clear-body-blocks-stat-drop | unported: battle start |
 | ability/clear-body-ignored-by-mold-breaker | unported: battle start |
+| ability/cloud-nine-does-not-stop-electric-terrain | unported: battle start |
 | ability/cloud-nine-keeps-weather-ball-normal | unported: battle start |
 | ability/cloud-nine-stops-swift-swim | unported: battle start |
 | ability/cloud-nine-stops-weather | unported: battle start |
@@ -162,6 +163,7 @@
 | ability/immunity-cures-poison | unported: battle start |
 | ability/imposter-becomes-foe | unported: battle start |
 | ability/imposter-copies-levitate | unported: battle start |
+| ability/infiltrator-does-not-pass-protect | unported: battle start |
 | ability/infiltrator-ignores-reflect | unported: battle start |
 | ability/infiltrator-passes-substitute | unported: battle start |
 | ability/innards-out-hurts-attacker | unported: battle start |
@@ -205,11 +207,16 @@
 | ability/magic-bounce-not-while-underground | unported: battle start |
 | ability/magic-bounce-returns-side-move | unported: battle start |
 | ability/magic-bounce-returns-status-move | unported: battle start |
+| ability/magic-guard-does-not-stop-belly-drum | unported: battle start |
 | ability/magic-guard-only-moves-hurt | unported: battle start |
 | ability/magic-guard-stops-life-orb-recoil | unported: battle start |
 | ability/magic-guard-stops-poison-damage | unported: battle start |
+| ability/magic-guard-stops-rocky-helmet | unported: battle start |
+| ability/magic-guard-stops-sandstorm-damage | unported: battle start |
+| ability/magic-guard-stops-stealth-rock | unported: battle start |
 | ability/magician-faints-from-recoil | unported: battle start |
 | ability/magician-takes-item | unported: battle start |
+| ability/magician-takes-life-orb | unported: battle start |
 | ability/magma-armor-blocks-freeze | unported: battle start |
 | ability/magma-armor-cures-freeze | unported: battle start |
 | ability/marvel-scale-when-statused | unported: battle start |
@@ -223,6 +230,7 @@
 | ability/mirror-armor-does-not-return-twice | unported: battle start |
 | ability/mirror-armor-returns-stat-drop | unported: battle start |
 | ability/mirror-armor-stops-at-lowest-stat | unported: battle start |
+| ability/mold-breaker-does-not-stop-focus-sash | unported: battle start |
 | ability/mold-breaker-does-not-stop-rough-skin | unported: battle start |
 | ability/mold-breaker-hits-levitate | unported: battle start |
 | ability/mold-breaker-ignores-disguise | unported: battle start |
@@ -312,6 +320,7 @@
 | ability/shadow-tag-traps-foes | unported: battle start |
 | ability/sharpness-boosts-slicing | unported: battle start |
 | ability/shed-skin-cures-status | unported: battle start |
+| ability/sheer-force-does-not-stop-rough-skin | unported: battle start |
 | ability/sheer-force-keeps-life-orb-recoil-on-plain-moves | unported: battle start |
 | ability/sheer-force-stops-life-orb-recoil | unported: battle start |
 | ability/sheer-force-trades-effect-for-power | unported: battle start |
@@ -371,6 +380,7 @@
 | ability/swift-swim-doubles-speed | unported: battle start |
 | ability/symbiosis-cannot-give-mega-stone | unported: battle start |
 | ability/symbiosis-not-to-leaving-ally | unported: battle start |
+| ability/symbiosis-passes-choice-scarf | unported: battle start |
 | ability/symbiosis-passes-item | unported: battle start |
 | ability/symbiosis-without-item | unported: battle start |
 | ability/synchronize-does-not-pass-sleep | unported: battle start |
@@ -388,6 +398,7 @@
 | ability/toxic-boost-when-poisoned | unported: battle start |
 | ability/toxic-debris-hit-by-partner | unported: battle start |
 | ability/toxic-debris-two-layers | unported: battle start |
+| ability/trace-copies-drizzle | unported: singles |
 | ability/trace-copies-foe | unported: battle start |
 | ability/trace-waits-for-ability | unported: battle start |
 | ability/transistor-boosts-electric-moves | unported: battle start |
@@ -416,54 +427,104 @@
 | ability/zero-to-hero-comes-back-changed | unported: battle start |
 | attack/accuracy-miss | unported: battle start |
 | attack/accuracy-raised-by-stages | unported: battle start |
+| attack/blaze-and-thick-fat | unported: battle start |
+| attack/bright-powder-and-gravity | unported: battle start |
+| attack/bright-powder-and-wide-lens | unported: battle start |
 | attack/burn-halves-attack | unported: battle start |
+| attack/charcoal-and-helping-hand | unported: battle start |
+| attack/charge-and-electric-terrain | unported: battle start |
 | attack/comeuppance-fails-without-damage-taken | unported: battle start |
+| attack/compound-eyes-and-bright-powder | unported: battle start |
+| attack/compound-eyes-and-gravity | unported: battle start |
+| attack/compound-eyes-and-sand-veil | unported: battle start |
 | attack/crit-ignores-attackers-lowered-attack | unported: battle start |
 | attack/crit-ignores-defense-boost | unported: battle start |
 | attack/damage-with-stat-stages | unported: battle start |
+| attack/damp-and-metronome | unported: battle start |
 | attack/draco-meteor-at-the-lowest-stage | unported: battle start |
 | attack/dragon-darts-hits-each-foe-once | unported: battle start |
 | attack/drain-heals-user | unported: battle start |
 | attack/effects-use-old-speed | unported: battle start |
+| attack/electric-terrain-and-safeguard | unported: battle start |
+| attack/electric-terrain-and-safeguard-against-yawn | unported: battle start |
 | attack/flinch-slower-target | unported: battle start |
+| attack/flower-veil-and-keen-eye | unported: battle start |
 | attack/focus-sash | unported: battle start |
+| attack/focus-sash-and-endure | unported: battle start |
 | attack/foul-play-uses-the-targets-attack | unported: battle start |
+| attack/friend-guard-and-light-screen | unported: battle start |
+| attack/friend-guard-and-solid-rock | unported: battle start |
+| attack/fur-coat-in-snow | unported: battle start |
 | attack/giga-drain-at-full-hp | unported: battle start |
 | attack/helping-hand | unported: battle start |
 | attack/hits-five-times | unported: battle start |
+| attack/huge-power-and-choice-band | unported: battle start |
+| attack/icy-wind-knocks-out-its-target | unported: battle start |
+| attack/insomnia-and-safeguard | unported: battle start |
+| attack/kings-rock-in-wonder-room | unported: battle start |
 | attack/last-pokemon-knocked-out-ends-the-battle | unported: battle start |
 | attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: singles |
 | attack/life-orb | unported: battle start |
+| attack/life-orb-and-passho-berry | unported: battle start |
 | attack/lowers-own-stats | unported: battle start |
 | attack/move-retargets-when-its-target-faints | unported: battle start |
+| attack/multi-hit-move-knocks-out-with-its-first-hit | unported: battle start |
 | attack/neutral-hit | unported: battle start |
+| attack/normal-gem-and-helping-hand | unported: battle start |
+| attack/normal-gem-and-substitute | unported: battle start |
+| attack/parental-bond-and-shield-dust | unported: battle start |
 | attack/parental-bond-with-a-multi-hit-move | unported: battle start |
+| attack/payapa-berry-and-light-screen | unported: battle start |
 | attack/phantom-force-breaks-protect | unported: battle start |
 | attack/priority-beats-speed | unported: battle start |
+| attack/protect-on-psychic-terrain | unported: battle start |
 | attack/recoil-hurts-user | unported: battle start |
 | attack/resist-berry | unported: battle start |
 | attack/resisted-hit | unported: battle start |
+| attack/ripen-and-unnerve | unported: battle start |
 | attack/rough-skin-on-contact | unported: battle start |
+| attack/sand-force-and-magnet-rise | unported: battle start |
+| attack/sandstorm-and-assault-vest | unported: battle start |
 | attack/scale-shot-raises-speed-after-its-hits | unported: battle start |
+| attack/scope-lens-and-dragon-cheer | unported: battle start |
 | attack/secondary-lowers-stat | unported: battle start |
 | attack/sheer-cold-does-not-affect-ice-types | unported: battle start |
 | attack/sheer-cold-less-accurate-for-other-types | unported: battle start |
+| attack/sheer-force-and-kings-rock | unported: battle start |
 | attack/sitrus-berry-between-hits | unported: battle start |
+| attack/solar-power-and-choice-specs | unported: battle start |
+| attack/solar-power-and-thick-fat | unported: battle start |
 | attack/special-attack | unported: battle start |
 | attack/spread-hits-both-foes | unported: battle start |
 | attack/spread-hits-partner | unported: battle start |
 | attack/spread-one-misses | unported: battle start |
 | attack/stab-and-super-effective | unported: battle start |
+| attack/steel-beam-costs-half-its-users-hp | unported: battle start |
+| attack/storm-drain-and-counter | unported: battle start |
+| attack/sturdy-and-endure | unported: battle start |
+| attack/sturdy-and-focus-sash | unported: battle start |
+| attack/sturdy-and-rock-head | unported: battle start |
+| attack/sweet-veil-and-electric-terrain | unported: battle start |
 | attack/targets-partner | unported: battle start |
+| attack/technician-and-fairy-aura | unported: battle start |
+| attack/technician-and-grassy-terrain | unported: battle start |
+| attack/technician-and-normal-gem | unported: battle start |
+| attack/technician-and-silk-scarf | unported: battle start |
+| attack/throat-chop-and-gravity | unported: battle start |
 | attack/thunder-wave-on-a-paralysed-pokemon | unported: battle start |
 | attack/triple-axel-accuracy-with-lowered-accuracy | unported: battle start |
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: battle start |
 | attack/triple-axel-accuracy-with-stages | unported: battle start |
 | attack/triple-axel-stops-on-miss | unported: battle start |
+| attack/volt-absorb-and-lightning-rod | unported: battle start |
 | attack/will-o-wisp-on-a-fire-type | unported: battle start |
+| choice/both-mega-evolving-is-refused | unported: battle start |
 | choice/choices-that-can-never-work-are-refused | unported: battle start |
 | choice/move-blocked-by-imprison-is-refused | unported: battle start |
+| choice/move-choices-that-are-refused | unported: battle start |
+| choice/switch-choices-that-are-refused | unported: battle start |
 | choice/switch-while-trapped-is-refused | unported: battle start |
+| choice/team-choices-that-are-refused | unported: battle start |
 | condition/bad-poison-grows-until-switching | unported: battle start |
 | condition/burn-from-flame-body | unported: battle start |
 | condition/choice-lock-after-magic-room | unported: battle start |
@@ -846,6 +907,7 @@
 | move/court-change-swaps-sides | unported: battle start |
 | move/covet-gets-nothing | unported: battle start |
 | move/covet-steals-item | unported: battle start |
+| move/covet-takes-sitrus-berry | unported: battle start |
 | move/crush-grip-on-one-hp | unported: battle start |
 | move/crush-grip-weaker-on-hurt-target | unported: battle start |
 | move/curse-aimed-at-partner-hits-foe | unported: battle start |
@@ -891,6 +953,7 @@
 | move/electric-terrain-boosts-and-ends | unported: battle start |
 | move/electric-terrain-from-electric-surge | unported: battle start |
 | move/electric-terrain-prevents-sleep | unported: battle start |
+| move/electric-terrain-speeds-up-surge-surfer | unported: battle start |
 | move/electric-terrain-stops-yawn-taking-effect | unported: battle start |
 | move/electrify-fails-on-faster-pokemon | unported: battle start |
 | move/electrify-makes-move-electric | unported: battle start |
@@ -908,6 +971,7 @@
 | move/endure-repeated-fails | unported: battle start |
 | move/endure-survives-with-one-hp | unported: battle start |
 | move/entrainment-cannot-replace-disguise | unported: battle start |
+| move/entrainment-gives-intimidate | unported: battle start |
 | move/entrainment-gives-user-ability | unported: battle start |
 | move/entrainment-on-partner | unported: battle start |
 | move/eruption-weaker-when-hurt | unported: battle start |
@@ -1028,6 +1092,7 @@
 | move/low-kick-on-heavy-targets | unported: battle start |
 | move/low-kick-on-light-targets | unported: battle start |
 | move/magic-powder-makes-target-psychic | unported: battle start |
+| move/magic-room-does-not-stop-mega-evolution | unported: battle start |
 | move/magic-room-stops-items | unported: battle start |
 | move/magic-room-used-again-ends-it | unported: battle start |
 | move/magnet-rise-avoids-ground-moves | unported: battle start |
@@ -1147,6 +1212,7 @@
 | move/rising-voltage-on-electric-terrain | unported: battle start |
 | move/role-play-cannot-copy-disguise | unported: battle start |
 | move/role-play-copies-ability | unported: battle start |
+| move/role-play-copies-swift-swim | unported: battle start |
 | move/roost-grounds-flying-user | unported: battle start |
 | move/round-alone | unported: battle start |
 | move/round-doubles-for-second-singer | unported: battle start |
@@ -1156,6 +1222,7 @@
 | move/safeguard-stops-added-confusion | unported: battle start |
 | move/safeguard-stops-synchronize | unported: battle start |
 | move/salt-cure-hurts-each-turn | unported: battle start |
+| move/sandstorm-speeds-up-sand-rush | unported: battle start |
 | move/shed-tail-fails-at-low-hp | unported: battle start |
 | move/shed-tail-fails-behind-substitute | unported: battle start |
 | move/shed-tail-fails-with-no-one-left | unported: battle start |
@@ -1165,8 +1232,10 @@
 | move/shell-side-arm-picks-better-side | unported: battle start |
 | move/shell-side-arm-with-no-target | unported: battle start |
 | move/simple-beam-cannot-replace-disguise | unported: battle start |
+| move/simple-beam-ends-unburden | unported: battle start |
 | move/simple-beam-makes-target-simple | unported: battle start |
 | move/skill-swap-cannot-take-disguise | unported: battle start |
+| move/skill-swap-gives-drought | unported: battle start |
 | move/skill-swap-swaps-abilities | unported: battle start |
 | move/skill-swap-with-partner | unported: battle start |
 | move/sky-attack-charges-then-hits | unported: battle start |
@@ -1229,10 +1298,12 @@
 | move/substitute-left-by-shed-tail | unported: battle start |
 | move/substitute-recoil-and-drain | unported: battle start |
 | move/substitute-stops-intimidate | unported: battle start |
+| move/substitute-stops-knock-off-taking-item | unported: battle start |
 | move/substitute-stops-transform | unported: battle start |
 | move/substitute-takes-damage | unported: battle start |
 | move/sucker-punch-fails-if-target-moved | unported: battle start |
 | move/sucker-punch-hits-attacking-target | unported: battle start |
+| move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: battle start |
 | move/super-fang-halves-hp | unported: battle start |
 | move/supercell-slam-crashes | unported: battle start |
 | move/swallow-at-full-hp | unported: battle start |
@@ -1284,6 +1355,7 @@
 | move/toxic-spikes-removed-by-poison-type | unported: battle start |
 | move/toxic-spikes-two-layers-at-most | unported: battle start |
 | move/transform-copies-levitate | unported: battle start |
+| move/transform-copies-stat-changes | unported: battle start |
 | move/transform-copies-target | unported: battle start |
 | move/transform-fails-on-illusion | unported: battle start |
 | move/transform-fails-on-transformed-target | unported: battle start |
@@ -1310,6 +1382,7 @@
 | move/venoshock-stronger-on-poisoned | unported: battle start |
 | move/water-shuriken-hits-several-times | unported: battle start |
 | move/water-spout-weaker-when-hurt | unported: battle start |
+| move/weather-ball-after-rain-dance-in-the-same-turn | unported: battle start |
 | move/weather-ball-in-clear-weather | unported: battle start |
 | move/weather-ball-in-rain | unported: battle start |
 | move/weather-ball-in-sandstorm | unported: battle start |
@@ -1326,6 +1399,7 @@
 | move/wonder-room-used-again-ends-it | unported: battle start |
 | move/worry-seed-cannot-replace-disguise | unported: battle start |
 | move/worry-seed-gives-insomnia | unported: battle start |
+| move/worry-seed-stops-rest | unported: battle start |
 | move/yawn-fails-on-status | unported: battle start |
 | move/yawn-puts-target-to-sleep-later | unported: battle start |
 | start/bring-four-of-six | unported: battle start |
@@ -1336,8 +1410,12 @@
 | start/electric-surge-and-psychic-surge-p1-faster | unported: battle start |
 | start/electric-surge-and-psychic-surge-p2-faster | unported: battle start |
 | start/electric-surge-and-psychic-surge-tied | unported: battle start |
+| start/grassy-surge-and-electric-surge-p1-faster | unported: battle start |
+| start/grassy-surge-and-electric-surge-p2-faster | unported: battle start |
+| start/grassy-surge-and-electric-surge-tied | unported: battle start |
 | start/intimidate-and-intimidate-p1-faster | unported: battle start |
 | start/intimidate-and-intimidate-p2-faster | unported: battle start |
+| start/intimidate-on-a-pokemon-at-minus-six | unported: battle start |
 | start/intimidate-speed-tie | unported: battle start |
 | start/names-and-details | unported: battle start |
 | start/no-entry-effects | unported: battle start |
@@ -1349,18 +1427,42 @@
 | start/trace-and-intimidate-p2-faster | unported: singles |
 | start/trace-and-intimidate-tied | unported: singles |
 | turn/agility-changes-order | unported: battle start |
+| turn/assault-vest-and-taunt | unported: battle start |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
 | turn/both-slots-switch | unported: battle start |
+| turn/burned-pokemon-comes-back-burned | unported: battle start |
+| turn/chlorophyll-and-choice-scarf | unported: battle start |
+| turn/chlorophyll-and-paralysis | unported: battle start |
+| turn/choice-lock-and-taunt | unported: battle start |
+| turn/choice-scarf-and-tailwind | unported: battle start |
 | turn/chosen-move-runs-out-of-pp | unported: battle start |
+| turn/disable-and-imprison | unported: battle start |
+| turn/future-sight-ends-the-battle | unported: singles |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | unported: battle start |
+| turn/ice-body-in-sun | unported: battle start |
 | turn/leftovers-fastest-first | unported: battle start |
+| turn/mean-look-and-whirlpool | unported: battle start |
+| turn/mega-evolution-speed-counts-this-turn | unported: battle start |
+| turn/mega-evolved-pokemon-faints | unported: battle start |
 | turn/order-all-tied | unported: battle start |
 | turn/order-by-priority | unported: battle start |
 | turn/order-by-speed | unported: battle start |
+| turn/paralysis-and-iron-ball | unported: battle start |
+| turn/paralysis-and-tailwind | unported: battle start |
 | turn/poison-knocks-out-the-last-pokemon | unported: singles |
+| turn/recharge-and-paralysis | unported: battle start |
 | turn/recover-heals-and-fails | unported: battle start |
 | turn/speed-changed-mid-turn | unported: battle start |
 | turn/stat-boosts-to-limit | unported: battle start |
 | turn/stat-drops-to-limit | unported: battle start |
+| turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: battle start |
+| turn/swift-swim-and-tailwind | unported: battle start |
 | turn/switch-chosen-by-name | unported: battle start |
+| turn/switches-under-trick-room | unported: battle start |
+| turn/taunt-and-torment | unported: battle start |
+| turn/trick-room-and-prankster | unported: battle start |
+| turn/trick-room-and-priority | unported: battle start |
+| turn/trick-room-and-quick-claw | unported: battle start |
+| turn/trick-room-and-stall | unported: battle start |
+| turn/trick-room-and-tailwind | unported: battle start |
 | turn/white-herb-after-intimidate | unported: battle start |

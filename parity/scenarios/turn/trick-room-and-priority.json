@@ -1,0 +1,80 @@
+{
+  "about": "Under Trick Room, a priority move still goes before slower Pokémon's moves",
+  "subjects": [
+    "move:trickroom"
+  ],
+  "expect": ["|move|p1a: Dragapult|Quick Attack|p2a: Snorlax\n|split|p2\n|-damage|p2a: Snorlax|181/235\n|-damage|p2a: Snorlax|77/100\n|move|p2b: Snorlax|Nasty Plot|p2b: Snorlax"],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "dragapult",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["quickattack"]
+        },
+        {
+          "nickname": null,
+          "species": "alakazam",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["trickroom", "nastyplot"]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 2",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

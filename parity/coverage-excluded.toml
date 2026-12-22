@@ -1,10 +1,13 @@
 # Code in Showdown that doesn't count towards `exercised.json`, because no battle in
-# Champions can reach it. Everything else counts, however unlikely.
+# Champions can reach it. Everything else counts, however unlikely. The one exception is
+# code that a battle can reach but the maintainer chose to leave out for now, such as the
+# turn limit; its reason says so.
 #
 # Each entry was decided by the maintainer: don't add one without asking. An entry names
 # whole effects, or single blocks by their code as `exercised.json` shows it. A block with no
-# `code` is a whole function that no battle runs. Otherwise a function that no scenario runs
-# still counts as one thing missed, even if a block in it is excluded.
+# `code` is a whole function that the entry's reason keeps every battle out of. Otherwise a
+# function that no scenario runs still counts as one thing missed, even if a block in it is
+# excluded.
 #
 # `cargo xtask parity coverage` fails if something here has run or no longer exists. A test
 # checks that ps-data has none of the abilities, items, moves and Pokémon that an entry says
@@ -1035,7 +1038,6 @@ blocks = [
   { effect = "engine:actions", callback = "modifyDamage", code = '&& pokemon.getTypes(false, true).includes(type)' },
   { effect = "engine:actions", callback = "modifyDamage", code = '{ stab = 2; }' },
   { effect = "engine:side", callback = "chooseMove", code = '''{ return this.emitChoiceError(`Can't move: You can't Z-move more than once per battle`); }''' },
-  { effect = "engine:side", callback = "chooseMove", code = '&& !mixandmega (2)' },
   { effect = "engine:side", callback = "chooseMove", code = '&& this.battle.gen !== 9' },
   { effect = "engine:pokemon", callback = "getUndynamaxedHP", code = '{ return Math.ceil(hp * this.baseMaxhp / this.maxhp); }' },
   { effect = "engine:pokemon", callback = "getMoves", code = '{ const canCauseStruggle = ["Encore", "Disable", "Taunt", "Assault Vest", "Belch", "Stuff Cheeks"]; disabled = this.maxM…' },
@@ -1176,6 +1178,19 @@ blocks = [
   { effect = "engine:pokemon", callback = "isAdjacent", code = 'if (this.side === pokemon2.side) return Math.abs(this.position - pokemon2.position) === 1; return Math.abs(this.position…' },
   { effect = "engine:pokemon", callback = "getAtLoc", code = '{ targetLoc -= side.active.length; side = this.battle.sides[side.n + 2]; }' },
   { effect = "engine:pokemon", callback = "getSwitchRequestData", code = '? "baseMoves"' },
+]
+
+[[excluded]]
+reason = "only a battle that reaches the turn limit gets here, and recording one takes 1,000 turns: the maintainer chose to leave it out for now, though a battle can reach it. `tie`, the parts of `win` for a tie, and `endTurn`'s `return;` have other callers, the 100-switches guard in `makeRequest` and Endless Battle Clause, which no scenario reaches either; if one does, the coverage check fails and this entry needs narrowing"
+blocks = [
+  { effect = "engine:battle", callback = "endTurn", code = 'return;' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '{ this.add("message", `It is turn 1000. You have hit the turn limit!`); this.tie(); return true; }' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '&& this.turn % 100 === 0' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '&& this.turn % 10 === 0' },
+  { effect = "engine:battle", callback = "maybeTriggerEndlessBattleClause", code = '{ const turnsLeft = 1e3 - this.turn; const turnsLeftText = turnsLeft === 1 ? `1 turn` : `${turnsLeft} turns`; this.add("…' },
+  { effect = "engine:battle", callback = "tie" },
+  { effect = "engine:battle", callback = "win", code = '{ side = null; }' },
+  { effect = "engine:battle", callback = "win", code = 'else { this.add("tie"); }' },
 ]
 
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
@@ -1851,12 +1866,6 @@ reason = "only Force Select and Max Total Level choose teams this way, and Champ
 blocks = [
   { effect = "engine:side", callback = "chooseTeam", code = '?.[0]' },
   { effect = "engine:side", callback = "chooseTeam", code = '''{ if (typeof result === "string") { return this.emitChoiceError(`Can't choose for Team Preview: ${result}`); } if (resul…''' },
-]
-
-[[excluded]]
-reason = "autoChoose always returns true"
-blocks = [
-  { effect = "engine:side", callback = "choose", code = 'return false; (3)' },
 ]
 
 [[excluded]]
