@@ -1482,6 +1482,7 @@
     "start/trace-and-intimidate-tied": "unported: singles",
     "turn/agility-changes-order": "unported: battle start",
     "turn/assault-vest-and-taunt": "unported: battle start",
+    "turn/battle-ends-with-over-500-unsent-lines": "unported: battle start",
     "turn/both-sides-faint-together-from-perish-song": "unported: singles",
     "turn/both-slots-switch": "unported: battle start",
     "turn/burned-pokemon-comes-back-burned": "unported: battle start",

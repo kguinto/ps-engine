@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1522 |
+| Scenarios matched | 0 of 1523 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -1502,6 +1502,7 @@
 | start/trace-and-intimidate-tied | unported: singles |
 | turn/agility-changes-order | unported: battle start |
 | turn/assault-vest-and-taunt | unported: battle start |
+| turn/battle-ends-with-over-500-unsent-lines | unported: battle start |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
 | turn/both-slots-switch | unported: battle start |
 | turn/burned-pokemon-comes-back-burned | unported: battle start |
