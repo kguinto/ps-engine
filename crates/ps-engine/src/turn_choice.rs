@@ -6,11 +6,17 @@
 //! choice, which takes each Pokémon's first move that it can use. Switching, Mega
 //! Evolution and Struggle aren't supported yet, nor an automatic choice of a move that
 //! needs a target, which Showdown aims at random.
+//!
+//! A disabled move is refused as unavailable when the refusal shows the player something
+//! new, and as invalid when it doesn't, as Showdown names them (`reveal.rs`). Whether it's
+//! disabled is the truth, not what the request shows: a move hidden from the last
+//! Pokémon on the field is refused too.
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::moves;
+use crate::reveal;
 use crate::use_move::MoveAction;
 use crate::{Choices, Position, SideChoice, SideId, Slot, SlotChoice, StepError};
 
@@ -130,10 +136,13 @@ fn read_slot(
         target => target,
     };
     if !usable(index) {
-        return Err(StepError::UnavailableChoice(format!(
-            "{position}: {} is disabled",
-            slot.id
-        )));
+        let why = format!("{position}: {} is disabled", slot.id);
+        return Err(reveal::refuse_disabled(
+            &battle.state,
+            position,
+            slot.id,
+            why,
+        ));
     }
     Ok(MoveAction {
         user,

@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 72 of 1534 |
+| Scenarios matched | 74 of 1535 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -809,12 +809,13 @@
 | attack/will-o-wisp-on-a-fire-type | unported: move: Will-O-Wisp |
 | choice/both-mega-evolving-is-refused | unported: item: Abomasite |
 | choice/choices-after-the-battle-is-over-are-refused | unported: move: Fissure |
-| choice/choices-for-a-fainted-pokemons-place-are-refused | unported: the request after a refused choice |
+| choice/choices-for-a-fainted-pokemons-place-are-refused | unported: move: Memento |
 | choice/choices-that-can-never-work-are-refused | unported: switching |
 | choice/choosing-again-after-a-choice-that-cant-be-undone-is-refused | unported: singles |
 | choice/default-replaces-fainted-pokemon-in-order | unported: move: Memento |
 | choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
 | choice/default-skips-moves-the-request-shows-disabled | match |
+| choice/disabled-move-is-refused-as-unavailable-then-invalid | match |
 | choice/move-blocked-by-imprison-is-refused | unported: move: Body Slam |
 | choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
 | choice/move-choices-that-are-refused | unported: Mega Evolution |
@@ -822,7 +823,7 @@
 | choice/revival-blessing-choices | unported: move: Memento |
 | choice/switch-choices-that-are-refused | unported: move: Memento |
 | choice/switch-while-trapped-is-refused | unported: ability: Shadow Tag |
-| choice/team-choices-that-are-refused | unported: the request after a refused choice |
+| choice/team-choices-that-are-refused | match |
 | choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: move: Body Slam |
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
 | condition/burn-from-flame-body | unported: ability: Flame Body |

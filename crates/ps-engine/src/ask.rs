@@ -4,11 +4,18 @@
 //! Showdown also works some of this out when it makes a request: which moves are
 //! disabled and who is trapped. The engine does that in the step that ends at the
 //! request (`next_turn.rs`), and keeps the answers in the state for this to read.
+//!
+//! The last Pokémon on a side's field has some things hidden from its player, as in
+//! Showdown's `getMoveRequestData`: a move disabled out of sight looks usable, and the
+//! request says only that a move might be disabled, or that it might be locked into one
+//! or trapped. A refused choice can show them, and what it showed is in the state
+//! (`reveal.rs`). Showdown edits the request it sent rather than making a new one, so
+//! whether to offer Struggle is still decided by what the request first showed.
 
 use crate::state::{ACTIVE_PER_SIDE, Progress};
 use crate::{
-    ActiveOptions, BattleState, MoveId, MoveOption, MoveTarget, PokemonId, PokemonInfo, Position,
-    Request, Requests, SideId, SideInfo, Slot, TypeName, patch_data,
+    ActiveOptions, BattleState, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId, PokemonInfo,
+    Position, Request, Requests, SideId, SideInfo, Slot, TypeName, patch_data, reveal,
 };
 
 /// How many Pokémon each player brings from team preview. Showdown's Flat Rules set it
@@ -30,10 +37,12 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
         Progress::Move => Request::Move {
             active: [Slot::A, Slot::B]
                 .into_iter()
-                .filter_map(|slot| state.at(Position::new(side, slot)))
-                .map(|id| options(state, id))
+                .map(|slot| Position::new(side, slot))
+                .filter_map(|position| Some((position, state.at(position)?)))
+                .map(|(position, id)| options(state, position, id))
                 .collect(),
             side: side_info(state, side),
+            updated: state.side(side).revealed.updated,
         },
     };
     Requests {
@@ -43,9 +52,16 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
 }
 
 /// What a Pokémon on the field can do.
-fn options(state: &BattleState, id: PokemonId) -> ActiveOptions {
+fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOptions {
     let patch = patch_data::patch(state.patch());
     let pokemon = state.pokemon(id);
+    let last = reveal::is_last_active(state, position);
+    let hides = reveal::hides(state, position);
+    let revealed = state.revealed(position);
+    // Whether the request shows a move as disabled, given whether it hides moves disabled
+    // out of sight.
+    let shown_disabled =
+        |slot: &MoveSlot, hiding: bool| slot.pp == 0 || (slot.disabled && !(slot.hidden && hiding));
     let mut moves: Vec<MoveOption> = pokemon
         .moves()
         .iter()
@@ -55,30 +71,46 @@ fn options(state: &BattleState, id: PokemonId) -> ActiveOptions {
             if slot.id.as_str() == "curse" && !pokemon.types().contains(&TypeName::Ghost) {
                 target = MoveTarget::Self_;
             }
+            let refused = revealed.refused.contains(&slot.id);
             MoveOption {
                 id: slot.id,
                 pp: Some((slot.pp, slot.max_pp)),
                 target: Some(target),
-                disabled: slot.disabled || slot.pp == 0,
+                disabled: shown_disabled(slot, hides) || refused,
+                refused,
             }
         })
         .collect();
-    if moves.iter().all(|option| option.disabled) {
+    if pokemon
+        .moves()
+        .iter()
+        .all(|slot| shown_disabled(slot, last))
+    {
         moves = vec![MoveOption {
             id: MoveId::new("struggle").expect("Struggle is a move"),
             pp: None,
             target: Some(MoveTarget::RandomNormal),
             disabled: false,
+            refused: false,
         }];
     }
+    let unseen = pokemon.unseen;
     ActiveOptions {
         moves,
         can_mega: false,
         trapped: false,
-        maybe_trapped: false,
-        maybe_disabled: false,
-        maybe_locked: false,
+        maybe_trapped: last && can_switch_in(state, position.side) && unseen.maybe_trapped,
+        maybe_disabled: hides && unseen.maybe_disabled,
+        maybe_locked: hides && (unseen.maybe_locked || unseen.maybe_disabled),
     }
+}
+
+/// Whether the side has a Pokémon that could switch in: one it brought that isn't on
+/// the field and hasn't fainted. Showdown's `canSwitch`.
+fn can_switch_in(state: &BattleState, side: SideId) -> bool {
+    state.side(side).lineup()[ACTIVE_PER_SIDE.min(state.side(side).lineup().len())..]
+        .iter()
+        .any(|&index| state.pokemon(PokemonId { side, index }).hp() > 0)
 }
 
 /// A side, as its own player sees it.
