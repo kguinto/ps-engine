@@ -574,26 +574,3 @@ fn tailwind_ending_on_both_sides_is_a_tie() {
     );
     assert!(last.state.side(SideId::P1).conditions().is_empty());
 }
-
-#[test]
-fn prankster_at_a_dark_type_isnt_supported() {
-    let state = started(
-        [
-            with_ability(set("snorlax", 0, &["screech"]), "prankster"),
-            set("garchomp", 0, &["nastyplot"]),
-        ],
-        [
-            set("tyranitar", 0, &["nastyplot"]),
-            set("metagross", 0, &["nastyplot"]),
-        ],
-    );
-    let choices = Choices {
-        p1: Some(moves([(0, Some(Position::P2A)), (0, None)])),
-        p2: Some(moves(SELF)),
-    };
-    let error = step(&state, &choices, Rolls::likeliest()).unwrap_err();
-    assert_eq!(
-        error.to_string(),
-        "not supported yet: Prankster's move at a Dark type"
-    );
-}

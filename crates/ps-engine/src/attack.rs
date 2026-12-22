@@ -40,10 +40,8 @@ pub(crate) fn hit(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepErro
         }
     }
     update(battle)?;
-    // The hit's knockouts are told now, before recoil. The battle is only checked for a
-    // win here if the user has fainted too.
-    let user_fainted = battle.state.pokemon(hit.user).hp() == 0;
-    battle.resolve_faints(user_fainted, false);
+    // The hit's knockouts are told now, before recoil.
+    battle.resolve_hit_faints(hit.user);
 
     if let Some((numerator, denominator)) = data.recoil
         && dealt > 0

@@ -62,6 +62,22 @@ impl Battle<'_> {
         }
     }
 
+    /// Resolves the faint queue after a move's hits, as Showdown does for status moves
+    /// too, checking for a win only if the user has fainted.
+    pub(crate) fn resolve_hit_faints(&mut self, user: PokemonId) {
+        let user_fainted = self.state.pokemon(user).hp() == 0;
+        self.resolve_faints(user_fainted, false);
+    }
+
+    /// Resolves the faint queue at the end of a move, then checks for a win whether or
+    /// not anyone fainted, as Showdown's `runMove` does.
+    pub(crate) fn resolve_move_faints(&mut self) {
+        self.resolve_faints(true, false);
+        if !self.state.ended() {
+            self.check_win(None);
+        }
+    }
+
     /// What Showdown does after each action: resolves the faint queue and checks for a win
     /// even if no one fainted, then checks for waiting effects (`Update`), which is a
     /// moment. Says whether the battle has ended, when nothing more happens.
