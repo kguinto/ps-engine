@@ -650,6 +650,7 @@ mod tests {
 
     #[test]
     fn every_question_is_listed() {
+        // A line that doesn't parse fails `listed_names_survive_being_read_and_written`.
         let listed: std::collections::BTreeSet<_> = listed_names()
             .filter_map(|text| text.parse::<RollId>().ok())
             .map(|id| id.question)

@@ -1,10 +1,12 @@
 # Roll names, which are permanent: saved data refers to them.
 #
-# Every name the engine can give a roll is made of the parts in these
-# examples. A test checks that each one is still read and written the same
-# way, and that every question the engine knows appears here, so CI fails if
-# a name is removed or changed. CI also fails if a line that main has is
-# missing here. To add a name, add a line; never remove or change one.
+# Examples of the names the engine gives rolls, using each question and each
+# kind of moment and part. A test checks that each one is still read and
+# written the same way, so CI fails if a name is removed or changed, and that
+# every question the engine knows appears here. Nothing checks for new kinds
+# of moment or part, so add an example when adding one. CI also fails if a
+# line that the base branch has is missing here. To add a name, add a line;
+# never remove or change one.
 #
 # Lines starting with # are comments.
 
