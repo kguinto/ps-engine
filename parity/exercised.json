@@ -671,17 +671,7 @@
 },
 "engine": {
  "battle": {
-  "methods": 106,
-  "missed": {
-   "sendUpdates": [
-    "?.name",
-    "?.name (2)",
-    "?.team",
-    "?.team (2)",
-    "{ log.score.push(this.sides[2].pokemonLeft); }",
-    "{ log.score.push(this.sides[3].pokemonLeft); }"
-   ]
-  }
+  "methods": 106
  },
  "actions": {
   "methods": 44,
