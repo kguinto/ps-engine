@@ -29,8 +29,8 @@ use crate::id::status_condition;
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, Change, Effect, EffectName, ItemId, LineKind, MoveId, PokemonId,
-    Question, Remaining, StatusId, StepError, Tag,
+    AbilityId, Arg, Change, Effect, EffectName, ItemId, LineKind, MoveId, PokemonId, Question,
+    Remaining, StatusId, StepError, Tag,
 };
 
 /// How long weather and terrain last, unless their setter holds the item that makes
