@@ -10,6 +10,8 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
+use crate::StatusId;
+
 macro_rules! id {
     ($(#[$meta:meta])* $name:ident, $what:literal, $lookup:expr) => {
         $(#[$meta])*
@@ -172,6 +174,19 @@ impl Effect {
             Self::Condition(id) => id.as_str(),
         })
     }
+}
+
+/// The condition behind a status, which Showdown writes as the status's id: `par`.
+pub(crate) fn status_condition(status: StatusId) -> ConditionId {
+    let id = match status {
+        StatusId::Brn => "brn",
+        StatusId::Frz => "frz",
+        StatusId::Par => "par",
+        StatusId::Psn => "psn",
+        StatusId::Slp => "slp",
+        StatusId::Tox => "tox",
+    };
+    ConditionId::new(id).expect("every status is a condition")
 }
 
 /// Formes that only look different, such as `vivillonpolar`, and the id of the

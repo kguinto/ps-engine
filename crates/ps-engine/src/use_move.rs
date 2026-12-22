@@ -1,13 +1,15 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: PP is taken, or the move can't be used if there's none left. The log says
-//! the move was used. The move's own check that it can hit runs, then whether the
-//! target's types are immune to it, then its accuracy is rolled, unless it can't miss.
-//! Then an attack hits (`attack.rs`). A status move changes stats, heals, or does what
-//! its code does instead; Showdown writes `-fail` for one only where something said it
-//! failed: healing at full HP, or its code. Stats that can't go any further say so on
-//! their own lines. Last, effects that act after any move do.
+//! In order: paralysis may stop the move (`paralysis.rs`). PP is taken, or the move
+//! can't be used if there's none left. The log says the move was used. The move's own
+//! check that it can hit runs, then whether the target's types are immune to it, then
+//! whether a Dark type is immune to it for being made faster by Prankster, then its
+//! accuracy is rolled, unless it can't miss. Then an attack hits (`attack.rs`). A status
+//! move changes stats, heals, gives a status, or does what its code does instead;
+//! Showdown writes `-fail` for one only where something said it failed: healing at full
+//! HP, a status that can't start (`changes.rs`), or its code. Stats that can't go any
+//! further say so on their own lines. Last, effects that act after any move do.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target.
@@ -25,6 +27,7 @@ use crate::damage::Hit;
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::moves::{self, Usable};
+use crate::paralysis;
 use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, HpInfo, LineKind,
@@ -52,6 +55,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     let usable = moves::usable(battle, id)?;
     let target = target(battle, action, position)?;
+    // Showdown's `BeforeMove` event: paralysis may stop the move before it's used.
+    if paralysis::stops_move(battle, user, position)? {
+        return Ok(());
+    }
 
     let slot = battle
         .state
@@ -199,19 +206,8 @@ fn hits(
     if !immunity(battle, usable, target) {
         return Ok(false);
     }
-    // A move made faster by Prankster doesn't affect a Dark-type foe.
-    let prankster = AbilityId::new("prankster").expect("an ability");
-    if battle.state.pokemon(user).ability() == prankster
-        && user.side != target.side
-        && battle
-            .state
-            .pokemon(target)
-            .types()
-            .contains(&crate::TypeName::Dark)
-    {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "Prankster's move at a Dark type",
-        )));
+    if !prankster_affects(battle, usable, user, target) {
+        return Ok(false);
     }
     let Some(accuracy) = accuracy(battle, usable, user, target)? else {
         return Ok(true);
@@ -257,6 +253,37 @@ fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool
         }
     }
     battle.add(LineKind::Immune, args);
+    false
+}
+
+/// Whether a move made faster by Prankster can affect its target, and says so if not:
+/// a Dark-type foe is immune, as Showdown's `hitStepTryImmunity`. Showdown adds a hint
+/// first, unless the move's status is one the target's types couldn't have anyway.
+fn prankster_affects(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> bool {
+    let prankster = AbilityId::new("prankster").expect("an ability");
+    let boosted = usable.data.category == MoveCategory::Status
+        && battle.state.pokemon(user).ability() == prankster;
+    let types = battle.state.pokemon(target).types();
+    if !boosted || user.side == target.side || !type_chart::immune_to_prankster(types) {
+        return true;
+    }
+    let immune_anyway = usable
+        .data
+        .status
+        .is_some_and(|status| type_chart::immune_to_status(status, types));
+    if !immune_anyway {
+        let hint = "Since gen 7, Dark is immune to Prankster moves.";
+        battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
+    }
+    battle.add(
+        LineKind::Immune,
+        vec![Arg::Pokemon(battle.pokemon_ref(target))],
+    );
     false
 }
 
@@ -343,6 +370,12 @@ fn apply(
             Arg::Hp(battle.hp_info(target)),
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
+    }
+    // A status that can't start stops the rest of what the move does.
+    if let Some(status) = usable.data.status
+        && !battle.set_status_by_move(target, status, user)
+    {
+        return Ok(());
     }
     if let Some(hooks) = usable.hooks
         && !(hooks.hit)(battle, user, target)?

@@ -5,16 +5,18 @@
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), at the end of the turn (`onResidual`), as its holder attacks
-//! (`onModifyAtk`) and once an attack has hurt it (`onDamagingHit`). Some act only in
-//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
-//! moments: their files say where the calculation is.
+//! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`) and once an
+//! attack has hurt it (`onDamagingHit`). Some act only in a calculation, such as
+//! Choice Scarf on Speed or Prankster on priority, and have no moments: their files say
+//! where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
 //! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have no status conditions or switching, and only some attacks. Each was checked against
-//! Showdown's code. As the engine plays more, they have to be ported or checked again.
+//! play, which have no switching, only some attacks, and no status but paralysis. Each
+//! was checked against Showdown's code. As the engine plays more, they have to be
+//! ported or checked again.
 
 mod abilities;
 mod items;
@@ -46,7 +48,10 @@ pub(crate) struct Hooks {
     pub residual: Option<Residual>,
     /// Its holder attacks: Showdown's `onModifyAtk` and `onModifySpA`, which change the
     /// attacking stat.
-    pub modify_attack: Option<ModifyAttack>,
+    pub modify_attack: Option<ModifyStat>,
+    /// Its holder's Defense is used in an attack, whether it's hit or attacking with
+    /// Body Press: Showdown's `onModifyDef`.
+    pub modify_defense: Option<ModifyStat>,
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
     /// holder and the hit.
     pub damaging_hit: Option<DamagingHit>,
@@ -56,12 +61,12 @@ pub(crate) struct Hooks {
 /// the hit.
 pub(crate) type DamagingHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
 
-/// How an effect changes its holder's attacking stat, and its priority: higher goes
-/// first.
+/// How an effect changes one of its holder's stats in an attack, and its priority:
+/// higher goes first.
 #[derive(Clone, Copy)]
-pub(crate) struct ModifyAttack {
+pub(crate) struct ModifyStat {
     pub priority: i8,
-    /// The multiplier, if it changes anything, for its holder's hit.
+    /// The multiplier, if it changes anything, for a hit its holder gives or takes.
     pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> Option<Modifier>,
 }
 
@@ -84,6 +89,7 @@ impl Hooks {
         any_after_move: None,
         residual: None,
         modify_attack: None,
+        modify_defense: None,
         damaging_hit: None,
     };
 }
