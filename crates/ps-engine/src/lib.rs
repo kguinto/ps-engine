@@ -91,6 +91,7 @@ mod patch_data;
 mod pokemon;
 mod position;
 mod request;
+mod reveal;
 mod rolls;
 mod spec;
 mod speed;
@@ -122,6 +123,6 @@ pub use rolls::{
 pub use spec::{BattleSpec, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
 pub use step::{
-    MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, legal_choices,
-    run_turn, step,
+    MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, Unavailable,
+    legal_choices, run_turn, step,
 };

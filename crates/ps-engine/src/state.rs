@@ -1,13 +1,15 @@
 //! The state of a battle: a plain value that can be copied, compared and saved.
 //!
 //! It holds only facts. What the players are asked is worked out from them each time
-//! (`ask.rs`), so the two can't disagree.
+//! (`ask.rs`), so the two can't disagree. Among them is what refused choices have shown
+//! each player in the current decision (`reveal.rs`), which changes what they're asked.
 
 use std::collections::BTreeMap;
 
 use ps_data::Patch;
 use serde::{Deserialize, Serialize};
 
+use crate::reveal::Revealed;
 use crate::spec::SpecError;
 use crate::{
     BattleSpec, ConditionId, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
@@ -263,6 +265,8 @@ pub struct Side {
     /// Effects on the side, such as Tailwind, named by the move that makes them, with
     /// the turns each has left.
     pub(crate) conditions: BTreeMap<MoveId, u8>,
+    /// What refused choices have shown its player in the current decision.
+    pub(crate) revealed: Revealed,
 }
 
 impl Side {
@@ -288,6 +292,7 @@ impl Side {
             lineup: (0..).take(count).collect(),
             pokemon,
             conditions: BTreeMap::new(),
+            revealed: Revealed::default(),
         })
     }
 
