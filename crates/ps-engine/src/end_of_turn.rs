@@ -25,10 +25,11 @@
 use crate::battle::Battle;
 use crate::effects::{self, Residual};
 use crate::field_countdown;
-use crate::trace::Holding;
+use crate::speed::{Precedence, Ranked};
+use crate::trace::{Holding, tied_groups};
 use crate::{
     BattleState, Effect, EffectName, Handler, LineKind, Moment, MoveId, PokemonId, Position,
-    Question, SideId, Slot, StepError,
+    Question, RollId, SideId, Slot, StepError,
 };
 
 /// An effect that acts at the end of the turn.
@@ -162,23 +163,24 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
 fn order(
     battle: &mut Battle<'_>,
     here: Vec<Waiting>,
-    name: crate::RollId,
+    name: RollId,
 ) -> Result<Vec<Waiting>, StepError> {
     let (mut keyed, fixed): (Vec<Waiting>, Vec<Waiting>) = here
         .into_iter()
         .partition(|w| key(&battle.state, w).is_some());
+    trace_lasting_ties(battle, &fixed, name);
     if keyed.len() < 2 {
         return Ok(fixed.into_iter().chain(keyed).collect());
     }
     // A holder with two effects here is in the order twice: its lower kind first.
-    keyed.sort_by_key(|w| key(&battle.state, w).map(|(k, _)| k.1));
+    keyed.sort_by_key(|w| key(&battle.state, w).map(|ranked| ranked.precedence.sub_order));
     let keys = keyed.iter().filter_map(|w| key(&battle.state, w)).collect();
     let positions = battle.speed_sort(keys, name)?;
     let mut sorted = fixed;
     for position in positions {
         let next = keyed
             .iter()
-            .position(|w| key(&battle.state, w).is_some_and(|(_, at)| at == position));
+            .position(|w| key(&battle.state, w).is_some_and(|ranked| ranked.position == position));
         if let Some(i) = next {
             sorted.push(keyed.remove(i));
         }
@@ -188,21 +190,46 @@ fn order(
 
 /// Where an effect goes in its step's order, and the position it's ordered by, or `None`
 /// if it isn't ordered by Speed.
-fn key(state: &BattleState, waiting: &Waiting) -> Option<((i32, u8), Position)> {
+fn key(state: &BattleState, waiting: &Waiting) -> Option<Ranked> {
     match *waiting {
         Waiting::Effect {
             holder,
             position,
+            effect,
             residual,
-            ..
         } => {
             let speed = state.pokemon(holder).recorded_speed();
-            Some(((-speed, residual.sub_order), position))
+            let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
+            Some(Ranked::new(precedence, position).of(effect))
         }
         // A side has no Speed, and 5 is Tailwind's `onSideResidualSubOrder`.
-        Waiting::Tailwind(side) => Some(((0, 5), Position::new(side, Slot::A))),
+        Waiting::Tailwind(side) => {
+            let tailwind = Effect::Move(MoveId::new("tailwind").expect("a move"));
+            let precedence = Precedence::speed(0).sub_order(5);
+            Some(Ranked::new(precedence, Position::new(side, Slot::A)).of(tailwind))
+        }
         _ => None,
     }
+}
+
+/// Records the ties between conditions that run out, by their holders' recorded speed.
+/// Showdown shuffles them, but they do nothing else, so the engine doesn't roll.
+fn trace_lasting_ties(battle: &mut Battle<'_>, fixed: &[Waiting], name: RollId) {
+    if !battle.tracing() {
+        return;
+    }
+    let mut lasting: Vec<(i32, Position)> = fixed
+        .iter()
+        .filter_map(|w| match *w {
+            Waiting::Lasting { holder, .. } => Some((
+                battle.state.pokemon(holder).recorded_speed(),
+                battle.state.position(holder)?,
+            )),
+            _ => None,
+        })
+        .collect();
+    lasting.sort_by_key(|(speed, position)| (-speed, *position));
+    battle.trace_tie(name, &tied_groups(&lasting), false);
 }
 
 fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {

@@ -392,15 +392,21 @@ The engine's side is empty for a step it didn't finish, which is every step unti
 one. For the step where it first differs, the two logs are lined up, with what differs marked.
 
 For a step it finished, the engine's side also has its own trace, which every step gives back:
-which of its effects' handlers ran, such as `ability:intimidate (p1a) onStart`, what changed
-through its operations, such as `p2a atk 0 → -1`, each roll, with its name and whether its
-result was drawn, given by name or the likeliest, and each damage calculation step by step,
+which of its effects' handlers ran and at which moment, such as
+`ability:intimidate (p1a) onStart at switch-in`, what changed through its operations, such as
+`p2a atk 0 → -1`, each roll, with its name and whether its result was drawn, given by name or
+the likeliest, each order it put moves, switches or handlers in, with priority and Speed as
+Showdown's `order` rows have them, each tie it met, under the roll's name, including those it
+didn't roll for because the order couldn't change anything, and each damage calculation step by step,
 with its steps named as the harness names Showdown's. Where a calculation differs from
 Showdown's of the same hit, the first step that differs is named, with both sides' values.
 Each comes just above the line of the
 engine's log that followed it, beside Showdown's trace for the same line, so where the two do
 different things the first can be found, not only the line that came out wrong. It's only
-shown, never compared: the two record different things at different places. The checker puts
+shown, never compared: the two record different things at different places. A page hides the
+engine's orders with Showdown's move order, and its ties with Showdown's ties and targets. A
+tie of Showdown's with no tie of the engine's near it is one the engine doesn't know of, such
+as the checks for waiting effects during a move, which it doesn't make. The checker puts
 it in the viewer's terms in `checker/src/engine_events.rs`.
 A step runs from one decision to the next, so a turn can take several, when someone has to
 choose a Pokémon partway through.

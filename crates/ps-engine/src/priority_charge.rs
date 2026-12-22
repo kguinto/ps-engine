@@ -15,8 +15,9 @@
 
 use crate::battle::Battle;
 use crate::moves::{self, Charge};
+use crate::speed::{Precedence, Ranked};
 use crate::use_move::{Chosen, MoveAction};
-use crate::{PokemonId, Position, Question, StepError, speed};
+use crate::{Effect, PokemonId, Position, Question, StepError, speed};
 
 /// The moves with a charge hook, with their users, in the order their hooks run, as
 /// Showdown sorts its queue when choices are made: fastest first, with ties settled by
@@ -39,11 +40,16 @@ pub(crate) fn order(
         return Ok(Vec::new());
     }
     let name = battle.count_moment(Question::ChargeOrder);
-    let keyed = charges
+    let keyed = actions
         .iter()
-        .map(|&(user, _)| {
-            let speed = speed::action_speed(&battle.state, user);
-            (-speed, position(battle, user))
+        .filter(|action| charges.iter().any(|(user, _)| *user == action.user))
+        .map(|action| {
+            let speed = speed::action_speed(&battle.state, action.user);
+            let ranked = Ranked::new(Precedence::speed(speed), position(battle, action.user));
+            match action.id {
+                Chosen::Move(id) => ranked.of(Effect::Move(id)),
+                Chosen::Recharge => ranked,
+            }
         })
         .collect();
     let order = battle.speed_sort(keyed, name)?;
