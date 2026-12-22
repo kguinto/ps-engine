@@ -1,9 +1,9 @@
 //! How much damage one hit of an attack does to one target: Showdown's `getDamage` and
 //! Champions' `modifyDamage`.
 //!
-//! First the critical hit is rolled, then the move's power, the attacker's attacking stat
-//! and the target's defending stat are worked out, each with its stage and then what
-//! effects make of it. They give the base damage, which goes through Champions' steps in
+//! First the critical hit is rolled, then the move's power (`damage/base_power.rs`), the
+//! attacker's attacking stat and the target's defending stat are worked out, each with
+//! its stage and then what effects make of it. They give the base damage, which goes through Champions' steps in
 //! order: two is added, then the spread modifier, the weather, a critical hit, the
 //! damage roll, the same-type bonus, type effectiveness, a burn, and the final
 //! modifiers. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move
@@ -36,19 +36,20 @@ use std::borrow::Cow;
 
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
+mod base_power;
 mod steps;
 
 use crate::battle::Battle;
 use crate::effects;
-use crate::grounded::Grounded;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::speed::staged;
 use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind,
-    MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
+use base_power::base_power;
 use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
@@ -157,128 +158,6 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
     }
     let name = hit.roll(battle, Question::Crit);
     battle.dice.chance(name, 1, odds)
-}
-
-/// The move's power, after effects that change it, as Showdown's `BasePower` event:
-/// each effect's multiplier is chained in order of priority, and the result applied
-/// once. Technician (priority 30), then Sand Force and Sheer Force (21), Fairy Aura on
-/// anyone (20), Helping Hand (10), then the terrain (6).
-fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
-    let mut changes = Vec::new();
-    for (holder, any) in std::iter::once((hit.user, false)).chain(
-        battle
-            .state
-            .active()
-            .into_iter()
-            .filter(|(_, id)| !battle.fainted(*id))
-            .map(|(_, id)| (id, true)),
-    ) {
-        for (effect, hooks) in effects::of(battle, holder) {
-            let hook = if any {
-                hooks.any_base_power
-            } else {
-                hooks.base_power
-            };
-            if let Some(hook) = hook {
-                let speed = battle.state.pokemon(holder).recorded_speed();
-                changes.push(PowerChange {
-                    priority: hook.priority,
-                    speed,
-                    effect,
-                    by: By::Hook(holder, hook.run),
-                });
-            }
-        }
-    }
-    let user = battle.state.pokemon(hit.user);
-    let helping_hand = crate::EffectName::new("helpinghand").expect("an effect");
-    // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
-    // in a turn, which takes Instruct or Dancer; neither is ported.
-    if user.volatiles().contains_key(&helping_hand) {
-        changes.push(PowerChange {
-            priority: 10,
-            speed: user.recorded_speed(),
-            effect: Effect::Move(MoveId::new("helpinghand").expect("a move")),
-            by: By::Fixed(Modifier::ONE_AND_A_HALF),
-        });
-    }
-    if let Some((terrain, modifier)) = terrain_power(battle, hit) {
-        changes.push(PowerChange {
-            priority: 6,
-            speed: 0,
-            effect: Effect::Move(terrain),
-            by: By::Fixed(modifier),
-        });
-    }
-    // Stable, so effects of the same priority and speed stay in the order gathered.
-    changes.sort_by_key(|change| (-change.priority, -change.speed));
-    let mut modifier = Modifier::ONE;
-    let mut effects = Vec::new();
-    for change in changes {
-        // Only the first of two Fairy Auras boosts the move.
-        if effects.contains(&change.effect) {
-            continue;
-        }
-        let by = match change.by {
-            By::Fixed(by) => Some(by),
-            By::Hook(holder, run) => run(battle, holder, hit, modifier),
-        };
-        if let Some(by) = by {
-            modifier = modifier.chain(by);
-            effects.push(change.effect);
-        }
-    }
-    let base = hit.usable.data.base_power;
-    let power = modifier.apply(base).max(1);
-    steps.push(changed("base-power", base, power, modifier, effects));
-    power
-}
-
-/// An effect that changes a move's power.
-struct PowerChange {
-    priority: i8,
-    /// Its holder's recorded speed, which orders effects of the same priority.
-    speed: i32,
-    effect: Effect,
-    by: By,
-}
-
-/// How an effect changes a move's power.
-enum By {
-    /// An ability's or item's hook, with its holder.
-    Hook(PokemonId, BasePowerRun),
-    /// Always by this much.
-    Fixed(Modifier),
-}
-
-type BasePowerRun = fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> Option<Modifier>;
-
-/// The terrain's change to a move's power, if it makes one: Electric, Grassy and Psychic
-/// Terrain strengthen moves of their type by a user on the ground, and Grassy Terrain
-/// weakens Earthquake and Bulldoze on a target on the ground.
-fn terrain_power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<(MoveId, Modifier)> {
-    let terrain = battle.state.terrain()?.id;
-    let on_ground = |id| battle.grounded(id) == Grounded::Yes;
-    let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
-    let boosted = if is("electricterrain") {
-        Some(TypeName::Electric)
-    } else if is("grassyterrain") {
-        Some(TypeName::Grass)
-    } else if is("psychicterrain") {
-        Some(TypeName::Psychic)
-    } else {
-        None
-    };
-    let weakened = ["earthquake", "bulldoze"]
-        .iter()
-        .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
-    if is("grassyterrain") && weakened && on_ground(hit.target) {
-        Some((terrain, Modifier::HALF))
-    } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
-        Some((terrain, Modifier::TERRAIN))
-    } else {
-        None
-    }
 }
 
 /// Which stat a move attacks with and which it hits, before effects.
