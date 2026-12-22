@@ -269,6 +269,9 @@ fn change_text(change: &Change) -> String {
         Change::ItemUsedUp { pokemon, item } => format!("{} used up {item}", who(pokemon)),
         Change::Status { pokemon, status } => format!("{} status {status:?}", who(pokemon)),
         Change::Fainted { pokemon } => format!("{} fainted", who(pokemon)),
+        Change::Dragged { out, came_in } => {
+            format!("{} dragged out for {}", who(out), who(came_in))
+        }
         Change::Condition { on, name, left } => {
             let on = holder_name(on).unwrap_or_else(|| "field".to_owned());
             let left = match left {

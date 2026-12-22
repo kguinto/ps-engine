@@ -8,8 +8,10 @@
 //! (`hit_steps.rs`), and an attack hits them (`attack.rs`). A status move changes
 //! stats, heals, gives a status, or does what its code does instead; Showdown writes
 //! `-fail` for one only where something said it failed: healing at full HP, a status
-//! that can't start (`changes.rs`), or its code. Stats that can't go any further say so
-//! on their own lines. Last, effects that act after any move do.
+//! that can't start (`changes.rs`), forcing a switch with no one to bring in, or its
+//! code. A move such as Roar marks its target to be forced out (`drag.rs`). Stats that
+//! can't go any further say so on their own lines. Last, effects that act after any move
+//! do.
 //!
 //! A move with nobody to go at, as one aimed only at an ally in singles, is written with
 //! the target `null` and `[notarget]`, and fails, after its PP is taken.
@@ -25,6 +27,7 @@ use ps_data::MoveCategory;
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
+use crate::drag;
 use crate::effects;
 use crate::hit_steps;
 use crate::moves::{self, Usable};
@@ -140,7 +143,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let reached = hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?;
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
-            apply(battle, &usable, user, target)?;
+            apply(battle, &usable, user, target, occurrence)?;
             battle.resolve_hit_faints(user);
         }
     } else {
@@ -212,12 +215,14 @@ fn take_pp(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
     true
 }
 
-/// What a move does on hitting, as Showdown's `runMoveEffects` for one target.
+/// What a move does on hitting, as Showdown's `runMoveEffects` for one target, then
+/// its forcing the target out, in the move's `occurrence`th use this turn.
 fn apply(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,
     target: PokemonId,
+    occurrence: u8,
 ) -> Result<(), StepError> {
     let id = usable.id;
     let boosts = moves::boosts(usable.data);
@@ -251,6 +256,23 @@ fn apply(
         && !battle.set_status_by_move(target, status, user)
     {
         return Ok(());
+    }
+    // Roar fails if there's no one to bring in. Nothing ported forces a switch and does
+    // anything else.
+    if usable.data.force_switch == Some(true) {
+        if !battle.can_bring_in(target.side) {
+            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+            battle.attr_last_move(Tag::Still, None);
+            return Ok(());
+        }
+        let position = battle
+            .state
+            .position(user)
+            .expect("its user is on the field");
+        let name = Effect::Move(usable.id).name();
+        let moment = attack::moment(battle, position, name, user, target, None);
+        let dragged_in = drag::roll_name(battle, moment, occurrence);
+        battle.force_out(user, target, dragged_in);
     }
     let hit = usable.hooks.map(|hooks| hooks.hit);
     if hit.is_some() {

@@ -51,12 +51,12 @@ impl Battle<'_> {
         }
         let mut last = None;
         while !self.faint_queue.is_empty() {
-            let id = self.faint_queue.remove(0);
-            let args = vec![Arg::Pokemon(self.pokemon_ref(id))];
-            self.add(LineKind::Faint, args);
-            self.trace_change(|battle| Change::Fainted {
-                pokemon: battle.pokemon_ref(id),
-            });
+            // It's named on the field as it faints.
+            let id = self.faint_queue[0];
+            let shown = self.pokemon_ref(id);
+            self.faint_queue.remove(0);
+            self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
+            self.trace_change(|_| Change::Fainted { pokemon: shown });
             self.state.pokemon_mut(id).leave_field();
             last = Some(id);
         }

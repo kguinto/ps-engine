@@ -15,7 +15,7 @@
 //!   `use_move.rs` for a move's own, and `changes.rs` for an ability that's just been
 //!   gained);
 //! - a change, by the operations in `changes.rs`, which effects change the battle
-//!   through, and a Pokémon fainting, in `faint.rs`;
+//!   through, a Pokémon fainting, in `faint.rs`, and one dragged out, in `drag.rs`;
 //! - a damage calculation's steps, by `damage.rs`, which keeps them only when the trace
 //!   is on;
 //! - a roll, from the records in `dice.rs`. Each is added just before the next event or
@@ -233,6 +233,13 @@ pub enum Change {
     Fainted {
         /// Who, as it was before it left.
         pokemon: PokemonRef,
+    },
+    /// A move such as Roar dragged a Pokémon out, and another in, in its place.
+    Dragged {
+        /// The one dragged out, as it was before it left.
+        out: PokemonRef,
+        /// The one dragged in.
+        came_in: PokemonRef,
     },
     /// A Pokémon was given another ability, as Trace gives it.
     Ability {

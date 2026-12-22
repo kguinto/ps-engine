@@ -1,6 +1,8 @@
 //! What happens once Pokémon have come onto the field together: their abilities and items
 //! that act on coming in, and everyone's that act when anyone does. Showdown's
-//! `runSwitch`, with the `Update` that follows it.
+//! `runSwitch`, with the `Update` that follows it when it's an action of its own. A
+//! Pokémon dragged in by a move has `runSwitch` run straight away, inside the move's
+//! action, so no `Update` follows it there.
 //!
 //! Showdown gathers every effect that acts, then runs them by priority, then by the
 //! recorded speed of their holders, then abilities before items. Pokémon with the same
@@ -26,8 +28,19 @@ struct Waiting {
     effect: Effect,
 }
 
-/// Runs the effects of Pokémon that have just come in together.
+/// Runs the effects of Pokémon that have just come in together, as an action of its
+/// own, then checks for waiting effects.
 pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(), StepError> {
+    run_effects(battle, entering)?;
+    // Showdown runs `Update` on everyone on the field.
+    battle.check_waiting()
+}
+
+/// Runs the effects of Pokémon that have just come in together: Showdown's `runSwitch`.
+pub(crate) fn run_effects(
+    battle: &mut Battle<'_>,
+    entering: &[PokemonId],
+) -> Result<(), StepError> {
     battle.moment = Moment::SwitchIn;
     if let Some(error) = entering
         .iter()
@@ -58,8 +71,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(),
             (w.hook.run)(battle, w.holder)?;
         }
     }
-    // Showdown runs `Update` on everyone on the field.
-    battle.check_waiting()
+    Ok(())
 }
 
 /// Every effect that acts now. An effect that acts when anyone comes in doesn't also act

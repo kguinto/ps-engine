@@ -187,6 +187,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::VolatileStart => "-start",
         LineKind::MustRecharge => "-mustrecharge",
         LineKind::Switch => "switch",
+        LineKind::Drag => "drag",
         LineKind::Faint => "faint",
         LineKind::Win => "win",
         LineKind::Tie => "tie",

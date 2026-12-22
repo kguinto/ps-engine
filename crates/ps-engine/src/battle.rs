@@ -41,6 +41,9 @@ pub(crate) struct Battle<'a> {
     /// Pokémon out of HP that haven't fainted yet, in the order they ran out
     /// (`faint.rs`).
     pub faint_queue: Vec<PokemonId>,
+    /// Pokémon a move has forced out, each with the name of the roll for who replaces
+    /// it, waiting for the move's action to end (`drag.rs`).
+    pub forced_out: Vec<(PokemonId, RollId)>,
     /// What the engine has done so far, for the step's trace.
     pub recorder: Recorder,
 }
@@ -69,6 +72,7 @@ impl<'a> Battle<'a> {
             pending: Vec::new(),
             last_move_line: None,
             faint_queue: Vec::new(),
+            forced_out: Vec::new(),
             recorder: Recorder::new(trace),
         }
     }
@@ -96,13 +100,15 @@ impl<'a> Battle<'a> {
         });
     }
 
-    /// A Pokémon as it is now, for the log.
+    /// A Pokémon as it is now, for the log. One that has fainted is no longer on the
+    /// field to Showdown, so it's named without its position, though it keeps its place
+    /// until it's replaced.
     pub(crate) fn pokemon_ref(&self, id: PokemonId) -> PokemonRef {
         PokemonRef {
             id,
             looks_like: id,
             species: self.state.pokemon(id).species(),
-            position: self.state.position(id),
+            position: self.state.position(id).filter(|_| !self.fainted(id)),
         }
     }
 

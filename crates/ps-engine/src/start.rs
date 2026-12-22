@@ -116,7 +116,7 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
         {
             let id = PokemonId { side, index };
             leads.push(id);
-            send_out::come_in(battle, id);
+            send_out::come_in(battle, id, send_out::Entry::Switch);
         }
     }
     switch_in::run(battle, &leads)?;
