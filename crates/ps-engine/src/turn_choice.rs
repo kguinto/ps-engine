@@ -4,13 +4,17 @@
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
 //! for a move that needs one, or a Pokémon to switch to by its place in the side's
 //! lineup. A side can also leave every choice to Showdown's automatic choice, which takes
-//! each Pokémon's first move that it can use. Mega Evolution and Struggle aren't
-//! supported yet, nor an automatic choice of a move that needs a target, which Showdown
-//! aims at random.
+//! each Pokémon's first move that it can use. Struggle isn't supported yet, nor an
+//! automatic choice of a move that needs a target, which Showdown aims at random.
+//!
+//! A move can be chosen with Mega Evolution (`mega.rs`). It's refused as invalid if the
+//! Pokémon can't Mega Evolve, or if another Pokémon on its side chose to in the same
+//! choice. Showdown checks those last, after the move itself.
 //!
 //! A switch is refused as invalid if there's no Pokémon in that place, it's already on
-//! the field, it has fainted, or the side's other slot chose it too. Nothing can trap a
-//! Pokémon yet, so a switch is never unavailable.
+//! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
+//! switching out is trapped (`trapping.rs`), it's refused as unavailable or invalid, by
+//! whether the refusal shows its player something new (`reveal.rs`).
 //!
 //! A disabled move is refused as unavailable when the refusal shows the player something
 //! new, and as invalid when it doesn't, as Showdown names them (`reveal.rs`). Whether it's
@@ -21,6 +25,7 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::moves;
+use crate::pokemon::Trapped;
 use crate::reveal;
 use crate::send_out::SwitchAction;
 use crate::state::ACTIVE_PER_SIDE;
@@ -95,6 +100,12 @@ fn read_side(
             }
             _ => TurnAction::Move(read_slot(battle, *position, slot)?),
         };
+        let megas = |done: &TurnAction| matches!(done, TurnAction::Move(chosen) if chosen.mega);
+        if megas(&action) && actions.iter().any(megas) {
+            return Err(StepError::InvalidChoice(format!(
+                "{position}: only one Pokémon on a side can Mega Evolve"
+            )));
+        }
         actions.push(action);
     }
     Ok(actions)
@@ -133,6 +144,11 @@ fn read_switch(
     if battle.state.pokemon(target).hp() == 0 {
         return Err(invalid("it can't switch to a fainted Pokémon".to_owned()));
     }
+    let user = battle.state.at(position).expect("it's on the field");
+    if battle.state.pokemon(user).trapped != Trapped::No {
+        let why = format!("{position}: it's trapped");
+        return Err(reveal::refuse_trapped(&battle.state, position, why));
+    }
     Ok(target)
 }
 
@@ -153,11 +169,12 @@ fn read_slot(
     if !(0..pokemon.moves().len()).any(usable) {
         return Err(StepError::Unported(Cow::Borrowed("Struggle")));
     }
-    let (index, target) = match choice {
-        SlotChoice::Move { mega: true, .. } => {
-            return Err(StepError::Unported(Cow::Borrowed("Mega Evolution")));
-        }
-        SlotChoice::Move { index, target, .. } => (usize::from(index), target),
+    let (index, target, mega) = match choice {
+        SlotChoice::Move {
+            index,
+            target,
+            mega,
+        } => (usize::from(index), target, mega),
         SlotChoice::Default => {
             let first = (0..pokemon.moves().len())
                 .find(|&i| usable(i))
@@ -168,7 +185,7 @@ fn read_slot(
                     "a move aimed at random by an automatic choice",
                 )));
             }
-            (first, None)
+            (first, None, false)
         }
         SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
         SlotChoice::Pass => {
@@ -204,9 +221,13 @@ fn read_slot(
             why,
         ));
     }
+    if mega && pokemon.can_mega_evolve().is_none() {
+        return Err(invalid(format!("{} can't Mega Evolve", pokemon.name())));
+    }
     Ok(MoveAction {
         user,
         id: slot.id,
         target,
+        mega,
     })
 }

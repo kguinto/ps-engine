@@ -11,7 +11,11 @@
 //! or trapped. A refused choice can show them, and what it showed is in the state
 //! (`reveal.rs`). Showdown edits the request it sent rather than making a new one, so
 //! whether to offer Struggle is still decided by what the request first showed.
+//!
+//! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle, as
+//! Showdown leaves it out when a Pokémon is locked into a move.
 
+use crate::pokemon::Trapped;
 use crate::state::{ACTIVE_PER_SIDE, Progress};
 use crate::{
     ActiveOptions, BattleState, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId, PokemonInfo,
@@ -52,7 +56,7 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
 }
 
 /// What a Pokémon on the field can do.
-fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOptions {
+pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOptions {
     let patch = patch_data::patch(state.patch());
     let pokemon = state.pokemon(id);
     let last = reveal::is_last_active(state, position);
@@ -81,11 +85,11 @@ fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOpti
             }
         })
         .collect();
-    if pokemon
+    let struggles = pokemon
         .moves()
         .iter()
-        .all(|slot| shown_disabled(slot, last))
-    {
+        .all(|slot| shown_disabled(slot, last));
+    if struggles {
         moves = vec![MoveOption {
             id: MoveId::new("struggle").expect("Struggle is a move"),
             pp: None,
@@ -95,11 +99,16 @@ fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOpti
         }];
     }
     let unseen = pokemon.unseen;
+    // Being trapped is only said when there's someone to switch to. The last Pokémon on
+    // the field is told only that it might be, until trying to switch shows it.
+    let can_switch = can_switch_in(state, position.side);
+    let trapped = pokemon.trapped != Trapped::No;
+    let trapped_shown = trapped && (!last || revealed.trapped);
     ActiveOptions {
         moves,
-        can_mega: false,
-        trapped: false,
-        maybe_trapped: last && can_switch_in(state, position.side) && unseen.maybe_trapped,
+        can_mega: pokemon.can_mega_evolve().is_some() && !struggles,
+        trapped: can_switch && trapped_shown,
+        maybe_trapped: can_switch && last && !trapped_shown && unseen.maybe_trapped,
         maybe_disabled: hides && unseen.maybe_disabled,
         maybe_locked: hides && (unseen.maybe_locked || unseen.maybe_disabled),
     }

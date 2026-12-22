@@ -1,15 +1,15 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: its targets are found (`targets.rs`). A Pokémon that flinched can't move,
-//! and paralysis may stop the move (`paralysis.rs`). PP is taken, or the move can't be
-//! used if there's none left. The log says the move was used. Then the steps that
-//! decide which targets it reaches run (`hit_steps.rs`), and an attack hits them
-//! (`attack.rs`). A status move changes stats, heals, gives a status, or does what its
-//! code does instead; Showdown writes `-fail` for one only where something said it
-//! failed: healing at full HP, a status that can't start (`changes.rs`), or its code.
-//! Stats that can't go any further say so on their own lines. Last, effects that act
-//! after any move do.
+//! In order: its targets are found (`targets.rs`). A Pokémon that flinched can't move, a
+//! foe's Imprison may stop the move (`moves/imprison.rs`), and so may paralysis
+//! (`paralysis.rs`). PP is taken, or the move can't be used if there's none left. The
+//! log says the move was used. Then the steps that decide which targets it reaches run
+//! (`hit_steps.rs`), and an attack hits them (`attack.rs`). A status move changes
+//! stats, heals, gives a status, or does what its code does instead; Showdown writes
+//! `-fail` for one only where something said it failed: healing at full HP, a status
+//! that can't start (`changes.rs`), or its code. Stats that can't go any further say so
+//! on their own lines. Last, effects that act after any move do.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
@@ -39,6 +39,8 @@ pub(crate) struct MoveAction {
     pub id: MoveId,
     /// The position it's aimed at, for moves that need one chosen.
     pub target: Option<Position>,
+    /// Its user Mega Evolves first (`mega.rs`).
+    pub mega: bool,
 }
 
 /// Uses a move, if its user is still on the field.
@@ -70,8 +72,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.add(LineKind::Cant, args);
         return Ok(());
     }
-    // Paralysis may stop it too; flinching comes first, by Showdown's priorities.
-    if paralysis::stops_move(battle, user, position)? {
+    // A foe's Imprison or paralysis may stop it too, in that order after flinching, by
+    // Showdown's priorities.
+    if moves::imprison::stops_move(battle, user, id)?
+        || paralysis::stops_move(battle, user, position)?
+    {
         return Ok(());
     }
 

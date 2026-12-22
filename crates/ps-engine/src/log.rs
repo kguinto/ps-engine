@@ -47,6 +47,8 @@ pub enum Arg {
     Details(PokemonRef),
     /// A side.
     Side(SideId),
+    /// A species or forme, by its name.
+    Species(SpeciesId),
     /// A move, ability, item or condition.
     Effect(Effect),
     /// HP and status. Its own player sees it exactly, and everyone else as a share of

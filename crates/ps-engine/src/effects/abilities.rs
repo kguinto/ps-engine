@@ -13,6 +13,7 @@ mod prankster;
 mod psychicsurge;
 mod roughskin;
 mod sandstream;
+mod shadowtag;
 mod snowwarning;
 mod speedboost;
 mod stall;
@@ -40,6 +41,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "psychicsurge" => psychicsurge::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandstream" => sandstream::HOOKS,
+        "shadowtag" => shadowtag::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
