@@ -12,7 +12,7 @@
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
 //! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have no attacks, status conditions or switching. Each was checked against
+//! play, which have no attacks or status conditions. Each was checked against
 //! Showdown's code. As the engine plays more, they have to be ported or checked again.
 
 mod abilities;

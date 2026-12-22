@@ -1,21 +1,35 @@
-//! Reading each side's choices for a turn into the moves to be used, as Showdown's
-//! `chooseMove` checks them.
+//! Reading each side's choices for a turn into the moves to be used and the switches to
+//! be made, as Showdown's `chooseMove` and `chooseSwitch` check them.
 //!
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
-//! for a move that needs one. A side can also leave every choice to Showdown's automatic
-//! choice, which takes each Pokémon's first move that it can use. Switching, Mega
-//! Evolution and Struggle aren't supported yet, nor an automatic choice of a move that
-//! needs a target, which Showdown aims at random.
+//! for a move that needs one, or a Pokémon to switch to by its place in the side's
+//! lineup. A side can also leave every choice to Showdown's automatic choice, which takes
+//! each Pokémon's first move that it can use. Mega Evolution and Struggle aren't
+//! supported yet, nor an automatic choice of a move that needs a target, which Showdown
+//! aims at random.
+//!
+//! A switch is refused as invalid if there's no Pokémon in that place, it's already on
+//! the field, it has fainted, or the side's other slot chose it too. Nothing can trap a
+//! Pokémon yet, so a switch is never unavailable.
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::moves;
+use crate::send_out::SwitchAction;
+use crate::state::ACTIVE_PER_SIDE;
 use crate::use_move::MoveAction;
-use crate::{Choices, Position, SideChoice, SideId, Slot, SlotChoice, StepError};
+use crate::{Choices, PokemonId, Position, SideChoice, SideId, Slot, SlotChoice, StepError};
 
-/// The moves both sides chose, player 1's first, each side's from its left.
-pub(crate) fn read(battle: &Battle<'_>, choices: &Choices) -> Result<Vec<MoveAction>, StepError> {
+/// What a Pokémon on the field chose to do this turn.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum TurnAction {
+    Move(MoveAction),
+    Switch(SwitchAction),
+}
+
+/// What both sides chose, player 1's first, each side's from its left.
+pub(crate) fn read(battle: &Battle<'_>, choices: &Choices) -> Result<Vec<TurnAction>, StepError> {
     let mut actions = Vec::new();
     for side in SideId::ALL {
         actions.extend(read_side(battle, side, choices.side(side))?);
@@ -27,7 +41,7 @@ fn read_side(
     battle: &Battle<'_>,
     side: SideId,
     choice: Option<&SideChoice>,
-) -> Result<Vec<MoveAction>, StepError> {
+) -> Result<Vec<TurnAction>, StepError> {
     let invalid = |why: String| StepError::InvalidChoice(format!("{side}: {why}"));
     let slots = match choice {
         Some(SideChoice::Slots(slots)) => slots,
@@ -56,18 +70,64 @@ fn read_side(
             positions.len()
         )));
     }
-    positions
-        .iter()
-        .enumerate()
-        .map(|(i, position)| {
-            let slot = if all_default {
-                SlotChoice::Default
-            } else {
-                slots[i]
-            };
-            read_slot(battle, *position, slot)
-        })
-        .collect()
+    let mut switching_in = Vec::new();
+    let mut actions = Vec::new();
+    for (i, position) in positions.iter().enumerate() {
+        let slot = if all_default {
+            SlotChoice::Default
+        } else {
+            slots[i]
+        };
+        let action = match slot {
+            SlotChoice::Switch(place) => {
+                let target = read_switch(battle, *position, place, &switching_in)?;
+                switching_in.push(place);
+                TurnAction::Switch(SwitchAction {
+                    user: battle.state.at(*position).expect("it's on the field"),
+                    target,
+                })
+            }
+            _ => TurnAction::Move(read_slot(battle, *position, slot)?),
+        };
+        actions.push(action);
+    }
+    Ok(actions)
+}
+
+/// The Pokémon a slot chose to switch to, by its place in the side's lineup.
+fn read_switch(
+    battle: &Battle<'_>,
+    position: Position,
+    place: u8,
+    switching_in: &[u8],
+) -> Result<PokemonId, StepError> {
+    let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
+    let lineup = battle.state.side(position.side).lineup();
+    let Some(&index) = lineup.get(usize::from(place)) else {
+        return Err(invalid(format!(
+            "there's no Pokémon in place {} to switch to",
+            place + 1
+        )));
+    };
+    if usize::from(place) < ACTIVE_PER_SIDE {
+        return Err(invalid(
+            "it can't switch to a Pokémon on the field".to_owned(),
+        ));
+    }
+    if switching_in.contains(&place) {
+        return Err(invalid(format!(
+            "the Pokémon in place {} can only switch in once",
+            place + 1
+        )));
+    }
+    let target = PokemonId {
+        side: position.side,
+        index,
+    };
+    if battle.state.pokemon(target).hp() == 0 {
+        return Err(invalid("it can't switch to a fainted Pokémon".to_owned()));
+    }
+    Ok(target)
 }
 
 fn read_slot(
@@ -104,7 +164,7 @@ fn read_slot(
             }
             (first, None)
         }
-        SlotChoice::Switch(_) => return Err(StepError::Unported(Cow::Borrowed("switching"))),
+        SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
         SlotChoice::Pass => {
             return Err(invalid("it can't pass while it can act".to_owned()));
         }

@@ -238,6 +238,26 @@ impl Pokemon {
         self.active_turns = self.active_turns.saturating_add(1);
     }
 
+    /// Loses what lasts only while it's on the field, as it leaves: Showdown's
+    /// `clearVolatile`. Its ability goes back to the one it normally has, and its
+    /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it.
+    pub(crate) fn leave_field(&mut self) {
+        self.boosts = Boosts::default();
+        self.volatiles.clear();
+        self.ability = self.base_ability;
+        self.last_move = None;
+        self.recorded_speed = i32::from(self.stats.spe);
+    }
+
+    /// Starts counting its turns on the field again, and forgets which moves it used
+    /// there, as it comes in.
+    pub(crate) fn enter_field(&mut self) {
+        self.active_turns = 0;
+        for slot in &mut self.moves {
+            slot.used = false;
+        }
+    }
+
     pub(crate) const fn set_recorded_speed(&mut self, speed: i32) {
         self.recorded_speed = speed;
     }

@@ -1,0 +1,110 @@
+//! Sending a Pokémon onto the field: the one in its place leaves, it comes in, and the
+//! log says so. Showdown's `switchIn`, for a switch the player chose and for the leads at
+//! the start of the battle. What happens once it's in is `switch_in.rs`.
+//!
+//! A Pokémon leaving loses everything that lasts only while it's on the field: its stat
+//! changes, its volatile conditions, any ability it was given and the move it last used.
+//! It keeps its HP, PP, status and item. The one coming in takes its place in the
+//! side's lineup, which is the order the player's request shows, so choices to switch
+//! afterwards refer to the new order, as in Showdown.
+//!
+//! Before a chosen switch, Showdown gives Pursuit its chance and checks for waiting
+//! effects (`Update`). Champions has no Pursuit, but the check is a moment, counted so
+//! that later rolls are named as the harness names them.
+//!
+//! Showdown also works out whether to reveal Natural Cure when a Pokémon with a status
+//! switches out in doubles, which can write a line. That isn't supported yet, so a switch
+//! that could need it stops the step.
+
+use std::borrow::Cow;
+
+use crate::battle::Battle;
+use crate::{Arg, HpInfo, LineKind, PokemonId, Position, Question, Slot, StepError, speed};
+
+/// A switch chosen for this turn.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SwitchAction {
+    /// The Pokémon leaving.
+    pub user: PokemonId,
+    /// The Pokémon coming in.
+    pub target: PokemonId,
+}
+
+/// Switches a Pokémon on the field for one that isn't, as the player chose, up to the
+/// point where the effects of its coming in are run.
+pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<(), StepError> {
+    let SwitchAction { user, target } = action;
+    let position = battle
+        .state
+        .position(user)
+        .expect("a Pokémon chosen to switch is on the field");
+    if battle.state.pokemon(user).status().is_some() && natural_cure_could_show(battle, user) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "revealing Natural Cure when a Pokémon with a status switches out",
+        )));
+    }
+    // Pursuit's chance, then the check for waiting effects after it.
+    battle.count_moment(Question::EffectOrder);
+    battle.state.pokemon_mut(user).leave_field();
+    take_place(battle, target, position);
+    come_in(battle, target);
+    Ok(())
+}
+
+/// Puts a Pokémon in a position in its side's lineup, swapping places with whoever was
+/// there.
+fn take_place(battle: &mut Battle<'_>, id: PokemonId, position: Position) {
+    let lineup = &mut battle.state.side_mut(id.side).lineup;
+    let from = lineup
+        .iter()
+        .position(|&index| index == id.index)
+        .expect("it was brought");
+    let to = match position.slot {
+        Slot::A => 0,
+        Slot::B => 1,
+    };
+    lineup.swap(from, to);
+}
+
+/// Writes the line for a Pokémon that has just come onto the field, and records its
+/// Speed, as Showdown does when it queues what happens next.
+pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId) {
+    battle.state.pokemon_mut(id).enter_field();
+    let pokemon = battle.state.pokemon(id);
+    let hp = HpInfo {
+        hp: pokemon.hp(),
+        max_hp: pokemon.stats().hp,
+        status: pokemon.status(),
+    };
+    let shown = battle.pokemon_ref(id);
+    let args = vec![Arg::Pokemon(shown), Arg::Details(shown), Arg::Hp(hp)];
+    battle.add_with_hp(id, LineKind::Switch, args);
+    let speed = speed::action_speed(&battle.state, id);
+    battle.state.pokemon_mut(id).set_recorded_speed(speed);
+}
+
+/// Whether Showdown's check for Natural Cure, run when a Pokémon with a status switches
+/// out, could find something to say: another Pokémon on its side, or itself, with a
+/// status and a species that may have Natural Cure among other abilities.
+fn natural_cure_could_show(battle: &Battle<'_>, leaving: PokemonId) -> bool {
+    battle
+        .state
+        .active()
+        .into_iter()
+        .filter(|(_, id)| id.side == leaving.side)
+        .any(|(_, id)| {
+            let pokemon = battle.state.pokemon(id);
+            let abilities = &battle.patch.pokedex[pokemon.species().data_id()].abilities;
+            let may_have = [
+                Some(&abilities.first),
+                abilities.second.as_ref(),
+                abilities.hidden.as_ref(),
+                abilities.special.as_ref(),
+            ]
+            .into_iter()
+            .flatten()
+            .any(|name| name == "Natural Cure");
+            let others = abilities.second.is_some() || abilities.hidden.is_some();
+            pokemon.status().is_some() && may_have && others
+        })
+}

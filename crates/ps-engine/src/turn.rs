@@ -1,5 +1,9 @@
 //! Playing a turn: Showdown's `commitChoices` and `turnLoop`, for turns in which every
-//! Pokémon on the field uses a move.
+//! Pokémon on the field uses a move or switches out.
+//!
+//! Switches go first, fastest first by the Speed of the Pokémon leaving, in the order
+//! set when choices are made, with ties settled by `t3:start:switch-order`. Each Pokémon
+//! coming in has its effects run straight away (`switch_in.rs`), before the next switch.
 //!
 //! When choices are made, each move gets a fraction of priority (Stall, Quick Claw),
 //! fixed for the turn. Quick Claw rolls for it then, and says so if it works, before the
@@ -12,37 +16,56 @@
 //! for that moment: `t3:start:move-order` before the first move, and
 //! `t3:after-p1a:move-order` after the move of whoever is in `p1a`.
 //!
-//! After the turn's first event, and after each move, Showdown checks for effects that
-//! are waiting to act (`Update`). Nothing the engine has acts then, but each check is
+//! After the turn's first event, and after each switch and move, Showdown checks for
+//! effects that are waiting to act (`Update`). Nothing the engine has acts then, but each check is
 //! still a moment, counted so that later rolls are named as the harness names them. The
 //! sorting of moves when choices are made is settled again before the first move, so it
 //! isn't a moment.
 
 use crate::battle::Battle;
+use crate::send_out::{self, SwitchAction};
+use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, end_of_turn, moves, next_turn, speed, turn_choice,
+    Question, RollId, StepError, end_of_turn, moves, next_turn, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
-    let actions = turn_choice::read(battle, choices)?;
+    let chosen = turn_choice::read(battle, choices)?;
+    let mut actions = Vec::new();
+    let mut switches = Vec::new();
+    for action in chosen {
+        match action {
+            TurnAction::Move(action) => actions.push(action),
+            TurnAction::Switch(action) => switches.push(action),
+        }
+    }
     // Some moves add actions of their own before the turn's moves, which changes when
     // things happen, so every move has to be one the engine can use before any is.
     for action in &actions {
         moves::usable(battle, action.id)?;
     }
+    battle.update_speed();
     let mut fractional = Vec::new();
     for action in &actions {
         fractional.push(fractional_priority(battle, action.user)?);
     }
     let mut actions: Vec<(MoveAction, i8)> = actions.into_iter().zip(fractional).collect();
+    let switches = switch_order(battle, switches)?;
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     battle.moment = Moment::Start;
     battle.add(LineKind::Spacer, Vec::new());
     // The turn's first event, then the check for waiting effects after it.
     battle.count_moment(Question::EffectOrder);
+
+    for switch in switches {
+        battle.moment = Moment::After(position(battle, switch.user));
+        send_out::switch(battle, switch)?;
+        battle.count_moment(Question::EffectOrder);
+        switch_in::run(battle, &[switch.target])?;
+    }
 
     while !actions.is_empty() {
         battle.update_speed();
@@ -62,6 +85,37 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
 
     end_of_turn::run(battle)?;
     next_turn::begin(battle)
+}
+
+/// The switches in the order they'll be made, fastest first by the Speed of the Pokémon
+/// leaving, as Showdown sorts its queue when choices are made. They aren't sorted again,
+/// since nothing comes between them that sorts the queue. Ties are settled by the roll
+/// `t3:start:switch-order`.
+fn switch_order(
+    battle: &mut Battle<'_>,
+    switches: Vec<SwitchAction>,
+) -> Result<Vec<SwitchAction>, StepError> {
+    if switches.is_empty() {
+        return Ok(switches);
+    }
+    let name = battle.count_moment(Question::SwitchOrder);
+    let keyed = switches
+        .iter()
+        .map(|switch| {
+            let speed = speed::action_speed(&battle.state, switch.user);
+            (-speed, position(battle, switch.user))
+        })
+        .collect();
+    let order = battle.speed_sort(keyed, name)?;
+    Ok(order
+        .into_iter()
+        .map(|place| {
+            *switches
+                .iter()
+                .find(|switch| battle.state.position(switch.user) == Some(place))
+                .expect("each in the order has a switch")
+        })
+        .collect())
 }
 
 /// The moves still to come in the order they'll be used, as Showdown sorts its queue:

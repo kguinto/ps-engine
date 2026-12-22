@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 52 of 1532 |
+| Scenarios matched | 57 of 1532 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -332,7 +332,7 @@
 | ability/costar-no-partner | unported: move: Memento |
 | ability/cud-chew-after-end-of-turn-berry | unported: ability: Cud Chew |
 | ability/cud-chew-eats-berry-again | unported: ability: Cud Chew |
-| ability/curious-medicine-resets-partner | unported: switching |
+| ability/curious-medicine-resets-partner | unported: ability: Curious Medicine |
 | ability/cursed-body-disables-move | unported: attacks |
 | ability/cursed-body-does-not-always-disable | unported: attacks |
 | ability/cute-charm-infatuates | unported: ability: Cute Charm |
@@ -565,7 +565,7 @@
 | ability/receiver-cannot-take-some-abilities | unported: ability: Receiver |
 | ability/receiver-copies-psychic-surge-at-end-of-turn | unported: ability: Receiver |
 | ability/receiver-takes-ally-ability | unported: ability: Receiver |
-| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: switching |
+| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: move: Protect |
 | ability/reckless-boosts-recoil-moves | unported: ability: Reckless |
 | ability/refrigerate-makes-normal-moves-ice | unported: ability: Refrigerate |
 | ability/regenerator-at-full-hp | unported: ability: Regenerator |
@@ -619,7 +619,7 @@
 | ability/soundproof-blocks-heal-bell | unported: ability: Soundproof |
 | ability/soundproof-blocks-sound-moves | unported: ability: Soundproof |
 | ability/special-order-raises-special-attack | unported: ability: Storm Drain |
-| ability/speed-boost-raises-speed | unported: switching |
+| ability/speed-boost-raises-speed | match |
 | ability/spicy-spray-burns-attacker | unported: ability: Chlorophyll |
 | ability/spicy-spray-misses-future-sight-user-that-left | unported: ability: Inner Focus |
 | ability/stakeout-doubles-physical | unported: ability: Stakeout |
@@ -809,7 +809,7 @@
 | choice/both-mega-evolving-is-refused | unported: item: Abomasite |
 | choice/choices-after-the-battle-is-over-are-refused | unported: attacks |
 | choice/choices-for-a-fainted-pokemons-place-are-refused | unported: the request after a refused choice |
-| choice/choices-that-can-never-work-are-refused | unported: switching |
+| choice/choices-that-can-never-work-are-refused | unported: the request after a refused choice |
 | choice/choosing-again-after-a-choice-that-cant-be-undone-is-refused | unported: singles |
 | choice/default-replaces-fainted-pokemon-in-order | unported: move: Memento |
 | choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
@@ -843,7 +843,7 @@
 | condition/future-move-at-fainted-target | unported: attacks |
 | condition/future-move-at-its-user | unported: attacks |
 | condition/future-move-lands-two-turns-later | unported: attacks |
-| condition/future-move-on-turn-255 | unported: switching |
+| condition/future-move-on-turn-255 | unported: attacks |
 | condition/future-move-with-infiltrator | unported: ability: Infiltrator |
 | condition/future-move-with-life-orb | unported: item: Life Orb |
 | condition/locked-move-ends-in-confusion | unported: attacks |
@@ -1228,7 +1228,7 @@
 | move/destiny-bond-lost-when-asleep | unported: move: Destiny Bond |
 | move/destiny-bond-spares-partner | unported: move: Destiny Bond |
 | move/destiny-bond-takes-attacker-down | unported: move: Destiny Bond |
-| move/detect-fails-when-moving-last | unported: switching |
+| move/detect-fails-when-moving-last | unported: move: Detect |
 | move/detect-protects-user | unported: move: Detect |
 | move/dig-avoids-most-moves | unported: attacks |
 | move/dig-avoids-sandstorm | unported: attacks |
@@ -1466,7 +1466,7 @@
 | move/parting-shot-lowers-stats-and-switches | unported: move: Parting Shot |
 | move/parting-shot-no-switch-if-stats-stay | unported: ability: Clear Body |
 | move/parting-shot-switches-against-mirror-armor | unported: ability: Mirror Armor |
-| move/payback-on-target-switching-in | unported: switching |
+| move/payback-on-target-switching-in | unported: attacks |
 | move/payback-stronger-after-target-moves | unported: attacks |
 | move/perish-song-counts-down | unported: move: Perish Song |
 | move/perish-song-misses-some | unported: ability: Soundproof |
@@ -1732,7 +1732,7 @@
 | move/wide-guard-ignored-by-unseen-fist | unported: item: Golurkite |
 | move/wish-fails-while-pending | unported: move: Wish |
 | move/wish-heals-next-turn | unported: move: Wish |
-| move/wish-on-turn-256-never-heals | unported: switching |
+| move/wish-on-turn-256-never-heals | unported: move: Wish |
 | move/wonder-room-changes-body-press | unported: move: Wonder Room |
 | move/wonder-room-swaps-defenses | unported: move: Wonder Room |
 | move/wonder-room-used-again-ends-it | unported: move: Wonder Room |
@@ -1754,7 +1754,7 @@
 | start/grassy-surge-and-electric-surge-tied | match |
 | start/intimidate-and-intimidate-p1-faster | match |
 | start/intimidate-and-intimidate-p2-faster | match |
-| start/intimidate-on-a-pokemon-at-minus-six | unported: switching |
+| start/intimidate-on-a-pokemon-at-minus-six | match |
 | start/intimidate-speed-tie | match |
 | start/names-and-details | match |
 | start/no-entry-effects | match |
@@ -1769,7 +1769,7 @@
 | turn/assault-vest-and-taunt | unported: item: Assault Vest |
 | turn/battle-ends-with-over-500-unsent-lines | unported: ability: Clear Body |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
-| turn/both-slots-switch | unported: switching |
+| turn/both-slots-switch | match |
 | turn/burned-pokemon-comes-back-burned | unported: move: Will-O-Wisp |
 | turn/chlorophyll-and-choice-scarf | unported: ability: Chlorophyll |
 | turn/chlorophyll-and-paralysis | unported: ability: Chlorophyll |
@@ -1798,8 +1798,8 @@
 | turn/stat-drops-to-limit | match |
 | turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: move: Belly Drum |
 | turn/swift-swim-and-tailwind | match |
-| turn/switch-chosen-by-name | unported: switching |
-| turn/switches-under-trick-room | unported: switching |
+| turn/switch-chosen-by-name | match |
+| turn/switches-under-trick-room | match |
 | turn/taunt-and-torment | unported: attacks |
 | turn/toxic-spikes-absorbed-before-second-switch-in | unported: move: Memento |
 | turn/trick-room-and-prankster | match |
