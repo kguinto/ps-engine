@@ -122,11 +122,14 @@ fn read_side(
         match slot {
             SlotChoice::Pass => chooser.pass()?,
             SlotChoice::Switch(place) => chooser.switch(Some(place))?,
-            SlotChoice::Default => {
+            // A side's automatic choice alone fills every slot that has to be; in a list,
+            // it fills the next.
+            SlotChoice::Default if list.len() == 1 => {
                 while chooser.switches_left > 0 {
                     chooser.switch(None)?;
                 }
             }
+            SlotChoice::Default => chooser.switch(None)?,
             SlotChoice::Move { .. } => {
                 return Err(invalid(
                     "it has to choose who comes in, not a move".to_owned(),

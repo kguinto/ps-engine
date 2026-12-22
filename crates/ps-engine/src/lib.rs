@@ -99,6 +99,7 @@ mod paralysis;
 mod patch_data;
 mod pokemon;
 mod position;
+mod recharge;
 mod replacements;
 mod request;
 mod reveal;

@@ -60,6 +60,8 @@ pub(crate) enum Trapped {
     /// It can't, but if it's the last Pokémon on its side's field its player isn't told
     /// until they try, as with a foe's Shadow Tag. Showdown's `'hidden'`.
     Hidden,
+    /// It can't, and its player is told, as when it has to recharge. Showdown's `true`.
+    Openly,
 }
 
 /// What its player isn't told while it's the last Pokémon on its side's field, as

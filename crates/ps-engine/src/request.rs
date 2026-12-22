@@ -74,8 +74,11 @@ pub enum Request {
     reason = "each is a separate fact, as in Showdown's requests"
 )]
 pub struct ActiveOptions {
-    /// The moves it can pick from.
+    /// The moves it can pick from. Empty when it has to recharge.
     pub moves: Vec<MoveOption>,
+    /// It has to recharge, after a move such as Hyper Beam. Its only option is then
+    /// Recharge, which isn't a move: it's chosen as its first move, with no target.
+    pub recharge: bool,
     /// Whether it can Mega Evolve.
     pub can_mega: bool,
     /// It can't switch out.

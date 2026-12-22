@@ -182,6 +182,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Activate => "-activate",
         LineKind::SingleTurn => "-singleturn",
         LineKind::VolatileStart => "-start",
+        LineKind::MustRecharge => "-mustrecharge",
         LineKind::Switch => "switch",
         LineKind::Faint => "faint",
         LineKind::Win => "win",
