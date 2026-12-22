@@ -9,7 +9,7 @@
 //! behind changes, and the order of effects follows the lagging value.
 //!
 //! The effects the engine has that change Speed are Choice Scarf (×1.5), Swift Swim in
-//! rain (×2) and Tailwind (×2). Showdown chains their multipliers in 4096ths, rounding
+//! rain (×2), Chlorophyll in the sun (×2) and Tailwind (×2). Showdown chains their multipliers in 4096ths, rounding
 //! each time, then applies the result rounding half down. These multipliers chain
 //! exactly, so their order doesn't matter. Paralysis comes after them all: it applies
 //! them, then halves what it gets. A battle stops before any other effect that changes
@@ -38,6 +38,12 @@ pub(crate) fn speed(state: &BattleState, id: PokemonId) -> i32 {
         .weather()
         .is_some_and(|weather| weather.id.as_str() == "raindance");
     if rain && pokemon.ability() == AbilityId::new("swiftswim").expect("an ability") {
+        modifier = chain(modifier, 8192);
+    }
+    let sun = state
+        .weather()
+        .is_some_and(|weather| weather.id.as_str() == "sunnyday");
+    if sun && pokemon.ability() == AbilityId::new("chlorophyll").expect("an ability") {
         modifier = chain(modifier, 8192);
     }
     if state.side(id.side).has_condition("tailwind") {

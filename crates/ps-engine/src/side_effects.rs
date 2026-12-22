@@ -14,7 +14,9 @@
 //! another would start, the battle stops. A status can't start on a Pokémon whose type is
 //! immune to it, or freeze one in the sun, or poison one with Immunity, and that's
 //! checked first.
-//! Shield Dust keeps only the side effects on the user.
+//! Shield Dust keeps only the side effects on the user. Sheer Force takes away both the
+//! side effects and the changes to the user's stats, unless the move has no side effects
+//! (`effects/abilities/sheerforce.rs`).
 
 use std::borrow::Cow;
 
@@ -23,6 +25,7 @@ use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 use crate::Remaining;
 use crate::battle::Battle;
 use crate::damage::Hit;
+use crate::effects;
 use crate::moves;
 use crate::recharge;
 use crate::trace::Holding;
@@ -40,6 +43,9 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
     let Some(own) = &hit.usable.data.self_ else {
         return Ok(());
     };
+    if effects::drops_side_effects(battle, hit.user, hit.usable.data) {
+        return Ok(());
+    }
     // Having to recharge, after Hyper Beam and the like, starts without a roll.
     if own.volatile_status.as_deref() == Some("mustrecharge") {
         recharge::start(battle, hit.user);
@@ -69,6 +75,9 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
 /// If a roll can't be made, or a side effect would start something that isn't ported.
 pub(crate) fn secondaries(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
     let data = hit.usable.data;
+    if effects::drops_side_effects(battle, hit.user, data) {
+        return Ok(());
+    }
     let mut effects: Vec<&SecondaryEffect> = data
         .secondaries
         .iter()

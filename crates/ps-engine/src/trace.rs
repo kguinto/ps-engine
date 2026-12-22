@@ -168,6 +168,8 @@ pub enum Handler {
     Update,
     /// The effect's holder is about to have its stats changed: `onTryBoost`.
     TryBoost,
+    /// The weather makes the effect's holder react to it: `onWeather`.
+    Weather,
 }
 
 impl Handler {
@@ -186,6 +188,7 @@ impl Handler {
             Self::DamagingHit => "onDamagingHit",
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
+            Self::Weather => "onWeather",
         }
     }
 }

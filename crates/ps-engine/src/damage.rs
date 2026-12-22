@@ -12,7 +12,8 @@
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
 //! The effects that can answer here are the field's weather and terrain, Helping Hand,
-//! and the abilities ported with a hook for it (`effects.rs`). A battle stops before any
+//! and the abilities ported with a hook for it (`effects.rs`): the user's, the target's
+//! for the attacking stat, and anyone's for the power. A battle stops before any
 //! other effect with code can be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
@@ -149,46 +150,126 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
     battle.dice.chance(name, 1, odds)
 }
 
-/// The move's power, after effects that change it: Helping Hand (priority 10), then the
-/// terrain (6).
+/// The move's power, after effects that change it, as Showdown's `BasePower` event:
+/// each effect's multiplier is chained in order of priority, and the result applied
+/// once. Technician (priority 30), then Sand Force and Sheer Force (21), Fairy Aura on
+/// anyone (20), Helping Hand (10), then the terrain (6).
 fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
-    let mut modifier = Modifier::ONE;
-    let mut effects = Vec::new();
+    let mut changes = Vec::new();
+    for (holder, any) in std::iter::once((hit.user, false)).chain(
+        battle
+            .state
+            .active()
+            .into_iter()
+            .filter(|(_, id)| !battle.fainted(*id))
+            .map(|(_, id)| (id, true)),
+    ) {
+        for (effect, hooks) in effects::of(battle, holder) {
+            let hook = if any {
+                hooks.any_base_power
+            } else {
+                hooks.base_power
+            };
+            if let Some(hook) = hook {
+                let speed = battle.state.pokemon(holder).recorded_speed();
+                changes.push(PowerChange {
+                    priority: hook.priority,
+                    speed,
+                    effect,
+                    by: By::Hook(holder, hook.run),
+                });
+            }
+        }
+    }
     let user = battle.state.pokemon(hit.user);
     let helping_hand = crate::EffectName::new("helpinghand").expect("an effect");
     // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
     // in a turn, which takes Instruct or Dancer; neither is ported.
     if user.volatiles().contains_key(&helping_hand) {
-        modifier = modifier.chain(Modifier::ONE_AND_A_HALF);
-        effects.push(Effect::Move(MoveId::new("helpinghand").expect("a move")));
+        changes.push(PowerChange {
+            priority: 10,
+            speed: user.recorded_speed(),
+            effect: Effect::Move(MoveId::new("helpinghand").expect("a move")),
+            by: By::Fixed(Modifier::ONE_AND_A_HALF),
+        });
     }
-    if let Some(terrain) = battle.state.terrain().map(|t| t.id) {
-        let on_ground = |id| battle.grounded(id) == Grounded::Yes;
-        let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
-        let boosted = if is("electricterrain") {
-            Some(TypeName::Electric)
-        } else if is("grassyterrain") {
-            Some(TypeName::Grass)
-        } else if is("psychicterrain") {
-            Some(TypeName::Psychic)
-        } else {
-            None
+    if let Some((terrain, modifier)) = terrain_power(battle, hit) {
+        changes.push(PowerChange {
+            priority: 6,
+            speed: 0,
+            effect: Effect::Move(terrain),
+            by: By::Fixed(modifier),
+        });
+    }
+    // Stable, so effects of the same priority and speed stay in the order gathered.
+    changes.sort_by_key(|change| (-change.priority, -change.speed));
+    let mut modifier = Modifier::ONE;
+    let mut effects = Vec::new();
+    for change in changes {
+        // Only the first of two Fairy Auras boosts the move.
+        if effects.contains(&change.effect) {
+            continue;
+        }
+        let by = match change.by {
+            By::Fixed(by) => Some(by),
+            By::Hook(holder, run) => run(battle, holder, hit, modifier),
         };
-        let weakened = ["earthquake", "bulldoze"]
-            .iter()
-            .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
-        if is("grassyterrain") && weakened && on_ground(hit.target) {
-            modifier = modifier.chain(Modifier::HALF);
-            effects.push(Effect::Move(terrain));
-        } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
-            modifier = modifier.chain(Modifier::TERRAIN);
-            effects.push(Effect::Move(terrain));
+        if let Some(by) = by {
+            modifier = modifier.chain(by);
+            effects.push(change.effect);
         }
     }
     let base = hit.usable.data.base_power;
     let power = modifier.apply(base).max(1);
     steps.push(changed("base-power", base, power, modifier, effects));
     power
+}
+
+/// An effect that changes a move's power.
+struct PowerChange {
+    priority: i8,
+    /// Its holder's recorded speed, which orders effects of the same priority.
+    speed: i32,
+    effect: Effect,
+    by: By,
+}
+
+/// How an effect changes a move's power.
+enum By {
+    /// An ability's or item's hook, with its holder.
+    Hook(PokemonId, BasePowerRun),
+    /// Always by this much.
+    Fixed(Modifier),
+}
+
+type BasePowerRun = fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> Option<Modifier>;
+
+/// The terrain's change to a move's power, if it makes one: Electric, Grassy and Psychic
+/// Terrain strengthen moves of their type by a user on the ground, and Grassy Terrain
+/// weakens Earthquake and Bulldoze on a target on the ground.
+fn terrain_power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<(MoveId, Modifier)> {
+    let terrain = battle.state.terrain()?.id;
+    let on_ground = |id| battle.grounded(id) == Grounded::Yes;
+    let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
+    let boosted = if is("electricterrain") {
+        Some(TypeName::Electric)
+    } else if is("grassyterrain") {
+        Some(TypeName::Grass)
+    } else if is("psychicterrain") {
+        Some(TypeName::Psychic)
+    } else {
+        None
+    };
+    let weakened = ["earthquake", "bulldoze"]
+        .iter()
+        .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
+    if is("grassyterrain") && weakened && on_ground(hit.target) {
+        Some((terrain, Modifier::HALF))
+    } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
+        Some((terrain, Modifier::TERRAIN))
+    } else {
+        None
+    }
 }
 
 /// Which stat a move attacks with and which it hits, before effects.
@@ -257,29 +338,49 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps
     // Showdown asks the user's effects, whoever's stat it is, as `ModifyAtk` or
     // `ModifySpA` by the move's category, even for Body Press, which attacks with
     // Defense: `getDamage` sets the stat back to Attack or Special Attack before the
-    // event. So nothing that changes Defense, such as snow, applies to it.
-    let (modifier, effects) = modifier(battle, hit.user, hit, |hooks| hooks.modify_attack);
+    // event. So nothing that changes Defense, such as snow, applies to it. The target's
+    // effects can change it too, as Thick Fat does.
+    let asked: [Asked; 2] = if data.category == MoveCategory::Physical {
+        [
+            (hit.user, |hooks| hooks.modify_atk),
+            (hit.target, |hooks| hooks.source_modify_atk),
+        ]
+    } else {
+        [
+            (hit.user, |hooks| hooks.modify_spa),
+            (hit.target, |hooks| hooks.source_modify_spa),
+        ]
+    };
+    let (modifier, effects) = modifier(battle, hit, &asked);
     let attack = modifier.apply(value);
     steps.push(changed("attack", value, attack, modifier, effects));
     attack
 }
 
-/// What a Pokémon's effects that change a stat make of it together, in order of
-/// priority, and the effects that changed it.
-fn modifier(
-    battle: &Battle<'_>,
-    holder: PokemonId,
-    hit: &Hit<'_>,
-    which: fn(&effects::Hooks) -> Option<effects::ModifyStat>,
-) -> (Modifier, Vec<Effect>) {
-    let mut hooks: Vec<_> = effects::of(battle, holder)
-        .into_iter()
-        .filter_map(|(effect, hooks)| which(&hooks).map(|hook| (effect, hook)))
-        .collect();
-    hooks.sort_by_key(|(_, hook)| -hook.priority);
+/// A Pokémon whose effects are asked to change a stat, and which of their hooks.
+type Asked = (
+    PokemonId,
+    fn(&effects::Hooks) -> Option<effects::ModifyStat>,
+);
+
+/// What Pokémon's effects that change a stat make of it together, and the effects that
+/// changed it. They go in order of priority, then by their holders' recorded speed,
+/// then abilities before items.
+fn modifier(battle: &Battle<'_>, hit: &Hit<'_>, asked: &[Asked]) -> (Modifier, Vec<Effect>) {
+    let mut hooks = Vec::new();
+    for &(holder, which) in asked {
+        let speed = battle.state.pokemon(holder).recorded_speed();
+        for (effect, hooks_of) in effects::of(battle, holder) {
+            if let Some(hook) = which(&hooks_of) {
+                hooks.push((hook.priority, speed, holder, effect, hook));
+            }
+        }
+    }
+    // Stable, so an ability stays before its holder's item.
+    hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
     let mut modifier = Modifier::ONE;
     let mut changed = Vec::new();
-    for (effect, hook) in hooks {
+    for (_, _, holder, effect, hook) in hooks {
         if let Some(change) = (hook.run)(battle, holder, hit) {
             modifier = modifier.chain(change);
             changed.push(effect);
@@ -320,7 +421,8 @@ fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Step
         by.push(Modifier::ONE_AND_A_HALF);
     }
     if stat == StatIdExceptHp::Def {
-        let (modifier, changed) = modifier(battle, hit.target, hit, |hooks| hooks.modify_defense);
+        let asked: [Asked; 1] = [(hit.target, |hooks| hooks.modify_defense)];
+        let (modifier, changed) = modifier(battle, hit, &asked);
         defense = modifier.apply(defense);
         if !changed.is_empty() {
             effects.extend(changed);
