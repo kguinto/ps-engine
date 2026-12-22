@@ -1,0 +1,81 @@
+{
+  "about": "Trace finds nothing to copy, as the only foe has Trace too, and copies the ability of the Pokémon that replaces the foe once it faints",
+  "subjects": ["ability:trace", "ability:intimidate"],
+  "expect": [
+    "|switch|p2a: Snorlax|Snorlax, L50, M|235/235",
+    "|-ability|p1a: Gardevoir|Intimidate|Trace|[from] ability: Trace|[of] p2a: Snorlax"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000005",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gardevoir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "trace",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 32 },
+          "moves": ["fissure"]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gardevoir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "trace",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": null,
+          "nature": "serious",
+          "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
+          "moves": ["nastyplot"]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p2": "switch 2"
+    }
+  ]
+}

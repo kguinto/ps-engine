@@ -17,7 +17,7 @@
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
-use crate::state::ACTIVE_PER_SIDE;
+use crate::trace::Change;
 use crate::{
     EffectMoment, Moment, Pick, PokemonId, Question, RollId, RollValue, StepError, switch_in,
 };
@@ -76,7 +76,12 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             index,
         };
         battle.pending.retain(|id| *id != out);
+        let shown = battle.pokemon_ref(out);
         send_out::drag(battle, SwitchAction { user: out, target });
+        battle.trace_change(|battle| Change::Dragged {
+            out: shown,
+            came_in: battle.pokemon_ref(target),
+        });
         switch_in::run_effects(battle, &[target])?;
         if battle.state.ended() {
             break;
@@ -95,7 +100,7 @@ fn bench(battle: &Battle<'_>, out: PokemonId) -> Vec<PokemonId> {
         .side(out.side)
         .lineup()
         .iter()
-        .skip(ACTIVE_PER_SIDE)
+        .skip(battle.state.active_per_side())
         .map(|&index| PokemonId {
             side: out.side,
             index,

@@ -121,7 +121,8 @@ fn pokemon_name(pokemon: &PokemonRef, state: &BattleState) -> String {
     }
 }
 
-const fn stat_name(stat: BoostStat) -> &'static str {
+/// A stat as Showdown's log names it, such as `atk`.
+pub(crate) const fn stat_name(stat: BoostStat) -> &'static str {
     match stat {
         BoostStat::Atk => "atk",
         BoostStat::Def => "def",
@@ -140,6 +141,7 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Silent => "silent",
         Tag::Still => "still",
         Tag::Miss => "miss",
+        Tag::Ohko => "ohko",
         Tag::NoTarget => "notarget",
         Tag::Anim => "anim",
         Tag::Spread => "spread",
@@ -180,6 +182,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Resisted => "-resisted",
         LineKind::Crit => "-crit",
         LineKind::Immune => "-immune",
+        LineKind::Ohko => "-ohko",
         LineKind::HitCount => "-hitcount",
         LineKind::Status => "-status",
         LineKind::Hint => "-hint",

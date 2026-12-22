@@ -21,7 +21,8 @@ use std::borrow::Cow;
 
 use super::MoveHooks;
 use crate::battle::Battle;
-use crate::{Arg, Effect, EffectName, LineKind, MoveId, PokemonId, StepError};
+use crate::trace::Holding;
+use crate::{Arg, Effect, EffectName, LineKind, MoveId, PokemonId, Remaining, StepError};
 
 /// Showdown's name for the condition, which is the move's.
 fn condition() -> EffectName {
@@ -35,11 +36,16 @@ fn imprison() -> MoveId {
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
-        let volatiles = battle.state.pokemon_mut(user).volatiles_mut();
-        if volatiles.contains_key(&condition()) {
+        if battle
+            .state
+            .pokemon(user)
+            .volatiles()
+            .contains_key(&condition())
+        {
             return Ok(false);
         }
-        volatiles.insert(condition(), None);
+        let on = Holding::Pokemon(user);
+        battle.set_condition(on, condition(), Remaining::UntilEnded);
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(user)),
             Arg::Effect(Effect::Move(imprison())),

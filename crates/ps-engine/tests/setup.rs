@@ -1,9 +1,9 @@
 //! Setting up a battle, and the two steps that start it.
 
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, PatchId, Phase,
-    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice, SideId,
-    SpecError, SpecProblem, SpeciesId, StatsTable, StepError, legal_choices, step,
+    AbilityId, BattleSpec, BattleState, Choices, GameType, Gender, MoveId, NatureId, PatchId,
+    Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice,
+    SideId, SpecError, SpecProblem, SpeciesId, StatsTable, StepError, legal_choices, step,
 };
 
 const NO_POINTS: StatsTable = StatsTable {
@@ -42,6 +42,7 @@ fn spec(team: Vec<PokemonSet>) -> BattleSpec {
     BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
+        game_type: GameType::Doubles,
         players: [
             PlayerSpec {
                 name: "Red".to_owned(),

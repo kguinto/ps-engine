@@ -84,6 +84,7 @@ t3:p1a:forewarn:move
 t3:p1a:moody:raises
 t3:p1a:moody:lowers
 t3:p1a:pickup:from
+t0:p1a:trace:target
 t3:p2a:bulletseed:p1a:hit2:focusband
 
 # Moves

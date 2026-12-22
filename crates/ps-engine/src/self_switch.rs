@@ -6,8 +6,8 @@
 //! action is over doesn't switch, as Showdown's `faint` clears the mark.
 //!
 //! Once the move's action is over, after the check for waiting effects that ends every
-//! action, Showdown gives Pursuit its chance, which checks for waiting effects again: a
-//! moment, counted though Champions has no Pursuit. Then it asks the user's player who
+//! action, Showdown gives Pursuit its chance, which checks for waiting effects again,
+//! though Champions has no Pursuit. Then it asks the user's player who
 //! comes in, and the other player waits. The turn stops there: the step ends with the
 //! moves still to come kept in the state, in the order Showdown's queue has them, with
 //! their fractions of priority (`RestOfTurn`). The step that takes the choice brings the
@@ -21,7 +21,7 @@
 use crate::battle::Battle;
 use crate::state::{Progress, RestOfTurn};
 use crate::use_move::MoveAction;
-use crate::{MoveId, PokemonId, Question, Slot};
+use crate::{MoveId, PokemonId, Slot, StepError};
 
 impl Battle<'_> {
     /// Marks a Pokémon to switch out once its move's action is over, if it still has HP
@@ -35,18 +35,21 @@ impl Battle<'_> {
 
 /// After an action, stops the turn to ask who replaces a Pokémon its move switched out,
 /// keeping `actions`, the moves still to come. Says whether it stopped.
-pub(crate) fn stop(battle: &mut Battle<'_>, actions: &[(MoveAction, i8)]) -> bool {
+pub(crate) fn stop(
+    battle: &mut Battle<'_>,
+    actions: &[(MoveAction, i8)],
+) -> Result<bool, StepError> {
     let Some((user, source)) = battle.switching_out.take() else {
-        return false;
+        return Ok(false);
     };
     let Some(position) = battle.state.position(user) else {
-        return false;
+        return Ok(false);
     };
     if battle.state.pokemon(user).hp() == 0 || !battle.can_bring_in(user.side) {
-        return false;
+        return Ok(false);
     }
     // Pursuit's chance, then the check for waiting effects after it.
-    battle.count_moment(Question::EffectOrder);
+    battle.check_waiting()?;
     let mut slots = [[false; 2]; 2];
     let slot = match position.slot {
         Slot::A => 0,
@@ -59,5 +62,5 @@ pub(crate) fn stop(battle: &mut Battle<'_>, actions: &[(MoveAction, i8)]) -> boo
         after: position,
         source,
     });
-    true
+    Ok(true)
 }

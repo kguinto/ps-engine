@@ -2,10 +2,12 @@
 //! be made, as Showdown's `chooseMove` and `chooseSwitch` check them.
 //!
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
-//! for a move that needs one, or a Pokémon to switch to by its place in the side's
-//! lineup. A side can also leave every choice to Showdown's automatic choice, which takes
-//! each Pokémon's first move that it can use. Struggle isn't supported yet, nor an
-//! automatic choice of a move that needs a target, which Showdown aims at random.
+//! for a move that needs one in doubles, or a Pokémon to switch to by its place in the
+//! side's lineup. In singles a target can be given or left out, as Showdown asks for one
+//! only when a side has two places on the field. A side can also leave every choice to
+//! Showdown's automatic choice, which takes each Pokémon's first move that it can use.
+//! Struggle isn't supported yet, nor an automatic choice in doubles of a move that needs
+//! a target, which Showdown aims at random.
 //!
 //! A move can be chosen with Mega Evolution (`mega.rs`). It's refused as invalid if the
 //! Pokémon can't Mega Evolve, or if another Pokémon on its side chose to in the same
@@ -32,9 +34,8 @@ use crate::pokemon::Trapped;
 use crate::recharge;
 use crate::reveal;
 use crate::send_out::SwitchAction;
-use crate::state::ACTIVE_PER_SIDE;
 use crate::use_move::{Chosen, MoveAction};
-use crate::{Choices, PokemonId, Position, SideChoice, SideId, Slot, SlotChoice, StepError};
+use crate::{Choices, GameType, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError};
 
 /// What a Pokémon on the field chose to do this turn.
 #[derive(Clone, Copy, Debug)]
@@ -67,17 +68,17 @@ fn read_side(
         }
         None => return Err(invalid("it has to choose what its Pokémon do".to_owned())),
     };
-    if slots.len() > ACTIVE_PER_SIDE {
+    let active = battle.state.game_type().active_per_side();
+    if slots.len() > active {
         return Err(invalid(format!(
-            "it chose for {} Pokémon, but has {ACTIVE_PER_SIDE} slots",
+            "it chose for {} Pokémon, but has {active} slots",
             slots.len()
         )));
     }
     // Showdown reads the choices slot by slot from the left. A slot whose Pokémon has
     // fainted is passed over without being named, but can be passed explicitly.
     let can_act = |index: usize| {
-        let slot = if index == 0 { Slot::A } else { Slot::B };
-        let position = Position::new(side, slot);
+        let position = Position::new(side, battle.state.slots()[index]);
         battle
             .state
             .at(position)
@@ -85,7 +86,7 @@ fn read_side(
             .map(|_| position)
     };
     let skip_fainted = |index: &mut usize| {
-        while *index < ACTIVE_PER_SIDE && can_act(*index).is_none() {
+        while *index < active && can_act(*index).is_none() {
             *index += 1;
         }
     };
@@ -94,7 +95,7 @@ fn read_side(
     let mut actions = Vec::new();
     let mut read = |slot: SlotChoice, index: &mut usize| -> Result<(), StepError> {
         if slot == SlotChoice::Pass {
-            if *index >= ACTIVE_PER_SIDE {
+            if *index >= active {
                 return Err(invalid("it chose for more Pokémon than it has".to_owned()));
             }
             if let Some(position) = can_act(*index) {
@@ -106,10 +107,7 @@ fn read_side(
             return Ok(());
         }
         skip_fainted(index);
-        let Some(position) = (*index < ACTIVE_PER_SIDE)
-            .then(|| can_act(*index))
-            .flatten()
-        else {
+        let Some(position) = (*index < active).then(|| can_act(*index)).flatten() else {
             return Err(invalid(
                 "it chose for more Pokémon than it has that can act".to_owned(),
             ));
@@ -141,7 +139,7 @@ fn read_side(
             // A side's automatic choice alone, as Showdown's `default`, fills every slot.
             loop {
                 skip_fainted(&mut index);
-                if index >= ACTIVE_PER_SIDE {
+                if index >= active {
                     break;
                 }
                 read(SlotChoice::Default, &mut index)?;
@@ -151,7 +149,7 @@ fn read_side(
         }
     }
     skip_fainted(&mut index);
-    if index < ACTIVE_PER_SIDE {
+    if index < active {
         return Err(invalid(
             "it has to choose for each of its Pokémon that can act".to_owned(),
         ));
@@ -174,7 +172,7 @@ pub(crate) fn read_switch(
             place + 1
         )));
     };
-    if usize::from(place) < ACTIVE_PER_SIDE {
+    if usize::from(place) < battle.state.game_type().active_per_side() {
         return Err(invalid(
             "it can't switch to a Pokémon on the field".to_owned(),
         ));
@@ -214,6 +212,8 @@ fn read_slot(
     let user = battle.state.at(position).expect("it's on the field");
     let pokemon = battle.state.pokemon(user);
     let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
+    // In singles, a move that would need a target in doubles can be left without one.
+    let doubles = battle.state.game_type() == GameType::Doubles;
     if recharge::must(pokemon) {
         return read_recharge(position, user, choice);
     }
@@ -237,7 +237,7 @@ fn read_slot(
                 .find(|&i| usable(i))
                 .expect("there is one");
             let id = pokemon.moves()[first].id;
-            if moves::needs_target(moves::target_type(battle.patch, pokemon, id)) {
+            if doubles && moves::needs_target(moves::target_type(battle.patch, pokemon, id)) {
                 return Err(StepError::Unported(Cow::Borrowed(
                     "a move aimed at random by an automatic choice",
                 )));
@@ -258,13 +258,16 @@ fn read_slot(
     };
     let kind = moves::target_type(battle.patch, pokemon, slot.id);
     let target = match target {
-        None if moves::needs_target(kind) => {
+        None if doubles && moves::needs_target(kind) => {
             return Err(invalid(format!("{} needs a target", slot.id)));
         }
         Some(_) if !moves::needs_target(kind) => {
             return Err(invalid(format!("{} can't be given a target", slot.id)));
         }
-        Some(target) if !moves::valid_target(kind, position, target) => {
+        Some(target)
+            if !battle.state.slots().contains(&target.slot)
+                || !moves::valid_target(kind, position, target) =>
+        {
             return Err(invalid(format!("{target} isn't a target for {}", slot.id)));
         }
         target => target,

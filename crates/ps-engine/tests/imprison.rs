@@ -61,6 +61,7 @@ fn with_team(p1a: PokemonSet, p2b: PokemonSet) -> BattleState {
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
+        game_type: ps_engine::GameType::Doubles,
         players: [
             player("Red", vec![p1a, snorlax_set()]),
             player("Blue", vec![gengar, p2b]),

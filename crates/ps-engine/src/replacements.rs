@@ -20,10 +20,10 @@
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
-use crate::state::{ACTIVE_PER_SIDE, Progress};
+use crate::state::Progress;
 use crate::{
-    Choices, Moment, PokemonId, Position, SideChoice, SideId, Slot, SlotChoice, StepError,
-    next_turn, switch_in, turn, turn_choice,
+    Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError, next_turn,
+    switch_in, turn, turn_choice,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -64,7 +64,7 @@ pub(crate) fn play(
             return Ok(());
         }
         if i + 1 == switches.len() {
-            battle.count_moment(crate::Question::EffectOrder);
+            battle.check_waiting()?;
         }
     }
     switch_in::run(battle, &entering)?;
@@ -110,9 +110,10 @@ fn read_side(
         }
         None => return Err(invalid("it has to choose who comes in".to_owned())),
     };
-    if list.len() > ACTIVE_PER_SIDE {
+    let active = battle.state.active_per_side();
+    if list.len() > active {
         return Err(invalid(format!(
-            "it chose for {} Pokémon, but has {ACTIVE_PER_SIDE} slots",
+            "it chose for {} Pokémon, but has {active} slots",
             list.len()
         )));
     }
@@ -171,8 +172,7 @@ struct Chooser<'b, 'a> {
 
 impl Chooser<'_, '_> {
     fn position(&self) -> Position {
-        let slot = if self.index == 0 { Slot::A } else { Slot::B };
-        Position::new(self.side, slot)
+        Position::new(self.side, self.battle.state.slots()[self.index])
     }
 
     fn invalid(&self, why: &str) -> StepError {
@@ -181,7 +181,7 @@ impl Chooser<'_, '_> {
 
     /// A slot that doesn't have to be filled passes, or one that can't be.
     fn pass(&mut self) -> Result<(), StepError> {
-        if self.index >= ACTIVE_PER_SIDE {
+        if self.index >= self.battle.state.active_per_side() {
             return Err(self.invalid("it chose for more slots than it has"));
         }
         if self.flags[self.index] {
@@ -197,10 +197,10 @@ impl Chooser<'_, '_> {
     /// Fills the next slot that has to be filled, with the Pokémon at `place` in the
     /// lineup, or with the first that can come in.
     fn switch(&mut self, place: Option<u8>) -> Result<(), StepError> {
-        while self.index < ACTIVE_PER_SIDE && !self.flags[self.index] {
+        while self.index < self.battle.state.active_per_side() && !self.flags[self.index] {
             self.index += 1;
         }
-        if self.index >= ACTIVE_PER_SIDE {
+        if self.index >= self.battle.state.active_per_side() {
             return Err(self.invalid("it chose more switches than it has slots to fill"));
         }
         let position = self.position();
@@ -232,7 +232,7 @@ impl Chooser<'_, '_> {
 /// The places in a side's lineup of the Pokémon off the field that can come in.
 fn bench(battle: &Battle<'_>, side: SideId) -> Vec<u8> {
     let lineup = battle.state.side(side).lineup();
-    (ACTIVE_PER_SIDE..lineup.len())
+    (battle.state.active_per_side()..lineup.len())
         .filter(|&place| {
             let id = PokemonId {
                 side,

@@ -3,7 +3,7 @@
 //! stack trace for it. `view/html.rs` puts them in a battle's page.
 
 use super::text::{accuracy_summary, damage_summary, speed_summary, stack_frame};
-use super::{Row, draws, effect_did, holder, modifier, roll_value};
+use super::{Row, draws, effect_did, holder, modifier, roll_value, step_effect};
 use crate::frame::escape;
 use crate::trace::{CalculationStep, StackFrame};
 
@@ -148,11 +148,7 @@ fn step_html(step: &CalculationStep) -> String {
     if let Some(stage) = step.stage {
         how.push(format!("stage {stage:+}"));
     }
-    let effects: Vec<_> = step
-        .effects
-        .iter()
-        .map(|e| format!("{} ({}): {}", e.effect, holder(e), effect_did(e)))
-        .collect();
+    let effects: Vec<_> = step.effects.iter().map(step_effect).collect();
     format!(
         "<tr><th>{}</th><td>{}<b>{}</b></td><td class=\"mute\">{}</td><td class=\"mute\">{}</td></tr>",
         escape(&step.name),
