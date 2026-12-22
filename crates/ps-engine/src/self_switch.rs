@@ -15,6 +15,10 @@
 //! (`[from] U-turn`), with its rolls named after the move's user
 //! (`t1:after-p1a:switch-order`), and then plays the rest of the turn (`turn.rs`).
 //!
+//! Revival Blessing uses the same request to ask which fainted Pokémon to revive
+//! (`moves/revivalblessing.rs`): its user is marked whether or not anyone can come in,
+//! and Pursuit gets no chance, since the user stays.
+//!
 //! Baton Pass, Shed Tail, Parting Shot and Chilly Reception also switch their users out,
 //! but do more, so they aren't ported (`moves.rs`).
 
@@ -31,6 +35,19 @@ impl Battle<'_> {
             self.switching_out = Some((user, id));
         }
     }
+
+    /// Marks a Pokémon that used Revival Blessing to be asked who it revives once its
+    /// action is over. Showdown marks it as switching out, whoever can come in.
+    pub(crate) fn revive_later(&mut self, user: PokemonId) {
+        if self.state.pokemon(user).hp() > 0 {
+            self.switching_out = Some((user, revival_blessing()));
+        }
+    }
+}
+
+/// Revival Blessing, which uses the switch request to pick whom to revive.
+pub(crate) fn revival_blessing() -> MoveId {
+    MoveId::new("revivalblessing").expect("Revival Blessing is a move")
 }
 
 /// After an action, stops the turn to ask who replaces a Pokémon its move switched out,
@@ -42,11 +59,15 @@ pub(crate) fn stop(battle: &mut Battle<'_>, actions: &[(MoveAction, i8)]) -> boo
     let Some(position) = battle.state.position(user) else {
         return false;
     };
-    if battle.state.pokemon(user).hp() == 0 || !battle.can_bring_in(user.side) {
+    let reviving = source == revival_blessing();
+    if battle.state.pokemon(user).hp() == 0 || !(reviving || battle.can_bring_in(user.side)) {
         return false;
     }
-    // Pursuit's chance, then the check for waiting effects after it.
-    battle.count_moment(Question::EffectOrder);
+    // Pursuit's chance, then the check for waiting effects after it. Showdown skips it
+    // for Revival Blessing, whose user doesn't leave.
+    if !reviving {
+        battle.count_moment(Question::EffectOrder);
+    }
     let mut slots = [[false; 2]; 2];
     let slot = match position.slot {
         Slot::A => 0,

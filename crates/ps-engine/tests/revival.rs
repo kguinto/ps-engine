@@ -1,0 +1,200 @@
+//! Revival Blessing: the switch request partway through the turn to pick whom to
+//! revive, the choices refused there, and the revival.
+//!
+//! These check the engine's own rules. Whether it does them as Showdown does is checked
+//! against recordings of Showdown, in `parity/`.
+
+use ps_engine::{
+    AbilityId, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
+    Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice,
+    SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, step,
+};
+
+fn set(species: &str, moves: &[&str]) -> PokemonSet {
+    PokemonSet {
+        nickname: None,
+        species: SpeciesId::new(species).unwrap(),
+        gender: Some(Gender::M),
+        shiny: false,
+        ability: AbilityId::new("honeygather").unwrap(),
+        item: None,
+        nature: NatureId::new("serious").unwrap(),
+        stat_points: StatsTable {
+            hp: 0,
+            atk: 0,
+            def: 0,
+            spa: 0,
+            spd: 0,
+            spe: 0,
+        },
+        moves: moves.iter().map(|id| MoveId::new(id).unwrap()).collect(),
+    }
+}
+
+/// A battle at its first turn, each side bringing its whole team in order.
+fn started(p1: Vec<PokemonSet>, p2: Vec<PokemonSet>) -> BattleState {
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let sizes = [p1.len(), p2.len()];
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        patch: None,
+        players: [player("Red", p1), player("Blue", p2)],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let team = |size: usize| Some(SideChoice::Team((0..).take(size).collect()));
+    let teams = Choices {
+        p1: team(sizes[0]),
+        p2: team(sizes[1]),
+    };
+    step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+fn aimed(target: Option<Position>) -> SlotChoice {
+    SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    }
+}
+
+/// The public lines of a kind.
+fn lines(output: &StepOutput, kind: LineKind) -> Vec<&ps_engine::Line> {
+    output
+        .log
+        .iter()
+        .filter_map(|entry| match entry {
+            LogEntry::Line(line) => Some(line),
+            LogEntry::Split { public, .. } => public.as_ref(),
+        })
+        .filter(|line| line.kind == kind)
+        .collect()
+}
+
+fn red(index: u8) -> PokemonId {
+    PokemonId {
+        side: SideId::P1,
+        index,
+    }
+}
+
+fn slots(slots: &[SlotChoice]) -> SideChoice {
+    SideChoice::Slots(slots.to_vec())
+}
+
+/// Red's Snorlax uses Memento and faints, and is replaced by the third. Next turn, Red's
+/// Pawmot, the fastest, uses Revival Blessing.
+fn after_revival_blessing() -> BattleState {
+    let state = started(
+        vec![
+            set("snorlax", &["memento"]),
+            set("pawmot", &["nastyplot", "revivalblessing"]),
+            set("snorlax", &["nastyplot"]),
+        ],
+        vec![
+            set("snorlax", &["nastyplot"]),
+            set("snorlax", &["nastyplot"]),
+        ],
+    );
+    let both = Some(slots(&[aimed(None), aimed(None)]));
+    let turn = step(
+        &state,
+        &Choices {
+            p1: Some(slots(&[aimed(Some(Position::P2A)), aimed(None)])),
+            p2: both.clone(),
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    let replaced = step(
+        &turn.state,
+        &Choices {
+            p1: Some(slots(&[SlotChoice::Switch(2)])),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    let revival = SlotChoice::Move {
+        index: 1,
+        target: None,
+        mega: false,
+    };
+    step(
+        &replaced.state,
+        &Choices {
+            p1: Some(slots(&[aimed(None), revival])),
+            p2: both,
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap()
+    .state
+}
+
+#[test]
+fn revival_blessing_asks_whom_to_revive_partway_through_the_turn() {
+    let state = after_revival_blessing();
+    assert_eq!(state.turn(), 2);
+    assert_eq!(state.reviving(), Some(Position::P1B));
+    let Phase::Awaiting(requests) = state.phase() else {
+        panic!("the battle goes on");
+    };
+    let Request::Switch { slots, side } = &requests.p1 else {
+        panic!("Red chooses whom to revive");
+    };
+    assert_eq!(slots, &[false, true]);
+    assert!(side.pokemon[1].reviving);
+    assert!(matches!(requests.p2, Request::Wait { .. }));
+}
+
+#[test]
+fn only_a_fainted_pokemon_can_be_revived() {
+    let state = after_revival_blessing();
+    for choice in [
+        SlotChoice::Switch(0),
+        SlotChoice::Switch(1),
+        SlotChoice::Switch(5),
+    ] {
+        let refused = step(
+            &state,
+            &Choices {
+                p1: Some(slots(&[choice])),
+                p2: None,
+            },
+            Rolls::likeliest(),
+        );
+        assert!(
+            matches!(refused, Err(StepError::InvalidChoice(_))),
+            "{choice:?}"
+        );
+    }
+}
+
+#[test]
+fn the_pokemon_revived_comes_back_with_half_its_hp_and_the_turn_goes_on() {
+    let state = after_revival_blessing();
+    for choice in [SlotChoice::Default, SlotChoice::Switch(2)] {
+        let rest: StepOutput = step(
+            &state,
+            &Choices {
+                p1: Some(slots(&[choice])),
+                p2: None,
+            },
+            Rolls::likeliest(),
+        )
+        .unwrap();
+        let snorlax = rest.state.pokemon(red(0));
+        assert_eq!(snorlax.hp(), snorlax.stats().hp / 2);
+        assert_eq!(rest.state.position(red(0)), None);
+        assert_eq!(lines(&rest, LineKind::Heal).len(), 1);
+        assert_eq!(lines(&rest, LineKind::Boost).len(), 3);
+        assert_eq!(rest.state.reviving(), None);
+        assert_eq!(rest.state.turn(), 3);
+    }
+}

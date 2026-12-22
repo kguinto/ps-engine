@@ -107,6 +107,7 @@ mod recharge;
 mod replacements;
 mod request;
 mod reveal;
+mod revival;
 mod rolls;
 mod self_switch;
 mod send_out;

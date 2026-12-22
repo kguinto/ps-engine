@@ -17,6 +17,9 @@
 //!
 //! A Pokémon that has to recharge is offered only Recharge, and told it's trapped, with
 //! nothing hidden (`recharge.rs`).
+//!
+//! A Pokémon that used Revival Blessing is shown as `reviving` while its player is asked
+//! whom to revive.
 
 use crate::pokemon::Trapped;
 use crate::state::{ACTIVE_PER_SIDE, Progress};
@@ -182,9 +185,21 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
                     ability: pokemon.ability(),
                     item: pokemon.item(),
                     commanding: false,
-                    reviving: false,
+                    reviving: reviving(state, side, place),
                 }
             })
             .collect(),
     }
+}
+
+/// Whether the Pokémon at a place in a side's lineup is asked whom to revive with
+/// Revival Blessing: Showdown's `reviving`, set while its slot condition is there.
+fn reviving(state: &BattleState, side: SideId, place: usize) -> bool {
+    state.reviving().is_some_and(|at| {
+        let slot = match at.slot {
+            Slot::A => 0,
+            Slot::B => 1,
+        };
+        at.side == side && slot == place
+    })
 }

@@ -187,7 +187,7 @@ pub(crate) fn switch_order(
 
 /// The moves still to come in the order they'll be used, as Showdown sorts its queue:
 /// by priority with its fraction, then by Speed.
-fn order(
+pub(crate) fn order(
     battle: &mut Battle<'_>,
     actions: &[(MoveAction, i8)],
 ) -> Result<Vec<Position>, StepError> {
