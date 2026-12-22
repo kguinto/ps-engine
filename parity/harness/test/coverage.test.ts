@@ -82,6 +82,58 @@ function missedAfter(before: string, code: string): string[] {
   return missedBlocks(text, ran, { file: '', start: 0, end: text.length }, 9).map(b => b.name);
 }
 
+/** What's missed in generation 9 in code made of these pieces, which ran if they're marked. */
+function missedIn(pieces: [code: string, ran: boolean][]): string[] {
+  const text = pieces.map(([code]) => code).join('');
+  const ran = new Uint8Array(text.length);
+  let at = 0;
+
+  for (const [code, hasRan] of pieces) {
+    ran.fill(hasRan ? 1 : 0, at, at + code.length);
+    at += code.length;
+  }
+
+  return missedBlocks(text, ran, { file: '', start: 0, end: text.length }, 9).map(b => b.name);
+}
+
+test("running a block doesn't rename a later one with the same code", () => {
+  for (const [firstRan, names] of [
+    [false, ['return;', 'return; (2)']],
+    [true, ['return; (2)']],
+  ] as const) {
+    const missed = missedIn([
+      ['if (a) ', true],
+      ['return;', firstRan],
+      ['\n  if (b) ', true],
+      ['return;', false],
+    ]);
+    assert.deepEqual(missed, names);
+  }
+});
+
+test('a block is numbered by the same code anywhere before it, collapsed as its name is', () => {
+  assert.deepEqual(
+    missedIn([
+      // Inside a longer block, with different whitespace, and in a comment.
+      ['if (a) {  return\n  false; } // return false;\n', true],
+      ['return false;', false],
+      [' x;', true],
+      ['return false; y();', false],
+    ]),
+    ['return false; (3)', 'return false; y();'],
+  );
+  // A long block's name shows only the start of its code, so only that has to match.
+  const long = `f(${'1, '.repeat(70)}1);`;
+  assert.deepEqual(
+    missedIn([
+      [`${long} g();`, false],
+      [' x;', true],
+      [`${long} h();`, false],
+    ]),
+    [`${long.slice(0, 120)}…`, `${long.slice(0, 120)}… (2)`],
+  );
+});
+
 test('code that only runs in another generation is recognised after each kind of check', () => {
   for (const [before, code] of [
     ['if (this.gen <= 4) ', '{ old(); }'],
