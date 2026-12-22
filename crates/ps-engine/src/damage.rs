@@ -19,6 +19,15 @@
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
 //!
+//! Effects that change the same thing go by priority, then their holders' recorded
+//! speed. Showdown breaks a tie between different holders at the same priority and speed
+//! with a random order, which the harness records only for the final modifiers
+//! (`damage-order`). The engine keeps the order it gathered them in instead: the
+//! multipliers it has chain to the same result in either order, as two multipliers
+//! always do and each of these steps can have at most two from different holders at
+//! the same priority, and a second Fairy Aura adds nothing. An effect ported later that
+//! makes a third has to settle the tie as Showdown does.
+//!
 //! When the step's trace is on, each step is kept with its rounding and the effects that
 //! changed it ([`Steps`]), named as the harness names Showdown's, and the calculation goes
 //! in the trace once it's done. When it's off, nothing is kept.
