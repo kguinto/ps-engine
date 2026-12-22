@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn it_has_the_verdict_lines_rolls_and_damage() {
         let text = shown(None);
-        assert!(text.contains("engine: unported: attacks"));
+        assert!(text.contains("engine: unported: move: Protect"));
         assert!(text.contains("|move|"));
         assert!(text.contains("roll    1: 1 of "));
         assert!(text.contains("damage  "));

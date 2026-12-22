@@ -1,39 +1,35 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: a foe's Imprison (`moves/imprison.rs`) or paralysis (`paralysis.rs`) may
-//! stop the move. PP is taken, or the move can't be used if there's none left. The log
-//! says the move was used. The move's own check that it can hit runs, then whether the
-//! target's types are immune to it, then whether a Dark type is immune to it for being
-//! made faster by Prankster, then its accuracy is rolled, unless it can't miss. Then an
-//! attack hits (`attack.rs`). A status move changes stats, heals, gives a status, or
-//! does what its code does instead; Showdown writes `-fail` for one only where something
-//! said it failed: healing at full HP, a status that can't start (`changes.rs`), or its
-//! code. Stats that can't go any further say so on their own lines. Last, effects that
-//! act after any move do.
+//! In order: its targets are found (`targets.rs`). A Pokémon that flinched can't move, a
+//! foe's Imprison may stop the move (`moves/imprison.rs`), and so may paralysis
+//! (`paralysis.rs`). PP is taken, or the move can't be used if there's none left. The
+//! log says the move was used. Then the steps that decide which targets it reaches run
+//! (`hit_steps.rs`), and an attack hits them (`attack.rs`). A status move changes
+//! stats, heals, gives a status, or does what its code does instead; Showdown writes
+//! `-fail` for one only where something said it failed: healing at full HP, a status
+//! that can't start (`changes.rs`), or its code. Stats that can't go any further say so
+//! on their own lines. Last, effects that act after any move do.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
-//! `[still]` or `[miss]` to it, and `[still]` hides its target.
+//! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
+//! `[spread]` and the positions it hit.
 //!
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
-use std::borrow::Cow;
+use ps_data::MoveCategory;
 
-use ps_data::{Accuracy, MoveCategory};
-
-use crate::attack;
+use crate::attack::{self, Attack};
 use crate::battle::Battle;
-use crate::damage::Hit;
 use crate::effects;
-use crate::grounded::Grounded;
+use crate::hit_steps;
 use crate::moves::{self, Usable};
 use crate::paralysis;
-use crate::type_chart;
+use crate::targets;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, HpInfo, LineKind,
-    Moment, MoveId, MoveTarget, PokemonId, Position, Question, RollId, RollTarget, Stage,
-    StepError, Tag, TypeName,
+    Arg, Effect, EffectMoment, EffectName, HpInfo, LineKind, Moment, MoveId, PokemonId, Position,
+    Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -55,9 +51,27 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
     let usable = moves::usable(battle, id)?;
-    let target = target(battle, action, position)?;
-    // Showdown's `BeforeMove` event: a foe's Imprison, then paralysis, may stop the move
-    // before it's used.
+    let name = Effect::Move(id).name();
+    let aim = targets::aim(
+        battle,
+        user,
+        id,
+        action.target,
+        battle.next_use(position, name),
+    )?;
+    // A flinch stops the move before PP is taken, and before effects that act after a
+    // move: Showdown's `BeforeMove`.
+    let flinch = EffectName::new("flinch").expect("an effect");
+    if battle.state.pokemon(user).volatiles().contains_key(&flinch) {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(user)),
+            Arg::Text("flinch".into()),
+        ];
+        battle.add(LineKind::Cant, args);
+        return Ok(());
+    }
+    // A foe's Imprison or paralysis may stop it too, in that order after flinching, by
+    // Showdown's priorities.
     if moves::imprison::stops_move(battle, user, id)?
         || paralysis::stops_move(battle, user, position)?
     {
@@ -83,7 +97,59 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     slot.pp -= 1;
     battle.state.pokemon_mut(user).set_last_move(id);
-    // A Choice item locks its holder into the move, as Showdown's `onModifyMove` for it.
+    lock_choice(battle, user);
+    let occurrence = battle.count_use(position, name);
+
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Effect(Effect::Move(id)),
+        Arg::Pokemon(battle.pokemon_ref(aim.shown)),
+    ];
+    battle.add_move_line(args);
+
+    // Showdown decides a move is a spread move before any target is checked.
+    let spread = aim.targets.len() > 1;
+    let accuracy = |battle: &Battle<'_>, target| RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(attack::moment(battle, position, name, user, target, None)),
+        occurrence,
+        question: Question::Accuracy,
+    };
+    let reached = hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?;
+    if usable.data.category == MoveCategory::Status {
+        if let Some(&target) = reached.first() {
+            apply(battle, &usable, user, target)?;
+        }
+    } else {
+        let attack = Attack {
+            usable: &usable,
+            user,
+            position,
+            targets: reached,
+            spread,
+            occurrence,
+        };
+        attack::run(battle, &attack)?;
+    }
+
+    let after = RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect: name,
+            target: None,
+            hit: None,
+            stage: Some(Stage::AfterMove),
+        }),
+        occurrence,
+        question: Question::EffectOrder,
+    };
+    effects::after_move(battle, after)
+}
+
+/// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
+/// for it.
+fn lock_choice(battle: &mut Battle<'_>, user: PokemonId) {
     let choice = battle
         .state
         .pokemon(user)
@@ -98,247 +164,6 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             .entry(lock)
             .or_insert(None);
     }
-    let occurrence = battle.count_use(position, Effect::Move(id).name());
-    let moment = |target, stage| EffectMoment {
-        user: position,
-        effect: Effect::Move(id).name(),
-        target,
-        hit: None,
-        stage,
-    };
-
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(id)),
-        Arg::Pokemon(battle.pokemon_ref(target)),
-    ];
-    battle.add_move_line(args);
-
-    let roll_target = if target == user {
-        RollTarget::User
-    } else {
-        let at = battle
-            .state
-            .position(target)
-            .expect("its target is on the field");
-        RollTarget::Position(at)
-    };
-    let accuracy = RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(moment(Some(roll_target), None)),
-        occurrence,
-        question: Question::Accuracy,
-    };
-    if hits(battle, &usable, user, target, accuracy)? {
-        if usable.data.category == MoveCategory::Status {
-            apply(battle, &usable, user, target)?;
-        } else {
-            let hit = Hit {
-                usable: &usable,
-                user,
-                target,
-                spread: false,
-                moment: moment(Some(roll_target), None),
-                occurrence,
-            };
-            attack::hit(battle, &hit)?;
-        }
-    }
-
-    let after = RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(moment(None, Some(Stage::AfterMove))),
-        occurrence,
-        question: Question::EffectOrder,
-    };
-    effects::after_move(battle, after)
-}
-
-/// Who the move is aimed at.
-fn target(
-    battle: &Battle<'_>,
-    action: MoveAction,
-    position: Position,
-) -> Result<PokemonId, StepError> {
-    let user = battle.state.pokemon(action.user);
-    let kind = moves::target_type(battle.patch, user, action.id);
-    // Moves aimed at the user, its side or the whole field show the user as their target.
-    if matches!(
-        kind,
-        MoveTarget::Self_ | MoveTarget::AllySide | MoveTarget::All
-    ) {
-        return Ok(action.user);
-    }
-    let aimed = action
-        .target
-        .filter(|at| moves::valid_target(kind, position, *at))
-        .and_then(|at| battle.state.at(at))
-        .filter(|id| battle.state.pokemon(*id).hp() > 0);
-    // Showdown picks another target at random if the one chosen has gone.
-    aimed.ok_or(StepError::Unported(Cow::Borrowed(
-        "a move whose target has gone",
-    )))
-}
-
-/// The steps before a move hits: its own check, then accuracy. Writes why it didn't
-/// hit, if it didn't.
-fn hits(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-    name: RollId,
-) -> Result<bool, StepError> {
-    if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit)
-        && !try_hit(battle, user, target)
-    {
-        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        battle.attr_last_move(Tag::Still);
-        return Ok(false);
-    }
-    // Psychic Terrain stops a move with raised priority aimed at a foe, unless the foe
-    // isn't grounded, which isn't ported.
-    let psychic = MoveId::new("psychicterrain").expect("a move");
-    if battle.state.terrain().is_some_and(|t| t.id == psychic)
-        && moves::priority(&battle.state, user, usable.data) > 0
-        && user.side != target.side
-    {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "Psychic Terrain stopping a move",
-        )));
-    }
-    if !immunity(battle, usable, target) {
-        return Ok(false);
-    }
-    if !prankster_affects(battle, usable, user, target) {
-        return Ok(false);
-    }
-    let Some(accuracy) = accuracy(battle, usable, user, target)? else {
-        return Ok(true);
-    };
-    if battle.dice.chance(name, accuracy, 100)? {
-        return Ok(true);
-    }
-    battle.attr_last_move(Tag::Miss);
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Pokemon(battle.pokemon_ref(target)),
-    ];
-    battle.add(LineKind::Miss, args);
-    Ok(false)
-}
-
-/// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
-/// says so if not. Status moves ignore types unless their data says otherwise. A Ground
-/// move affects only Pokémon on the ground.
-fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool {
-    let data = usable.data;
-    if data
-        .ignore_immunity
-        .unwrap_or(data.category == MoveCategory::Status)
-    {
-        return true;
-    }
-    let mut args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
-    if data.r#type == TypeName::Ground {
-        match battle.grounded(target) {
-            Grounded::Yes => return true,
-            Grounded::Flying => {}
-            Grounded::Levitate => {
-                let levitate = AbilityId::new("levitate").expect("an ability");
-                let from = Arg::Effect(Effect::Ability(levitate));
-                args.push(Arg::Tag(Tag::From, Some(Box::new(from))));
-            }
-        }
-    } else {
-        let types = battle.state.pokemon(target).types();
-        if !type_chart::immune(battle.patch, data.r#type, types) {
-            return true;
-        }
-    }
-    battle.add(LineKind::Immune, args);
-    false
-}
-
-/// Whether a move made faster by Prankster can affect its target, and says so if not:
-/// a Dark-type foe is immune, as Showdown's `hitStepTryImmunity`. Showdown adds a hint
-/// first, unless the move's status is one the target's types couldn't have anyway.
-fn prankster_affects(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-) -> bool {
-    let prankster = AbilityId::new("prankster").expect("an ability");
-    let boosted = usable.data.category == MoveCategory::Status
-        && battle.state.pokemon(user).ability() == prankster;
-    let types = battle.state.pokemon(target).types();
-    if !boosted || user.side == target.side || !type_chart::immune_to_prankster(types) {
-        return true;
-    }
-    let immune_anyway = usable
-        .data
-        .status
-        .is_some_and(|status| type_chart::immune_to_status(status, types));
-    if !immune_anyway {
-        let hint = "Since gen 7, Dark is immune to Prankster moves.";
-        battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
-    }
-    battle.add(
-        LineKind::Immune,
-        vec![Arg::Pokemon(battle.pokemon_ref(target))],
-    );
-    false
-}
-
-/// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
-/// `hitStepAccuracy`. Its user's accuracy and its target's evasion change it by stage.
-fn accuracy(
-    battle: &Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-) -> Result<Option<u32>, StepError> {
-    let Accuracy::Percent(accuracy) = usable.data.accuracy else {
-        return Ok(None);
-    };
-    if usable.data.target == MoveTarget::Self_ {
-        return Ok(None);
-    }
-    let has = |id: PokemonId, ability: &str| {
-        battle.state.pokemon(id).ability() == AbilityId::new(ability).expect("an ability")
-    };
-    let sandstorm = ConditionId::new("sandstorm").expect("a condition");
-    if has(target, "sandveil") && battle.state.weather().is_some_and(|w| w.id == sandstorm) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "ability: Sand Veil's evasion in a sandstorm",
-        )));
-    }
-    // No Guard makes moves by or at its holder always hit.
-    if has(user, "noguard") || has(target, "noguard") {
-        return Ok(None);
-    }
-    let mut accuracy = u32::from(accuracy);
-    let mut net = i32::from(battle.state.pokemon(user).boosts().get(BoostStat::Accuracy));
-    if usable.data.ignore_evasion != Some(true) {
-        net -= i32::from(
-            battle
-                .state
-                .pokemon(target)
-                .boosts()
-                .get(BoostStat::Evasion),
-        );
-    }
-    let net = net.clamp(-6, 6);
-    let stage = net.unsigned_abs();
-    // Showdown: accuracy * (3 + stage) / 3 raised, accuracy * 3 / (3 + stage) lowered,
-    // rounded down.
-    if net > 0 {
-        accuracy = accuracy * (3 + stage) / 3;
-    } else if net < 0 {
-        accuracy = accuracy * 3 / (3 + stage);
-    }
-    Ok(Some(accuracy))
 }
 
 /// What a move does on hitting, as Showdown's `runMoveEffects` for one target.
@@ -362,7 +187,7 @@ fn apply(
                 Arg::Text("heal".into()),
             ];
             battle.add(LineKind::Fail, args);
-            battle.attr_last_move(Tag::Still);
+            battle.attr_last_move(Tag::Still, None);
             return Ok(());
         }
         // Showdown rounds to the nearest, halves up, and heals at least 1.
@@ -385,7 +210,7 @@ fn apply(
         && !(hooks.hit)(battle, user, target)?
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        battle.attr_last_move(Tag::Still);
+        battle.attr_last_move(Tag::Still, None);
     }
     Ok(())
 }

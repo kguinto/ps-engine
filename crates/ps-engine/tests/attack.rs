@@ -391,3 +391,222 @@ fn overgrow_strengthens_grass_moves_at_a_third_of_hp() {
     // is raised to 153.
     assert_eq!(lost, [(67, 82), (100, 9)]);
 }
+
+#[test]
+fn side_effects_roll_and_can_make_the_target_flinch() {
+    let snorlax = || set("snorlax", "honeygather", &["nastyplot"]);
+    let state = started(&["ironhead"], snorlax());
+    let names = |output: &StepOutput| -> Vec<String> {
+        output.rolls.iter().map(|r| r.id.to_string()).collect()
+    };
+    // A 30% flinch doesn't happen at the likeliest.
+    let hit = attack(&state, &[]).unwrap();
+    // Accuracy, crit and damage come first.
+    assert_eq!(names(&hit)[3], "t1:p1a:ironhead:p2a:flinch");
+    assert!(lines(&hit, LineKind::Cant).is_empty());
+
+    // Kangaskhan is faster, so Snorlax flinches, and Nasty Plot isn't used.
+    let flinched = attack(
+        &state,
+        &[("t1:p1a:ironhead:p2a:flinch", RollValue::Happens(true))],
+    )
+    .unwrap();
+    let cant = lines(&flinched, LineKind::Cant);
+    assert_eq!(cant.len(), 1);
+    assert_eq!(cant[0].args[1], Arg::Text("flinch".into()));
+    assert_eq!(
+        flinched.state.pokemon(TARGET).moves()[0].pp,
+        state.pokemon(TARGET).moves()[0].pp
+    );
+    // The flinch is gone by the end of the turn.
+    assert!(flinched.state.pokemon(TARGET).volatiles().is_empty());
+
+    // Shield Dust stops the side effect, and its roll.
+    let state = started(&["ironhead"], set("snorlax", "shielddust", &["nastyplot"]));
+    let shielded = attack(&state, &[]).unwrap();
+    assert_eq!(names(&shielded).len(), 3);
+}
+
+#[test]
+fn stat_changes_to_the_user_always_roll() {
+    let state = started(
+        &["closecombat"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let hit = attack(&state, &[]).unwrap();
+    let record = hit
+        .rolls
+        .iter()
+        .find(|r| r.id.to_string() == "t1:p1a:closecombat:self:effect")
+        .unwrap();
+    assert!(!record.matters);
+    let boosts = hit.state.pokemon(KANGASKHAN).boosts();
+    assert_eq!((boosts.def, boosts.spd), (-1, -1));
+}
+
+#[test]
+fn a_side_effect_can_paralyse() {
+    let paralyse = [("t1:p1a:thunderbolt:p2a:par", RollValue::Happens(true))];
+    let state = started(
+        &["thunderbolt"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let hit = attack(&state, &paralyse).unwrap();
+    assert_eq!(
+        hit.state.pokemon(TARGET).status(),
+        Some(ps_engine::StatusId::Par)
+    );
+    assert_eq!(lines(&hit, LineKind::Status).len(), 1);
+    // An Electric type can't be paralysed, and nothing is said.
+    let state = started(
+        &["thunderbolt"],
+        set("raichu", "honeygather", &["nastyplot"]),
+    );
+    let hit = attack(&state, &paralyse).unwrap();
+    assert_eq!(hit.state.pokemon(TARGET).status(), None);
+    assert!(lines(&hit, LineKind::Status).is_empty());
+}
+
+#[test]
+fn a_status_from_a_side_effect_isnt_supported_yet() {
+    let burn = [("t1:p1a:flamethrower:p2a:brn", RollValue::Happens(true))];
+    let state = started(
+        &["flamethrower"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let error = attack(&state, &burn).unwrap_err();
+    assert_eq!(error, StepError::Unported("status: brn".into()));
+    // A Fire type can't be burned, so nothing stops.
+    let state = started(
+        &["flamethrower"],
+        set("arcanine", "honeygather", &["nastyplot"]),
+    );
+    assert!(attack(&state, &burn).is_ok());
+}
+
+#[test]
+fn a_spread_move_hits_each_foe_and_says_so() {
+    let state = started(
+        &["rockslide"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+        p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+    };
+    let chosen = BTreeMap::from([(
+        "t1:p1a:rockslide:shown-target".parse().unwrap(),
+        RollValue::Pick(ps_engine::Pick::Position(Position::P2B)),
+    )]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let hit = step(&state, &choices, rolls).unwrap();
+    let names: Vec<String> = hit.rolls.iter().map(|r| r.id.to_string()).collect();
+    assert_eq!(
+        names,
+        [
+            "t1:p1a:rockslide:shown-target",
+            "t1:p1a:rockslide:p2a:accuracy",
+            "t1:p1a:rockslide:p2b:accuracy",
+            "t1:p1a:rockslide:p2a:crit",
+            "t1:p1a:rockslide:p2a:damage",
+            "t1:p1a:rockslide:p2b:crit",
+            "t1:p1a:rockslide:p2b:damage",
+            "t1:p1a:rockslide:p2a:flinch",
+            "t1:p1a:rockslide:p2b:flinch",
+        ]
+    );
+    let rock_slide = ps_engine::Effect::Move(MoveId::new("rockslide").unwrap());
+    let moves = lines(&hit, LineKind::Move);
+    let line = moves
+        .iter()
+        .find(|line| line.args[1] == Arg::Effect(rock_slide))
+        .unwrap();
+    // It names the chosen foe, and says which positions it hit.
+    assert!(matches!(&line.args[2], Arg::Pokemon(p) if p.position == Some(Position::P2B)));
+    assert_eq!(
+        line.args[3],
+        Arg::Tag(
+            ps_engine::Tag::Spread,
+            Some(Box::new(Arg::Text("p2a,p2b".into())))
+        )
+    );
+    assert_eq!(lines(&hit, LineKind::Damage).len(), 2);
+}
+
+#[test]
+fn a_multi_hit_move_rolls_its_hits_and_counts_them() {
+    let state = started(
+        &["bulletseed"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    // Two or three hits are likeliest; the lower is taken.
+    let likeliest = attack(&state, &[]).unwrap();
+    assert_eq!(lines(&likeliest, LineKind::Damage).len(), 2);
+    let five = attack(&state, &[("t1:p1a:bulletseed:hits", RollValue::Number(5))]).unwrap();
+    assert_eq!(lines(&five, LineKind::Damage).len(), 5);
+    let count = lines(&five, LineKind::HitCount);
+    assert_eq!(count[0].args[1], Arg::Number(5));
+    assert!(
+        five.rolls
+            .iter()
+            .any(|r| r.id.to_string() == "t1:p1a:bulletseed:p2a:hit5:damage")
+    );
+}
+
+#[test]
+fn body_press_uses_defense_but_snow_doesnt_raise_it() {
+    // Showdown asks effects about the attacking stat as `ModifyAtk` for any physical
+    // move, so snow's raise to an Ice type's Defense, which answers `ModifyDef`, doesn't
+    // reach Body Press's user.
+    let hit_in = |partner: &str| {
+        let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+            name: name.to_owned(),
+            team,
+        };
+        let plot = |species, ability| set(species, ability, &["nastyplot"]);
+        let state = BattleState::new(&BattleSpec {
+            regulation: RegulationId::new("M-D").unwrap(),
+            patch: None,
+            players: [
+                player(
+                    "Red",
+                    vec![
+                        set("abomasnow", "honeygather", &["bodypress"]),
+                        plot("metagross", partner),
+                    ],
+                ),
+                player(
+                    "Blue",
+                    vec![
+                        plot("snorlax", "honeygather"),
+                        plot("garchomp", "honeygather"),
+                    ],
+                ),
+            ],
+        })
+        .unwrap();
+        let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+        let teams = || Some(SideChoice::Team(vec![0, 1]));
+        let teams = Choices {
+            p1: teams(),
+            p2: teams(),
+        };
+        let state = step(&preview.state, &teams, Rolls::likeliest())
+            .unwrap()
+            .state;
+        let hit = attack(&state, &[]).unwrap();
+        hp_lost(&state, &hit, TARGET)
+    };
+    // Defense 95 against Snorlax's 85: 41, 38 at 93%, doubled as Fighting against
+    // Normal.
+    assert_eq!(hit_in("honeygather"), 76);
+    assert_eq!(hit_in("snowwarning"), 76);
+}

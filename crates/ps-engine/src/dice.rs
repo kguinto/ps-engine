@@ -217,6 +217,72 @@ impl<'a> Dice<'a> {
         Ok(percent)
     }
 
+    /// One of a list, as Showdown's `sample`: the item at `random(len)`. A result can
+    /// be in the list more than once, which makes it likelier. With nothing chosen it's
+    /// the likeliest, the first listed if equal. A chosen result that isn't in the list
+    /// doesn't fit.
+    pub(crate) fn sample(
+        &mut self,
+        id: RollId,
+        list: &[RollValue],
+    ) -> Result<RollValue, StepError> {
+        let len = u32::try_from(list.len()).expect("a list to pick from is short");
+        let mut options: Vec<RollOption> = Vec::new();
+        for value in list {
+            match options.iter_mut().find(|option| option.value == *value) {
+                Some(option) => option.odds.numerator += 1,
+                None => options.push(RollOption {
+                    value: value.clone(),
+                    odds: Odds {
+                        numerator: 1,
+                        denominator: len,
+                    },
+                }),
+            }
+        }
+        let likeliest = options
+            .iter()
+            .rev()
+            .max_by_key(|option| option.odds.numerator)
+            .expect("there's something to pick")
+            .value
+            .clone();
+        let chosen = match self.rolls.chosen.get(&id) {
+            Some(value) if list.contains(value) => Some(value.clone()),
+            Some(_) => {
+                self.unfit.insert(id);
+                None
+            }
+            None => None,
+        };
+        let (value, number) = if let Some(value) = &chosen {
+            self.came_up.insert(id);
+            (value.clone(), None)
+        } else {
+            match self.rolls.rest {
+                Rest::Likeliest => (likeliest.clone(), None),
+                Rest::List(_) => {
+                    let number = self.number()?;
+                    (list[random(number, len) as usize].clone(), Some(number))
+                }
+            }
+        };
+        // The smallest number that gives the first place the result is in.
+        let place = list.iter().position(|v| *v == value).expect("it's listed") as u64;
+        let smallest = u32::try_from((place << 32).div_ceil(u64::from(len)))
+            .expect("it's less than 2^32 because the place is less than the length");
+        self.records.push(RollRecord {
+            id,
+            matters: options.len() > 1,
+            options,
+            default: likeliest,
+            value: value.clone(),
+            chosen: chosen.is_some(),
+            numbers: vec![number.unwrap_or(smallest)],
+        });
+        Ok(value)
+    }
+
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.
     fn shuffle(&mut self, group: &[Position]) -> Result<Vec<Position>, StepError> {
         let mut group = group.to_vec();
