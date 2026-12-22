@@ -672,28 +672,21 @@
 "engine": {
  "battle": {
   "methods": 106,
-  "not_run": [
-   "showOpenTeamSheets"
-  ],
   "missed": {
    "fieldEvent": [
-    "return;",
     "{ continue; } (2)",
     "{ continue; } (3)"
    ],
    "runEvent": [
-    "continue;",
-    "{ continue; }"
+    "continue;"
    ],
    "possibleSwitches": [
-    "return [];",
     "(action) => action.target"
    ],
    "endTurn": [
     "{ this.add(\"-start\", pokemon, \"typeadd\", pokemon.addedType, \"[silent]\"); }"
    ],
    "boost": [
-    "return false;",
     "return false; (2)"
    ],
    "spreadDamage": [
@@ -704,8 +697,7 @@
    ],
    "heal": [
     "damage = 1;",
-    "return false;",
-    "return false; (2)"
+    "return false;"
    ],
    "validTargetLoc": [
     "case \"randomNormal\":"
@@ -719,9 +711,6 @@
     "const adjacentAllies = pokemon.adjacentAllies().filter((ally) => !ally.volatiles[\"commanding\"]); return adjacentAllies.l…",
     ": null"
    ],
-   "resolveFaints": [
-    "return true;"
-   ],
    "runAction": [
     "{ this.queue.addChoice({ choice: \"instaswitch\", pokemon: action.target, target: action.target }); }"
    ],
@@ -730,11 +719,7 @@
     "{ side.emitChoiceError(`Incomplete choice: ${input} - missing other pokemon`); return false; }"
    ],
    "attrLastMove": [
-    "return;",
     "{ if (args.includes(\"[still]\")) { this.log.splice(this.lastMoveLine, 1); this.lastMoveLine = -1; return; } }"
-   ],
-   "retargetLastMove": [
-    "return;"
    ],
    "sendUpdates": [
     "{ const log = { winner: this.winner, seed: this.prngSeed, turns: this.turn, p1: this.sides[0].name, p2: this.sides[1].na…"
@@ -744,11 +729,7 @@
  "actions": {
   "methods": 44,
   "missed": {
-   "switchIn": [
-    "{ this.battle.hint(\"A switch failed because the Pok\\xE9mon trying to switch in is already in.\"); return false; }"
-   ],
    "dragIn": [
-    "return false;",
     "{ return false; }"
    ],
    "runMove": [
@@ -777,9 +758,6 @@
    "getSpreadDamage": [
     "{ if (damage[i] === false && !isSecondary && !isSelf) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[sti…"
    ],
-   "secondaries": [
-    "continue;"
-   ],
    "forceSwitch": [
     "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); damage[i] = false; }"
    ],
@@ -792,18 +770,12 @@
    ],
    "modifyDamage": [
     "return 1;"
-   ],
-   "runMegaEvo": [
-    "return false;"
    ]
   }
  },
  "queue": {
   "methods": 20,
   "missed": {
-   "willMove": [
-    "return null;"
-   ],
    "cancelMove": [
     "{ this.list.splice(i, 1); return true; }"
    ]
@@ -821,21 +793,12 @@
    "addSlotCondition": [
     "return false;"
    ],
-   "removeSlotCondition": [
-    "return false;"
-   ],
    "chooseMove": [
     "{ return this.emitChoiceError(`Can't move: You sent more choices than unfainted Pok\\xE9mon.`); }",
     "|| \"normal\"",
     "continue; (3)",
     "continue; (4)",
-    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
-    "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }",
-    "|| 0",
     "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…"
-   ],
-   "updateDisabledRequest": [
-    "{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…"
    ],
    "chooseSwitch": [
     "return this.emitChoiceError(`Can't switch: You sent more choices than unfainted Pok\\xE9mon`); }",
@@ -869,12 +832,6 @@
    "getStat": [
     "{ if (statName === \"def\") { statName = \"spd\"; } else if (statName === \"spd\") { statName = \"def\"; } }"
    ],
-   "isAdjacent": [
-    "return false;"
-   ],
-   "getSmartTargets": [
-    "{ move.smartTarget = false; return [target2]; }"
-   ],
    "getMoveTargets": [
     "{ this.battle.retargetLastMove(targets[targets.length - 1]); } (2)"
    ],
@@ -905,29 +862,21 @@
     "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); }"
    ],
    "eatItem": [
-    "return false;",
-    "&& source === this",
-    "{ return false; }"
+    "return false;"
    ],
    "useItem": [
     "&& !this.getItem().isGem",
-    "return false;",
-    "&& source === this",
-    "{ return false; }"
+    "return false;"
    ],
    "setAbility": [
     "return false;"
    ],
    "addVolatile": [
     "return false; (2)",
-    "{ this.battle.add(\"-immune\", this); }",
     "else { source.volatiles[linkedStatus.toString()].linkedPokemon.push(this); }"
    ],
    "removeVolatile": [
     "return false;"
-   ],
-   "removeLinkedVolatiles": [
-    "continue;"
    ],
    "getTypes": [
     "types.push(this.battle.gen >= 5 ? \"Normal\" : \"???\");"

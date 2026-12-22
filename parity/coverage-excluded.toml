@@ -1055,6 +1055,8 @@ blocks = [
   { effect = "engine:side", callback = "chooseMove", code = '{ for (const [i, moveRequest] of request.maxMoves.maxMoves.entries()) { if (moveid === moveRequest.move) { moveid = requ…' },
   { effect = "engine:side", callback = "chooseMove", code = '{ for (const [i, moveRequest] of request.canZMove.entries()) { if (!moveRequest) continue; if (moveid === (0, import_dex…' },
   { effect = "engine:side", callback = "chooseMove", code = '&& !mixandmega (2)' },
+  { effect = "engine:side", callback = "chooseMove", code = '''{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }''' },
+  { effect = "engine:side", callback = "chooseMove", code = '''{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Max Move`); }''' },
   { effect = "engine:pokemon", callback = "getUndynamaxedHP", code = '{ return Math.ceil(hp * this.baseMaxhp / this.maxhp); }' },
   { effect = "engine:pokemon", callback = "getMoves", code = '{ const canCauseStruggle = ["Encore", "Disable", "Taunt", "Assault Vest", "Belch", "Stuff Cheeks"]; disabled = this.maxM…' },
   { effect = "engine:pokemon", callback = "getDynamaxRequest", code = 'if (this.species.isMega || this.species.isPrimal' },
@@ -1207,6 +1209,12 @@ blocks = [
   { effect = "engine:battle", callback = "tie" },
   { effect = "engine:battle", callback = "win", code = '{ side = null; }' },
   { effect = "engine:battle", callback = "win", code = 'else { this.add("tie"); }' },
+]
+
+[[excluded]]
+reason = "only Force Open Team Sheets, which the Bo3 formats use, and the server's `/showopenteamsheets` call it: the maintainer chose to leave the Bo3 formats out for now, though a battle can reach it. The Bo1 formats the harness plays have Open Team Sheets, which only offers the players a choice"
+blocks = [
+  { effect = "engine:battle", callback = "showOpenTeamSheets" },
 ]
 
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
@@ -2214,4 +2222,124 @@ blocks = [
 reason = "Champions' VGC and BSS formats give Item Clause a value, through Flat Rules (`Item Clause = 1`)"
 blocks = [
   { effect = "engine:rules", callback = "itemclause.onBegin", code = '|| 1' },
+]
+
+[[excluded]]
+reason = "no effect with a duration ends the battle when it runs out: only Future Sight's end checks for a winner, and it has no duration"
+blocks = [
+  { effect = "engine:battle", callback = "fieldEvent", code = 'return;' },
+]
+
+[[excluded]]
+reason = "no handler that runs before a status's own handler in the same event changes that Pokémon's status"
+blocks = [
+  { effect = "engine:battle", callback = "runEvent", code = '{ continue; }' },
+]
+
+[[excluded]]
+reason = "a side only runs out in resolveFaints, and everything that asks who it can bring in either has one of that side's Pokémon still in, or comes after a check for a winner"
+blocks = [
+  { effect = "engine:battle", callback = "possibleSwitches", code = 'return [];' },
+]
+
+[[excluded]]
+reason = "the only call that skips the win check, in Champions' hitStepMoveHitLoop, is always followed by runMove's or Future Sight's own check, so no side is left without Pokémon by the time a check with no faints runs"
+blocks = [
+  { effect = "engine:battle", callback = "resolveFaints", code = 'return true;' },
+]
+
+[[excluded]]
+reason = "a Pokémon is only marked to be dragged out when its side has someone to bring in, and nothing before the drag-out takes that away"
+blocks = [
+  { effect = "engine:actions", callback = "dragIn", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "only another Mega Evolution on the side takes the chance away, and choosing two in one turn is refused"
+blocks = [
+  { effect = "engine:actions", callback = "runMegaEvo", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "every caller asks about a Pokémon that hasn't fainted: a move's target never has, Analytic only looks at Pokémon that haven't, a fainted Pokémon can't be given a condition, and the rest ask about a Pokémon that's using a move, being hit or switching in"
+blocks = [
+  { effect = "engine:queue", callback = "willMove", code = 'return null;' },
+]
+
+[[excluded]]
+reason = "every caller removes a slot condition that's there: slot conditions stay with the place, Future Sight and Wish look up the place they were set on, Healing Wish removes only its own, and Revival Blessing's revive comes straight after the move, before its one turn runs out"
+blocks = [
+  { effect = "engine:side", callback = "removeSlotCondition", code = 'return false;' },
+]
+
+[[excluded]]
+reason = "Showdown ignores the abilities and items of a Pokémon that has left the field, and switching clears its volatiles. Only Future Sight hits for a user that has left, and nothing it sets off raises the user's stats or heals it: Gooey and Tangling Hair need contact"
+blocks = [
+  { effect = "engine:battle", callback = "boost", code = 'return false;' },
+  { effect = "engine:battle", callback = "heal", code = 'return false; (2)' },
+]
+
+[[excluded]]
+reason = "there's always a move line by then. Only `[still]` after an `-anim` line removes it, and the moves that add one (Solar Beam, Solar Blade and Electro Shot in sun or rain, and Dragon Darts' second hit) can't fail with `[still]` afterwards"
+blocks = [
+  { effect = "engine:battle", callback = "attrLastMove", code = 'return;' },
+  { effect = "engine:battle", callback = "retargetLastMove", code = 'return;' },
+]
+
+[[excluded]]
+reason = "a target is dropped before secondaries only when it becomes immune to a Ground move between hits, and no Ground move that hits more than once has a secondary effect: Bone Rush has none, and Parental Bond doesn't double Earthquake or Bulldoze while the target's ally is on the field"
+blocks = [
+  { effect = "engine:actions", callback = "secondaries", code = 'continue;' },
+]
+
+[[excluded]]
+reason = "a locked Pokémon always recorded a target place for its last move, since only an ally-only move with no ally records none, and such moves don't lock"
+blocks = [
+  { effect = "engine:side", callback = "chooseMove", code = '|| 0' },
+]
+
+[[excluded]]
+reason = "Dragon Darts' target always has HP and isn't commanding: faints are resolved before another move can start, and Follow Me, Rage Powder and Lightning Rod turn off its double hit when they redirect it"
+blocks = [
+  { effect = "engine:pokemon", callback = "getSmartTargets", code = '{ move.smartTarget = false; return [target2]; }' },
+]
+
+[[excluded]]
+reason = "items only use themselves, during an event that began while their holder held them, and a held item only changes mid-event by being given to a Pokémon that held none"
+blocks = [
+  { effect = "engine:pokemon", callback = "eatItem", code = '&& source === this' },
+  { effect = "engine:pokemon", callback = "eatItem", code = '{ return false; }' },
+  { effect = "engine:pokemon", callback = "useItem", code = '&& source === this' },
+  { effect = "engine:pokemon", callback = "useItem", code = '{ return false; }' },
+]
+
+[[excluded]]
+reason = "Oblivious, the only immunity here to a volatile, only meets Attract and Cute Charm, neither of which has a `status`. Powder's volatile, the other one a Pokémon can be immune to, isn't in ps-data"
+needs = ["move:powder"]
+blocks = [
+  { effect = "engine:pokemon", callback = "addVolatile", code = '{ this.battle.add("-immune", this); }' },
+]
+
+[[excluded]]
+reason = "trapped and trapper are the only linked volatiles, every removal unlinks both Pokémon, and nothing deletes either directly"
+blocks = [
+  { effect = "engine:pokemon", callback = "removeLinkedVolatiles", code = 'continue;' },
+]
+
+[[excluded]]
+reason = "both callers that can be reached need `getMoves()` to still have an enabled move, which stays enabled in the request; when every move is disabled, chooseMove takes the Struggle path first"
+blocks = [
+  { effect = "engine:side", callback = "updateDisabledRequest", code = '{ if (req.canMegaEvo) { req.canMegaEvo = false; updated = true; } if (req.canMegaEvoX) { req.canMegaEvoX = false; update…' },
+]
+
+[[excluded]]
+reason = "a switch's target is always on the bench: a queued switch's target counts as already switching in, so choosing it again is refused, `default` skips it, and dragIn's possibleSwitches leaves it out"
+blocks = [
+  { effect = "engine:actions", callback = "switchIn", code = '{ this.battle.hint("A switch failed because the Pok\xE9mon trying to switch in is already in."); return false; }' },
+]
+
+[[excluded]]
+reason = "only Pokémon with HP are compared, since lists of allies and foes leave out the rest and a fainted Pokémon's handlers don't run"
+blocks = [
+  { effect = "engine:pokemon", callback = "isAdjacent", code = 'return false;' },
 ]
