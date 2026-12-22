@@ -81,6 +81,8 @@ cargo xtask parity coverage                             # update parity/exercise
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
+cargo xtask parity check --wasm                         # the same, as WebAssembly, with Wasmtime
+cargo xtask parity fingerprint <file> [--same-as <file>]  # hash all the engine gives back, to compare runs
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
 cargo xtask parity views                                # pages for every scenario and effect
 cargo xtask parity views --data <folder>                # only their data, as CI does
