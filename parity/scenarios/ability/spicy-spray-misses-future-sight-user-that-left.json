@@ -2,8 +2,7 @@
   "about": "Spicy Spray can't burn the user of Future Sight if it has left the field",
   "subjects": ["ability:spicyspray", "move:futuresight"],
   "expect": [
-    "|-end|p2a: Scovillain|move: Future Sight",
-    "|-damage|p2a: Scovillain|26/100\n|upkeep"
+    "|-end|p2a: Scovillain|move: Future Sight\n|split|p2\n|-damage|p2a: Scovillain|37/140\n|-damage|p2a: Scovillain|26/100\n|upkeep"
   ],
   "regulation": "M-D",
   "patch": null,
