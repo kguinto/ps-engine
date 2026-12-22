@@ -18,6 +18,7 @@
 mod curse;
 mod helpinghand;
 pub(crate) mod imprison;
+mod partingshot;
 pub(crate) mod revivalblessing;
 mod spite;
 pub(crate) mod tailwind;
@@ -65,6 +66,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "curse" => curse::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
+        "partingshot" => partingshot::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,

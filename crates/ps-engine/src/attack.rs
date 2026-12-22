@@ -135,7 +135,13 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         && !attack.targets.is_empty()
     {
         let changes = moves::changes(&own.boosts, attack.usable.id.as_str());
-        battle.boost(attack.user, &changes, Effect::Move(attack.usable.id), true);
+        battle.boost(
+            attack.user,
+            &changes,
+            Some(attack.user),
+            Effect::Move(attack.usable.id),
+            true,
+        );
     }
     Ok(())
 }
