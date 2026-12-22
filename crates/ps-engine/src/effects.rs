@@ -7,7 +7,8 @@
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
 //! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
 //! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`), once an
-//! attack has hurt it (`onDamagingHit`) and before its stats change (`onTryBoost`).
+//! attack has hurt it (`onDamagingHit`), before its stats change (`onTryBoost`), as a
+//! move is about to hit it (`onTryHit`) and as it's about to lose HP (`onDamage`).
 //! Some act only in a calculation, such as Choice Scarf on Speed or Prankster on
 //! priority, and have no moments: their files say where the calculation is.
 //!
@@ -27,6 +28,7 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
+use crate::moves::Usable;
 use crate::stat_changes::Attempt;
 use crate::trace::Holding;
 use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError};
@@ -63,6 +65,12 @@ pub(crate) struct Hooks {
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
+    /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
+    /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
+    /// the move goes on to hit, having written why not.
+    pub try_hit: Option<TryHit>,
+    /// Its holder is about to lose HP: Showdown's `onDamage` (`changes.rs`).
+    pub damage: Option<DamageHook>,
 }
 
 /// What an effect does to a change to its holder's stats before it's made, and its
@@ -72,6 +80,22 @@ pub(crate) struct TryBoost {
     /// Showdown's `onTryBoostPriority`.
     pub priority: i8,
     pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
+}
+
+/// Whether a move goes on to hit an effect's holder, called with the holder, the move
+/// and its user.
+pub(crate) type TryHit =
+    fn(&mut Battle<'_>, PokemonId, &Usable, PokemonId) -> Result<bool, StepError>;
+
+/// What an effect does to HP its holder is about to lose, and its priority: higher goes
+/// first.
+#[derive(Clone, Copy)]
+pub(crate) struct DamageHook {
+    /// Showdown's `onDamagePriority`.
+    pub priority: i8,
+    /// The HP to lose instead, or `None` to lose none and say nothing, called with the
+    /// holder, the HP and what caused it: `None` for an attack's hit.
+    pub run: fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Option<u32>,
 }
 
 /// What an effect does once an attack has hurt its holder, called with the holder and
@@ -110,6 +134,8 @@ impl Hooks {
         modify_defense: None,
         damaging_hit: None,
         try_boost: None,
+        try_hit: None,
+        damage: None,
     };
 }
 

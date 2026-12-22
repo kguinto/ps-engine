@@ -201,8 +201,11 @@ fn hit_once(
         dealt.push(damage::damage(battle, hit)?);
     }
     let data = attack.usable.data;
-    for (hit, &amount) in hits.iter().zip(&dealt) {
-        battle.damage(hit.target, amount, None);
+    for (hit, amount) in hits.iter().zip(&mut dealt) {
+        // What the target lost, which effects such as Sturdy can change, is what drains
+        // and what counts toward recoil, as Showdown's `spreadDamage` gives back.
+        *amount = battle.damage(hit.target, *amount, None);
+        let amount = *amount;
         if let Some((numerator, denominator)) = data.drain
             && amount > 0
         {

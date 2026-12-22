@@ -5,10 +5,10 @@
 //! write the log lines, as Showdown's `damage`, `heal`, `setStatus`, `useItem`,
 //! `setAbility`, `setWeather` and `setTerrain` do. Stats are changed in
 //! `stat_changes.rs`, where effects such as Clear Body are asked first. Showdown also asks
-//! other effects whether each of these changes may happen, and tells them afterwards. No
-//! effect the engine has ported answers either, and a battle stops before one that isn't
-//! ported can come in (`effects.rs`), so there's nothing to ask yet. Electric Terrain
-//! does answer whether a status may start, but only to stop sleep.
+//! other effects whether each of these changes may happen, and tells them afterwards.
+//! Of the effects the engine has ported, only Sturdy and Rock Head answer, for damage;
+//! a battle stops before one that isn't ported can come in (`effects.rs`). Electric
+//! Terrain does answer whether a status may start, but only to stop sleep.
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]
 //! and [`Battle::set_condition`]: their callers write the line. Each change is recorded
@@ -50,23 +50,29 @@ impl Battle<'_> {
             .collect()
     }
 
-    /// Takes HP from a Pokémon, as Showdown's `damage`, and writes the `-damage` line.
-    /// `cause` is what caused it and who, if it wasn't a move: `[from] Recoil`, or
-    /// `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came from someone else
-    /// or from an ability. Nothing can stop or change it: no effect that would is
-    /// ported. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
+    /// Takes HP from a Pokémon, as Showdown's `damage`, and writes the `-damage` line,
+    /// giving back the HP it lost. `cause` is what caused it and who, if it wasn't a
+    /// move: `[from] Recoil`, or `[from] ability: Rough Skin|[of] p2a: Garchomp` when it
+    /// came from someone else or from an ability. The Pokémon's effects may change it
+    /// first, as Showdown's `Damage` event: Sturdy leaves it 1 HP, and Rock Head stops
+    /// recoil, with no line. A Pokémon it takes the last of the HP of is queued to faint
+    /// (`faint.rs`).
     pub(crate) fn damage(
         &mut self,
         target: PokemonId,
         amount: u32,
         cause: Option<(Effect, PokemonId)>,
-    ) {
-        let pokemon = self.state.pokemon(target);
+    ) -> u32 {
         // Showdown writes the line even for no damage.
-        if pokemon.hp() == 0 {
-            return;
+        if self.state.pokemon(target).hp() == 0 {
+            return 0;
         }
-        let hp = u32::from(pokemon.hp()).saturating_sub(amount);
+        let Some(amount) = damage_event(self, target, amount, cause.map(|(effect, _)| effect))
+        else {
+            return 0;
+        };
+        let before = self.state.pokemon(target).hp();
+        let hp = u32::from(before).saturating_sub(amount);
         let hp = u16::try_from(hp).expect("it's less than the HP it had");
         self.set_hp(target, hp);
         if hp == 0 {
@@ -84,6 +90,7 @@ impl Battle<'_> {
             }
         }
         self.add_with_hp(target, LineKind::Damage, args);
+        u32::from(before - hp)
     }
 
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
@@ -393,4 +400,25 @@ impl Battle<'_> {
         }
         args
     }
+}
+
+/// The HP a Pokémon loses once its effects have had their say, or `None` if it loses
+/// none: Showdown's `Damage` event, by priority, ability before item.
+fn damage_event(
+    battle: &mut Battle<'_>,
+    target: PokemonId,
+    amount: u32,
+    cause: Option<Effect>,
+) -> Option<u32> {
+    let mut hooks: Vec<_> = effects::of(battle, target)
+        .into_iter()
+        .filter_map(|(effect, hooks)| hooks.damage.map(|hook| (effect, hook)))
+        .collect();
+    hooks.sort_by_key(|(_, hook)| -hook.priority);
+    let mut amount = amount;
+    for (effect, hook) in hooks {
+        battle.trace_handler(effect, Holding::Pokemon(target), Handler::Damage);
+        amount = (hook.run)(battle, target, amount, cause)?;
+    }
+    Some(amount)
 }

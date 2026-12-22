@@ -23,7 +23,7 @@
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
-use ps_data::MoveCategory;
+use ps_data::{MoveCategory, MoveFlag};
 use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
@@ -37,8 +37,8 @@ use crate::recharge;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
-    Arg, Effect, EffectMoment, EffectName, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId,
-    Position, Question, Remaining, RollId, Stage, StepError, Tag,
+    AbilityId, Arg, Effect, EffectMoment, EffectName, Handler, HpInfo, LineKind, Moment, MoveId,
+    MoveTarget, PokemonId, Position, Question, Remaining, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -133,6 +133,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         Arg::Pokemon(battle.pokemon_ref(aim.shown)),
     ];
     battle.add_move_line(args);
+    pressure(battle, &usable, user, &aim.targets);
 
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
@@ -190,6 +191,41 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId) {
     if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
         battle.set_condition(Holding::Pokemon(user), lock, Remaining::UntilEnded);
     }
+}
+
+/// Takes another PP for each Pokémon the move is aimed at whose Pressure counts against
+/// it, as Showdown's `DeductPP` event: a foe's, not an ally's. A move aimed at the whole
+/// field counts its user's foes; one aimed at its own side, none. Some moves, such as
+/// those that strike later, name every foe in their data instead.
+fn pressure(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, targets: &[PokemonId]) {
+    let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
+        battle.foes(user)
+    } else {
+        match usable.data.target {
+            MoveTarget::All => battle.foes(user),
+            MoveTarget::AllySide => Vec::new(),
+            _ => targets.to_vec(),
+        }
+    };
+    let pressure = AbilityId::new("pressure").expect("an ability");
+    let extra = pressured
+        .iter()
+        .filter(|&&id| id.side != user.side && battle.state.pokemon(id).ability() == pressure)
+        .count();
+    if extra == 0 {
+        return;
+    }
+    let id = usable.id;
+    let pp = battle
+        .state
+        .pokemon(user)
+        .moves()
+        .iter()
+        .find(|slot| slot.id == id)
+        .expect("a chosen move is one of its user's")
+        .pp;
+    let extra = u8::try_from(extra).expect("at most a few foes");
+    battle.set_pp(user, id, pp.saturating_sub(extra));
 }
 
 /// Takes a PP for the move, or says it can't be used if there's none left. The move
