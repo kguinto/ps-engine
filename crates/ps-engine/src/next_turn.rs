@@ -1,12 +1,14 @@
 //! Starting the next turn: what's worked out before the players choose their moves, as
 //! Showdown's `endTurn` does before it makes its request.
 //!
-//! Each Pokémon on the field has its moves checked for being disabled. In Champions,
-//! from patch 2026.9.9, Last Resort disables itself until its user has used each of its
-//! other moves, or if it has no others. Fake Out and First Impression disable themselves
-//! once their user has acted, which can't have happened before the first turn. Abilities
-//! and items that disable moves or trap Pokémon aren't ported, so a battle has stopped
-//! before one can come in.
+//! Each Pokémon on the field counts another turn there, and has its moves checked for
+//! being disabled. A move that can't be used twice in a row, such as Gigaton Hammer, is
+//! disabled if it was the last one used. In Champions, from patch 2026.9.9, Last Resort
+//! disables itself until its user has used each of its other moves, or if it has no
+//! others. Fake Out and First Impression disable themselves once their user has acted,
+//! which only an attack can follow, and attacks aren't supported yet. Abilities, items
+//! and moves that disable moves or trap Pokémon aren't ported, so a battle has stopped
+//! before one can come in or be used.
 //!
 //! Showdown also warns a player that their Pokémon might be trapped, without saying
 //! by what, if a foe's species could have Shadow Tag, Arena Trap or Magnet Pull. That
@@ -16,6 +18,8 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::state::Progress;
+use ps_data::MoveFlag;
+
 use crate::{Arg, LineKind, PatchId, StepError};
 
 /// The first patch in which Last Resort disables itself.
@@ -30,8 +34,13 @@ const TRAPPING: [&str; 3] = ["arenatrap", "magnetpull", "shadowtag"];
 
 /// Moves to the next turn and asks the players for their moves.
 pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
+    // Showdown counts a turn on the field for everyone there before the first turn too,
+    // so leads have one by the end of the first turn.
     battle.state.turn += 1;
     for (_, id) in battle.state.active() {
+        if battle.state.pokemon(id).hp() > 0 {
+            battle.state.pokemon_mut(id).end_turn_on_field();
+        }
         for foe in battle.foes(id) {
             let foe = battle.state.pokemon(foe);
             let species = &battle.patch.pokedex[foe.species().data_id()].abilities;
@@ -52,15 +61,21 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
             }
         }
         let last_resort_disables = battle.state.patch() >= LAST_RESORT_DISABLES;
+        let patch = battle.patch;
         let pokemon = battle.state.pokemon_mut(id);
+        let last = pokemon.last_move();
         let others_unused = pokemon.moves().len() < 2
             || pokemon
                 .moves()
                 .iter()
                 .any(|slot| !slot.used && slot.id.as_str() != "lastresort");
         for slot in pokemon.moves_mut() {
-            slot.disabled =
-                last_resort_disables && slot.id.as_str() == "lastresort" && others_unused;
+            let twice = patch.moves[slot.id.as_str()]
+                .flags
+                .contains(&MoveFlag::Cantusetwice)
+                && last == Some(slot.id);
+            slot.disabled = twice
+                || (last_resort_disables && slot.id.as_str() == "lastresort" && others_unused);
         }
     }
     let turn = i32::from(battle.state.turn);

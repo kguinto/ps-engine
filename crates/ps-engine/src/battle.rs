@@ -16,8 +16,8 @@ use ps_data::Patch;
 
 use crate::dice::Dice;
 use crate::{
-    Arg, BattleState, Line, LineKind, LogEntry, Moment, PokemonId, PokemonRef, Question, RollId,
-    Rolls, StepOutput, patch_data,
+    Arg, BattleState, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef, Position,
+    Question, RollId, Rolls, StepOutput, Tag, patch_data,
 };
 
 /// A battle partway through a step.
@@ -29,6 +29,13 @@ pub(crate) struct Battle<'a> {
     /// The moment rolls are named after.
     pub moment: Moment,
     counts: BTreeMap<(u16, Moment, Question), u8>,
+    /// How many times each position has used each move this step, which numbers the
+    /// rolls made during a move.
+    uses: BTreeMap<(Position, MoveId), u8>,
+    /// Pokémon whose moves this turn are still to come.
+    pub pending: Vec<PokemonId>,
+    /// Where the last `move` line is in the log, for details added to it later.
+    last_move_line: Option<usize>,
 }
 
 impl<'a> Battle<'a> {
@@ -40,6 +47,9 @@ impl<'a> Battle<'a> {
             log: Vec::new(),
             moment: Moment::Start,
             counts: BTreeMap::new(),
+            uses: BTreeMap::new(),
+            pending: Vec::new(),
+            last_move_line: None,
         }
     }
 
@@ -67,6 +77,41 @@ impl<'a> Battle<'a> {
             species: self.state.pokemon(id).species(),
             position: self.state.position(id),
         }
+    }
+
+    /// Writes the line saying a Pokémon used a move, which later details can be added
+    /// to with [`Battle::attr_last_move`].
+    pub(crate) fn add_move_line(&mut self, args: Vec<Arg>) {
+        self.last_move_line = Some(self.log.len());
+        self.add(LineKind::Move, args);
+    }
+
+    /// Adds a detail to the last `move` line, as Showdown's `attrLastMove`. A move with
+    /// no animation, marked `[still]`, doesn't show its target.
+    pub(crate) fn attr_last_move(&mut self, tag: Tag) {
+        let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get_mut(i))
+        else {
+            return;
+        };
+        if tag == Tag::Still
+            && let Some(target) = line.args.get_mut(2)
+        {
+            *target = Arg::Text("".into());
+        }
+        line.args.push(Arg::Tag(tag, None));
+    }
+
+    /// Whether a Pokémon's move this turn is still to come, as Showdown's `willMove`.
+    pub(crate) fn will_move(&self, pokemon: PokemonId) -> bool {
+        self.state.pokemon(pokemon).hp() > 0 && self.pending.contains(&pokemon)
+    }
+
+    /// Counts a use of a move by whoever is in a position, and the moment for rolls
+    /// during it.
+    pub(crate) fn count_use(&mut self, user: Position, id: MoveId) -> u8 {
+        let count = self.uses.entry((user, id)).or_insert(0);
+        *count += 1;
+        *count
     }
 
     /// Counts the current moment for a question, and names a roll for it.

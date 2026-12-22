@@ -11,10 +11,12 @@
 //! nothing more to play.
 //!
 //! A finished step's log, requests and state are put in Showdown's form by
-//! [`showdown`] to be compared. The only rolls the engine makes so far
-//! are speed ties, which it's given by name. One it had to roll for that Showdown didn't
-//! have is a difference. Rolls of other kinds can't be compared yet, so a step that makes
-//! one is unported.
+//! [`showdown`] to be compared. Speed ties are given to the engine by name, and one it
+//! had to roll for that Showdown didn't have is a difference. Its other rolls so far are
+//! chances, such as accuracy, which take their numbers from the recording's in order:
+//! each is compared with Showdown's as how many results were possible and the number
+//! drawn. Rolls of other kinds can't be compared yet, so a step that makes one is
+//! unported.
 
 use std::collections::BTreeMap;
 
@@ -218,14 +220,20 @@ fn take_step(
         Err(error) => return Err(Stop::Failed(error.to_string())),
     };
     let mut unexpected_ties = Vec::new();
+    let mut rolls = Vec::new();
     for record in &output.rolls {
-        if !matches!(record.value, RollValue::Order(_)) {
-            return Err(Stop::Unported(
-                "comparing rolls other than speed ties".to_owned(),
-            ));
-        }
-        if !record.chosen {
-            unexpected_ties.push(record.id.to_string());
+        match (&record.value, record.chosen) {
+            (RollValue::Order(_), true) => {}
+            (RollValue::Order(_), false) => unexpected_ties.push(record.id.to_string()),
+            (RollValue::Happens(_), false) => {
+                let n = record.options.first().map_or(0, |o| o.odds.denominator);
+                rolls.push(Roll(n, record.numbers[0]));
+            }
+            _ => {
+                return Err(Stop::Unported(
+                    "comparing rolls other than speed ties and chances".to_owned(),
+                ));
+            }
         }
     }
     let log = showdown::log::lines(&output.log, &output.state)
@@ -238,7 +246,7 @@ fn take_step(
         },
     };
     let played = compare::Played {
-        rolls: Vec::new(),
+        rolls,
         unexpected_ties,
         log,
         requests,
@@ -313,13 +321,10 @@ mod tests {
     use crate::recording::tests::example;
 
     #[test]
-    fn the_engine_starts_the_battle_and_stops_at_the_first_turn() {
+    fn the_engine_starts_the_battle_and_stops_at_the_first_attack() {
         let (scenario, recording) = example();
         let outcome = check(&scenario, &recording);
-        assert_eq!(
-            outcome.verdict,
-            Verdict::Unported("taking a turn".to_owned())
-        );
+        assert_eq!(outcome.verdict, Verdict::Unported("attacks".to_owned()));
         let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
         assert_eq!(outcome.lines, started);
         assert_eq!((outcome.steps, outcome.step), (2, Some(2)));

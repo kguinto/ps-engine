@@ -5,17 +5,20 @@
 //! returns the state at the next decision. The same inputs always give the same
 //! result, and the state passed in is never changed.
 //!
-//! **A battle can be started, but no turn can be played yet.** Setting one up checks
-//! that everything in it exists in the patch and works out stats and PP. The first step
-//! writes the log's header and team preview, and the second takes both teams, sends out
-//! the leads and asks for the first moves. Few abilities and items are ported, and a
-//! battle stops with [`StepError::Unported`], naming one, when a Pokémon holding it comes
-//! in. Playing a turn stops the same way.
+//! **A battle can be started, and turns played in which every Pokémon uses a status
+//! move.** Setting one up checks that everything in it exists in the patch and works out
+//! stats and PP. The first step writes the log's header and team preview, and the second
+//! takes both teams, sends out the leads and asks for the first moves. Each step after
+//! that plays a turn: the moves in order of priority and Speed, then the end of the turn.
+//! Attacks, switching and status conditions aren't supported yet, and few abilities,
+//! items and moves are ported. A battle stops with [`StepError::Unported`], naming what
+//! it needed, when it comes to one: for an ability or item, when a Pokémon holding it
+//! comes in.
 //!
 //! ```
 //! use ps_engine::{
 //!     AbilityId, BattleSpec, BattleState, Choices, MoveId, NatureId, Phase, PlayerSpec,
-//!     PokemonSet, RegulationId, Request, Rolls, SideChoice, SpeciesId, StatsTable, StepError,
+//!     PokemonSet, RegulationId, Request, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable,
 //!     step,
 //! };
 //!
@@ -28,7 +31,7 @@
 //!     item: None,
 //!     nature: NatureId::new("jolly").unwrap(),
 //!     stat_points: StatsTable { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 },
-//!     moves: vec![MoveId::new("earthquake").unwrap()],
+//!     moves: vec![MoveId::new("swordsdance").unwrap(), MoveId::new("earthquake").unwrap()],
 //! };
 //! let player = |name: &str| PlayerSpec { name: name.into(), team: vec![garchomp.clone()] };
 //!
@@ -49,8 +52,18 @@
 //! let started = step(&preview.state, &Choices { p1: team(), p2: team() }, Rolls::likeliest())?;
 //! assert_eq!(started.state.turn(), 1);
 //!
-//! let error = step(&started.state, &Choices::none(), Rolls::likeliest()).unwrap_err();
-//! assert_eq!(error.to_string(), "not supported yet: taking a turn");
+//! // Both use a move, by its place in their requests.
+//! let both_use = |index| {
+//!     let slot = SlotChoice::Move { index, target: None, mega: false };
+//!     Choices { p1: Some(SideChoice::Slots(vec![slot])), p2: Some(SideChoice::Slots(vec![slot])) }
+//! };
+//! // Swords Dance.
+//! let turn = step(&started.state, &both_use(0), Rolls::likeliest())?;
+//! assert_eq!(turn.state.turn(), 2);
+//!
+//! // Earthquake is an attack.
+//! let error = step(&turn.state, &both_use(1), Rolls::likeliest()).unwrap_err();
+//! assert_eq!(error.to_string(), "not supported yet: attacks");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
@@ -62,8 +75,11 @@ mod choice;
 mod dice;
 mod effects;
 mod effects_with_code;
+mod end_of_turn;
+mod field_countdown;
 mod id;
 mod log;
+mod moves;
 mod next_turn;
 mod patch_data;
 mod pokemon;
@@ -71,12 +87,16 @@ mod position;
 mod request;
 mod rolls;
 mod spec;
+mod speed;
 mod start;
 mod state;
 mod stats;
 mod step;
 mod switch_in;
 mod team_choice;
+mod turn;
+mod turn_choice;
+mod use_move;
 
 pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};

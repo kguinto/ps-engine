@@ -325,10 +325,11 @@ fn the_second_step_sends_out_the_leads_and_asks_for_moves() {
     };
     assert_eq!(active.len(), 2);
     assert_eq!(active[0].moves.len(), 4);
-    assert_eq!(
+    // Teams can't be chosen again.
+    assert!(matches!(
         step(state, &teams, Rolls::likeliest()),
-        Err(StepError::Unported("taking a turn".into()))
-    );
+        Err(StepError::InvalidChoice(_))
+    ));
 }
 
 #[test]

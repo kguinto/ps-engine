@@ -3,8 +3,8 @@
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
 //! weren't brought. The engine doesn't have field effects other than weather and
-//! terrain, side or slot conditions, or volatile conditions yet, so those are always
-//! empty, with an entry for each slot on the field.
+//! terrain, or side or slot conditions yet, so those are always empty, with an entry for
+//! each slot on the field.
 
 use std::collections::BTreeMap;
 
@@ -70,7 +70,11 @@ fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> Po
             .map(|(stat, stage)| (written(&stat), stage))
             .collect(),
         speed: pokemon.recorded_speed(),
-        volatiles: Timed::new(),
+        volatiles: pokemon
+            .volatiles()
+            .iter()
+            .map(|(name, turns)| (name.to_string(), turns.map(u32::from)))
+            .collect(),
         moves: pokemon
             .moves()
             .iter()

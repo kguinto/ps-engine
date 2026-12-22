@@ -4,13 +4,15 @@
 //! Its stats and PP follow Champions' rules (`stats.rs`). Its name is Showdown's: the
 //! nickname or the base species, cut to 20 UTF-16 units.
 
+use std::collections::BTreeMap;
+
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
 use crate::spec::SpecProblem;
 use crate::{
-    AbilityId, Boosts, Gender, ItemId, MoveId, PokemonSet, SpeciesId, StatsTable, StatusId,
-    TypeName, stats,
+    AbilityId, Boosts, EffectName, Gender, ItemId, MoveId, PokemonSet, SpeciesId, StatsTable,
+    StatusId, TypeName, stats,
 };
 
 /// A Pokémon in a battle.
@@ -31,6 +33,9 @@ pub struct Pokemon {
     boosts: Boosts,
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
+    last_move: Option<MoveId>,
+    active_turns: u16,
+    volatiles: BTreeMap<EffectName, Option<u8>>,
 }
 
 /// One of a Pokémon's moves.
@@ -103,6 +108,9 @@ impl Pokemon {
             recorded_speed: i32::from(stats.spe),
             stats,
             moves,
+            last_move: None,
+            active_turns: 0,
+            volatiles: BTreeMap::new(),
         })
     }
 
@@ -196,6 +204,46 @@ impl Pokemon {
     #[must_use]
     pub fn moves(&self) -> &[MoveSlot] {
         &self.moves
+    }
+
+    /// The last move it used, if it has used one since it came in.
+    #[must_use]
+    pub const fn last_move(&self) -> Option<MoveId> {
+        self.last_move
+    }
+
+    /// How many turns it has ended on the field since it last came in. Showdown's
+    /// `activeTurns`.
+    #[must_use]
+    pub const fn active_turns(&self) -> u16 {
+        self.active_turns
+    }
+
+    /// The conditions on it alone, such as Helping Hand's, with how many turns each has
+    /// left, or `None` if it doesn't run out.
+    #[must_use]
+    pub const fn volatiles(&self) -> &BTreeMap<EffectName, Option<u8>> {
+        &self.volatiles
+    }
+
+    pub(crate) const fn volatiles_mut(&mut self) -> &mut BTreeMap<EffectName, Option<u8>> {
+        &mut self.volatiles
+    }
+
+    pub(crate) const fn set_last_move(&mut self, id: MoveId) {
+        self.last_move = Some(id);
+    }
+
+    pub(crate) const fn end_turn_on_field(&mut self) {
+        self.active_turns = self.active_turns.saturating_add(1);
+    }
+
+    pub(crate) const fn set_recorded_speed(&mut self, speed: i32) {
+        self.recorded_speed = speed;
+    }
+
+    pub(crate) const fn set_hp(&mut self, hp: u16) {
+        self.hp = hp;
     }
 
     pub(crate) const fn boosts_mut(&mut self) -> &mut Boosts {
