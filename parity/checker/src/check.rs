@@ -53,7 +53,6 @@ pub fn set_up(scenario: &Scenario) -> Result<BattleState, String> {
     BattleState::new(&BattleSpec {
         regulation: scenario.regulation,
         patch: scenario.patch,
-        // Every result comes from the recording, so this is never used.
         players: scenario.players.clone().map(|player| PlayerSpec {
             name: player.name,
             team: player.team,
