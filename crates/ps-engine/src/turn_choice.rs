@@ -12,8 +12,9 @@
 //! choice. Showdown checks those last, after the move itself.
 //!
 //! A switch is refused as invalid if there's no Pokémon in that place, it's already on
-//! the field, it has fainted, or the side's other slot chose it too. Nothing can trap a
-//! Pokémon yet, so a switch is never unavailable.
+//! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
+//! switching out is trapped (`trapping.rs`), it's refused as unavailable or invalid, by
+//! whether the refusal shows its player something new (`reveal.rs`).
 //!
 //! A disabled move is refused as unavailable when the refusal shows the player something
 //! new, and as invalid when it doesn't, as Showdown names them (`reveal.rs`). Whether it's
@@ -24,6 +25,7 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::moves;
+use crate::pokemon::Trapped;
 use crate::reveal;
 use crate::send_out::SwitchAction;
 use crate::state::ACTIVE_PER_SIDE;
@@ -141,6 +143,11 @@ fn read_switch(
     };
     if battle.state.pokemon(target).hp() == 0 {
         return Err(invalid("it can't switch to a fainted Pokémon".to_owned()));
+    }
+    let user = battle.state.at(position).expect("it's on the field");
+    if battle.state.pokemon(user).trapped != Trapped::No {
+        let why = format!("{position}: it's trapped");
+        return Err(reveal::refuse_trapped(&battle.state, position, why));
     }
     Ok(target)
 }
