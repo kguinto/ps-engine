@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1466 |
+| Scenarios matched | 0 of 1467 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -1250,6 +1250,7 @@
 | move/shell-side-arm-on-substitute | unported: battle start |
 | move/shell-side-arm-picks-better-side | unported: battle start |
 | move/shell-side-arm-picks-physical-at-random-on-a-tie | unported: battle start |
+| move/shell-side-arm-special-against-low-special-defense | unported: battle start |
 | move/shell-side-arm-with-no-target | unported: battle start |
 | move/simple-beam-cannot-replace-disguise | unported: battle start |
 | move/simple-beam-ends-unburden | unported: battle start |
