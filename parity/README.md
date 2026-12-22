@@ -113,15 +113,15 @@ refuse it as the same kind, and the side's request afterwards has to be the same
 isn't compared. An unavailable refusal gives back the engine's state with what it showed, and
 the next refusal and the step are played from there.
 
-Three refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
-refused with no error, only a new request; its kind is `updated`. A choice that can't be taken
-back makes Showdown refuse that side's next choice in the turn, so a refused choice marked
-`"after_own_choice": true` is tried after its side's own choice and before the other side's.
-That side chooses first, the other side has to choose in the same step, and these come after a
-step's other refused choices. The engine takes both sides' choices at once, leaving it to the
-app to stop a player taking one back, and has no `testfight`, so the checker counts a step with
-either of these as unported. And once the battle is over, one last step can have refused
-choices and nothing else.
+Two refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
+refused with no error, only a new request; its kind is `updated`. The engine has no
+`testfight`, so the checker counts a step with one as unported. And once the battle is over,
+one last step can have refused choices and nothing else.
+
+Refused choices are only tried before both sides choose. The engine takes both sides' choices
+for a turn at once, so how they're collected is up to the harness or app around it: taking
+them one player at a time, and taking one back or choosing again after it, including
+Showdown's "Can't undo" refusal (#200). Showdown's code for that is left out of coverage.
 
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only

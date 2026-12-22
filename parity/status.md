@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 105 of 1535 |
+| Scenarios matched | 105 of 1534 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -810,7 +810,6 @@
 | choice/choices-after-the-battle-is-over-are-refused | unported: move: Fissure |
 | choice/choices-for-a-fainted-pokemons-place-are-refused | unported: move: Memento |
 | choice/choices-that-can-never-work-are-refused | match |
-| choice/choosing-again-after-a-choice-that-cant-be-undone-is-refused | unported: singles |
 | choice/default-replaces-fainted-pokemon-in-order | unported: move: Memento |
 | choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
 | choice/default-skips-moves-the-request-shows-disabled | match |

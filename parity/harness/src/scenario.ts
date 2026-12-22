@@ -41,18 +41,13 @@ export interface Player {
 export interface Choices {
   p1?: string;
   p2?: string;
-  /** Choices Showdown refuses, tried in order before these, except those that come after
-   * their side's own. After the battle ends, one last step can have only these. */
+  /** Choices Showdown refuses, tried in order before these. After the battle ends, one last
+   * step can have only these. */
   refused?: OneSidedChoice[];
 }
 
 /** One side's choice, in Showdown's syntax, that it refuses. */
-export type OneSidedChoice = ({ p1: string; p2?: never } | { p2: string; p1?: never }) & {
-  /** Tried after the side's own choice in the step, and before the other side's, rather than
-   * before both. Such a refusal comes after every one that doesn't, and the side makes its
-   * choice first. */
-  after_own_choice?: true;
-};
+export type OneSidedChoice = { p1: string; p2?: never } | { p2: string; p1?: never };
 
 /** A choice Showdown refused, and what it said. */
 export interface Refusal {
@@ -61,8 +56,6 @@ export interface Refusal {
   /** Showdown's own split: `invalid` can never work, `unavailable` can't right now. A third,
    * `updated`, is refused with no error, only a new request, as `testfight` is. */
   kind: 'invalid' | 'unavailable' | 'updated';
-  /** Whether it was tried after the side's own choice, rather than before both sides'. */
-  after_own_choice?: true;
   /** What Showdown told the player, or nothing for `updated`. Not compared: it's only for
    * players. */
   error: string;
