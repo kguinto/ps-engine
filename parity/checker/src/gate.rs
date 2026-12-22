@@ -208,7 +208,7 @@ mod tests {
     const RECORDING: &str = include_str!("../tests/example/recording.json");
 
     /// A repo with the example as its only scenario, `turn/example`, and an up-to-date
-    /// status. The engine stops at its first turn, so its verdict is "unported".
+    /// status. The engine stops at its first attack, so its verdict is "unported".
     struct Repo(Folder);
 
     impl Repo {
@@ -252,7 +252,7 @@ mod tests {
         /// Saves a status where the example matched, so now it no longer does.
         fn matched_before(&self) {
             let status = self.read("parity/status.json");
-            let matched = status.replace("unported: taking a turn", "match");
+            let matched = status.replace("unported: attacks", "match");
             assert_ne!(status, matched);
             self.write("parity/status.json", &matched);
         }
@@ -280,10 +280,7 @@ mod tests {
         repo.write("base/status.json", &repo.read("parity/status.json"));
         repo.matched_before();
         let why = repo.compare().1.unwrap_err();
-        assert_eq!(
-            why,
-            "this used to match: turn/example: unported: taking a turn"
-        );
+        assert_eq!(why, "this used to match: turn/example: unported: attacks");
         assert!(repo.read("reports/comparison.md").contains("| 0 of 1 |"));
         assert_eq!(repo.read("reports/random.txt"), "");
         // Nothing differs, so there's nothing to show.

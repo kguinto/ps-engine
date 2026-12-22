@@ -8,6 +8,7 @@ mod intimidate;
 mod psychicsurge;
 mod sandstream;
 mod snowwarning;
+mod speedboost;
 
 use super::Hooks;
 
@@ -22,6 +23,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "psychicsurge" => psychicsurge::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
+        "speedboost" => speedboost::HOOKS,
         _ => return None,
     })
 }

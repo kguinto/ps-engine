@@ -603,15 +603,15 @@ pub(crate) mod tests {
 
     #[test]
     fn each_step_says_what_the_engine_did_with_it() {
-        // The engine starts the battle, then stops at the first turn.
+        // The engine starts the battle, then stops at the first attack.
         let view = view();
         assert_eq!(view.steps[0].engine, EngineStep::Played);
         assert_eq!(view.steps[1].engine, EngineStep::Played);
         assert_eq!(view.steps[2].engine, EngineStep::Stopped { log: None });
-        assert_eq!(view.verdict, unported("taking a turn"));
+        assert_eq!(view.verdict, unported("attacks"));
         assert_eq!(
             view.steps[2].engine.describe(&view.verdict),
-            "stopped here: unported: taking a turn"
+            "stopped here: unported: attacks"
         );
         let (scenario, recording, trace) = traced();
         let outcome = Outcome {

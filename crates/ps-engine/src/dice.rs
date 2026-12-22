@@ -5,8 +5,9 @@
 //! result with Showdown's arithmetic: `random(n)` is the number times `n`, shifted
 //! right by 32 bits.
 //!
-//! So far the only rolls are speed ties. A tie under a list of numbers is broken the
-//! way Showdown shuffles, one number for each place but the last. The engine starts
+//! So far the rolls are speed ties and chances, such as a move's accuracy. A chance
+//! takes one number. A tie under a list of numbers is broken the way Showdown
+//! shuffles, one number for each place but the last. The engine starts
 //! from its own order rather than Showdown's, which it doesn't have, so the same
 //! numbers needn't give Showdown's order: the parity check gives ties by name instead.
 
@@ -103,6 +104,69 @@ impl<'a> Dice<'a> {
                 .collect(),
         });
         Ok(ordered)
+    }
+
+    /// Whether something with a chance of `numerator` in `denominator` happens, as
+    /// Showdown's `randomChance`: it does if `random(denominator)` is below `numerator`.
+    /// Showdown makes the roll even when the result is certain, so this takes a number
+    /// from the list then too.
+    pub(crate) fn chance(
+        &mut self,
+        id: RollId,
+        numerator: u32,
+        denominator: u32,
+    ) -> Result<bool, StepError> {
+        let chosen = match self.rolls.chosen.get(&id) {
+            Some(RollValue::Happens(happens)) => Some(*happens),
+            Some(_) => {
+                self.unfit.insert(id);
+                None
+            }
+            None => None,
+        };
+        let likeliest = numerator * 2 >= denominator;
+        let (happens, number) = if let Some(happens) = chosen {
+            self.came_up.insert(id);
+            (happens, None)
+        } else {
+            match self.rolls.rest {
+                Rest::Likeliest => (likeliest, None),
+                Rest::List(_) => {
+                    let number = self.number()?;
+                    (random(number, denominator) < numerator, Some(number))
+                }
+            }
+        };
+        // The smallest number that gives the result.
+        let smallest = if happens {
+            0
+        } else {
+            u32::try_from((u64::from(numerator) << 32).div_ceil(u64::from(denominator)))
+                .unwrap_or(u32::MAX)
+        };
+        let odds = |n| Odds {
+            numerator: n,
+            denominator,
+        };
+        self.records.push(RollRecord {
+            id,
+            options: vec![
+                RollOption {
+                    value: RollValue::Happens(true),
+                    odds: odds(numerator),
+                },
+                RollOption {
+                    value: RollValue::Happens(false),
+                    odds: odds(denominator - numerator),
+                },
+            ],
+            default: RollValue::Happens(likeliest),
+            value: RollValue::Happens(happens),
+            chosen: chosen.is_some(),
+            matters: numerator > 0 && numerator < denominator,
+            numbers: vec![number.unwrap_or(smallest)],
+        });
+        Ok(happens)
     }
 
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.

@@ -51,9 +51,15 @@ pub fn lines(log: &[LogEntry], state: &BattleState) -> Result<Vec<String>, Strin
 
 fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String> {
     let mut text = format!("|{}", kind(line.kind)?);
-    for arg in &line.args {
+    for (i, arg) in line.args.iter().enumerate() {
         text.push('|');
-        text.push_str(&self::arg(arg, line.kind, state, half)?);
+        // What an `-activate` line is about is named with its kind, unlike the rest of it:
+        // `-activate|p1a: Snorlax|move: Spite|Recover|4`.
+        let full = line.kind == LineKind::Activate && i == 1;
+        match arg {
+            Arg::Effect(effect) if full => text.push_str(&text::full_effect(*effect)?),
+            _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
+        }
     }
     Ok(text)
 }
@@ -149,6 +155,15 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::TeamPreview => "teampreview",
         LineKind::Start => "start",
         LineKind::Turn => "turn",
+        LineKind::Upkeep => "upkeep",
+        LineKind::Move => "move",
+        LineKind::Cant => "cant",
+        LineKind::Fail => "-fail",
+        LineKind::Miss => "-miss",
+        LineKind::Damage => "-damage",
+        LineKind::Heal => "-heal",
+        LineKind::Activate => "-activate",
+        LineKind::SingleTurn => "-singleturn",
         LineKind::Switch => "switch",
         LineKind::Ability => "-ability",
         LineKind::Boost => "-boost",

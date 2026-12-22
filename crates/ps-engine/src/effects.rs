@@ -2,16 +2,16 @@
 //! ported yet.
 //!
 //! Each ported effect is a constant in a file of its own under `effects/`, listing the
-//! moments it acts at. So far that's only switching in, which is all a battle's start
-//! needs: Showdown's `onStart` for abilities and items, run when their holder comes in,
-//! and `onAnySwitchIn`, run when anyone does. Each has Showdown's priority.
+//! moments it acts at, each with Showdown's priority or order: when its holder comes in
+//! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
+//! (`onAnyAfterMove`) and at the end of the turn (`onResidual`).
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
-//! holding it comes in, rather than going on without it. [`QUIET_AT_START`] lists those
-//! that need nothing yet: their code in Showdown can't do anything until the first turn,
-//! which the engine can't play yet. Each was checked against Showdown's code. Once turns
-//! can be played, they have to be ported or checked again.
+//! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
+//! nothing yet: their code in Showdown can't do anything in the battles the engine can
+//! play, which have no attacks, status conditions or switching. Each was checked against
+//! Showdown's code. As the engine plays more, they have to be ported or checked again.
 
 mod abilities;
 mod items;
@@ -19,7 +19,7 @@ mod items;
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::{AbilityId, Effect, ItemId, PokemonId, StepError};
+use crate::{AbilityId, Effect, ItemId, PokemonId, RollId, StepError};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -35,6 +35,21 @@ pub(crate) struct Hooks {
     pub switch_in: Option<Hook>,
     /// Anyone comes onto the field: Showdown's `onAnySwitchIn`.
     pub any_switch_in: Option<Hook>,
+    /// Anyone has used a move: Showdown's `onAnyAfterMove`.
+    pub any_after_move: Option<Hook>,
+    /// The end of the turn: Showdown's `onResidual`, with its order there.
+    pub residual: Option<Residual>,
+}
+
+/// What an effect does at the end of the turn, and when. Lower orders go first.
+#[derive(Clone, Copy)]
+pub(crate) struct Residual {
+    /// Showdown's `onResidualOrder`.
+    pub order: u8,
+    /// Showdown's `onResidualSubOrder`, or the default for the kind of effect: 7 for an
+    /// ability and 8 for an item.
+    pub sub_order: u8,
+    pub run: fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>,
 }
 
 impl Hooks {
@@ -42,30 +57,95 @@ impl Hooks {
     pub const NONE: Self = Self {
         switch_in: None,
         any_switch_in: None,
+        any_after_move: None,
+        residual: None,
     };
 }
 
-/// Abilities and items whose code in Showdown can't do anything before the first
-/// turn: they have none, or only for things that can't happen at the start of a
-/// battle, such as being hit, or an HP or status a Pokémon can't have yet.
-const QUIET_AT_START: [&str; 16] = [
+/// The ported effects of a Pokémon, its ability's first, with each one's hooks.
+pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)> {
+    let pokemon = battle.state.pokemon(holder);
+    let ability =
+        ability(pokemon.ability()).map(|hooks| (Effect::Ability(pokemon.ability()), hooks));
+    let item = pokemon
+        .item()
+        .and_then(|id| item(id).map(|hooks| (Effect::Item(id), hooks)));
+    ability.into_iter().chain(item).collect()
+}
+
+/// Whether a Pokémon still has an effect, which it may have lost since its turn to act
+/// was set, as White Herb is used up.
+pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) -> bool {
+    let pokemon = battle.state.pokemon(holder);
+    pokemon.hp() > 0
+        && match effect {
+            Effect::Ability(id) => pokemon.ability() == id,
+            Effect::Item(id) => pokemon.item() == Some(id),
+            Effect::Move(_) | Effect::Condition(_) => false,
+        }
+}
+
+/// Runs the effects that act after anyone's move: Showdown's `AfterMove` event. They go
+/// by priority, then recorded speed, abilities before items, with ties settled by the
+/// roll `name`.
+pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
+    let mut waiting = Vec::new();
+    for (position, holder) in battle.state.active() {
+        for (effect, hooks) in of(battle, holder) {
+            if let Some(hook) = hooks.any_after_move {
+                let kind = u8::from(matches!(effect, Effect::Item(_)));
+                let speed = battle.state.pokemon(holder).recorded_speed();
+                waiting.push((
+                    (-hook.priority, -speed, kind),
+                    position,
+                    holder,
+                    effect,
+                    hook,
+                ));
+            }
+        }
+    }
+    if waiting.is_empty() {
+        return Ok(());
+    }
+    waiting.sort_by_key(|w| (w.0, w.1));
+    let order = battle.speed_sort(waiting.iter().map(|w| (w.0, w.1)).collect(), name)?;
+    // A holder with two effects is in the order twice: each time, its next one acts.
+    let mut done = vec![false; waiting.len()];
+    for position in order {
+        let next = (0..waiting.len()).find(|&i| !done[i] && waiting[i].1 == position);
+        let Some(i) = next else { continue };
+        done[i] = true;
+        let (_, _, holder, effect, hook) = waiting[i];
+        if still_has(battle, holder, effect) {
+            (hook.run)(battle, holder)?;
+        }
+    }
+    Ok(())
+}
+
+/// Abilities and items whose code in Showdown can't do anything in the battles the
+/// engine can play: it's only for things that can't happen yet, such as being hit, or a
+/// status a Pokémon can't have yet. Where it can matter, the engine checks for it.
+const QUIET: [&str; 17] = [
     // Abilities.
     "blaze",      // only changes Attack and Special Attack when they're used
+    "cursedbody", // only acts on being hit by an attack
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison
-    "levitate",   // no code: being grounded checks for it
+    "levitate", // no code: being grounded checks for it, which terrains do (end_of_turn.rs, use_move.rs)
     "lightmetal", // only changes weight
-    "noguard",    // only changes accuracy and whether a move can hit
-    "overgrow",   // only changes Attack and Special Attack when they're used
-    "roughskin",  // only acts on being hit
-    "sandveil",   // only changes accuracy, and stops sandstorm's damage
+    "noguard",  // only changes accuracy and whether a move can hit (use_move.rs)
+    "overgrow", // only changes Attack and Special Attack when they're used
+    "roughskin", // only acts on being hit
+    "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects
     // Items.
     "damprock",        // no code: rain checks for it
     "heatrock",        // no code: sun checks for it
     "icyrock",         // no code: snow checks for it
-    "sitrusberry",     // only acts at half HP or less
-    "smoothrock",      // no code: sandstorm checks for it
+    "sitrusberry", // only acts at half HP or less, which only a sandstorm can do (end_of_turn.rs)
+    "smoothrock",  // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
 ];
 
@@ -81,7 +161,7 @@ pub(crate) fn item(id: ItemId) -> Option<Hooks> {
 
 /// Nothing, for an effect with nothing to do yet, or `None` if it needs porting.
 fn quiet(effect: Effect, id: &str) -> Option<Hooks> {
-    (QUIET_AT_START.contains(&id) || !effect.has_code()).then_some(Hooks::NONE)
+    (QUIET.contains(&id) || !effect.has_code()).then_some(Hooks::NONE)
 }
 
 /// The error for a Pokémon coming in with an ability or item the engine doesn't have.
@@ -109,7 +189,7 @@ mod tests {
 
     #[test]
     fn quiet_effects_exist_and_arent_ported_too() {
-        for id in QUIET_AT_START {
+        for id in QUIET {
             let effect = AbilityId::new(id)
                 .map(Effect::Ability)
                 .or_else(|| ItemId::new(id).map(Effect::Item))

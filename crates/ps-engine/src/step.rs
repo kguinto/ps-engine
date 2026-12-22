@@ -8,7 +8,7 @@ use crate::battle::Battle;
 use crate::state::Progress;
 use crate::{
     BattleState, Choices, LogEntry, Phase, Position, Requests, RollId, RollRecord, Rolls,
-    SideChoice, SideId, SlotChoice, start,
+    SideChoice, SideId, SlotChoice, start, turn,
 };
 
 /// What a step produced.
@@ -56,12 +56,14 @@ impl std::error::Error for StepError {}
 /// Moves a battle on to its next decision, or to its end.
 ///
 /// The first step starts the battle and takes no choices: it ends at team preview. The
-/// second takes both teams and ends when the players choose their first moves.
+/// second takes both teams and ends when the players choose their first moves. Each one
+/// after that plays a turn with the moves chosen, and ends when the players choose the
+/// next turn's.
 ///
 /// # Errors
 ///
 /// If a choice isn't allowed, the numbers run out, or the battle needs something
-/// the engine doesn't support yet, such as playing a turn.
+/// the engine doesn't support yet, such as an attack.
 pub fn step(
     state: &BattleState,
     choices: &Choices,
@@ -76,7 +78,7 @@ pub fn step(
         }
         Progress::NotStarted => start::preview(&mut battle)?,
         Progress::TeamPreview => start::begin(&mut battle, choices)?,
-        Progress::Move => return Err(StepError::Unported(Cow::Borrowed("taking a turn"))),
+        Progress::Move => turn::play(&mut battle, choices)?,
     }
     Ok(battle.finish())
 }

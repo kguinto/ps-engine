@@ -8,9 +8,10 @@ what we remember of the games.
 The idea is to play a battle on Showdown, write down everything that happened,
 then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
-difference. Both halves exist, but the engine can only start a battle so far: it plays
-team preview and sends out the leads, then stops at the first turn. Only scenarios about
-the start of a battle can match. `status.md` shows how far it's got, and
+difference. Both halves exist, but the engine can only play part of a battle so far: it
+plays team preview, sends out the leads, and plays turns in which every Pokémon uses a
+status move. It stops at the first attack, switch, or other thing it doesn't support,
+naming it. `status.md` shows how far it's got, and
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every scenario step
 by step.
 
@@ -154,9 +155,10 @@ state. It reports the first difference, with what came just before. The engine's
 log, requests and state are typed, and know nothing of Showdown's text formats;
 `checker/src/showdown/` writes them in Showdown's form to be compared. The log is
 compared with both halves of each `|split|`, so HP is checked both as its own player
-sees it and as everyone else does. The only rolls the engine makes so far are speed
-ties, which it's given by name; a step that makes any other roll is unported until
-those can be compared.
+sees it and as everyone else does. Speed ties are given to the engine by name. Its other
+rolls so far are chances, such as a move's accuracy, which take the recording's numbers in
+order and are compared with Showdown's: how many results were possible, and the number
+drawn. A step that makes any other kind of roll is unported until those can be compared.
 
 The random battles aren't committed: they're made again from their numbers, into
 `.cache/`, split across processes. The check fails if a scenario that matched stops
