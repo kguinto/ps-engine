@@ -1,7 +1,6 @@
 //! The numbers Showdown gives effects' states as they're made (`effectOrder`), which the
-//! engine copies: when each Pokémon's ability and item states are numbered, which
-//! conditions take a number, and that volatile conditions count though they aren't kept
-//! with their numbers yet.
+//! engine copies: when each Pokémon's ability and item states are numbered, and which
+//! conditions take a number.
 //!
 //! Nothing the engine plays reads the numbers yet, so recordings of Showdown don't check
 //! them; these check the rules in `numbering.rs` and `conditions/lifecycle.rs`.

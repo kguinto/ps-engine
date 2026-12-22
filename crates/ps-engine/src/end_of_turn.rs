@@ -25,13 +25,13 @@
 //! weather and terrain do is in `conditions/weather.rs` and `conditions/terrain.rs`.
 
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionResidual};
+use crate::conditions::{At, ConditionKind, ConditionResidual};
 use crate::effects::{self, Residual};
 use crate::speed::{Precedence, Ranked};
 use crate::trace::{Holding, tied_groups};
 use crate::{
-    BattleState, Effect, EffectName, Handler, LineKind, Moment, PokemonId, Position, Question,
-    Remaining, RollId, Slot, StepError,
+    BattleState, Effect, Handler, LineKind, Moment, PokemonId, Position, Question, RollId, Slot,
+    StepError,
 };
 
 /// An effect that acts at the end of the turn.
@@ -51,7 +51,7 @@ enum Waiting {
     },
     /// A condition on a Pokémon that runs out. None of those the engine has do anything
     /// else at the end of the turn, or say anything when they end.
-    Lasting { holder: PokemonId, name: EffectName },
+    Lasting { holder: PokemonId, id: &'static str },
 }
 
 impl Waiting {
@@ -139,12 +139,10 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
                 });
             }
         }
-        for (name, turns) in battle.state.pokemon(holder).volatiles() {
-            if turns.is_some() {
-                waiting.push(Waiting::Lasting {
-                    holder,
-                    name: *name,
-                });
+        for state in battle.state.pokemon(holder).volatiles().iter() {
+            if state.duration().is_some() {
+                let id = state.condition().id();
+                waiting.push(Waiting::Lasting { holder, id });
             }
         }
     }
@@ -257,7 +255,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             let handler = match at {
                 At::Weather | At::Terrain | At::PseudoWeather(_) => Handler::FieldResidual,
                 At::Side(..) => Handler::SideResidual,
-                At::Slot(..) => Handler::Residual,
+                At::Slot(..) | At::Volatile(..) => Handler::Residual,
             };
             battle.trace_handler(effect, at.holding(), handler);
             if let Some(error) = residual.unported.and_then(|unported| unported(battle)) {
@@ -282,15 +280,8 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             }
             Ok(())
         }
-        Waiting::Lasting { holder, name } => {
-            let volatiles = battle.state.pokemon(holder).volatiles();
-            if let Some(&Some(turns)) = volatiles.get(&name) {
-                let left = match turns.saturating_sub(1) {
-                    0 => Remaining::Ended,
-                    left => Remaining::Turns(left),
-                };
-                battle.set_condition(holder, name, left);
-            }
+        Waiting::Lasting { holder, id } => {
+            battle.count_down(At::Volatile(holder, id));
             Ok(())
         }
     }

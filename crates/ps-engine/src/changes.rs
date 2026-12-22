@@ -1,5 +1,5 @@
 //! The ways effects change a battle: HP, PP, stat stages, status, items, abilities,
-//! weather and terrain, and conditions on a Pokémon.
+//! weather and terrain.
 //!
 //! Effects never change the state themselves; they call these, which change it and
 //! write the log lines, as Showdown's `damage`, `heal`, `setStatus`, `useItem`,
@@ -10,10 +10,10 @@
 //! ported can come in (`effects.rs`), so there's nothing to ask yet. Electric Terrain
 //! does answer whether a status may start, but only to stop sleep.
 //!
-//! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]
-//! and [`Battle::set_condition`]: their callers write the line. Weather and terrain, like
-//! every condition on the field, a side or a slot, start through `conditions/lifecycle.rs`;
-//! states that Showdown numbers are numbered as `numbering.rs` says. Each change is recorded
+//! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
+//! their callers write the line. Weather and terrain, like every condition, start
+//! through `conditions/lifecycle.rs`; states that Showdown numbers are numbered as
+//! `numbering.rs` says. Each change is recorded
 //! in the step's trace (`trace.rs`). The engine's own bookkeeping between turns, in
 //! `next_turn.rs`, doesn't come through here.
 
@@ -23,14 +23,14 @@ use ps_data::AbilityFlag;
 
 use crate::Handler;
 use crate::battle::Battle;
-use crate::conditions::{ConditionKind, Terrain, Weather};
+use crate::conditions::{ConditionKind, Status, Terrain, Weather};
 use crate::effects;
 use crate::id::status_condition;
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, Change, Effect, EffectName, ItemId, LineKind, MoveId, PokemonId, Question,
-    Remaining, StatusId, StepError, Tag,
+    AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StatusId,
+    StepError, Tag,
 };
 
 /// How long weather and terrain last, unless their setter holds the item that makes
@@ -176,8 +176,9 @@ impl Battle<'_> {
 
     /// Gives a Pokémon a status, with no line.
     fn set_status(&mut self, pokemon: PokemonId, status: StatusId) {
+        let started = Status::starting(status).expect("only statuses the engine plays are set");
         self.number_status(pokemon);
-        self.state.pokemon_mut(pokemon).set_status(status);
+        self.state.pokemon_mut(pokemon).set_status(started);
         self.trace_change(|battle| Change::Status {
             pokemon: battle.pokemon_ref(pokemon),
             status,
@@ -231,30 +232,6 @@ impl Battle<'_> {
         self.trace_change(|battle| Change::ItemUsedUp {
             pokemon: battle.pokemon_ref(holder),
             item,
-        });
-    }
-
-    /// Starts a condition on a Pokémon, changes how long it has left, or ends it, with no
-    /// line. One that starts is numbered as Showdown numbers it (`numbering.rs`).
-    pub(crate) fn set_condition(&mut self, on: PokemonId, name: EffectName, left: Remaining) {
-        let turns = match left {
-            Remaining::Turns(turns) => Some(Some(turns)),
-            Remaining::UntilEnded => Some(None),
-            Remaining::Ended => None,
-        };
-        let starts = turns.is_some() && !self.state.pokemon(on).volatiles().contains_key(&name);
-        if starts {
-            self.number_volatile(on);
-        }
-        let volatiles = self.state.pokemon_mut(on).volatiles_mut();
-        match turns {
-            Some(turns) => volatiles.insert(name, turns),
-            None => volatiles.remove(&name),
-        };
-        self.trace_change(|battle| Change::Condition {
-            on: battle.holder(Holding::Pokemon(on)),
-            name,
-            left,
         });
     }
 

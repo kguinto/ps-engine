@@ -11,17 +11,15 @@
 //! - a new ability, from Mega Evolution or Trace (`setAbility`);
 //! - a status (`setStatus`), once nothing has stopped it;
 //! - a volatile condition (`addVolatile`), once nothing has stopped it, unless the
-//!   Pokémon has it already. The number is taken before the condition starts, and isn't
-//!   given back if starting fails.
+//!   Pokémon has it already (`conditions/lifecycle.rs`). The number is taken before the
+//!   condition starts, and isn't given back if starting fails.
 //!
 //! Using up an item empties its state, which sets its number back to 0
 //! (`clearEffectState`). Leaving the field or fainting changes none of these numbers.
 //!
-//! Conditions on the field, a side or a slot are numbered as they start
+//! Conditions on the field, a side, a slot or a Pokémon are numbered as they start
 //! (`conditions/lifecycle.rs`). Showdown uses the numbers to break some ties, such as
-//! between entry hazards; nothing the engine plays reads them yet. Volatile conditions
-//! aren't kept with their numbers yet: theirs are only counted, so that every other
-//! number comes out as Showdown's.
+//! between entry hazards; nothing the engine plays reads them yet.
 
 use crate::PokemonId;
 use crate::battle::Battle;
@@ -50,12 +48,6 @@ impl Battle<'_> {
         let on_field = self.state.position(id).is_some();
         let order = self.state.take_start_order(on_field);
         self.state.pokemon_mut(id).set_status_order(order);
-    }
-
-    /// Counts the number Showdown gives a new volatile condition's state.
-    pub(crate) fn number_volatile(&mut self, id: PokemonId) {
-        let on_field = self.state.position(id).is_some();
-        self.state.take_start_order(on_field);
     }
 
     /// Empties the state of a Pokémon's item as it's used up.

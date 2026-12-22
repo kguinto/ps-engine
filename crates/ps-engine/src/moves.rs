@@ -17,9 +17,9 @@
 //! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
 //! Anything else stops the battle with an error naming it when it's used.
 
-mod chillyreception;
+pub(crate) mod chillyreception;
 mod curse;
-mod helpinghand;
+pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 mod partingshot;
 pub(crate) mod revivalblessing;

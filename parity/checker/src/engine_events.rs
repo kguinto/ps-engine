@@ -11,8 +11,8 @@
 //! things at different places.
 
 use ps_engine::{
-    Change, DamageCalculation, Effect, Holder, LogEntry, Remaining, RollId, RollRecord, RollValue,
-    StepOutput, TraceEvent,
+    Change, ConditionChange, DamageCalculation, Effect, Holder, LogEntry, RollId, RollRecord,
+    RollValue, StepOutput, TraceEvent,
 };
 use serde::{Deserialize, Serialize};
 
@@ -361,15 +361,21 @@ fn change_text(change: &Change) -> String {
         Change::Dragged { out, came_in } => {
             format!("{} dragged out for {}", who(out), who(came_in))
         }
-        Change::Condition { on, name, left } => {
+        Change::Condition {
+            on,
+            effect,
+            what,
+            left,
+            ..
+        } => {
             let on = holder_name(on).unwrap_or_else(|| "field".to_owned());
-            let left = match left {
-                Remaining::Turns(1) => "1 turn left".to_owned(),
-                Remaining::Turns(turns) => format!("{turns} turns left"),
-                Remaining::UntilEnded => "until it's ended".to_owned(),
-                Remaining::Ended => "ended".to_owned(),
+            let left = match (what, left) {
+                (ConditionChange::Ended, _) => "ended".to_owned(),
+                (_, Some(1)) => "1 turn left".to_owned(),
+                (_, Some(turns)) => format!("{turns} turns left"),
+                (_, None) => "until it's ended".to_owned(),
             };
-            format!("{name} on {on}: {left}")
+            format!("{} on {on}: {left}", effect.name())
         }
         _ => "a change the viewer doesn't know yet".to_owned(),
     }

@@ -97,11 +97,7 @@ fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> Po
             .map(|(stat, stage)| (written(&stat), stage))
             .collect(),
         speed: pokemon.recorded_speed(),
-        volatiles: pokemon
-            .volatiles()
-            .iter()
-            .map(|(name, turns)| (name.to_string(), turns.map(u32::from)))
-            .collect(),
+        volatiles: timed(pokemon.volatiles()),
         moves: pokemon
             .moves()
             .iter()

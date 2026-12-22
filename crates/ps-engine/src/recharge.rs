@@ -27,32 +27,35 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::{Arg, EffectName, LineKind, Pokemon, PokemonId, Remaining, StepError};
+use crate::conditions::{At, ConditionHooks, MustRecharge, Volatile};
+use crate::{Arg, LineKind, Pokemon, PokemonId, StepError};
 
-/// Showdown's name for the condition.
-fn condition() -> EffectName {
-    EffectName::new("mustrecharge").expect("an effect")
-}
+/// Showdown's id for the condition.
+const ID: &str = "mustrecharge";
+
+/// What the condition does beyond stopping its holder's move: it lasts two turns, and
+/// ends saying nothing.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: true,
+    residual: None,
+    end: None,
+};
 
 /// How many turns the condition lasts, counting the one it starts in.
 const TURNS: u8 = 2;
 
 /// Whether a Pokémon has to recharge.
 pub(crate) fn must(pokemon: &Pokemon) -> bool {
-    pokemon.volatiles().contains_key(&condition())
+    pokemon.volatiles().get::<MustRecharge>().is_some()
 }
 
 /// Starts the condition on a move's user, and says so, unless it's already there.
 pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId) {
-    if battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .contains_key(&condition())
-    {
+    if must(battle.state.pokemon(user)) {
         return;
     }
-    battle.set_condition(user, condition(), Remaining::Turns(TURNS));
+    let condition = Volatile::MustRecharge(MustRecharge {});
+    battle.start_volatile(user, condition, Some(TURNS));
     let args = vec![Arg::Pokemon(battle.pokemon_ref(user))];
     battle.add(LineKind::MustRecharge, args);
 }
@@ -66,17 +69,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     if battle.state.pokemon(user).hp() == 0 || battle.state.position(user).is_none() {
         return Ok(());
     }
-    if !battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .contains_key(&condition())
-    {
+    if !must(battle.state.pokemon(user)) {
         return Err(StepError::Unported(Cow::Borrowed(
             "Recharge without having to recharge",
         )));
     }
-    battle.set_condition(user, condition(), Remaining::Ended);
+    battle.remove_condition(At::Volatile(user, ID));
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
         Arg::Text("recharge".into()),

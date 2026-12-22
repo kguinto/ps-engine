@@ -41,7 +41,8 @@
 //! Effects that only change a calculation, such as Choice Scarf on Speed, run no handler
 //! here, so they aren't in the trace yet. Nor is the order of a Pokémon's own effects on
 //! a calculation, which has no tie to settle, or the engine's own bookkeeping between
-//! turns (`next_turn.rs`), such as ending a Choice item's lock.
+//! turns (`next_turn.rs`), except for a condition it ends, such as a Choice item's lock,
+//! which goes through the operations.
 //!
 //! **The trace is unstable until the engine's first release.** Its events' names and
 //! shapes may change between versions before then, and will grow as the engine plays
@@ -49,9 +50,10 @@
 //! `#[non_exhaustive]`.
 
 use crate::battle::Battle;
+use crate::conditions::StartOrder;
 use crate::{
-    AbilityId, BoostStat, Effect, EffectName, ItemId, Moment, MoveId, PokemonId, PokemonRef,
-    Position, RollId, SideId, StatusId,
+    AbilityId, BoostStat, Effect, ItemId, Moment, MoveId, PokemonId, PokemonRef, Position, RollId,
+    SideId, StatusId,
 };
 
 /// Something the engine did during a step. Each says where it happened in the step's
@@ -330,26 +332,31 @@ pub enum Change {
         /// The item.
         item: ItemId,
     },
-    /// A condition started, counted down or ended: weather, terrain, or a condition on
-    /// the field, a side or a Pokémon.
+    /// A condition started, counted down or ended: on the field, a side, a slot or a
+    /// Pokémon.
     Condition {
         /// What it's on.
         on: Holder,
-        /// The condition.
-        name: EffectName,
-        /// How long it has left now.
-        left: Remaining,
+        /// The condition, as the log names it.
+        effect: Effect,
+        /// What happened to it.
+        what: ConditionChange,
+        /// The turns it has left now, if it's still there and lasts a number of turns.
+        left: Option<u8>,
+        /// When its state was made: Showdown's `effectOrder`.
+        order: StartOrder,
     },
 }
 
-/// How long a condition has left.
+/// What happened to a condition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Remaining {
-    /// This many turns.
-    Turns(u8),
-    /// Until something ends it.
-    UntilEnded,
-    /// It has ended.
+#[non_exhaustive]
+pub enum ConditionChange {
+    /// It started.
+    Started,
+    /// It counted down a turn, and is still there.
+    CountedDown,
+    /// It ended, or was taken away.
     Ended,
 }
 

@@ -14,16 +14,14 @@
 //! keeps its ability's, and one that faints keeps its status's. Which change hands out a
 //! number is in `numbering.rs`.
 
-use std::collections::BTreeMap;
-
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
-use crate::conditions::StartOrder;
+use crate::conditions::{Conditions, StartOrder, Status, Volatile};
 use crate::spec::SpecProblem;
 use crate::{
-    AbilityId, Boosts, EffectName, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId,
-    StatsTable, StatusId, TypeName, mega, stats,
+    AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId, StatsTable,
+    StatusId, TypeName, mega, stats,
 };
 
 /// A Pokémon in a battle.
@@ -47,13 +45,13 @@ pub struct Pokemon {
     stat_points: StatsTable,
     stats: StatsTable,
     hp: u16,
-    status: Option<StatusId>,
+    status: Option<Status>,
     boosts: Boosts,
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
     last_move: Option<MoveId>,
     active_turns: u16,
-    volatiles: BTreeMap<EffectName, Option<u8>>,
+    volatiles: Conditions<Volatile>,
     ability_order: StartOrder,
     item_order: StartOrder,
     status_order: StartOrder,
@@ -175,7 +173,7 @@ impl Pokemon {
             moves,
             last_move: None,
             active_turns: 0,
-            volatiles: BTreeMap::new(),
+            volatiles: Conditions::new(),
             ability_order: StartOrder::NONE,
             item_order: StartOrder::NONE,
             status_order: StartOrder::NONE,
@@ -256,7 +254,16 @@ impl Pokemon {
     /// Its status condition.
     #[must_use]
     pub const fn status(&self) -> Option<StatusId> {
-        self.status
+        match self.status {
+            Some(status) => Some(status.status_id()),
+            None => None,
+        }
+    }
+
+    /// Its status condition, with its state.
+    #[must_use]
+    pub const fn status_condition(&self) -> Option<&Status> {
+        self.status.as_ref()
     }
 
     /// How far each stat has been raised or lowered.
@@ -292,10 +299,9 @@ impl Pokemon {
         self.active_turns
     }
 
-    /// The conditions on it alone, such as Helping Hand's, with how many turns each has
-    /// left, or `None` if it doesn't run out.
+    /// The conditions on it alone, such as Helping Hand's, in the order they started.
     #[must_use]
-    pub const fn volatiles(&self) -> &BTreeMap<EffectName, Option<u8>> {
+    pub const fn volatiles(&self) -> &Conditions<Volatile> {
         &self.volatiles
     }
 
@@ -392,7 +398,8 @@ impl Pokemon {
         self.base_ability = ability;
     }
 
-    pub(crate) const fn volatiles_mut(&mut self) -> &mut BTreeMap<EffectName, Option<u8>> {
+    /// Its conditions, which only `conditions/lifecycle.rs` can change.
+    pub(crate) const fn volatiles_mut(&mut self) -> &mut Conditions<Volatile> {
         &mut self.volatiles
     }
 
@@ -414,7 +421,7 @@ impl Pokemon {
     /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it.
     pub(crate) fn leave_field(&mut self) {
         self.boosts = Boosts::default();
-        self.volatiles.clear();
+        self.volatiles = Conditions::new();
         self.ability = self.base_ability;
         self.seeking = false;
         self.last_move = None;
@@ -438,7 +445,7 @@ impl Pokemon {
         self.hp = hp;
     }
 
-    pub(crate) const fn set_status(&mut self, status: StatusId) {
+    pub(crate) const fn set_status(&mut self, status: Status) {
         self.status = Some(status);
     }
 

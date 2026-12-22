@@ -1,26 +1,29 @@
-//! The operations that start, count down and end conditions on the field, a side or a
-//! slot: the only code that changes them.
+//! The operations that start, count down and end conditions on the field, a side, a slot
+//! or a Pokémon: the only code that changes them.
 //!
 //! Each one numbers what it starts as Showdown does (`initEffectState`): a condition on
-//! a side or a slot takes the battle's next [`StartOrder`], and a condition on the whole
-//! field takes none. The number is taken when the condition is added, whether or not
-//! anything comes of it. Each records the change in the step's trace (`trace.rs`), and
-//! leaves the log to its caller or to the condition's own handlers.
+//! a side or a slot, and one on a Pokémon while it's on the field, takes the battle's
+//! next [`StartOrder`]; a condition on the whole field takes none. The number is taken
+//! when the condition is added, whether or not anything comes of it. Each records the
+//! change in the step's trace (`trace.rs`), and leaves the log to its caller or to the
+//! condition's own handlers.
 //!
 //! A condition that may not last a number of turns can't be started with one: the
 //! condition's hooks say which may (`ConditionHooks::lasts`), and starting one with a
 //! number of turns otherwise is a bug, stopped here.
 //!
 //! The end of the turn counts conditions down here (`end_of_turn.rs` gathers them): one
-//! that runs out is taken away, then its end handler runs.
+//! that runs out is taken away, then its end handler runs. A Pokémon leaving the field
+//! loses its conditions with no handler (`Pokemon::leave_field`), as Showdown's
+//! `clearVolatile` does.
 
 use super::{
     ConditionHooks, ConditionKind, ConditionResidual, Conditions, EffectState, PseudoWeather,
-    SideCondition, SlotCondition, StartOrder, Terrain, Weather,
+    SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather,
 };
 use crate::battle::Battle;
-use crate::trace::Holding;
-use crate::{Change, Effect, Position, Remaining, SideId};
+use crate::trace::{ConditionChange, Holding};
+use crate::{Change, Effect, PokemonId, Position, SideId};
 
 /// Where a condition is, and which it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +38,8 @@ pub(crate) enum At {
     Side(SideId, &'static str),
     /// A slot's condition, by Showdown's id.
     Slot(Position, &'static str),
+    /// A Pokémon's condition, by Showdown's id.
+    Volatile(PokemonId, &'static str),
 }
 
 impl At {
@@ -44,8 +49,38 @@ impl At {
             Self::Weather | Self::Terrain | Self::PseudoWeather(_) => Holding::Field,
             Self::Side(side, _) => Holding::Side(side),
             Self::Slot(position, _) => Holding::Slot(position),
+            Self::Volatile(pokemon, _) => Holding::Pokemon(pokemon),
         }
     }
+}
+
+/// What every condition has, wherever it is.
+#[derive(Clone, Copy)]
+struct Found {
+    effect: Effect,
+    hooks: &'static ConditionHooks,
+    duration: Option<u8>,
+    order: StartOrder,
+}
+
+fn found<C: ConditionKind>(
+    state: &EffectState<C>,
+    hooks: fn(&C) -> &'static ConditionHooks,
+) -> Found {
+    Found {
+        effect: state.condition.effect(),
+        hooks: hooks(&state.condition),
+        duration: state.duration,
+        order: state.order,
+    }
+}
+
+fn find<C: ConditionKind>(
+    conditions: &Conditions<C>,
+    id: &str,
+    hooks: fn(&C) -> &'static ConditionHooks,
+) -> Option<Found> {
+    conditions.find(id).map(|state| found(state, hooks))
 }
 
 impl Battle<'_> {
@@ -53,22 +88,21 @@ impl Battle<'_> {
     pub(crate) fn start_weather(&mut self, weather: Weather, turns: u8) {
         let state = self.new_state(weather, Some(turns), weather.hooks(), false);
         self.state.field.weather = Some(state);
-        self.trace_start(At::Weather, weather.effect(), Some(turns));
+        self.trace_condition(At::Weather, ConditionChange::Started);
     }
 
     /// Starts a terrain for a number of turns, replacing the one there.
     pub(crate) fn start_terrain(&mut self, terrain: Terrain, turns: u8) {
         let state = self.new_state(terrain, Some(turns), terrain.hooks(), false);
         self.state.field.terrain = Some(state);
-        self.trace_start(At::Terrain, terrain.effect(), Some(turns));
+        self.trace_condition(At::Terrain, ConditionChange::Started);
     }
 
     /// Starts a pseudo-weather, which isn't there yet.
     pub(crate) fn start_pseudo_weather(&mut self, condition: PseudoWeather, duration: Option<u8>) {
         let state = self.new_state(condition, duration, condition.hooks(), false);
         self.state.field.pseudo_weather.push(state);
-        let at = At::PseudoWeather(condition);
-        self.trace_start(at, condition.effect(), duration);
+        self.trace_condition(At::PseudoWeather(condition), ConditionChange::Started);
     }
 
     /// Starts a condition on a side, which isn't there yet.
@@ -78,11 +112,10 @@ impl Battle<'_> {
         condition: SideCondition,
         duration: Option<u8>,
     ) {
-        let (id, effect) = (condition.id(), condition.effect());
-        let hooks = condition.hooks();
+        let (id, hooks) = (condition.id(), condition.hooks());
         let state = self.new_state(condition, duration, hooks, true);
         self.state.side_mut(side).conditions.push(state);
-        self.trace_start(At::Side(side, id), effect, duration);
+        self.trace_condition(At::Side(side, id), ConditionChange::Started);
     }
 
     /// Starts a condition on a slot, which isn't there yet.
@@ -92,17 +125,31 @@ impl Battle<'_> {
         condition: SlotCondition,
         duration: Option<u8>,
     ) {
-        let (id, effect) = (condition.id(), condition.effect());
-        let hooks = condition.hooks();
+        let (id, hooks) = (condition.id(), condition.hooks());
         let state = self.new_state(condition, duration, hooks, true);
         self.state.side_mut(position.side).slots[position.slot.index()].push(state);
-        self.trace_start(At::Slot(position, id), effect, duration);
+        self.trace_condition(At::Slot(position, id), ConditionChange::Started);
+    }
+
+    /// Starts a condition on a Pokémon, which it doesn't have yet. It's numbered if the
+    /// Pokémon is on the field.
+    pub(crate) fn start_volatile(
+        &mut self,
+        pokemon: PokemonId,
+        condition: Volatile,
+        duration: Option<u8>,
+    ) {
+        let (id, hooks) = (condition.id(), condition.hooks());
+        let on_field = self.state.position(pokemon).is_some();
+        let state = self.new_state(condition, duration, hooks, on_field);
+        self.state.pokemon_mut(pokemon).volatiles_mut().push(state);
+        self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
     }
 
     /// Takes a condition away without its end handler, if it's there, as when using Trick
-    /// Room again ends it. The caller writes any line.
+    /// Room again ends it, or a Pokémon recharges. The caller writes any line.
     pub(crate) fn remove_condition(&mut self, at: At) {
-        let Some(effect) = self.condition_effect(at) else {
+        let Some(was) = self.find_condition(at) else {
             return;
         };
         match at {
@@ -117,46 +164,43 @@ impl Battle<'_> {
             At::Slot(position, id) => {
                 self.state.side_mut(position.side).slots[position.slot.index()].remove(id);
             }
+            At::Volatile(pokemon, id) => {
+                self.state.pokemon_mut(pokemon).volatiles_mut().remove(id);
+            }
         }
         self.trace_change(|battle| Change::Condition {
             on: battle.holder(at.holding()),
-            name: effect.name(),
-            left: Remaining::Ended,
+            effect: was.effect,
+            what: ConditionChange::Ended,
+            left: None,
+            order: was.order,
         });
     }
 
     /// Counts a condition down by a turn, at the end of the turn. One that runs out is
     /// taken away, then its end handler runs. Says whether it's still there.
     pub(crate) fn count_down(&mut self, at: At) -> bool {
-        let Some(effect) = self.condition_effect(at) else {
+        let Some(was) = self.find_condition(at) else {
             return false;
         };
-        let Some(state) = self.duration_mut(at) else {
+        let Some(turns) = was.duration else {
             return true;
         };
-        let Some(turns) = state.as_mut() else {
-            return true;
-        };
-        *turns = turns.saturating_sub(1);
-        let left = *turns;
+        let left = turns.saturating_sub(1);
         if left > 0 {
-            self.trace_change(|battle| Change::Condition {
-                on: battle.holder(at.holding()),
-                name: effect.name(),
-                left: Remaining::Turns(left),
-            });
+            *self.duration_mut(at).expect("it's there") = Some(left);
+            self.trace_condition(at, ConditionChange::CountedDown);
             return true;
         }
-        let hooks = self.condition_hooks(at).expect("it's there");
         self.remove_condition(at);
-        if let Some(end) = hooks.end {
-            end(self, at.holding(), effect);
+        if let Some(end) = was.hooks.end {
+            end(self, at.holding(), was.effect);
         }
         false
     }
 
     /// The conditions on the field, the sides and the slots that act or count down at the
-    /// end of the turn, with when.
+    /// end of the turn, with when. A Pokémon's are gathered with its other effects.
     pub(crate) fn residual_conditions(&self) -> Vec<(At, ConditionResidual)> {
         let field = &self.state.field;
         let mut all: Vec<At> = Vec::new();
@@ -186,96 +230,61 @@ impl Battle<'_> {
         }
         all.into_iter()
             .filter_map(|at| {
-                let hooks = self.condition_hooks(at)?;
-                let lasting = self.condition_duration(at).is_some();
-                let residual = hooks.residual?;
-                (residual.run.is_some() || lasting).then_some((at, residual))
+                let found = self.find_condition(at)?;
+                let residual = found.hooks.residual?;
+                (residual.run.is_some() || found.duration.is_some()).then_some((at, residual))
             })
             .collect()
     }
 
     /// The effect of a condition, as the log names it, if it's there.
     pub(crate) fn condition_effect(&self, at: At) -> Option<Effect> {
+        self.find_condition(at).map(|found| found.effect)
+    }
+
+    fn find_condition(&self, at: At) -> Option<Found> {
         let field = &self.state.field;
         match at {
-            At::Weather => field.weather.as_ref().map(|s| s.condition.effect()),
-            At::Terrain => field.terrain.as_ref().map(|s| s.condition.effect()),
-            At::PseudoWeather(condition) => field
-                .pseudo_weather
-                .contains(condition.id())
-                .then(|| condition.effect()),
-            At::Side(side, id) => effect_in(&self.state.side(side).conditions, id),
-            At::Slot(position, id) => effect_in(
+            At::Weather => field.weather.as_ref().map(|s| found(s, |c| c.hooks())),
+            At::Terrain => field.terrain.as_ref().map(|s| found(s, |c| c.hooks())),
+            At::PseudoWeather(condition) => {
+                find(&field.pseudo_weather, condition.id(), |c| c.hooks())
+            }
+            At::Side(side, id) => find(&self.state.side(side).conditions, id, SideCondition::hooks),
+            At::Slot(position, id) => find(
                 &self.state.side(position.side).slots[position.slot.index()],
                 id,
+                SlotCondition::hooks,
             ),
-        }
-    }
-
-    /// A condition's hooks, if it's there.
-    pub(crate) fn condition_hooks(&self, at: At) -> Option<&'static ConditionHooks> {
-        let field = &self.state.field;
-        match at {
-            At::Weather => field.weather.as_ref().map(|s| s.condition.hooks()),
-            At::Terrain => field.terrain.as_ref().map(|s| s.condition.hooks()),
-            At::PseudoWeather(condition) => field
-                .pseudo_weather
-                .contains(condition.id())
-                .then(|| condition.hooks()),
-            At::Side(side, id) => self
-                .state
-                .side(side)
-                .conditions
-                .find(id)
-                .map(|s| s.condition.hooks()),
-            At::Slot(position, id) => self.state.side(position.side).slots[position.slot.index()]
-                .find(id)
-                .map(|s| s.condition.hooks()),
-        }
-    }
-
-    /// How many turns a condition has left, if it's there and lasts a number of turns.
-    fn condition_duration(&self, at: At) -> Option<u8> {
-        let field = &self.state.field;
-        match at {
-            At::Weather => field.weather.as_ref().and_then(|s| s.duration),
-            At::Terrain => field.terrain.as_ref().and_then(|s| s.duration),
-            At::PseudoWeather(condition) => field
-                .pseudo_weather
-                .find(condition.id())
-                .and_then(|s| s.duration),
-            At::Side(side, id) => self
-                .state
-                .side(side)
-                .conditions
-                .find(id)
-                .and_then(|s| s.duration),
-            At::Slot(position, id) => self.state.side(position.side).slots[position.slot.index()]
-                .find(id)
-                .and_then(|s| s.duration),
+            At::Volatile(pokemon, id) => {
+                find(self.state.pokemon(pokemon).volatiles(), id, Volatile::hooks)
+            }
         }
     }
 
     fn duration_mut(&mut self, at: At) -> Option<&mut Option<u8>> {
+        let state = &mut self.state;
         match at {
-            At::Weather => self.state.field.weather.as_mut().map(|s| &mut s.duration),
-            At::Terrain => self.state.field.terrain.as_mut().map(|s| &mut s.duration),
-            At::PseudoWeather(condition) => self
-                .state
+            At::Weather => state.field.weather.as_mut().map(|s| &mut s.duration),
+            At::Terrain => state.field.terrain.as_mut().map(|s| &mut s.duration),
+            At::PseudoWeather(condition) => state
                 .field
                 .pseudo_weather
                 .find_mut(condition.id())
                 .map(|s| &mut s.duration),
-            At::Side(side, id) => self
-                .state
+            At::Side(side, id) => state
                 .side_mut(side)
                 .conditions
                 .find_mut(id)
                 .map(|s| &mut s.duration),
-            At::Slot(position, id) => self.state.side_mut(position.side).slots
-                [position.slot.index()]
-            .find_mut(id)
-            .map(|s| &mut s.duration),
+            At::Slot(position, id) => state.side_mut(position.side).slots[position.slot.index()]
+                .find_mut(id)
+                .map(|s| &mut s.duration),
+            At::Volatile(pokemon, id) => state
+                .pokemon_mut(pokemon)
+                .volatiles_mut()
+                .find_mut(id)
+                .map(|s| &mut s.duration),
         }
     }
 
@@ -292,28 +301,24 @@ impl Battle<'_> {
             "{} doesn't last a number of turns",
             condition.id()
         );
-        let order = if numbered {
-            self.state.take_start_order(true)
-        } else {
-            StartOrder::NONE
-        };
         EffectState {
             condition,
             duration,
-            order,
+            order: self.state.take_start_order(numbered),
         }
     }
 
-    fn trace_start(&mut self, at: At, effect: Effect, duration: Option<u8>) {
-        let left = duration.map_or(Remaining::UntilEnded, Remaining::Turns);
+    /// Records a change to a condition that's there afterwards.
+    fn trace_condition(&mut self, at: At, what: ConditionChange) {
+        let Some(now) = self.find_condition(at) else {
+            return;
+        };
         self.trace_change(|battle| Change::Condition {
             on: battle.holder(at.holding()),
-            name: effect.name(),
-            left,
+            effect: now.effect,
+            what,
+            left: now.duration,
+            order: now.order,
         });
     }
-}
-
-fn effect_in<C: ConditionKind>(conditions: &Conditions<C>, id: &str) -> Option<Effect> {
-    conditions.find(id).map(|state| state.condition.effect())
 }

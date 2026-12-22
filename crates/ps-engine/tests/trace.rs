@@ -5,10 +5,10 @@ use std::collections::BTreeMap;
 
 use ps_engine::Moment;
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, Effect, Gender, Handler,
-    Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonSet, Position,
-    RegulationId, Remaining, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable,
-    StepOptions, StepOutput, TraceEvent, step, step_with,
+    AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, ConditionChange, ConditionKind,
+    Effect, Gender, Handler, Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec,
+    PokemonSet, Position, RegulationId, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId,
+    StatsTable, StepOptions, StepOutput, TraceEvent, Weather, step, step_with,
 };
 
 fn set(species: &str, ability: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -342,10 +342,16 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
         ],
     );
     let started = step(&state, &teams(), Rolls::likeliest()).unwrap();
-    let rain = ps_engine::EffectName::new("raindance").unwrap();
+    let rain = Weather::RainDance.effect();
     assert!(changes(&started).iter().any(|change| matches!(
         change,
-        Change::Condition { on: Holder::Field, name, left: Remaining::Turns(5) } if *name == rain
+        Change::Condition {
+            on: Holder::Field,
+            effect,
+            what: ConditionChange::Started,
+            left: Some(5),
+            ..
+        } if *effect == rain
     )));
 
     let turn = step(&started.state, &own_moves(), Rolls::likeliest()).unwrap();
@@ -356,7 +362,13 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
     assert!(field.is_some(), "{:?}", turn.trace);
     assert!(changes(&turn).iter().any(|change| matches!(
         change,
-        Change::Condition { on: Holder::Field, name, left: Remaining::Turns(4) } if *name == rain
+        Change::Condition {
+            on: Holder::Field,
+            effect,
+            what: ConditionChange::CountedDown,
+            left: Some(4),
+            order,
+        } if *effect == rain && order.number() == 0
     )));
     // A move's PP is taken through the same operations.
     assert!(
