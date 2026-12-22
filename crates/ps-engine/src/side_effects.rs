@@ -8,8 +8,8 @@
 //! `…:effect` for anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status, make the target flinch or
-//! confuse it. Status conditions and confusion aren't ported, so if one would start,
-//! the battle stops. A status can't start on a Pokémon whose type is immune to it, or
+//! confuse it. Of the statuses only paralysis is ported, and confusion isn't, so if
+//! another would start, the battle stops. A status can't start on a Pokémon whose type is immune to it, or
 //! freeze one in the sun, or poison one with Immunity, and that's checked first.
 //! Shield Dust keeps only the side effects on the user.
 
@@ -106,10 +106,13 @@ fn apply(
     if let Some(status) = effect.status
         && can_have(battle, hit, status)
     {
-        return Err(StepError::Unported(Cow::Owned(format!(
-            "status: {}",
-            status_name(status)
-        ))));
+        if status != StatusId::Par {
+            return Err(StepError::Unported(Cow::Owned(format!(
+                "status: {}",
+                status_name(status)
+            ))));
+        }
+        battle.set_status_by_side_effect(hit.target, status);
     }
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
@@ -144,8 +147,8 @@ fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable)
 }
 
 /// Whether a status could start on the target, as far as the effects the engine has
-/// can say: Showdown's `setStatus` up to its `SetStatus` event. Nothing can have a
-/// status yet, so the target has none.
+/// can say: Showdown's `setStatus` up to its `SetStatus` event. A Pokémon that already
+/// has a status can't get another.
 fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
     let target = battle.state.pokemon(hit.target);
     let has = |kind| target.types().contains(&kind);
@@ -162,7 +165,7 @@ fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
         }
         StatusId::Slp => false,
     };
-    target.hp() > 0 && !immune
+    target.hp() > 0 && target.status().is_none() && !immune
 }
 
 const fn status_name(status: StatusId) -> &'static str {

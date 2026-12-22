@@ -4,8 +4,8 @@
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first, with Psychic Terrain's. Then the target's types
-//! can make it immune, then Prankster's move can't affect a Dark type (not ported), and
-//! then accuracy is rolled for each target, unless the move
+//! can make it immune, then a Dark type is immune to a move made faster by Prankster,
+//! and then accuracy is rolled for each target, unless the move
 //! can't miss. A miss is written as `-miss`; a move aimed at one Pokémon also gets
 //! `[miss]` on its `move` line.
 
@@ -60,24 +60,14 @@ pub(crate) fn reached(
             left.push(target);
         }
     }
-    // A move made faster by Prankster doesn't affect a Dark-type foe.
-    let prankster = AbilityId::new("prankster").expect("an ability");
-    if battle.state.pokemon(user).ability() == prankster
-        && left.iter().any(|target| {
-            user.side != target.side
-                && battle
-                    .state
-                    .pokemon(*target)
-                    .types()
-                    .contains(&TypeName::Dark)
-        })
-    {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "Prankster's move at a Dark type",
-        )));
+    let mut affected = Vec::new();
+    for target in left {
+        if prankster_affects(battle, usable, user, target) {
+            affected.push(target);
+        }
     }
     let mut reached = Vec::new();
-    for target in left {
+    for target in affected {
         let Some(accuracy) = accuracy(battle, usable, user, target)? else {
             reached.push(target);
             continue;
@@ -128,6 +118,37 @@ fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool
         }
     }
     battle.add(LineKind::Immune, args);
+    false
+}
+
+/// Whether a move made faster by Prankster can affect its target, and says so if not:
+/// a Dark-type foe is immune, as Showdown's `hitStepTryImmunity`. Showdown adds a hint
+/// first, unless the move's status is one the target's types couldn't have anyway.
+fn prankster_affects(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> bool {
+    let prankster = AbilityId::new("prankster").expect("an ability");
+    let boosted = usable.data.category == MoveCategory::Status
+        && battle.state.pokemon(user).ability() == prankster;
+    let types = battle.state.pokemon(target).types();
+    if !boosted || user.side == target.side || !type_chart::immune_to_prankster(types) {
+        return true;
+    }
+    let immune_anyway = usable
+        .data
+        .status
+        .is_some_and(|status| type_chart::immune_to_status(status, types));
+    if !immune_anyway {
+        let hint = "Since gen 7, Dark is immune to Prankster moves.";
+        battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
+    }
+    battle.add(
+        LineKind::Immune,
+        vec![Arg::Pokemon(battle.pokemon_ref(target))],
+    );
     false
 }
 

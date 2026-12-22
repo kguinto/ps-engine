@@ -2,14 +2,15 @@
 //!
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
-//! those whose data asks only for what it has: raising and lowering stats, and healing
-//! the user, aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`)
-//! is used only if it's ported, in a file of its own under `moves/`. Ported moves can
-//! also be aimed at the whole field or their own side, as Trick Room and Tailwind are.
-//! Attacks with no code are used if they hit one Pokémon or everyone next to their
-//! user, once or 2 to 5 times, with nothing more than damage, draining, recoil, changes
-//! to the user's stats, and side effects that change stats, give a status, or make the
-//! target flinch or confused. Anything else stops the battle with an error naming it
+//! those whose data asks only for what it has: raising and lowering stats, healing the
+//! user, and paralysing, as Thunder Wave does, aimed at one Pokémon. A move with code
+//! of its own (`effects_with_code.rs`) is used only if it's ported, in a file of its own
+//! under `moves/`. Ported moves can also be aimed at the whole field or their own side,
+//! as Trick Room and Tailwind are. Attacks with no code are used if they hit one Pokémon
+//! or everyone next to their user, once or 2 to 5 times, with nothing more than damage,
+//! draining, recoil, changes to the user's stats, and side effects that change stats,
+//! give a status, or make the target flinch or confused. Anything else stops the battle
+//! with an error naming it
 //! when it's used.
 
 mod helpinghand;
@@ -23,7 +24,8 @@ use ps_data::{BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffe
 
 use crate::battle::Battle;
 use crate::{
-    BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StepError, TypeName,
+    BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StatusId, StepError,
+    TypeName,
 };
 
 /// What a ported move does beyond its data, each called with its user and target.
@@ -96,7 +98,10 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     let aimed = aimed || (attack && crate::targets::spread(data.target));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition` or `pseudoWeather` asks.
-    let more = data.status.is_some()
+    // Paralysis is the only status ported.
+    let more = data
+        .status
+        .is_some_and(|status| attack || status != StatusId::Par)
         || (data.volatile_status.is_some() && hooks.is_none())
         || (data.side_condition.is_some() && hooks.is_none())
         || data.slot_condition.is_some()

@@ -7,6 +7,7 @@ mod drought;
 mod electricsurge;
 mod grassysurge;
 mod intimidate;
+mod marvelscale;
 mod overgrow;
 mod prankster;
 mod psychicsurge;
@@ -33,6 +34,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "electricsurge" => electricsurge::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "marvelscale" => marvelscale::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "prankster" => prankster::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,

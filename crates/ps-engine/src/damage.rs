@@ -188,7 +188,7 @@ const fn boost_stat(stat: StatIdExceptHp) -> BoostStat {
 }
 
 /// The attacking stat. Foul Play uses its target's. A critical hit ignores a lowered
-/// stage. Then the user's effects change it, by the stat the move's category uses.
+/// stage. Then the user's effects change it, by the stat used.
 fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool) -> u32 {
     let data = hit.usable.data;
     let attacker = match data.override_offensive_pokemon {
@@ -205,25 +205,35 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool) -> u32 {
         stage = 0;
     }
     let value = stat_at(battle, attacker, stat, stage);
-    // Showdown asks the user's effects, whoever's stat it is.
-    let mut modifier = Modifier::ONE;
-    let mut hooks: Vec<_> = effects::of(battle, hit.user)
+    // Showdown asks the user's effects, whoever's stat it is, as `ModifyAtk` or
+    // `ModifySpA` by the move's category, even for Body Press, which attacks with
+    // Defense: `getDamage` sets the stat back to Attack or Special Attack before the
+    // event. So nothing that changes Defense, such as snow, applies to it.
+    modifier(battle, hit.user, hit, |hooks| hooks.modify_attack).apply(value)
+}
+
+/// What a Pokémon's effects that change a stat make of it together, in order of
+/// priority.
+fn modifier(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    hit: &Hit<'_>,
+    which: fn(&effects::Hooks) -> Option<effects::ModifyStat>,
+) -> Modifier {
+    let mut hooks: Vec<_> = effects::of(battle, holder)
         .into_iter()
-        .filter_map(|(_, hooks)| hooks.modify_attack)
+        .filter_map(|(_, hooks)| which(&hooks))
         .collect();
     hooks.sort_by_key(|hook| -hook.priority);
-    for hook in hooks {
-        if let Some(change) = (hook.run)(battle, hit.user, hit) {
-            modifier = modifier.chain(change);
-        }
-    }
-    modifier.apply(value)
+    hooks.into_iter().fold(Modifier::ONE, |modifier, hook| {
+        (hook.run)(battle, holder, hit).map_or(modifier, |change| modifier.chain(change))
+    })
 }
 
 /// The defending stat. A critical hit ignores a raised stage, and so do moves that
 /// ignore the target's stages. Then the weather can change it: a sandstorm raises a
 /// Rock type's Special Defense, and snow an Ice type's Defense, each rounded straight
-/// away.
+/// away. Last, the target's effects change its Defense, such as Marvel Scale's.
 fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool) -> u32 {
     let (_, stat) = stats(hit);
     let target = battle.state.pokemon(hit.target);
@@ -236,10 +246,15 @@ fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool) -> u32 {
     let raised = |condition: &str, kind, which| {
         weather == ConditionId::new(condition) && target.types().contains(&kind) && stat == which
     };
-    if raised("sandstorm", TypeName::Rock, StatIdExceptHp::Spd)
+    let value = if raised("sandstorm", TypeName::Rock, StatIdExceptHp::Spd)
         || raised("snowscape", TypeName::Ice, StatIdExceptHp::Def)
     {
         Modifier::ONE_AND_A_HALF.apply(value)
+    } else {
+        value
+    };
+    if stat == StatIdExceptHp::Def {
+        modifier(battle, hit.target, hit, |hooks| hooks.modify_defense).apply(value)
     } else {
         value
     }

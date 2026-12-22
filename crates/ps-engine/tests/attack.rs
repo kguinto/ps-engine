@@ -445,6 +445,29 @@ fn stat_changes_to_the_user_always_roll() {
 }
 
 #[test]
+fn a_side_effect_can_paralyse() {
+    let paralyse = [("t1:p1a:thunderbolt:p2a:par", RollValue::Happens(true))];
+    let state = started(
+        &["thunderbolt"],
+        set("snorlax", "honeygather", &["nastyplot"]),
+    );
+    let hit = attack(&state, &paralyse).unwrap();
+    assert_eq!(
+        hit.state.pokemon(TARGET).status(),
+        Some(ps_engine::StatusId::Par)
+    );
+    assert_eq!(lines(&hit, LineKind::Status).len(), 1);
+    // An Electric type can't be paralysed, and nothing is said.
+    let state = started(
+        &["thunderbolt"],
+        set("raichu", "honeygather", &["nastyplot"]),
+    );
+    let hit = attack(&state, &paralyse).unwrap();
+    assert_eq!(hit.state.pokemon(TARGET).status(), None);
+    assert!(lines(&hit, LineKind::Status).is_empty());
+}
+
+#[test]
 fn a_status_from_a_side_effect_isnt_supported_yet() {
     let burn = [("t1:p1a:flamethrower:p2a:brn", RollValue::Happens(true))];
     let state = started(

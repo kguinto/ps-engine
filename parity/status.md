@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 81 of 1532 |
+| Scenarios matched | 96 of 1535 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -165,7 +165,6 @@
 | unported: ability: Huge Power | 2 |
 | unported: ability: Liquid Ooze | 2 |
 | unported: ability: Magic Guard | 2 |
-| unported: ability: Marvel Scale | 2 |
 | unported: ability: Mega Launcher | 2 |
 | unported: ability: Mummy | 2 |
 | unported: ability: Overcoat | 2 |
@@ -199,8 +198,10 @@
 | unported: item: Lum Berry | 2 |
 | unported: item: Metronome | 2 |
 | unported: item: Mirror Herb | 2 |
+| unported: item: Occa Berry | 2 |
 | unported: item: Oran Berry | 2 |
 | unported: item: Payapa Berry | 2 |
+| unported: item: Rindo Berry | 2 |
 | unported: item: Sharpedonite | 2 |
 | unported: item: Twisted Spoon | 2 |
 | unported: item: Weakness Policy | 2 |
@@ -255,10 +256,8 @@
 | unported: item: Miracle Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Normal Gem | 1 |
-| unported: item: Occa Berry | 1 |
 | unported: item: Passho Berry | 1 |
 | unported: item: Psychic Seed | 1 |
-| unported: item: Rindo Berry | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Scizorite | 1 |
 | unported: item: Scope Lens | 1 |
@@ -332,7 +331,7 @@
 | ability/costar-no-partner | unported: move: Memento |
 | ability/cud-chew-after-end-of-turn-berry | unported: ability: Cud Chew |
 | ability/cud-chew-eats-berry-again | unported: ability: Cud Chew |
-| ability/curious-medicine-resets-partner | unported: switching |
+| ability/curious-medicine-resets-partner | unported: ability: Curious Medicine |
 | ability/cursed-body-disables-move | unported: Cursed Body disabling a move |
 | ability/cursed-body-does-not-always-disable | unported: Cursed Body disabling a move |
 | ability/cute-charm-infatuates | unported: ability: Cute Charm |
@@ -408,7 +407,7 @@
 | ability/heatproof-halves-burn | unported: ability: Heatproof |
 | ability/heatproof-halves-fire | unported: ability: Heatproof |
 | ability/heavy-metal-doubles-weight | unported: ability: Heavy Metal |
-| ability/hospitality-heals-partner | unported: switching |
+| ability/hospitality-heals-partner | unported: ability: Hospitality |
 | ability/huge-power-doubles-attack | unported: ability: Huge Power |
 | ability/hunger-switch-changes-form | unported: ability: Hunger Switch |
 | ability/hustle-stronger-but-less-accurate | unported: ability: Hustle |
@@ -484,7 +483,8 @@
 | ability/magician-takes-life-orb | unported: ability: Magician |
 | ability/magma-armor-blocks-freeze | unported: ability: Magma Armor |
 | ability/magma-armor-cures-freeze | unported: ability: Magma Armor |
-| ability/marvel-scale-when-statused | unported: ability: Marvel Scale |
+| ability/marvel-scale-raises-defense-when-paralysed | match |
+| ability/marvel-scale-when-statused | unported: move: Facade |
 | ability/mega-launcher-boosts-pulses | unported: ability: Mega Launcher |
 | ability/mega-sol-hides-sun-from-leaf-guard | unported: item: Meganiumite |
 | ability/mega-sol-treats-weather-as-sun | unported: item: Meganiumite |
@@ -565,7 +565,7 @@
 | ability/receiver-cannot-take-some-abilities | unported: ability: Receiver |
 | ability/receiver-copies-psychic-surge-at-end-of-turn | unported: ability: Receiver |
 | ability/receiver-takes-ally-ability | unported: ability: Receiver |
-| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: switching |
+| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: move: Protect |
 | ability/reckless-boosts-recoil-moves | unported: ability: Reckless |
 | ability/refrigerate-makes-normal-moves-ice | unported: ability: Refrigerate |
 | ability/regenerator-at-full-hp | unported: ability: Regenerator |
@@ -619,7 +619,7 @@
 | ability/soundproof-blocks-heal-bell | unported: ability: Soundproof |
 | ability/soundproof-blocks-sound-moves | unported: ability: Soundproof |
 | ability/special-order-raises-special-attack | unported: ability: Storm Drain |
-| ability/speed-boost-raises-speed | unported: switching |
+| ability/speed-boost-raises-speed | match |
 | ability/spicy-spray-burns-attacker | unported: ability: Chlorophyll |
 | ability/spicy-spray-misses-future-sight-user-that-left | unported: ability: Inner Focus |
 | ability/stakeout-doubles-physical | unported: ability: Stakeout |
@@ -773,10 +773,10 @@
 | attack/scale-shot-raises-speed-after-its-hits | match |
 | attack/scope-lens-and-dragon-cheer | unported: item: Scope Lens |
 | attack/secondary-lowers-stat | match |
-| attack/sheer-cold-does-not-affect-ice-types | unported: ability: Marvel Scale |
-| attack/sheer-cold-less-accurate-for-other-types | unported: ability: Marvel Scale |
+| attack/sheer-cold-does-not-affect-ice-types | unported: ability: Snow Cloak |
+| attack/sheer-cold-less-accurate-for-other-types | unported: move: Sheer Cold |
 | attack/sheer-force-and-kings-rock | unported: ability: Sheer Force |
-| attack/sitrus-berry-between-hits | unported: ability: Marvel Scale |
+| attack/sitrus-berry-between-hits | unported: item: Sitrus Berry |
 | attack/solar-power-and-choice-specs | unported: ability: Solar Power |
 | attack/solar-power-and-thick-fat | unported: ability: Solar Power |
 | attack/special-attack | match |
@@ -798,7 +798,8 @@
 | attack/technician-and-normal-gem | unported: ability: Technician |
 | attack/technician-and-silk-scarf | unported: ability: Technician |
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
-| attack/thunder-wave-on-a-paralysed-pokemon | unported: move: Thunder Wave |
+| attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
+| attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | unported: move: Tri Attack |
 | attack/triple-axel-accuracy-with-lowered-accuracy | unported: ability: Pressure |
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: ability: Pressure |
@@ -808,12 +809,13 @@
 | attack/will-o-wisp-on-a-fire-type | unported: move: Will-O-Wisp |
 | choice/both-mega-evolving-is-refused | unported: item: Abomasite |
 | choice/choices-after-the-battle-is-over-are-refused | unported: move: Fissure |
-| choice/choices-for-a-fainted-pokemons-place-are-refused | unported: the request after a refused choice |
-| choice/choices-that-can-never-work-are-refused | unported: switching |
+| choice/choices-for-a-fainted-pokemons-place-are-refused | unported: move: Memento |
+| choice/choices-that-can-never-work-are-refused | match |
 | choice/choosing-again-after-a-choice-that-cant-be-undone-is-refused | unported: singles |
 | choice/default-replaces-fainted-pokemon-in-order | unported: move: Memento |
 | choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
 | choice/default-skips-moves-the-request-shows-disabled | match |
+| choice/disabled-move-is-refused-as-unavailable-then-invalid | match |
 | choice/move-blocked-by-imprison-is-refused | unported: move: Imprison |
 | choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
 | choice/move-choices-that-are-refused | unported: Mega Evolution |
@@ -821,7 +823,7 @@
 | choice/revival-blessing-choices | unported: move: Memento |
 | choice/switch-choices-that-are-refused | unported: move: Memento |
 | choice/switch-while-trapped-is-refused | unported: ability: Shadow Tag |
-| choice/team-choices-that-are-refused | unported: the request after a refused choice |
+| choice/team-choices-that-are-refused | match |
 | choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: move: Imprison |
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
 | condition/burn-from-flame-body | unported: ability: Flame Body |
@@ -843,7 +845,7 @@
 | condition/future-move-at-fainted-target | unported: move: Future Sight |
 | condition/future-move-at-its-user | unported: move: Future Sight |
 | condition/future-move-lands-two-turns-later | unported: move: Future Sight |
-| condition/future-move-on-turn-255 | unported: switching |
+| condition/future-move-on-turn-255 | unported: move: Future Sight |
 | condition/future-move-with-infiltrator | unported: ability: Infiltrator |
 | condition/future-move-with-life-orb | unported: item: Life Orb |
 | condition/locked-move-ends-in-confusion | unported: move: Outrage |
@@ -851,7 +853,7 @@
 | condition/locked-move-stopped-early | unported: move: Outrage |
 | condition/must-recharge-after-hyper-beam | unported: move: Hyper Beam |
 | condition/paralysis-from-static | unported: ability: Static |
-| condition/paralysis-slows-and-stops | unported: move: Thunder Wave |
+| condition/paralysis-slows-and-stops | match |
 | condition/partially-trapped-by-fainted-user | unported: ability: Soundproof |
 | condition/partially-trapped-by-whirlpool | unported: move: Whirlpool |
 | condition/partially-trapped-with-binding-band | unported: item: Binding Band |
@@ -1228,7 +1230,7 @@
 | move/destiny-bond-lost-when-asleep | unported: move: Destiny Bond |
 | move/destiny-bond-spares-partner | unported: move: Destiny Bond |
 | move/destiny-bond-takes-attacker-down | unported: move: Destiny Bond |
-| move/detect-fails-when-moving-last | unported: switching |
+| move/detect-fails-when-moving-last | unported: move: Detect |
 | move/detect-protects-user | unported: move: Detect |
 | move/dig-avoids-most-moves | unported: move: Dig |
 | move/dig-avoids-sandstorm | unported: move: Dig |
@@ -1466,7 +1468,7 @@
 | move/parting-shot-lowers-stats-and-switches | unported: move: Parting Shot |
 | move/parting-shot-no-switch-if-stats-stay | unported: ability: Clear Body |
 | move/parting-shot-switches-against-mirror-armor | unported: ability: Mirror Armor |
-| move/payback-on-target-switching-in | unported: switching |
+| move/payback-on-target-switching-in | unported: move: Payback |
 | move/payback-stronger-after-target-moves | unported: move: Payback |
 | move/perish-song-counts-down | unported: move: Perish Song |
 | move/perish-song-misses-some | unported: ability: Soundproof |
@@ -1483,7 +1485,7 @@
 | move/power-trick-passed-by-baton-pass | unported: move: Power Trick |
 | move/power-trick-swaps-attack-and-defense | unported: move: Power Trick |
 | move/power-trip-stronger-with-boosts | unported: move: Power Trip |
-| move/prankster-thunder-wave-fails-on-dark-type | unported: move: Thunder Wave |
+| move/prankster-thunder-wave-fails-on-dark-type | match |
 | move/protect-blocks-attacks | unported: move: Protect |
 | move/protect-blocks-surf-before-water-absorb | unported: ability: Water Absorb |
 | move/protect-does-not-block-some-moves | unported: move: Protect |
@@ -1668,7 +1670,7 @@
 | move/teatime-fails-without-berries | unported: move: Teatime |
 | move/teatime-misses-pokemon-out-of-reach | unported: item: Oran Berry |
 | move/teatime-symbiosis-giver-has-nothing-left-to-eat | unported: ability: Symbiosis |
-| move/temper-flare-stronger-after-failing | unported: move: Thunder Wave |
+| move/temper-flare-stronger-after-failing | unported: move: Temper Flare |
 | move/terrain-pulse-in-the-air | unported: item: Air Balloon |
 | move/terrain-pulse-on-electric-terrain | unported: move: Terrain Pulse |
 | move/terrain-pulse-on-grassy-terrain | unported: move: Terrain Pulse |
@@ -1732,7 +1734,7 @@
 | move/wide-guard-ignored-by-unseen-fist | unported: item: Golurkite |
 | move/wish-fails-while-pending | unported: move: Wish |
 | move/wish-heals-next-turn | unported: move: Wish |
-| move/wish-on-turn-256-never-heals | unported: switching |
+| move/wish-on-turn-256-never-heals | unported: move: Wish |
 | move/wonder-room-changes-body-press | unported: move: Wonder Room |
 | move/wonder-room-swaps-defenses | unported: move: Wonder Room |
 | move/wonder-room-used-again-ends-it | unported: move: Wonder Room |
@@ -1754,7 +1756,7 @@
 | start/grassy-surge-and-electric-surge-tied | match |
 | start/intimidate-and-intimidate-p1-faster | match |
 | start/intimidate-and-intimidate-p2-faster | match |
-| start/intimidate-on-a-pokemon-at-minus-six | unported: switching |
+| start/intimidate-on-a-pokemon-at-minus-six | match |
 | start/intimidate-speed-tie | match |
 | start/names-and-details | match |
 | start/no-entry-effects | match |
@@ -1769,7 +1771,7 @@
 | turn/assault-vest-and-taunt | unported: item: Assault Vest |
 | turn/battle-ends-with-over-500-unsent-lines | unported: ability: Clear Body |
 | turn/both-sides-faint-together-from-perish-song | unported: singles |
-| turn/both-slots-switch | unported: switching |
+| turn/both-slots-switch | match |
 | turn/burned-pokemon-comes-back-burned | unported: move: Will-O-Wisp |
 | turn/chlorophyll-and-choice-scarf | unported: ability: Chlorophyll |
 | turn/chlorophyll-and-paralysis | unported: ability: Chlorophyll |
@@ -1789,17 +1791,17 @@
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |
 | turn/paralysis-and-iron-ball | unported: item: Iron Ball |
-| turn/paralysis-and-tailwind | unported: move: Thunder Wave |
+| turn/paralysis-and-tailwind | match |
 | turn/poison-knocks-out-the-last-pokemon | unported: singles |
 | turn/recharge-and-paralysis | unported: move: Hyper Beam |
-| turn/recover-heals-and-fails | unported: ability: Marvel Scale |
+| turn/recover-heals-and-fails | match |
 | turn/speed-changed-mid-turn | match |
 | turn/stat-boosts-to-limit | match |
 | turn/stat-drops-to-limit | match |
 | turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: move: Belly Drum |
 | turn/swift-swim-and-tailwind | match |
-| turn/switch-chosen-by-name | unported: switching |
-| turn/switches-under-trick-room | unported: switching |
+| turn/switch-chosen-by-name | match |
+| turn/switches-under-trick-room | match |
 | turn/taunt-and-torment | unported: move: Taunt |
 | turn/toxic-spikes-absorbed-before-second-switch-in | unported: move: Memento |
 | turn/trick-room-and-prankster | match |

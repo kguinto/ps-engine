@@ -1,13 +1,15 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: its targets are found (`targets.rs`). A Pokémon that flinched can't move.
-//! PP is taken, or the move can't be used if there's none left. The log says the move
-//! was used. Then the steps that decide which targets it reaches run (`hit_steps.rs`),
-//! and an attack hits them (`attack.rs`). A status move changes stats, heals, or does
-//! what its code does instead; Showdown writes `-fail` for one only where something
-//! said it failed: healing at full HP, or its code. Stats that can't go any further say
-//! so on their own lines. Last, effects that act after any move do.
+//! In order: its targets are found (`targets.rs`). A Pokémon that flinched can't move,
+//! and paralysis may stop the move (`paralysis.rs`). PP is taken, or the move can't be
+//! used if there's none left. The log says the move was used. Then the steps that
+//! decide which targets it reaches run (`hit_steps.rs`), and an attack hits them
+//! (`attack.rs`). A status move changes stats, heals, gives a status, or does what its
+//! code does instead; Showdown writes `-fail` for one only where something said it
+//! failed: healing at full HP, a status that can't start (`changes.rs`), or its code.
+//! Stats that can't go any further say so on their own lines. Last, effects that act
+//! after any move do.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
@@ -23,6 +25,7 @@ use crate::battle::Battle;
 use crate::effects;
 use crate::hit_steps;
 use crate::moves::{self, Usable};
+use crate::paralysis;
 use crate::targets;
 use crate::{
     Arg, Effect, EffectMoment, EffectName, HpInfo, LineKind, Moment, MoveId, PokemonId, Position,
@@ -65,6 +68,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             Arg::Text("flinch".into()),
         ];
         battle.add(LineKind::Cant, args);
+        return Ok(());
+    }
+    // Paralysis may stop it too; flinching comes first, by Showdown's priorities.
+    if paralysis::stops_move(battle, user, position)? {
         return Ok(());
     }
 
@@ -189,6 +196,12 @@ fn apply(
             Arg::Hp(battle.hp_info(target)),
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
+    }
+    // A status that can't start stops the rest of what the move does.
+    if let Some(status) = usable.data.status
+        && !battle.set_status_by_move(target, status, user)
+    {
+        return Ok(());
     }
     if let Some(hooks) = usable.hooks
         && !(hooks.hit)(battle, user, target)?

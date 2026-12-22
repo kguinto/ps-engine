@@ -17,17 +17,38 @@ pub type Names<'a> = &'a dyn Fn(&str) -> Option<u8>;
 pub fn parse(side: SideId, text: &str, names: Names<'_>) -> Result<SideChoice, String> {
     let error = || format!("can't read the choice {text:?}");
     if let Some(order) = text.strip_prefix("team ") {
-        let places = order.chars().map(|c| c.to_digit(10).and_then(from_one));
-        return places
-            .collect::<Option<_>>()
-            .map(SideChoice::Team)
-            .ok_or_else(error);
+        return team(order).map(SideChoice::Team).ok_or_else(error);
     }
     text.split(',')
         .map(|part| parse_slot(side, part.trim(), names))
         .collect::<Option<_>>()
         .map(SideChoice::Slots)
         .ok_or_else(error)
+}
+
+/// The places in a team choice, from 0: one digit each, or separated by commas, or a list
+/// in brackets, such as `[1, 2, 3, 4]`.
+fn team(order: &str) -> Option<Vec<u8>> {
+    let order = bracketed(order).unwrap_or(order);
+    if order.contains(',') {
+        order
+            .split(',')
+            .map(|place| from_one(place.trim().parse().ok()?))
+            .collect()
+    } else {
+        order.chars().map(|c| from_one(c.to_digit(10)?)).collect()
+    }
+}
+
+/// What's inside a team choice in brackets. Showdown doesn't drop the extra Pokémon from
+/// one of these, as it does from other team choices, so the caller has to check its
+/// length.
+#[must_use]
+pub fn bracketed(order: &str) -> Option<&str> {
+    order
+        .strip_prefix('[')
+        .and_then(|inside| inside.strip_suffix(']'))
+        .map(str::trim)
 }
 
 fn parse_slot(side: SideId, text: &str, names: Names<'_>) -> Option<SlotChoice> {
@@ -120,6 +141,8 @@ mod tests {
     fn choices_are_read() {
         let read = |text| parse(SideId::P1, text).unwrap();
         assert_eq!(read("team 3142"), SideChoice::Team(vec![2, 0, 3, 1]));
+        assert_eq!(read("team [3, 1, 4]"), SideChoice::Team(vec![2, 0, 3]));
+        assert_eq!(read("team 3,1"), SideChoice::Team(vec![2, 0]));
         assert_eq!(
             read("move 1, switch 3"),
             SideChoice::Slots(vec![attack(0, None, false), SlotChoice::Switch(2)])

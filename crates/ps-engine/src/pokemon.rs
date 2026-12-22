@@ -36,6 +36,22 @@ pub struct Pokemon {
     last_move: Option<MoveId>,
     active_turns: u16,
     volatiles: BTreeMap<EffectName, Option<u8>>,
+    pub(crate) unseen: Unseen,
+}
+
+/// What its player isn't told while it's the last Pokémon on its side's field, as
+/// Showdown's `maybeDisabled`, `maybeLocked` and `maybeTrapped`. The request says only
+/// that something might be so (`ask.rs`), and a refused choice can show it
+/// (`reveal.rs`). Nothing the engine has sets them yet: Imprison and the trapping
+/// abilities aren't ported.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Unseen {
+    /// Some of its moves might be disabled: those disabled with [`MoveSlot::hidden`].
+    pub maybe_disabled: bool,
+    /// It might be locked into a move.
+    pub maybe_locked: bool,
+    /// It might not be able to switch out.
+    pub maybe_trapped: bool,
 }
 
 /// One of a Pokémon's moves.
@@ -49,6 +65,10 @@ pub struct MoveSlot {
     pub max_pp: u8,
     /// It can't be chosen this turn.
     pub disabled: bool,
+    /// It's disabled, but its player isn't told while it's the last Pokémon on its
+    /// side's field, as when a foe's Imprison blocks it (Showdown's `disabled:
+    /// 'hidden'`).
+    pub hidden: bool,
     /// It has been used since its Pokémon last came in.
     pub used: bool,
 }
@@ -82,6 +102,7 @@ impl Pokemon {
                     pp: max_pp,
                     max_pp,
                     disabled: false,
+                    hidden: false,
                     used: false,
                 })
             })
@@ -111,6 +132,7 @@ impl Pokemon {
             last_move: None,
             active_turns: 0,
             volatiles: BTreeMap::new(),
+            unseen: Unseen::default(),
         })
     }
 
@@ -238,12 +260,36 @@ impl Pokemon {
         self.active_turns = self.active_turns.saturating_add(1);
     }
 
+    /// Loses what lasts only while it's on the field, as it leaves: Showdown's
+    /// `clearVolatile`. Its ability goes back to the one it normally has, and its
+    /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it.
+    pub(crate) fn leave_field(&mut self) {
+        self.boosts = Boosts::default();
+        self.volatiles.clear();
+        self.ability = self.base_ability;
+        self.last_move = None;
+        self.recorded_speed = i32::from(self.stats.spe);
+    }
+
+    /// Starts counting its turns on the field again, and forgets which moves it used
+    /// there, as it comes in.
+    pub(crate) fn enter_field(&mut self) {
+        self.active_turns = 0;
+        for slot in &mut self.moves {
+            slot.used = false;
+        }
+    }
+
     pub(crate) const fn set_recorded_speed(&mut self, speed: i32) {
         self.recorded_speed = speed;
     }
 
     pub(crate) const fn set_hp(&mut self, hp: u16) {
         self.hp = hp;
+    }
+
+    pub(crate) const fn set_status(&mut self, status: StatusId) {
+        self.status = Some(status);
     }
 
     pub(crate) const fn boosts_mut(&mut self) -> &mut Boosts {

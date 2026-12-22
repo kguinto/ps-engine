@@ -27,24 +27,39 @@ pub struct StepOutput {
     pub unused: Vec<RollId>,
 }
 
-/// Why a step couldn't be taken. The state passed in is unaffected.
+/// Why a step couldn't be taken. The state passed in is unaffected, though an
+/// unavailable choice gives back a new one to choose again from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StepError {
     /// A choice that makes no sense, such as a move the Pokémon doesn't have.
     InvalidChoice(String),
-    /// A choice that isn't possible right now, such as a disabled move.
-    UnavailableChoice(String),
+    /// A choice that isn't possible right now, such as a disabled move, whose refusal
+    /// shows its player something their request didn't. The player chooses again
+    /// from the state it holds, whose request shows it. Showdown calls a refusal that
+    /// shows nothing new invalid, so the engine does too.
+    UnavailableChoice(Box<Unavailable>),
     /// The list of numbers ran out.
     RollsExhausted,
     /// The engine doesn't support something yet, named.
     Unported(Cow<'static, str>),
 }
 
+/// An unavailable choice, and what its refusal showed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Unavailable {
+    /// Why it was refused.
+    pub why: String,
+    /// The battle at the same decision, with the request showing what the refusal
+    /// showed. It stays shown until the next step is taken, so a second refusal, or
+    /// asking for the request again, shows it too.
+    pub state: BattleState,
+}
+
 impl fmt::Display for StepError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidChoice(why) => write!(f, "invalid choice: {why}"),
-            Self::UnavailableChoice(why) => write!(f, "unavailable choice: {why}"),
+            Self::UnavailableChoice(refused) => write!(f, "unavailable choice: {}", refused.why),
             Self::RollsExhausted => f.write_str("the list of numbers ran out"),
             Self::Unported(what) => write!(f, "not supported yet: {what}"),
         }
@@ -80,6 +95,8 @@ pub fn step(
         Progress::TeamPreview => start::begin(&mut battle, choices)?,
         Progress::Move => turn::play(&mut battle, choices)?,
     }
+    // The step ends at a new decision, where nothing has been refused yet.
+    battle.state.forget_revealed();
     Ok(battle.finish())
 }
 
