@@ -118,6 +118,8 @@ export interface ActiveMove {
   id: string;
   target: string;
   multihit?: unknown;
+  /** Whether it's a real move, rather than a stand-in such as recharging. */
+  exists: boolean;
 }
 
 type AnyFunction = (...args: never[]) => unknown;

@@ -231,7 +231,7 @@ fn accuracy_takes_a_number_and_can_miss() {
 fn what_isnt_supported_is_named() {
     let state = started(
         [
-            set("snorlax", 0, &["bodyslam", "curse"]),
+            set("snorlax", 0, &["superfang", "curse"]),
             set("garchomp", 0, &["nastyplot"]),
         ],
         [
@@ -249,7 +249,7 @@ fn what_isnt_supported_is_named() {
     };
     assert_eq!(
         not_supported(&with((0, Some(Position::P2A)))),
-        "move: Body Slam"
+        "move: Super Fang"
     );
     assert_eq!(not_supported(&with((1, None))), "move: Curse");
     // A move that needs a target has to be given one.
@@ -573,27 +573,4 @@ fn tailwind_ending_on_both_sides_is_a_tie() {
         "{names:?}"
     );
     assert!(last.state.side(SideId::P1).conditions().is_empty());
-}
-
-#[test]
-fn prankster_at_a_dark_type_isnt_supported() {
-    let state = started(
-        [
-            with_ability(set("snorlax", 0, &["screech"]), "prankster"),
-            set("garchomp", 0, &["nastyplot"]),
-        ],
-        [
-            set("tyranitar", 0, &["nastyplot"]),
-            set("metagross", 0, &["nastyplot"]),
-        ],
-    );
-    let choices = Choices {
-        p1: Some(moves([(0, Some(Position::P2A)), (0, None)])),
-        p2: Some(moves(SELF)),
-    };
-    let error = step(&state, &choices, Rolls::likeliest()).unwrap_err();
-    assert_eq!(
-        error.to_string(),
-        "not supported yet: Prankster's move at a Dark type"
-    );
 }
