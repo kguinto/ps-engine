@@ -4,7 +4,7 @@
 //! It fails if no Pokémon its side brought has fainted. Otherwise Showdown marks the
 //! user's slot and switches the user out in name only, which stops the turn with a
 //! switch request for its slot (`self_switch.rs`), the user shown as `reviving`. The
-//! choice is read and the Pokémon revived by `replacements.rs`.
+//! choice is read and the Pokémon revived by `revival.rs`.
 
 use super::MoveHooks;
 use crate::PokemonId;

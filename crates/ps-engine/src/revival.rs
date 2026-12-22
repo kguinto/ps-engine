@@ -140,7 +140,7 @@ fn read(
     let place = match *slot {
         SlotChoice::Default => (0..lineup.len())
             .find(|&place| fainted(place))
-            .expect("Revival Blessing works only if someone has fainted"),
+            .expect("Revival Blessing fails unless someone has fainted (its `try_hit`)"),
         SlotChoice::Switch(place) => {
             let place = usize::from(place);
             if place >= lineup.len() {
