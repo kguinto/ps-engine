@@ -1,0 +1,238 @@
+//! What an attack does besides damage: changes to its user's stats (Showdown's
+//! `selfDrops`) and its side effects on the target (`secondaries`), in that order,
+//! after the damage and before anything reacts to the hit.
+//!
+//! Each rolls a number from 100, even when it always happens, as Showdown does. The
+//! roll is named after what the effect does: `t1:p1a:shadowball:p2a:spd-down`,
+//! `t1:p1a:ancientpower:self:all-up`, `t1:p1a:flamethrower:p2a:brn`, or
+//! `…:effect` for anything else, such as Close Combat lowering two stats.
+//!
+//! A side effect can lower or raise stats, give a status, make the target flinch or
+//! confuse it. Of the statuses only paralysis is ported, and confusion isn't, so if
+//! another would start, the battle stops. A status can't start on a Pokémon whose type is immune to it, or
+//! freeze one in the sun, or poison one with Immunity, and that's checked first.
+//! Shield Dust keeps only the side effects on the user.
+
+use std::borrow::Cow;
+
+use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
+
+use crate::battle::Battle;
+use crate::damage::Hit;
+use crate::moves;
+use crate::{
+    AbilityId, BoostStat, ConditionId, Direction, Effect, EffectName, Moment, Question, RollId,
+    RollTarget, StepError, TypeName,
+};
+
+/// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
+///
+/// # Errors
+///
+/// If a roll can't be made.
+pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
+    let Some(own) = &hit.usable.data.self_ else {
+        return Ok(());
+    };
+    let Some(boosts) = &own.boosts else {
+        return Ok(());
+    };
+    let name = roll(
+        battle,
+        hit,
+        RollTarget::User,
+        question(Some(boosts), None, None),
+    );
+    if battle
+        .dice
+        .chance(name, u32::from(own.chance.unwrap_or(100)), 100)?
+    {
+        boost(battle, hit, true, boosts);
+    }
+    Ok(())
+}
+
+/// The move's side effects on its target, each with its chance.
+///
+/// # Errors
+///
+/// If a roll can't be made, or a side effect would start something that isn't ported.
+pub(crate) fn secondaries(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
+    let data = hit.usable.data;
+    let mut effects: Vec<&SecondaryEffect> = data
+        .secondaries
+        .iter()
+        .flatten()
+        .chain(data.secondary.as_ref())
+        .collect();
+    let shield_dust = AbilityId::new("shielddust").expect("an ability");
+    if battle.state.pokemon(hit.target).ability() == shield_dust {
+        effects.retain(|effect| effect.self_.is_some());
+    }
+    for effect in effects {
+        let name = if let Some(own) = &effect.self_ {
+            let question = question(own.boosts.as_ref(), None, None);
+            roll(battle, hit, RollTarget::User, question)
+        } else {
+            let question = question(
+                effect.boosts.as_ref(),
+                effect.status,
+                effect.volatile_status.as_deref(),
+            );
+            let at = battle
+                .state
+                .position(hit.target)
+                .expect("its target is on the field");
+            roll(battle, hit, RollTarget::Position(at), question)
+        };
+        let chance = u32::from(effect.chance.unwrap_or(100));
+        if battle.dice.chance(name, chance, 100)? {
+            apply(battle, hit, effect)?;
+        }
+    }
+    Ok(())
+}
+
+/// What a side effect does once it happens, in Showdown's order: stats, status, a
+/// condition, then the user's stats.
+fn apply(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    effect: &SecondaryEffect,
+) -> Result<(), StepError> {
+    if let Some(boosts) = &effect.boosts {
+        boost(battle, hit, false, boosts);
+    }
+    if let Some(status) = effect.status
+        && can_have(battle, hit, status)
+    {
+        if status != StatusId::Par {
+            return Err(StepError::Unported(Cow::Owned(format!(
+                "status: {}",
+                status_name(status)
+            ))));
+        }
+        battle.set_status_by_side_effect(hit.target, status);
+    }
+    match effect.volatile_status.as_deref() {
+        Some("flinch") => {
+            let flinch = EffectName::new("flinch").expect("an effect");
+            let target = battle.state.pokemon_mut(hit.target);
+            // It lasts until the end of the turn.
+            target.volatiles_mut().entry(flinch).or_insert(Some(1));
+        }
+        Some(other) => {
+            return Err(StepError::Unported(Cow::Owned(format!(
+                "a side effect's {other}"
+            ))));
+        }
+        None => {}
+    }
+    if let Some(HitEffect {
+        boosts: Some(boosts),
+        ..
+    }) = &effect.self_
+    {
+        boost(battle, hit, true, boosts);
+    }
+    Ok(())
+}
+
+/// Changes the user's stats, or the target's, as a side effect: nothing is said of a
+/// stat that can't go any further.
+fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable) {
+    let changes = moves::changes(table, hit.usable.id.as_str());
+    let who = if own { hit.user } else { hit.target };
+    battle.boost(who, &changes, Effect::Move(hit.usable.id), true);
+}
+
+/// Whether a status could start on the target, as far as the effects the engine has
+/// can say: Showdown's `setStatus` up to its `SetStatus` event. A Pokémon that already
+/// has a status can't get another.
+fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
+    let target = battle.state.pokemon(hit.target);
+    let has = |kind| target.types().contains(&kind);
+    let immune = match status {
+        StatusId::Brn => has(TypeName::Fire),
+        StatusId::Par => has(TypeName::Electric),
+        StatusId::Frz => {
+            let sun = ConditionId::new("sunnyday").expect("a condition");
+            has(TypeName::Ice) || battle.state.weather().is_some_and(|w| w.id == sun)
+        }
+        StatusId::Psn | StatusId::Tox => {
+            let immunity = AbilityId::new("immunity").expect("an ability");
+            has(TypeName::Poison) || has(TypeName::Steel) || target.ability() == immunity
+        }
+        StatusId::Slp => false,
+    };
+    target.hp() > 0 && target.status().is_none() && !immune
+}
+
+const fn status_name(status: StatusId) -> &'static str {
+    match status {
+        StatusId::Brn => "brn",
+        StatusId::Frz => "frz",
+        StatusId::Par => "par",
+        StatusId::Psn => "psn",
+        StatusId::Slp => "slp",
+        StatusId::Tox => "tox",
+    }
+}
+
+/// What a side effect's roll decides, by what the effect does.
+fn question(
+    boosts: Option<&BoostsTable>,
+    status: Option<StatusId>,
+    volatile: Option<&str>,
+) -> Question {
+    if let Some(status) = status {
+        return match status {
+            StatusId::Brn => Question::Burn,
+            StatusId::Psn => Question::Poison,
+            StatusId::Tox => Question::Toxic,
+            StatusId::Par => Question::Paralysis,
+            StatusId::Frz => Question::Freeze,
+            StatusId::Slp => Question::SideEffect,
+        };
+    }
+    match volatile {
+        Some("flinch") => return Question::Flinch,
+        Some("confusion") => return Question::Confusion,
+        Some(_) => return Question::SideEffect,
+        None => {}
+    }
+    let Some(table) = boosts else {
+        return Question::SideEffect;
+    };
+    let changes = moves::changes(table, "");
+    match changes.as_slice() {
+        [(stat, change)] => {
+            let direction = if *change > 0 {
+                Direction::Up
+            } else {
+                Direction::Down
+            };
+            Question::Boost(*stat, direction)
+        }
+        all if all.len() == 5
+            && all.iter().all(|(stat, change)| {
+                *change > 0 && !matches!(stat, BoostStat::Accuracy | BoostStat::Evasion)
+            }) =>
+        {
+            Question::AllUp
+        }
+        _ => Question::SideEffect,
+    }
+}
+
+/// The name of a side effect's roll.
+fn roll(battle: &Battle<'_>, hit: &Hit<'_>, target: RollTarget, question: Question) -> RollId {
+    let mut moment = hit.moment;
+    moment.target = Some(target);
+    RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(moment),
+        occurrence: hit.occurrence,
+        question,
+    }
+}
