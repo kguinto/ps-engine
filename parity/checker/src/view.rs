@@ -9,6 +9,11 @@
 //! later: [`html`] makes a page and [`text`] a terminal view. [`summary`] says it in
 //! words.
 //!
+//! The roll where the engine first differs from Showdown, if it does at a roll Showdown made,
+//! has Showdown's stack trace with it, so that it says which of Showdown's code made the roll.
+//! The trace has one for every roll, but only that one is kept, so that a view stays small and
+//! the same as before for every other battle.
+//!
 //! Before the steps, a view shows each Pokémon as the battle begins, Showdown's and
 //! the engine's side by side: the stats, HP, PP, item and ability the engine works out
 //! when it sets a battle up. That's [`Setup`], made in `view/setup.rs`.
@@ -34,9 +39,10 @@ use serde::{Deserialize, Serialize};
 use crate::check::Outcome;
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot};
 use crate::trace::{
-    AccuracyTrace, ActionTrace, DamageTrace, EffectTrace, Event, Source, SpeedTrace, Trace,
+    AccuracyTrace, ActionTrace, DamageTrace, EffectTrace, Event, Source, SpeedTrace, StackFrame,
+    Trace,
 };
-use crate::verdict::Verdict;
+use crate::verdict::{Difference, Mismatch, Part, Place, Value, Verdict};
 
 /// One battle, laid out step by step.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,6 +120,10 @@ pub enum Row {
         drawn: u32,
         /// The result.
         result: u32,
+        /// Showdown's stack trace when it made the roll, innermost frame first, if this is
+        /// where the engine first differs.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        stack: Option<Vec<StackFrame>>,
     },
     /// Numbers Showdown drew for ties and targets. The engine is given those by name
     /// instead, so it draws none.
@@ -226,6 +236,7 @@ pub fn build(
         ));
     }
     let engine = engine_steps(about.outcome, recording.steps.len());
+    let differing = differing_roll(&about.outcome.verdict);
     let steps = recording
         .steps
         .iter()
@@ -233,7 +244,12 @@ pub fn build(
         .zip(engine)
         .enumerate()
         .map(|(index, ((step, traced), engine))| {
-            let rows = rows(&step.log, &step.rolls, &traced.events)
+            let stack_of = |roll: usize| {
+                (differing == Some((index, roll)))
+                    .then(|| trace.stacks.get(roll_stack(&traced.events, roll)?).cloned())
+                    .flatten()
+            };
+            let rows = rows(&step.log, &step.rolls, &traced.events, stack_of)
                 .map_err(|why| format!("step {index}: {why}"))?;
             let mut rows = rows;
             rows.push(Row::Requests {
@@ -267,8 +283,44 @@ pub fn build(
     })
 }
 
-/// A step's log, with its events placed above the lines that followed them.
-fn rows(log: &[String], rolls: &[Roll], events: &[Event]) -> Result<Vec<Row>, String> {
+/// The step and roll, from 0, where the engine first differs from Showdown, if it's a roll
+/// Showdown made.
+fn differing_roll(verdict: &Verdict) -> Option<(usize, usize)> {
+    match verdict {
+        Verdict::Mismatch(Mismatch::Difference(Difference {
+            place:
+                Place::Step {
+                    index,
+                    part: Part::Roll(number),
+                },
+            showdown: Value::Roll(_),
+            ..
+        })) => Some((*index, number.checked_sub(1)?)),
+        _ => None,
+    }
+}
+
+/// Where a roll's stack trace is in the trace's `stacks`.
+fn roll_stack(events: &[Event], roll: usize) -> Option<usize> {
+    events.iter().find_map(|event| match event {
+        Event::Draw {
+            source: Source::Roll,
+            roll: Some(number),
+            stack,
+            ..
+        } if *number == roll => *stack,
+        _ => None,
+    })
+}
+
+/// A step's log, with its events placed above the lines that followed them. `stack_of` gives
+/// the stack trace to keep for a roll, by its place in the step's rolls, from 0.
+fn rows(
+    log: &[String],
+    rolls: &[Roll],
+    events: &[Event],
+    stack_of: impl Fn(usize) -> Option<Vec<StackFrame>>,
+) -> Result<Vec<Row>, String> {
     if events.windows(2).any(|pair| pair[0].at() > pair[1].at()) {
         return Err("the trace's events are out of order".to_owned());
     }
@@ -282,7 +334,7 @@ fn rows(log: &[String], rolls: &[Roll], events: &[Event]) -> Result<Vec<Row>, St
     let mut events = events.iter().peekable();
     for at in 0..=log.len() {
         while let Some(event) = events.next_if(|event| event.at() == at) {
-            add(&mut rows, row(event, rolls)?);
+            add(&mut rows, row(event, rolls, &stack_of)?);
         }
         if let Some(text) = log.get(at) {
             rows.push(Row::Line {
@@ -321,7 +373,11 @@ fn add(rows: &mut Vec<Row>, row: Row) {
     }
 }
 
-fn row(event: &Event, rolls: &[Roll]) -> Result<Row, String> {
+fn row(
+    event: &Event,
+    rolls: &[Roll],
+    stack_of: impl Fn(usize) -> Option<Vec<StackFrame>>,
+) -> Result<Row, String> {
     Ok(match event {
         Event::Draw {
             source: Source::Roll,
@@ -345,6 +401,7 @@ fn row(event: &Event, rolls: &[Roll]) -> Result<Row, String> {
                 possible: *possible,
                 drawn,
                 result: *result,
+                stack: stack_of(index),
             }
         }
         Event::Draw { source, .. } => Row::Draws {
@@ -649,6 +706,81 @@ pub(crate) mod tests {
         // Wrong only after the last step, such as only one of them being over.
         let engine = engine_steps(&outcome(3, None), 3);
         assert!(engine.iter().all(|step| *step == EngineStep::Played));
+    }
+
+    /// The example's view, as if the engine had first differed at a roll in the last step,
+    /// where Showdown had `showdown`.
+    fn view_differing_at_roll(number: usize, showdown: Value) -> View {
+        let (scenario, recording, trace) = traced();
+        let outcome = Outcome {
+            verdict: Verdict::Mismatch(Mismatch::Difference(Difference {
+                place: Place::Step {
+                    index: 2,
+                    part: Part::Roll(number),
+                },
+                showdown,
+                engine: Value::Roll(Roll(100, 0)),
+                before: Vec::new(),
+            })),
+            lines: 0,
+            of_lines: 60,
+            steps: 2,
+            step: Some(2),
+            engine_log: None,
+        };
+        let about = About {
+            name: "example",
+            outcome: &outcome,
+        };
+        build(&about, &scenario, &recording, &trace).unwrap()
+    }
+
+    /// The stack traces of a view's rolls, by their numbers.
+    fn stacks_of(view: &View) -> Vec<(usize, Vec<StackFrame>)> {
+        let rows = view.steps.iter().flat_map(|step| &step.rows);
+        rows.filter_map(|row| match row {
+            Row::Roll {
+                number,
+                stack: Some(stack),
+                ..
+            } => Some((*number, stack.clone())),
+            _ => None,
+        })
+        .collect()
+    }
+
+    /// The example's view, as if the engine had first differed at its first roll, which is
+    /// for accuracy.
+    pub(crate) fn view_differing_at_accuracy() -> View {
+        let (_, recording, _) = traced();
+        view_differing_at_roll(1, Value::Roll(recording.steps[2].rolls[0]))
+    }
+
+    #[test]
+    fn only_the_roll_that_differs_has_showdowns_stack_trace() {
+        let stacks = stacks_of(&view_differing_at_accuracy());
+        assert_eq!(stacks.len(), 1);
+        let (number, stack) = &stacks[0];
+        assert_eq!(*number, 1);
+        let calls: Vec<_> = stack.iter().map(|frame| frame.call.as_str()).collect();
+        assert_eq!(
+            calls[..3],
+            [
+                "PRNG.randomChance",
+                "Battle.randomChance",
+                "BattleActions.hitStepAccuracy"
+            ]
+        );
+        assert!(stack.iter().all(|frame| frame.file.starts_with("sim/")));
+        // None where the roll isn't Showdown's, nor where the engine differs at something else.
+        assert!(stacks_of(&view_differing_at_roll(16, Value::Nothing)).is_empty());
+        assert!(stacks_of(&view()).is_empty());
+    }
+
+    #[test]
+    fn a_view_without_a_stack_trace_is_written_as_before() {
+        let text = serde_json::to_string(&view()).unwrap();
+        assert!(!text.contains("\"stack\""));
     }
 
     #[test]

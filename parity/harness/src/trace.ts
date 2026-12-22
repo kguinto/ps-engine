@@ -1,6 +1,6 @@
 // Plays a recording again on Showdown and writes down more than the recording keeps,
 // for the parity viewer: where in the log each number was drawn and each tie was
-// named, which effects did something (from effect-calls.ts), the order moves were put
+// named, Showdown's stack trace for each roll (from call-stack.ts), which effects did something (from effect-calls.ts), the order moves were put
 // in, and each calculation step by step: damage, speed and accuracy (from damage.ts,
 // speed.ts and accuracy.ts).
 //
@@ -15,13 +15,22 @@
 // line. The trace's shapes are in scenario.ts, since the Rust side reads them too.
 
 import { watchAccuracy } from './accuracy.ts';
+import { showdownStack } from './call-stack.ts';
 import { watchDamage } from './damage.ts';
 import { watchEffects } from './effect-calls.ts';
 import type { EffectCall } from './effect-calls.ts';
 import type { Names } from './names.ts';
 import { replay } from './playback.ts';
 import { battleLineFlags, possibleResults } from './recorder.ts';
-import type { EffectTrace, Recording, Scenario, StepTrace, Trace, TraceEvent } from './scenario.ts';
+import type {
+  EffectTrace,
+  Recording,
+  Scenario,
+  StackFrame,
+  StepTrace,
+  Trace,
+  TraceEvent,
+} from './scenario.ts';
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
 import { watchSpeed } from './speed.ts';
 import { in4096, wrap } from './calculation.ts';
@@ -62,6 +71,12 @@ class Tracer {
 
   #names: Names;
 
+  /** Where Showdown's build is. */
+  #dir: string;
+
+  /** Stack traces taken for rolls, each once, by their JSON. */
+  #stacks = new Map<string, number>();
+
   #events: (TraceEvent & { raw: number })[] = [];
 
   #quiet = 0;
@@ -85,9 +100,10 @@ class Tracer {
   /** Where in the raw log the step being traced started. */
   #start = 0;
 
-  constructor(battle: Battle, names: Names) {
+  constructor(battle: Battle, names: Names, dir: string) {
     this.#battle = battle as Traced;
     this.#names = names;
+    this.#dir = dir;
     this.#watchNumbers();
     // Before the calculations, whose wrappers of `runEvent` have to go around this one's.
     this.#watchEffects();
@@ -176,20 +192,40 @@ class Tracer {
       const result = random(from, to) as number;
       const possible = possibleResults(from as number | undefined, to as number | undefined);
       let roll = null;
+      let stack = null;
 
       if (source === 'roll') {
         roll = this.#rolls;
         this.#rolls += 1;
+        stack = this.#stack();
       }
 
       this.#draws += 1;
-      this.#push({ kind: 'draw', at: 0, source, possible, result, roll });
+      this.#push({ kind: 'draw', at: 0, source, possible, result, roll, stack });
       return result;
     });
     wrap(battle, 'add', (add, args) => {
       this.#poll();
       return add(...args);
     });
+  }
+
+  /** Showdown's stack trace here, as its place in {@link stacks}. */
+  #stack(): number {
+    const key = JSON.stringify(showdownStack(this.#dir));
+    const known = this.#stacks.get(key);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    this.#stacks.set(key, this.#stacks.size);
+    return this.#stacks.size - 1;
+  }
+
+  /** The stack traces taken for rolls, in the order the rolls refer to them by. */
+  get stacks(): StackFrame[][] {
+    return [...this.#stacks.keys()].map(key => JSON.parse(key) as StackFrame[]);
   }
 
   #watchEffects() {
@@ -278,7 +314,7 @@ export function trace(showdown: Showdown, scenario: Scenario, recording: Recordi
     scenario,
     recording,
     (battle, names) => {
-      tracer = new Tracer(battle, names);
+      tracer = new Tracer(battle, names, showdown.dir);
     },
     () => {
       if (!tracer) {
@@ -293,5 +329,5 @@ export function trace(showdown: Showdown, scenario: Scenario, recording: Recordi
     throw new Error(`traced, it doesn't play the same: ${different}`);
   }
 
-  return { showdown: recording.showdown, steps };
+  return { showdown: recording.showdown, steps, stacks: tracer?.stacks ?? [] };
 }

@@ -158,7 +158,9 @@ compared with both halves of each `|split|`, so HP is checked both as its own pl
 sees it and as everyone else does. Speed ties are given to the engine by name. Its other
 rolls so far are chances, such as a move's accuracy, which take the recording's numbers in
 order and are compared with Showdown's: how many results were possible, and the number
-drawn. A step that makes any other kind of roll is unported until those can be compared.
+drawn. A step that makes any other kind of roll is unported until those can be compared. When
+a roll differs, `cargo xtask parity view <scenario> --step <n>` shows which of Showdown's code
+made it.
 
 The random battles aren't committed: they're made again from their numbers, into
 `.cache/`, split across processes. The check fails if a scenario that matched stops
@@ -356,7 +358,10 @@ In the details, each log line comes with what happened just before it: the rolls
 number drawn for each; ties and random targets, under the names the engine is given them
 by; effects that did something, such as Life Orb changing the damage; the order moves were
 put in, with their priority and speed; and how damage, accuracy and speed were worked out,
-step by step. A speed is shown only when it changes. The page
+step by step. A speed is shown only when it changes. If the engine first differs from Showdown
+at a roll, that roll has Showdown's stack trace, in its TypeScript, such as
+`at BattleActions.hitStepAccuracy (sim/battle-actions.ts:804)`, so it says which of Showdown's
+code made the roll, where the check only says which roll it was. The page
 also has each step's requests and state. The engine's verdict is at
 the top, followed by each Pokémon as the battle begins, Showdown's beside the
 engine's: the stats, HP, PP, items and abilities the engine works out when it sets a
@@ -366,8 +371,9 @@ battle up, with any difference marked.
 was made with, from its numbers, and checking it comes out exactly the same. So it
 works for any scenario, whatever its verdict, and recordings don't have to hold any
 of it. Damage, speed and accuracy are traced in `harness/src/damage.ts`,
-`speed.ts` and `accuracy.ts`, and effects, by the names
-coverage uses, in `harness/src/effect-calls.ts`. The `parity` crate
+`speed.ts` and `accuracy.ts`, effects, by the names
+coverage uses, in `harness/src/effect-calls.ts`, and each roll's stack trace, keeping only
+Showdown's `sim/` and `data/`, in `harness/src/call-stack.ts`. The `parity` crate
 then lays it all out (`checker/src/view.rs`).
 
 Each step says what the engine did with it: played it, stopped there, or never reached it.

@@ -374,7 +374,9 @@ mod tests {
     use crate::check::Outcome;
     use crate::compare::{self, tests::perfect};
     use crate::verdict::tests::line_differs;
-    use crate::view::tests::{traced, view, view_with_a_different_speed};
+    use crate::view::tests::{
+        traced, view, view_differing_at_accuracy, view_with_a_different_speed,
+    };
     use crate::view::{About, build};
 
     #[test]
@@ -416,12 +418,15 @@ mod tests {
         let mut view = view_with_a_different_speed();
         // Checking every replacement reads the whole view again, so keep it short.
         view.steps.drain(..view.steps.len() - 1);
+        // With a stack trace, which only the roll that differs has.
+        view.steps[0].rows = view_differing_at_accuracy().steps[2].rows.clone();
         let mut json = serde_json::to_value(&view).unwrap();
         let replaced = replace_text(&mut json, "", "\"'><img src=x>");
         assert!(replaced > 100, "{replaced}");
         let view = serde_json::from_value(json).unwrap();
         let page = html(&view, &Around::default());
         assert!(page.contains("&quot;&#39;&gt;&lt;img src=x&gt;"));
+        assert!(page.contains("Showdown's stack trace</span></summary><pre>at &quot;"));
         assert!(!page.contains("<img") && !page.contains("\"'>"));
     }
 

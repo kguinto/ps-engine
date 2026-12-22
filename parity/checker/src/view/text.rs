@@ -1,13 +1,14 @@
 //! A view for the terminal.
 //!
 //! Each row is one line, tagged with what kind of row it is, and a damage calculation
-//! lists its steps below it. Requests and state are left out, since they're too big
+//! lists its steps below it, as the roll where the engine first differs lists Showdown's stack
+//! trace. Requests and state are left out, since they're too big
 //! to read in a terminal; the page has them.
 
 use std::fmt::Write;
 
 use super::{EngineStep, Row, Setup, View, draws, effect_did, holder, modifier, roll_value};
-use crate::trace::{AccuracyTrace, CalculationStep, DamageTrace, SpeedTrace};
+use crate::trace::{AccuracyTrace, CalculationStep, DamageTrace, SpeedTrace, StackFrame};
 
 /// What to show.
 #[derive(Clone, Copy, Debug, Default)]
@@ -120,11 +121,21 @@ fn row_text(row: &Row, paint: Paint) -> Option<String> {
             possible,
             drawn,
             result,
-        } => tagged(
-            "roll",
-            "34",
-            &format!("{number}: 1 of {possible} → {result}  ({drawn})"),
-        ),
+            stack,
+        } => {
+            let mut text = tagged(
+                "roll",
+                "34",
+                &format!("{number}: 1 of {possible} → {result}  ({drawn})"),
+            );
+            if let Some(stack) = stack {
+                let _ = write!(text, "\n{}Showdown made it in:", " ".repeat(16));
+                for frame in stack {
+                    let _ = write!(text, "\n{}{}", " ".repeat(18), stack_frame(frame));
+                }
+            }
+            text
+        }
         Row::Draws { ties, targets } => tagged("draws", "2", &draws(*ties, *targets)),
         Row::Named { id, value } => tagged("tie", "35", &format!("{id} = {}", roll_value(value))),
         Row::Unnamed { event, order } => tagged(
@@ -164,6 +175,12 @@ fn row_text(row: &Row, paint: Paint) -> Option<String> {
         }
         Row::Requests { .. } | Row::State { .. } => return None,
     })
+}
+
+/// A frame of Showdown's stack trace, as V8 writes one, without the column.
+#[must_use]
+pub fn stack_frame(frame: &StackFrame) -> String {
+    format!("at {} ({}:{})", frame.call, frame.file, frame.line)
 }
 
 /// A calculation's steps, a line each. One step alone says no more than the result.
@@ -248,7 +265,7 @@ pub fn calculation_step(step: &CalculationStep) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::view::tests::{view, view_with_a_different_speed};
+    use crate::view::tests::{view, view_differing_at_accuracy, view_with_a_different_speed};
 
     fn shown(step: Option<usize>) -> String {
         let view = view();
@@ -269,6 +286,19 @@ mod tests {
             "{text}"
         );
         assert!(!text.contains('\x1b'));
+    }
+
+    #[test]
+    fn the_roll_that_differs_lists_showdowns_stack_trace() {
+        let text = text(&view_differing_at_accuracy(), Options::default());
+        let (_, after) = text.split_once("Showdown made it in:\n").expect("{text}");
+        let frames: Vec<_> = after.lines().take(3).map(str::trim).collect();
+        assert!(
+            frames[0].starts_with("at PRNG.randomChance (sim/prng.ts:"),
+            "{text}"
+        );
+        assert!(frames[2].starts_with("at BattleActions.hitStepAccuracy (sim/battle-actions.ts:"));
+        assert_eq!(text.matches("Showdown made it in").count(), 1);
     }
 
     #[test]
