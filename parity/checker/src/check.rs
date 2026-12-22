@@ -16,8 +16,8 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    BattleSpec, BattleState, PatchId, Phase, PlayerSpec, Rest, RollId, RollValue, Rolls, Seed,
-    SideId, StepError,
+    BattleSpec, BattleState, PatchId, Phase, PlayerSpec, Rest, RollId, RollValue, Rolls, SideId,
+    StepError,
 };
 
 use crate::choice;
@@ -55,8 +55,6 @@ pub fn set_up(scenario: &Scenario) -> Result<BattleState, String> {
     BattleState::new(&BattleSpec {
         regulation: scenario.regulation,
         patch: scenario.patch,
-        // Every result comes from the recording, so this is never used.
-        seed: Seed([0; 32]),
         players: scenario.players.clone().map(|player| PlayerSpec {
             name: player.name,
             team: player.team,

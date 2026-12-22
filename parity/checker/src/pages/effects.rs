@@ -40,7 +40,7 @@ pub(super) fn list(contents: &Contents<'_>) -> String {
         section: Section::Effects,
         top: "",
         body: &body,
-        style: levels::STYLE,
+        style: &format!("{}{}", levels::STYLE, not_counted::STYLE),
         script: list_filter::SCRIPT,
     }
     .html()
@@ -312,8 +312,10 @@ mod tests {
         });
         assert!(page.contains("data-kind=\"ability\" data-is=\"partly tested\"><td><a href=\"effects/ability-drizzle.html\">Drizzle</a>"));
         assert!(page.contains("data-is=\"none\" aria-pressed=\"false\">In no scenario 1</button>"));
-        assert!(page.contains("<summary>1: nothing has it</summary><p>ability:airlock</p>"));
-        assert!(page.contains("<p>move:taunt <code>onHit</code>:</p><pre>throw;</pre>"));
+        assert!(
+            page.contains("<summary>nothing has it</summary><p class=\"mono\">ability:airlock")
+        );
+        assert!(page.contains("<td>move:taunt <code>onHit</code></td><td><pre>throw;</pre>"));
         // The battle engine has a page of its own.
         assert!(page.contains("is under <a href=\"engine.html\">Battle engine</a>"));
         assert!(!page.contains("getNature") && !page.contains("engine:pokemon"));
