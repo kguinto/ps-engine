@@ -1,6 +1,9 @@
 {
-  "about": "A Pokémon that Mega Evolved and then faints goes back to its own forme",
-  "expect": ["|-mega|p1a: Abomasnow|Abomasnow|Abomasite", "|faint|p1a: Abomasnow"],
+  "about": "A Pokémon that Mega Evolved and then faints stays Mega Evolved: in Champions it doesn't go back to its own forme, so no detailschange follows the faint",
+  "expect": [
+    "|-mega|p1a: Abomasnow|Abomasnow|Abomasite",
+    "|faint|p1a: Abomasnow\n|move|p2a: Arcanine|Flare Blitz|p1b: Snorlax"
+  ],
   "regulation": "M-D",
   "patch": null,
   "seed": "sodium,00000000000000000000000000000001",

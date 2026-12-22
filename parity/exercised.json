@@ -826,9 +826,7 @@
    ],
    "chooseMove": [
     "{ return this.emitChoiceError(`Can't move: You sent more choices than unfainted Pok\\xE9mon.`); }",
-    "{ moveid = \"hiddenpower\"; }",
     "|| \"normal\"",
-    "{ return this.emitChoiceError(`Can't move: Your ${pokemon.name} doesn't have a move matching ${moveid}`); }",
     "continue; (3)",
     "continue; (4)",
     "{ return this.emitChoiceError(`Can't move: ${pokemon.name} can't use ${move.name} as a Z-move`); }",
