@@ -11,9 +11,11 @@
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
-//! The effects that can answer here are the field's weather and terrain, Helping Hand,
-//! and the abilities ported with a hook for it (`effects.rs`). A battle stops before any
-//! other effect with code can be in play, so nothing else has to be asked.
+//! The effects that can answer here are the field's weather and terrain, Helping Hand, a
+//! gem's condition, and the abilities and items ported with a hook for it
+//! (`effects.rs`): the critical-hit stage, power, attacking and defending stats, and the
+//! final modifiers, such as Life Orb's and a berry's that halves a hit. A battle stops
+//! before any other effect with code can be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
@@ -129,18 +131,29 @@ fn calculate(
     Ok((modify(battle, hit, base, crit, steps)?, crit))
 }
 
-/// Whether the hit is a critical hit. Showdown rolls 1 in 24 at the first stage, 1 in 8
-/// at the second, 1 in 2 at the third and always at the fourth, and rolls at the fourth
-/// too. A move that always crits doesn't roll.
+/// Whether the hit is a critical hit. The move's stage, 1 unless its data says
+/// otherwise, is changed by its user's effects, such as Scope Lens, and goes up to 4.
+/// Showdown rolls 1 in 24 at the first stage, 1 in 8 at the second, 1 in 2 at the third
+/// and always at the fourth, and rolls at the fourth too. A move that always crits
+/// doesn't roll.
 fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<bool, StepError> {
-    // Moves crit at stage 1 unless their data says otherwise.
-    let ratio = hit.usable.data.crit_ratio.unwrap_or(1);
-    let (from, to) = (u32::from(ratio), u32::from(ratio.min(4)));
-    steps.push(Step::new("crit-stage", Some(from), to));
+    let base = hit.usable.data.crit_ratio.unwrap_or(1);
+    let mut ratio = base;
+    let mut effects = Vec::new();
+    for (effect, hooks) in effects::of(battle, hit.user) {
+        if let Some(modify) = hooks.modify_crit_ratio {
+            let next = modify(battle, hit.user, hit, ratio);
+            if next != ratio {
+                effects.push(effect);
+            }
+            ratio = next;
+        }
+    }
+    let stage = ratio.min(4);
+    steps.push(Step::new("crit-stage", Some(u32::from(base)), u32::from(stage)).with(effects));
     if let Some(will) = hit.usable.data.will_crit {
         return Ok(will);
     }
-    let stage = ratio.min(4);
     let odds = [0, 24, 8, 2, 1][usize::from(stage)];
     if odds == 0 {
         return Ok(false);
@@ -149,18 +162,32 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
     battle.dice.chance(name, 1, odds)
 }
 
-/// The move's power, after effects that change it: Helping Hand (priority 10), then the
+/// The move's power, after effects that change it, by priority: the user's item and
+/// ability (Charcoal's is 15), a gem's condition (14), Helping Hand (10), then the
 /// terrain (6).
 fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
-    let mut modifier = Modifier::ONE;
-    let mut effects = Vec::new();
+    let mut changes: Vec<(i8, Modifier, Effect)> = Vec::new();
+    for (effect, hooks) in effects::of(battle, hit.user) {
+        if let Some(hook) = hooks.base_power
+            && let Some(change) = (hook.run)(battle, hit.user, hit)
+        {
+            changes.push((hook.priority, change, effect));
+        }
+    }
     let user = battle.state.pokemon(hit.user);
-    let helping_hand = crate::EffectName::new("helpinghand").expect("an effect");
+    let has = |id| {
+        user.volatiles()
+            .contains_key(&crate::EffectName::new(id).expect("an effect"))
+    };
+    if has("gem") {
+        let gem = Effect::Condition(ConditionId::new("gem").expect("a condition"));
+        changes.push((14, Modifier::TERRAIN, gem));
+    }
     // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
     // in a turn, which takes Instruct or Dancer; neither is ported.
-    if user.volatiles().contains_key(&helping_hand) {
-        modifier = modifier.chain(Modifier::ONE_AND_A_HALF);
-        effects.push(Effect::Move(MoveId::new("helpinghand").expect("a move")));
+    if has("helpinghand") {
+        let helping_hand = Effect::Move(MoveId::new("helpinghand").expect("a move"));
+        changes.push((10, Modifier::ONE_AND_A_HALF, helping_hand));
     }
     if let Some(terrain) = battle.state.terrain().map(|t| t.id) {
         let on_ground = |id| battle.grounded(id) == Grounded::Yes;
@@ -178,13 +205,19 @@ fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
             .iter()
             .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
         if is("grassyterrain") && weakened && on_ground(hit.target) {
-            modifier = modifier.chain(Modifier::HALF);
-            effects.push(Effect::Move(terrain));
+            changes.push((6, Modifier::HALF, Effect::Move(terrain)));
         } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
-            modifier = modifier.chain(Modifier::TERRAIN);
-            effects.push(Effect::Move(terrain));
+            changes.push((6, Modifier::TERRAIN, Effect::Move(terrain)));
         }
     }
+    // Each comes from a different kind of effect at a different priority, so none tie.
+    changes.sort_by_key(|(priority, _, _)| -priority);
+    let modifier = changes
+        .iter()
+        .fold(Modifier::ONE, |modifier, (_, change, _)| {
+            modifier.chain(*change)
+        });
+    let effects = changes.into_iter().map(|(_, _, effect)| effect).collect();
     let base = hit.usable.data.base_power;
     let power = modifier.apply(base).max(1);
     steps.push(changed("base-power", base, power, modifier, effects));
@@ -291,7 +324,8 @@ fn modifier(
 /// The defending stat. A critical hit ignores a raised stage, and so do moves that
 /// ignore the target's stages. Then the weather can change it: a sandstorm raises a
 /// Rock type's Special Defense, and snow an Ice type's Defense, each rounded straight
-/// away. Last, the target's effects change its Defense, such as Marvel Scale's.
+/// away. Last, the target's effects change the stat, such as Marvel Scale's Defense or
+/// Assault Vest's Special Defense.
 fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
     let (_, stat) = stats(hit);
     let target = battle.state.pokemon(hit.target);
@@ -319,8 +353,13 @@ fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Step
         effects.push(Effect::Condition(id));
         by.push(Modifier::ONE_AND_A_HALF);
     }
-    if stat == StatIdExceptHp::Def {
-        let (modifier, changed) = modifier(battle, hit.target, hit, |hooks| hooks.modify_defense);
+    let which: Option<fn(&effects::Hooks) -> Option<effects::ModifyStat>> = match stat {
+        StatIdExceptHp::Def => Some(|hooks| hooks.modify_defense),
+        StatIdExceptHp::Spd => Some(|hooks| hooks.modify_special_defense),
+        _ => None,
+    };
+    if let Some(which) = which {
+        let (modifier, changed) = modifier(battle, hit.target, hit, which);
         defense = modifier.apply(defense);
         if !changed.is_empty() {
             effects.extend(changed);
@@ -407,13 +446,46 @@ fn modify(
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));
         damage = burned;
     }
-    // No final modifiers are ported.
-    calculation.push(Step::new("final", Some(damage), damage));
+    let (modifier, effects) = final_modifier(battle, hit, steps)?;
+    let after_final = modifier.apply(damage);
+    calculation.push(changed("final", damage, after_final, modifier, effects));
+    damage = after_final;
     if damage == 0 {
         calculation.push(Step::new("minimum", Some(0), 1));
         return Ok(1);
     }
     Ok(damage % (1 << 16))
+}
+
+/// The final modifiers to damage, as Showdown's `ModifyDamage` event: the user's effects,
+/// such as Life Orb, and the target's, such as a berry that halves a hit, which is eaten
+/// as it's asked. `effectiveness` is the hit's type effectiveness in steps.
+fn final_modifier(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    effectiveness: i8,
+) -> Result<(Modifier, Vec<Effect>), StepError> {
+    let gathered = effects::gather(battle, &[hit.user, hit.target], |holder, hooks| {
+        let hook = if holder == hit.user {
+            hooks.modify_damage
+        } else {
+            hooks.source_modify_damage
+        };
+        hook.map(|hook| (hook.priority, hook.run))
+    });
+    let gathered = effects::sort_gathered(battle, gathered, "effects that change damage")?;
+    let mut modifier = Modifier::ONE;
+    let mut changed = Vec::new();
+    for handler in gathered {
+        if !effects::still_has(battle, handler.holder, handler.effect) {
+            continue;
+        }
+        if let Some(change) = (handler.hook)(battle, handler.holder, hit, effectiveness) {
+            modifier = modifier.chain(change);
+            changed.push(handler.effect);
+        }
+    }
+    Ok((modifier, changed))
 }
 
 /// The weather's change to damage, by the target's weather, and the weather if it

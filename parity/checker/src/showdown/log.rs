@@ -154,6 +154,7 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::PartiallyTrapped => "partiallytrapped",
         Tag::Damage => "damage",
         Tag::Interrupt => "interrupt",
+        Tag::Move => "move",
     }
 }
 

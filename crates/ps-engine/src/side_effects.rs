@@ -14,7 +14,8 @@
 //! another would start, the battle stops. A status can't start on a Pokémon whose type is
 //! immune to it, or freeze one in the sun, or poison one with Immunity, and that's
 //! checked first.
-//! Shield Dust keeps only the side effects on the user.
+//! Shield Dust keeps only the side effects on the user. The user's effects can add one
+//! after the move's own, as King's Rock adds a chance to flinch.
 
 use std::borrow::Cow;
 
@@ -23,6 +24,7 @@ use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 use crate::Remaining;
 use crate::battle::Battle;
 use crate::damage::Hit;
+use crate::effects;
 use crate::moves;
 use crate::recharge;
 use crate::trace::Holding;
@@ -69,11 +71,18 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
 /// If a roll can't be made, or a side effect would start something that isn't ported.
 pub(crate) fn secondaries(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
     let data = hit.usable.data;
+    // The user's effects can add one, as King's Rock does (Showdown's `ModifyMove`).
+    let added: Vec<SecondaryEffect> = effects::of(battle, hit.user)
+        .into_iter()
+        .filter_map(|(_, hooks)| hooks.added_secondary)
+        .filter_map(|add| add(battle, hit.user, hit.usable))
+        .collect();
     let mut effects: Vec<&SecondaryEffect> = data
         .secondaries
         .iter()
         .flatten()
         .chain(data.secondary.as_ref())
+        .chain(&added)
         .collect();
     let shield_dust = AbilityId::new("shielddust").expect("an ability");
     if battle.state.pokemon(hit.target).ability() == shield_dust {

@@ -1,0 +1,459 @@
+//! Items that act during an attack: those that change its numbers, those used up or eaten
+//! as it hits, and those that act once it's done.
+//!
+//! These check the engine's own rules, its lines and the names of its rolls. Whether it
+//! matches Showdown is checked against recordings of Showdown, in `parity/`.
+
+use std::collections::BTreeMap;
+
+use ps_engine::{
+    AbilityId, Arg, BattleSpec, BattleState, CalculationStep, Choices, Effect, GameType, Gender,
+    ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Odds, PlayerSpec, PokemonId, PokemonSet,
+    Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice,
+    SpeciesId, StatsTable, StepOutput, Tag, TraceEvent, step,
+};
+
+fn set(species: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
+    PokemonSet {
+        nickname: None,
+        species: SpeciesId::new(species).unwrap(),
+        gender: Some(Gender::M),
+        shiny: false,
+        ability: AbilityId::new("honeygather").unwrap(),
+        item: item.map(|id| ItemId::new(id).unwrap()),
+        nature: NatureId::new("serious").unwrap(),
+        stat_points: StatsTable {
+            hp: 0,
+            atk: 0,
+            def: 0,
+            spa: 0,
+            spd: 0,
+            spe: 0,
+        },
+        moves: moves.iter().map(|id| MoveId::new(id).unwrap()).collect(),
+    }
+}
+
+/// A battle at its first turn: `attacker` and Metagross against `target` and Garchomp.
+/// The partners only know Nasty Plot.
+fn started(attacker: PokemonSet, target: PokemonSet) -> BattleState {
+    let plot = |species| set(species, None, &["nastyplot"]);
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        patch: None,
+        game_type: GameType::Doubles,
+        players: [
+            player("Red", vec![attacker, plot("metagross")]),
+            player("Blue", vec![target, plot("garchomp")]),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let team = || Some(SideChoice::Team(vec![0, 1]));
+    let teams = Choices {
+        p1: team(),
+        p2: team(),
+    };
+    step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+/// The attacker uses its first move at the Pokémon in `p2a`, and everyone else their
+/// first, with these rolls chosen by name and the rest the likeliest.
+fn attack(state: &BattleState, chosen: &[(&str, RollValue)]) -> StepOutput {
+    attack_at(state, Some(Position::P2A), chosen)
+}
+
+/// The same, aimed at `target`, or with no target chosen.
+fn attack_at(
+    state: &BattleState,
+    target: Option<Position>,
+    chosen: &[(&str, RollValue)],
+) -> StepOutput {
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![slot(target), slot(None)])),
+        p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+    };
+    let chosen: BTreeMap<RollId, RollValue> = chosen
+        .iter()
+        .map(|(name, value)| (name.parse().unwrap(), value.clone()))
+        .collect();
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    step(state, &choices, rolls).unwrap()
+}
+
+const ATTACKER: PokemonId = PokemonId {
+    side: SideId::P1,
+    index: 0,
+};
+const TARGET: PokemonId = PokemonId {
+    side: SideId::P2,
+    index: 0,
+};
+
+/// Every line, with exact HP.
+fn lines(output: &StepOutput) -> Vec<&Line> {
+    output
+        .log
+        .iter()
+        .map(|entry| match entry {
+            LogEntry::Line(line) => line,
+            LogEntry::Split { secret, .. } => secret,
+        })
+        .collect()
+}
+
+/// The lines of a kind about a Pokémon.
+fn lines_about(output: &StepOutput, kind: LineKind, pokemon: PokemonId) -> Vec<&Line> {
+    lines(output)
+        .into_iter()
+        .filter(|line| {
+            line.kind == kind
+                && matches!(line.args.first(), Some(Arg::Pokemon(p)) if p.looks_like == pokemon)
+        })
+        .collect()
+}
+
+/// A step of the first damage calculation.
+fn calculation_step<'a>(output: &'a StepOutput, name: &str) -> &'a CalculationStep {
+    output
+        .trace
+        .iter()
+        .find_map(|event| match event {
+            TraceEvent::Damage { calculation, .. } => Some(calculation),
+            _ => None,
+        })
+        .expect("a damage calculation")
+        .steps
+        .iter()
+        .find(|step| step.name == name)
+        .unwrap_or_else(|| panic!("no {name} step"))
+}
+
+/// The odds of a roll that something happens.
+fn odds(output: &StepOutput, name: &str) -> Odds {
+    let record = output
+        .rolls
+        .iter()
+        .find(|record| record.id.to_string() == name)
+        .unwrap_or_else(|| panic!("no roll {name}"));
+    record
+        .options
+        .iter()
+        .find(|option| option.value == RollValue::Happens(true))
+        .unwrap()
+        .odds
+}
+
+fn item(id: &str) -> Effect {
+    Effect::Item(ItemId::new(id).unwrap())
+}
+
+fn hp(output: &StepOutput, id: PokemonId) -> u16 {
+    output.state.pokemon(id).hp()
+}
+
+fn max_hp(state: &BattleState, id: PokemonId) -> u16 {
+    state.pokemon(id).stats().hp
+}
+
+#[test]
+fn charcoal_strengthens_fire_moves_before_helping_hand() {
+    let snorlax = set("snorlax", None, &["nastyplot"]);
+    let fire = attack(
+        &started(
+            set("arcanine", Some("charcoal"), &["flamethrower"]),
+            snorlax.clone(),
+        ),
+        &[],
+    );
+    let power = calculation_step(&fire, "base-power");
+    assert_eq!(power.modifier, Some(4915));
+    assert_eq!(power.effects, [item("charcoal")]);
+    // 90 × 4915/4096 = 107.99…, rounded halves down.
+    assert_eq!(power.to, 108);
+
+    let dark = attack(
+        &started(set("arcanine", Some("charcoal"), &["crunch"]), snorlax),
+        &[],
+    );
+    assert_eq!(calculation_step(&dark, "base-power").modifier, None);
+}
+
+#[test]
+fn scope_lens_raises_the_critical_hit_stage() {
+    let snorlax = set("snorlax", None, &["nastyplot"]);
+    let output = attack(
+        &started(set("kangaskhan", Some("scopelens"), &["slash"]), snorlax),
+        &[],
+    );
+    let stage = calculation_step(&output, "crit-stage");
+    assert_eq!((stage.from, stage.to), (Some(2), 3));
+    assert_eq!(stage.effects, [item("scopelens")]);
+    let odds = odds(&output, "t1:p1a:slash:p2a:crit");
+    assert_eq!((odds.numerator, odds.denominator), (1, 2));
+}
+
+#[test]
+fn assault_vest_raises_special_defense_and_disables_status_moves() {
+    let vest = set("snorlax", Some("assaultvest"), &["nastyplot", "bodyslam"]);
+    let state = started(set("arcanine", None, &["flamethrower"]), vest);
+    let moves = state.pokemon(TARGET).moves();
+    assert!(moves[0].disabled, "Nasty Plot is a status move");
+    assert!(!moves[1].disabled);
+
+    let slot = |index, target| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(0, Some(Position::P2A)),
+            slot(0, None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            slot(1, Some(Position::P1B)),
+            slot(0, None),
+        ])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let defense = calculation_step(&output, "defence");
+    assert_eq!(defense.effects, [item("assaultvest")]);
+    assert_eq!(defense.modifier, Some(6144));
+    // 130 × 1.5.
+    assert_eq!(defense.to, 195);
+}
+
+#[test]
+fn wide_lens_and_bright_powder_change_accuracy_before_stages() {
+    let accuracy = |attacker_item, target_item| {
+        let output = attack(
+            &started(
+                set("machamp", attacker_item, &["focusblast"]),
+                set("snorlax", target_item, &["nastyplot"]),
+            ),
+            &[],
+        );
+        odds(&output, "t1:p1a:focusblast:p2a:accuracy").numerator
+    };
+    assert_eq!(accuracy(None, None), 70);
+    // 70 × 4505/4096 = 76.99…
+    assert_eq!(accuracy(Some("widelens"), None), 77);
+    // 70 × 3686/4096 = 62.99…
+    assert_eq!(accuracy(None, Some("brightpowder")), 63);
+    // Chained to 4054/4096: 69.28…
+    assert_eq!(accuracy(Some("widelens"), Some("brightpowder")), 69);
+}
+
+#[test]
+fn life_orb_strengthens_an_attack_and_hurts_its_holder_once() {
+    let state = started(
+        set("garchomp", Some("lifeorb"), &["rockslide"]),
+        set("snorlax", None, &["nastyplot"]),
+    );
+    let output = attack_at(&state, None, &[]);
+    let last = calculation_step(&output, "final");
+    assert_eq!(last.modifier, Some(5324));
+    assert_eq!(last.effects, [item("lifeorb")]);
+    // Rock Slide hits both foes, and Life Orb hurts once.
+    let hurt = lines_about(&output, LineKind::Damage, ATTACKER);
+    assert_eq!(hurt.len(), 1);
+    assert_eq!(
+        hurt[0].args[2],
+        Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(item("lifeorb")))))
+    );
+    let max = max_hp(&state, ATTACKER);
+    assert_eq!(hp(&output, ATTACKER), max - max / 10);
+
+    // Not if the attack misses everyone.
+    let missed = attack_at(
+        &state,
+        None,
+        &[
+            ("t1:p1a:rockslide:p2a:accuracy", RollValue::Happens(false)),
+            ("t1:p1a:rockslide:p2b:accuracy", RollValue::Happens(false)),
+        ],
+    );
+    assert_eq!(hp(&missed, ATTACKER), max);
+}
+
+#[test]
+fn shell_bell_heals_an_eighth_of_the_damage_dealt() {
+    let state = started(
+        set("kangaskhan", Some("shellbell"), &["doubleedge"]),
+        set("snorlax", None, &["nastyplot"]),
+    );
+    let output = attack(&state, &[]);
+    let dealt = u32::from(max_hp(&state, TARGET) - hp(&output, TARGET));
+    // Recoil is a third of the damage, rounded to the nearest.
+    let recoil = (dealt * 2 + 3) / 6;
+    let healed = (dealt / 8).max(1);
+    let max = u32::from(max_hp(&state, ATTACKER));
+    assert_eq!(u32::from(hp(&output, ATTACKER)), max - recoil + healed);
+    let heal = lines_about(&output, LineKind::Heal, ATTACKER);
+    assert_eq!(heal.len(), 1);
+    assert_eq!(
+        heal[0].args[2..],
+        [
+            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(item("shellbell"))))),
+            Arg::Tag(Tag::Of, Some(Box::new(heal_source(&output)))),
+        ]
+    );
+}
+
+/// The Pokémon in `p2a`, as a line names it.
+fn heal_source(output: &StepOutput) -> Arg {
+    lines_about(output, LineKind::Damage, TARGET)[0].args[0].clone()
+}
+
+#[test]
+fn kings_rock_adds_a_chance_to_flinch_unless_the_move_has_one() {
+    let snorlax = || set("snorlax", None, &["nastyplot"]);
+    let output = attack(
+        &started(
+            set("kangaskhan", Some("kingsrock"), &["quickattack"]),
+            snorlax(),
+        ),
+        &[],
+    );
+    let odds = odds(&output, "t1:p1a:quickattack:p2a:flinch");
+    assert_eq!((odds.numerator, odds.denominator), (10, 100));
+
+    let output = attack(
+        &started(
+            set("metagross", Some("kingsrock"), &["ironhead"]),
+            snorlax(),
+        ),
+        &[],
+    );
+    let flinches: Vec<_> = output
+        .rolls
+        .iter()
+        .filter(|record| record.id.to_string().ends_with(":flinch"))
+        .collect();
+    assert_eq!(flinches.len(), 1);
+    let odds = self::odds(&output, "t1:p1a:ironhead:p2a:flinch");
+    assert_eq!(odds.numerator, 20);
+}
+
+#[test]
+fn a_resist_berry_is_eaten_to_halve_a_super_effective_hit() {
+    let state = started(
+        set("arcanine", None, &["flamethrower"]),
+        set("metagross", Some("occaberry"), &["nastyplot"]),
+    );
+    let output = attack(&state, &[]);
+    let ends = lines_about(&output, LineKind::EndItem, TARGET);
+    let occa = Arg::Effect(item("occaberry"));
+    assert_eq!(ends.len(), 2);
+    assert_eq!(ends[0].args[1..], [occa.clone(), Arg::Tag(Tag::Eat, None)]);
+    assert_eq!(ends[1].args[1..], [occa, Arg::Tag(Tag::Weaken, None)]);
+    let last = calculation_step(&output, "final");
+    assert_eq!(last.modifier, Some(2048));
+    assert_eq!(output.state.pokemon(TARGET).item(), None);
+
+    // Not for a hit that isn't super effective, but Chilan Berry halves any Normal hit.
+    let neutral = attack(
+        &started(
+            set("arcanine", None, &["flamethrower"]),
+            set("snorlax", Some("occaberry"), &["nastyplot"]),
+        ),
+        &[],
+    );
+    assert!(lines_about(&neutral, LineKind::EndItem, TARGET).is_empty());
+    let chilan = attack(
+        &started(
+            set("kangaskhan", None, &["bodyslam"]),
+            set("snorlax", Some("chilanberry"), &["nastyplot"]),
+        ),
+        &[],
+    );
+    assert_eq!(lines_about(&chilan, LineKind::EndItem, TARGET).len(), 2);
+}
+
+#[test]
+fn a_sitrus_berry_is_eaten_once_its_holder_is_down_to_half() {
+    let state = started(
+        set("machamp", None, &["drainpunch"]),
+        set("snorlax", Some("sitrusberry"), &["nastyplot"]),
+    );
+    let output = attack(&state, &[]);
+    let max = max_hp(&state, TARGET);
+    let damage = lines_about(&output, LineKind::Damage, TARGET);
+    let Arg::Hp(after_hit) = &damage[0].args[1] else {
+        panic!("{damage:?}")
+    };
+    assert!(
+        after_hit.hp > 0 && after_hit.hp <= max / 2,
+        "the hit has to take half: {after_hit:?}"
+    );
+    let ends = lines_about(&output, LineKind::EndItem, TARGET);
+    assert_eq!(ends[0].args[2], Arg::Tag(Tag::Eat, None));
+    assert_eq!(hp(&output, TARGET), after_hit.hp + max / 4);
+    assert_eq!(output.state.pokemon(TARGET).item(), None);
+}
+
+#[test]
+fn a_normal_gem_is_used_up_to_strengthen_a_normal_attack() {
+    let state = started(
+        set("kangaskhan", Some("normalgem"), &["quickattack"]),
+        set("snorlax", None, &["nastyplot"]),
+    );
+    let output = attack(&state, &[]);
+    let ends = lines_about(&output, LineKind::EndItem, ATTACKER);
+    assert_eq!(
+        ends[0].args[1..],
+        [
+            Arg::Effect(item("normalgem")),
+            Arg::Tag(Tag::From, Some(Box::new(Arg::Text("gem".into())))),
+            Arg::Tag(Tag::Move, Some(Box::new(Arg::Text("Quick Attack".into())))),
+        ]
+    );
+    let power = calculation_step(&output, "base-power");
+    assert_eq!(power.modifier, Some(5325));
+    assert_eq!(output.state.pokemon(ATTACKER).item(), None);
+    // Its condition ends with the turn.
+    assert!(output.state.pokemon(ATTACKER).volatiles().is_empty());
+
+    let other = attack(
+        &started(
+            set("kangaskhan", Some("normalgem"), &["crunch"]),
+            set("snorlax", None, &["nastyplot"]),
+        ),
+        &[],
+    );
+    assert!(lines_about(&other, LineKind::EndItem, ATTACKER).is_empty());
+}
+
+#[test]
+fn focus_sash_leaves_its_holder_with_one_hp_from_full() {
+    let state = started(
+        set("machamp", None, &["closecombat"]),
+        set("pikachu", Some("focussash"), &["nastyplot"]),
+    );
+    let output = attack(&state, &[]);
+    assert_eq!(hp(&output, TARGET), 1);
+    let ends = lines_about(&output, LineKind::EndItem, TARGET);
+    assert_eq!(ends[0].args[1..], [Arg::Effect(item("focussash"))]);
+    // The item is used up before the damage is written.
+    let kinds: Vec<_> = lines(&output)
+        .into_iter()
+        .filter(|line| matches!(line.kind, LineKind::EndItem | LineKind::Damage))
+        .map(|line| line.kind)
+        .collect();
+    assert_eq!(kinds, [LineKind::EndItem, LineKind::Damage]);
+}

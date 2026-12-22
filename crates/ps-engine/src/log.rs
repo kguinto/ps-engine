@@ -128,6 +128,8 @@ pub enum Tag {
     Interrupt,
     /// Immune to a one-hit knockout move, as an Ice type to Sheer Cold.
     Ohko,
+    /// The move a gem was used up for.
+    Move,
 }
 
 /// What a line is about. The names follow Showdown's.

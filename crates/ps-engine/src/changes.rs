@@ -31,6 +31,15 @@ use crate::{
     Question, Remaining, StatusId, StepError, Tag,
 };
 
+/// How an item is used up, for its `-enditem` line.
+#[derive(Clone, Copy)]
+enum Ending {
+    Used,
+    Eaten,
+    /// A gem, strengthening this move.
+    Gem(MoveId),
+}
+
 /// The weathers, which are conditions on the field kept apart from the rest.
 const WEATHERS: [&str; 4] = ["raindance", "sunnyday", "sandstorm", "snowscape"];
 
@@ -50,24 +59,27 @@ impl Battle<'_> {
             .collect()
     }
 
-    /// Takes HP from a Pokémon, as Showdown's `damage`, and writes the `-damage` line.
-    /// `cause` is what caused it and who, if it wasn't a move: `[from] Recoil`, or
-    /// `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came from someone else
-    /// or from an ability. Nothing can stop or change it: no effect that would is
-    /// ported. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
+    /// Takes HP from a Pokémon, as Showdown's `damage`, writes the `-damage` line, and
+    /// returns the HP it took. `cause` is what caused it and who, if it wasn't a move:
+    /// `[from] Recoil`, or `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came
+    /// from someone else or from an ability. The Pokémon's effects can change it first,
+    /// as Focus Sash leaves 1 HP (`onDamage`). A Pokémon it takes the last of the HP of
+    /// is queued to faint (`faint.rs`).
     pub(crate) fn damage(
         &mut self,
         target: PokemonId,
         amount: u32,
         cause: Option<(Effect, PokemonId)>,
-    ) {
-        let pokemon = self.state.pokemon(target);
-        // Showdown writes the line even for no damage.
-        if pokemon.hp() == 0 {
-            return;
+    ) -> u32 {
+        // Showdown writes the line even for no damage, but takes none from a Pokémon
+        // with no HP left.
+        if self.state.pokemon(target).hp() == 0 {
+            return 0;
         }
-        let hp = u32::from(pokemon.hp()).saturating_sub(amount);
-        let hp = u16::try_from(hp).expect("it's less than the HP it had");
+        let amount = self.damage_event(target, amount, cause.map(|(effect, _)| effect));
+        let pokemon = self.state.pokemon(target);
+        let dealt = amount.min(u32::from(pokemon.hp()));
+        let hp = u16::try_from(u32::from(pokemon.hp()) - dealt).expect("it's less than it had");
         self.set_hp(target, hp);
         if hp == 0 {
             self.queue_faint(target);
@@ -84,6 +96,61 @@ impl Battle<'_> {
             }
         }
         self.add_with_hp(target, LineKind::Damage, args);
+        dealt
+    }
+
+    /// The damage a Pokémon's effects let through, as Showdown's `Damage` event, by
+    /// priority. Damage that isn't 0 is at least 1 before and after.
+    fn damage_event(&mut self, target: PokemonId, amount: u32, cause: Option<Effect>) -> u32 {
+        let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
+        let mut amount = at_least_one(amount);
+        let mut hooks: Vec<_> = effects::of(self, target)
+            .into_iter()
+            .filter_map(|(effect, hooks)| hooks.damage.map(|hook| (effect, hook)))
+            .collect();
+        hooks.sort_by_key(|(_, hook)| -hook.priority);
+        for (effect, hook) in hooks {
+            if effects::still_has(self, target, effect) {
+                self.trace_handler(effect, Holding::Pokemon(target), Handler::Damage);
+                amount = (hook.run)(self, target, amount, cause);
+            }
+        }
+        at_least_one(amount)
+    }
+
+    /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
+    /// the HP it gave. `cause` is the effect that heals and who it's from: the line
+    /// names the effect, and who it's from if that's someone else. Nothing is healed at
+    /// full HP or with none left. Showdown rounds a share down, but heals at least 1 for
+    /// a share that isn't 0; the caller does that.
+    pub(crate) fn heal(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        cause: (Effect, PokemonId),
+    ) -> u32 {
+        let pokemon = self.state.pokemon(target);
+        let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
+        if amount == 0 || hp == 0 || hp >= max || self.state.position(target).is_none() {
+            return 0;
+        }
+        let healed = (hp + amount).min(max);
+        self.set_hp(
+            target,
+            u16::try_from(healed).expect("it's at most the maximum"),
+        );
+        let (effect, source) = cause;
+        let mut args = vec![
+            Arg::Pokemon(self.pokemon_ref(target)),
+            Arg::Hp(self.hp_info(target)),
+            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+        ];
+        if source != target {
+            let of = Arg::Pokemon(self.pokemon_ref(source));
+            args.push(Arg::Tag(Tag::Of, Some(Box::new(of))));
+        }
+        self.add_with_hp(target, LineKind::Heal, args);
+        healed - hp
     }
 
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
@@ -158,19 +225,49 @@ impl Battle<'_> {
     }
 
     /// Starts using up a Pokémon's item, as Showdown's `useItem`, and says whether it
-    /// can. The item's own effect comes next, then [`Pokemon::use_up_item`](crate::Pokemon).
+    /// can. The item's own effect comes next, then [`Battle::use_up_item`].
     pub(crate) fn use_item(&mut self, holder: PokemonId) -> bool {
+        self.end_item(holder, Ending::Used)
+    }
+
+    /// Starts using up a Pokémon's gem as it strengthens a move, as Showdown's
+    /// `useItem` for one, and says whether it can. Unlike other items, a gem can be used
+    /// by a Pokémon with no HP left. [`Battle::use_up_item`] comes next.
+    pub(crate) fn use_gem(&mut self, holder: PokemonId, by: MoveId) -> bool {
+        self.end_item(holder, Ending::Gem(by))
+    }
+
+    /// Starts eating a Pokémon's berry, as Showdown's `eatItem`, and says whether it can.
+    /// The berry's own effect comes next, then [`Battle::use_up_item`].
+    pub(crate) fn eat_item(&mut self, holder: PokemonId) -> bool {
+        self.end_item(holder, Ending::Eaten)
+    }
+
+    /// Writes the `-enditem` line for an item about to be used up, if it can be. Showdown
+    /// asks effects first (`UseItem`, and `TryEatItem` for a berry); none that answer
+    /// are ported.
+    fn end_item(&mut self, holder: PokemonId, ending: Ending) -> bool {
         let pokemon = self.state.pokemon(holder);
         let Some(item) = pokemon.item() else {
             return false;
         };
-        if pokemon.hp() == 0 || self.state.position(holder).is_none() {
+        let out_of_hp = pokemon.hp() == 0 && !matches!(ending, Ending::Gem(_));
+        if out_of_hp || self.state.position(holder).is_none() {
             return false;
         }
-        let args = vec![
+        let mut args = vec![
             Arg::Pokemon(self.pokemon_ref(holder)),
             Arg::Effect(Effect::Item(item)),
         ];
+        match ending {
+            Ending::Used => {}
+            Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
+            Ending::Gem(by) => {
+                let name = self.patch.moves[by.as_str()].name.clone();
+                args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Text("gem".into())))));
+                args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
+            }
+        }
         self.add(LineKind::EndItem, args);
         true
     }
