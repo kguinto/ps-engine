@@ -12,7 +12,7 @@
 //! ```
 //! use ps_engine::{
 //!     AbilityId, BattleSpec, BattleState, Choices, MoveId, NatureId, Phase, PlayerSpec,
-//!     PokemonSet, RegulationId, Rolls, Seed, SpeciesId, StatsTable, StepError, step,
+//!     PokemonSet, RegulationId, Rolls, SpeciesId, StatsTable, StepError, step,
 //! };
 //!
 //! let garchomp = PokemonSet {
@@ -31,7 +31,6 @@
 //! let state = BattleState::new(&BattleSpec {
 //!     regulation: RegulationId::new("M-D").unwrap(),
 //!     patch: None,
-//!     seed: Seed([0; 32]),
 //!     players: [player("Red"), player("Blue")],
 //! })?;
 //! assert_eq!(state.phase(), Phase::NotStarted);
@@ -65,7 +64,7 @@ pub use rolls::{
     BoostStat, Direction, EffectMoment, Moment, Odds, ParseRollIdError, Pick, Question, Rest,
     RollId, RollOption, RollRecord, RollTarget, RollValue, Rolls, Stage,
 };
-pub use spec::{BattleSpec, PlayerSpec, PokemonSet, Seed, SpecError, SpecProblem};
+pub use spec::{BattleSpec, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, MoveSlot, Phase, Pokemon, Side};
 pub use step::{
     MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, legal_choices,

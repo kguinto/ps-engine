@@ -17,16 +17,9 @@ pub struct BattleSpec {
     /// The game patch, or `None` for the newest one the regulation is played in.
     /// Any date works, and means the patch that was current then.
     pub patch: Option<PatchId>,
-    /// Where the battle's random numbers start from. Only used with
-    /// [`Rest::Generator`](crate::Rest::Generator).
-    pub seed: Seed,
     /// Player 1, then player 2.
     pub players: [PlayerSpec; 2],
 }
-
-/// Starts the random number generator. The same seed always gives the same battle.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Seed(pub [u8; 32]);
 
 /// A player and their team.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
