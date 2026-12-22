@@ -288,6 +288,10 @@ impl Pokemon {
         self.hp = hp;
     }
 
+    pub(crate) const fn set_status(&mut self, status: StatusId) {
+        self.status = Some(status);
+    }
+
     pub(crate) const fn boosts_mut(&mut self) -> &mut Boosts {
         &mut self.boosts
     }

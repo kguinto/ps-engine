@@ -170,6 +170,8 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Resisted => "-resisted",
         LineKind::Crit => "-crit",
         LineKind::Immune => "-immune",
+        LineKind::Status => "-status",
+        LineKind::Hint => "-hint",
         LineKind::Heal => "-heal",
         LineKind::Activate => "-activate",
         LineKind::SingleTurn => "-singleturn",

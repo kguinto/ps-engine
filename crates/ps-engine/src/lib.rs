@@ -12,10 +12,11 @@
 //! the leads and asks for the first moves. Each step after that plays a turn: the
 //! switches, then the moves in order of priority and Speed, then the end of the turn.
 //! Attacks deal damage as Showdown works it out, with critical hits, type effectiveness
-//! and accuracy. Spread and multi-hit attacks, side effects, knockouts and status
-//! conditions aren't supported yet, and few abilities, items and moves are ported. A
-//! battle stops with [`StepError::Unported`], naming what it needed, when it comes to
-//! one: for an ability or item, when a Pokémon holding it comes in.
+//! and accuracy. Paralysis, from Thunder Wave, is the only status condition. Spread and
+//! multi-hit attacks, side effects, knockouts and other status conditions aren't
+//! supported yet, and few abilities, items and moves are ported. A battle stops with
+//! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability
+//! or item, when a Pokémon holding it comes in.
 //!
 //! ```
 //! use ps_engine::{
@@ -87,6 +88,7 @@ mod log;
 mod modifier;
 mod moves;
 mod next_turn;
+mod paralysis;
 mod patch_data;
 mod pokemon;
 mod position;

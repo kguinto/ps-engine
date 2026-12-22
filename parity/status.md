@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 73 of 1533 |
+| Scenarios matched | 80 of 1535 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -165,7 +165,6 @@
 | unported: ability: Huge Power | 2 |
 | unported: ability: Liquid Ooze | 2 |
 | unported: ability: Magic Guard | 2 |
-| unported: ability: Marvel Scale | 2 |
 | unported: ability: Mega Launcher | 2 |
 | unported: ability: Mummy | 2 |
 | unported: ability: Overcoat | 2 |
@@ -199,8 +198,10 @@
 | unported: item: Lum Berry | 2 |
 | unported: item: Metronome | 2 |
 | unported: item: Mirror Herb | 2 |
+| unported: item: Occa Berry | 2 |
 | unported: item: Oran Berry | 2 |
 | unported: item: Payapa Berry | 2 |
+| unported: item: Rindo Berry | 2 |
 | unported: item: Sharpedonite | 2 |
 | unported: item: Twisted Spoon | 2 |
 | unported: item: Weakness Policy | 2 |
@@ -255,10 +256,8 @@
 | unported: item: Miracle Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Normal Gem | 1 |
-| unported: item: Occa Berry | 1 |
 | unported: item: Passho Berry | 1 |
 | unported: item: Psychic Seed | 1 |
-| unported: item: Rindo Berry | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Scizorite | 1 |
 | unported: item: Scope Lens | 1 |
@@ -484,7 +483,8 @@
 | ability/magician-takes-life-orb | unported: ability: Magician |
 | ability/magma-armor-blocks-freeze | unported: ability: Magma Armor |
 | ability/magma-armor-cures-freeze | unported: ability: Magma Armor |
-| ability/marvel-scale-when-statused | unported: ability: Marvel Scale |
+| ability/marvel-scale-raises-defense-when-paralysed | match |
+| ability/marvel-scale-when-statused | unported: move: Facade |
 | ability/mega-launcher-boosts-pulses | unported: ability: Mega Launcher |
 | ability/mega-sol-hides-sun-from-leaf-guard | unported: item: Meganiumite |
 | ability/mega-sol-treats-weather-as-sun | unported: item: Meganiumite |
@@ -773,10 +773,10 @@
 | attack/scale-shot-raises-speed-after-its-hits | unported: move: Scale Shot |
 | attack/scope-lens-and-dragon-cheer | unported: item: Scope Lens |
 | attack/secondary-lowers-stat | unported: move: Shadow Ball |
-| attack/sheer-cold-does-not-affect-ice-types | unported: ability: Marvel Scale |
-| attack/sheer-cold-less-accurate-for-other-types | unported: ability: Marvel Scale |
+| attack/sheer-cold-does-not-affect-ice-types | unported: ability: Snow Cloak |
+| attack/sheer-cold-less-accurate-for-other-types | unported: move: Sheer Cold |
 | attack/sheer-force-and-kings-rock | unported: ability: Sheer Force |
-| attack/sitrus-berry-between-hits | unported: ability: Marvel Scale |
+| attack/sitrus-berry-between-hits | unported: move: Bullet Seed |
 | attack/solar-power-and-choice-specs | unported: ability: Solar Power |
 | attack/solar-power-and-thick-fat | unported: ability: Solar Power |
 | attack/special-attack | unported: move: Thunderbolt |
@@ -798,7 +798,8 @@
 | attack/technician-and-normal-gem | unported: ability: Technician |
 | attack/technician-and-silk-scarf | unported: ability: Technician |
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
-| attack/thunder-wave-on-a-paralysed-pokemon | unported: move: Thunder Wave |
+| attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
+| attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | unported: move: Tri Attack |
 | attack/triple-axel-accuracy-with-lowered-accuracy | unported: ability: Pressure |
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: ability: Pressure |
@@ -852,7 +853,7 @@
 | condition/locked-move-stopped-early | unported: attacks that hit more than one Pokémon |
 | condition/must-recharge-after-hyper-beam | unported: move: Hyper Beam |
 | condition/paralysis-from-static | unported: ability: Static |
-| condition/paralysis-slows-and-stops | unported: move: Thunder Wave |
+| condition/paralysis-slows-and-stops | match |
 | condition/partially-trapped-by-fainted-user | unported: ability: Soundproof |
 | condition/partially-trapped-by-whirlpool | unported: move: Whirlpool |
 | condition/partially-trapped-with-binding-band | unported: item: Binding Band |
@@ -1484,7 +1485,7 @@
 | move/power-trick-passed-by-baton-pass | unported: move: Power Trick |
 | move/power-trick-swaps-attack-and-defense | unported: move: Power Trick |
 | move/power-trip-stronger-with-boosts | unported: move: Power Trip |
-| move/prankster-thunder-wave-fails-on-dark-type | unported: move: Thunder Wave |
+| move/prankster-thunder-wave-fails-on-dark-type | match |
 | move/protect-blocks-attacks | unported: move: Protect |
 | move/protect-blocks-surf-before-water-absorb | unported: ability: Water Absorb |
 | move/protect-does-not-block-some-moves | unported: move: Protect |
@@ -1669,7 +1670,7 @@
 | move/teatime-fails-without-berries | unported: move: Teatime |
 | move/teatime-misses-pokemon-out-of-reach | unported: item: Oran Berry |
 | move/teatime-symbiosis-giver-has-nothing-left-to-eat | unported: ability: Symbiosis |
-| move/temper-flare-stronger-after-failing | unported: move: Thunder Wave |
+| move/temper-flare-stronger-after-failing | unported: move: Temper Flare |
 | move/terrain-pulse-in-the-air | unported: item: Air Balloon |
 | move/terrain-pulse-on-electric-terrain | unported: move: Terrain Pulse |
 | move/terrain-pulse-on-grassy-terrain | unported: move: Terrain Pulse |
@@ -1790,10 +1791,10 @@
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |
 | turn/paralysis-and-iron-ball | unported: item: Iron Ball |
-| turn/paralysis-and-tailwind | unported: move: Thunder Wave |
+| turn/paralysis-and-tailwind | match |
 | turn/poison-knocks-out-the-last-pokemon | unported: singles |
 | turn/recharge-and-paralysis | unported: move: Hyper Beam |
-| turn/recover-heals-and-fails | unported: ability: Marvel Scale |
+| turn/recover-heals-and-fails | match |
 | turn/speed-changed-mid-turn | match |
 | turn/stat-boosts-to-limit | match |
 | turn/stat-drops-to-limit | match |
