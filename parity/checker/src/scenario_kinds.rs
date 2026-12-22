@@ -10,7 +10,7 @@
 //! A status from before a folder was added or removed can still have scenarios in a folder
 //! that isn't listed. They count in the overall total but in neither kind.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What a scenario tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,17 +50,15 @@ fn folder(path: &str) -> &str {
     path.split_once('/').map_or(path, |(folder, _)| folder)
 }
 
-/// Folders of these scenarios that aren't in [`FOLDERS`], each once, in order.
+/// Folders of these scenarios that aren't in [`FOLDERS`], each once, sorted.
 #[must_use]
-pub fn unknown_folders<'a>(paths: impl IntoIterator<Item = &'a String>) -> Vec<String> {
-    let mut unknown: Vec<String> = paths
+pub fn unknown_folders<'a>(paths: impl IntoIterator<Item = &'a String>) -> BTreeSet<String> {
+    paths
         .into_iter()
         .map(|path| folder(path))
         .filter(|folder| !FOLDERS.iter().any(|(known, _)| known == folder))
         .map(str::to_owned)
-        .collect();
-    unknown.dedup();
-    unknown
+        .collect()
 }
 
 /// How many scenarios match, of how many.
@@ -156,6 +154,11 @@ mod tests {
     #[test]
     fn a_folder_not_listed_is_found_once() {
         let scenarios = scenarios(&[("turn/a", ""), ("new/a", ""), ("new/b", ""), ("x", "")]);
-        assert_eq!(unknown_folders(scenarios.keys()), ["new", "x"]);
+        let unknown: Vec<_> = unknown_folders(scenarios.keys()).into_iter().collect();
+        assert_eq!(unknown, ["new", "x"]);
+        // Even when the paths aren't in order.
+        let paths = ["x/a", "new/a", "x/b"].map(str::to_owned);
+        let unknown: Vec<_> = unknown_folders(&paths).into_iter().collect();
+        assert_eq!(unknown, ["new", "x"]);
     }
 }
