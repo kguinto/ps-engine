@@ -537,3 +537,53 @@ fn a_multi_hit_move_rolls_its_hits_and_counts_them() {
             .any(|r| r.id.to_string() == "t1:p1a:bulletseed:p2a:hit5:damage")
     );
 }
+
+#[test]
+fn body_press_uses_defense_but_snow_doesnt_raise_it() {
+    // Showdown asks effects about the attacking stat as `ModifyAtk` for any physical
+    // move, so snow's raise to an Ice type's Defense, which answers `ModifyDef`, doesn't
+    // reach Body Press's user.
+    let hit_in = |partner: &str| {
+        let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+            name: name.to_owned(),
+            team,
+        };
+        let plot = |species, ability| set(species, ability, &["nastyplot"]);
+        let state = BattleState::new(&BattleSpec {
+            regulation: RegulationId::new("M-D").unwrap(),
+            patch: None,
+            players: [
+                player(
+                    "Red",
+                    vec![
+                        set("abomasnow", "honeygather", &["bodypress"]),
+                        plot("metagross", partner),
+                    ],
+                ),
+                player(
+                    "Blue",
+                    vec![
+                        plot("snorlax", "honeygather"),
+                        plot("garchomp", "honeygather"),
+                    ],
+                ),
+            ],
+        })
+        .unwrap();
+        let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+        let teams = || Some(SideChoice::Team(vec![0, 1]));
+        let teams = Choices {
+            p1: teams(),
+            p2: teams(),
+        };
+        let state = step(&preview.state, &teams, Rolls::likeliest())
+            .unwrap()
+            .state;
+        let hit = attack(&state, &[]).unwrap();
+        hp_lost(&state, &hit, TARGET)
+    };
+    // Defense 95 against Snorlax's 85: 41, 38 at 93%, doubled as Fighting against
+    // Normal.
+    assert_eq!(hit_in("honeygather"), 76);
+    assert_eq!(hit_in("snowwarning"), 76);
+}
