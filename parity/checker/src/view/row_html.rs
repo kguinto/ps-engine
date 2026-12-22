@@ -1,10 +1,11 @@
 //! One row of a step as HTML: a line of the log, or something that led to one, such as a roll,
-//! an effect or a damage calculation. `view/html.rs` puts them in a battle's page.
+//! an effect or a damage calculation. The roll where the engine first differs has Showdown's
+//! stack trace for it. `view/html.rs` puts them in a battle's page.
 
-use super::text::{accuracy_summary, damage_summary, speed_summary};
+use super::text::{accuracy_summary, damage_summary, speed_summary, stack_frame};
 use super::{Row, draws, effect_did, holder, modifier, roll_value};
 use crate::frame::escape;
-use crate::trace::CalculationStep;
+use crate::trace::{CalculationStep, StackFrame};
 
 /// A row's kind, for hiding it, its line number, if it's a line of the log, and its
 /// cell.
@@ -20,14 +21,14 @@ pub(super) fn row_html(row: &Row) -> (&'static str, String, String) {
             possible,
             drawn,
             result,
-        } => (
-            "roll",
-            String::new(),
-            format!(
+            stack,
+        } => {
+            let summary = format!(
                 "{}roll {number}: 1 of {possible} → <b>{result}</b> <span class=\"mute\">{drawn}</span>",
                 tag("roll", "roll")
-            ),
-        ),
+            );
+            ("roll", String::new(), with_stack(summary, stack.as_deref()))
+        }
         Row::Draws { ties, targets } => (
             "draws",
             String::new(),
@@ -106,6 +107,22 @@ pub(super) fn row_html(row: &Row) -> (&'static str, String, String) {
         ),
         Row::State { state } => ("state", String::new(), folded("state", "State", state)),
     }
+}
+
+/// A roll, with Showdown's stack trace for it if it has one. That's open, since it's only
+/// there for the roll where the engine first differs.
+fn with_stack(summary: String, stack: Option<&[StackFrame]>) -> String {
+    let Some(stack) = stack else {
+        return summary;
+    };
+    let frames: Vec<_> = stack
+        .iter()
+        .map(|frame| escape(&stack_frame(frame)))
+        .collect();
+    format!(
+        "<details open><summary>{summary} <span class=\"mute\">Showdown's stack trace</span></summary><pre>{}</pre></details>",
+        frames.join("\n")
+    )
 }
 
 /// A calculation, with its steps folded. One with a single step is only its result.

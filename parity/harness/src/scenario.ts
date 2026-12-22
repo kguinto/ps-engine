@@ -253,6 +253,15 @@ export interface AccuracyTrace {
   adds_up: boolean;
 }
 
+/** A call in Showdown's code, from a stack trace. */
+export interface StackFrame {
+  /** The function, as V8 names it, such as `BattleActions.hitStepAccuracy`. */
+  call: string;
+  /** The file of Showdown's source, such as `sim/battle-actions.ts`. */
+  file: string;
+  line: number;
+}
+
 /** Something that happened during a step, at a position in its log. */
 export type TraceEvent =
   | {
@@ -264,6 +273,9 @@ export type TraceEvent =
       result: number;
       /** For a roll, its place in the step's rolls. */
       roll: number | null;
+      /** For a roll, Showdown's stack trace when it was made, as its place in the trace's
+       * `stacks`. */
+      stack: number | null;
     }
   | { kind: 'named'; at: number; id: string; value: RollValue }
   | { kind: 'unnamed'; at: number; event: string; order: string[] }
@@ -287,4 +299,7 @@ export interface Trace {
   /** The Showdown commit it was traced on. */
   showdown: string;
   steps: StepTrace[];
+  /** Showdown's stack traces for rolls, each once, innermost frame first. Most rolls are
+   * made by a few places in its code, so this keeps the trace small. */
+  stacks: StackFrame[][];
 }
