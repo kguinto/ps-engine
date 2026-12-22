@@ -42,6 +42,7 @@
 //! ```
 
 mod choice;
+mod effects_with_code;
 mod id;
 mod log;
 mod position;

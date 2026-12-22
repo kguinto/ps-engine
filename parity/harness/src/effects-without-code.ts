@@ -11,10 +11,16 @@
 //
 // One that does nothing in battle, such as Honey Gather, is listed too, and never counts as
 // used.
+//
+// For the engine's list of effects that have code (effect-list.ts), `handledElsewhere` tells
+// them apart without playing a battle, since no battle can reach some of them. One counts as
+// handled if the text of any of Showdown's functions names it in quotes, or its data has a
+// fixed value for an event. That errs towards listing one: an effect named for some other
+// reason is listed too, which only makes the engine refuse it until it's ported.
 
 import { wrap } from './calculation.ts';
 import type { Callback } from './effects.ts';
-import type { Battle, Pokemon, Showdown } from './showdown.ts';
+import type { Battle, Dex, Pokemon, Showdown } from './showdown.ts';
 
 /** The abilities and items among `listed` that aren't in `callbacks`, such as `ability:levitate`. */
 export function effectsWithoutCode(listed: string[], callbacks: Callback[]): Set<string> {
@@ -69,5 +75,32 @@ export function watchUses(
     }
 
     return handlers;
+  });
+}
+
+/**
+ * The effects among `withoutCode` that Showdown handles somewhere other than in functions of
+ * their own: those that one of `functions` names, such as Levitate in `Pokemon.isGrounded`,
+ * and those with a fixed value for an event, such as Battle Armor's `onCriticalHit: false`.
+ * The rest, such as Honey Gather, do nothing in battle.
+ *
+ * @param functions - every function of Showdown's that a battle can run: the effects' and the
+ * battle engine's
+ */
+export function handledElsewhere(
+  withoutCode: Iterable<string>,
+  functions: Pick<Callback, 'run'>[],
+  { data }: Pick<Dex, 'data'>,
+): string[] {
+  const texts = functions.map(({ run }) => Function.prototype.toString.call(run));
+  const tables = { ability: data.Abilities, item: data.Items };
+
+  return [...withoutCode].filter(effect => {
+    const [kind, id] = effect.split(':') as ['ability' | 'item', string];
+    const entry = tables[kind][id] ?? {};
+    const fixed = Object.entries(entry).some(
+      ([key, value]) => /^on[A-Z]/.test(key) && typeof value !== 'function',
+    );
+    return fixed || texts.some(text => text.includes(`"${id}"`) || text.includes(`'${id}'`));
   });
 }
