@@ -186,7 +186,17 @@ fn side_effects_ported(data: &Move) -> bool {
             })
     };
     let own = data.self_.as_ref().is_none_or(|own| {
-        own.boosts.is_some() && own.status.is_none() && own.self_.is_none() && plain(own, false)
+        let recharge = own.volatile_status.as_deref() == Some("mustrecharge");
+        let plain_otherwise = own.status.is_none()
+            && own.self_.is_none()
+            && plain(
+                &SecondaryEffect {
+                    volatile_status: None,
+                    ..own.clone()
+                },
+                false,
+            );
+        (own.boosts.is_some() != recharge) && plain_otherwise
     });
     own && secondaries.into_iter().all(|effect| plain(effect, true))
 }
