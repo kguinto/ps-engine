@@ -3,9 +3,10 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, and paralysing, as Thunder Wave does, aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`)
-//! is used only if it's ported, in a file of its own under `moves/`. Ported moves can
-//! also be aimed at the whole field or their own side, as Trick Room and Tailwind are.
+//! user, and paralysing, as Thunder Wave does, aimed at one Pokémon. A move with code
+//! of its own (`effects_with_code.rs`) is used only if it's ported, in a file of its own
+//! under `moves/`. Ported moves can also be aimed at the whole field or their own side,
+//! as Trick Room and Tailwind are.
 //! Attacks with no code are used if they hit one Pokémon once, with nothing more than
 //! damage, draining and recoil. Anything else stops the battle with an error naming it
 //! when it's used.

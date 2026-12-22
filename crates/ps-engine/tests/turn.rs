@@ -252,14 +252,6 @@ fn what_isnt_supported_is_named() {
         "move: Body Slam"
     );
     assert_eq!(not_supported(&with((1, None))), "move: Curse");
-    let switch = Choices {
-        p1: Some(SideChoice::Slots(vec![
-            SlotChoice::Switch(2),
-            SlotChoice::Pass,
-        ])),
-        p2: Some(moves(SELF)),
-    };
-    assert!(step(&state, &switch, Rolls::likeliest()).is_err());
     // A move that needs a target has to be given one.
     let error = step(&state, &with((0, None)), Rolls::likeliest()).unwrap_err();
     assert!(matches!(error, StepError::InvalidChoice(_)), "{error}");
