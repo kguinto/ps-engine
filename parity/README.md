@@ -99,8 +99,8 @@ cargo xtask parity find-seed attack/crit-ignores-defense-boost
 ```
 
 A scenario is a doubles battle unless its `game_type` is `singles`, which plays it in
-Showdown's BSS format for the regulation. The engine doesn't have singles yet, so those stop
-at "unported: singles" once the setup has been compared. Random battles are all doubles.
+Showdown's BSS format for the regulation, and on the engine as singles. Random battles are all
+doubles.
 
 A step's choices can list some that Showdown refuses, tried in order before the real ones, each
 with one side's choice: `"refused": [{ "p1": "move 1, switch 3" }]`. Recording fails if

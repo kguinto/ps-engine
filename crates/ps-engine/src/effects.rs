@@ -4,7 +4,8 @@
 //! Each ported effect is a constant in a file of its own under `effects/`, listing the
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
-//! (`onAnyAfterMove`), at the end of the turn (`onResidual`), as its holder attacks
+//! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
+//! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
 //! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`) and once an
 //! attack has hurt it (`onDamagingHit`). Some act only in a calculation, such as
 //! Choice Scarf on Speed or Prankster on priority, and have no moments: their files say
@@ -27,7 +28,7 @@ use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
 use crate::trace::Holding;
-use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, RollId, StepError};
+use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -45,6 +46,8 @@ pub(crate) struct Hooks {
     pub any_switch_in: Option<Hook>,
     /// Anyone has used a move: Showdown's `onAnyAfterMove`.
     pub any_after_move: Option<Hook>,
+    /// A check for effects waiting to act, after each action: Showdown's `onUpdate`.
+    pub update: Option<Hook>,
     /// The end of the turn: Showdown's `onResidual`, with its order there.
     pub residual: Option<Residual>,
     /// Its holder attacks: Showdown's `onModifyAtk` and `onModifySpA`, which change the
@@ -88,6 +91,7 @@ impl Hooks {
         switch_in: None,
         any_switch_in: None,
         any_after_move: None,
+        update: None,
         residual: None,
         modify_attack: None,
         modify_defense: None,
@@ -122,13 +126,42 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
 /// by priority, then recorded speed, abilities before items, with ties settled by the
 /// roll `name`.
 pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
+    run_on_field(battle, name, Handler::AnyAfterMove, |hooks| {
+        hooks.any_after_move
+    })
+}
+
+/// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
+/// field after each action. They go as in [`after_move`].
+pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
+    run_on_field(battle, name, Handler::Update, |hooks| hooks.update)
+}
+
+impl Battle<'_> {
+    /// Showdown's check for effects waiting to act (`Update`), made after each action
+    /// and at set points in a turn: a moment, counted whether or not anything acts, then
+    /// the effects that act at it.
+    pub(crate) fn check_waiting(&mut self) -> Result<(), StepError> {
+        let name = self.count_moment(Question::EffectOrder);
+        update(self, name)
+    }
+}
+
+/// Runs one hook of everyone on the field, by priority, then recorded speed, abilities
+/// before items, with ties settled by the roll `name`.
+fn run_on_field(
+    battle: &mut Battle<'_>,
+    name: RollId,
+    handler: Handler,
+    which: fn(&Hooks) -> Option<Hook>,
+) -> Result<(), StepError> {
     let mut waiting = Vec::new();
     for (position, holder) in battle.state.active() {
         if battle.fainted(holder) {
             continue;
         }
         for (effect, hooks) in of(battle, holder) {
-            if let Some(hook) = hooks.any_after_move {
+            if let Some(hook) = which(&hooks) {
                 let kind = u8::from(matches!(effect, Effect::Item(_)));
                 let speed = battle.state.pokemon(holder).recorded_speed();
                 waiting.push((
@@ -154,7 +187,7 @@ pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), St
         done[i] = true;
         let (_, _, holder, effect, hook) = waiting[i];
         if still_has(battle, holder, effect) {
-            battle.trace_handler(effect, Holding::Pokemon(holder), Handler::AnyAfterMove);
+            battle.trace_handler(effect, Holding::Pokemon(holder), handler);
             (hook.run)(battle, holder)?;
         }
     }

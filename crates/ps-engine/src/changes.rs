@@ -1,11 +1,11 @@
-//! The ways effects change a battle: HP, PP, stat stages, status, items, and conditions
-//! such as weather and terrain.
+//! The ways effects change a battle: HP, PP, stat stages, status, items, abilities, and
+//! conditions such as weather and terrain.
 //!
 //! Effects never change the state themselves; they call these, which change it and
 //! write the log lines, as Showdown's `damage`, `heal`, `boost`, `setStatus`, `useItem`,
-//! `setWeather` and `setTerrain` do. Showdown also asks other effects first whether each
-//! change may happen, and tells them afterwards. No effect the engine has ported
-//! answers either, and a battle stops before one that isn't ported can come in
+//! `setAbility`, `setWeather` and `setTerrain` do. Showdown also asks other effects first
+//! whether each change may happen, and tells them afterwards. No effect the engine has
+//! ported answers either, and a battle stops before one that isn't ported can come in
 //! (`effects.rs`), so there's nothing to ask yet. Electric Terrain does answer whether
 //! a status may start, but only to stop sleep.
 //!
@@ -14,14 +14,20 @@
 //! in the step's trace (`trace.rs`). The engine's own bookkeeping between turns, in
 //! `next_turn.rs`, doesn't come through here.
 
+use std::borrow::Cow;
+
+use ps_data::AbilityFlag;
+
+use crate::Handler;
 use crate::battle::Battle;
+use crate::effects;
 use crate::id::status_condition;
 use crate::state::Lasting;
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    Arg, BoostStat, Change, ConditionId, Effect, EffectName, ItemId, LineKind, MoveId, PokemonId,
-    Question, Remaining, StatusId, Tag,
+    AbilityId, Arg, BoostStat, Change, ConditionId, Effect, EffectName, ItemId, LineKind, MoveId,
+    PokemonId, Question, Remaining, StatusId, StepError, Tag,
 };
 
 /// The weathers, which are conditions on the field kept apart from the rest.
@@ -382,6 +388,63 @@ impl Battle<'_> {
         self.add(LineKind::Weather, args);
         // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
         self.count_moment(Question::WeatherOrder);
+    }
+
+    /// Gives a Pokémon another Pokémon's ability through an ability of its own, as Trace
+    /// does, with Showdown's `setAbility`. Its new ability then starts: only what it does
+    /// when its holder comes in runs (Showdown's `Start`), not what it does when anyone
+    /// does. One that acts at `Update` acts at the next one. Nothing happens if it has fainted, or either ability can't be
+    /// suppressed. Showdown also ends the old ability, which none that can be replaced
+    /// this way has code for.
+    ///
+    /// # Errors
+    ///
+    /// If the new ability isn't ported.
+    pub(crate) fn set_ability(
+        &mut self,
+        pokemon: PokemonId,
+        ability: AbilityId,
+        source: PokemonId,
+        effect: Effect,
+    ) -> Result<(), StepError> {
+        let old = self.state.pokemon(pokemon).ability();
+        let cant_suppress = |id: AbilityId| {
+            self.patch.abilities[id.as_str()]
+                .flags
+                .contains(&AbilityFlag::Cantsuppress)
+        };
+        if self.state.pokemon(pokemon).hp() == 0 || cant_suppress(ability) || cant_suppress(old) {
+            return Ok(());
+        }
+        let Some(hooks) = effects::ability(ability) else {
+            let name = &self.patch.abilities[ability.as_str()].name;
+            return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
+        };
+        let args = vec![
+            Arg::Pokemon(self.pokemon_ref(pokemon)),
+            Arg::Effect(Effect::Ability(ability)),
+            Arg::Effect(Effect::Ability(old)),
+            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+            Arg::Tag(
+                Tag::Of,
+                Some(Box::new(Arg::Pokemon(self.pokemon_ref(source)))),
+            ),
+        ];
+        self.add(LineKind::Ability, args);
+        self.state.pokemon_mut(pokemon).set_ability(ability);
+        self.trace_change(|battle| Change::Ability {
+            pokemon: battle.pokemon_ref(pokemon),
+            from: old,
+            to: ability,
+        });
+        match hooks.switch_in {
+            Some(start) => {
+                let effect = Effect::Ability(ability);
+                self.trace_handler(effect, Holding::Pokemon(pokemon), Handler::Start);
+                (start.run)(self, pokemon)
+            }
+            None => Ok(()),
+        }
     }
 
     /// Sets the terrain, as Showdown's `setTerrain` for terrain from an ability.

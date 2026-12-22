@@ -101,9 +101,8 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
 
     battle.moment = Moment::End;
     battle.add(LineKind::Upkeep, Vec::new());
-    // Showdown checks for waiting effects after the end of the turn. Nothing ported acts.
-    battle.count_moment(Question::EffectOrder);
-    Ok(())
+    // Showdown checks for waiting effects after the end of the turn.
+    battle.check_waiting()
 }
 
 const fn moment(step: Option<u8>) -> Moment {

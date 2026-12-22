@@ -35,7 +35,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::state::ACTIVE_PER_SIDE;
+use crate::state::MOST_ACTIVE_PER_SIDE;
 use crate::step::Unavailable;
 use crate::{BattleState, MoveId, Position, Slot, StepError, ask};
 
@@ -45,7 +45,7 @@ pub(crate) struct Revealed {
     /// The request has changed since it was first given.
     pub updated: bool,
     /// Each slot's, from the left.
-    pub slots: [SlotRevealed; ACTIVE_PER_SIDE],
+    pub slots: [SlotRevealed; MOST_ACTIVE_PER_SIDE],
 }
 
 /// What refused choices have shown about one slot's Pokémon.
@@ -187,6 +187,7 @@ mod tests {
         let state = BattleState::new(&BattleSpec {
             regulation: RegulationId::new("M-D").unwrap(),
             patch: None,
+            game_type: crate::GameType::Doubles,
             players: [player("Red"), player("Blue")],
         })
         .unwrap();

@@ -40,9 +40,8 @@ pub(crate) fn weather(battle: &mut Battle<'_>) -> Result<(), StepError> {
     if id == ConditionId::new("sandstorm").expect("a condition") {
         sandstorm(battle, name)?;
     }
-    // Showdown then checks for waiting effects. Nothing ported acts.
-    battle.count_moment(Question::EffectOrder);
-    Ok(())
+    // Showdown then checks for waiting effects.
+    battle.check_waiting()
 }
 
 /// A sandstorm hurts everyone on the field it can, fastest first.

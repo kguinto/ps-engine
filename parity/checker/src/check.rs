@@ -32,7 +32,7 @@ use ps_engine::{
 use crate::choice;
 use crate::compare;
 use crate::engine_events::{self, EngineEvent};
-use crate::recording::{Choices, GameType, Recording, Requests, Roll, Scenario, Snapshot, Step};
+use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot, Step};
 use crate::refusals;
 use crate::showdown;
 use crate::starting_pokemon::{self, StartingPokemon};
@@ -66,6 +66,7 @@ pub fn set_up(scenario: &Scenario) -> Result<BattleState, String> {
     BattleState::new(&BattleSpec {
         regulation: scenario.regulation,
         patch: scenario.patch,
+        game_type: scenario.game_type,
         players: scenario.players.clone().map(|player| PlayerSpec {
             name: player.name,
             team: player.team,
@@ -178,10 +179,6 @@ fn play(
 
     for (index, expected) in recording.steps.iter().enumerate() {
         progress.step = Some(index);
-        // The engine only has doubles, though setting a battle up is the same for both.
-        if scenario.game_type == GameType::Singles {
-            return Err(Verdict::Unported("singles".to_owned()));
-        }
         state = refusals::try_refusals(index, &state, expected, left, see)?;
         if index > 0 && expected.choices.p1.is_none() && expected.choices.p2.is_none() {
             // Only refused choices, after the end.
@@ -321,13 +318,14 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
                 let n = record.options.first().map_or(0, |o| o.odds.denominator);
                 rolls.push(Roll(n, record.numbers[0]));
             }
-            // Random targets are given by name, as ties are.
+            // A move's random target is given by name, as ties are. Other picks, such as
+            // whose ability Trace copies, have no name in the recordings, and are compared
+            // as samples. A target the recording should have named still differs then: its
+            // number isn't among the recording's rolls.
             (RollValue::Pick(_), true) => {}
             (RollValue::Pick(_), false) => {
-                return Err(Stop::Failed(format!(
-                    "a random target Showdown has no name for: {}",
-                    record.id
-                )));
+                let n = record.options.first().map_or(0, |o| o.odds.denominator);
+                rolls.push(Roll(n, record.numbers[0]));
             }
             _ => {
                 return Err(Stop::Unported(
@@ -555,15 +553,16 @@ mod tests {
     }
 
     #[test]
-    fn singles_is_not_supported_but_its_setup_is_checked() {
-        let (mut scenario, mut recording) = example();
-        scenario.game_type = GameType::Singles;
+    fn a_doubles_recording_played_as_singles_differs() {
+        let (mut scenario, recording) = example();
+        scenario.game_type = ps_engine::GameType::Singles;
         let outcome = check(&scenario, &recording);
-        assert_eq!(outcome.verdict, Verdict::Unported("singles".to_owned()));
+        assert!(
+            matches!(outcome.verdict, Verdict::Mismatch(_)),
+            "{}",
+            outcome.verdict
+        );
         assert_eq!((outcome.steps, outcome.step), (0, Some(0)));
-        recording.setup.sides[0].pokemon[0].as_mut().unwrap().hp += 1;
-        let verdict = check(&scenario, &recording).verdict;
-        assert!(matches!(verdict, Verdict::Mismatch(_)), "{verdict}");
     }
 
     #[test]

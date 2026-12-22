@@ -11,7 +11,9 @@
 //! Events are recorded where the engine already funnels its work, not in each effect:
 //!
 //! - a handler, by the dispatchers that run effects at a moment (`switch_in.rs`,
-//!   `effects.rs` after a move, `end_of_turn.rs`, and `use_move.rs` for a move's own);
+//!   `effects.rs` after a move and at each check for waiting effects, `end_of_turn.rs`,
+//!   `use_move.rs` for a move's own, and `changes.rs` for an ability that's just been
+//!   gained);
 //! - a change, by the operations in `changes.rs`, which effects change the battle
 //!   through, and a Pokémon fainting, in `faint.rs`;
 //! - a damage calculation's steps, by `damage.rs`, which keeps them only when the trace
@@ -36,7 +38,8 @@
 
 use crate::battle::Battle;
 use crate::{
-    BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef, SideId, StatusId,
+    AbilityId, BoostStat, Effect, EffectName, ItemId, MoveId, PokemonId, PokemonRef, SideId,
+    StatusId,
 };
 
 /// Something the engine did during a step. Each says where it happened in the step's
@@ -161,6 +164,8 @@ pub enum Handler {
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
     DamagingHit,
+    /// A check for effects waiting to act, after each action: `onUpdate`.
+    Update,
 }
 
 impl Handler {
@@ -177,6 +182,7 @@ impl Handler {
             Self::TryHit => "onTryHit",
             Self::Hit => "onHit",
             Self::DamagingHit => "onDamagingHit",
+            Self::Update => "onUpdate",
         }
     }
 }
@@ -227,6 +233,15 @@ pub enum Change {
     Fainted {
         /// Who, as it was before it left.
         pokemon: PokemonRef,
+    },
+    /// A Pokémon was given another ability, as Trace gives it.
+    Ability {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The ability before.
+        from: AbilityId,
+        /// The ability after.
+        to: AbilityId,
     },
     /// An item was used up.
     ItemUsedUp {

@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 117 of 1538 |
+| Scenarios matched | 123 of 1540 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -314,7 +314,7 @@
 | ability/color-change-before-curse | unported: ability: Color Change |
 | ability/color-change-takes-type | unported: ability: Color Change |
 | ability/commander-copied-by-ditto | unported: ability: Imposter |
-| ability/commander-does-nothing-in-singles | unported: singles |
+| ability/commander-does-nothing-in-singles | unported: ability: Commander |
 | ability/commander-dondozo-cannot-be-roared | unported: ability: Commander |
 | ability/commander-dondozo-faints | unported: ability: Commander |
 | ability/commander-enters-dondozo | unported: ability: Commander |
@@ -673,8 +673,9 @@
 | ability/toxic-boost-when-poisoned | unported: ability: Toxic Boost |
 | ability/toxic-debris-hit-by-partner | unported: ability: Toxic Debris |
 | ability/toxic-debris-two-layers | unported: ability: Toxic Debris |
-| ability/trace-copies-drizzle | unported: singles |
-| ability/trace-copies-foe | unported: ability: Trace |
+| ability/trace-copies-a-replacement | match |
+| ability/trace-copies-drizzle | match |
+| ability/trace-copies-foe | unported: ability: Zero to Hero |
 | ability/trace-waits-for-ability | unported: ability: Zero to Hero |
 | ability/transistor-boosts-electric-moves | unported: ability: Transistor |
 | ability/unaware-ignores-stat-changes | unported: ability: Unaware |
@@ -742,7 +743,7 @@
 | attack/insomnia-and-safeguard | unported: ability: Insomnia |
 | attack/kings-rock-in-wonder-room | unported: item: King's Rock |
 | attack/last-pokemon-knocked-out-ends-the-battle | match |
-| attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: singles |
+| attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: ability: Inner Focus |
 | attack/life-orb | unported: item: Life Orb |
 | attack/life-orb-and-passho-berry | unported: item: Life Orb |
 | attack/lowers-own-stats | unported: ability: Flash Fire |
@@ -811,13 +812,14 @@
 | choice/choices-for-a-fainted-pokemons-place-are-refused | match |
 | choice/choices-that-can-never-work-are-refused | match |
 | choice/default-replaces-fainted-pokemon-in-order | match |
-| choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
+| choice/default-skips-move-blocked-by-imprison-in-singles | unported: move: Curse |
 | choice/default-skips-moves-the-request-shows-disabled | match |
 | choice/disabled-move-is-refused-as-unavailable-then-invalid | match |
 | choice/move-blocked-by-imprison-is-refused | match |
-| choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
+| choice/move-blocked-by-imprison-is-refused-in-singles | unported: move: Curse |
 | choice/move-choices-that-are-refused | match |
 | choice/move-named-while-recharging-needs-a-target | match |
+| choice/move-targets-in-singles | match |
 | choice/revival-blessing-choices | unported: move: Revival Blessing |
 | choice/switch-choices-that-are-refused | match |
 | choice/switch-while-trapped-is-refused | match |
@@ -1129,10 +1131,10 @@
 | move/acupressure-on-an-ally | unported: move: Acupressure |
 | move/acupressure-raises-random-stat | unported: move: Acupressure |
 | move/after-you-fails-if-target-moved | unported: move: After You |
-| move/after-you-fails-in-singles | unported: singles |
+| move/after-you-fails-in-singles | unported: ability: Inner Focus |
 | move/after-you-moves-target-next | unported: move: After You |
 | move/alluring-voice-confuses-boosted-target | unported: move: Alluring Voice |
-| move/ally-switch-fails-in-singles | unported: singles |
+| move/ally-switch-fails-in-singles | unported: ability: Inner Focus |
 | move/ally-switch-fails-without-partner | unported: move: Ally Switch |
 | move/ally-switch-partner-takes-hit | unported: move: Ally Switch |
 | move/ally-switch-repeated-fails | unported: move: Ally Switch |
@@ -1148,7 +1150,7 @@
 | move/aura-wheel-type-follows-form | unported: ability: Hunger Switch |
 | move/aurora-veil-does-not-add-to-screens | unported: move: Aurora Veil |
 | move/aurora-veil-fails-without-snow | unported: move: Aurora Veil |
-| move/aurora-veil-halves-damage-in-singles | unported: singles |
+| move/aurora-veil-halves-damage-in-singles | unported: move: Aurora Veil |
 | move/aurora-veil-ignored-by-critical-hit | unported: move: Aurora Veil |
 | move/aurora-veil-light-clay-lasts-longer | unported: item: Light Clay |
 | move/aurora-veil-weakens-both-kinds | unported: move: Aurora Veil |
@@ -1254,7 +1256,7 @@
 | move/dragon-cheer-on-another-type | unported: move: Dragon Cheer |
 | move/dragon-cheer-raises-critical-hits | unported: move: Dragon Cheer |
 | move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: item: Iron Ball |
-| move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: singles |
+| move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: ability: Clear Body |
 | move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: item: Bright Powder |
 | move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: move: Dragon Darts |
@@ -1370,7 +1372,7 @@
 | move/heavy-slam-on-light-targets | unported: move: Heavy Slam |
 | move/helping-hand-chosen-by-default-aims-at-the-partner | unported: a move aimed at random by an automatic choice |
 | move/helping-hand-fails-after-partner-moved | unported: move: Instruct |
-| move/helping-hand-has-no-target-in-singles | unported: singles |
+| move/helping-hand-has-no-target-in-singles | unported: ability: Inner Focus |
 | move/helping-hand-repeated-by-instruct | unported: move: Instruct |
 | move/hex-stronger-on-status | unported: move: Hex |
 | move/high-jump-kick-crashes | unported: move: High Jump Kick |
@@ -1404,7 +1406,7 @@
 | move/last-respects-stronger-with-fainted-allies | unported: move: Last Respects |
 | move/leech-seed-drains-each-turn | unported: move: Leech Seed |
 | move/leech-seed-fails-on-grass-types | unported: move: Leech Seed |
-| move/light-screen-halves-damage-in-singles | unported: singles |
+| move/light-screen-halves-damage-in-singles | unported: ability: Inner Focus |
 | move/light-screen-ignored-by-critical-hit | unported: move: Light Screen |
 | move/light-screen-light-clay-lasts-longer | unported: item: Light Clay |
 | move/light-screen-weakens-special-attacks | unported: move: Light Screen |
@@ -1499,7 +1501,7 @@
 | move/psychic-terrain-ignores-pokemon-in-the-air | unported: move: Psychic Terrain |
 | move/psychic-terrain-stops-priority-moves | unported: move: Psychic Terrain |
 | move/quash-fails-if-target-moved | unported: move: Quash |
-| move/quash-fails-in-singles | unported: singles |
+| move/quash-fails-in-singles | unported: ability: Keen Eye |
 | move/quash-makes-target-move-last | unported: move: Quash |
 | move/quick-guard-blocks-prankster | unported: move: Quick Guard |
 | move/quick-guard-blocks-priority-moves | unported: move: Quick Guard |
@@ -1518,7 +1520,7 @@
 | move/recycle-while-holding-item | unported: item: Leftovers |
 | move/recycle-with-nothing-to-restore | unported: move: Recycle |
 | move/reflect-does-not-weaken-the-users-attacks | unported: move: Reflect |
-| move/reflect-halves-damage-in-singles | unported: singles |
+| move/reflect-halves-damage-in-singles | unported: ability: Inner Focus |
 | move/reflect-ignored-by-critical-hit | unported: move: Reflect |
 | move/reflect-light-clay-lasts-longer | unported: item: Light Clay |
 | move/reflect-type-copies-foe | unported: move: Reflect Type |
@@ -1762,14 +1764,14 @@
 | start/sand-stream-and-snow-warning-p2-faster | match |
 | start/sand-stream-and-snow-warning-tied | match |
 | start/stat-points-and-natures | match |
-| start/trace-and-intimidate-p1-faster | unported: singles |
-| start/trace-and-intimidate-p2-faster | unported: singles |
-| start/trace-and-intimidate-tied | unported: singles |
+| start/trace-and-intimidate-p1-faster | match |
+| start/trace-and-intimidate-p2-faster | match |
+| start/trace-and-intimidate-tied | match |
 | turn/agility-changes-order | match |
 | turn/assault-vest-and-taunt | unported: item: Assault Vest |
 | turn/battle-ends-with-over-500-unsent-lines | unported: ability: Clear Body |
 | turn/both-last-pokemon-faint-and-the-last-to-faint-wins | match |
-| turn/both-sides-faint-together-from-perish-song | unported: singles |
+| turn/both-sides-faint-together-from-perish-song | unported: ability: Inner Focus |
 | turn/both-slots-switch | match |
 | turn/burned-pokemon-comes-back-burned | unported: move: Will-O-Wisp |
 | turn/chlorophyll-and-choice-scarf | unported: ability: Chlorophyll |
@@ -1779,7 +1781,7 @@
 | turn/chosen-move-runs-out-of-pp | match |
 | turn/disable-and-imprison | unported: move: Disable |
 | turn/emergency-exit-on-stealth-rock-during-double-switch | unported: move: Stealth Rock |
-| turn/future-sight-ends-the-battle | unported: singles |
+| turn/future-sight-ends-the-battle | unported: move: Future Sight |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | unported: ability: Mold Breaker |
 | turn/ice-body-in-sun | unported: ability: Ice Body |
 | turn/last-pokemon-knocked-out-wins | match |
@@ -1792,7 +1794,7 @@
 | turn/order-by-speed | match |
 | turn/paralysis-and-iron-ball | unported: item: Iron Ball |
 | turn/paralysis-and-tailwind | match |
-| turn/poison-knocks-out-the-last-pokemon | unported: singles |
+| turn/poison-knocks-out-the-last-pokemon | unported: move: Toxic |
 | turn/recharge-and-paralysis | match |
 | turn/recover-heals-and-fails | match |
 | turn/replacements-count-earlier-switch-ins | match |
