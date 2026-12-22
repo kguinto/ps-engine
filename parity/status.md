@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 158 of 1556 |
-| Battle engine scenarios matched | 97 of 195 |
+| Scenarios matched | 161 of 1556 |
+| Battle engine scenarios matched | 100 of 195 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 27 of 47 |
-| &emsp;in `attack/` | 29 of 106 |
+| &emsp;in `turn/` | 28 of 47 |
+| &emsp;in `attack/` | 31 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
 | Effect scenarios matched | 61 of 1361 |
 | &emsp;in `ability/` | 19 of 427 |
@@ -774,7 +774,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/lowers-own-stats | unported: ability: Flash Fire |
 | attack/meteor-mash-raises-attack-only-sometimes | match |
 | attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: move: Pollen Puff |
-| attack/move-retargets-when-its-target-faints | unported: a move whose target has gone |
+| attack/move-retargets-when-its-target-faints | match |
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | match |
 | attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: ability: Symbiosis |
@@ -806,7 +806,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/solar-power-and-thick-fat | unported: ability: Solar Power |
 | attack/special-attack | match |
 | attack/spread-hits-both-foes | unported: ability: Unnerve |
-| attack/spread-hits-only-the-partner-after-both-foes-faint | unported: a spread move with no foe left |
+| attack/spread-hits-only-the-partner-after-both-foes-faint | match |
 | attack/spread-hits-partner | match |
 | attack/spread-one-misses | match |
 | attack/stab-and-super-effective | unported: ability: Flame Body |
@@ -1829,7 +1829,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | turn/leftovers-fastest-first | unported: item: Leftovers |
 | turn/mean-look-and-whirlpool | unported: move: Mean Look |
 | turn/mega-evolution-speed-counts-this-turn | match |
-| turn/mega-evolved-pokemon-faints | unported: a move whose target has gone |
+| turn/mega-evolved-pokemon-faints | match |
 | turn/order-all-tied | match |
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |
