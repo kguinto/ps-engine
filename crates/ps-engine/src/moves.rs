@@ -10,12 +10,13 @@
 //! code does what their data's condition or switching asks, as Revival Blessing's does.
 //! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
 //! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
-//! user's stats, switching the user out, as U-turn does, forcing the target out, and side
-//! effects that change stats, give a status, or make the target flinch or confused, and
-//! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
-//! Attacks with code of their own are used if it's ported too, with hooks for the
-//! points of an attack it acts at (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super
-//! Fang's and Tri Attack's are. Anything else stops the battle with an error naming it when it's used.
+//! user's stats, switching the user out, as U-turn does, forcing the target out, and
+//! side effects that change stats, give a status, or make the target flinch or confused,
+//! and one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`,
+//! `attack.rs`). Attacks with code of their own are used if it's ported too, with hooks
+//! for the points of an attack it acts at (`AttackHooks`), as Pollen Puff's, Steel
+//! Beam's, Super Fang's and Tri Attack's are. Anything else stops the battle with an
+//! error naming it when it's used.
 
 mod curse;
 mod helpinghand;

@@ -6,16 +6,16 @@
 //! steps: the damage to each is worked out (`damage.rs`), then dealt, writing a
 //! `-damage` line even when it's 0, as Showdown does, with a draining move healing its
 //! user after each. An attack with no power against a target, as Pollen Puff against an
-//! ally, does no damage to it and writes no line. Then the attack's own code for
-//! hitting runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come changes to the user's stats and side effects
-//! (`side_effects.rs`), with a move such as U-turn marking its user to switch out before
-//! them (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
-//! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
-//! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
-//! (`Update`); of those, only Sitrus Berry could act, so the battle stops where it
-//! would. After the last hit, a multi-hit move says how many times it hit, a move with
-//! recoil hurts its user by a share of all the damage, Steel Beam by half its maximum HP
-//! if it did any damage, a one-hit knockout move that
+//! ally, does no damage to it and writes no line. Then the attack's own code for hitting
+//! runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come changes to the
+//! user's stats and side effects (`side_effects.rs`), with a move such as U-turn marking
+//! its user to switch out before them (`self_switch.rs`), then a move such as Dragon
+//! Tail marks its targets to be forced out (`drag.rs`), then the targets' effects that
+//! react to being hurt (Showdown's `DamagingHit`), such as Rough Skin. Showdown then
+//! checks for effects waiting to act (`Update`); of those, only Sitrus Berry could act,
+//! so the battle stops where it would. After the last hit, a multi-hit move says how
+//! many times it hit, a move with recoil hurts its user by a share of all the damage,
+//! Steel Beam by half its maximum HP if it did any damage, a one-hit knockout move that
 //! knocked its target out says so (`-ohko`), and a spread move says which positions it
 //! hit. Last, a move such as Scale Shot changes its user's stats.
 //!
@@ -119,6 +119,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
             battle.damage(attack.user, amount, Some((recoil, attack.user)));
         }
+        // Showdown takes it only when the hits did damage (`totalDamage`): a hit that did
+        // none costs nothing, and isn't a failed move either.
         if data.mind_blown_recoil == Some(true) && total > 0 {
             half_hp_recoil(battle, attack.user, attack.usable.id);
         }
@@ -283,7 +285,7 @@ fn hit_once(
 pub(crate) fn half_hp_recoil(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     let max = u32::from(battle.state.pokemon(user).stats().hp);
     let cause = ConditionId::new(id.as_str())
-        .expect("Steel Beam is the only move ported with this recoil, and has a condition");
+        .expect("every move ported with this recoil has its id among the conditions");
     let cause = Effect::Condition(cause);
     battle.damage(user, max.div_ceil(2), Some((cause, user)));
 }

@@ -10,10 +10,10 @@
 //! `…:effect` for anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status, make the target flinch or
-//! confuse it, or do what its own code does, as Tri Attack's (`moves/triattack.rs`). Of the statuses only paralysis is ported, and confusion isn't, so if
-//! another would start, the battle stops. A status can't start on a Pokémon whose type is
-//! immune to it, or freeze one in the sun, or poison one with Immunity, and that's
-//! checked first.
+//! confuse it, or do what its own code does, as Tri Attack's (`moves/triattack.rs`). Of
+//! the statuses only paralysis is ported, and confusion isn't, so if another would
+//! start, the battle stops. A status can't start on a Pokémon whose type is immune to
+//! it, or freeze one in the sun, or poison one with Immunity, and that's checked first.
 //! Shield Dust keeps only the side effects on the user.
 
 use std::borrow::Cow;
