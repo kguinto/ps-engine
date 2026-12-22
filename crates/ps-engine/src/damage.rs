@@ -6,15 +6,16 @@
 //! effects make of it. They give the base damage, which goes through Champions' steps in
 //! order: two is added, then the spread modifier (or Parental Bond's, for its second
 //! hit), the weather, a critical hit, the damage roll, the same-type bonus, type
-//! effectiveness, a burn, and the final modifiers, such as Solid Rock's. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move
-//! skips all of that and takes its target's maximum HP.
+//! effectiveness, a burn, and the final modifiers, such as Solid Rock's. Damage of 0
+//! becomes 1, and it's cut to 16 bits. A one-hit knockout move skips all of that and
+//! takes its target's maximum HP.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
 //! The effects that can answer here are the field's weather and terrain, Helping Hand,
 //! and the abilities ported with a hook for it (`effects.rs`): the user's, and for the
-//! final modifiers the target's and anyone's. A battle stops before any
-//! other effect with code can be in play, so nothing else has to be asked.
+//! final modifiers the target's and anyone's. A battle stops before any other effect
+//! with code can be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
@@ -356,9 +357,8 @@ fn modify(
         calculation.push(Step::new("spread", Some(damage), spread).by(Modifier::THREE_QUARTERS));
         damage = spread;
     } else if hit.bond_again {
-        let quarter = Modifier::of(1024);
-        let weakened = quarter.apply(damage);
-        calculation.push(Step::new("spread", Some(damage), weakened).by(quarter));
+        let weakened = Modifier::QUARTER.apply(damage);
+        calculation.push(Step::new("spread", Some(damage), weakened).by(Modifier::QUARTER));
         damage = weakened;
     }
     let (modifier, weather) = self::weather(battle, hit);
