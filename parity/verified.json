@@ -5,6 +5,8 @@
  "ability/drought-starts-sun",
  "ability/electric-surge-starts-terrain",
  "ability/grassy-surge-starts-terrain",
+ "ability/guard-dog-raises-attack-on-intimidate",
+ "ability/guard-dog-stops-roar",
  "ability/hyper-cutter-blocks-side-effect-silently",
  "ability/hyper-cutter-keeps-attack",
  "ability/marvel-scale-raises-defense-when-paralysed",
@@ -15,6 +17,7 @@
  "ability/snow-warning-starts-snow",
  "ability/speed-boost-raises-speed",
  "ability/stall-moves-last",
+ "ability/suction-cups-stops-dragging",
  "ability/trace-copies-a-replacement",
  "ability/trace-copies-drizzle",
  "attack/accuracy-miss",
@@ -74,6 +77,10 @@
  "item/quick-claw-moves-first",
  "item/quick-claw-rolls-for-a-priority-move",
  "item/white-herb-after-own-attack",
+ "move/chilly-reception-fails-in-snow-with-no-one-left",
+ "move/chilly-reception-snow-and-switch",
+ "move/chilly-reception-twice-in-a-turn",
+ "move/chilly-reception-with-no-one-to-bring-in-stays-in",
  "move/curse-fails-when-no-stat-can-change",
  "move/curse-from-others-changes-stats",
  "move/dragon-tail-brings-in-intimidate-at-once",
@@ -159,9 +166,10 @@
   "ability:drought": {"scenarios":["ability/drought-starts-sun","condition/sun-from-drought","condition/sun-prevents-freezing","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"],"subject_of":["ability/drought-starts-sun","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"]},
   "ability:electricsurge": {"scenarios":["ability/electric-surge-starts-terrain","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["ability/electric-surge-starts-terrain","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"]},
   "ability:grassysurge": {"scenarios":["ability/grassy-surge-starts-terrain","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["ability/grassy-surge-starts-terrain","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"]},
+  "ability:guarddog": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"],"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"]},
   "ability:hypercutter": {"scenarios":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"],"subject_of":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"]},
   "ability:immunity": {"scenarios":["attack/accuracy-miss","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/drain-heals-user","attack/flinch-slower-target","attack/helping-hand","attack/hits-five-times","attack/neutral-hit","attack/resisted-hit","attack/rough-skin-on-contact","attack/secondary-lowers-stat","attack/special-attack","attack/spread-hits-partner","attack/spread-one-misses","attack/targets-partner","start/bring-four-of-six","start/no-entry-effects","start/stat-points-and-natures","turn/agility-changes-order","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/speed-changed-mid-turn","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"missed":{"onUpdate":["{ this.add(\"-activate\", pokemon, \"ability: Immunity\"); pokemon.cureStatus(); }"]},"not_run":["onSetStatus"]},
-  "ability:intimidate": {"scenarios":["ability/trace-copies-a-replacement","attack/crit-ignores-attackers-lowered-attack","move/dragon-tail-brings-in-intimidate-at-once","move/volt-switch-brings-in-intimidate-before-the-turn-goes-on","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-on-a-pokemon-at-minus-six","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied","turn/replacements-count-earlier-switch-ins","turn/two-replacements-come-in-together","turn/white-herb-after-intimidate"],"missed":{"onStart":["{ this.add(\"-immune\", target); }"]},"subject_of":["ability/trace-copies-a-replacement","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"]},
+  "ability:intimidate": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/trace-copies-a-replacement","attack/crit-ignores-attackers-lowered-attack","move/dragon-tail-brings-in-intimidate-at-once","move/volt-switch-brings-in-intimidate-before-the-turn-goes-on","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-on-a-pokemon-at-minus-six","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied","turn/replacements-count-earlier-switch-ins","turn/two-replacements-come-in-together","turn/white-herb-after-intimidate"],"missed":{"onStart":["{ this.add(\"-immune\", target); }"]},"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/trace-copies-a-replacement","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"]},
   "ability:marvelscale": {"scenarios":["ability/marvel-scale-raises-defense-when-paralysed","turn/recover-heals-and-fails"],"subject_of":["ability/marvel-scale-raises-defense-when-paralysed"]},
   "ability:mirrorarmor": {"scenarios":["ability/mirror-armor-does-not-return-twice","move/parting-shot-switches-against-mirror-armor"],"subject_of":["ability/mirror-armor-does-not-return-twice"]},
   "ability:noguard": {"scenarios":["attack/crit-ignores-attackers-lowered-attack","attack/foul-play-uses-the-targets-attack","attack/last-pokemon-knocked-out-ends-the-battle","choice/choices-after-the-battle-is-over-are-refused","start/default-choices"]},
@@ -173,14 +181,16 @@
   "ability:sandveil": {"scenarios":["attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/helping-hand","attack/neutral-hit","attack/resisted-hit","attack/secondary-lowers-stat","attack/special-attack","attack/targets-partner","turn/agility-changes-order","turn/order-all-tied","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"missed":{"onImmunity":["return false;"],"onModifyAccuracy":["if (this.field.isWeather(\"sandstorm\")) { this.debug(\"Sand Veil - decreasing accuracy\"); return this.chainModify([3277, 4…"]}},
   "ability:shadowtag": {"scenarios":["choice/switch-while-trapped-is-refused"]},
   "ability:shielddust": {"scenarios":["ability/shield-dust-blocks-added-effects"],"subject_of":["ability/shield-dust-blocks-added-effects"]},
-  "ability:snowwarning": {"scenarios":["ability/snow-warning-starts-snow","choice/both-mega-evolving-is-refused","condition/snow-from-snow-warning","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied","turn/mega-evolution-speed-counts-this-turn"],"subject_of":["ability/snow-warning-starts-snow","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"]},
+  "ability:snowwarning": {"scenarios":["ability/snow-warning-starts-snow","choice/both-mega-evolving-is-refused","condition/snow-from-snow-warning","move/chilly-reception-fails-in-snow-with-no-one-left","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied","turn/mega-evolution-speed-counts-this-turn"],"subject_of":["ability/snow-warning-starts-snow","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"]},
   "ability:speedboost": {"scenarios":["ability/speed-boost-raises-speed"],"subject_of":["ability/speed-boost-raises-speed"]},
+  "ability:suctioncups": {"scenarios":["ability/suction-cups-stops-dragging"],"subject_of":["ability/suction-cups-stops-dragging"]},
   "ability:swiftswim": {"scenarios":["turn/swift-swim-and-tailwind"],"subject_of":["turn/swift-swim-and-tailwind"]},
   "ability:trace": {"scenarios":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"missed":{"onUpdate":["return;"]},"subject_of":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"outcomes":{"target":{"seen":["a"],"missing":["b"]}}},
   "item:choicescarf": {"scenarios":["choice/default-skips-moves-the-request-shows-disabled","item/choice-scarf-boosts-and-locks","turn/choice-scarf-and-tailwind","turn/swift-swim-and-tailwind"],"missed":{"onStart":["{ this.debug(\"removing choicelock\"); }"]},"subject_of":["item/choice-scarf-boosts-and-locks","turn/choice-scarf-and-tailwind"]},
   "item:quickclaw": {"scenarios":["item/quick-claw-moves-first","item/quick-claw-rolls-for-a-priority-move","turn/trick-room-and-quick-claw"],"subject_of":["item/quick-claw-moves-first","item/quick-claw-rolls-for-a-priority-move","turn/trick-room-and-quick-claw"],"outcomes":{"activates":{"seen":[false,true]}}},
   "item:sitrusberry": {"scenarios":["start/intimidate-speed-tie"],"missed":{"onUpdate":["{ pokemon.eatItem(); }"]},"not_run":["onTryEatItem","onEat"]},
   "item:whiteherb": {"scenarios":["item/white-herb-after-own-attack","start/intimidate-speed-tie","turn/white-herb-after-intimidate"],"not_run":["fling.effect","onAnyAfterMega","onResidual"],"subject_of":["item/white-herb-after-own-attack","turn/white-herb-after-intimidate"]},
+  "move:chillyreception": {"scenarios":["move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in"],"missed":{"condition.onBeforeMove":["return;"]},"subject_of":["move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in"]},
   "move:curse": {"scenarios":["ability/sand-stream-starts-sandstorm","choice/default-skips-move-blocked-by-imprison-in-singles","choice/move-blocked-by-imprison-is-refused-in-singles","move/curse-fails-when-no-stat-can-change","move/curse-from-others-changes-stats"],"missed":{"onModifyMove":["else if (!target || source !== target && source.isAlly(target)) { move.target = \"randomNormal\"; }"],"onTryHit":["&& target.volatiles[\"curse\"]","{ return false; }"],"onHit":["this.directDamage(source.maxhp / 2, source, source); if (source.isAlly(target)) { const random = this.getRandomTarget(so…"]},"not_run":["condition.onStart","condition.onResidual"],"subject_of":["move/curse-fails-when-no-stat-can-change","move/curse-from-others-changes-stats"]},
   "move:electricterrain": {"scenarios":["ability/electric-surge-starts-terrain","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"missed":{"condition.durationCallback":["{ return 8; }"],"condition.onFieldStart":["else { this.add(\"-fieldstart\", \"move: Electric Terrain\"); }"]},"not_run":["condition.onSetStatus","condition.onTryAddVolatile","condition.onBasePower","condition.onFieldEnd"]},
   "move:grassyterrain": {"scenarios":["ability/grassy-surge-starts-terrain","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"missed":{"condition.durationCallback":["{ return 8; }"],"condition.onFieldStart":["else { this.add(\"-fieldstart\", \"move: Grassy Terrain\"); }"]},"not_run":["condition.onBasePower","condition.onResidual","condition.onFieldEnd"]},
@@ -199,7 +209,7 @@
   "condition:par": {"scenarios":["ability/marvel-scale-raises-defense-when-paralysed","attack/thunder-wave-on-a-paralysed-pokemon","condition/paralysis-slows-and-stops","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"missed":{"onStart":["{ this.add(\"-status\", target, \"par\", \"[from] ability: \" + sourceEffect.name, `[of] ${source}`); }"]},"subject_of":["condition/paralysis-slows-and-stops","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"outcomes":{"stopped":{"seen":[false,true]}}},
   "condition:raindance": {"scenarios":["ability/drizzle-starts-rain","ability/trace-copies-drizzle","condition/rain-from-drizzle","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/swift-swim-and-tailwind"],"missed":{"durationCallback":["{ return 8; }"],"onFieldStart":["else { this.add(\"-weather\", \"RainDance\"); }"]},"not_run":["onWeatherModifyDamage","onFieldEnd"],"subject_of":["condition/rain-from-drizzle"]},
   "condition:sandstorm": {"scenarios":["ability/sand-stream-starts-sandstorm","condition/sandstorm-from-sand-stream","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"],"missed":{"durationCallback":["{ return 8; }"],"onFieldStart":["else { this.add(\"-weather\", \"Sandstorm\"); }"]},"not_run":["onModifySpD","onFieldEnd"],"subject_of":["condition/sandstorm-from-sand-stream"]},
-  "condition:snowscape": {"scenarios":["ability/snow-warning-starts-snow","choice/both-mega-evolving-is-refused","condition/snow-from-snow-warning","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied","turn/mega-evolution-speed-counts-this-turn"],"missed":{"durationCallback":["{ return 8; }"],"onFieldStart":["else { this.add(\"-weather\", \"Snowscape\"); }"]},"not_run":["onModifyDef","onFieldEnd"],"subject_of":["condition/snow-from-snow-warning"]},
+  "condition:snowscape": {"scenarios":["ability/snow-warning-starts-snow","choice/both-mega-evolving-is-refused","condition/snow-from-snow-warning","move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied","turn/mega-evolution-speed-counts-this-turn"],"missed":{"durationCallback":["{ return 8; }"]},"not_run":["onModifyDef","onFieldEnd"],"subject_of":["condition/snow-from-snow-warning"]},
   "condition:sunnyday": {"scenarios":["ability/drought-starts-sun","condition/sun-from-drought","condition/sun-prevents-freezing","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"],"missed":{"durationCallback":["{ return 8; }"],"onWeatherModifyDamage":["{ this.debug(\"Sunny Day fire boost\"); return this.chainModify(1.5); }","{ this.debug(\"Sunny Day water suppress\"); return this.chainModify(0.5); }"],"onFieldStart":["else { this.add(\"-weather\", \"SunnyDay\"); }"]},"not_run":["onFieldEnd"],"subject_of":["condition/sun-from-drought","condition/sun-prevents-freezing"]},
   "ability:stall": {"scenarios":["ability/stall-moves-last","turn/trick-room-and-stall"],"subject_of":["ability/stall-moves-last","turn/trick-room-and-stall"]},
   "item:terrainextender": {"scenarios":["move/psychic-terrain-from-psychic-surge"]}
@@ -344,11 +354,142 @@
    ],
    "runAction": [
     "case \"beforeTurnMove\": if (!action.pokemon.isActive) return false; if (action.pokemon.fainted) return false; this.debug(…",
-    "case \"priorityChargeMove\": if (!action.pokemon.isActive) return false; if (action.pokemon.fainted) return false; this.de…",
     "{ this.singleEvent(\"CheckShow\", this.dex.abilities.getByID(\"naturalcure\"), null, action.pokemon); }"
    ],
    "commitChoices": [
     "this.sendUpdates();"
+   ]
+  },
+  "spans": {
+   "suppressingAbility": [
+    "154-191"
+   ],
+   "suppressingSecondaries": [
+    "69-116"
+   ],
+   "comparePriority": [
+    "158-162"
+   ],
+   "fieldEvent": [
+    "1316-1380",
+    "2209-2288",
+    "2559-2590",
+    "2773-2804",
+    "3160-3258",
+    "3312-3343",
+    "3765-3772"
+   ],
+   "singleEvent": [
+    "1843-1868"
+   ],
+   "runEvent": [
+    "394-408",
+    "770-1059",
+    "2061-2132",
+    "2134-2143",
+    "2657-3869",
+    "4066-4226",
+    "4374-4537",
+    "4690-4782",
+    "5446-5575"
+   ],
+   "resolvePriority": [
+    "958-1005",
+    "1131-1174",
+    "1328-1371",
+    "1859-1897",
+    "1899-1968"
+   ],
+   "getCallback": [
+    "311-367"
+   ],
+   "findPokemonEventHandlers": [
+    "2496-2525",
+    "2527-2829"
+   ],
+   "findFieldEventHandlers": [
+    "1460-1466"
+   ],
+   "findSideEventHandlers": [
+    "563-569"
+   ],
+   "possibleSwitches": [
+    "124-149"
+   ],
+   "endTurn": [
+    "2588-2627",
+    "2629-2696",
+    "3346-3633",
+    "5117-5190"
+   ],
+   "maybeTriggerEndlessBattleClause": [
+    "1498-1694",
+    "1695-1776",
+    "1777-1833"
+   ],
+   "boost": [
+    "353-366",
+    "1039-1056",
+    "1067-1205",
+    "1716-1819",
+    "2264-2273"
+   ],
+   "spreadDamage": [
+    "198-249",
+    "521-572",
+    "601-656",
+    "1087-1108",
+    "1111-1254",
+    "1847-1854",
+    "1909-2101",
+    "2219-2329",
+    "2511-2545"
+   ],
+   "heal": [
+    "288-299",
+    "421-435",
+    "457-470",
+    "546-559",
+    "653-670",
+    "677-769",
+    "898-925",
+    "1179-1432"
+   ],
+   "chainModify": [
+    "140-213"
+   ],
+   "validTargetLoc": [
+    "674-694",
+    "701-717",
+    "836-909",
+    "916-971"
+   ],
+   "getTarget": [
+    "192-212",
+    "234-261",
+    "262-304",
+    "306-342",
+    "369-563",
+    "700-736",
+    "737-769",
+    "770-802",
+    "804-867",
+    "1078-1353"
+   ],
+   "getRandomTarget": [
+    "287-455",
+    "456-462",
+    "1083-1111"
+   ],
+   "resolveFaints": [
+    "2541-2693"
+   ],
+   "runAction": [
+    "2226-2730",
+    "3601-3718"
+   ],
+   "commitChoices": [
+    "654-673"
    ]
   }
  },
@@ -464,7 +605,6 @@
     "continue;",
     "&& d !== 0",
     "{ if (d !== null) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); } this.battle.debug(\"heal int…",
-    "{ hitResult = this.battle.field.setWeather(moveData.weather, source, move); didSomething = this.combineResults(didSometh…",
     "{ hitResult = this.battle.field.setTerrain(moveData.terrain, source, move); didSomething = this.combineResults(didSometh…",
     "{ hitResult = this.battle.singleEvent(\"HitField\", moveData, {}, target, source, move); didSomething = this.combineResult…",
     "{ hitResult = this.battle.singleEvent(\"HitSide\", moveData, {}, target.side, source, move); didSomething = this.combineRe…"
@@ -473,7 +613,8 @@
     "continue;"
    ],
    "forceSwitch": [
-    "else if (hitResult === false && move.category === \"Status\") { this.battle.add(\"-fail\", source); this.battle.attrLastMove…"
+    "&& move.category === \"Status\"",
+    "{ this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); damage[i] = false; }"
    ],
    "applyRecoilDamage": [
     "recoilDamage = this.battle.clampIntRange(Math.round(pokemon.baseMaxhp / 4), 1);",
@@ -498,6 +639,148 @@
     "{ baseDamage = this.battle.modify(baseDamage, 0.25); if (bypassProtect !== true && bypassProtect.effectType === \"Ability…",
     "return 1;"
    ]
+  },
+  "spans": {
+   "switchIn": [
+    "650-709",
+    "1599-1673"
+   ],
+   "dragIn": [
+    "321-348"
+   ],
+   "runSwitch": [
+    "502-511"
+   ],
+   "runMove": [
+    "1630-1665",
+    "1667-1710",
+    "1744-1940",
+    "2336-2413",
+    "3258-3292",
+    "3294-3405"
+   ],
+   "useMoveInner": [
+    "249-283",
+    "305-361",
+    "725-744",
+    "1077-1098",
+    "1625-1677",
+    "1792-1897",
+    "2184-2250",
+    "2439-2505",
+    "2540-2567",
+    "2702-2804",
+    "3417-3435",
+    "3436-3450",
+    "3481-3505",
+    "3687-3732",
+    "3764-3849",
+    "4084-4119",
+    "4371-4427",
+    "4673-4707",
+    "4822-4981"
+   ],
+   "trySpreadMoveHit": [
+    "1137-1190",
+    "1447-1632",
+    "2000-2020",
+    "2022-2047",
+    "2221-2255"
+   ],
+   "hitStepInvulnerabilityEvent": [
+    "348-376",
+    "378-417",
+    "556-780"
+   ],
+   "hitStepTryHitEvent": [
+    "159-188",
+    "400-408"
+   ],
+   "hitStepTryImmunity": [
+    "178-199",
+    "200-242",
+    "244-382",
+    "466-550"
+   ],
+   "hitStepAccuracy": [
+    "614-748",
+    "1417-1500",
+    "1521-1604",
+    "1671-1694",
+    "1695-1723",
+    "2054-2101"
+   ],
+   "hitStepBreakProtect": [
+    "74-1008"
+   ],
+   "tryMoveHit": [
+    "516-672",
+    "723-763",
+    "1193-1349"
+   ],
+   "hitStepMoveHitLoop": [
+    "859-891",
+    "1539-1560",
+    "1562-1655",
+    "1815-2002",
+    "2044-2054",
+    "2056-3370",
+    "3614-3674",
+    "3908-3924",
+    "3926-3935",
+    "4578-4635",
+    "4740-4789",
+    "5055-5058"
+   ],
+   "spreadMoveHit": [
+    "1496-1564",
+    "1686-1705",
+    "1887-1906",
+    "2061-2080",
+    "3335-3483"
+   ],
+   "getSpreadDamage": [
+    "150-159",
+    "346-624"
+   ],
+   "runMoveEffects": [
+    "216-225",
+    "1104-1114",
+    "1116-1474",
+    "2993-3159",
+    "3635-3818",
+    "3944-4131"
+   ],
+   "selfDrops": [
+    "122-131"
+   ],
+   "forceSwitch": [
+    "374-403",
+    "405-536"
+   ],
+   "applyRecoilDamage": [
+    "106-185",
+    "247-292",
+    "319-436",
+    "454-903"
+   ],
+   "canZMove": [
+    "74-166",
+    "168-175"
+   ],
+   "getDamage": [
+    "433-460",
+    "566-627",
+    "661-695",
+    "872-961",
+    "2007-2016"
+   ],
+   "modifyDamage": [
+    "497-512",
+    "514-723",
+    "3107-3378",
+    "3427-3436"
+   ]
   }
  },
  "queue": {
@@ -510,11 +793,18 @@
   ],
   "missed": {
    "resolveAction": [
-    "{ actions.unshift(...this.resolveAction({ choice: \"beforeTurnMove\", pokemon: action.pokemon, move: action.move, targetLo…",
-    "{ actions.unshift(...this.resolveAction({ choice: \"priorityChargeMove\", pokemon: action.pokemon, move: action.move })); …"
+    "{ actions.unshift(...this.resolveAction({ choice: \"beforeTurnMove\", pokemon: action.pokemon, move: action.move, targetLo…"
    ],
    "willMove": [
     "return null; (2)"
+   ]
+  },
+  "spans": {
+   "resolveAction": [
+    "1255-1477"
+   ],
+   "willMove": [
+    "200-220"
    ]
   }
  },
@@ -526,9 +816,6 @@
    "isTerrain"
   ],
   "missed": {
-   "setWeather": [
-    "else if (this.battle.gen > 2 || status.id === \"sandstorm\") { return false; }"
-   ],
    "effectiveWeather": [
     "return \"\";"
    ],
@@ -547,6 +834,27 @@
    ],
    "addPseudoWeather": [
     "return false;"
+   ]
+  },
+  "spans": {
+   "effectiveWeather": [
+    "56-66"
+   ],
+   "suppressingWeather": [
+    "220-251",
+    "253-287"
+   ],
+   "isWeather": [
+    "168-233"
+   ],
+   "setTerrain": [
+    "446-459"
+   ],
+   "clearTerrain": [
+    "40-53"
+   ],
+   "addPseudoWeather": [
+    "364-377"
    ]
   }
  },
@@ -578,6 +886,29 @@
    ],
    "chooseSwitch": [
     "{ this.choice.cantUndo = true; }"
+   ]
+  },
+  "spans": {
+   "addSideCondition": [
+    "79-107",
+    "109-143",
+    "461-588"
+   ],
+   "removeSideCondition": [
+    "124-137"
+   ],
+   "addSlotCondition": [
+    "103-111",
+    "422-597"
+   ],
+   "chooseMove": [
+    "4723-4734",
+    "4736-4818",
+    "5442-5746",
+    "5926-6181"
+   ],
+   "chooseSwitch": [
+    "3318-3364"
    ]
   }
  },
@@ -667,7 +998,7 @@
     "else { if (source?.effectType === \"Ability\") { this.battle.add(\"-formechange\", this, species.name, message, `[from] abil…"
    ],
    "clearVolatile": [
-    "{ if (this.volatiles[i].linkedStatus) { this.removeLinkedVolatiles(this.volatiles[i].linkedStatus, this.volatiles[i].lin…"
+    "{ this.removeLinkedVolatiles(this.volatiles[i].linkedStatus, this.volatiles[i].linkedPokemon); }"
    ],
    "hasType": [
     "for (const typeName of type) { if (thisTypes.includes(typeName)) return true; } return false;"
@@ -723,7 +1054,6 @@
     "&& source",
     "&& !source.hp",
     "return false; (2)",
-    "source = this;",
     "return this.battle.singleEvent(\"Restart\", status, this.volatiles[status.id], this, source, sourceEffect); }",
     "{ this.battle.debug(\"immune to volatile status\"); if (sourceEffect?.status) { this.battle.add(\"-immune\", this); } return…",
     "{ this.battle.debug(\"add volatile [\" + status.id + \"] interrupted\"); return result; }",
@@ -756,6 +1086,160 @@
     "|| source.ignoreImmunity[type]",
     "return false;",
     "{ if (this.hasAbility(\"levitate\")) { this.battle.add(\"-immune\", this, \"[from] ability: Levitate\"); } else if (this.hasAb…"
+   ]
+  },
+  "spans": {
+   "constructor": [
+    "157-319",
+    "894-898",
+    "969-1038",
+    "1114-1119"
+   ],
+   "toString": [
+    "48-72"
+   ],
+   "getUpdatedDetails": [
+    "120-152"
+   ],
+   "calculateStat": [
+    "276-442",
+    "585-592",
+    "949-953"
+   ],
+   "getStat": [
+    "228-278",
+    "280-418"
+   ],
+   "getMoveData": [
+    "184-204"
+   ],
+   "getMoveTargets": [
+    "941-1025",
+    "1051-1172",
+    "1307-1330",
+    "1331-1371",
+    "1373-1577",
+    "1783-1887",
+    "2006-2034",
+    "2036-2106",
+    "2148-2211",
+    "2294-2333"
+   ],
+   "ignoringAbility": [
+    "128-147",
+    "149-161",
+    "211-224"
+   ],
+   "ignoringItem": [
+    "226-238",
+    "256-312"
+   ],
+   "deductPP": [
+    "137-146"
+   ],
+   "getMoves": [
+    "241-546",
+    "1260-1388"
+   ],
+   "getMoveRequestData": [
+    "1380-1422"
+   ],
+   "getSwitchRequestData": [
+    "1145-1161"
+   ],
+   "formeChange": [
+    "1471-1596",
+    "1604-1917"
+   ],
+   "clearVolatile": [
+    "584-698"
+   ],
+   "hasType": [
+    "135-250"
+   ],
+   "damage": [
+    "82-91"
+   ],
+   "tryTrap": [
+    "65-78",
+    "100-111",
+    "113-125",
+    "165-171"
+   ],
+   "disableMove": [
+    "402-418"
+   ],
+   "heal": [
+    "195-208"
+   ],
+   "sethp": [
+    "183-251"
+   ],
+   "setStatus": [
+    "100-113",
+    "137-146",
+    "148-161",
+    "263-297",
+    "323-357",
+    "381-395",
+    "543-671",
+    "870-877",
+    "1281-1386"
+   ],
+   "useItem": [
+    "49-73",
+    "93-106",
+    "127-140",
+    "560-661",
+    "705-826",
+    "947-1016"
+   ],
+   "setAbility": [
+    "110-123",
+    "1002-1015",
+    "1024-1172",
+    "1356-1488",
+    "1579-1610",
+    "1611-1634"
+   ],
+   "addVolatile": [
+    "165-190",
+    "192-205",
+    "227-236",
+    "237-250",
+    "252-265",
+    "526-644",
+    "689-854",
+    "961-1062",
+    "1501-1622",
+    "1750-1818",
+    "1840-1849",
+    "1851-2357"
+   ],
+   "removeVolatile": [
+    "43-56",
+    "369-439"
+   ],
+   "setType": [
+    "54-391",
+    "501-512"
+   ],
+   "getTypes": [
+    "272-324",
+    "366-402"
+   ],
+   "isGrounded": [
+    "91-103",
+    "314-326",
+    "377-431",
+    "433-446",
+    "497-537",
+    "539-551"
+   ],
+   "runImmunity": [
+    "234-264",
+    "728-741",
+    "770-1071"
    ]
   }
  },

@@ -89,7 +89,8 @@ impl Verified {
         Progress::of(self.outcomes.values())
     }
 
-    /// Whether it was made from other scenarios than those that match now.
+    /// How it differs from the scenarios that match now, a scenario on each line, such as
+    /// `turn/a matches now`. Nothing if it was made from them.
     ///
     /// `matching` is every scenario that matches. One recorded on another Showdown than this
     /// was measured on isn't measured, so `recorded_on` says which Showdown a scenario was
@@ -98,13 +99,17 @@ impl Verified {
         &self,
         matching: impl IntoIterator<Item = &'a str>,
         recorded_on: &mut dyn FnMut(&str) -> Option<String>,
-    ) -> bool {
+    ) -> Vec<String> {
         let listed: BTreeSet<&str> = self.scenarios.iter().map(String::as_str).collect();
         let matching: BTreeSet<&str> = matching.into_iter().collect();
-        !listed.is_subset(&matching)
-            || matching
-                .difference(&listed)
-                .any(|name| recorded_on(name).is_none_or(|commit| commit == self.showdown))
+        let gone = listed
+            .difference(&matching)
+            .map(|name| format!("{name} no longer matches"));
+        let new = matching
+            .difference(&listed)
+            .filter(|name| recorded_on(name).is_none_or(|commit| commit == self.showdown))
+            .map(|name| format!("{name} matches now"));
+        gone.chain(new.collect::<Vec<_>>()).collect()
     }
 
     /// What was verified in `before` and isn't now, each on a line. Nothing if this wasn't
@@ -423,11 +428,15 @@ mod tests {
     fn it_is_out_of_date_when_other_scenarios_match() {
         let now = verified(class(&[], &[]), &[]);
         let mut on = |_: &str| Some("abc".to_owned());
-        assert!(!now.out_of_date(["turn/a"], &mut on));
-        assert!(now.out_of_date(["turn/a", "turn/b"], &mut on));
-        assert!(now.out_of_date([], &mut on));
+        assert!(now.out_of_date(["turn/a"], &mut on).is_empty());
+        assert_eq!(
+            now.out_of_date(["turn/a", "turn/b"], &mut on),
+            ["turn/b matches now"]
+        );
+        assert_eq!(now.out_of_date([], &mut on), ["turn/a no longer matches"]);
         // One recorded on an older Showdown isn't measured.
-        assert!(!now.out_of_date(["turn/a", "turn/b"], &mut |_| Some("old".to_owned())));
+        let older = now.out_of_date(["turn/a", "turn/b"], &mut |_| Some("old".to_owned()));
+        assert!(older.is_empty());
     }
 
     #[test]

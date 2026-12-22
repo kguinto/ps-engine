@@ -290,7 +290,10 @@ where the code is.
 
 `harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
-or different values taking the same path.
+or different values taking the same path. V8's optimizing compilers are turned off while it
+measures, because code they compile doesn't count its own calls: a function called often
+would show as not run in some battles, depending on which battles ran before it in the same
+thread.
 
 The same command writes the engine's list of effects that have code,
 `crates/ps-engine/effects-with-code.txt`, which the engine builds in to tell an effect it
@@ -324,7 +327,8 @@ the damage roll, which still needs all 16 values.
 form, from the scenarios that match in `status.json`. It has the scenarios it was made from,
 and only the effects a matching scenario runs. Blocks are named as in `exercised.json`, but
 only while they're missed, so a block that matching scenarios don't run can be longer than
-one no scenario runs.
+one no scenario runs. So the battle engine's classes also have `spans`: where each missed
+block is, as `start-end` in characters from the start of its method.
 
 `status.md` sets what's verified beside what the scenarios run, for the battle engine and
 for effects, and the pull request's comment has it before and after, naming the effects that
@@ -332,9 +336,10 @@ are newly verified or no longer are. The check fails if `verified.json` was made
 scenarios than those that match now: run `check --write`, then `coverage`, then
 `check --write` again. In CI, `check --compare` also fails if something verified on the base
 branch no longer is: an effect, a method, an answer, or a block of a method that was partly
-verified. A block is compared by its code, since it has no other name, so a lost block whose
-code is also elsewhere in its method can go unnoticed. Nothing is compared across versions of
-Showdown, whose code differs.
+verified. A block is lost unless it's inside a block missed before, by its span, since a
+block's name changes as it grows or splits. Nothing is compared across versions of Showdown,
+whose code differs. If the base's `verified.json` can't be read, the check fails; if there
+isn't one, there's nothing to compare.
 
 ### Effects asked about one event together
 

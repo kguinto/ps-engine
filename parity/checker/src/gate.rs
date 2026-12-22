@@ -94,7 +94,7 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
     for worse in status.worse_than(&before) {
         problems.push(format!("this used to match: {worse}"));
     }
-    let verified_out_of_date = verified.out_of_date(status.matching(), &mut |name| {
+    let differs = verified.out_of_date(status.matching(), &mut |name| {
         files
             .load(name)
             .ok()
@@ -102,10 +102,18 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
     });
     // It's made from the status, so that has to be written first, unless it's only being
     // checked.
-    let out_of_date = "parity/verified.json is out of date: run `cargo xtask parity coverage`, \
-                       then `cargo xtask parity check --write` again";
-    if verified_out_of_date && !matches!(mode, Mode::Write) {
-        problems.push(out_of_date.to_owned());
+    let out_of_date = (!differs.is_empty()).then(|| {
+        format!(
+            "parity/verified.json is out of date: run `cargo xtask parity coverage`, then \
+             `cargo xtask parity check --write` again\n  {}",
+            differs.join("\n  ")
+        )
+    });
+    if let Some(out_of_date) = out_of_date
+        .as_ref()
+        .filter(|_| !matches!(mode, Mode::Write))
+    {
+        problems.push(out_of_date.clone());
     }
     if !problems.is_empty() {
         return Err(problems.join("\n"));
@@ -115,10 +123,7 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
         let json = serde_json::to_string_pretty(status).map_err(|e| e.to_string())? + "\n";
         write_file(&status_file, &json)?;
         write_file(&page_file, &page)?;
-        if verified_out_of_date {
-            return Err(out_of_date.to_owned());
-        }
-        Ok(())
+        out_of_date.map_or(Ok(()), Err)
     } else if *status != before || fs::read_to_string(&page_file).ok().as_ref() != Some(&page) {
         Err("parity/status.md is out of date: run `cargo xtask parity check --write`".to_owned())
     } else {
@@ -438,6 +443,7 @@ mod tests {
         );
         let why = repo.run(&Mode::Check).1.unwrap_err();
         assert!(why.contains("parity/verified.json is out of date"), "{why}");
+        assert!(why.contains("\n  turn/example no longer matches"), "{why}");
         repo.write("parity/status.md", "");
         let why = repo.run(&Mode::Write).1.unwrap_err();
         assert!(why.contains("run `cargo xtask parity coverage`"), "{why}");
