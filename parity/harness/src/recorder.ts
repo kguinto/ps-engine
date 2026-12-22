@@ -350,7 +350,7 @@ export function record(
   scenario: Scenario,
   source: Source,
   tape?: Iterator<number>,
-  watch?: (battle: Battle) => void,
+  watch?: (battle: Battle, names: Names) => void,
 ): Recording {
   const session = new Session(showdown, scenario, tape, watch);
   const steps: Step[] = [];
