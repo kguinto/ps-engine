@@ -17,19 +17,24 @@
 use crate::battle::Battle;
 use crate::use_move::{self, MoveAction};
 use crate::{
-    Choices, LineKind, Moment, PokemonId, Position, Question, StepError, end_of_turn, moves,
-    next_turn, speed, turn_choice,
+    AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
+    Question, RollId, StepError, end_of_turn, moves, next_turn, speed, turn_choice,
 };
 
 /// Plays a turn, and asks for the next one's moves.
 pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), StepError> {
-    let mut actions = turn_choice::read(battle, choices)?;
+    let actions = turn_choice::read(battle, choices)?;
     // Some moves add actions of their own before the turn's moves, which changes when
     // things happen, so every move has to be one the engine can use before any is.
     for action in &actions {
         moves::usable(battle, action.id)?;
     }
-    battle.pending = actions.iter().map(|action| action.user).collect();
+    let mut fractional = Vec::new();
+    for action in &actions {
+        fractional.push(fractional_priority(battle, action.user)?);
+    }
+    let mut actions: Vec<(MoveAction, i8)> = actions.into_iter().zip(fractional).collect();
+    battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     battle.moment = Moment::Start;
     battle.add(LineKind::Spacer, Vec::new());
     // The turn's first event, then the check for waiting effects after it.
@@ -40,9 +45,9 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         let order = order(battle, &actions)?;
         let next = actions
             .iter()
-            .position(|action| battle.state.position(action.user) == Some(order[0]))
+            .position(|(action, _)| battle.state.position(action.user) == Some(order[0]))
             .expect("the first in the order has an action");
-        let action = actions.remove(next);
+        let (action, _) = actions.remove(next);
         battle.pending.retain(|id| *id != action.user);
         if let Some(position) = battle.state.position(action.user) {
             battle.moment = Moment::After(position);
@@ -55,19 +60,63 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     next_turn::begin(battle)
 }
 
-/// The moves still to come in the order they'll be used, as Showdown sorts its queue.
-fn order(battle: &mut Battle<'_>, actions: &[MoveAction]) -> Result<Vec<Position>, StepError> {
+/// The moves still to come in the order they'll be used, as Showdown sorts its queue:
+/// by priority with its fraction, then by Speed.
+fn order(
+    battle: &mut Battle<'_>,
+    actions: &[(MoveAction, i8)],
+) -> Result<Vec<Position>, StepError> {
     let name = battle.count_moment(Question::MoveOrder);
     let keyed = actions
         .iter()
-        .map(|action| {
+        .map(|&(action, fraction)| {
             let position = position(battle, action.user);
-            let priority = battle.patch.moves[action.id.as_str()].priority;
-            let speed = speed::action_speed(battle.state.pokemon(action.user));
+            let data = battle.patch.moves[action.id.as_str()];
+            // In tenths, as fractions of priority are ±0.1.
+            let priority = i16::from(moves::priority(&battle.state, action.user, data)) * 10
+                + i16::from(fraction);
+            let speed = speed::action_speed(&battle.state, action.user);
             ((-priority, -speed), position)
         })
         .collect();
     battle.speed_sort(keyed, name)
+}
+
+/// The fraction a Pokémon's move this turn adds to its priority, in tenths, worked out
+/// once when choices are made, as Showdown's `FractionalPriority` event. Stall lowers it.
+/// Quick Claw can then raise it instead, on a 1 in 5 roll made for every move, which
+/// says so when it works.
+fn fractional_priority(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8, StepError> {
+    let pokemon = battle.state.pokemon(user);
+    let mut fraction = if pokemon.ability() == AbilityId::new("stall").expect("an ability") {
+        -1
+    } else {
+        0
+    };
+    let quick_claw = ItemId::new("quickclaw").expect("an item");
+    if pokemon.item() == Some(quick_claw) {
+        let name = RollId {
+            turn: battle.state.turn(),
+            moment: Moment::Effect(EffectMoment {
+                user: position(battle, user),
+                effect: Effect::Item(quick_claw).name(),
+                target: None,
+                hit: None,
+                stage: None,
+            }),
+            occurrence: 1,
+            question: Question::Activates,
+        };
+        if battle.dice.chance(name, 1, 5)? {
+            fraction = 1;
+            let args = vec![
+                Arg::Pokemon(battle.pokemon_ref(user)),
+                Arg::Effect(Effect::Item(quick_claw)),
+            ];
+            battle.add(LineKind::Activate, args);
+        }
+    }
+    Ok(fraction)
 }
 
 fn position(battle: &Battle<'_>, id: PokemonId) -> Position {

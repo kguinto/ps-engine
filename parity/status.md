@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 40 of 1531 |
+| Scenarios matched | 51 of 1531 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -45,21 +45,19 @@
 | unported: ability: Guts | 8 |
 | unported: ability: Justified | 8 |
 | unported: ability: Poison Touch | 8 |
-| unported: ability: Prankster | 8 |
 | unported: ability: Swarm | 8 |
 | unported: ability: Synchronize | 8 |
+| unported: ability: Hyper Cutter | 7 |
 | unported: ability: Plus | 7 |
 | unported: ability: Regenerator | 7 |
 | unported: ability: Sap Sipper | 7 |
 | unported: ability: Scrappy | 7 |
 | unported: ability: Stance Change | 7 |
-| unported: ability: Swift Swim | 7 |
 | unported: ability: Telepathy | 7 |
 | unported: ability: Clear Body | 6 |
 | unported: ability: Competitive | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
-| unported: ability: Hyper Cutter | 6 |
 | unported: ability: Magic Bounce | 6 |
 | unported: ability: Own Tempo | 6 |
 | unported: ability: Pickpocket | 6 |
@@ -76,12 +74,14 @@
 | unported: ability: Mold Breaker | 5 |
 | unported: ability: Moody | 5 |
 | unported: ability: Oblivious | 5 |
+| unported: ability: Poison Point | 5 |
 | unported: ability: Protean | 5 |
 | unported: ability: Symbiosis | 5 |
 | unported: ability: Tough Claws | 5 |
 | unported: ability: Water Bubble | 5 |
 | unported: ability: Zero to Hero | 5 |
 | unported: item: Light Clay | 5 |
+| unported: item: Mystic Water | 5 |
 | unported: ability: Adaptability | 4 |
 | unported: ability: Gale Wings | 4 |
 | unported: ability: Harvest | 4 |
@@ -92,7 +92,6 @@
 | unported: ability: Insomnia | 4 |
 | unported: ability: Leaf Guard | 4 |
 | unported: ability: Multiscale | 4 |
-| unported: ability: Poison Point | 4 |
 | unported: ability: Rock Head | 4 |
 | unported: ability: Sand Rush | 4 |
 | unported: ability: Sharpness | 4 |
@@ -102,10 +101,10 @@
 | unported: ability: Thick Fat | 4 |
 | unported: item: Babiri Berry | 4 |
 | unported: item: Big Root | 4 |
+| unported: item: Charcoal | 4 |
 | unported: item: Charti Berry | 4 |
 | unported: item: Eject Button | 4 |
 | unported: item: Light Ball | 4 |
-| unported: item: Mystic Water | 4 |
 | unported: item: Rocky Helmet | 4 |
 | unported: item: Shell Bell | 4 |
 | unported: ability: Battle Armor | 3 |
@@ -136,19 +135,25 @@
 | unported: ability: Surge Surfer | 3 |
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Vital Spirit | 3 |
+| unported: item: Air Balloon | 3 |
 | unported: item: Aspear Berry | 3 |
 | unported: item: Binding Band | 3 |
 | unported: item: Black Belt | 3 |
-| unported: item: Charcoal | 3 |
+| unported: item: Colbur Berry | 3 |
 | unported: item: Fairy Feather | 3 |
+| unported: item: Flame Orb | 3 |
 | unported: item: Focus Band | 3 |
 | unported: item: Gengarite | 3 |
+| unported: item: Grassy Seed | 3 |
 | unported: item: Kasib Berry | 3 |
 | unported: item: Muscle Band | 3 |
 | unported: item: Persim Berry | 3 |
+| unported: item: Poison Barb | 3 |
 | unported: item: Roseli Berry | 3 |
 | unported: item: Sceptilite | 3 |
 | unported: item: Silver Powder | 3 |
+| unported: item: Spell Tag | 3 |
+| unported: item: Wide Lens | 3 |
 | unported: ability: Aftermath | 2 |
 | unported: ability: Anger Point | 2 |
 | unported: ability: Download | 2 |
@@ -179,31 +184,26 @@
 | unported: ability: Volt Absorb | 2 |
 | unported: ability: Water Absorb | 2 |
 | unported: item: Abomasite | 2 |
-| unported: item: Air Balloon | 2 |
+| unported: item: Assault Vest | 2 |
 | unported: item: Bright Powder | 2 |
 | unported: item: Cheri Berry | 2 |
 | unported: item: Chesto Berry | 2 |
+| unported: item: Chilan Berry | 2 |
 | unported: item: Chimechite | 2 |
-| unported: item: Choice Scarf | 2 |
-| unported: item: Colbur Berry | 2 |
 | unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
-| unported: item: Flame Orb | 2 |
 | unported: item: Garchompite | 2 |
 | unported: item: Garchompite Z | 2 |
-| unported: item: Grassy Seed | 2 |
+| unported: item: Leek | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Lum Berry | 2 |
 | unported: item: Metronome | 2 |
 | unported: item: Mirror Herb | 2 |
 | unported: item: Oran Berry | 2 |
 | unported: item: Payapa Berry | 2 |
-| unported: item: Poison Barb | 2 |
 | unported: item: Sharpedonite | 2 |
-| unported: item: Spell Tag | 2 |
 | unported: item: Twisted Spoon | 2 |
 | unported: item: Weakness Policy | 2 |
-| unported: item: Wide Lens | 2 |
 | unported: item: Yache Berry | 2 |
 | unported: ability: Analytic | 1 |
 | unported: ability: Anticipation | 1 |
@@ -235,23 +235,22 @@
 | unported: ability: Thermal Exchange | 1 |
 | unported: ability: White Smoke | 1 |
 | unported: item: Adrenaline Orb | 1 |
-| unported: item: Assault Vest | 1 |
 | unported: item: Banettite | 1 |
 | unported: item: Black Glasses | 1 |
 | unported: item: Blazikenite | 1 |
 | unported: item: Charizardite Y | 1 |
 | unported: item: Chesnaughtite | 1 |
-| unported: item: Chilan Berry | 1 |
 | unported: item: Choice Band | 1 |
+| unported: item: Coba Berry | 1 |
 | unported: item: Expert Belt | 1 |
 | unported: item: Focus Sash | 1 |
 | unported: item: Froslassite | 1 |
+| unported: item: Haban Berry | 1 |
 | unported: item: Hard Stone | 1 |
 | unported: item: Iron Ball | 1 |
 | unported: item: Kebia Berry | 1 |
 | unported: item: King's Rock | 1 |
 | unported: item: Latiosite | 1 |
-| unported: item: Leek | 1 |
 | unported: item: Metagrossite | 1 |
 | unported: item: Miracle Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
@@ -259,11 +258,12 @@
 | unported: item: Occa Berry | 1 |
 | unported: item: Passho Berry | 1 |
 | unported: item: Psychic Seed | 1 |
-| unported: item: Quick Claw | 1 |
+| unported: item: Rindo Berry | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Scizorite | 1 |
 | unported: item: Scope Lens | 1 |
 | unported: item: Shed Shell | 1 |
+| unported: item: Shuca Berry | 1 |
 | unported: item: Soft Sand | 1 |
 | unported: item: Staraptite | 1 |
 | unported: item: Tanga Berry | 1 |
@@ -311,7 +311,7 @@
 | ability/clear-body-ignored-by-mold-breaker | unported: ability: Clear Body |
 | ability/cloud-nine-does-not-stop-electric-terrain | unported: ability: Cloud Nine |
 | ability/cloud-nine-keeps-weather-ball-normal | unported: ability: Cloud Nine |
-| ability/cloud-nine-stops-swift-swim | unported: ability: Swift Swim |
+| ability/cloud-nine-stops-swift-swim | unported: ability: Cloud Nine |
 | ability/cloud-nine-stops-weather | unported: ability: Cloud Nine |
 | ability/color-change-before-curse | unported: ability: Color Change |
 | ability/color-change-takes-type | unported: ability: Color Change |
@@ -543,7 +543,7 @@
 | ability/poison-point-poisons | unported: ability: Poison Point |
 | ability/poison-touch-does-not-always-poison | unported: ability: Poison Touch |
 | ability/poison-touch-poisons | unported: ability: Poison Touch |
-| ability/prankster-status-moves-first | unported: ability: Prankster |
+| ability/prankster-status-moves-first | unported: move: Confuse Ray |
 | ability/pressure-uses-more-pp | unported: ability: Pressure |
 | ability/protean-changes-type-once | unported: ability: Protean |
 | ability/protean-waits-for-called-move | unported: ability: Protean |
@@ -624,7 +624,7 @@
 | ability/spicy-spray-misses-future-sight-user-that-left | unported: ability: Inner Focus |
 | ability/stakeout-doubles-physical | unported: ability: Stakeout |
 | ability/stakeout-doubles-special | unported: ability: Stakeout |
-| ability/stall-moves-last | unported: ability: Stall |
+| ability/stall-moves-last | match |
 | ability/stalwart-hits-through-substitute | unported: ability: Stalwart |
 | ability/stalwart-ignores-follow-me | unported: ability: Stalwart |
 | ability/stamina-raises-defense | unported: ability: Stamina |
@@ -653,7 +653,7 @@
 | ability/swarm-boosts-special | unported: ability: Swarm |
 | ability/sweet-veil-blocks-rest | unported: ability: Sweet Veil |
 | ability/sweet-veil-blocks-sleep | unported: ability: Sweet Veil |
-| ability/swift-swim-doubles-speed | unported: ability: Swift Swim |
+| ability/swift-swim-doubles-speed | unported: move: Rain Dance |
 | ability/symbiosis-cannot-give-mega-stone | unported: ability: Symbiosis |
 | ability/symbiosis-not-to-leaving-ally | unported: ability: Symbiosis |
 | ability/symbiosis-passes-choice-scarf | unported: ability: Symbiosis |
@@ -813,7 +813,7 @@
 | choice/choosing-again-after-a-choice-that-cant-be-undone-is-refused | unported: singles |
 | choice/default-replaces-fainted-pokemon-in-order | unported: move: Memento |
 | choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
-| choice/default-skips-moves-the-request-shows-disabled | unported: item: Choice Scarf |
+| choice/default-skips-moves-the-request-shows-disabled | match |
 | choice/move-blocked-by-imprison-is-refused | unported: attacks |
 | choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
 | choice/move-choices-that-are-refused | unported: Mega Evolution |
@@ -825,9 +825,9 @@
 | choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: attacks |
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
 | condition/burn-from-flame-body | unported: ability: Flame Body |
-| condition/choice-lock-after-magic-room | unported: item: Choice Scarf |
+| condition/choice-lock-after-magic-room | unported: attacks |
 | condition/choice-lock-ends-before-moving | unported: item: Choice Band |
-| condition/choice-lock-ends-when-item-is-lost | unported: item: Choice Scarf |
+| condition/choice-lock-ends-when-item-is-lost | unported: attacks |
 | condition/choice-lock-not-from-magic-bounce | unported: ability: Magic Bounce |
 | condition/commanded-boosts-dondozo | unported: ability: Commander |
 | condition/commanding-cannot-be-dragged-out | unported: ability: Commander |
@@ -909,11 +909,11 @@
 | item/chilan-berry-halves-hyper-voice-through-substitute | unported: item: Chilan Berry |
 | item/chilan-berry-halves-normal | unported: item: Chilan Berry |
 | item/choice-band-boosts-and-locks | unported: item: Choice Band |
-| item/choice-band-from-trick-unlocks | unported: item: Choice Scarf |
-| item/choice-scarf-boosts-and-locks | unported: item: Choice Scarf |
+| item/choice-band-from-trick-unlocks | unported: item: Choice Band |
+| item/choice-scarf-boosts-and-locks | unported: attacks |
 | item/choice-scarf-from-trick-unlocks | unported: item: Choice Band |
 | item/choice-specs-boosts-and-locks | unported: item: Choice Specs |
-| item/choice-specs-from-trick-unlocks | unported: item: Choice Scarf |
+| item/choice-specs-from-trick-unlocks | unported: item: Choice Specs |
 | item/chople-berry-behind-substitute | unported: ability: Infiltrator |
 | item/chople-berry-halves-fighting | unported: item: Chople Berry |
 | item/coba-berry-behind-substitute | unported: ability: Infiltrator |
@@ -996,8 +996,8 @@
 | item/poison-barb-boosts-poison | unported: item: Poison Barb |
 | item/psychic-seed-on-entering-terrain | unported: move: Psychic Terrain |
 | item/psychic-seed-when-terrain-starts | unported: item: Psychic Seed |
-| item/quick-claw-moves-first | unported: item: Quick Claw |
-| item/quick-claw-with-status-move | unported: item: Quick Claw |
+| item/quick-claw-moves-first | unported: attacks |
+| item/quick-claw-with-status-move | unported: move: Will-O-Wisp |
 | item/rawst-berry-cures-burn | unported: item: Rawst Berry |
 | item/red-card-forces-attacker-out | unported: item: Red Card |
 | item/red-card-kept-with-nobody-to-bring-in | unported: item: Red Card |
@@ -1159,7 +1159,7 @@
 | move/baneful-bunker-stops-outrage | unported: attacks |
 | move/baneful-bunker-turns-away-dragon-darts | unported: move: Baneful Bunker |
 | move/barb-barrage-stronger-on-poisoned | unported: attacks |
-| move/baton-pass-after-protect | unported: ability: Prankster |
+| move/baton-pass-after-protect | unported: move: Protect |
 | move/baton-pass-fails-with-no-one-left | unported: move: Baton Pass |
 | move/baton-pass-leaves-trapping-behind | unported: move: Mean Look |
 | move/baton-pass-passes-boosts | unported: move: Baton Pass |
@@ -1209,8 +1209,8 @@
 | move/counter-replaced-by-encore | unported: attacks |
 | move/counter-returns-physical-damage | unported: attacks |
 | move/court-change-fails-with-nothing | unported: move: Court Change |
-| move/court-change-leaves-guards | unported: move: Tailwind |
-| move/court-change-swaps-sides | unported: move: Tailwind |
+| move/court-change-leaves-guards | unported: move: Court Change |
+| move/court-change-swaps-sides | unported: move: Stealth Rock |
 | move/covet-gets-nothing | unported: item: Meowsticite |
 | move/covet-steals-item | unported: item: Metal Coat |
 | move/covet-takes-sitrus-berry | unported: move: Belly Drum |
@@ -1482,7 +1482,7 @@
 | move/power-trick-passed-by-baton-pass | unported: move: Power Trick |
 | move/power-trick-swaps-attack-and-defense | unported: move: Power Trick |
 | move/power-trip-stronger-with-boosts | unported: attacks |
-| move/prankster-thunder-wave-fails-on-dark-type | unported: ability: Prankster |
+| move/prankster-thunder-wave-fails-on-dark-type | unported: move: Thunder Wave |
 | move/protect-blocks-attacks | unported: move: Protect |
 | move/protect-blocks-surf-before-water-absorb | unported: ability: Water Absorb |
 | move/protect-does-not-block-some-moves | unported: move: Protect |
@@ -1500,7 +1500,7 @@
 | move/quash-fails-if-target-moved | unported: move: Quash |
 | move/quash-fails-in-singles | unported: singles |
 | move/quash-makes-target-move-last | unported: move: Quash |
-| move/quick-guard-blocks-prankster | unported: ability: Prankster |
+| move/quick-guard-blocks-prankster | unported: move: Quick Guard |
 | move/quick-guard-blocks-priority-moves | unported: move: Quick Guard |
 | move/quick-guard-frees-locked-attacker | unported: ability: Magic Bounce |
 | move/rage-fist-stronger-after-hits | unported: attacks |
@@ -1540,7 +1540,7 @@
 | move/roar-can-bring-in-the-last-benched-pokemon | unported: move: Roar |
 | move/role-play-cannot-copy-disguise | unported: ability: Disguise |
 | move/role-play-copies-ability | unported: ability: Limber |
-| move/role-play-copies-swift-swim | unported: ability: Swift Swim |
+| move/role-play-copies-swift-swim | unported: move: Role Play |
 | move/roost-grounds-flying-user | unported: move: Roost |
 | move/round-alone | unported: attacks |
 | move/round-doubles-for-second-singer | unported: attacks |
@@ -1651,7 +1651,7 @@
 | move/switcheroo-cannot-take-mega-stone | unported: item: Metronome |
 | move/switcheroo-fails-without-items | unported: move: Switcheroo |
 | move/switcheroo-gives-item | unported: item: Metronome |
-| move/switcheroo-swaps-items | unported: item: Choice Scarf |
+| move/switcheroo-swaps-items | unported: item: Metronome |
 | move/switcheroo-takes-item | unported: item: Metronome |
 | move/synthesis-heals-half | unported: move: Synthesis |
 | move/synthesis-heals-less-in-rain | unported: attacks |
@@ -1660,7 +1660,7 @@
 | move/synthesis-heals-more-in-sun | unported: attacks |
 | move/syrup-bomb-ends-when-user-leaves | unported: attacks |
 | move/syrup-bomb-lowers-speed-each-turn | unported: attacks |
-| move/tailwind-doubles-speed | unported: move: Tailwind |
+| move/tailwind-doubles-speed | match |
 | move/taunt-after-target-moved | unported: move: Taunt |
 | move/taunt-stops-status-moves | unported: move: Taunt |
 | move/teatime-everyone-eats | unported: item: Leftovers |
@@ -1709,9 +1709,9 @@
 | move/trick-gives-item | unported: item: Metronome |
 | move/trick-or-treat-adds-ghost-type | unported: move: Trick-or-Treat |
 | move/trick-or-treat-changes-curse | unported: move: Trick-or-Treat |
-| move/trick-room-reverses-order | unported: move: Trick Room |
-| move/trick-room-used-again-ends-it | unported: move: Trick Room |
-| move/trick-swaps-items | unported: item: Choice Scarf |
+| move/trick-room-reverses-order | match |
+| move/trick-room-used-again-ends-it | match |
+| move/trick-swaps-items | unported: item: Metronome |
 | move/trick-takes-item | unported: item: Metronome |
 | move/upper-hand-beats-priority-move | unported: attacks |
 | move/upper-hand-fails-if-target-moved | unported: attacks |
@@ -1772,8 +1772,8 @@
 | turn/burned-pokemon-comes-back-burned | unported: move: Will-O-Wisp |
 | turn/chlorophyll-and-choice-scarf | unported: ability: Chlorophyll |
 | turn/chlorophyll-and-paralysis | unported: ability: Chlorophyll |
-| turn/choice-lock-and-taunt | unported: item: Choice Scarf |
-| turn/choice-scarf-and-tailwind | unported: item: Choice Scarf |
+| turn/choice-lock-and-taunt | unported: move: Taunt |
+| turn/choice-scarf-and-tailwind | match |
 | turn/chosen-move-runs-out-of-pp | match |
 | turn/disable-and-imprison | unported: attacks |
 | turn/emergency-exit-on-stealth-rock-during-double-switch | unported: move: Stealth Rock |
@@ -1788,7 +1788,7 @@
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |
 | turn/paralysis-and-iron-ball | unported: item: Iron Ball |
-| turn/paralysis-and-tailwind | unported: move: Tailwind |
+| turn/paralysis-and-tailwind | unported: move: Thunder Wave |
 | turn/poison-knocks-out-the-last-pokemon | unported: singles |
 | turn/recharge-and-paralysis | unported: attacks |
 | turn/recover-heals-and-fails | unported: ability: Marvel Scale |
@@ -1796,14 +1796,14 @@
 | turn/stat-boosts-to-limit | match |
 | turn/stat-drops-to-limit | match |
 | turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: move: Belly Drum |
-| turn/swift-swim-and-tailwind | unported: ability: Swift Swim |
+| turn/swift-swim-and-tailwind | match |
 | turn/switch-chosen-by-name | unported: switching |
-| turn/switches-under-trick-room | unported: move: Trick Room |
+| turn/switches-under-trick-room | unported: switching |
 | turn/taunt-and-torment | unported: attacks |
 | turn/toxic-spikes-absorbed-before-second-switch-in | unported: move: Memento |
-| turn/trick-room-and-prankster | unported: ability: Prankster |
+| turn/trick-room-and-prankster | match |
 | turn/trick-room-and-priority | unported: attacks |
-| turn/trick-room-and-quick-claw | unported: item: Quick Claw |
-| turn/trick-room-and-stall | unported: ability: Stall |
-| turn/trick-room-and-tailwind | unported: move: Tailwind |
+| turn/trick-room-and-quick-claw | match |
+| turn/trick-room-and-stall | match |
+| turn/trick-room-and-tailwind | match |
 | turn/white-herb-after-intimidate | match |

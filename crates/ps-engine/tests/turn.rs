@@ -432,3 +432,73 @@ fn helping_hand_lasts_until_the_end_of_the_turn() {
     };
     assert!(turn.state.pokemon(garchomp).volatiles().is_empty());
 }
+
+#[test]
+fn trick_room_reverses_the_order_and_tailwind_doubles_speed() {
+    let state = started(
+        [
+            set("alakazam", 0, &["trickroom", "nastyplot"]),
+            set("pelipper", 0, &["tailwind", "nastyplot"]),
+        ],
+        [
+            set("snorlax", 0, &["nastyplot"]),
+            set("garchomp", 0, &["nastyplot"]),
+        ],
+    );
+    let first = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&state, &first, Rolls::likeliest()).unwrap();
+    assert_eq!(
+        turn.state.field().values().copied().collect::<Vec<_>>(),
+        [4]
+    );
+    assert_eq!(
+        turn.state
+            .side(SideId::P1)
+            .conditions()
+            .values()
+            .copied()
+            .collect::<Vec<_>>(),
+        [3]
+    );
+    let second = Choices {
+        p1: Some(moves([(1, None), (1, None)])),
+        p2: Some(moves(SELF)),
+    };
+    let turn = step(&turn.state, &second, Rolls::likeliest()).unwrap();
+    // Slowest first: Snorlax (50), Garchomp (122), then Tailwind's side, Pelipper (85,
+    // doubled) and Alakazam (140, doubled).
+    assert_eq!(users(&turn.log), ["p2a", "p2b", "p1b", "p1a"]);
+}
+
+#[test]
+fn quick_claw_rolls_for_each_move() {
+    let mut claw = set("snorlax", 0, &["nastyplot"]);
+    claw.item = Some(ps_engine::ItemId::new("quickclaw").unwrap());
+    let state = started(
+        [claw, set("garchomp", 0, &["nastyplot"])],
+        [
+            set("kangaskhan", 0, &["nastyplot"]),
+            set("metagross", 0, &["nastyplot"]),
+        ],
+    );
+    let choices = Choices {
+        p1: Some(moves(SELF)),
+        p2: Some(moves(SELF)),
+    };
+    let chosen = BTreeMap::from([(
+        "t1:p1a:quickclaw:activates".parse().unwrap(),
+        RollValue::Happens(true),
+    )]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let turn = step(&state, &choices, rolls).unwrap();
+    assert!(turn.unused.is_empty());
+    assert_eq!(users(&turn.log)[0], "p1a");
+    let unlucky = step(&state, &choices, Rolls::likeliest()).unwrap();
+    assert_eq!(users(&unlucky.log)[0], "p1b");
+}

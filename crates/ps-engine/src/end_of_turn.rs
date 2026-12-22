@@ -3,27 +3,36 @@
 //!
 //! Showdown gathers every effect that acts then, and runs them in steps by their
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
-//! engine has these: the weather (step 1), the terrain (step 27), Speed Boost (step 28),
-//! White Herb (step 29), and conditions on a Pokémon that last a set number of turns,
-//! such as Helping Hand's, which have no step and come last. Weather, terrain and those
-//! conditions count down first, and end instead of acting when they run out.
+//! engine has these: the weather (step 1), Tailwind on each side (step 26), Trick Room
+//! then the terrain (step 27), Speed Boost (step 28), White Herb (step 29), and
+//! conditions on a Pokémon that last a set number of turns, such as Helping Hand's,
+//! which have no step and come last. Weather, Tailwind, Trick Room, terrain and those
+//! conditions count down first, and end instead of acting when they run out. Tailwind on
+//! both sides is tied, as sides have no Speed, and goes by the step's roll as Pokémon do,
+//! each side by its first position.
 //!
 //! Each step that has effects in it is a moment for rolls, `t3:end-28:effect-order`,
 //! counted once when the effects are gathered, whether or not they're tied. The weather
 //! then makes every Pokémon on the field react to it, which is the same step's second
 //! moment (`end-1#2`), and checks for waiting effects, its third.
 //!
-//! What the weather and terrain do then is in `field_countdown.rs`.
+//! What the weather, terrain, Trick Room and Tailwind do then is in
+//! `field_countdown.rs`.
 
 use crate::battle::Battle;
 use crate::effects::{self, Residual};
 use crate::field_countdown;
-use crate::{Effect, EffectName, LineKind, Moment, PokemonId, Position, Question, StepError};
+use crate::{
+    BattleState, Effect, EffectName, LineKind, Moment, PokemonId, Position, Question, SideId, Slot,
+    StepError,
+};
 
 /// An effect that acts at the end of the turn.
 #[derive(Clone, Copy)]
 enum Waiting {
     Weather,
+    Tailwind(SideId),
+    TrickRoom,
     Terrain,
     Effect {
         holder: PokemonId,
@@ -39,15 +48,13 @@ enum Waiting {
     },
 }
 
-/// Showdown's order for an effect with no `onResidualOrder`: after every other.
-const LAST: u8 = u8::MAX;
-
 impl Waiting {
     /// Its step, or `None` for the last, unnumbered one.
     const fn step(self) -> Option<u8> {
         match self {
             Self::Weather => Some(1),
-            Self::Terrain => Some(27),
+            Self::Tailwind(_) => Some(26),
+            Self::TrickRoom | Self::Terrain => Some(27),
             Self::Effect { residual, .. } => Some(residual.order),
             Self::Lasting { .. } => None,
         }
@@ -102,6 +109,15 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
     if battle.state.weather().is_some() {
         waiting.push(Waiting::Weather);
     }
+    for side in SideId::ALL {
+        if battle.state.side(side).has_condition("tailwind") {
+            waiting.push(Waiting::Tailwind(side));
+        }
+    }
+    // Trick Room's sub-order is 1 and the terrain's 7, in the same step.
+    if battle.state.has_field("trickroom") {
+        waiting.push(Waiting::TrickRoom);
+    }
     if battle.state.terrain().is_some() {
         waiting.push(Waiting::Terrain);
     }
@@ -132,61 +148,66 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
 }
 
 /// One step's effects in order. Effects of Pokémon go by recorded speed, then by kind,
-/// with ties settled by the step's roll. The conditions that run out do nothing else,
-/// so their order doesn't matter.
+/// and Tailwind on each side as if it had a Speed of 0, with ties settled by the step's
+/// roll. The field's effects are alone in their steps, or in a fixed order, and the
+/// conditions that run out do nothing else, so their order doesn't matter.
 fn order(
     battle: &mut Battle<'_>,
     here: Vec<Waiting>,
     name: crate::RollId,
 ) -> Result<Vec<Waiting>, StepError> {
-    let keyed: Vec<_> = here
-        .iter()
-        .filter_map(|w| match *w {
-            Waiting::Effect {
-                holder,
-                position,
-                residual,
-                ..
-            } => {
-                let speed = battle.state.pokemon(holder).recorded_speed();
-                Some(((-speed, residual.sub_order), position))
-            }
-            _ => None,
-        })
-        .collect();
-    if keyed.len() < 2 {
-        return Ok(here);
-    }
-    let positions = battle.speed_sort(keyed, name)?;
-    let mut sorted: Vec<Waiting> = here
-        .iter()
-        .copied()
-        .filter(|w| !matches!(w, Waiting::Effect { .. }))
-        .collect();
-    let mut effects: Vec<Waiting> = here
+    let (mut keyed, fixed): (Vec<Waiting>, Vec<Waiting>) = here
         .into_iter()
-        .filter(|w| matches!(w, Waiting::Effect { .. }))
-        .collect();
+        .partition(|w| key(&battle.state, w).is_some());
+    if keyed.len() < 2 {
+        return Ok(fixed.into_iter().chain(keyed).collect());
+    }
     // A holder with two effects here is in the order twice: its lower kind first.
-    effects.sort_by_key(|w| match w {
-        Waiting::Effect { residual, .. } => residual.sub_order,
-        _ => LAST,
-    });
+    keyed.sort_by_key(|w| key(&battle.state, w).map(|(k, _)| k.1));
+    let keys = keyed.iter().filter_map(|w| key(&battle.state, w)).collect();
+    let positions = battle.speed_sort(keys, name)?;
+    let mut sorted = fixed;
     for position in positions {
-        let next = effects
+        let next = keyed
             .iter()
-            .position(|w| matches!(w, Waiting::Effect { position: at, .. } if *at == position));
+            .position(|w| key(&battle.state, w).is_some_and(|(_, at)| at == position));
         if let Some(i) = next {
-            sorted.push(effects.remove(i));
+            sorted.push(keyed.remove(i));
         }
     }
     Ok(sorted)
+}
+
+/// Where an effect goes in its step's order, and the position it's ordered by, or `None`
+/// if it isn't ordered by Speed.
+fn key(state: &BattleState, waiting: &Waiting) -> Option<((i32, u8), Position)> {
+    match *waiting {
+        Waiting::Effect {
+            holder,
+            position,
+            residual,
+            ..
+        } => {
+            let speed = state.pokemon(holder).recorded_speed();
+            Some(((-speed, residual.sub_order), position))
+        }
+        Waiting::Tailwind(side) => Some(((0, 5), Position::new(side, Slot::A))),
+        _ => None,
+    }
 }
 
 fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
     match waiting {
         Waiting::Weather => field_countdown::weather(battle),
         Waiting::Terrain => field_countdown::terrain(battle),
+        Waiting::TrickRoom => {
+            field_countdown::trick_room(battle);
+            Ok(())
+        }
+        Waiting::Tailwind(side) => {
+            field_countdown::tailwind(battle, side);
+            Ok(())
+        }
         Waiting::Effect {
             holder,
             effect,

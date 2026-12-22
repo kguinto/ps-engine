@@ -5,10 +5,13 @@ mod drought;
 mod electricsurge;
 mod grassysurge;
 mod intimidate;
+mod prankster;
 mod psychicsurge;
 mod sandstream;
 mod snowwarning;
 mod speedboost;
+mod stall;
+mod swiftswim;
 
 use super::Hooks;
 
@@ -20,10 +23,13 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "electricsurge" => electricsurge::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "prankster" => prankster::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "speedboost" => speedboost::HOOKS,
+        "stall" => stall::HOOKS,
+        "swiftswim" => swiftswim::HOOKS,
         _ => return None,
     })
 }

@@ -8,19 +8,56 @@
 //! and at the end of the turn. Between those points the recorded speed lags
 //! behind changes, and the order of effects follows the lagging value.
 //!
-//! No effect the engine has ported changes Speed, and a battle stops before one that
-//! isn't ported can come in, so Speed here is only the stat and its stage. Trick Room
-//! isn't ported either.
+//! The effects the engine has that change Speed are Choice Scarf (×1.5), Swift Swim in
+//! rain (×2) and Tailwind (×2). Showdown chains their multipliers in 4096ths, rounding
+//! each time, then applies the result rounding half down. These multipliers chain
+//! exactly, so their order doesn't matter. A battle stops before any other effect that
+//! changes Speed can come in or be used. Speed is at most 10,000.
 
 use crate::battle::Battle;
-use crate::{BoostStat, Pokemon, Position, RollId, StepError};
+use crate::{AbilityId, BattleState, BoostStat, ItemId, PokemonId, Position, RollId, StepError};
 
-/// A Pokémon's Speed now, as Showdown's `getActionSpeed`.
-pub(crate) fn action_speed(pokemon: &Pokemon) -> i32 {
-    staged(
+/// Showdown's highest Speed.
+const MOST: i32 = 10_000;
+
+/// A Pokémon's Speed now, as Showdown's `getStat('spe')`.
+pub(crate) fn speed(state: &BattleState, id: PokemonId) -> i32 {
+    let pokemon = state.pokemon(id);
+    let stat = staged(
         i32::from(pokemon.stats().spe),
         i32::from(pokemon.boosts().get(BoostStat::Spe)),
-    )
+    );
+    let mut modifier = 4096;
+    if pokemon.item() == ItemId::new("choicescarf") {
+        modifier = chain(modifier, 6144);
+    }
+    let rain = state
+        .weather()
+        .is_some_and(|weather| weather.id.as_str() == "raindance");
+    if rain && pokemon.ability() == AbilityId::new("swiftswim").expect("an ability") {
+        modifier = chain(modifier, 8192);
+    }
+    if state.side(id.side).has_condition("tailwind") {
+        modifier = chain(modifier, 8192);
+    }
+    // Showdown's `modify`: the value times the multiplier, rounded half down.
+    ((stat * modifier + 2047) / 4096).min(MOST)
+}
+
+/// A Pokémon's Speed for ordering, as Champions' `getActionSpeed`: negative under Trick
+/// Room, so that the slowest go first.
+pub(crate) fn action_speed(state: &BattleState, id: PokemonId) -> i32 {
+    let speed = speed(state, id);
+    if state.has_field("trickroom") {
+        -speed
+    } else {
+        speed
+    }
+}
+
+/// Showdown's `chainModify`: two multipliers in 4096ths, multiplied and rounded.
+const fn chain(previous: i32, next: i32) -> i32 {
+    (previous * next + 2048) >> 12
 }
 
 /// A stat at a stage. Showdown multiplies by 1, 1.5, 2 … 4 for a raised stage and
@@ -38,7 +75,7 @@ impl Battle<'_> {
     /// Records the Speed of everyone on the field again, as Showdown's `updateSpeed`.
     pub(crate) fn update_speed(&mut self) {
         for (_, id) in self.state.active() {
-            let speed = action_speed(self.state.pokemon(id));
+            let speed = action_speed(&self.state, id);
             self.state.pokemon_mut(id).set_recorded_speed(speed);
         }
     }

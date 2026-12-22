@@ -107,6 +107,11 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
             battle.add_with_hp(id, LineKind::Switch, args);
         }
     }
+    // Showdown records each lead's Speed as it comes in, when it queues what happens next.
+    for id in &leads {
+        let speed = crate::speed::action_speed(&battle.state, *id);
+        battle.state.pokemon_mut(*id).set_recorded_speed(speed);
+    }
     switch_in::run(battle, &leads)?;
     next_turn::begin(battle)
 }
