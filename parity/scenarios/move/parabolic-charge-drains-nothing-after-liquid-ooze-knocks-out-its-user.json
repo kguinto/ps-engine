@@ -1,0 +1,114 @@
+{
+  "about": "Parabolic Charge drains its partner's Liquid Ooze first, which knocks out its user, so it drains nothing from the foes",
+  "subjects": [
+    "ability:liquidooze"
+  ],
+  "expect": [
+    "|-damage|p1a: Raichu|0 fnt|[from] ability: Liquid Ooze|[of] p1b: Snorlax\n|-damage|p1a: Raichu|0 fnt|[from] ability: Liquid Ooze|[of] p1b: Snorlax\n|split|p2\n|-damage|p2b: Snorlax|210/235\n|-damage|p2b: Snorlax|89/100\n|faint|p1a: Raichu"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "raichu",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "focussash",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "paraboliccharge"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "liquidooze",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "jolly",
+          "stat_points": {
+            "hp": 0,
+            "atk": 32,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "drillrun"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1 1, move 1"
+    }
+  ]
+}

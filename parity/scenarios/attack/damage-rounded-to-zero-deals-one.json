@@ -1,0 +1,119 @@
+{
+  "about": "An attack whose damage rounds down to 0 deals 1, and Shell Bell heals at least 1 HP from it",
+  "subjects": [
+    "item:shellbell"
+  ],
+  "expect": [
+    "|move|p1a: Floette|Feint|p2a: Aggron\n|-resisted|p2a: Aggron|2\n|split|p2\n|-damage|p2a: Aggron|144/145\n|-damage|p2a: Aggron|99/100\n|split|p1\n|-heal|p1a: Floette|22/129|[from] item: Shell Bell|[of] p2a: Aggron"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "floette",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "shellbell",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "feint",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "aggron",
+          "gender": "M",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": null,
+          "nature": "impish",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "drillrun"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 1, move 1 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 1, move 1 1"
+    }
+  ]
+}

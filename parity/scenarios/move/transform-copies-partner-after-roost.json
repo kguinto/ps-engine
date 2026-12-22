@@ -1,0 +1,123 @@
+{
+  "about": "Transform at a partner that has used Roost copies its types from before Roost, and its Focus Energy",
+  "subjects": [
+    "move:transform",
+    "move:roost",
+    "ability:protean",
+    "move:focusenergy"
+  ],
+  "expect": [
+    "|move|p1b: Kangaskhan|Roost|p1b: Kangaskhan\n|-start|p1b: Kangaskhan|typechange|Flying|[from] ability: Protean\n|split|p1\n|-heal|p1b: Kangaskhan|119/180\n|-heal|p1b: Kangaskhan|66/100\n|-singleturn|p1b: Kangaskhan|move: Roost\n|move|p1a: Ditto|Transform|p1b: Kangaskhan"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ditto",
+          "gender": "N",
+          "shiny": false,
+          "ability": "limber",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "transform",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "kangaskhan",
+          "gender": "F",
+          "shiny": false,
+          "ability": "protean",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "roost"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "garchomp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dragonclaw"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 2, move 1",
+      "p2": "move 1 2, move 1"
+    },
+    {
+      "p1": "move 1 -2, move 2",
+      "p2": "move 1 2, move 1"
+    }
+  ]
+}
