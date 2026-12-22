@@ -18,6 +18,7 @@ mod snowwarning;
 mod speedboost;
 mod stall;
 mod swiftswim;
+mod trace;
 
 use super::Hooks;
 use crate::battle::Battle;
@@ -46,6 +47,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
+        "trace" => trace::HOOKS,
         _ => return None,
     })
 }

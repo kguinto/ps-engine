@@ -99,8 +99,8 @@ cargo xtask parity find-seed attack/crit-ignores-defense-boost
 ```
 
 A scenario is a doubles battle unless its `game_type` is `singles`, which plays it in
-Showdown's BSS format for the regulation. The engine doesn't have singles yet, so those stop
-at "unported: singles" once the setup has been compared. Random battles are all doubles.
+Showdown's BSS format for the regulation, and on the engine as singles. Random battles are all
+doubles.
 
 A step's choices can list some that Showdown refuses, tried in order before the real ones, each
 with one side's choice: `"refused": [{ "p1": "move 1, switch 3" }]`. Recording fails if
@@ -385,6 +385,18 @@ Each step says what the engine did with it: played it, stopped there, or never r
 If the engine went wrong before the battle, it reached none, and the reason is at the top.
 The engine's side is empty for a step it didn't finish, which is every step until it can play
 one. For the step where it first differs, the two logs are lined up, with what differs marked.
+
+For a step it finished, the engine's side also has its own trace, which every step gives back:
+which of its effects' handlers ran, such as `ability:intimidate (p1a) onStart`, what changed
+through its operations, such as `p2a atk 0 → -1`, each roll, with its name and whether its
+result was drawn, given by name or the likeliest, and each damage calculation step by step,
+with its steps named as the harness names Showdown's. Where a calculation differs from
+Showdown's of the same hit, the first step that differs is named, with both sides' values.
+Each comes just above the line of the
+engine's log that followed it, beside Showdown's trace for the same line, so where the two do
+different things the first can be found, not only the line that came out wrong. It's only
+shown, never compared: the two record different things at different places. The checker puts
+it in the viewer's terms in `checker/src/engine_events.rs`.
 A step runs from one decision to the next, so a turn can take several, when someone has to
 choose a Pokémon partway through.
 

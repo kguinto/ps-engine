@@ -30,6 +30,11 @@ pub struct Pokemon {
     shiny: bool,
     base_ability: AbilityId,
     ability: AbilityId,
+    /// Whether its ability has started and is waiting for something to act on, as
+    /// Trace's `seek` in Showdown's ability state. Its ability starting sets it; changing
+    /// ability or leaving the field clears it.
+    #[serde(default)]
+    pub(crate) seeking: bool,
     item: Option<ItemId>,
     last_item: Option<ItemId>,
     nature: NatureId,
@@ -147,6 +152,7 @@ impl Pokemon {
             shiny: set.shiny,
             base_ability: set.ability,
             ability: set.ability,
+            seeking: false,
             item: set.item,
             last_item: None,
             nature: set.nature,
@@ -338,11 +344,17 @@ impl Pokemon {
         };
         self.recorded_speed = i32::from(stats.spe);
         self.ability = ability;
+        self.seeking = false;
         self.base_ability = ability;
     }
 
     pub(crate) const fn volatiles_mut(&mut self) -> &mut BTreeMap<EffectName, Option<u8>> {
         &mut self.volatiles
+    }
+
+    pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
+        self.ability = ability;
+        self.seeking = false;
     }
 
     pub(crate) const fn set_last_move(&mut self, id: MoveId) {
@@ -360,6 +372,7 @@ impl Pokemon {
         self.boosts = Boosts::default();
         self.volatiles.clear();
         self.ability = self.base_ability;
+        self.seeking = false;
         self.last_move = None;
         self.recorded_speed = i32::from(self.stats.spe);
     }

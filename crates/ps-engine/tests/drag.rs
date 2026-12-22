@@ -42,6 +42,7 @@ fn started(p1: Vec<PokemonSet>, p2: Vec<PokemonSet>) -> BattleState {
     let sizes = [p1.len(), p2.len()];
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
+        game_type: ps_engine::GameType::Doubles,
         patch: None,
         players: [player("Red", p1), player("Blue", p2)],
     })

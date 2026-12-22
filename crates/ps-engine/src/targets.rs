@@ -7,6 +7,10 @@
 //! the `move` line to name, which is the roll `t1:p1a:rockslide:shown-target`; it
 //! changes nothing else.
 //!
+//! In singles a move aimed at one Pokémon can be chosen without a target. Showdown's
+//! `getRandomTarget` then aims it at the user if it can be, at nobody if it's aimed only
+//! at an ally, and otherwise at the foe.
+//!
 //! When a chosen target has gone, Showdown picks another at random, which isn't ported.
 
 use std::borrow::Cow;
@@ -14,8 +18,8 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::moves;
 use crate::{
-    EffectMoment, Moment, MoveId, MoveTarget, Pick, PokemonId, Position, Question, RollId,
-    RollValue, StepError,
+    EffectMoment, GameType, Moment, MoveId, MoveTarget, Pick, PokemonId, Position, Question,
+    RollId, RollValue, Slot, StepError,
 };
 
 /// Who a move is aimed at.
@@ -31,8 +35,9 @@ pub(crate) const fn spread(kind: MoveTarget) -> bool {
     matches!(kind, MoveTarget::AllAdjacent | MoveTarget::AllAdjacentFoes)
 }
 
-/// Who a move is aimed at. `occurrence` is which use of the move this will be this
-/// turn, for the name of its roll.
+/// Who a move is aimed at, or `None` if there's nobody it can be: a move aimed only at an
+/// ally in singles. `occurrence` is which use of the move this will be this turn, for
+/// the name of its roll.
 ///
 /// # Errors
 ///
@@ -43,7 +48,7 @@ pub(crate) fn aim(
     id: MoveId,
     chosen: Option<Position>,
     occurrence: u8,
-) -> Result<Aim, StepError> {
+) -> Result<Option<Aim>, StepError> {
     let position = battle
         .state
         .position(user)
@@ -54,10 +59,10 @@ pub(crate) fn aim(
         kind,
         MoveTarget::Self_ | MoveTarget::AllySide | MoveTarget::All
     ) {
-        return Ok(Aim {
+        return Ok(Some(Aim {
             shown: user,
             targets: vec![user],
-        });
+        }));
     }
     if spread(kind) {
         let foes = battle.foes(user);
@@ -101,17 +106,28 @@ pub(crate) fn aim(
             );
         }
         targets.extend(foes);
-        return Ok(Aim { shown, targets });
+        return Ok(Some(Aim { shown, targets }));
     }
-    let aimed = chosen
-        .filter(|at| moves::valid_target(kind, position, *at))
+    let at = match chosen {
+        Some(at) => Some(at).filter(|at| moves::valid_target(kind, position, *at)),
+        // In doubles, Showdown aims a move without a target at random.
+        None if battle.state.game_type() == GameType::Doubles => {
+            return Err(StepError::Unported(Cow::Borrowed("a move aimed at random")));
+        }
+        None => match kind {
+            MoveTarget::AdjacentAllyOrSelf => Some(position),
+            MoveTarget::AdjacentAlly => return Ok(None),
+            _ => Some(Position::new(position.side.foe(), Slot::A)),
+        },
+    };
+    let aimed = at
         .and_then(|at| battle.state.at(at))
         .filter(|id| battle.state.pokemon(*id).hp() > 0)
         .ok_or(StepError::Unported(Cow::Borrowed(
             "a move whose target has gone",
         )))?;
-    Ok(Aim {
+    Ok(Some(Aim {
         shown: aimed,
         targets: vec![aimed],
-    })
+    }))
 }

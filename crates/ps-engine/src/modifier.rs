@@ -25,6 +25,11 @@ impl Modifier {
     /// ×1.3, written by Showdown as 5325/4096: terrains' boost.
     pub const TERRAIN: Self = Self(5325);
 
+    /// The multiplier in 4096ths.
+    pub const fn in_4096ths(self) -> u32 {
+        self.0
+    }
+
     /// This and another together, rounded to the nearest 4096th, halves up: Showdown's
     /// `chain` and `chainModify`.
     #[must_use]

@@ -306,6 +306,16 @@ impl<'a> Dice<'a> {
         Ok(number)
     }
 
+    /// The records of the rolls made so far.
+    pub(crate) fn records(&self) -> &[RollRecord] {
+        &self.records
+    }
+
+    /// Whether results that aren't chosen by name come from a list of numbers.
+    pub(crate) const fn draws_numbers(&self) -> bool {
+        matches!(self.rolls.rest, Rest::List(_))
+    }
+
     /// The records of every roll, how many numbers were used, and the chosen rolls that
     /// didn't come up or didn't fit.
     pub(crate) fn finish(self) -> Thrown {

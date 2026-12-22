@@ -15,11 +15,14 @@
 
 use crate::battle::Battle;
 use crate::effects::{self, Hook};
-use crate::{Effect, Moment, PokemonId, Position, Question, StepError};
+use crate::trace::Holding;
+use crate::{Effect, Handler, Moment, PokemonId, Position, Question, StepError};
 
 /// An effect waiting to act.
 struct Waiting {
     hook: Hook,
+    /// Whether it acts because anyone came in, rather than its holder.
+    handler: Handler,
     holder: PokemonId,
     position: Position,
     effect: Effect,
@@ -29,9 +32,8 @@ struct Waiting {
 /// own, then checks for waiting effects.
 pub(crate) fn run(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(), StepError> {
     run_effects(battle, entering)?;
-    // Showdown runs `Update` on everyone on the field. Nothing ported acts then.
-    battle.count_moment(Question::EffectOrder);
-    Ok(())
+    // Showdown runs `Update` on everyone on the field.
+    battle.check_waiting()
 }
 
 /// Runs the effects of Pokémon that have just come in together: Showdown's `runSwitch`.
@@ -65,6 +67,7 @@ pub(crate) fn run_effects(
             Effect::Move(_) | Effect::Condition(_) => unreachable!("only abilities and items"),
         };
         if holder.hp() > 0 && still {
+            battle.trace_handler(w.effect, Holding::Pokemon(w.holder), w.handler);
             (w.hook.run)(battle, w.holder)?;
         }
     }
@@ -90,10 +93,15 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
             let hooks = hooks.expect("everyone on the field has only ported effects");
             let hook = hooks
                 .any_switch_in
-                .or_else(|| hooks.switch_in.filter(|_| entering.contains(&holder)));
-            if let Some(hook) = hook {
+                .map(|hook| (hook, Handler::AnySwitchIn))
+                .or_else(|| {
+                    let start = hooks.switch_in.filter(|_| entering.contains(&holder));
+                    start.map(|hook| (hook, Handler::Start))
+                });
+            if let Some((hook, handler)) = hook {
                 waiting.push(Waiting {
                     hook,
+                    handler,
                     holder,
                     position,
                     effect,

@@ -20,8 +20,8 @@
 //! carries on with the slot empty in all but name: the fainted Pokémon stays there.
 
 use crate::battle::Battle;
-use crate::state::{ACTIVE_PER_SIDE, Progress};
-use crate::{Arg, BattleResult, LineKind, PokemonId, Position, Question, SideId, Slot};
+use crate::state::{MOST_ACTIVE_PER_SIDE, Progress};
+use crate::{Arg, BattleResult, Change, LineKind, PokemonId, Position, SideId, StepError};
 
 impl Battle<'_> {
     /// Whether a Pokémon counts as fainted: out of HP, and no longer waiting to faint.
@@ -53,9 +53,10 @@ impl Battle<'_> {
         while !self.faint_queue.is_empty() {
             // It's named on the field as it faints.
             let id = self.faint_queue[0];
-            let args = vec![Arg::Pokemon(self.pokemon_ref(id))];
+            let shown = self.pokemon_ref(id);
             self.faint_queue.remove(0);
-            self.add(LineKind::Faint, args);
+            self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
+            self.trace_change(|_| Change::Fainted { pokemon: shown });
             self.state.pokemon_mut(id).leave_field();
             last = Some(id);
         }
@@ -83,13 +84,13 @@ impl Battle<'_> {
     /// What Showdown does after each action: resolves the faint queue and checks for a win
     /// even if no one fainted, then checks for waiting effects (`Update`), which is a
     /// moment. Says whether the battle has ended, when nothing more happens.
-    pub(crate) fn after_action(&mut self) -> bool {
+    pub(crate) fn after_action(&mut self) -> Result<bool, StepError> {
         self.resolve_faints(true, true);
         if self.state.ended() {
-            return true;
+            return Ok(true);
         }
-        self.count_moment(Question::EffectOrder);
-        false
+        self.check_waiting()?;
+        Ok(false)
     }
 
     /// Showdown's `checkWin`: ends the battle if a side has no Pokémon left, and says
@@ -138,12 +139,12 @@ impl Battle<'_> {
     /// Showdown's `checkFainted`: marks the fainted Pokémon on the field of each side that
     /// has someone to bring in, and gives the slots that have to be replaced, if any.
     pub(crate) fn mark_for_replacement(&mut self) -> Option<[[bool; 2]; 2]> {
-        let mut slots = [[false; ACTIVE_PER_SIDE]; 2];
+        let mut slots = [[false; MOST_ACTIVE_PER_SIDE]; 2];
         for side in SideId::ALL {
             if !self.can_bring_in(side) {
                 continue;
             }
-            for (i, slot) in [Slot::A, Slot::B].into_iter().enumerate() {
+            for (i, &slot) in self.state.slots().iter().enumerate() {
                 let Some(id) = self.state.at(Position::new(side, slot)) else {
                     continue;
                 };
@@ -163,7 +164,7 @@ impl Battle<'_> {
             .side(side)
             .lineup()
             .iter()
-            .skip(ACTIVE_PER_SIDE)
+            .skip(self.state.active_per_side())
             .any(|&index| !self.fainted(PokemonId { side, index }))
     }
 }

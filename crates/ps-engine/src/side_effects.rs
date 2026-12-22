@@ -20,10 +20,12 @@ use std::borrow::Cow;
 
 use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
+use crate::Remaining;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::moves;
 use crate::recharge;
+use crate::trace::Holding;
 use crate::{
     AbilityId, BoostStat, ConditionId, Direction, Effect, EffectName, Moment, Question, RollId,
     RollTarget, StepError, TypeName,
@@ -125,9 +127,16 @@ fn apply(
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
             let flinch = EffectName::new("flinch").expect("an effect");
-            let target = battle.state.pokemon_mut(hit.target);
             // It lasts until the end of the turn.
-            target.volatiles_mut().entry(flinch).or_insert(Some(1));
+            if !battle
+                .state
+                .pokemon(hit.target)
+                .volatiles()
+                .contains_key(&flinch)
+            {
+                let on = Holding::Pokemon(hit.target);
+                battle.set_condition(on, flinch, Remaining::Turns(1));
+            }
         }
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(

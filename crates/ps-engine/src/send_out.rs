@@ -20,7 +20,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::{Arg, HpInfo, LineKind, PokemonId, Position, Question, Slot, StepError, speed};
+use crate::{Arg, HpInfo, LineKind, PokemonId, Position, Slot, StepError, speed};
 
 /// A switch chosen for this turn.
 #[derive(Clone, Copy, Debug)]
@@ -45,7 +45,7 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
         )));
     }
     // Pursuit's chance, then the check for waiting effects after it.
-    battle.count_moment(Question::EffectOrder);
+    battle.check_waiting()?;
     battle.state.pokemon_mut(user).leave_field();
     take_place(battle, target, position);
     come_in(battle, target, Entry::Switch);

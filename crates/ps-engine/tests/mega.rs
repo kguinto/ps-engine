@@ -43,6 +43,7 @@ fn started(p1: [PokemonSet; 2], p2: [PokemonSet; 2]) -> BattleState {
     let state = BattleState::new(&BattleSpec {
         regulation: RegulationId::new("M-D").unwrap(),
         patch: None,
+        game_type: ps_engine::GameType::Doubles,
         players: [player("Red", p1), player("Blue", p2)],
     })
     .unwrap();

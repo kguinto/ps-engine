@@ -3,24 +3,27 @@
 //! A battle is a value. [`BattleState::new`] builds one from a [`BattleSpec`],
 //! and [`step`] takes a state, the players' [`Choices`] and the [`Rolls`], and
 //! returns the state at the next decision. The same inputs always give the same
-//! result, and the state passed in is never changed.
+//! result, and the state passed in is never changed. With the state come the step's
+//! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
+//! [`step_with`] can leave out.
 //!
 //! **A battle can be started, and turns played in which every Pokémon uses a status
 //! move, an attack or a switch, until one side has no Pokémon left.** Setting one up
 //! checks that everything in it exists in the patch and works out stats and PP. The
 //! first step writes the log's header and team preview, and the second takes both
-//! teams, sends out the leads and asks for the first moves. Each step after that plays a
-//! turn: the switches, then Mega Evolutions, then the moves in order of priority and
-//! Speed, then the end of the turn. If Pokémon fainted and their sides have others to
-//! bring in, the step ends there, and the next takes who replaces them. Attacks deal
-//! damage as Showdown works it out, with critical hits, type effectiveness and accuracy,
-//! hit one Pokémon or all those next to their user, once or several times, and their
-//! side effects can change stats, make the target flinch, or paralyse it. Moves such as
-//! Roar and Dragon Tail drag in a Pokémon at random. Paralysis is the only status
-//! condition. U-turn and other moves that switch their user out, and other status
-//! conditions, aren't supported yet, and few abilities, items and moves are ported. A
-//! battle stops with [`StepError::Unported`], naming what it needed, when it comes to
-//! one: for an ability or item, when a Pokémon holding it comes in.
+//! teams, sends out the leads and asks for the first moves. Battles are singles or
+//! doubles ([`GameType`]). Each step after that plays a turn: the switches, then Mega
+//! Evolutions, then the moves in order of priority and Speed, then the end of the turn.
+//! If Pokémon fainted and their sides have others to bring in, the step ends there, and
+//! the next takes who replaces them. Attacks deal damage as Showdown works it out, with
+//! critical hits, type effectiveness and accuracy, hit one Pokémon or all those next to
+//! their user, once or several times, and their side effects can change stats, make the
+//! target flinch, or paralyse it. Moves such as Roar and Dragon Tail drag in a Pokémon
+//! at random. Paralysis is the only status condition. U-turn and other moves that switch
+//! their user out, and other status conditions, aren't supported yet, and few
+//! abilities, items and moves are ported. A battle stops with [`StepError::Unported`],
+//! naming what it needed, when it comes to one: for an ability or item, when a Pokémon
+//! holding it comes in.
 //!
 //! ```
 //! use ps_engine::{
@@ -45,6 +48,7 @@
 //! let state = BattleState::new(&BattleSpec {
 //!     regulation: RegulationId::new("M-D").unwrap(),
 //!     patch: None,
+//!     game_type: ps_engine::GameType::Doubles,
 //!     players: [player("Red"), player("Blue")],
 //! })?;
 //! assert_eq!(state.phase(), Phase::NotStarted);
@@ -117,6 +121,7 @@ mod step;
 mod switch_in;
 mod targets;
 mod team_choice;
+mod trace;
 mod trapping;
 mod turn;
 mod turn_choice;
@@ -137,9 +142,12 @@ pub use rolls::{
     BoostStat, Direction, EffectMoment, Moment, Odds, ParseRollIdError, Pick, Question, Rest,
     RollId, RollOption, RollRecord, RollTarget, RollValue, Rolls, Stage,
 };
-pub use spec::{BattleSpec, PlayerSpec, PokemonSet, SpecError, SpecProblem};
+pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
 pub use step::{
-    MidTurnPlan, StepError, StepOutput, SwitchReason, TurnInput, TurnOutput, Unavailable,
-    legal_choices, run_turn, step,
+    MidTurnPlan, StepError, StepOptions, StepOutput, SwitchReason, TurnInput, TurnOutput,
+    Unavailable, legal_choices, run_turn, step, step_with,
+};
+pub use trace::{
+    CalculationStep, Change, DamageCalculation, Handler, Holder, Remaining, TraceEvent,
 };
