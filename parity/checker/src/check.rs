@@ -248,6 +248,8 @@ fn take_step(
                 .copied()
                 .chain(std::iter::repeat_n(0, MORE_NUMBERS))
                 .collect();
+            // Any error from this run is dropped, so a roll that can't be compared yet
+            // there shows as the numbers running out rather than as unported.
             let more = step(&more).ok().and_then(|output| played(&output).ok());
             return Err(more.map_or_else(
                 || Stop::Failed(StepError::RollsExhausted.to_string()),
@@ -364,6 +366,48 @@ fn check_setup(expected: &Snapshot, state: &BattleState) -> Option<Mismatch> {
 mod tests {
     use super::*;
     use crate::recording::tests::example;
+
+    /// What [`Stop::RanOut`] says, when the engine did `played` with more numbers.
+    fn ran_out(change: impl FnOnce(&mut compare::Played)) -> Verdict {
+        let expected = example().1.steps.pop().unwrap();
+        let mut played = compare::tests::perfect(&expected);
+        change(&mut played);
+        Stop::RanOut(Box::new(played)).verdict(2, &expected)
+    }
+
+    #[test]
+    fn running_out_shows_a_tie_that_doesnt_fit() {
+        let name = "t1:after-p2a:move-order";
+        let verdict = ran_out(|played| {
+            played.ties.push(compare::Tie {
+                name: name.parse().unwrap(),
+                tied: vec![ps_engine::Position::P1A, ps_engine::Position::P2B],
+                rolls_before: 0,
+            });
+        });
+        let Verdict::Mismatch(Mismatch::Difference(difference)) = verdict else {
+            panic!("{verdict:?}");
+        };
+        let tie = Part::Tie(name.to_owned());
+        assert_eq!(
+            difference.place,
+            Place::Step {
+                index: 2,
+                part: tie
+            }
+        );
+    }
+
+    #[test]
+    fn running_out_without_a_wrong_tie_says_so() {
+        let ran_out_of_numbers = failure(Some(2), StepError::RollsExhausted.to_string());
+        assert_eq!(ran_out(|_| {}), ran_out_of_numbers);
+        // A roll past the real numbers is made up, so it isn't shown.
+        assert_eq!(
+            ran_out(|played| played.rolls.push(Roll(2, 0))),
+            ran_out_of_numbers
+        );
+    }
 
     #[test]
     fn the_engine_starts_the_battle_and_stops_at_the_first_attack() {
