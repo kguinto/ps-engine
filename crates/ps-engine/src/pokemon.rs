@@ -46,13 +46,26 @@ pub struct Pokemon {
     can_mega: Option<SpeciesId>,
     pub(crate) unseen: Unseen,
     marked_fainted: bool,
+    pub(crate) trapped: Trapped,
+}
+
+/// Whether a Pokémon can't switch out this turn, worked out as the turn starts
+/// (`trapping.rs`). Showdown's `trapped`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Trapped {
+    /// It can switch out.
+    #[default]
+    No,
+    /// It can't, but if it's the last Pokémon on its side's field its player isn't told
+    /// until they try, as with a foe's Shadow Tag. Showdown's `'hidden'`.
+    Hidden,
 }
 
 /// What its player isn't told while it's the last Pokémon on its side's field, as
 /// Showdown's `maybeDisabled`, `maybeLocked` and `maybeTrapped`. The request says only
 /// that something might be so (`ask.rs`), and a refused choice can show it
-/// (`reveal.rs`). Nothing the engine has sets them yet: Imprison and the trapping
-/// abilities aren't ported.
+/// (`reveal.rs`). They're worked out as each turn starts (`next_turn.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Unseen {
     /// Some of its moves might be disabled: those disabled with [`MoveSlot::hidden`].
@@ -149,6 +162,7 @@ impl Pokemon {
             can_mega,
             unseen: Unseen::default(),
             marked_fainted: false,
+            trapped: Trapped::No,
         })
     }
 

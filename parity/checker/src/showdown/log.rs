@@ -53,9 +53,13 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     let mut text = format!("|{}", kind(line.kind)?);
     for (i, arg) in line.args.iter().enumerate() {
         text.push('|');
-        // What an `-activate` line is about is named with its kind, unlike the rest of it:
-        // `-activate|p1a: Snorlax|move: Spite|Recover|4`.
-        let full = line.kind == LineKind::Activate && i == 1;
+        // What an `-activate`, `-start` or `cant` line is about is named with its kind,
+        // unlike the rest of it: `-activate|p1a: Snorlax|move: Spite|Recover|4`,
+        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`.
+        let full = matches!(
+            line.kind,
+            LineKind::Activate | LineKind::VolatileStart | LineKind::Cant
+        ) && i == 1;
         match arg {
             Arg::Effect(effect) if full => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
@@ -177,6 +181,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Heal => "-heal",
         LineKind::Activate => "-activate",
         LineKind::SingleTurn => "-singleturn",
+        LineKind::VolatileStart => "-start",
         LineKind::Switch => "switch",
         LineKind::Faint => "faint",
         LineKind::Win => "win",

@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 107 of 1539 |
+| Scenarios matched | 110 of 1539 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -815,15 +815,15 @@
 | choice/default-skips-move-blocked-by-imprison-in-singles | unported: singles |
 | choice/default-skips-moves-the-request-shows-disabled | match |
 | choice/disabled-move-is-refused-as-unavailable-then-invalid | match |
-| choice/move-blocked-by-imprison-is-refused | unported: move: Imprison |
+| choice/move-blocked-by-imprison-is-refused | match |
 | choice/move-blocked-by-imprison-is-refused-in-singles | unported: singles |
 | choice/move-choices-that-are-refused | match |
 | choice/move-named-while-recharging-needs-a-target | unported: move: Hyper Beam |
 | choice/revival-blessing-choices | unported: move: Revival Blessing |
 | choice/switch-choices-that-are-refused | match |
-| choice/switch-while-trapped-is-refused | unported: ability: Shadow Tag |
+| choice/switch-while-trapped-is-refused | match |
 | choice/team-choices-that-are-refused | match |
-| choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: move: Imprison |
+| choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: a choice refused with a new request |
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
 | condition/burn-from-flame-body | unported: ability: Flame Body |
 | condition/choice-lock-after-magic-room | unported: move: Magic Room |
@@ -1379,7 +1379,7 @@
 | move/hurricane-in-sun | unported: move: Hurricane |
 | move/ice-spinner-ends-terrain | unported: move: Ice Spinner |
 | move/ice-spinner-ends-terrain-through-substitute | unported: move: Ice Spinner |
-| move/imprison-blocks-shared-moves | unported: move: Imprison |
+| move/imprison-blocks-shared-moves | match |
 | move/infernal-parade-stronger-on-status | unported: move: Infernal Parade |
 | move/ingrain-grounds-a-flying-type | unported: move: Ingrain |
 | move/ingrain-heals-and-holds-ground | unported: move: Ingrain |

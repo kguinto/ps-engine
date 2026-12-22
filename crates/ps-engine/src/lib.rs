@@ -114,6 +114,7 @@ mod step;
 mod switch_in;
 mod targets;
 mod team_choice;
+mod trapping;
 mod turn;
 mod turn_choice;
 mod type_chart;
