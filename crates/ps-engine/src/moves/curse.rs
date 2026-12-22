@@ -29,12 +29,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 "Curse from a Ghost type",
             )));
         }
-        let boosts = pokemon.boosts();
-        let changes = CHANGES
-            .iter()
-            .any(|&(stat, by)| (-6..=6).contains(&(boosts.get(stat) + by)));
         let curse = Effect::Move(MoveId::new("curse").expect("Curse is a move"));
-        battle.boost(user, &CHANGES, curse, false);
-        Ok(changes)
+        Ok(battle.boost(user, &CHANGES, Some(user), curse, false))
     },
 };

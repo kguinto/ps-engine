@@ -21,6 +21,7 @@ mod chillyreception;
 mod curse;
 mod helpinghand;
 pub(crate) mod imprison;
+mod partingshot;
 mod revivalblessing;
 mod spite;
 mod tailwind;
@@ -69,6 +70,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "chillyreception" => chillyreception::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
+        "partingshot" => partingshot::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,

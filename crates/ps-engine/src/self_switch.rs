@@ -19,9 +19,10 @@
 //! (`moves/revivalblessing.rs`): its user is marked whether or not anyone can come in,
 //! and Pursuit gets no chance, since the user stays.
 //!
-//! Chilly Reception marks its user from its code, after setting the snow
-//! (`moves/chillyreception.rs`). Baton Pass, Shed Tail and Parting Shot also switch their
-//! users out, but do more, so they aren't ported (`moves.rs`).
+//! Parting Shot marks its user from its code, only if it lowered a stat
+//! (`moves/partingshot.rs`), and Chilly Reception after setting the snow
+//! (`moves/chillyreception.rs`). Baton Pass and Shed Tail also switch their users out,
+//! but do more, so they aren't ported (`moves.rs`).
 
 use crate::battle::Battle;
 use crate::state::{Progress, RestOfTurn};

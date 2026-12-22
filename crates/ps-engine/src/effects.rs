@@ -6,10 +6,10 @@
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
 //! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
-//! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`) and once an
-//! attack has hurt it (`onDamagingHit`). Some act only in a calculation, such as
-//! Choice Scarf on Speed or Prankster on priority, and have no moments: their files say
-//! where the calculation is.
+//! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`), once an
+//! attack has hurt it (`onDamagingHit`) and before its stats change (`onTryBoost`).
+//! Some act only in a calculation, such as Choice Scarf on Speed or Prankster on
+//! priority, and have no moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -27,6 +27,7 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
+use crate::stat_changes::Attempt;
 use crate::trace::Holding;
 use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError};
 
@@ -59,6 +60,18 @@ pub(crate) struct Hooks {
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
     /// holder and the hit.
     pub damaging_hit: Option<DamagingHit>,
+    /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
+    /// what changes (`stat_changes.rs`).
+    pub try_boost: Option<TryBoost>,
+}
+
+/// What an effect does to a change to its holder's stats before it's made, and its
+/// priority: higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct TryBoost {
+    /// Showdown's `onTryBoostPriority`.
+    pub priority: i8,
+    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
 }
 
 /// What an effect does once an attack has hurt its holder, called with the holder and
@@ -96,6 +109,7 @@ impl Hooks {
         modify_attack: None,
         modify_defense: None,
         damaging_hit: None,
+        try_boost: None,
     };
 }
 
