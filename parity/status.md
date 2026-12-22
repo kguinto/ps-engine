@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 151 of 1553 |
+| Scenarios matched | 155 of 1556 |
 | Battle engine scenarios matched | 97 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 27 of 47 |
 | &emsp;in `attack/` | 29 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 54 of 1358 |
+| Effect scenarios matched | 58 of 1361 |
 | &emsp;in `ability/` | 16 of 427 |
 | &emsp;in `item/` | 4 of 152 |
-| &emsp;in `move/` | 27 of 631 |
+| &emsp;in `move/` | 31 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -1204,8 +1204,11 @@
 | move/charge-from-electromorphosis | unported: ability: Electromorphosis |
 | move/charge-kept-until-electric-move | unported: move: Charge |
 | move/charge-lost-when-electric-move-is-stopped | unported: move: Charge |
-| move/chilly-reception-encored-into-another | unported: move: Chilly Reception |
-| move/chilly-reception-snow-and-switch | unported: move: Chilly Reception |
+| move/chilly-reception-encored-into-another | unported: move: Encore |
+| move/chilly-reception-fails-in-snow-with-no-one-left | match |
+| move/chilly-reception-snow-and-switch | match |
+| move/chilly-reception-twice-in-a-turn | match |
+| move/chilly-reception-with-no-one-to-bring-in-stays-in | match |
 | move/clangorous-soul-fails-at-max-stats | unported: move: Clangorous Soul |
 | move/clangorous-soul-raises-all-stats | unported: move: Clangorous Soul |
 | move/clear-smog-resets-stat-changes | unported: move: Clear Smog |

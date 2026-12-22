@@ -1,17 +1,17 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: its targets are found (`targets.rs`). A Pokémon that flinched can't move, a
-//! foe's Imprison may stop the move (`moves/imprison.rs`), and so may paralysis
-//! (`paralysis.rs`). PP is taken, or the move can't be used if there's none left. The
-//! log says the move was used. Then the steps that decide which targets it reaches run
-//! (`hit_steps.rs`), and an attack hits them (`attack.rs`). A status move changes
-//! stats, heals, gives a status, or does what its code does instead; Showdown writes
-//! `-fail` for one only where something said it failed: healing at full HP, a status
-//! that can't start (`changes.rs`), forcing a switch with no one to bring in, or its
-//! code. A move such as Roar marks its target to be forced out (`drag.rs`). Stats that
-//! can't go any further say so on their own lines. Last, effects that act after any move
-//! do.
+//! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
+//! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
+//! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
+//! taken, or the move can't be used if there's none left. The log says the move was
+//! used. Then the steps that decide which targets it reaches run (`hit_steps.rs`), and
+//! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
+//! status, or does what its code does instead; Showdown writes `-fail` for one only where
+//! something said it failed: healing at full HP, a status that can't start
+//! (`changes.rs`), forcing a switch with no one to bring in, or its code. A move such as
+//! Roar marks its target to be forced out (`drag.rs`). Stats that can't go any further
+//! say so on their own lines. Last, effects that act after any move do.
 //!
 //! A move with nobody to go at, as one aimed only at an ally in singles, is written with
 //! the target `null` and `[notarget]`, and fails, after its PP is taken.
@@ -83,6 +83,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         action.target,
         battle.next_use(position, name),
     )?;
+    // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
+    moves::before_move(battle, user, id);
     // A flinch stops the move before PP is taken, and before effects that act after a
     // move: Showdown's `BeforeMove`.
     let flinch = EffectName::new("flinch").expect("an effect");
