@@ -1,5 +1,5 @@
 // Tests which effect a block of the battle engine's code is about, with lines like those in
-// Showdown's build, and that an exclusion of a block moved to an effect is checked there.
+// Showdown's build, and how exclusions decide which blocks move and where they're checked.
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { reportEffects } from '../src/effect-report.ts';
 import type { EffectReport } from '../src/effect-report.ts';
 import { countTowardsEffects, creditEffects, effectBehind } from '../src/engine-effects.ts';
 import { exclusionProblems, withoutExcluded } from '../src/exclusions.ts';
+import type { Exclusion } from '../src/exclusions.ts';
 import type { Uses } from '../src/measure.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'engine-effects-'));
@@ -114,64 +115,100 @@ test('a block about an effect moves to it, and the rest stay', () => {
   assert.deepEqual(credit([other]), [{ ignores: [other] }, undefined]);
 });
 
-test('an exclusion of a block moved to an effect is checked under that effect', () => {
-  const file = join(folder, 'battle.js');
-  const [start, klutz, end] = [
-    'ignores() {\n    if (this.hasAbility("klutz")) ',
-    'return true;',
-    '\n  }',
-  ];
-  const text = `${start}${klutz}${end}`;
-  writeFileSync(file, text);
-  const engine = [
-    { effect: 'engine:pokemon', name: 'ignores', place: { file, start: 0, end: text.length } },
-  ];
-  const exclusions = [
-    {
-      reason: 'a test',
-      needs: [],
-      effects: [],
-      blocks: [{ effect: 'ability:klutz', callback: 'engine:pokemon ignores', code: klutz }],
-    },
-  ];
+/** A method whose one block is about Klutz. */
+const klutzFile = join(folder, 'battle.js');
+const [klutzStart, klutz, klutzEnd] = [
+  'ignores() {\n    if (this.hasAbility("klutz")) ',
+  'return true;',
+  '\n  }',
+];
+const klutzText = `${klutzStart}${klutz}${klutzEnd}`;
+const ignores = [
+  {
+    effect: 'engine:pokemon',
+    name: 'ignores',
+    place: { file: klutzFile, start: 0, end: klutzText.length },
+  },
+];
 
-  const check = (ranKlutz: boolean) => {
-    const marks = new Uint8Array(text.length).fill(1);
+const excluding = (effects: string[], ...blocks: Exclusion['blocks']) => [
+  { reason: 'a test', needs: [], effects, blocks },
+];
 
-    if (!ranKlutz) {
-      marks.fill(0, start.length, start.length + klutz.length);
-    }
+/**
+ * Counts the method towards Klutz, with or without the block having run, and checks the
+ * exclusions as coverage.ts does.
+ */
+function countKlutz(ranKlutz: boolean, exclusions: Exclusion[]) {
+  writeFileSync(klutzFile, klutzText);
+  const marks = new Uint8Array(klutzText.length).fill(1);
 
-    const ran = new Map([[file, marks]]);
-    const uses = new Map<string, Uses>();
-    const effects = reportEffects({
-      callbacks: [],
-      withoutCode: ['ability:klutz'],
-      generation: 9,
-      uses,
-      ran,
-    });
-    const reports = reportEffects({ callbacks: engine, generation: 9, uses, ran });
-    const counted = countTowardsEffects(reports, effects, exclusions, {
-      engine,
-      generation: 9,
-      ran,
-    });
-    return {
-      problems: exclusionProblems({ ...effects, ...reports }, exclusions),
-      counted: withoutExcluded(effects, exclusions)['ability:klutz'],
-      engine: counted['engine:pokemon'],
-    };
+  if (!ranKlutz) {
+    marks.fill(0, klutzStart.length, klutzStart.length + klutz.length);
+  }
+
+  const ran = new Map([[klutzFile, marks]]);
+  const uses = new Map<string, Uses>();
+  const generation = 9;
+  const effects = reportEffects({
+    callbacks: [],
+    withoutCode: ['ability:klutz'],
+    generation,
+    uses,
+    ran,
+  });
+  const engine = reportEffects({ callbacks: ignores, generation, uses, ran });
+  const counted = countTowardsEffects(engine, effects, exclusions, {
+    engine: ignores,
+    generation,
+    ran,
+  });
+  return {
+    problems: exclusionProblems({ ...effects, ...engine }, exclusions),
+    klutz: effects['ability:klutz']?.missed,
+    engine: counted['engine:pokemon']?.missed,
+    written: withoutExcluded(effects, exclusions)['ability:klutz']?.missed,
   };
+}
 
+test('an exclusion of a block moved to an effect is checked under that effect', () => {
+  const exclusions = excluding([], {
+    effect: 'ability:klutz',
+    callback: 'engine:pokemon ignores',
+    code: klutz,
+  });
   // No battle runs it, so the exclusion is right, and the block is left out.
-  assert.deepEqual(check(false), {
+  assert.deepEqual(countKlutz(false, exclusions), {
     problems: [],
-    counted: { scenarios: [], random: 0 },
-    engine: { scenarios: [], random: 0, missed: {} },
+    klutz: { 'engine:pokemon ignores': [klutz] },
+    engine: {},
+    written: undefined,
   });
   // A battle runs it, so the exclusion is wrong.
-  assert.deepEqual(check(true).problems, [
+  assert.deepEqual(countKlutz(true, exclusions).problems, [
     `ability:klutz engine:pokemon ignores has run this block, or no longer has it: ${klutz}`,
+  ]);
+});
+
+test('a block about an excluded effect stays with the battle engine', () => {
+  assert.deepEqual(countKlutz(false, excluding(['ability:klutz'])), {
+    problems: [],
+    klutz: undefined,
+    engine: { ignores: [klutz] },
+    written: undefined,
+  });
+});
+
+test('a block excluded under its class is left out there, and not moved', () => {
+  const exclusions = excluding([], { effect: 'engine:pokemon', callback: 'ignores', code: klutz });
+  assert.deepEqual(countKlutz(false, exclusions), {
+    problems: [],
+    klutz: undefined,
+    // Nothing is left to miss.
+    engine: undefined,
+    written: undefined,
+  });
+  assert.deepEqual(countKlutz(true, exclusions).problems, [
+    `engine:pokemon ignores has run this block, or no longer has it: ${klutz}`,
   ]);
 });
