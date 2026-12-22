@@ -452,7 +452,7 @@ impl Exercised {
 pub(crate) mod tests {
     use std::path::Path;
 
-    use parity_files::{Block, ExcludedOutcome};
+    use parity_files::{Block, ExcludedOutcome, ExclusionKind};
 
     use super::*;
 
@@ -489,6 +489,7 @@ pub(crate) mod tests {
             },
             excluded: vec![
                 Exclusion {
+                    kind: ExclusionKind::NotInChampions,
                     reason: "nothing has it".to_owned(),
                     effects: vec!["ability:airlock".to_owned()],
                     blocks: vec![],
@@ -496,6 +497,7 @@ pub(crate) mod tests {
                     outcomes: vec![],
                 },
                 Exclusion {
+                    kind: ExclusionKind::NotInChampions,
                     reason: "no Z-Moves".to_owned(),
                     effects: vec![],
                     outcomes: vec![ExcludedOutcome {
@@ -520,6 +522,20 @@ pub(crate) mod tests {
                             code: Some("x;".to_owned()),
                         },
                     ],
+                    needs: vec![],
+                },
+                Exclusion {
+                    kind: ExclusionKind::LeftOut,
+                    reason: "the turn limit, in `tie`".to_owned(),
+                    effects: vec![],
+                    outcomes: vec![],
+                    blocks: ["a;", "b;"]
+                        .map(|code| Block {
+                            effect: "engine:battle".to_owned(),
+                            callback: "tie".to_owned(),
+                            code: Some(code.to_owned()),
+                        })
+                        .to_vec(),
                     needs: vec![],
                 },
             ],

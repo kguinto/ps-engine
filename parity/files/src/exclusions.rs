@@ -13,6 +13,8 @@ use crate::{Repo, read};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Exclusion {
+    /// What sort of reason it is.
+    pub kind: ExclusionKind,
     /// Why no battle can reach it, or why it's left out although one can.
     pub reason: String,
     /// What would let a battle reach it, such as `item:powerherb`, if ps-data ever had it. A
@@ -29,6 +31,36 @@ pub struct Exclusion {
     /// that a site built from an older version can still read the data.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outcomes: Vec<ExcludedOutcome>,
+}
+
+/// What sort of reason an exclusion has. The file's opening comment says which goes where.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ExclusionKind {
+    /// A battle can reach it, but the maintainer chose to leave it out for now. The only real
+    /// gaps.
+    LeftOut,
+    /// It's for Showdown's server and tools, not for playing a battle.
+    Tools,
+    /// Only other formats, rules, mods and generations reach it.
+    OtherFormats,
+    /// It needs something Champions or ps-data doesn't have, such as a mechanic, a Pokémon, a
+    /// move, an item or an ability.
+    NotInChampions,
+    /// Nothing in a battle can make it happen: a guard that can't fail, or a case the rest of
+    /// Showdown rules out.
+    CantHappen,
+}
+
+impl ExclusionKind {
+    /// Every kind, in the order they're shown.
+    pub const ALL: [Self; 5] = [
+        Self::LeftOut,
+        Self::Tools,
+        Self::OtherFormats,
+        Self::NotInChampions,
+        Self::CantHappen,
+    ];
 }
 
 /// One answer to one of an effect's rolls, as `exercised.json` writes it.
@@ -103,6 +135,7 @@ mod tests {
     fn an_answer_can_be_yes_or_no_a_number_or_an_id() {
         let exclusion: Exclusion = toml::from_str(
             r#"
+            kind = "cant-happen"
             reason = "No battle can give these."
             outcomes = [
                 { effect = "item:focusband", question = "endures", answer = false },
@@ -121,5 +154,43 @@ mod tests {
                 Answer::Id("atk".to_owned()),
             ]
         );
+    }
+
+    #[test]
+    fn every_exclusion_needs_a_kind() {
+        let without = toml::from_str::<Exclusion>(r#"reason = "x""#).unwrap_err();
+        assert!(
+            without.to_string().contains("missing field `kind`"),
+            "{without}"
+        );
+        let unknown = toml::from_str::<Exclusion>("kind = \"maybe\"\nreason = \"x\"").unwrap_err();
+        assert!(unknown.to_string().contains("unknown variant"), "{unknown}");
+        let kinds: Vec<ExclusionKind> = [
+            "left-out",
+            "tools",
+            "other-formats",
+            "not-in-champions",
+            "cant-happen",
+        ]
+        .iter()
+        .map(|kind| {
+            let text = format!("kind = \"{kind}\"\nreason = \"x\"");
+            toml::from_str::<Exclusion>(&text).unwrap().kind
+        })
+        .collect();
+        assert_eq!(kinds, ExclusionKind::ALL);
+    }
+
+    /// Only an entry a battle can reach is left out for now, and its reason says so.
+    #[test]
+    fn the_repos_entries_left_out_for_now_say_a_battle_can_reach_them() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let excluded = exclusions(&Repo::at(&root)).unwrap();
+        for exclusion in &excluded {
+            let left_out = exclusion.kind == ExclusionKind::LeftOut;
+            let says = exclusion.reason.contains("a battle can reach");
+            assert_eq!(left_out, says, "{}", exclusion.reason);
+        }
+        assert!(excluded.iter().any(|e| e.kind == ExclusionKind::LeftOut));
     }
 }
