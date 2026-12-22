@@ -88,10 +88,9 @@ fn sandstorm(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
 }
 
 pub(crate) fn terrain(battle: &mut Battle<'_>) -> Result<(), StepError> {
-    let Some(terrain) = battle.state.terrain.as_mut() else {
+    let Some(id) = battle.state.terrain().map(|terrain| terrain.id) else {
         return Ok(());
     };
-    let id = terrain.id;
     if id == MoveId::new("grassyterrain").expect("a move") {
         let hurt = battle
             .state
