@@ -3,10 +3,10 @@
 //!
 //! Effects never change the state themselves; they call these, which change it and
 //! write the log lines, as Showdown's `damage`, `heal`, `boost`, `useItem`,
-//! `setAbility`, `setWeather` and `setTerrain` do. Showdown also asks other effects first whether each change may happen, and tells
-//! them afterwards. No effect the engine has ported answers either, and a battle stops
-//! before one that isn't ported can come in (`effects.rs`), so there's nothing to ask
-//! yet.
+//! `setAbility`, `setWeather` and `setTerrain` do. Showdown also asks other effects
+//! first whether each change may happen, and tells them afterwards. No effect the
+//! engine has ported answers either, and a battle stops before one that isn't ported
+//! can come in (`effects.rs`), so there's nothing to ask yet.
 
 use std::borrow::Cow;
 
@@ -206,8 +206,9 @@ impl Battle<'_> {
     }
 
     /// Gives a Pokémon another Pokémon's ability through an ability of its own, as Trace
-    /// does, with Showdown's `setAbility`. Its new ability then starts, as it would on
-    /// coming in. Nothing happens if it has fainted, or either ability can't be
+    /// does, with Showdown's `setAbility`. Its new ability then starts: only what it does
+    /// when its holder comes in runs (Showdown's `Start`), not what it does when anyone
+    /// does. One that acts at `Update` acts at the next one. Nothing happens if it has fainted, or either ability can't be
     /// suppressed. Showdown also ends the old ability, which none that can be replaced
     /// this way has code for.
     ///
