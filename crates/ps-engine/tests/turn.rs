@@ -248,7 +248,10 @@ fn what_isnt_supported_is_named() {
         Err(StepError::Unported(what)) => what.into_owned(),
         other => panic!("expected it to be unported, got {other:?}"),
     };
-    assert_eq!(not_supported(&with((0, Some(Position::P2A)))), "attacks");
+    assert_eq!(
+        not_supported(&with((0, Some(Position::P2A)))),
+        "move: Body Slam"
+    );
     assert_eq!(not_supported(&with((1, None))), "move: Curse");
     let switch = Choices {
         p1: Some(SideChoice::Slots(vec![

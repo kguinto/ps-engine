@@ -5,15 +5,16 @@
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
-//! (`onUpdate`) and at the end of the turn (`onResidual`). Some act only in a
-//! calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
+//! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
+//! (`onModifyAtk`) and once an attack has hurt it (`onDamagingHit`). Some act only in
+//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
 //! moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
 //! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have no attacks, status conditions or switching. Each was checked against
+//! play, which have no status conditions or switching, and only some attacks. Each was checked against
 //! Showdown's code. As the engine plays more, they have to be ported or checked again.
 
 mod abilities;
@@ -22,6 +23,8 @@ mod items;
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::damage::Hit;
+use crate::modifier::Modifier;
 use crate::{AbilityId, Effect, ItemId, PokemonId, RollId, StepError};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
@@ -44,6 +47,25 @@ pub(crate) struct Hooks {
     pub update: Option<Hook>,
     /// The end of the turn: Showdown's `onResidual`, with its order there.
     pub residual: Option<Residual>,
+    /// Its holder attacks: Showdown's `onModifyAtk` and `onModifySpA`, which change the
+    /// attacking stat.
+    pub modify_attack: Option<ModifyAttack>,
+    /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
+    /// holder and the hit.
+    pub damaging_hit: Option<DamagingHit>,
+}
+
+/// What an effect does once an attack has hurt its holder, called with the holder and
+/// the hit.
+pub(crate) type DamagingHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
+
+/// How an effect changes its holder's attacking stat, and its priority: higher goes
+/// first.
+#[derive(Clone, Copy)]
+pub(crate) struct ModifyAttack {
+    pub priority: i8,
+    /// The multiplier, if it changes anything, for its holder's hit.
+    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> Option<Modifier>,
 }
 
 /// What an effect does at the end of the turn, and when. Lower orders go first.
@@ -65,6 +87,8 @@ impl Hooks {
         any_after_move: None,
         update: None,
         residual: None,
+        modify_attack: None,
+        damaging_hit: None,
     };
 }
 
@@ -147,26 +171,22 @@ fn run_on_field(
 }
 
 /// Abilities and items whose code in Showdown can't do anything in the battles the
-/// engine can play: it's only for things that can't happen yet, such as being hit, or a
-/// status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 17] = [
+/// engine can play: it's only for things that can't happen yet, such as a side effect, or
+/// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
+const QUIET: [&str; 13] = [
     // Abilities.
-    "blaze",      // only changes Attack and Special Attack when they're used
-    "cursedbody", // only acts on being hit by an attack
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison
-    "levitate", // no code: being grounded checks for it, which terrains do (end_of_turn.rs, use_move.rs)
+    "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
-    "noguard",  // only changes accuracy and whether a move can hit (use_move.rs)
-    "overgrow", // only changes Attack and Special Attack when they're used
-    "roughskin", // only acts on being hit
+    "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
     "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects
     // Items.
     "damprock",        // no code: rain checks for it
     "heatrock",        // no code: sun checks for it
     "icyrock",         // no code: snow checks for it
-    "sitrusberry", // only acts at half HP or less, which only a sandstorm can do (end_of_turn.rs)
+    "sitrusberry", // only acts at half HP or less: the engine stops where it would (field_countdown.rs, attack.rs)
     "smoothrock",  // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
 ];

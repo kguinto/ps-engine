@@ -9,9 +9,9 @@ The idea is to play a battle on Showdown, write down everything that happened,
 then give the engine the same battle and compare. Showdown's random numbers are
 written down too, and the engine is given them, so luck can't explain a
 difference. Both halves exist, but the engine can only play part of a battle so far: it
-plays team preview, sends out the leads, and plays turns in which every Pokémon uses a
-status move. It stops at the first attack, switch, or other thing it doesn't support,
-naming it. `status.md` shows how far it's got, and
+plays team preview, sends out the leads, and plays turns of status moves and of attacks
+that hit one Pokémon once. It stops at the first switch, knockout, or other thing it
+doesn't support, naming it. `status.md` shows how far it's got, and
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every scenario step
 by step.
 
