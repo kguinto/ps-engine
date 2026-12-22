@@ -179,6 +179,31 @@ stages the status files whenever a commit touches the engine, the checker, the
 scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
 can't be forgotten.
 
+### The same result everywhere
+
+```sh
+cargo xtask parity fingerprint <file>                    # fingerprint every battle
+cargo xtask parity fingerprint <file> --same-as <file>   # and compare with another run
+cargo xtask parity check --wasm                          # the check, as WebAssembly
+```
+
+The engine has to give the same output for the same input in every process and on
+every machine, but the check only compares what Showdown has too, on the machine it runs
+on. `fingerprint` plays every scenario and recorded random battle as the check does, and
+hashes everything the engine gives back: each step's log, rolls and whole state, each
+refused choice's result, and the check's outcome. A file of these from another run is
+compared battle by battle. Hashing in Rust is seeded afresh in each process, so a result
+that depends on the order of a `HashMap` shows up as a difference between two runs.
+
+`--wasm`, on `check` or `fingerprint`, builds the checker for `wasm32-wasip1` and runs it
+with [Wasmtime](https://wasmtime.dev). That's the engine's own code, as a browser runs it,
+with a 32-bit `usize`; WASI only gives the checker its files. It needs
+`rustup target add wasm32-wasip1` and Wasmtime installed.
+
+CI's parity job fingerprints every battle twice, in separate processes, then runs the
+check and the fingerprints as WebAssembly and compares them with Linux's. On pushes to
+`main`, a macOS job does the same with the random battles the Linux job recorded.
+
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.

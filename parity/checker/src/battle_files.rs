@@ -7,7 +7,6 @@
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
-use std::thread;
 
 use parity_files::{Repo, Versions};
 use serde::Deserialize;
@@ -16,6 +15,7 @@ use sha2::{Digest, Sha256};
 use crate::check::{self, Outcome};
 use crate::disk::{json_files, list, parse_json, read, read_json};
 use crate::recording::{Recording, Scenario};
+use crate::threads;
 
 /// Finds and loads battles, given where the repo is.
 pub struct BattleFiles {
@@ -39,7 +39,10 @@ impl BattleFiles {
     ///
     /// If `parity/versions.toml` can't be read.
     pub fn find() -> Result<Self, String> {
-        Self::at(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        // Without `..`, so that WebAssembly, which only sees the folders it's given, can
+        // find the cache when it's a link to another folder.
+        let checker = Path::new(env!("CARGO_MANIFEST_DIR"));
+        Self::at(checker.ancestors().nth(2).unwrap_or(checker))
     }
 
     /// The battles in the repo at `root`, which tests make in a temporary folder.
@@ -145,31 +148,35 @@ impl BattleFiles {
     ///
     /// If checking one does.
     pub fn random(&self) -> Result<Option<Vec<(String, Outcome)>>, String> {
-        if !self.repo.random_battles_are_recorded() {
+        let Some(paths) = self.random_files()? else {
             return Ok(None);
-        }
-        let mut paths = list(&self.repo.random_battles())?;
-        paths.retain(|path| path.extension().is_some_and(|e| e == "json"));
-        paths.sort();
+        };
         let check = |path: &PathBuf| {
             let battle: Battle = read_json(path)?;
             let name = path.file_stem().unwrap_or_default().to_string_lossy();
             let outcome = self.check(&battle.scenario, &battle.recording)?;
             Ok((name.into_owned(), outcome))
         };
-        let threads = thread::available_parallelism().map_or(1, usize::from);
-        let share = paths.len().div_ceil(threads).max(1);
-        thread::scope(|scope| {
-            let workers: Vec<_> = paths
-                .chunks(share)
-                .map(|paths| scope.spawn(move || paths.iter().map(check).collect::<Vec<_>>()))
-                .collect();
-            workers
-                .into_iter()
-                .flat_map(|worker| worker.join().expect("a check panicked"))
-                .collect::<Result<Vec<_>, String>>()
-                .map(Some)
-        })
+        threads::each(&paths, check)
+            .into_iter()
+            .collect::<Result<Vec<_>, String>>()
+            .map(Some)
+    }
+
+    /// The files of every random battle, in order, or `None` if they haven't been
+    /// recorded.
+    ///
+    /// # Errors
+    ///
+    /// If their folder can't be read.
+    pub fn random_files(&self) -> Result<Option<Vec<PathBuf>>, String> {
+        if !self.repo.random_battles_are_recorded() {
+            return Ok(None);
+        }
+        let mut paths = list(&self.repo.random_battles())?;
+        paths.retain(|path| path.extension().is_some_and(|e| e == "json"));
+        paths.sort();
+        Ok(Some(paths))
     }
 
     /// Checks a scenario against its recording.
@@ -192,8 +199,12 @@ impl BattleFiles {
 }
 
 fn hash(text: &str) -> String {
-    let digest = Sha256::digest(text);
-    digest.iter().fold(String::new(), |mut hex, byte| {
+    hex(&Sha256::digest(text))
+}
+
+/// Bytes, such as a hash, in hexadecimal.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    bytes.iter().fold(String::new(), |mut hex, byte| {
         write!(hex, "{byte:02x}").expect("writing to a string");
         hex
     })

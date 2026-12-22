@@ -5,6 +5,10 @@
 //! `gate.rs` in the library decides whether it passes, and says what it reads and writes.
 //! With `--compare`, which CI uses, it also writes a folder of reports.
 //!
+//! `fingerprint` writes a fingerprint of everything the engine gives back for each battle,
+//! and can compare them with another run's, to show the engine gives the same results in
+//! every process and on every machine. `fingerprint.rs` in the library says how.
+//!
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
 //!
 //! - `view` lays out one scenario or random battle, from a trace the harness made, and
@@ -15,22 +19,25 @@
 //! - `site` makes the website CI publishes, from a folder `data` wrote, perhaps in
 //!   another branch's CI. `site.rs` in the library says why that folder isn't trusted.
 
+use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::process::ExitCode;
-use std::{env, thread};
 
 use parity::battle_files::BattleFiles;
 use parity::disk::{json_files, read_json, write_file};
 use parity::exercised::Coverage;
+use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
 use parity::pages;
 use parity::site::{self, Addresses};
+use parity::threads;
 use parity::trace::Trace;
 use parity::view::{self, About, View};
 
 const USAGE: &str = "\
 usage: parity check [--write | --compare <before folder> <reports folder>]
+       parity fingerprint <file> [--same-as <file>]
        parity view <scenario> <trace.json> <view.json>
        parity render <view.json> [--step <n>]
        parity pages <folder> <scenario>...
@@ -49,6 +56,10 @@ fn main() -> ExitCode {
             before: Path::new(before),
             reports: Path::new(reports),
         }),
+        ["fingerprint", file] => fingerprint(Path::new(file), None),
+        ["fingerprint", file, "--same-as", other] => {
+            fingerprint(Path::new(file), Some(Path::new(other)))
+        }
         ["view", name, trace, output] => view(name, trace, output),
         ["render", input, ref options @ ..] => render(input, options),
         ["pages", folder, ref names @ ..] if !names.is_empty() => {
@@ -88,6 +99,33 @@ fn main() -> ExitCode {
 /// Checks everything, printing what it finds. `gate.rs` has the rules.
 fn check(mode: &Mode<'_>) -> Result<(), String> {
     gate::run(&BattleFiles::find()?, mode, &mut |text| print!("{text}"))
+}
+
+/// Writes a fingerprint of what the engine gives back for every battle, and compares
+/// them with another run's, if one is given.
+fn fingerprint(file: &Path, other: Option<&Path>) -> Result<(), String> {
+    let prints = Fingerprints::of_every_battle(&BattleFiles::find()?)?;
+    prints.write(file)?;
+    println!("{} battles fingerprinted", prints.0.len());
+    let Some(other) = other else {
+        return Ok(());
+    };
+    let differences = prints.differences(&Fingerprints::read(other)?);
+    if differences.is_empty() {
+        println!("the same as {}", other.display());
+        return Ok(());
+    }
+    let shown = 20;
+    let mut why = format!(
+        "{} battles differ from {}:\n  {}",
+        differences.len(),
+        other.display(),
+        differences[..differences.len().min(shown)].join("\n  ")
+    );
+    if differences.len() > shown {
+        why.push_str("\n  …");
+    }
+    Err(why)
 }
 
 /// Lays out a scenario, or a random battle such as `random/0279`, with its trace.
@@ -164,17 +202,7 @@ fn each_view(
         let trace = traces.join(format!("{name}.trace.json"));
         then(name, &make_view(&files, name, &trace)?)
     };
-    let threads = thread::available_parallelism().map_or(1, usize::from);
-    let share = names.len().div_ceil(threads).max(1);
-    thread::scope(|scope| {
-        let workers: Vec<_> = names
-            .chunks(share)
-            .map(|names| scope.spawn(|| names.iter().try_for_each(one)))
-            .collect();
-        workers
-            .into_iter()
-            .try_for_each(|worker| worker.join().expect("a view panicked"))
-    })
+    threads::each(names, one).into_iter().collect()
 }
 
 /// Writes the pages of every view in a folder, including views from earlier runs, and the

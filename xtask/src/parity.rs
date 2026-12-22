@@ -23,9 +23,9 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::thread;
 
+use crate::checker::{self, Runs};
 use crate::{coverage, harness, repo, root, showdown};
 
 /// How many random battles there are. They're made from their numbers, so they don't
@@ -143,9 +143,55 @@ pub fn find_seed(names: &[&str]) -> Result<(), String> {
 }
 
 /// Checks the engine. This is a separate program, so that the other commands don't
-/// have to wait for the engine to compile.
+/// have to wait for the engine to compile. `--wasm` runs it as WebAssembly.
 pub fn check(args: &[&str]) -> Result<(), String> {
-    program(&[&["check"], args].concat()).map_err(|()| "the parity check failed".to_owned())
+    let (runs, args) = Runs::from_args(args);
+    let paths = in_repo(&args);
+    let mut args: Vec<&str> = paths.iter().map(String::as_str).collect();
+    // The reports' folders, which a WebAssembly program has to be given.
+    let folders = match args[..] {
+        ["--compare", before, reports] => vec![before, reports],
+        _ => Vec::new(),
+    };
+    args.insert(0, "check");
+    checker::run_on(runs, &args, &folders).map_err(|()| "the parity check failed".to_owned())
+}
+
+/// Writes a fingerprint of what the engine gives back for every battle to a file, and
+/// with `--same-as`, fails if they differ from another run's. `--wasm` runs it as
+/// WebAssembly.
+pub fn fingerprint(args: &[&str]) -> Result<(), String> {
+    let (runs, args) = Runs::from_args(args);
+    let paths = in_repo(&args);
+    let args: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let folders = match args[..] {
+        [file] => vec![checker::folder_of(file)],
+        [file, "--same-as", other] => vec![checker::folder_of(file), checker::folder_of(other)],
+        _ => {
+            return Err(
+                "usage: cargo xtask parity fingerprint <file> [--same-as <file>] [--wasm]"
+                    .to_owned(),
+            );
+        }
+    };
+    let folders: Vec<&str> = folders.iter().map(String::as_str).collect();
+    checker::run_on(runs, &[&["fingerprint"], &args[..]].concat(), &folders)
+        .map_err(|()| "the fingerprints weren't made, or differ".to_owned())
+}
+
+/// Arguments with each path made absolute, from the folder `cargo xtask` was run in,
+/// since the program runs in the repo's root. Options are left alone.
+fn in_repo(args: &[&str]) -> Vec<String> {
+    args.iter()
+        .map(|arg| {
+            if arg.starts_with("--") {
+                (*arg).to_owned()
+            } else {
+                std::path::absolute(arg)
+                    .map_or_else(|_| (*arg).to_owned(), |p| p.display().to_string())
+            }
+        })
+        .collect()
 }
 
 /// Shows one scenario, or a random battle such as `random/0279`, step by step: in the
@@ -162,12 +208,12 @@ pub fn view(args: &[&str]) -> Result<(), String> {
     let failed = |()| "the parity viewer failed".to_owned();
     if *options == ["--html"] {
         let folder = repo().views().display().to_string();
-        program(&["pages", &folder, name]).map_err(failed)?;
+        checker::run(&["pages", &folder, name]).map_err(failed)?;
         println!("{}", path("html"));
         Ok(())
     } else {
-        program(&["view", name, &path("trace.json"), &path("json")]).map_err(failed)?;
-        program(&[&["render", &path("json")], options].concat()).map_err(failed)
+        checker::run(&["view", name, &path("trace.json"), &path("json")]).map_err(failed)?;
+        checker::run(&[&["render", &path("json")], options].concat()).map_err(failed)
     }
 }
 
@@ -178,7 +224,7 @@ pub fn views(names: &[&str]) -> Result<(), String> {
     let all = trace_battles(names)?;
     let folder = repo().views().display().to_string();
     let pages: Vec<&str> = all.iter().map(String::as_str).collect();
-    program(&[&["pages", &folder][..], &pages[..]].concat())
+    checker::run(&[&["pages", &folder][..], &pages[..]].concat())
         .map_err(|()| "the parity viewer failed".to_owned())?;
     println!("{}", repo().views().join("index.html").display());
     Ok(())
@@ -192,13 +238,13 @@ pub fn view_data(folder: &str, names: &[&str]) -> Result<(), String> {
     let folder = std::path::absolute(folder).map_err(|e| format!("{folder}: {e}"))?;
     let folder = folder.display().to_string();
     let battles: Vec<&str> = all.iter().map(String::as_str).collect();
-    program(&[&["data", &traces, &folder][..], &battles[..]].concat())
+    checker::run(&[&["data", &traces, &folder][..], &battles[..]].concat())
         .map_err(|()| "the parity viewer failed".to_owned())
 }
 
 /// Makes a website from a folder of view data.
 pub fn site(args: &[&str]) -> Result<(), String> {
-    program(&[&["site"], args].concat()).map_err(|()| "the site wasn't made".to_owned())
+    checker::run(&[&["site"], args].concat()).map_err(|()| "the site wasn't made".to_owned())
 }
 
 /// Traces the named battles, and gives their names in full.
@@ -273,18 +319,6 @@ fn trace(names: &[String]) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-/// Runs the `parity` crate's program, built with the `parity` profile.
-fn program(args: &[&str]) -> Result<(), ()> {
-    let status = Command::new("cargo")
-        .args(["run", "--quiet", "--locked"])
-        .args(["--profile=parity", "--package=parity", "--"])
-        .args(args)
-        .current_dir(root())
-        .status()
-        .map_err(|e| eprintln!("couldn't run cargo: {e}"))?;
-    if status.success() { Ok(()) } else { Err(()) }
 }
 
 /// The files of the named scenarios, or of all of them. A folder's name means

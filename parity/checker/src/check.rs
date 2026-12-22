@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 
 use ps_engine::{
     BattleSpec, BattleState, PatchId, Phase, PlayerSpec, Rest, RollId, RollValue, Rolls, SideId,
-    StepError,
+    StepError, StepOutput,
 };
 
 use crate::choice;
@@ -78,12 +78,25 @@ pub fn patch(scenario: &Scenario) -> Result<PatchId, String> {
     set_up(scenario).map(|state| state.patch())
 }
 
+/// What the engine gave back when it was asked to take a step.
+pub type StepResult = Result<StepOutput, StepError>;
+
 /// Plays a scenario on the engine, with the random results from the recording, and
 /// compares each step.
 #[must_use]
 pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
+    check_seeing(scenario, recording, &mut |_| {})
+}
+
+/// Checks a scenario as [`check`] does, giving `see` everything the engine gives back, in
+/// order: each step it took, and each refused choice it was tried with.
+pub fn check_seeing(
+    scenario: &Scenario,
+    recording: &Recording,
+    see: &mut dyn FnMut(&StepResult),
+) -> Outcome {
     let mut progress = Progress::default();
-    let verdict = match play(scenario, recording, &mut progress) {
+    let verdict = match play(scenario, recording, &mut progress, see) {
         Ok(()) => Verdict::Match,
         Err(verdict) => verdict,
     };
@@ -117,6 +130,7 @@ fn play(
     scenario: &Scenario,
     recording: &Recording,
     progress: &mut Progress,
+    see: &mut dyn FnMut(&StepResult),
 ) -> Result<(), Verdict> {
     let mut state = set_up(scenario).map_err(|why| failure(None, why))?;
     if let Some(mismatch) = check_setup(&recording.setup, &state) {
@@ -136,7 +150,7 @@ fn play(
         if scenario.game_type == GameType::Singles {
             return Err(Verdict::Unported("singles".to_owned()));
         }
-        refusals::try_refusals(index, &state, expected, left)?;
+        refusals::try_refusals(index, &state, expected, left, see)?;
         if index > 0 && expected.choices.p1.is_none() && expected.choices.p2.is_none() {
             // Only refused choices, after the end.
             progress.steps += 1;
@@ -144,7 +158,7 @@ fn play(
         }
         let choices =
             read_choices(&expected.choices, &state).map_err(|why| failure(Some(index), why))?;
-        let (played, next, used) = take_step(&state, &choices, &expected.named, left)
+        let (played, next, used) = take_step(&state, &choices, &expected.named, left, see)
             .map_err(|stop| stop.verdict(index))?;
         if let Some(difference) = compare::step(index, expected, &played) {
             progress.engine_log = Some(played.log);
@@ -192,12 +206,15 @@ fn take_step(
     choices: &ps_engine::Choices,
     named: &BTreeMap<RollId, RollValue>,
     numbers: &[u32],
+    see: &mut dyn FnMut(&StepResult),
 ) -> Result<Taken, Stop> {
     let rolls = Rolls {
         chosen: named,
         rest: Rest::List(numbers),
     };
-    let output = match ps_engine::step(state, choices, rolls) {
+    let result = ps_engine::step(state, choices, rolls);
+    see(&result);
+    let output = match result {
         Ok(output) => output,
         Err(StepError::Unported(what)) => return Err(Stop::Unported(what.into_owned())),
         Err(error) => return Err(Stop::Failed(error.to_string())),
@@ -312,6 +329,20 @@ mod tests {
         assert_eq!(outcome.lines, started);
         assert_eq!((outcome.steps, outcome.step), (2, Some(2)));
         assert!(outcome.of_lines > started);
+    }
+
+    #[test]
+    fn everything_the_engine_gives_back_is_seen() {
+        let (scenario, recording) = example();
+        let mut seen = Vec::new();
+        let outcome = check_seeing(&scenario, &recording, &mut |result| {
+            seen.push(result.as_ref().map(|output| output.log.len()).ok());
+        });
+        // The two steps that start the battle, then the turn it stops at.
+        assert_eq!(seen.len(), 3, "{seen:?}");
+        assert!(seen[..2].iter().all(Option::is_some));
+        assert_eq!(seen[2], None);
+        assert_eq!(outcome, check(&scenario, &recording));
     }
 
     #[test]
