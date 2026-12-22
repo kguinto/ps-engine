@@ -129,7 +129,7 @@ fn anchor(class: &str) -> Option<String> {
 
 /// A row for each class.
 fn classes(coverage: &Coverage) -> String {
-    let mut out = "<h2>Classes</h2><div class=\"scroll\"><table class=\"list classes\"><tr>\
+    let mut out = "<h2>Classes</h2><div class=\"scroll\"><table class=\"list\"><tr>\
                    <th>Class</th><th class=\"wide\">What it does</th><th class=\"r\">Methods</th>\
                    <th class=\"r\">Not run</th><th class=\"r\">Partly run</th>\
                    <th class=\"r\">Blocks missed</th><th class=\"r\">Not counted</th></tr>"
@@ -199,7 +199,7 @@ fn missed(coverage: &Coverage) -> String {
 fn class_missed(name: &str, class: &EngineClass) -> String {
     let id = anchor(name).map_or_else(String::new, |anchor| format!(" id=\"{anchor}\""));
     format!(
-        "<h3{id}><code>{}</code>: {} missed, in {} methods</h3>{}",
+        "<h3 class=\"class\"{id}><code>{}</code>: {} missed, in {} methods</h3>{}",
         escape(name),
         class.blocks_missed(),
         class.methods,

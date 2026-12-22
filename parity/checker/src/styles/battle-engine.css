@@ -4,7 +4,8 @@
  * Each answer to a roll is a chip: green with a tick if a scenario gave it, red with a cross if
  * none did, and grey if it's possible but not needed. The mark is there so that colour isn't
  * the only way to tell them apart. The colours are the frame's, which are at least 4.5:1
- * against the background in light and dark.
+ * against the background in light and dark. Each class with code missed has a heading of its
+ * own (`h3.class`).
  */
 
 .answers {
@@ -53,7 +54,7 @@
   content: '○';
 }
 
-h3 {
+h3.class {
   font-size: 15px;
   margin: 20px 0 6px;
 }
