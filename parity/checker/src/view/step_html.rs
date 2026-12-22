@@ -27,15 +27,7 @@ pub(super) fn step_html(
     verdict: &Verdict,
     differs: Option<(usize, usize)>,
 ) {
-    let choices: Vec<_> = [("p1", &step.choices.p1), ("p2", &step.choices.p2)]
-        .iter()
-        .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
-        .collect();
-    let choices = if choices.is_empty() {
-        "the battle starts".to_owned()
-    } else {
-        choices.join(" · ")
-    };
+    let choices = step.heading(" · ");
     let class = match step.engine {
         EngineStep::Stopped { .. } => "differs",
         EngineStep::Played | EngineStep::NotReached => "mute",

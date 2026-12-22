@@ -1232,14 +1232,6 @@ blocks = [
   { effect = "engine:battle", callback = "showOpenTeamSheets" },
 ]
 
-[[excluded]]
-reason = "they're refusals the harness can't record yet: a choice sent after the battle has ended, a second choice after one that can't be undone, and `testfight` from a Pokémon that may be locked, which Showdown answers with a new request rather than an error. The maintainer chose to leave them out until #158 lets the harness record them, though a battle can reach them"
-blocks = [
-  { effect = "engine:side", callback = "choose", code = '''? `Can't do anything: The game is over`''' },
-  { effect = "engine:side", callback = "choose", code = '''{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }''' },
-  { effect = "engine:side", callback = "chooseMove", code = 'this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…' },
-]
-
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
 
 [[excluded]]

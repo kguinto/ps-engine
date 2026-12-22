@@ -17,7 +17,12 @@
 // A scenario can list choices that Showdown refuses before a step's real ones. Each is tried
 // and has to be refused: the recording keeps what Showdown said, whether the choice was
 // invalid or unavailable, and the request afterwards. Showdown says which kind in the error it
-// sends the player, so that's where it's read from.
+// sends the player, so that's where it's read from. A choice refused with no error, only a new
+// request, as `testfight` is when a Pokémon may be locked into a move, is a third kind,
+// `updated`. A refused choice can instead come after its side's own choice and before the
+// other side's, which is when Showdown refuses to let a choice be taken back; that side then
+// chooses first. And once the battle is over, one last step can have refused choices and
+// nothing else.
 //
 // The tracer (trace.ts) builds on this: playback's hooks let it wrap more of the battle
 // before it starts and take its events as each step ends, and it counts positions in the log with
@@ -32,6 +37,7 @@ import { RefusedChoice } from './refused-choice.ts';
 import { UnplayableChoices } from './unplayable-choices.ts';
 import type {
   Choices,
+  OneSidedChoice,
   Player,
   PokemonSet,
   Recording,
@@ -44,6 +50,24 @@ import { formatOf } from './showdown.ts';
 import { snapshot } from './snapshot.ts';
 
 const SIDES = ['p1', 'p2'] as const;
+
+type Side = (typeof SIDES)[number];
+
+const otherSide = (side: Side): Side => (side === 'p1' ? 'p2' : 'p1');
+
+/** A refused choice's side and text, checking that it's only one side's. */
+function oneSide(refused: OneSidedChoice): { side: Side; choice: string } {
+  const tried = SIDES.flatMap(side => {
+    const choice = refused[side];
+    return choice === undefined ? [] : [{ side, choice }];
+  });
+
+  if (tried.length !== 1) {
+    throw new UnplayableChoices("each refused choice is one side's");
+  }
+
+  return tried[0] as { side: Side; choice: string };
+}
 
 /** A team member as Showdown wants it. Champions' Stat Points go where EVs do. */
 const toShowdown = (set: PokemonSet) => ({
@@ -126,8 +150,11 @@ export class Session {
 
   #refused: Refusal[] = [];
 
-  /** The kind of the last choice Showdown refused, from the error it sent. */
-  #lastError: Refusal['kind'] | null = null;
+  /** Whether a choice Showdown has to refuse is being tried. */
+  #refusing = false;
+
+  /** The kind of the last choice Showdown refused, from the error or request it sent. */
+  #lastRefusal: Refusal['kind'] | null = null;
 
   /**
    * With `tape`, numbers come from there instead of from the seed.
@@ -190,14 +217,27 @@ export class Session {
     add('p2', p2);
     this.#teams = this.battle.sides.map(side => [...side.pokemon]);
     this.setup = snapshot(this.battle, this.#teams);
-    // Showdown sends a refused choice's error to its player, saying which kind it is.
+    // Showdown sends a refused choice's error to its player, saying which kind it is. An
+    // unavailable choice's error is followed by an updated request; a request marked as
+    // updated with no error before it is the third kind.
     const send = this.battle.send.bind(this.battle);
 
     this.battle.send = (type, data) => {
-      const kind = /\|error\|\[(\w+) choice\]/.exec(String(data))?.[1]?.toLowerCase();
+      if (type === 'sideupdate' && this.#refusing) {
+        const text = String(data);
+        const kind = /\|error\|\[(\w+) choice\]/.exec(text)?.[1]?.toLowerCase();
+        const request = text.indexOf('\n|request|');
 
-      if (type === 'sideupdate' && (kind === 'invalid' || kind === 'unavailable')) {
-        this.#lastError = kind;
+        if (kind === 'invalid' || kind === 'unavailable') {
+          this.#lastRefusal = kind;
+        } else if (
+          this.#lastRefusal === null &&
+          request >= 0 &&
+          (JSON.parse(text.slice(request + '\n|request|'.length)) as { update?: boolean } | null)
+            ?.update === true
+        ) {
+          this.#lastRefusal = 'updated';
+        }
       }
 
       send(type, data);
@@ -211,53 +251,93 @@ export class Session {
     return this.battle.sides[side === 'p1' ? 0 : 1]?.activeRequest ?? null;
   }
 
-  /** Tries the choices a scenario says Showdown refuses, then makes both sides' choices.
-   * Throws if Showdown accepts one it should refuse, or refuses one it should accept. The
-   * session can't be used afterwards, since Showdown has changed its state. */
+  /**
+   * Tries the choices a scenario says Showdown refuses, then makes both sides' choices.
+   *
+   * @remarks
+   * Refused choices are tried before both sides choose, except those that come after their
+   * side's own choice. Those are tried after it and before the other side's, so that side
+   * chooses first. Throws if Showdown accepts a choice it should refuse, or refuses one it
+   * should accept. The session can't be used afterwards, since Showdown has changed its state.
+   */
   choose(choices: Choices) {
-    for (const refused of choices.refused ?? []) {
-      const tried = SIDES.flatMap(side => {
-        const choice = refused[side];
-        return choice === undefined ? [] : [{ side, choice }];
-      });
+    const refused = choices.refused ?? [];
+    const firstAfter = refused.findIndex(choice => choice.after_own_choice === true);
+    const before = firstAfter < 0 ? refused : refused.slice(0, firstAfter);
+    const after = firstAfter < 0 ? [] : refused.slice(firstAfter);
 
-      if (tried.length !== 1) {
-        throw new UnplayableChoices("each refused choice is one side's");
-      }
-
-      const [{ side, choice }] = tried as [{ side: 'p1' | 'p2'; choice: string }];
-      this.#lastError = null;
-
-      if (this.battle.choose(side, choice)) {
-        throw new UnplayableChoices(`Showdown accepted ${side}'s "${choice}"`);
-      }
-
-      const kind = this.#lastError;
-
-      // Showdown says which kind in its error's text, so if that changes, stop rather than
-      // guess.
-      if (kind === null) {
-        throw new UnplayableChoices(`Showdown refused ${side}'s "${choice}" without saying how`);
-      }
-
-      const error = this.battle.sides[side === 'p1' ? 0 : 1]?.choice.error ?? '';
-      this.#refused.push({
-        side,
-        choice,
-        kind,
-        error,
-        request: copyRequest(this.request(side)),
-      });
+    if (!after.every(choice => choice.after_own_choice === true)) {
+      throw new UnplayableChoices(
+        "refused choices that come after their side's own come after all the others",
+      );
     }
 
-    for (const side of SIDES) {
+    const afterSides = [...new Set(after.map(choice => oneSide(choice).side))];
+
+    if (afterSides.length > 1) {
+      throw new UnplayableChoices("only one side's refused choices can come after its own");
+    }
+
+    const [first] = afterSides;
+
+    if (first !== undefined && (choices.p1 === undefined || choices.p2 === undefined)) {
+      // Otherwise the side's own choice would end the decision.
+      throw new UnplayableChoices(
+        "a refused choice can come after its side's own only when both sides choose",
+      );
+    }
+
+    for (const choice of before) {
+      this.#refuse(choice);
+    }
+
+    for (const side of first === undefined ? SIDES : [first, otherSide(first)]) {
       const choice = choices[side];
 
       if (choice !== undefined && !this.battle.choose(side, choice)) {
         const { error } = this.battle.sides[side === 'p1' ? 0 : 1]?.choice ?? {};
         throw new RefusedChoice(side, choice, error ?? 'refused');
       }
+
+      if (side === first) {
+        for (const refusedAfter of after) {
+          this.#refuse(refusedAfter);
+        }
+      }
     }
+  }
+
+  /** Tries a choice Showdown has to refuse, and keeps what it did. */
+  #refuse(refused: OneSidedChoice) {
+    const { side, choice } = oneSide(refused);
+    this.#lastRefusal = null;
+    this.#refusing = true;
+    const accepted = this.battle.choose(side, choice);
+    this.#refusing = false;
+
+    if (accepted) {
+      throw new UnplayableChoices(`Showdown accepted ${side}'s "${choice}"`);
+    }
+
+    const kind = this.#lastRefusal;
+
+    // Showdown says which kind in its error's text or its request, so if that changes, stop
+    // rather than guess.
+    if (kind === null) {
+      throw new UnplayableChoices(`Showdown refused ${side}'s "${choice}" without saying how`);
+    }
+
+    // With no error sent, what Showdown keeps as the error is a note to itself.
+    const error =
+      kind === 'updated' ? '' : (this.battle.sides[side === 'p1' ? 0 : 1]?.choice.error ?? '');
+    this.#refused.push({
+      side,
+      choice,
+      kind,
+      ...(refused.after_own_choice === true && { after_own_choice: true }),
+      error,
+      request: copyRequest(this.request(side)),
+    });
   }
 
   /** Everything since the last call. */
@@ -305,7 +385,8 @@ export interface Source {
 
 /**
  * Makes a scenario's choices in a session, one step at a time. Before each, checks that the
- * battle isn't over and that the step asks just the sides that choose. `take` ends each step,
+ * battle isn't over and that the step asks just the sides that choose. Once it's over, one
+ * last step can try choices that Showdown refuses, with none of its own. `take` ends each step,
  * starting with the one before any choice. If it returns a difference, play stops there and
  * returns it.
  */
@@ -321,17 +402,22 @@ export function play(
       return different;
     }
 
-    if (session.battle.ended) {
-      throw new UnplayableChoices('the scenario goes on after the battle is over');
-    }
-
-    const asked = SIDES.filter(side => !session.request(side)?.wait);
     const chosen = SIDES.filter(side => choices[side] !== undefined);
 
-    if (!isDeepStrictEqual(asked, chosen)) {
-      throw new UnplayableChoices(
-        `step ${i + 1} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
-      );
+    if (session.battle.ended) {
+      const onlyRefused = chosen.length === 0 && (choices.refused ?? []).length > 0;
+
+      if (!onlyRefused || i !== scenario.choices.length - 1) {
+        throw new UnplayableChoices('the scenario goes on after the battle is over');
+      }
+    } else {
+      const asked = SIDES.filter(side => !session.request(side)?.wait);
+
+      if (!isDeepStrictEqual(asked, chosen)) {
+        throw new UnplayableChoices(
+          `step ${i + 1} asks ${asked.join(' and ')}, not ${chosen.join(' and ')}`,
+        );
+      }
     }
 
     session.choose(choices);

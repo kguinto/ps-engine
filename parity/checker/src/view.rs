@@ -377,6 +377,35 @@ fn row(event: &Event, rolls: &[Roll]) -> Result<Row, String> {
     })
 }
 
+impl StepView {
+    /// What was chosen, for the step's heading, with each side's choice separated by
+    /// `separator`. A step with no choice of either side's starts the battle, or, at the end,
+    /// has only choices that were refused once it was over.
+    #[must_use]
+    pub fn heading(&self, separator: &str) -> String {
+        let sided = |p1: &Option<String>, p2: &Option<String>| {
+            [("p1", p1), ("p2", p2)]
+                .into_iter()
+                .filter_map(|(side, choice)| choice.as_ref().map(|c| format!("{side}: {c}")))
+                .collect::<Vec<_>>()
+        };
+        let chosen = sided(&self.choices.p1, &self.choices.p2);
+        if !chosen.is_empty() {
+            return chosen.join(separator);
+        }
+        if self.choices.refused.is_empty() {
+            return "the battle starts".to_owned();
+        }
+        let refused: Vec<_> = self
+            .choices
+            .refused
+            .iter()
+            .flat_map(|choice| sided(&choice.p1, &choice.p2))
+            .collect();
+        format!("refused after the end: {}", refused.join(separator))
+    }
+}
+
 impl EngineStep {
     /// What the engine did, in a sentence. `verdict` is the view's.
     #[must_use]
@@ -460,6 +489,7 @@ pub fn holder(effect: &EffectTrace) -> &str {
 pub(crate) mod tests {
     use super::*;
     use crate::check;
+    use crate::recording::OneSidedChoice;
     use crate::recording::tests::example;
     use crate::verdict::tests::{failed, unported};
 
@@ -547,6 +577,28 @@ pub(crate) mod tests {
         };
         assert!(trace.adds_up);
         assert!(trace.steps.iter().any(|step| step.name == "random"));
+    }
+
+    #[test]
+    fn a_step_heading_says_what_was_chosen_or_refused() {
+        let mut step = view().steps[1].clone();
+        assert!(step.heading(", ").starts_with("p1: "));
+        step.choices = Choices::default();
+        assert_eq!(step.heading(", "), "the battle starts");
+        step.choices.refused = vec![
+            OneSidedChoice {
+                p1: Some("move 1".to_owned()),
+                ..OneSidedChoice::default()
+            },
+            OneSidedChoice {
+                p2: Some("move 2".to_owned()),
+                ..OneSidedChoice::default()
+            },
+        ];
+        assert_eq!(
+            step.heading(" · "),
+            "refused after the end: p1: move 1 · p2: move 2"
+        );
     }
 
     #[test]
