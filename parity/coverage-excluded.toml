@@ -446,6 +446,8 @@ reason = "it needs Nightmare"
 needs = ["move:nightmare"]
 blocks = [
   { effect = "condition:slp", callback = "onStart", code = '{ this.add("-end", target, "Nightmare", "[silent]"); }' },
+  { effect = "condition:slp", callback = "engine:pokemon cureStatus", code = '{ this.battle.add("-end", this, "Nightmare", "[silent]"); }' },
+  { effect = "condition:slp", callback = "engine:pokemon clearStatus", code = '{ this.battle.add("-end", this, "Nightmare", "[silent]"); }' },
 ]
 
 [[excluded]]
@@ -1643,6 +1645,7 @@ blocks = [
   { effect = "engine:actions", callback = "canMegaEvo", code = '&& pokemon.baseMoves.includes(this.battle.toID(altForme.requiredMove))' },
   { effect = "engine:actions", callback = "canMegaEvo", code = '&& !item.zMove' },
   { effect = "engine:actions", callback = "canMegaEvo", code = '{ return altForme.name; }' },
+  { effect = "engine:actions", callback = "hitStepMoveHitLoop", code = '|| this.battle.gen === 4' },
 ]
 
 [[excluded]]
@@ -1655,6 +1658,7 @@ blocks = [
   { effect = "engine:actions", callback = "runMove", code = '(a, b) => -(b.storedStats["spe"] - a.storedStats["spe"]) || b.abilityState.effectOrder - a.abilityState.effectOrder' },
   { effect = "engine:actions", callback = "runMove", code = '{ if (this.battle.resolveFaints()) break; if (dancer.fainted) continue; this.battle.add("-activate", dancer, "ability: D…' },
   { effect = "engine:actions", callback = "runMove", code = '&& pokemon.volatiles["lockedmove"]' },
+  { effect = "condition:lockedmove", callback = "engine:actions runMove", code = 'delete pokemon.volatiles["lockedmove"];' },
 ]
 
 [[excluded]]
