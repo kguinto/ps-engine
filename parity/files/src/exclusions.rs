@@ -94,3 +94,32 @@ pub fn exclusions(repo: &Repo) -> Result<Vec<Exclusion>, String> {
         toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(excluded)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_answer_can_be_yes_or_no_a_number_or_an_id() {
+        let exclusion: Exclusion = toml::from_str(
+            r#"
+            reason = "No battle can give these."
+            outcomes = [
+                { effect = "item:focusband", question = "endures", answer = false },
+                { effect = "move:outrage", question = "turns", answer = 3 },
+                { effect = "engine", question = "stat", answer = "atk" },
+            ]
+            "#,
+        )
+        .unwrap();
+        let answers: Vec<Answer> = exclusion.outcomes.into_iter().map(|o| o.answer).collect();
+        assert_eq!(
+            answers,
+            [
+                Answer::Yes(false),
+                Answer::Number(3),
+                Answer::Id("atk".to_owned()),
+            ]
+        );
+    }
+}

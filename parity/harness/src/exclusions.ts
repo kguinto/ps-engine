@@ -4,9 +4,10 @@
 // that needs something Showdown has never heard of: a test in `xtask` checks that ps-data
 // doesn't have it, which a misspelt name would always pass.
 //
-// An exclusion can also name answers to a roll's question that no battle can give. One of those
-// is wrong if any battle gives it, or if no battle could: if no call that asks the question
-// could have given it, the reason has to be something else.
+// An exclusion can also name answers to a roll's question that no battle can give. One of
+// those is wrong if any battle gives it. It's also wrong if no call that asks the question
+// could have given it, because then the answer can't come up at all and nothing needs
+// excluding.
 
 import type { EffectReport } from './effect-report.ts';
 import type { Tallies } from './outcome-report.ts';
