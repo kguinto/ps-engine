@@ -274,14 +274,20 @@ cargo xtask parity views attack random/0279        # a folder of scenarios, and 
 run of the `parity` program, so it's much quicker than viewing them one at a time.
 It prints where the first page is. `view --html` updates the pages around the battle too.
 
-The pages are in three sections:
+The pages are in four sections:
 
-- **Overview**: the battles that differ from Showdown, what stops the most battles, and
-  how many effects no scenario tests. A pull request's shows what it changes instead.
+- **Overview**: the battles that differ from Showdown, how far the effects and the battle
+  engine have got, what stops the most battles, and how much of the effects and the battle
+  engine no scenario tests. A pull request's shows what it changes instead, including how
+  many blocks of the battle engine no scenario runs, if that changes.
 - **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
   each has got. The last two aren't counted yet. Each effect has a page, with the scenarios
   written to test it, the others that run it, and the code none of them runs. The list ends
-  with what's excluded.
+  with what of the effects isn't counted.
+- **Battle engine**: the same for Showdown's battle engine, counted in methods: a row for each
+  class, the code no scenario runs, every answer to its own rolls, seen or missing, and what of
+  it isn't counted. An entry in `coverage-excluded.toml` with code of both is on both pages,
+  each with its own part.
 - **Battles**: a page for each scenario, and for any random battles asked for.
 
 The box at the top finds either by name. A list's filters are in its address, so it can be

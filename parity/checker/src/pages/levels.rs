@@ -1,5 +1,7 @@
 //! The four levels every effect goes through: listed, has a scenario, ported, verified. They're
 //! shown as totals over all effects, as the columns of the list, and on each effect's page.
+//! The battle engine's page has a strip of its own levels, counted in methods, drawn by
+//! [`strip`] too.
 //!
 //! Nothing says yet which effects the engine supports or has been checked against, so the last
 //! two are shown as not counted, rather than as none.
@@ -7,6 +9,7 @@
 use std::fmt::Write;
 
 use crate::exercised::{Coverage, Effect};
+use crate::frame::escape;
 
 /// How far an effect has got.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,23 +67,31 @@ impl Level {
 
 pub(super) const STYLE: &str = ".levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0;padding:0;list-style:none}.levels li{border-top:4px solid var(--line);padding-top:7px;color:var(--mute);font-size:14px}.levels li.on{border-color:var(--good);color:var(--fg)}.levels b{display:block}.levels strong{display:block;font-size:24px;line-height:1.3;color:var(--fg)}.levels .share{display:block;height:4px;margin-top:-11px;margin-bottom:7px;background:var(--good)}@media(max-width:600px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}";
 
-/// How many effects have got to each level, linked to the list, for a page in the top folder.
-pub(super) fn totals(coverage: &Coverage) -> String {
-    let effects = &coverage.exercised.effects;
-    let mut out = "<ol class=\"levels\" aria-label=\"How far the effects have got\">".to_owned();
-    for level in Level::ALL {
-        // An effect that isn't counted makes the whole level uncounted.
-        let reached: Option<Vec<bool>> = effects.values().map(|e| level.reached(e)).collect();
-        let (count, share) = match reached {
-            Some(reached) if !effects.is_empty() => {
-                let count = reached.iter().filter(|on| **on).count();
-                (count.to_string(), count * 1000 / effects.len())
-            }
+/// One level of a strip of totals.
+pub(super) struct Total<'a> {
+    /// Such as `Listed`.
+    pub(super) name: &'a str,
+    /// How many have got there, or `None` if that isn't counted yet.
+    pub(super) count: Option<usize>,
+    /// Out of how many.
+    pub(super) of: usize,
+    /// What getting there means.
+    pub(super) means: &'a str,
+    /// A page showing those that have got there, if there is one.
+    pub(super) address: Option<&'a str>,
+}
+
+/// A strip of levels, each with how many have got there and a bar for its share.
+pub(super) fn strip(label: &str, totals: &[Total<'_>]) -> String {
+    let mut out = format!("<ol class=\"levels\" aria-label=\"{}\">", escape(label));
+    for total in totals {
+        let (count, share) = match total.count {
+            Some(count) if total.of > 0 => (count.to_string(), count * 1000 / total.of),
             _ => ("–".to_owned(), 0),
         };
-        let name = level.address().map_or_else(
-            || level.name().to_owned(),
-            |address| format!("<a href=\"{address}\">{}</a>", level.name()),
+        let name = total.address.map_or_else(
+            || total.name.to_owned(),
+            |address| format!("<a href=\"{address}\">{}</a>", total.name),
         );
         let _ = write!(
             out,
@@ -90,11 +101,31 @@ pub(super) fn totals(coverage: &Coverage) -> String {
             if count == "–" {
                 "not counted yet"
             } else {
-                level.means()
+                total.means
             }
         );
     }
     out + "</ol>"
+}
+
+/// How many effects have got to each level, linked to the list, for a page in the top folder.
+pub(super) fn totals(coverage: &Coverage) -> String {
+    let effects = &coverage.exercised.effects;
+    let totals: Vec<_> = Level::ALL
+        .into_iter()
+        .map(|level| {
+            // An effect that isn't counted makes the whole level uncounted.
+            let reached: Option<Vec<bool>> = effects.values().map(|e| level.reached(e)).collect();
+            Total {
+                name: level.name(),
+                count: reached.map(|reached| reached.iter().filter(|on| **on).count()),
+                of: effects.len(),
+                means: level.means(),
+                address: level.address(),
+            }
+        })
+        .collect();
+    strip("How far the effects have got", &totals)
 }
 
 /// How far one effect has got, for its own page.

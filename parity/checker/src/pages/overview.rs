@@ -1,6 +1,8 @@
 //! The first page: what needs attention, with links onwards. For `main`, that's what differs
-//! from Showdown, what stops the most battles, and what no scenario tests. For a pull request,
-//! it's what the pull request changes.
+//! from Showdown, how far the effects and the battle engine have got, what stops the most
+//! battles, and what no scenario tests. For a pull request, it's what the pull request changes,
+//! with how many blocks of the battle engine no scenario runs if that changes, as the comment
+//! on it says.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -8,7 +10,7 @@ use std::fmt::Write;
 use super::battles::table;
 use super::levels;
 use super::{Contents, Entry, Main};
-use crate::exercised::{Coverage, Effect};
+use crate::exercised::{Coverage, Effect, Exercised};
 use crate::frame::{Page, Section, escape};
 use crate::verdict::{Kind, Verdict};
 
@@ -75,9 +77,7 @@ fn state(contents: &Contents<'_>) -> String {
          that isn't ported.</p>{}{}<div class=\"two\">",
         plural(contents.battles.len(), "battle", "battles"),
         section(contents, "Look at these first", &differs),
-        contents.coverage.map_or_else(String::new, |coverage| {
-            format!("<h2>Effects</h2>{}", levels::totals(coverage))
-        })
+        contents.coverage.map_or_else(String::new, progress)
     );
     body += &blockers(contents);
     if let Some(coverage) = contents.coverage {
@@ -95,6 +95,45 @@ fn state(contents: &Contents<'_>) -> String {
         );
     }
     body
+}
+
+/// How far the effects and the battle engine have got, a row each. The battle engine is
+/// counted in methods, and its row is left out if it wasn't measured.
+fn progress(coverage: &Coverage) -> String {
+    let exercised = &coverage.exercised;
+    let effects = &exercised.effects;
+    let not_counted = "<td class=\"r mute\"><span title=\"not counted yet\">–</span></td>";
+    let tested = effects
+        .values()
+        .filter(|e| !e.subject_of.is_empty())
+        .count();
+    let mut out = format!(
+        "<h2>How far it's got</h2><div class=\"scroll\"><table class=\"list\"><tr><th></th>\
+         <th class=\"r\">Listed</th><th class=\"r\">Has a scenario</th><th class=\"r\">Ported</th>\
+         <th class=\"r\">Verified</th><th class=\"r\">Code missed</th>\
+         <th class=\"r\">Roll answers missing</th></tr><tr><td><a href=\"effects.html\">Effects</a>\
+         </td><td class=\"r\">{}</td><td class=\"r\"><a href=\"effects.html?is=tested\">{tested}\
+         </a></td>{not_counted}{not_counted}<td class=\"r\"><a href=\"effects.html\">{}</a>\
+         </td><td class=\"r\">{}</td></tr>",
+        plural(effects.len(), "effect", "effects"),
+        plural(exercised.effect_blocks_missed(), "block", "blocks"),
+        exercised.effect_outcomes_missing()
+    );
+    if !exercised.engine.is_empty() {
+        let methods = exercised.engine_methods();
+        let _ = write!(
+            out,
+            "<tr><td><a href=\"engine.html\">Battle engine</a></td><td class=\"r\">{}</td>\
+             <td class=\"r\">{} run</td>{not_counted}{not_counted}<td class=\"r\">\
+             <a href=\"engine.html#missed\">{}</a></td><td class=\"r\">\
+             <a href=\"engine.html#rolls\">{}</a></td></tr>",
+            plural(methods, "method", "methods"),
+            methods - exercised.engine_methods_not_run(),
+            plural(exercised.engine_blocks_missed(), "block", "blocks"),
+            exercised.engine_outcomes_missing()
+        );
+    }
+    out + "</table></div><p class=\"mute\">Ported and Verified aren't counted yet.</p>"
 }
 
 /// What stops the most battles, scenarios and random ones.
@@ -161,7 +200,40 @@ fn untested(coverage: &Coverage) -> String {
             "<tr><td><a href=\"effects.html?is={state}\">{text}</a></td><td class=\"r\">{count}</td></tr>"
         );
     }
-    out + "</table></div>"
+    out += "</table>";
+    let exercised = &coverage.exercised;
+    if !exercised.engine.is_empty() {
+        let _ = write!(
+            out,
+            "<table class=\"list\"><tr><th>Of {} battle engine methods</th><th class=\"r\"></th>\
+             </tr>",
+            exercised.engine_methods()
+        );
+        for (anchor, text, count) in [
+            (
+                "missed",
+                "In no scenario",
+                exercised.engine_methods_not_run(),
+            ),
+            (
+                "missed",
+                "Run, with some blocks missed",
+                exercised.engine_methods_partly_run(),
+            ),
+            (
+                "rolls",
+                "Answers to its rolls never seen",
+                exercised.engine_outcomes_missing(),
+            ),
+        ] {
+            let _ = write!(
+                out,
+                "<tr><td><a href=\"engine.html#{anchor}\">{text}</a></td><td class=\"r\">{count}</td></tr>"
+            );
+        }
+        out += "</table>";
+    }
+    out + "</div>"
 }
 
 /// What a pull request changes.
@@ -216,8 +288,24 @@ fn changes(contents: &Contents<'_>, main: Main<'_>) -> String {
     body += &section(contents, "Only on main", &gone);
     if let (Some(now), Some(before)) = (contents.coverage, main.coverage) {
         body += &effects_changed(contents, now, before);
+        body += &engine_changed(&now.exercised, &before.exercised);
     }
     body
+}
+
+/// How many blocks of the battle engine no scenario runs, if that's changed. Nothing if either
+/// side is from before the battle engine was measured.
+fn engine_changed(now: &Exercised, before: &Exercised) -> String {
+    let (after, was) = (now.engine_blocks_missed(), before.engine_blocks_missed());
+    if now.engine.is_empty() || before.engine.is_empty() || after == was {
+        return String::new();
+    }
+    format!(
+        "<h2>Battle engine</h2><p><a href=\"engine.html#missed\">No scenario runs {} of it</a>, \
+         {} from {was} on main.</p>",
+        plural(after, "block", "blocks"),
+        if after > was { "up" } else { "down" }
+    )
 }
 
 /// Effects that a scenario is now written to test, or no longer is.
@@ -275,6 +363,46 @@ mod tests {
     }
 
     #[test]
+    fn effects_and_the_battle_engine_are_counted_apart() {
+        let coverage = coverage();
+        let page = page(&Contents {
+            battles: &[],
+            coverage: Some(&coverage),
+            main: None,
+        });
+        let not_counted = "<td class=\"r mute\"><span title=\"not counted yet\">–</span></td>";
+        assert!(page.contains(&format!(
+            "<td class=\"r\">2 effects</td><td class=\"r\"><a href=\"effects.html?is=tested\">1\
+             </a></td>{not_counted}{not_counted}<td class=\"r\"><a href=\"effects.html\">\
+             2 blocks</a></td><td class=\"r\">0</td>"
+        )));
+        assert!(page.contains(&format!(
+            "<td class=\"r\">97 methods</td><td class=\"r\">96 run</td>{not_counted}{not_counted}\
+             <td class=\"r\"><a href=\"engine.html#missed\">2 blocks</a></td>"
+        )));
+        assert!(page.contains("<th>Of 97 battle engine methods</th>"));
+        for (text, count) in [
+            ("In no scenario", 1),
+            ("Run, with some blocks missed", 1),
+            ("Answers to its rolls never seen", 0),
+        ] {
+            assert!(
+                page.contains(&format!("{text}</a></td><td class=\"r\">{count}<")),
+                "{text}"
+            );
+        }
+        // Without the battle engine, only the effects.
+        let mut old = coverage.clone();
+        old.exercised.engine.clear();
+        let page = super::page(&Contents {
+            battles: &[],
+            coverage: Some(&old),
+            main: None,
+        });
+        assert!(page.contains("How far it's got") && !page.contains("engine.html#"));
+    }
+
+    #[test]
     fn a_pull_requests_overview_is_what_it_changes() {
         let now = coverage();
         let mut before = coverage();
@@ -316,5 +444,19 @@ mod tests {
         }
         assert!(!page.contains("attack/same"));
         assert!(page.contains("now tested by a scenario</h2><p><a href=\"effects/ability-drizzle"));
+        assert!(!page.contains("<h2>Battle engine</h2>"));
+    }
+
+    #[test]
+    fn a_pull_requests_overview_says_if_the_battle_engines_missed_code_changes() {
+        let now = coverage().exercised;
+        let mut before = now.clone();
+        before.engine.get_mut("pokemon").unwrap().not_run.clear();
+        assert!(
+            engine_changed(&now, &before)
+                .contains("No scenario runs 2 blocks of it</a>, up from 1 on main.")
+        );
+        assert_eq!(engine_changed(&now, &now), "");
+        assert_eq!(engine_changed(&now, &Exercised::default()), "");
     }
 }

@@ -1,5 +1,5 @@
-//! The pages around the battles' own: an overview, a list of battles, a list of effects and
-//! a page for each effect. They're the same for `cargo xtask parity views` and the website.
+//! The pages around the battles' own: an overview, a list of battles, a list of effects with
+//! a page for each, and a page for Showdown's battle engine. They're the same for `cargo xtask parity views` and the website.
 //!
 //! [`write_site`] is the one place that decides which battles get a page and where the rest
 //! link, for all three kinds of site: the local viewer's, `main`'s and a pull request's. A
@@ -17,6 +17,7 @@ mod effects;
 mod engine;
 mod levels;
 mod list_filter;
+mod not_counted;
 mod outcomes;
 mod overview;
 mod search;
@@ -232,6 +233,7 @@ fn write_around(folder: &Path, contents: &Contents<'_>) -> Result<(), String> {
     write("index.html", &overview::page(contents))?;
     write("battles.html", &battles::page(contents))?;
     write("effects.html", &effects::list(contents))?;
+    write("engine.html", &engine::page(contents))?;
     if let Some(coverage) = contents.coverage {
         for (file, page) in effects::pages(contents, coverage) {
             write(&file, &page)?;
@@ -317,6 +319,8 @@ pub(crate) mod tests {
             "move:taunt",
             "onHit",
             "throw;",
+            "pokemon",
+            "getNature",
             "unported: rain",
         ];
         let text = words.iter().fold(json, |json, word| {
@@ -343,9 +347,10 @@ pub(crate) mod tests {
                 overview::page(&contents),
                 battles::page(&contents),
                 effects::list(&contents),
+                engine::page(&contents),
             ];
             pages.extend(effects::pages(&contents, &coverage).map(|(_, page)| page));
-            assert_eq!(pages.len(), 5);
+            assert_eq!(pages.len(), 6);
             for page in pages {
                 assert!(!page.contains("<img") && !page.contains("\"'>"), "{page}");
             }

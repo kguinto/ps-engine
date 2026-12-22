@@ -1,6 +1,6 @@
 //! How the outcomes of rolls are shown on the site: on an effect's page, which ways its rolls
-//! have never gone in a scenario; in the list of effects, the same for Showdown's battle engine;
-//! and among what isn't counted, the answers no battle can give.
+//! have never gone in a scenario; on the battle engine's page, every answer to its own rolls,
+//! seen or missing; and among what isn't counted, the answers no battle can give.
 //!
 //! Each question is named as a roll's name writes it, such as `turns`, and each answer as
 //! `exercised.json` has it, such as `false` or `3`, so that what the page says can be found in the
@@ -73,28 +73,65 @@ pub(super) fn of_effect(outcomes: &BTreeMap<String, QuestionOutcomes>) -> String
     out
 }
 
-/// The battle engine's rolls, such as crits and the damage roll, for the list of effects.
+/// The battle engine's rolls, such as crits and the damage roll, for its page: a row for each
+/// question, with an answer seen in a scenario marked as seen, and one never given as missing.
+/// Under [`Rule::Two`], once two are seen, the rest are only possible.
 pub(super) fn of_engine(exercised: &Exercised) -> String {
+    let progress = exercised.engine_outcomes();
+    let mut out = format!(
+        "<h2 id=\"rolls\">Outcomes of its rolls</h2><p class=\"mute\">Accuracy, crits, the number \
+         of hits, side effects' chances and the damage roll, counted once for the whole battle \
+         engine. Scenarios give {} of the {} answers they need; the damage roll counts random \
+         battles too.</p>",
+        progress.seen, progress.needed
+    );
     if exercised.outcomes.is_empty() {
-        return String::new();
+        return out + "<p>None measured.</p>";
     }
-    let missing: String = exercised
-        .outcomes
-        .iter()
-        .map(|(name, outcomes)| question(name, outcomes))
-        .collect();
-    format!(
-        "<h3>Outcomes of its rolls</h3><p class=\"mute\">Accuracy, crits, the number of hits, side \
-         effects' chances and the damage roll, counted once for the whole engine. Scenarios give \
-         {} of the {} answers they need; the damage roll counts random battles too.</p>{}",
-        exercised.engine_outcomes().seen,
-        exercised.engine_outcomes().needed,
-        if missing.is_empty() {
-            "<p>None missing.</p>".to_owned()
+    out += "<div class=\"scroll\"><table class=\"list\"><tr><th>Roll</th><th>Answers</th>\
+            <th class=\"r\">Missing</th></tr>";
+    for (name, outcomes) in &exercised.outcomes {
+        let needed = outcomes.needed();
+        let short = needed.needed - needed.seen;
+        let missing_class = if short == 0 { "possible" } else { "missing" };
+        let chip = |class: &str, answer: &Answer| {
+            format!(
+                "<span class=\"answer {class}\">{}</span>",
+                escape(&answer.to_string())
+            )
+        };
+        let seen: String = outcomes.seen.iter().map(|a| chip("seen", a)).collect();
+        let missing: String = outcomes
+            .missing
+            .iter()
+            .map(|a| chip(missing_class, a))
+            .collect();
+        // Answers that are needed are always shown; only many that aren't are folded away.
+        let missing = if short == 0 && outcomes.missing.len() > MOST_SHOWN {
+            format!(
+                "<details><summary>{} more possible</summary>{missing}</details>",
+                outcomes.missing.len()
+            )
         } else {
             missing
-        }
-    )
+        };
+        let rule = match outcomes.rule {
+            Some(Rule::Two) => " <span class=\"mute\">(needs two)</span>",
+            None => "",
+        };
+        let _ = write!(
+            out,
+            "<tr><td><code>{}</code>{rule}</td><td><div class=\"answers\">{seen}{missing}</div></td>\
+             <td class=\"r\">{}</td></tr>",
+            escape(name),
+            if short == 0 {
+                "–".to_owned()
+            } else {
+                short.to_string()
+            }
+        );
+    }
+    out + "</table></div>"
 }
 
 /// Answers that no battle can give, among what isn't counted.
@@ -178,5 +215,41 @@ mod tests {
             answer: Answer::Yes(true),
         }]);
         assert_eq!(html, "<p>engine <code>crit</code>: <code>true</code></p>");
+    }
+
+    #[test]
+    fn the_battle_engine_shows_every_answer_seen_or_missing() {
+        let exercised = Exercised {
+            outcomes: BTreeMap::from([
+                (
+                    "crit".to_owned(),
+                    outcomes(&[Answer::Yes(false)], &[Answer::Yes(true)], None),
+                ),
+                (
+                    "hits".to_owned(),
+                    outcomes(&[Answer::Number(2), Answer::Number(3)], &[], None),
+                ),
+                (
+                    "target".to_owned(),
+                    outcomes(
+                        &[Answer::Id("a".to_owned()), Answer::Id("b".to_owned())],
+                        &[Answer::Id("<c>".to_owned())],
+                        Some(Rule::Two),
+                    ),
+                ),
+            ]),
+            ..Exercised::default()
+        };
+        let html = of_engine(&exercised);
+        assert!(html.contains("Scenarios give 5 of the 6 answers"), "{html}");
+        assert!(html.contains(
+            "<code>crit</code></td><td><div class=\"answers\"><span class=\"answer seen\">false\
+             </span><span class=\"answer missing\">true</span></div></td><td class=\"r\">1</td>"
+        ));
+        assert!(html.contains("<span class=\"answer seen\">3</span></div></td><td class=\"r\">–"));
+        // Two are enough, so the third is only possible.
+        assert!(html.contains("(needs two)"));
+        assert!(html.contains("<span class=\"answer possible\">&lt;c&gt;</span>"));
+        assert!(of_engine(&Exercised::default()).contains("None measured."));
     }
 }

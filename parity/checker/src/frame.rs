@@ -19,14 +19,18 @@ pub enum Section {
     Overview,
     /// Moves, abilities, items and conditions.
     Effects,
+    /// Showdown's battle engine: the code that isn't in any effect. Not "Engine", which on
+    /// these pages means ps-engine.
+    BattleEngine,
     /// Scenarios, and random battles that differ.
     Battles,
 }
 
 impl Section {
-    const ALL: [(Self, &'static str, &'static str); 3] = [
+    const ALL: [(Self, &'static str, &'static str); 4] = [
         (Self::Overview, "index.html", "Overview"),
         (Self::Effects, "effects.html", "Effects"),
+        (Self::BattleEngine, "engine.html", "Battle engine"),
         (Self::Battles, "battles.html", "Battles"),
     ];
 }
