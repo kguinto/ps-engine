@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1523 |
+| Scenarios matched | 0 of 1528 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -258,6 +258,7 @@
 | ability/mummy-after-rocky-helmet-knocks-out-attacker | unported: battle start |
 | ability/mummy-spreads | unported: battle start |
 | ability/natural-cure-switch-out | unported: battle start |
+| ability/natural-cure-wakes-on-switch-out | unported: battle start |
 | ability/no-guard-hits-underground-foe | unported: battle start |
 | ability/no-guard-holder-hit-in-the-air | unported: battle start |
 | ability/oblivious-blocks-attract-taunt | unported: battle start |
@@ -571,6 +572,7 @@
 | condition/choice-lock-not-from-magic-bounce | unported: battle start |
 | condition/commanded-boosts-dondozo | unported: battle start |
 | condition/commanding-cannot-be-dragged-out | unported: battle start |
+| condition/commanding-dodges-future-sight | unported: battle start |
 | condition/commanding-loses-turn | unported: battle start |
 | condition/confusion-from-axe-kick | unported: battle start |
 | condition/confusion-hurts-and-wears-off | unported: battle start |
@@ -608,6 +610,7 @@
 | condition/sleep-from-effect-spore | unported: battle start |
 | condition/sleep-from-yawn-with-early-bird | unported: battle start |
 | condition/sleep-lasts-and-ends | unported: battle start |
+| condition/sleep-stops-multi-hit-move | unported: battle start |
 | condition/snow-ends-after-five-turns | unported: battle start |
 | condition/snow-from-snow-warning | unported: battle start |
 | condition/snow-lasts-eight-turns-with-icy-rock | unported: battle start |
@@ -1117,6 +1120,7 @@
 | move/ice-spinner-ends-terrain-through-substitute | unported: battle start |
 | move/imprison-blocks-shared-moves | unported: battle start |
 | move/infernal-parade-stronger-on-status | unported: battle start |
+| move/ingrain-grounds-a-flying-type | unported: battle start |
 | move/ingrain-heals-and-holds-ground | unported: battle start |
 | move/instruct-before-target-moves | unported: battle start |
 | move/instruct-cannot-repeat-recharge-move | unported: battle start |
@@ -1367,6 +1371,7 @@
 | move/substitute-frees-user-from-wrap | unported: battle start |
 | move/substitute-left-by-shed-tail | unported: battle start |
 | move/substitute-recoil-and-drain | unported: battle start |
+| move/substitute-stops-imposter | unported: battle start |
 | move/substitute-stops-intimidate | unported: battle start |
 | move/substitute-stops-knock-off-taking-item | unported: battle start |
 | move/substitute-stops-transform | unported: battle start |
