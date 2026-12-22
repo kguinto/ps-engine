@@ -137,8 +137,11 @@ jobs:
           key: showdown-${{ runner.os }}-${{ hashFiles('parity/versions.toml') }}
       - run: cargo xtask showdown fetch all
       - run: cargo xtask parity record
-      # Recording again has to give what's in the repo.
-      - run: git add --intent-to-add parity && git diff --exit-code parity
+      # Recording again has to give what's in the repo, including the engine's list of
+      # effects that have code, which coverage writes.
+      - run: |
+          files=(parity crates/ps-engine/effects-with-code.txt)
+          git add --intent-to-add "${files[@]}" && git diff --exit-code "${files[@]}"
       # The numbers to compare with: the PR's base, or for a push, the commit before.
       # The checkout has neither, so they come from the API. None at all counts as empty.
       - name: Get the numbers to compare with
