@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Scenarios matched | 0 of 1467 |
+| Scenarios matched | 0 of 1479 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 0.0% |
 
@@ -86,6 +86,7 @@
 | ability/disguise-infiltrator | unported: battle start |
 | ability/disguise-stealth-rock | unported: battle start |
 | ability/disguise-takes-first-hit | unported: battle start |
+| ability/download-in-wonder-room | unported: battle start |
 | ability/download-raises-attack | unported: battle start |
 | ability/download-raises-special-attack | unported: battle start |
 | ability/dragonize-makes-normal-moves-dragon | unported: battle start |
@@ -98,6 +99,7 @@
 | ability/dry-skin-in-sun-and-rain | unported: battle start |
 | ability/dry-skin-weak-to-fire | unported: battle start |
 | ability/earth-eater-heals | unported: battle start |
+| ability/eelevate-avoids-ground-moves | unported: battle start |
 | ability/eelevate-knockout-raises-best-stat | unported: battle start |
 | ability/effect-spore-can-do-nothing | unported: battle start |
 | ability/effect-spore-paralysis | unported: battle start |
@@ -165,11 +167,13 @@
 | ability/immunity-blocks-poison | unported: battle start |
 | ability/immunity-cures-poison | unported: battle start |
 | ability/imposter-becomes-foe | unported: battle start |
+| ability/imposter-copies-disguise-that-does-nothing | unported: battle start |
 | ability/imposter-copies-levitate | unported: battle start |
 | ability/infiltrator-does-not-pass-protect | unported: battle start |
 | ability/infiltrator-ignores-reflect | unported: battle start |
 | ability/infiltrator-passes-substitute | unported: battle start |
 | ability/innards-out-hurts-attacker | unported: battle start |
+| ability/innards-out-misses-future-sight-user-that-left | unported: battle start |
 | ability/innards-out-two-hits | unported: battle start |
 | ability/inner-focus-blocks-intimidate | unported: battle start |
 | ability/inner-focus-stops-flinching | unported: battle start |
@@ -224,6 +228,7 @@
 | ability/magma-armor-cures-freeze | unported: battle start |
 | ability/marvel-scale-when-statused | unported: battle start |
 | ability/mega-launcher-boosts-pulses | unported: battle start |
+| ability/mega-sol-hides-sun-from-leaf-guard | unported: battle start |
 | ability/mega-sol-treats-weather-as-sun | unported: battle start |
 | ability/merciless-crits-poisoned | unported: battle start |
 | ability/mimicry-copied-by-ditto | unported: battle start |
@@ -248,6 +253,7 @@
 | ability/moxie-knockout-raises-attack | unported: battle start |
 | ability/multiscale-at-full-hp | unported: battle start |
 | ability/mummy-ability-cannot-be-replaced | unported: battle start |
+| ability/mummy-after-rocky-helmet-knocks-out-attacker | unported: battle start |
 | ability/mummy-spreads | unported: battle start |
 | ability/natural-cure-switch-out | unported: battle start |
 | ability/no-guard-hits-underground-foe | unported: battle start |
@@ -299,8 +305,10 @@
 | ability/rattled-raises-speed | unported: battle start |
 | ability/receiver-cannot-take-some-abilities | unported: battle start |
 | ability/receiver-takes-ally-ability | unported: battle start |
+| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: battle start |
 | ability/reckless-boosts-recoil-moves | unported: battle start |
 | ability/refrigerate-makes-normal-moves-ice | unported: battle start |
+| ability/regenerator-at-full-hp | unported: battle start |
 | ability/regenerator-switch-out | unported: battle start |
 | ability/ripen-doubles-resist-berry | unported: battle start |
 | ability/ripen-doubles-sitrus-berry | unported: battle start |
@@ -323,6 +331,7 @@
 | ability/seed-sower-starts-terrain | unported: battle start |
 | ability/shadow-tag-does-not-trap-shadow-tag | unported: battle start |
 | ability/shadow-tag-gone-after-skill-swap | unported: battle start |
+| ability/shadow-tag-on-pokemon-already-trapped | unported: battle start |
 | ability/shadow-tag-traps-foes | unported: battle start |
 | ability/sharpness-boosts-slicing | unported: battle start |
 | ability/shed-skin-cures-status | unported: battle start |
@@ -352,6 +361,7 @@
 | ability/special-order-raises-special-attack | unported: battle start |
 | ability/speed-boost-raises-speed | unported: battle start |
 | ability/spicy-spray-burns-attacker | unported: battle start |
+| ability/spicy-spray-misses-future-sight-user-that-left | unported: battle start |
 | ability/stakeout-doubles-physical | unported: battle start |
 | ability/stakeout-doubles-special | unported: battle start |
 | ability/stall-moves-last | unported: battle start |
@@ -741,6 +751,7 @@
 | item/wacan-berry-behind-substitute | unported: battle start |
 | item/wacan-berry-halves-electric | unported: battle start |
 | item/weakness-policy-after-super-effective-hit | unported: battle start |
+| item/weakness-policy-holder-knocked-out | unported: battle start |
 | item/white-herb-after-mega-intimidate | unported: battle start |
 | item/white-herb-after-own-attack | unported: battle start |
 | item/white-herb-at-the-end-of-the-turn | unported: battle start |
@@ -1210,6 +1221,7 @@
 | move/recycle-restores-berry | unported: battle start |
 | move/recycle-while-holding-item | unported: battle start |
 | move/recycle-with-nothing-to-restore | unported: battle start |
+| move/reflect-does-not-weaken-the-users-attacks | unported: battle start |
 | move/reflect-halves-damage-in-singles | unported: singles |
 | move/reflect-ignored-by-critical-hit | unported: battle start |
 | move/reflect-light-clay-lasts-longer | unported: battle start |
