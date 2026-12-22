@@ -1,5 +1,8 @@
 {
   "about": "Curse from a Pokémon that isn't a Ghost type fails once its Speed can't go lower and its Attack and Defense can't go higher",
+  "subjects": [
+    "move:curse"
+  ],
   "expect": [
     "|-unboost|p1a: Snorlax|spe|0\n|-boost|p1a: Snorlax|atk|0\n|-boost|p1a: Snorlax|def|0\n|-fail|p1a: Snorlax"
   ],
