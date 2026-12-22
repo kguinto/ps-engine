@@ -7,11 +7,9 @@
 // and a snapshot of the state (from snapshot.ts). Lines about the server rather than
 // the battle, such as timestamps, are left out of the log.
 //
-// A recording can be played again from its numbers instead of a seed. That's how
-// the harness checks itself: each step must come out identical, and every number must
-// be used. Recording and playing again share one loop, with the same checks on
-// choices and the battle's end, and every way of playing a recording again (checking,
-// coverage and tracing) goes through `replay`, which can call back as each step ends.
+// A session can take its numbers from a tape instead of a seed, which is how
+// playback.ts plays a recording again. It plays the scenario with `play`, the loop
+// `record` uses, so both make the same checks on choices and the battle's end.
 //
 // Showdown is driven directly through its Battle class. Its random number generator
 // is wrapped to see each number; nothing in Showdown is changed.
@@ -21,7 +19,7 @@
 // invalid or unavailable, and the request afterwards. Showdown says which kind in the error it
 // sends the player, so that's where it's read from.
 //
-// The tracer (trace.ts) builds on this: `replay`'s hooks let it wrap more of the battle
+// The tracer (trace.ts) builds on this: playback's hooks let it wrap more of the battle
 // before it starts and take its events as each step ends, and it counts positions in the log with
 // `battleLineFlags`, so that they count the same lines a recording keeps. It also
 // uses `possibleResults`, so a traced roll has the same number of results as the
@@ -311,7 +309,7 @@ export interface Source {
  * starting with the one before any choice. If it returns a difference, play stops there and
  * returns it.
  */
-function play(
+export function play(
   session: Session,
   scenario: Scenario,
   take: (choices: Choices, index: number) => string | null,
@@ -359,80 +357,4 @@ export function record(
     return null;
   });
   return { ...source, setup: session.setup, steps, winner: session.winner };
-}
-
-/**
- * Plays a recording again from its numbers, and returns the first difference.
- *
- * @remarks
- * It's played as a scenario is recorded, with the same checks, and each step is compared as
- * soon as it ends, so the difference named is in the first step that differs. Then come any
- * numbers left unused, and the rest of the recording, such as the winner. Tracing (trace.ts)
- * plays recordings here too, so a check added here applies to both.
- *
- * @param watch - called before the battle starts, as in {@link Session}
- * @param stepEnds - called as each step ends, before the session takes it and forgets its
- * names
- */
-export function replay(
-  showdown: Showdown,
-  scenario: Scenario,
-  recording: Recording,
-  watch?: (battle: Battle, names: Names) => void,
-  stepEnds?: () => void,
-): string | null {
-  const numbers = recording.steps.flatMap(step => step.numbers);
-  const tape = numbers[Symbol.iterator]();
-  // A different seed, so that a number from the wrong place can't go unnoticed.
-  const session = new Session(showdown, { ...scenario, seed: 'sodium,0' }, tape, watch);
-  const steps: Step[] = [];
-  const different = play(session, scenario, (choices, i) => {
-    stepEnds?.();
-    const step = session.take(choices);
-    steps.push(step);
-    return difference(recording.steps[i], step, `/steps/${i}`);
-  });
-
-  if (different) {
-    return different;
-  }
-
-  if (!tape.next().done) {
-    return 'not every recorded number was used';
-  }
-
-  const { showdown: commit, scenario: hash } = recording;
-  const again = {
-    showdown: commit,
-    scenario: hash,
-    setup: session.setup,
-    steps,
-    winner: session.winner,
-  };
-  return difference(recording, again);
-}
-
-/** Where two values first differ, as a path. */
-export function difference(a: unknown, b: unknown, path = ''): string | null {
-  if (isDeepStrictEqual(a, b)) {
-    return null;
-  }
-
-  if (a && b && typeof a === 'object' && typeof b === 'object') {
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      const inner = difference(
-        (a as Record<string, unknown>)[key],
-        (b as Record<string, unknown>)[key],
-        `${path}/${key}`,
-      );
-
-      if (inner) {
-        return inner;
-      }
-    }
-
-    return `${path}: the same parts in a different order`;
-  }
-
-  return `${path}: ${JSON.stringify(a)} became ${JSON.stringify(b)}`;
 }

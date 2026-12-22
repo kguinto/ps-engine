@@ -4,7 +4,7 @@
 // in, and each calculation step by step: damage, speed and accuracy (from damage.ts,
 // speed.ts and accuracy.ts).
 //
-// It plays from the recording's numbers, not its seed, through the recorder's `replay`,
+// It plays from the recording's numbers, not its seed, through `replay` in playback.ts,
 // which checks that the battle comes out exactly as recorded, step by step, so the trace
 // is certain to be of the same battle and a failure names the first step that differs.
 // Like the recorder, it only wraps methods of one battle: nothing in Showdown is
@@ -19,7 +19,8 @@ import { watchDamage } from './damage.ts';
 import { watchEffects } from './effect-calls.ts';
 import type { EffectCall } from './effect-calls.ts';
 import type { Names } from './names.ts';
-import { battleLineFlags, possibleResults, replay } from './recorder.ts';
+import { replay } from './playback.ts';
+import { battleLineFlags, possibleResults } from './recorder.ts';
 import type { EffectTrace, Recording, Scenario, StepTrace, Trace, TraceEvent } from './scenario.ts';
 import type { Battle, Pokemon, Showdown } from './showdown.ts';
 import { watchSpeed } from './speed.ts';
