@@ -46,8 +46,8 @@ use crate::check::Outcome;
 use crate::engine_trace::{EngineEvent, RollFrom};
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot};
 use crate::trace::{
-    AccuracyTrace, ActionTrace, DamageTrace, EffectTrace, Event, Source, SpeedTrace, StackFrame,
-    Trace,
+    AccuracyTrace, ActionTrace, CalculationStep, DamageTrace, EffectTrace, Event, Source,
+    SpeedTrace, StackFrame, Trace,
 };
 use crate::verdict::{Difference, Mismatch, Part, Place, Value, Verdict};
 
@@ -473,6 +473,26 @@ impl StepView {
             .collect()
     }
 
+    /// For each of the engine's damage calculations, in order, the first of its steps that
+    /// differs from Showdown's calculation of the same hit, if one does: its place in the
+    /// engine's steps, and Showdown's step of the same name. Calculations are paired in
+    /// order, and steps by name, in order; a step only one side has isn't a difference.
+    #[must_use]
+    pub fn damage_differences(&self) -> Vec<Option<(usize, &CalculationStep)>> {
+        let mut showdown = self.rows.iter().filter_map(|row| match row {
+            Row::Damage { trace } => Some(trace),
+            _ => None,
+        });
+        self.engine_trace
+            .iter()
+            .filter_map(|event| match event {
+                EngineEvent::Damage { trace, .. } => Some(trace),
+                _ => None,
+            })
+            .map(|engine| first_difference(engine, showdown.next()?))
+            .collect()
+    }
+
     /// The engine's trace, each event with how many of Showdown's lines come before it:
     /// where it goes beside Showdown's log, by how the two logs line up.
     #[must_use]
@@ -553,6 +573,7 @@ pub fn engine_event(event: &EngineEvent) -> String {
             holder.as_deref().unwrap_or("field")
         ),
         EngineEvent::Change { text, .. } => text.clone(),
+        EngineEvent::Damage { trace, .. } => text::damage_summary(trace),
         EngineEvent::Roll {
             id,
             value,
@@ -573,6 +594,34 @@ pub fn engine_event(event: &EngineEvent) -> String {
     }
 }
 
+/// The first step of the engine's damage calculation that differs from Showdown's step
+/// of the same name, with Showdown's.
+fn first_difference<'a>(
+    engine: &DamageTrace,
+    showdown: &'a DamageTrace,
+) -> Option<(usize, &'a CalculationStep)> {
+    let mut used = vec![false; showdown.steps.len()];
+    for (place, step) in engine.steps.iter().enumerate() {
+        let Some(theirs) =
+            (0..showdown.steps.len()).find(|&i| !used[i] && showdown.steps[i].name == step.name)
+        else {
+            continue;
+        };
+        used[theirs] = true;
+        let theirs_step = &showdown.steps[theirs];
+        let number =
+            |value: Option<&serde_json::Number>| value.and_then(serde_json::Number::as_f64);
+        let same = number(step.from.as_ref()) == number(theirs_step.from.as_ref())
+            && step.to.as_f64() == theirs_step.to.as_f64()
+            && step.modifier.unwrap_or(4096) == theirs_step.modifier.unwrap_or(4096)
+            && step.stage.unwrap_or(0) == theirs_step.stage.unwrap_or(0);
+        if !same {
+            return Some((place, theirs_step));
+        }
+    }
+    None
+}
+
 /// What kind of event of the engine's trace it is, as a tag: `handler`, `change` or
 /// `roll`.
 #[must_use]
@@ -580,6 +629,7 @@ pub const fn engine_event_kind(event: &EngineEvent) -> &'static str {
     match event {
         EngineEvent::Handler { .. } => "handler",
         EngineEvent::Change { .. } => "change",
+        EngineEvent::Damage { .. } => "damage",
         EngineEvent::Roll { .. } => "roll",
     }
 }
@@ -643,6 +693,35 @@ pub fn effect_did(effect: &EffectTrace) -> String {
         did.push("drew a number".to_owned());
     }
     did.join(", ")
+}
+
+/// An effect on a step of a calculation, for showing: what it is, whose, and what it
+/// did, if that's known.
+#[must_use]
+pub fn step_effect(effect: &EffectTrace) -> String {
+    let did = effect_did(effect);
+    if did.is_empty() {
+        format!("{} ({})", effect.effect, holder(effect))
+    } else {
+        format!("{} ({}): {did}", effect.effect, holder(effect))
+    }
+}
+
+/// A step of a calculation in a few words: `stab 51 → 76 ×1.5`.
+#[must_use]
+pub fn step_in_words(step: &CalculationStep) -> String {
+    let mut text = step.name.clone();
+    if let Some(from) = &step.from {
+        let _ = std::fmt::Write::write_fmt(&mut text, format_args!(" {from} →"));
+    }
+    let _ = std::fmt::Write::write_fmt(&mut text, format_args!(" {}", step.to));
+    if let Some(m) = step.modifier {
+        let _ = std::fmt::Write::write_fmt(&mut text, format_args!(" ×{}", modifier(m)));
+    }
+    if let Some(stage) = step.stage {
+        let _ = std::fmt::Write::write_fmt(&mut text, format_args!(" stage {stage:+}"));
+    }
+    text
 }
 
 /// Who has an effect, for showing: `p1a`, `p1`, or `field`.
@@ -775,10 +854,13 @@ pub(crate) mod tests {
         assert_eq!(view.steps[0].engine, EngineStep::Played);
         assert_eq!(view.steps[1].engine, EngineStep::Played);
         assert_eq!(view.steps[2].engine, EngineStep::Stopped { log: None });
-        assert_eq!(view.verdict, unported("attacks"));
+        assert_eq!(
+            view.verdict,
+            unported("attacks that hit more than one Pokémon")
+        );
         assert_eq!(
             view.steps[2].engine.describe(&view.verdict),
-            "stopped here: unported: attacks"
+            "stopped here: unported: attacks that hit more than one Pokémon"
         );
         let (scenario, recording, trace) = traced();
         let outcome = Outcome {
@@ -929,6 +1011,50 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_first_damage_step_that_differs_is_found_by_name() {
+        let step = |name: &str, from: Option<i64>, to: i64| CalculationStep {
+            name: name.to_owned(),
+            from: from.map(Into::into),
+            to: to.into(),
+            modifier: None,
+            stage: None,
+            effects: vec![],
+        };
+        let trace = |steps| DamageTrace {
+            user: "p1a".to_owned(),
+            move_id: "aerialace".to_owned(),
+            target: "p2a".to_owned(),
+            result: 0.into(),
+            crit: false,
+            steps,
+            adds_up: true,
+        };
+        let showdown = trace(vec![
+            step("base-damage", None, 36),
+            step("add-2", Some(36), 38),
+            step("random", Some(38), 34),
+            step("final", Some(34), 34),
+        ]);
+        // A step only Showdown has, such as its trace's `crit-stage` here, isn't a difference.
+        let same = trace(vec![
+            step("base-damage", None, 36),
+            step("add-2", Some(36), 38),
+            step("random", Some(38), 34),
+        ]);
+        assert_eq!(first_difference(&same, &showdown), None);
+        let differs = trace(vec![
+            step("crit-stage", Some(1), 1),
+            step("base-damage", None, 36),
+            step("add-2", Some(36), 38),
+            step("random", Some(38), 35),
+            step("final", Some(35), 35),
+        ]);
+        let (place, theirs) = first_difference(&differs, &showdown).unwrap();
+        assert_eq!(place, 3);
+        assert_eq!(step_in_words(theirs), "random 38 → 34");
+    }
+
+    #[test]
     fn a_view_without_the_engines_trace_is_written_as_before() {
         let mut view = view();
         for step in &mut view.steps {
@@ -953,6 +1079,7 @@ pub(crate) mod tests {
             match event {
                 EngineEvent::Handler { at, .. }
                 | EngineEvent::Change { at, .. }
+                | EngineEvent::Damage { at, .. }
                 | EngineEvent::Roll { at, .. } => *at += 1,
             }
         }

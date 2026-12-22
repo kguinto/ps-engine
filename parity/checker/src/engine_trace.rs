@@ -10,12 +10,13 @@
 //! things at different places.
 
 use ps_engine::{
-    Change, Effect, Holder, LogEntry, Remaining, RollId, RollRecord, RollValue, StepOutput,
-    TraceEvent,
+    Change, DamageCalculation, Effect, Holder, LogEntry, Remaining, RollId, RollRecord, RollValue,
+    StepOutput, TraceEvent,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::showdown::log::stat_name;
+use crate::trace::{CalculationStep, DamageTrace, EffectTrace};
 
 /// Something the engine did during a step.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +39,13 @@ pub enum EngineEvent {
         at: usize,
         /// What, in a few words, such as `p2a atk 0 → -1`.
         text: String,
+    },
+    /// A damage calculation, step by step, in the same terms as Showdown's.
+    Damage {
+        /// Where in the engine's log: after the calculation ended.
+        at: usize,
+        /// The calculation.
+        trace: DamageTrace,
     },
     /// A roll.
     Roll {
@@ -72,7 +80,10 @@ impl EngineEvent {
     #[must_use]
     pub const fn at(&self) -> usize {
         match self {
-            Self::Handler { at, .. } | Self::Change { at, .. } | Self::Roll { at, .. } => *at,
+            Self::Handler { at, .. }
+            | Self::Change { at, .. }
+            | Self::Damage { at, .. }
+            | Self::Roll { at, .. } => *at,
         }
     }
 }
@@ -119,6 +130,10 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
             at: place(at),
             text: change_text(change),
         },
+        TraceEvent::Damage { at, calculation } => EngineEvent::Damage {
+            at: place(at),
+            trace: damage_trace(calculation),
+        },
         TraceEvent::Roll { at, roll, drawn } => {
             let record = rolls.get(*roll)?;
             let from = if record.chosen {
@@ -143,6 +158,59 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
         // An event this doesn't know yet is left out, rather than stopping the view.
         _ => return None,
     })
+}
+
+/// A damage calculation in the terms of Showdown's trace. An effect on a step is the
+/// user's if it's an ability, and otherwise the field's or the move's.
+fn damage_trace(calculation: &DamageCalculation) -> DamageTrace {
+    let user = holder_name(&Holder::Pokemon(calculation.user)).unwrap_or_default();
+    let steps: Vec<CalculationStep> = calculation
+        .steps
+        .iter()
+        .map(|step| CalculationStep {
+            name: step.name.to_owned(),
+            from: step.from.map(Into::into),
+            to: step.to.into(),
+            modifier: step.modifier,
+            stage: step.stage.map(i32::from),
+            effects: step
+                .effects
+                .iter()
+                .map(|effect| EffectTrace {
+                    effect: effect_name(*effect),
+                    holder: matches!(effect, Effect::Ability(_)).then(|| user.clone()),
+                    event: String::new(),
+                    modifier: None,
+                    returned: None,
+                    wrote: false,
+                    drew: false,
+                })
+                .collect(),
+        })
+        .collect();
+    let adds_up = adds_up(&calculation.steps, calculation.damage);
+    DamageTrace {
+        user,
+        move_id: calculation.id.to_string(),
+        target: holder_name(&Holder::Pokemon(calculation.target)).unwrap_or_default(),
+        result: calculation.damage.into(),
+        crit: calculation.crit,
+        steps,
+        adds_up,
+    }
+}
+
+/// Whether each step of the damage itself, from the base damage, starts where the one
+/// before ended, and the last ends at the damage, as the harness checks Showdown's.
+fn adds_up(steps: &[ps_engine::CalculationStep], damage: u32) -> bool {
+    let Some(start) = steps.iter().position(|step| step.name == "base-damage") else {
+        return steps.is_empty();
+    };
+    let chain = &steps[start..];
+    chain
+        .windows(2)
+        .all(|pair| pair[1].from == Some(pair[0].to))
+        && chain.last().is_some_and(|last| last.to == damage)
 }
 
 /// An effect as coverage names it: `ability:intimidate`.

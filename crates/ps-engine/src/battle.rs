@@ -17,8 +17,8 @@ use ps_data::Patch;
 use crate::dice::Dice;
 use crate::trace::Recorder;
 use crate::{
-    Arg, BattleState, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef, Position,
-    Question, RollId, Rolls, StepOutput, Tag, patch_data,
+    Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, PokemonId, PokemonRef,
+    Position, Question, RollId, Rolls, StepOutput, Tag, patch_data,
 };
 
 /// A battle partway through a step.
@@ -30,9 +30,9 @@ pub(crate) struct Battle<'a> {
     /// The moment rolls are named after.
     pub moment: Moment,
     counts: BTreeMap<(u16, Moment, Question), u8>,
-    /// How many times each position has used each move this step, which numbers the
-    /// rolls made during a move.
-    uses: BTreeMap<(Position, MoveId), u8>,
+    /// How many times each position has used each move, or effect that rolls, this
+    /// step, which numbers the rolls made during it.
+    uses: BTreeMap<(Position, EffectName), u8>,
     /// Pokémon whose moves this turn are still to come.
     pub pending: Vec<PokemonId>,
     /// Where the last `move` line is in the log, for details added to it later.
@@ -118,10 +118,10 @@ impl<'a> Battle<'a> {
         self.state.pokemon(pokemon).hp() > 0 && self.pending.contains(&pokemon)
     }
 
-    /// Counts a use of a move by whoever is in a position, and the moment for rolls
-    /// during it.
-    pub(crate) fn count_use(&mut self, user: Position, id: MoveId) -> u8 {
-        let count = self.uses.entry((user, id)).or_insert(0);
+    /// Counts a use of a move, or an effect that rolls, by whoever is in a position, for
+    /// the names of rolls during it.
+    pub(crate) fn count_use(&mut self, user: Position, effect: EffectName) -> u8 {
+        let count = self.uses.entry((user, effect)).or_insert(0);
         *count += 1;
         *count
     }

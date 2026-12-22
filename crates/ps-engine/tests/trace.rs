@@ -277,3 +277,82 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
         changes(&turn)
     );
 }
+
+#[test]
+fn a_damage_calculation_is_traced_step_by_step() {
+    let state = preview(
+        [
+            set("garchomp", "roughskin", None, &["aerialace"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [
+            set("snorlax", "immunity", None, &["nastyplot"]),
+            set("kangaskhan", "earlybird", None, &["nastyplot"]),
+        ],
+    );
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let mut choices = own_moves();
+    choices.p1 = Some(SideChoice::Slots(vec![
+        SlotChoice::Move {
+            index: 0,
+            target: Some(Position::P2A),
+            mega: false,
+        },
+        SlotChoice::Move {
+            index: 0,
+            target: None,
+            mega: false,
+        },
+    ]));
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let calculation = turn
+        .trace
+        .iter()
+        .find_map(|event| match event {
+            TraceEvent::Damage { calculation, .. } => Some(calculation),
+            _ => None,
+        })
+        .expect("Aerial Ace's damage is traced");
+    assert_eq!(calculation.id.as_str(), "aerialace");
+    assert_eq!(calculation.target.position, Some(Position::P2A));
+    let names: Vec<_> = calculation.steps.iter().map(|step| step.name).collect();
+    assert_eq!(
+        names,
+        [
+            "crit-stage",
+            "base-power",
+            "attack-stat",
+            "attack",
+            "defence-stat",
+            "defence",
+            "base-damage",
+            "add-2",
+            "weather",
+            "random",
+            "stab",
+            "type",
+            "final"
+        ]
+    );
+    // From the base damage, each step starts where the last ended, at the damage dealt.
+    let from_base = &calculation.steps[6..];
+    for pair in from_base.windows(2) {
+        assert_eq!(pair[1].from, Some(pair[0].to), "{pair:?}");
+    }
+    assert_eq!(from_base.last().unwrap().to, calculation.damage);
+    let hp = changes(&turn).into_iter().find_map(|change| match change {
+        Change::Hp { from, to, .. } => Some(u32::from(from - to)),
+        _ => None,
+    });
+    assert_eq!(hp, Some(calculation.damage));
+
+    let off = step_with(
+        &state,
+        &choices,
+        Rolls::likeliest(),
+        StepOptions { trace: false },
+    )
+    .unwrap();
+    assert!(off.trace.is_empty());
+    assert_eq!(off.state, turn.state);
+}

@@ -2,8 +2,8 @@
 //!
 //! It fails unless the ally has yet to move this turn, or came in this turn. It starts a
 //! condition on the ally that lasts until the end of the turn, which says so each time
-//! it's started, and again if it's used on the same ally twice. What the condition does
-//! to the ally's move waits for attacks; a battle stops before one is used.
+//! it's started, and again if it's used on the same ally twice. The condition makes
+//! the ally's attack half as strong again (`damage.rs`).
 
 use super::MoveHooks;
 use crate::trace::HolderId;

@@ -5,10 +5,10 @@
 //! result with Showdown's arithmetic: `random(n)` is the number times `n`, shifted
 //! right by 32 bits.
 //!
-//! So far the rolls are speed ties and chances, such as a move's accuracy. A chance
-//! takes one number. A tie under a list of numbers is broken the way Showdown
-//! shuffles, one number for each place but the last. The engine starts
-//! from its own order rather than Showdown's, which it doesn't have, so the same
+//! So far the rolls are speed ties, chances, such as a move's accuracy, and damage
+//! rolls. A chance or a damage roll takes one number. A tie under a list of numbers is
+//! broken the way Showdown shuffles, one number for each place but the last. The engine
+//! starts from its own order rather than Showdown's, which it doesn't have, so the same
 //! numbers needn't give Showdown's order: the parity check gives ties by name instead.
 
 use std::collections::BTreeSet;
@@ -167,6 +167,54 @@ impl<'a> Dice<'a> {
             numbers: vec![number.unwrap_or(smallest)],
         });
         Ok(happens)
+    }
+
+    /// A damage roll, as a percentage from 85 to 100. Showdown's `randomizer` takes
+    /// `random(16)` from 100. Each is as likely; with nothing chosen it's 93.
+    pub(crate) fn damage(&mut self, id: RollId) -> Result<u8, StepError> {
+        const LIKELIEST: u8 = 93;
+        let chosen = match self.rolls.chosen.get(&id) {
+            Some(RollValue::Damage(percent)) if (85..=100).contains(percent) => Some(*percent),
+            Some(_) => {
+                self.unfit.insert(id);
+                None
+            }
+            None => None,
+        };
+        let (percent, number) = if let Some(percent) = chosen {
+            self.came_up.insert(id);
+            (percent, None)
+        } else {
+            match self.rolls.rest {
+                Rest::Likeliest => (LIKELIEST, None),
+                Rest::List(_) => {
+                    let number = self.number()?;
+                    let below = u8::try_from(random(number, 16)).expect("it's below 16");
+                    (100 - below, Some(number))
+                }
+            }
+        };
+        // The smallest number that gives the result.
+        let smallest = u32::from(100 - percent) << 28;
+        self.records.push(RollRecord {
+            id,
+            options: (85..=100)
+                .rev()
+                .map(|percent| RollOption {
+                    value: RollValue::Damage(percent),
+                    odds: Odds {
+                        numerator: 1,
+                        denominator: 16,
+                    },
+                })
+                .collect(),
+            default: RollValue::Damage(LIKELIEST),
+            value: RollValue::Damage(percent),
+            chosen: chosen.is_some(),
+            matters: true,
+            numbers: vec![number.unwrap_or(smallest)],
+        });
+        Ok(percent)
     }
 
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.

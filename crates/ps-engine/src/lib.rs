@@ -8,14 +8,16 @@
 //! [`step_with`] can leave out.
 //!
 //! **A battle can be started, and turns played in which every Pokémon uses a status
-//! move.** Setting one up checks that everything in it exists in the patch and works out
-//! stats and PP. The first step writes the log's header and team preview, and the second
-//! takes both teams, sends out the leads and asks for the first moves. Each step after
-//! that plays a turn: the moves in order of priority and Speed, then the end of the turn.
-//! Attacks, switching and status conditions aren't supported yet, and few abilities,
-//! items and moves are ported. A battle stops with [`StepError::Unported`], naming what
-//! it needed, when it comes to one: for an ability or item, when a Pokémon holding it
-//! comes in.
+//! move or an attack that hits one Pokémon once.** Setting one up checks that
+//! everything in it exists in the patch and works out stats and PP. The first step
+//! writes the log's header and team preview, and the second takes both teams, sends out
+//! the leads and asks for the first moves. Each step after that plays a turn: the moves
+//! in order of priority and Speed, then the end of the turn. Attacks deal damage as
+//! Showdown works it out, with critical hits, type effectiveness and accuracy. Spread
+//! and multi-hit attacks, side effects, knockouts, switching and status conditions
+//! aren't supported yet, and few abilities, items and moves are ported. A battle stops
+//! with [`StepError::Unported`], naming what it needed, when it comes to one: for an
+//! ability or item, when a Pokémon holding it comes in.
 //!
 //! ```
 //! use ps_engine::{
@@ -63,30 +65,35 @@
 //! let turn = step(&started.state, &both_use(0), Rolls::likeliest())?;
 //! assert_eq!(turn.state.turn(), 2);
 //!
-//! // Earthquake is an attack.
+//! // Earthquake hits every Pokémon next to its user.
 //! let error = step(&turn.state, &both_use(1), Rolls::likeliest()).unwrap_err();
-//! assert_eq!(error.to_string(), "not supported yet: attacks");
+//! assert_eq!(error.to_string(), "not supported yet: attacks that hit more than one Pokémon");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
 mod ask;
+mod attack;
 mod battle;
 mod boosts;
 mod changes;
 mod choice;
+mod damage;
 mod dice;
 mod effects;
 mod effects_with_code;
 mod end_of_turn;
 mod field_countdown;
+mod grounded;
 mod id;
 mod log;
+mod modifier;
 mod moves;
 mod next_turn;
 mod patch_data;
 mod pokemon;
 mod position;
 mod request;
+mod reveal;
 mod rolls;
 mod spec;
 mod speed;
@@ -99,6 +106,7 @@ mod team_choice;
 mod trace;
 mod turn;
 mod turn_choice;
+mod type_chart;
 mod use_move;
 
 pub use boosts::Boosts;
@@ -119,6 +127,8 @@ pub use spec::{BattleSpec, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Lasting, Phase, Side};
 pub use step::{
     MidTurnPlan, StepError, StepOptions, StepOutput, SwitchReason, TurnInput, TurnOutput,
-    legal_choices, run_turn, step, step_with,
+    Unavailable, legal_choices, run_turn, step, step_with,
 };
-pub use trace::{Change, Handler, Holder, Remaining, TraceEvent};
+pub use trace::{
+    CalculationStep, Change, DamageCalculation, Handler, Holder, Remaining, TraceEvent,
+};

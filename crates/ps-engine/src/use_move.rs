@@ -2,11 +2,12 @@
 //! the moves the engine can use (`moves.rs`).
 //!
 //! In order: PP is taken, or the move can't be used if there's none left. The log says
-//! the move was used. The move's own check that it can hit runs, then its accuracy is
-//! rolled, unless it can't miss. Then it changes stats, heals, or does what its code
-//! does. Showdown writes `-fail` only where something said it failed: healing at full
-//! HP, or its code. Stats that can't go any further say so on their own lines instead.
-//! Last, effects that act after any move do.
+//! the move was used. The move's own check that it can hit runs, then whether the
+//! target's types are immune to it, then its accuracy is rolled, unless it can't miss.
+//! Then an attack hits (`attack.rs`). A status move changes stats, heals, or does what
+//! its code does instead; Showdown writes `-fail` for one only where something said it
+//! failed: healing at full HP, or its code. Stats that can't go any further say so on
+//! their own lines. Last, effects that act after any move do.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target.
@@ -16,16 +17,20 @@
 
 use std::borrow::Cow;
 
-use ps_data::Accuracy;
+use ps_data::{Accuracy, MoveCategory};
 
+use crate::attack;
 use crate::battle::Battle;
+use crate::damage::Hit;
 use crate::effects;
+use crate::grounded::Grounded;
 use crate::moves::{self, Usable};
 use crate::trace::HolderId;
+use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, Effect, EffectMoment, EffectName, Handler, HpInfo,
     LineKind, Moment, MoveId, MoveTarget, PokemonId, Position, Question, Remaining, RollId,
-    RollTarget, Stage, StepError, Tag,
+    RollTarget, Stage, StepError, Tag, TypeName,
 };
 
 /// A move chosen for this turn.
@@ -79,7 +84,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
         battle.set_condition(HolderId::Pokemon(user), lock, Remaining::UntilEnded);
     }
-    let occurrence = battle.count_use(position, id);
+    let occurrence = battle.count_use(position, Effect::Move(id).name());
     let moment = |target, stage| EffectMoment {
         user: position,
         effect: Effect::Move(id).name(),
@@ -111,7 +116,19 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         question: Question::Accuracy,
     };
     if hits(battle, &usable, user, target, accuracy)? {
-        apply(battle, &usable, user, target)?;
+        if usable.data.category == MoveCategory::Status {
+            apply(battle, &usable, user, target)?;
+        } else {
+            let hit = Hit {
+                usable: &usable,
+                user,
+                target,
+                spread: false,
+                moment: moment(Some(roll_target), None),
+                occurrence,
+            };
+            attack::hit(battle, &hit)?;
+        }
     }
 
     let after = RollId {
@@ -178,6 +195,9 @@ fn hits(
             "Psychic Terrain stopping a move",
         )));
     }
+    if !immunity(battle, usable, target) {
+        return Ok(false);
+    }
     // A move made faster by Prankster doesn't affect a Dark-type foe.
     let prankster = AbilityId::new("prankster").expect("an ability");
     if battle.state.pokemon(user).ability() == prankster
@@ -205,6 +225,38 @@ fn hits(
     ];
     battle.add(LineKind::Miss, args);
     Ok(false)
+}
+
+/// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
+/// says so if not. Status moves ignore types unless their data says otherwise. A Ground
+/// move affects only Pokémon on the ground.
+fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool {
+    let data = usable.data;
+    if data
+        .ignore_immunity
+        .unwrap_or(data.category == MoveCategory::Status)
+    {
+        return true;
+    }
+    let mut args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
+    if data.r#type == TypeName::Ground {
+        match battle.grounded(target) {
+            Grounded::Yes => return true,
+            Grounded::Flying => {}
+            Grounded::Levitate => {
+                let levitate = AbilityId::new("levitate").expect("an ability");
+                let from = Arg::Effect(Effect::Ability(levitate));
+                args.push(Arg::Tag(Tag::From, Some(Box::new(from))));
+            }
+        }
+    } else {
+        let types = battle.state.pokemon(target).types();
+        if !type_chart::immune(battle.patch, data.r#type, types) {
+            return true;
+        }
+    }
+    battle.add(LineKind::Immune, args);
+    false
 }
 
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's

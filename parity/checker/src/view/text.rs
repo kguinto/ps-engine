@@ -10,7 +10,7 @@ use std::fmt::Write;
 
 use super::{
     EngineStep, Row, Setup, View, draws, effect_did, engine_event, engine_event_kind, holder,
-    modifier, roll_value,
+    modifier, roll_value, step_effect, step_in_words,
 };
 use crate::engine_trace::EngineEvent;
 use crate::trace::{AccuracyTrace, CalculationStep, DamageTrace, SpeedTrace, StackFrame};
@@ -57,9 +57,16 @@ pub fn text(view: &View, options: Options) -> String {
         };
         let _ = writeln!(out, "{}", paint.with(code, &engine));
         let engine = step.engine_trace_by_showdown_line();
-        let engine_before = |out: &mut String, lines: usize| {
+        let differences = step.damage_differences();
+        let mut damage = 0;
+        let mut engine_before = |out: &mut String, lines: usize| {
             for (_, event) in engine.iter().filter(|(before, _)| *before == lines) {
-                let _ = writeln!(out, "{}", engine_text(event, paint));
+                let mut differs = None;
+                if matches!(event, EngineEvent::Damage { .. }) {
+                    differs = differences.get(damage).copied().flatten();
+                    damage += 1;
+                }
+                let _ = writeln!(out, "{}", engine_text(event, differs, paint));
             }
         };
         for row in &step.rows {
@@ -196,14 +203,32 @@ fn row_text(row: &Row, paint: Paint) -> Option<String> {
     })
 }
 
-/// An event of the engine's trace as a line.
-fn engine_text(event: &EngineEvent, paint: Paint) -> String {
-    format!(
+/// An event of the engine's trace as a line. A damage calculation lists its steps, and
+/// says which first differs from Showdown's, if one does.
+fn engine_text(
+    event: &EngineEvent,
+    differs: Option<(usize, &CalculationStep)>,
+    paint: Paint,
+) -> String {
+    let mut text = format!(
         "      {} {}: {}",
         paint.with("32", &format!("{:<7}", "engine")),
         engine_event_kind(event),
         engine_event(event)
-    )
+    );
+    if let EngineEvent::Damage { trace, .. } = event {
+        text += &steps(&trace.steps);
+        if let Some((place, showdown)) = differs {
+            let line = format!(
+                "first differs from Showdown at {}: engine {}, Showdown {}",
+                trace.steps[place].name,
+                step_in_words(&trace.steps[place]),
+                step_in_words(showdown)
+            );
+            let _ = write!(text, "\n{}{}", " ".repeat(16), paint.with("31", &line));
+        }
+    }
+    text
 }
 
 /// A frame of Showdown's stack trace, as V8 writes one, without the column.
@@ -280,13 +305,7 @@ pub fn calculation_step(step: &CalculationStep) -> String {
         let _ = write!(text, "  stage {stage:+}");
     }
     for effect in &step.effects {
-        let _ = write!(
-            text,
-            "  [{} ({}): {}]",
-            effect.effect,
-            holder(effect),
-            effect_did(effect)
-        );
+        let _ = write!(text, "  [{}]", step_effect(effect));
     }
     text
 }

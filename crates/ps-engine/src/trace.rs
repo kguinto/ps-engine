@@ -1,5 +1,5 @@
 //! The trace of a step: what the engine did, in order. Which effects' handlers ran, what
-//! changed, and each roll, each placed in the log. It comes with every step, in
+//! changed, each roll, and how each hit's damage was worked out, each placed in the log. It comes with every step, in
 //! [`StepOutput::trace`](crate::StepOutput::trace), for finding out why the engine
 //! differs from Showdown, or for showing how a result came about. It's on by default; a
 //! caller that doesn't want it turns it off with
@@ -13,6 +13,8 @@
 //!   `effects.rs` after a move, `end_of_turn.rs`, and `use_move.rs` for a move's own);
 //! - a change, by the operations in `changes.rs`, which effects change the battle
 //!   through;
+//! - a damage calculation's steps, by `damage.rs`, which keeps them only when the trace
+//!   is on;
 //! - a roll, from the records in `dice.rs`. Each is added just before the next event or
 //!   log line, so it lands in the right place without `dice.rs` knowing about the trace.
 //!   An event points to its record in [`StepOutput::rolls`](crate::StepOutput::rolls)
@@ -56,6 +58,14 @@ pub enum TraceEvent {
         /// What changed.
         change: Change,
     },
+    /// The damage of one hit was worked out, step by step. It comes once the calculation
+    /// is done, after any lines it wrote, such as a critical hit's.
+    Damage {
+        /// How many entries of the log came before it.
+        at: usize,
+        /// The calculation.
+        calculation: DamageCalculation,
+    },
     /// A roll was made.
     Roll {
         /// How many entries of the log came before it.
@@ -67,6 +77,46 @@ pub enum TraceEvent {
         /// chosen by name or the likeliest.
         drawn: bool,
     },
+}
+
+/// How the damage of one hit was worked out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DamageCalculation {
+    /// Who used the move.
+    pub user: PokemonRef,
+    /// The move.
+    pub id: MoveId,
+    /// Who it hit.
+    pub target: PokemonRef,
+    /// Whether it was a critical hit.
+    pub crit: bool,
+    /// The damage.
+    pub damage: u32,
+    /// Each step, in order. A move that does fixed damage has none.
+    pub steps: Vec<CalculationStep>,
+}
+
+/// One step of a calculation.
+///
+/// Steps are named as the parity harness names Showdown's, so the two can be set side by
+/// side: `crit-stage`, `base-power`, `attack-stat` and `defence-stat` (the stat at its
+/// stage), `attack` and `defence` (after effects), `base-damage`, `add-2`, `spread`,
+/// `weather`, `crit`, `random`, `stab`, `type`, `burn`, `final` and `minimum`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CalculationStep {
+    /// What the step is.
+    pub name: &'static str,
+    /// The value going in, for a step that changes one.
+    pub from: Option<u32>,
+    /// The value coming out.
+    pub to: u32,
+    /// The multiplier, in 4096ths, for a step that multiplies.
+    pub modifier: Option<u32>,
+    /// A stat stage, or for `type`, how many times the damage was doubled (negative:
+    /// halved).
+    pub stage: Option<i8>,
+    /// Effects that changed this step.
+    pub effects: Vec<Effect>,
 }
 
 /// Whose an effect is, or what a condition is on.
@@ -100,6 +150,8 @@ pub enum Handler {
     TryHit,
     /// A move hit: `onHit`.
     Hit,
+    /// An attack hurt the effect's holder: `onDamagingHit`.
+    DamagingHit,
 }
 
 impl Handler {
@@ -115,6 +167,7 @@ impl Handler {
             Self::SideResidual => "onSideResidual",
             Self::TryHit => "onTryHit",
             Self::Hit => "onHit",
+            Self::DamagingHit => "onDamagingHit",
         }
     }
 }
@@ -221,6 +274,19 @@ impl Battle<'_> {
             holder,
             handler,
         });
+    }
+
+    /// Records a damage calculation. `calculation` is only called if the trace is on.
+    pub(crate) fn trace_damage(&mut self, calculation: impl FnOnce(&Self) -> DamageCalculation) {
+        if self.recorder.on {
+            let calculation = calculation(self);
+            self.trace(|at| TraceEvent::Damage { at, calculation });
+        }
+    }
+
+    /// Whether the trace is on, for work that's only needed for it.
+    pub(crate) const fn tracing(&self) -> bool {
+        self.recorder.on
     }
 
     /// Records a change. `change` is only called if the trace is on.

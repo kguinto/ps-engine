@@ -1,8 +1,10 @@
 //! Writes the engine's requests as Showdown's request JSON, as each side's `activeRequest`.
 //!
 //! Showdown leaves out a flag that's false, such as `trapped`, from what a Pokémon on
-//! the field can do, and so does this. Showdown adds `noCancel` when only one side is
-//! asked something, which this doesn't yet: no step the engine plays ends that way.
+//! the field can do, and so does this. A request changed by a refused choice is marked
+//! `update`, and a move its player was told is disabled has an empty `disabledSource`.
+//! Showdown adds `noCancel` when only one side is asked something, which this doesn't
+//! yet: no step the engine plays ends that way.
 
 use ps_engine::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};
 use serde_json::{Map, Value, json};
@@ -19,17 +21,29 @@ pub fn requests(requests: &Requests) -> recording::Requests {
     }
 }
 
-fn request(request: &Request) -> Value {
+/// One side's request.
+#[must_use]
+pub fn request(request: &Request) -> Value {
     match request {
         Request::TeamPreview { bring, side } => json!({
             "teamPreview": true,
             "maxChosenTeamSize": bring,
             "side": self::side(side),
         }),
-        Request::Move { active, side } => json!({
-            "active": active.iter().map(self::active).collect::<Vec<_>>(),
-            "side": self::side(side),
-        }),
+        Request::Move {
+            active,
+            side,
+            updated,
+        } => {
+            let mut request = json!({
+                "active": active.iter().map(self::active).collect::<Vec<_>>(),
+                "side": self::side(side),
+            });
+            if *updated {
+                request["update"] = Value::Bool(true);
+            }
+            request
+        }
         Request::Switch { slots, side } => json!({
             "forceSwitch": slots,
             "side": self::side(side),
@@ -76,6 +90,11 @@ fn move_option(option: &MoveOption) -> Value {
         data.insert("target".to_owned(), target);
     }
     data.insert("disabled".to_owned(), Value::Bool(option.disabled));
+    if option.refused {
+        // Showdown sets it to the source it found, which is always empty, because the
+        // moves it looks in don't carry one.
+        data.insert("disabledSource".to_owned(), Value::String(String::new()));
+    }
     Value::Object(data)
 }
 

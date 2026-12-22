@@ -13,9 +13,10 @@ use std::fmt::Write;
 
 use super::log_diff::{Pair, pair_up, split_difference};
 use super::row_html::row_html;
-use super::{EngineStep, Row, StepView, engine_event, engine_event_kind};
+use super::{EngineStep, Row, StepView, engine_event, engine_event_kind, step_in_words};
 use crate::engine_trace::EngineEvent;
 use crate::frame::escape;
+use crate::trace::CalculationStep;
 use crate::verdict::Verdict;
 
 /// What a line's row is called, to link to.
@@ -50,6 +51,8 @@ pub(super) fn step_html(
     let mut engine = step.engine_trace.iter().peekable();
     // Showdown's rows that led to its next line, waiting for it.
     let mut waiting: Vec<&Row> = Vec::new();
+    let differences = step.damage_differences();
+    let mut damage = 0;
     let mut lead_up = |out: &mut String, pair: Option<&Pair>, waiting: &mut Vec<&Row>| {
         if pair.is_none_or(|pair| pair.showdown.is_some()) {
             for row in waiting.drain(..) {
@@ -59,7 +62,12 @@ pub(super) fn step_html(
         let engine_line = pair.map_or(usize::MAX, |pair| pair.engine.unwrap_or(0));
         if pair.is_none_or(|pair| pair.engine.is_some()) {
             while let Some(event) = engine.next_if(|event| event.at() <= engine_line) {
-                engine_row(out, event);
+                let mut differs = None;
+                if matches!(event, EngineEvent::Damage { .. }) {
+                    differs = differences.get(damage).copied().flatten();
+                    damage += 1;
+                }
+                engine_row(out, event, differs);
             }
         }
     };
@@ -108,13 +116,32 @@ fn showdown_row(out: &mut String, row: &Row) {
 }
 
 /// An event of the engine's trace, on its side.
-fn engine_row(out: &mut String, event: &EngineEvent) {
+/// A damage calculation has its steps folded, and says which first differs from
+/// Showdown's, if one does.
+fn engine_row(out: &mut String, event: &EngineEvent, differs: Option<(usize, &CalculationStep)>) {
+    let cell = match event {
+        EngineEvent::Damage { trace, .. } => {
+            let (_, _, mut cell) = row_html(&Row::Damage {
+                trace: trace.clone(),
+            });
+            if let Some((place, showdown)) = differs {
+                let _ = write!(
+                    cell,
+                    "<div class=\"differs\">first differs from Showdown at <b>{}</b>: engine {}, Showdown {}</div>",
+                    escape(&trace.steps[place].name),
+                    escape(&step_in_words(&trace.steps[place])),
+                    escape(&step_in_words(showdown))
+                );
+            }
+            cell
+        }
+        _ => escape(&engine_event(event)),
+    };
     let _ = write!(
         out,
         "<tr class=\"kind-engine\"><td class=\"n\"></td><td></td><td class=\"n\"></td><td>\
-         <span class=\"tag engine\">{}</span>{}</td></tr>",
+         <span class=\"tag engine\">{}</span>{cell}</td></tr>",
         engine_event_kind(event),
-        escape(&engine_event(event))
     );
 }
 
