@@ -26,7 +26,8 @@ usage: cargo xtask <command>
                                       the random battles, and what scenarios test
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
   parity coverage                     update parity/exercised.json: which effects' code
-                                      the scenarios run on Showdown
+                                      the scenarios run on Showdown; and the engine's
+                                      list of effects that have code
   parity pairs                        count which effects are asked about one event
                                       together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write

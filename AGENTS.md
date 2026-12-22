@@ -12,6 +12,7 @@ turn can be played yet.
 |---|---|
 | `GLOSSARY.md` | What the project's own terms mean, such as *mismatch* and *unported*. Use them in code and docs, and add a term when it's settled |
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
+| `crates/ps-engine/effects-with-code.txt` | The effects Showdown has code for, so the engine can tell one it hasn't ported from one with nothing to port. Written by `cargo xtask parity coverage`; never edit it by hand |
 | `parity` | Everything for checking the engine against Showdown. Its README explains how |
 | `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
@@ -76,7 +77,7 @@ Showdown's source.
 ```sh
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
-cargo xtask parity coverage                             # update parity/exercised.json
+cargo xtask parity coverage                             # update parity/exercised.json and the engine's effect list
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
@@ -113,7 +114,8 @@ again. A scenario that has matched must keep matching.
 - **Randomness is an input.** The engine never makes a random choice of its own,
   and never reads the clock, files or environment.
 - **Roll names are permanent.** Saved data refers to them, so don't rename or
-  remove one unless asked. `crates/ps-engine/src/rolls.rs` describes them.
+  remove one unless asked. `crates/ps-engine/src/rolls.rs` describes them, and
+  `crates/ps-engine/roll-names.txt` lists them: add a line for a new one.
 - **Same input, same output.** Don't iterate over a `HashMap` or `HashSet` where
   the order can reach a result. Use whole numbers, not floats.
 - **Say what isn't supported.** Return an error naming it rather than guessing.

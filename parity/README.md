@@ -110,6 +110,15 @@ as being trapped. The checker tries each on the engine first: it has to refuse i
 kind. The message isn't compared, and neither is the request yet (#114), so until then a step
 with refused choices is unported even if the engine refuses them the same way.
 
+Three refusals work differently. `testfight`, while a Pokémon may be locked into a move, is
+refused with no error, only a new request; its kind is `updated`. A choice that can't be taken
+back makes Showdown refuse that side's next choice in the turn, so a refused choice marked
+`"after_own_choice": true` is tried after its side's own choice and before the other side's.
+That side chooses first, the other side has to choose in the same step, and these come after a
+step's other refused choices. The engine takes both sides' choices at once, and has no
+`updated` kind, so the checker counts a step with either of these as unported (#114). And once
+the battle is over, one last step can have refused choices and nothing else.
+
 If a scenario is written to test particular effects, its `subjects` name them, such as
 `["item:leftovers"]`. Other effects can run in it too: Immunity runs in most scenarios, only
 because Snorlax is in them. A scenario about a rule, such as turn order, has no subjects.
@@ -242,7 +251,15 @@ where the code is.
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
 or different values taking the same path.
 
-CI records everything again, so it fails if the file is out of date. A pull request's
+The same command writes the engine's list of effects that have code,
+`crates/ps-engine/effects-with-code.txt`, which the engine builds in to tell an effect it
+hasn't ported from one with nothing to port. That's every effect with a function of its own,
+and every ability and item without one that Showdown's code names in quotes, such as Levitate
+and Light Clay, or that has a fixed value for an event, such as Battle Armor. The rest, such
+as Honey Gather, do nothing in battle. Exclusions don't apply to the list: a team can bring
+an ability that no Pokémon in ps-data has, such as Dancer.
+
+CI records everything again, so it fails if either file is out of date. A pull request's
 comment has the totals before and after, and names the effects that are newly in a scenario
 or no longer in one.
 

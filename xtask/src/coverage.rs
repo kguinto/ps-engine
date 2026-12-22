@@ -1,5 +1,6 @@
 //! Updates `parity/exercised.json`: which effects' code the scenarios run on
-//! Showdown, for `cargo xtask parity coverage`.
+//! Showdown, for `cargo xtask parity coverage`. It also updates the engine's list
+//! of effects that have code, `crates/ps-engine/effects-with-code.txt`.
 //!
 //! `parity/harness/src/coverage.ts` does the measuring. This finds what it needs: the
 //! Showdown builds, the random battles in `.cache/`, and the copy of ps-data that Cargo
@@ -42,12 +43,14 @@ pub fn write() -> Result<(), String> {
     let path = |path: &Path| path.display().to_string();
     let (data, parity) = (path(&game_data()?), path(&root().join("parity")));
     let exclusions = serde_json::to_string(&exclusions(&repo)?).map_err(|e| e.to_string())?;
+    let effect_list = path(&root().join("crates/ps-engine/effects-with-code.txt"));
     let args = [
         &versions,
         &data,
         &parity,
         &path(&repo.random_battles()),
         &exclusions,
+        &effect_list,
     ];
     harness::node("coverage", &args.map(String::as_str))
 }

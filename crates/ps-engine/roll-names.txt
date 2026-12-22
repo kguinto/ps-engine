@@ -1,0 +1,93 @@
+# Roll names, which are permanent: saved data refers to them.
+#
+# Examples of the names the engine gives rolls, using each question and each
+# kind of moment and part. A test checks that each one is still read and
+# written the same way, so CI fails if a name is removed or changed, and that
+# every question the engine knows appears here. Nothing checks for new kinds
+# of moment or part, so add an example when adding one. CI also fails if a
+# line that the base branch has is missing here. To add a name, add a line;
+# never remove or change one.
+#
+# Lines starting with # are comments.
+
+# Moments in a turn
+t0:switch-in:effect-order
+t3:switch-in#2:effect-order
+t3:start:effect-order
+t3:after-p2a:move-order
+t3:after-p2a#2:effect-order
+t3:end-10:effect-order
+t3:end-1#2:weather-order
+t3:end:effect-order
+t65535:p2b:quickclaw:activates
+
+# Parts of an effect's moment
+t3:p1a:meteormash:self:atk-up
+t3:p1a:earthquake#2:p2b:damage
+t3:p1a:tripleaxel:p2b:hit2:accuracy
+t3:p1a:bulletseed:hit2:effect-order
+t3:p1a:bulletseed:after-hits:effect-order
+t3:p1a:bulletseed:after-move:effect-order
+
+# Attacks
+t3:p1a:rockslide:p2b:accuracy
+t3:p1a:earthquake:p2b:crit
+t3:p1a:bulletseed:hits
+t3:p1a:outrage:target
+t3:p1a:rockslide:shown-target
+t3:p1a:roar:p2b:dragged-in
+
+# Side effects
+t3:p1a:flamethrower:p2b:brn
+t3:p1a:sludgebomb:p2b:psn
+t3:p1a:poisonfang:p2b:tox
+t3:p1a:thunderbolt:p2b:par
+t3:p1a:icebeam:p2b:frz
+t3:p1a:ironhead:p2b:flinch
+t3:p1a:hurricane:p2b:confusion
+t3:p1a:ancientpower:self:all-up
+t3:p1a:triattack:p2b:effect
+t3:p1a:shadowball:p2b:spd-down
+t3:p1a:meteormash:self:def-up
+t3:p1a:meteormash:self:spa-up
+t3:p1a:meteormash:self:spd-up
+t3:p1a:meteormash:self:spe-up
+t3:p1a:meteormash:self:accuracy-up
+t3:p1a:meteormash:self:evasion-up
+t3:p1a:shadowball:p2b:atk-down
+t3:p1a:shadowball:p2b:def-down
+t3:p1a:shadowball:p2b:spa-down
+t3:p1a:shadowball:p2b:spe-down
+t3:p1a:shadowball:p2b:accuracy-down
+t3:p1a:shadowball:p2b:evasion-down
+
+# Speed ties
+t3:start:switch-order
+t3:start:mega-order
+t3:start:charge-order
+t3:start:move-order
+t3:switch-in:terrain-order
+t3:p1a:earthquake:p2b:damage-order
+
+# Conditions
+t3:p1a:par:stopped
+t3:p1a:frz:thaw
+t3:p1a:confusion:turns
+t3:p1a:partiallytrapped:turns
+t3:p1a:confusion:hurts-itself
+t3:p1a:protect:works
+
+# Abilities and items
+t3:p2a:effectspore:p1a:result
+t3:p1a:forewarn:move
+t3:p1a:moody:raises
+t3:p1a:moody:lowers
+t3:p1a:pickup:from
+t3:p2a:bulletseed:p1a:hit2:focusband
+
+# Moves
+t3:p1a:acupressure:stat
+t3:p1a:conversion2:type
+t3:p1a:triattack:p2b:status
+t3:p1a:ficklebeam:p2b:double-power
+t3:p1a:shellsidearm:physical

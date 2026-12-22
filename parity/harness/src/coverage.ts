@@ -26,11 +26,14 @@
 // It then prints totals, and the effects that no longer run in any scenario, compared with
 // the file it replaces.
 //
+// It also writes the engine's list of effects that have code (effect-list.ts), since it
+// finds them anyway. That list doesn't depend on the battles.
+//
 // usage: node parity/harness/src/coverage.ts <versions> <game data> <parity folder>
-//          <random folder> <exclusions>
+//          <random folder> <exclusions> <effect list>
 //
 // <versions> is JSON: the Showdown builds there are, oldest first. <game data> is
-// ps-data's `data` folder. <exclusions> is JSON too: what's in
+// ps-data's `data` folder. <effect list> is the file the engine's list goes in. <exclusions> is JSON too: what's in
 // `parity/coverage-excluded.toml`, which is left out. It fails if any of that has run,
 // or needs something that Showdown has never had.
 
@@ -42,6 +45,7 @@ import { Worker } from 'node:worker_threads';
 import { newestBuild, readBuilds } from './builds.ts';
 import { addRan } from './code-blocks.ts';
 import type { Ran } from './code-blocks.ts';
+import { writeEffectList } from './effect-list.ts';
 import { MOST_USES, reportEffects } from './effect-report.ts';
 import { ENGINE } from './engine-code.ts';
 import { countTowardsEffects } from './engine-effects.ts';
@@ -87,10 +91,13 @@ process.on('uncaughtException', error => {
   process.exitCode = 1;
 });
 
-const [versionsJson, gameData, parity, randomFolder, exclusions] = process.argv.slice(2);
+const [versionsJson, gameData, parity, randomFolder, exclusions, effectList] =
+  process.argv.slice(2);
 
-if (!versionsJson || !gameData || !parity || !randomFolder || !exclusions) {
-  throw new Error('usage: coverage.ts <versions> <game data> <parity> <random> <exclusions>');
+if (!versionsJson || !gameData || !parity || !randomFolder || !exclusions || !effectList) {
+  throw new Error(
+    'usage: coverage.ts <versions> <game data> <parity> <random> <exclusions> <effect list>',
+  );
 }
 
 const version = newestBuild(readBuilds(versionsJson));
@@ -145,7 +152,13 @@ for (const result of results) {
   }
 }
 
-const { callbacks, withoutCode, engine: methods, generation } = results[0] as Measured;
+const {
+  callbacks,
+  withoutCode,
+  handledElsewhere,
+  engine: methods,
+  generation,
+} = results[0] as Measured;
 const excluded = JSON.parse(exclusions) as Exclusion[];
 // Made as `exercised.json` is, so that each exclusion is checked where it lists the block.
 const effectsAnywhere = reportEffects({ callbacks, withoutCode, generation, uses, ran });
@@ -226,6 +239,8 @@ const engine: Report['engine'] = Object.fromEntries(
     },
   ]),
 );
+
+writeEffectList(effectList, callbacks, handledElsewhere);
 
 const output = join(parity, 'exercised.json');
 const before = existsSync(output)

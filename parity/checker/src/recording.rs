@@ -78,13 +78,14 @@ pub struct Choices {
     /// Player 2's choice, if they were asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub p2: Option<String>,
-    /// Choices Showdown refuses, tried in order before these.
+    /// Choices Showdown refuses, tried in order before these, except those that come after
+    /// their side's own. After the battle ends, one last step can have only these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<OneSidedChoice>,
 }
 
-/// One side's choice, in Showdown's syntax, such as one it refuses. The harness makes sure
-/// only one side has one.
+/// One side's choice, in Showdown's syntax, that it refuses. The harness makes sure only one
+/// side has one.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OneSidedChoice {
@@ -94,6 +95,18 @@ pub struct OneSidedChoice {
     /// Player 2's choice, if it's theirs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub p2: Option<String>,
+    /// Whether it's tried after the side's own choice in the step, and before the other
+    /// side's, rather than before both.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub after_own_choice: bool,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes a reference"
+)]
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// A choice Showdown refused, and what it said.
@@ -104,9 +117,13 @@ pub struct Refusal {
     pub side: SideId,
     /// The choice, in Showdown's syntax.
     pub choice: String,
-    /// Whether it could never work, or can't right now.
+    /// Whether it could never work, or can't right now, or was refused with a new request.
     pub kind: RefusalKind,
-    /// What Showdown told the player. Not compared: it's only for players.
+    /// Whether it was tried after the side's own choice, rather than before both sides'.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub after_own_choice: bool,
+    /// What Showdown told the player, or nothing for [`RefusalKind::Updated`]. Not
+    /// compared: it's only for players.
     pub error: String,
     /// What the player was asked afterwards.
     pub request: serde_json::Value,
@@ -120,6 +137,9 @@ pub enum RefusalKind {
     Invalid,
     /// It can't work right now, such as a move that's disabled.
     Unavailable,
+    /// Refused with no error, only a new request that shows the player something, as
+    /// `testfight` is while a Pokémon may be locked into a move.
+    Updated,
 }
 
 impl fmt::Display for RefusalKind {
@@ -127,6 +147,7 @@ impl fmt::Display for RefusalKind {
         f.write_str(match self {
             Self::Invalid => "invalid",
             Self::Unavailable => "unavailable",
+            Self::Updated => "updated",
         })
     }
 }
@@ -141,7 +162,8 @@ pub struct Recording {
     pub scenario: String,
     /// The battle before anything has happened.
     pub setup: Snapshot,
-    /// What happened at each decision. The first has no choices: it starts the battle.
+    /// What happened at each decision. The first has no choices: it starts the battle. A
+    /// last one, after the battle is over, can have only refused choices.
     pub steps: Vec<Step>,
     /// The winner's name, empty for a tie, or `None` if the battle isn't over.
     pub winner: Option<String>,
@@ -167,7 +189,7 @@ pub struct Step {
     pub requests: Requests,
     /// The state afterwards.
     pub state: Snapshot,
-    /// The choices refused before this step's.
+    /// The choices refused before this step's, or between its two sides' choices.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refused: Vec<Refusal>,
 }

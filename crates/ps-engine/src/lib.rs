@@ -61,6 +61,7 @@ mod changes;
 mod choice;
 mod dice;
 mod effects;
+mod effects_with_code;
 mod id;
 mod log;
 mod next_turn;
