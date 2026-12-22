@@ -2,16 +2,18 @@
 // that's built: a miss, sleep's turns, a number of hits, Focus Band, and a roll a scenario forces,
 // which has only one possible answer. Every roll in every scenario has to have an effect and a
 // question, and every question has to be one that roll names use in `rolls.rs`, which is read
-// as text so that no build is needed.
+// as text so that no build is needed. Loaded Dice's number of hits, worked out from the draw, is
+// checked directly, since few scenarios reach it.
 
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { handlerQuestions } from '../src/handler-rolls.ts';
 import {
   ENGINE,
-  handlerQuestions,
+  hitLoopQuestion,
   possibleAnswers,
   sideEffectQuestion,
   watchOutcomes,
@@ -124,6 +126,22 @@ test("what's possible comes from the call", () => {
     possibleAnswers({ kind: 'random', args: [2], drawn: 'roll' }, r => 5 - (r as number)),
     [5, 4],
   );
+});
+
+/** The numbers of hits a hit loop's `random` with these arguments could give. */
+function hitsFrom(args: number[]): Answer[] {
+  const call = { kind: 'random' as const, args, drawn: 'roll' as const };
+  const asked = hitLoopQuestion(call);
+  assert.ok(asked && typeof asked === 'object' && asked.question === 'hits');
+  return possibleAnswers(call, asked.answer ?? same).toSorted((a, b) => Number(a) - Number(b));
+}
+
+test("Loaded Dice's hits are worked out from the draw", () => {
+  // `5 - random(2)` for a move that hits 2 to 5 times, `10 - random(7)` for 10.
+  assert.deepEqual(hitsFrom([2]), [4, 5]);
+  assert.deepEqual(hitsFrom([7]), [4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(hitLoopQuestion({ kind: 'random', args: [3], drawn: 'roll' }), undefined);
+  assert.equal(hitLoopQuestion({ kind: 'random', args: [2, 6], drawn: 'roll' }), 'hits');
 });
 
 test('a side effect is asked as what it does', () => {

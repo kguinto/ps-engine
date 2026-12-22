@@ -40,7 +40,7 @@ pub struct Exercised {
     /// The outcomes of the battle engine's own rolls, by question, such as `crit`. Empty in a
     /// file from before they were measured.
     #[serde(default)]
-    pub outcomes: BTreeMap<String, Outcomes>,
+    pub outcomes: BTreeMap<String, QuestionOutcomes>,
 }
 
 /// An answer to a roll's question.
@@ -63,10 +63,10 @@ pub enum Rule {
     Two,
 }
 
-/// Which ways one of an effect's rolls has gone in a scenario.
+/// Which ways the rolls asking one question have gone in a scenario.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Outcomes {
+pub struct QuestionOutcomes {
     /// The answers a scenario gave.
     pub seen: Vec<Answer>,
     /// Answers possible but never seen in a scenario.
@@ -118,7 +118,7 @@ pub struct Effect {
     pub missed: BTreeMap<String, Vec<String>>,
     /// The outcomes of its own rolls, by question, such as `turns`. Empty if it doesn't roll.
     #[serde(default)]
-    pub outcomes: BTreeMap<String, Outcomes>,
+    pub outcomes: BTreeMap<String, QuestionOutcomes>,
 }
 
 impl Effect {

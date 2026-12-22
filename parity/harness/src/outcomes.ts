@@ -17,8 +17,9 @@
 //   that reacts to them is the engine's and is the same for every move. A move's own reaction,
 //   such as High Jump Kick's crash, is its own code, which code coverage already counts.
 // - **An effect's rolls** are drawn while its handler runs, which `effect-calls.ts` watches,
-//   naming the effect as coverage does. The question comes from `HANDLER_ROLLS`, a table of
-//   effect to question built from reading Showdown's Champions code.
+//   naming the effect as coverage does. The question comes from `HANDLER_ROLLS` in
+//   `handler-rolls.ts`, a table of effect to question built from reading Showdown's Champions
+//   code.
 //
 // The innermost of these wins: a draw in Static's handler during a move's hit is Static's.
 //
@@ -37,6 +38,8 @@
 import type { Traced } from './calculation.ts';
 import { wrap } from './calculation.ts';
 import { watchEffects } from './effect-calls.ts';
+import { HANDLER_ROLLS } from './handler-rolls.ts';
+import type { At } from './handler-rolls.ts';
 import type { Names } from './names.ts';
 import type { Battle, Pokemon } from './showdown.ts';
 
@@ -58,7 +61,7 @@ export interface Outcome {
 export const ENGINE = 'engine';
 
 /** How a number was asked for. */
-interface Call {
+export interface Call {
   kind: 'chance' | 'random' | 'sample';
   args: unknown[];
   /** Whether a number was drawn, and if so, whether names.ts counts it as a roll. */
@@ -66,29 +69,10 @@ interface Call {
 }
 
 /** A question, and how to turn the call's result into its answer if it isn't the answer itself. */
-interface Asked {
+export interface Asked {
   question: string;
   answer?: (result: unknown) => Answer;
 }
-
-/** Where a handler is in its run, for an effect whose handlers ask more than one question. */
-interface At {
-  /** Showdown's event, such as `Start`, or the callback's name. */
-  event: string;
-  /** Who has the effect. */
-  holder: unknown;
-  /** How many numbers the handler has drawn before this one. */
-  drawn: number;
-}
-
-/** An effect whose handlers ask more than one question: which ones, and how to tell. */
-interface Choosing {
-  questions: string[];
-  ask(at: At): string | undefined;
-}
-
-/** What an effect's handler asks: one question, or one of several. */
-type HandlerRoll = string | Asked | Choosing;
 
 /** Who is drawing a number now, and what they're asking. */
 interface Asker {
@@ -173,96 +157,6 @@ export function sideEffectQuestion(effect: {
   return 'effect';
 }
 
-/** Effect Spore's result, by `random(100)`. */
-function sporeResult(result: unknown): string {
-  const r = result as number;
-
-  if (r < 11) {
-    return 'slp';
-  }
-
-  if (r < 21) {
-    return 'par';
-  }
-
-  return r < 30 ? 'psn' : 'nothing';
-}
-
-/** Moody raises a stat, then lowers another, but skips the raise when every stat is at +6. */
-const moody: Choosing = {
-  questions: ['raises', 'lowers'],
-  ask: ({ drawn, holder }) => {
-    const { boosts } = holder as Pokemon;
-    const canRaise = ['atk', 'def', 'spa', 'spd', 'spe'].some(stat => (boosts[stat] ?? 0) < 6);
-    return drawn === 0 && canRaise ? 'raises' : 'lowers';
-  },
-};
-
-/** An effect whose handler for one event asks one question, and for another a different one. */
-const byEvent = (questions: Record<string, string>): Choosing => ({
-  questions: Object.values(questions),
-  ask: ({ event }) => questions[event],
-});
-
-/**
- * The question each effect's handler asks when it draws a number, from reading Showdown's
- * Champions code (`data/mods/champions` over `data`): every effect there that draws, apart from
- * Curse, whose random target `names.ts` names. The names are coverage's, from `effect-calls.ts`,
- * and the questions are those that roll names use (`rolls.rs`), checked by a test. An effect that
- * draws in a handler without an entry here is an error.
- */
-export const HANDLER_ROLLS: Record<string, HandlerRoll> = {
-  'ability:cursedbody': 'activates',
-  'ability:cutecharm': 'activates',
-  'ability:effectspore': { question: 'result', answer: sporeResult },
-  'ability:flamebody': 'activates',
-  // Which of the strongest moves to reveal: a move and its user.
-  'ability:forewarn': { question: 'move', answer: r => (r as [{ id: string }])[0].id },
-  'ability:harvest': 'activates',
-  'ability:healer': 'activates',
-  'ability:moody': moody,
-  'ability:pickup': 'from',
-  'ability:poisonpoint': 'activates',
-  'ability:poisontouch': 'activates',
-  'ability:quickdraw': 'activates',
-  'ability:shedskin': 'activates',
-  'ability:static': 'activates',
-  'ability:toxicchain': 'activates',
-  'ability:trace': 'target',
-  'condition:confusion': byEvent({ Start: 'turns', BeforeMove: 'hurts-itself' }),
-  'condition:frz': 'thaw',
-  'condition:lockedmove': 'turns',
-  'condition:par': 'stopped',
-  'condition:partiallytrapped': 'turns',
-  'condition:slp': 'turns',
-  // Protect and the moves like it.
-  'condition:stall': 'works',
-  // A two-turn move called by another, whose target has fainted, picks a foe's position.
-  'condition:twoturnmove': 'target',
-  'item:focusband': 'focusband',
-  'item:quickclaw': 'activates',
-  'move:acupressure': 'stat',
-  'move:allyswitch': 'works',
-  // The condition's code is in the move's data, so it goes by the move's name.
-  'move:attract': 'stopped',
-  'move:conversion2': 'type',
-  'move:direclaw': 'status',
-  'move:ficklebeam': 'double-power',
-  'move:shellsidearm': 'physical',
-  'move:sleeptalk': 'move',
-  'move:triattack': 'status',
-};
-
-/** Every question the table can give, to check against the engine's list. */
-export const handlerQuestions = (): string[] =>
-  Object.values(HANDLER_ROLLS).flatMap(roll => {
-    if (typeof roll === 'string') {
-      return [roll];
-    }
-
-    return 'questions' in roll ? roll.questions : [roll.question];
-  });
-
 /** Every answer a call could give, through `answer` if the result isn't the answer itself. */
 export function possibleAnswers(call: Call, answer: (result: unknown) => Answer): Answer[] {
   const { kind, args } = call;
@@ -291,9 +185,46 @@ export function possibleAnswers(call: Call, answer: (result: unknown) => Answer)
   return [...new Set(answers)];
 }
 
+/**
+ * What a draw in a move's hit loop asks: `accuracy` for Triple Axel and Population Bomb, which
+ * check it for each hit, or `hits`. Loaded Dice draws `5 - random(2)` for 4 or 5 hits rather than
+ * 2 or 3, and `10 - random(7)` for 4 to 10 rather than 10, so its answer is worked out the same way.
+ */
+export function hitLoopQuestion(call: Call): Asked | string | undefined {
+  if (call.kind === 'chance') {
+    return 'accuracy';
+  }
+
+  if (call.kind === 'sample') {
+    return 'hits';
+  }
+
+  const [from, to] = call.args as [number, number | undefined];
+
+  if (to !== undefined) {
+    return 'hits';
+  }
+
+  if (from === 2) {
+    return { question: 'hits', answer: r => 5 - (r as number) };
+  }
+
+  return from === 7 ? { question: 'hits', answer: r => 10 - (r as number) } : undefined;
+}
+
+/** An item of a list being sampled, for an error, or `…` if it isn't an answer. */
+function showItem(value: unknown): string {
+  // Such as Forewarn's move and user, which mustn't hide the error being written.
+  try {
+    return String(asAnswer(value));
+  } catch {
+    return '…';
+  }
+}
+
 /** A way to ask for a number, with its arguments. */
 const describeCall = ({ kind, args }: Call) => {
-  const shown = args.map(a => (Array.isArray(a) ? `[${a.map(asAnswer).join(', ')}]` : String(a)));
+  const shown = args.map(a => (Array.isArray(a) ? `[${a.map(showItem).join(', ')}]` : String(a)));
   return `${kind === 'chance' ? 'randomChance' : kind}(${shown.join(', ')})`;
 };
 
@@ -383,29 +314,7 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
     call.kind === 'chance' ? 'accuracy' : undefined,
   );
 
-  engineMethod(actions, 'hitStepMoveHitLoop', call => {
-    // Triple Axel and Population Bomb check accuracy for each hit.
-    if (call.kind === 'chance') {
-      return 'accuracy';
-    }
-
-    if (call.kind === 'sample') {
-      return 'hits';
-    }
-
-    // Loaded Dice: 4 or 5 hits rather than 2 or 3, and 4 to 10 rather than 10.
-    const [from, to] = call.args as [number, number | undefined];
-
-    if (to !== undefined) {
-      return 'hits';
-    }
-
-    if (from === 2) {
-      return { question: 'hits', answer: r => 5 - (r as number) };
-    }
-
-    return from === 7 ? { question: 'hits', answer: r => 10 - (r as number) } : undefined;
-  });
+  engineMethod(actions, 'hitStepMoveHitLoop', hitLoopQuestion);
 
   engineMethod(actions, 'getDamage', call => (call.kind === 'chance' ? 'crit' : undefined));
 
@@ -441,9 +350,14 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
 
     try {
       return engine('secondaries', call => {
+        // Only a side effect's own draw takes it off the list, so another can't shift the rest.
+        if (call.kind !== 'random' || call.args[0] !== 100) {
+          return undefined;
+        }
+
         const secondary = secondaries?.shift();
 
-        if (call.kind !== 'random' || call.args[0] !== 100 || !secondary) {
+        if (!secondary) {
           return undefined;
         }
 

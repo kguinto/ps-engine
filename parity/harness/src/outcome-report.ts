@@ -25,7 +25,7 @@ export interface Tally {
 export type Tallies = Map<string, Map<string, Tally>>;
 
 /** How one question did. `missing` is left out when nothing is. */
-export interface QuestionReport {
+export interface QuestionOutcomes {
   seen: Answer[];
   missing?: Answer[];
   /** `two` when two different answers are enough; left out when every answer is needed. */
@@ -33,7 +33,7 @@ export interface QuestionReport {
 }
 
 /** One effect's questions, by question. */
-export type OutcomesReport = Record<string, QuestionReport>;
+export type OutcomesReport = Record<string, QuestionOutcomes>;
 
 /** With more possible answers than this, two different ones are enough. */
 export const MOST_FOR_EVERY = 8;
@@ -91,7 +91,7 @@ const sorted = (answers: Iterable<Answer>) =>
   });
 
 /** One question's report. */
-function reportQuestion(effect: string, question: string, tally: Tally): QuestionReport {
+function reportQuestion(effect: string, question: string, tally: Tally): QuestionOutcomes {
   const fromEvery = effect === FROM_EVERY_BATTLE.effect && question === FROM_EVERY_BATTLE.question;
   const seen = fromEvery ? tally.any : tally.scenarios;
   const two = !fromEvery && tally.possible.size > MOST_FOR_EVERY;
