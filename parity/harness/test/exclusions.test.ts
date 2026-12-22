@@ -1,9 +1,17 @@
-// Tests that excluded code is left out, and that a wrong exclusion is reported.
+// Tests that excluded code and outcomes are left out, and that a wrong exclusion is reported.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { exclusionProblems, unknownNeeds, withoutExcluded } from '../src/exclusions.ts';
+import {
+  exclusionProblems,
+  outcomeExclusionProblems,
+  unknownNeeds,
+  withoutExcluded,
+} from '../src/exclusions.ts';
+import type { ExcludedOutcome } from '../src/exclusions.ts';
+import { addOutcome, reportOutcomes } from '../src/outcome-report.ts';
+import type { Tallies } from '../src/outcome-report.ts';
 
 const effects = () => ({
   'ability:unused': { scenarios: [], random: 0, not_run: ['onStart'] },
@@ -108,4 +116,48 @@ test('a method called constructor is not mistaken for the one every object has',
   ];
   assert.deepEqual(withoutExcluded(all, exclusions), all);
   assert.equal(exclusionProblems(all, exclusions).length, 1);
+});
+
+/** Focus Band saving its holder in a random battle, with its other answer never given. */
+function focusBand(): Tallies {
+  const tallies: Tallies = new Map();
+  const outcome = { effect: 'item:focusband', question: 'focusband', possible: [true, false] };
+  addOutcome(tallies, { ...outcome, answer: true }, false);
+  return tallies;
+}
+
+const excludingOutcomes = (...outcomes: ExcludedOutcome[]) => [
+  { reason: 'a test', needs: [], effects: [], blocks: [], outcomes },
+];
+
+const focusBandGives = (answer: boolean | string) => ({
+  effect: 'item:focusband',
+  question: 'focusband',
+  answer,
+});
+
+test('an excluded outcome is not missing', () => {
+  const report = reportOutcomes(focusBand(), [focusBandGives(false)]);
+  assert.deepEqual(report.get('item:focusband'), { focusband: { seen: [], missing: [true] } });
+});
+
+test('an excluded outcome that comes up, or never could, is wrong', () => {
+  assert.deepEqual(
+    outcomeExclusionProblems(focusBand(), excludingOutcomes(focusBandGives(false))),
+    [],
+  );
+  assert.deepEqual(outcomeExclusionProblems(focusBand(), excludingOutcomes(focusBandGives(true))), [
+    'item:focusband focusband true has come up',
+  ]);
+  assert.deepEqual(
+    outcomeExclusionProblems(focusBand(), excludingOutcomes(focusBandGives('maybe'))),
+    ['item:focusband focusband "maybe" can\'t come up at all, so it needn\'t be excluded'],
+  );
+  assert.deepEqual(
+    outcomeExclusionProblems(
+      focusBand(),
+      excludingOutcomes(focusBandGives(false), focusBandGives(false)),
+    ),
+    ['item:focusband focusband false is excluded twice'],
+  );
 });

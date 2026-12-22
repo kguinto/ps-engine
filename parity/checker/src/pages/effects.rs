@@ -1,5 +1,6 @@
 //! The list of effects, and a page for each: which scenarios are written to test it, which
-//! others run it, and the code none of them runs. The list ends with Showdown's battle engine
+//! others run it, the code none of them runs, and the outcomes of its rolls none of them gives
+//! (`outcomes.rs`). The list ends with Showdown's battle engine
 //! (`engine.rs`) and what isn't counted.
 //!
 //! How many random battles ran an effect is on its page, but changes no status: they run it by
@@ -14,6 +15,7 @@ use super::battles::table;
 use super::engine;
 use super::levels::{self, Level};
 use super::list_filter::{self, button};
+use super::outcomes;
 use super::{Contents, KINDS, effect_file};
 use crate::exercised::{Coverage, Effect};
 use crate::frame::{Page, Section, escape, trail};
@@ -22,8 +24,8 @@ use crate::frame::{Page, Section, escape, trail};
 const STATES: [(&str, &str); 4] = [
     ("none", "In no scenario"),
     ("runs", "Runs, not tested"),
-    ("partly", "Tested, code missed"),
-    ("all", "Tested, all code run"),
+    ("partly", "Tested, something missed"),
+    ("all", "Tested, nothing missed"),
 ];
 
 pub(super) fn list(contents: &Contents<'_>) -> String {
@@ -92,7 +94,7 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
     for level in Level::ALL {
         let _ = write!(out, "<th>{}</th>", level.name());
     }
-    out += "<th class=\"r\">Code missed</th></tr>";
+    out += "<th class=\"r\">Code missed</th><th class=\"r\">Outcomes missed</th></tr>";
     for (name, effect) in sorted(coverage, kind) {
         let _ = write!(
             out,
@@ -108,11 +110,19 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
         for level in Level::ALL {
             out += &levels::cell(level, effect);
         }
-        let missed = match effect.blocks_missed() {
-            0 => "–".to_owned(),
-            n => n.to_string(),
+        let count = |n: usize| {
+            if n == 0 {
+                "–".to_owned()
+            } else {
+                n.to_string()
+            }
         };
-        let _ = write!(out, "<td class=\"r\">{missed}</td></tr>");
+        let _ = write!(
+            out,
+            "<td class=\"r\">{}</td><td class=\"r\">{}</td></tr>",
+            count(effect.blocks_missed()),
+            count(effect.outcomes_missing())
+        );
     }
     out + "</table></div></section>"
 }
@@ -200,6 +210,9 @@ fn one(contents: &Contents<'_>, coverage: &Coverage, name: &str, effect: &Effect
     }
     out += "<h2>Code no scenario runs</h2>";
     out += &missed(effect);
+    if !effect.outcomes.is_empty() {
+        out += &outcomes::of_effect(&effect.outcomes);
+    }
     if effect.random > 0 {
         let most = coverage.exercised.random_counted_to;
         let count = if effect.random >= most {
@@ -267,7 +280,7 @@ fn excluded_html(excluded: &[Exclusion]) -> String {
                    either.</p>"
         .to_owned();
     for exclusion in excluded {
-        let count = exclusion.effects.len() + exclusion.blocks.len();
+        let count = exclusion.effects.len() + exclusion.blocks.len() + exclusion.outcomes.len();
         let _ = write!(
             out,
             "<details><summary>{count}: {}</summary>",
@@ -290,6 +303,7 @@ fn excluded_html(excluded: &[Exclusion]) -> String {
                 )
             };
         }
+        out += &outcomes::excluded(&exclusion.outcomes);
         out += "</details>";
     }
     out
