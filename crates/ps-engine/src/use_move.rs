@@ -13,8 +13,9 @@
 //! can't go any further say so on their own lines. Last, effects that act after any move
 //! do.
 //!
-//! A move with nobody to go at, as one aimed only at an ally in singles, is written with
-//! the target `null` and `[notarget]`, and fails, after its PP is taken.
+//! A move with nobody to hit, as one aimed only at an ally in singles or at a partner
+//! that has fainted, is marked `[notarget]` and fails, after its PP is taken. Its `move`
+//! line names whom it was aimed at, or `null` for nobody.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
@@ -120,19 +121,22 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::EffectOrder,
     };
-    let Some(aim) = aim else {
-        no_target(battle, user, id);
-        effects::after_move(battle, after)?;
-        battle.resolve_move_faints();
-        return Ok(());
-    };
-
+    let shown = aim.shown.map_or(Arg::Text("null".into()), |shown| {
+        Arg::Pokemon(battle.pokemon_ref(shown))
+    });
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
         Arg::Effect(Effect::Move(id)),
-        Arg::Pokemon(battle.pokemon_ref(aim.shown)),
+        shown,
     ];
     battle.add_move_line(args);
+    if aim.targets.is_empty() {
+        battle.attr_last_move(Tag::NoTarget, None);
+        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+        effects::after_move(battle, after)?;
+        battle.resolve_move_faints();
+        return Ok(());
+    }
 
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
@@ -163,19 +167,6 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     effects::after_move(battle, after)?;
     battle.resolve_move_faints();
     Ok(())
-}
-
-/// Writes that a move had nobody to go at, which fails it. Showdown writes `null` for
-/// the missing target.
-fn no_target(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(id)),
-        Arg::Text("null".into()),
-    ];
-    battle.add_move_line(args);
-    battle.attr_last_move(Tag::NoTarget, None);
-    battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
