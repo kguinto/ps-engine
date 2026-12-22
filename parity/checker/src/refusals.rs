@@ -1,77 +1,97 @@
 //! Tries the choices that Showdown refused before a step on the engine, which has to refuse
-//! them too.
+//! them too, and compares what the player is asked after each.
 //!
 //! A scenario can list choices Showdown refuses before a step's own, and the recording keeps
 //! whether Showdown called each invalid (it could never work) or unavailable (it can't right
-//! now). Each is given to the engine with the other side's choice from the step, so the
-//! engine sees a whole set of choices, as Showdown does: a side is left out only when the
-//! step leaves it out, because it wasn't asked. The engine has to refuse the choice as the
-//! same kind. A choice the checker can't put in the engine's terms could never be made, so it
+//! now, and the refusal showed the player something), and the player's request afterwards.
+//! Each is given to the engine with the other side's choice from the step, so the engine
+//! sees a whole set of choices, as Showdown does: a side is left out only when the step
+//! leaves it out, because it wasn't asked. The engine has to refuse the choice as the same
+//! kind. A choice the checker can't put in the engine's terms could never be made, so it
 //! counts as refused as invalid.
 //!
-//! Two refusals can't be put to the engine at all yet (#114), so a step stops as unported at
-//! the first of them. One is a choice Showdown refuses by sending a new request rather than an
-//! error, as it does with `testfight` while a Pokémon may be locked into a move. The other is
-//! a choice made after the side's own and before the other side's, which Showdown refuses
-//! when the first can't be taken back: the engine takes both sides' choices at once.
+//! An unavailable choice gives back a new state, whose request shows what the refusal
+//! showed. The next refusal, and the step itself, are played from that state, as Showdown
+//! keeps what it showed for the rest of the decision. After each refusal, the refused
+//! side's request on the engine is compared with Showdown's.
 //!
-//! What the player is asked after a refusal isn't compared yet, since the engine can't give
-//! it back (#114). So a step with refused choices is unported until then, even when every
-//! refusal matches.
+//! Two refusals can't be put to the engine yet, so a step stops as unported at the first of
+//! them. One is a choice Showdown refuses by sending a new request rather than an error, as
+//! it does with `testfight` while a Pokémon may be locked into a move: the engine's choices
+//! have no `testfight`. The other is a choice made after the side's own and before the other
+//! side's, which Showdown refuses when the first can't be taken back: the engine takes both
+//! sides' choices at once, so stopping a player taking one back is up to the app.
 
-use ps_engine::{BattleState, Rest, Rolls, SideId, StepError};
+use ps_engine::{BattleState, Phase, Rest, Rolls, SideId, StepError};
 
 use crate::check::{StepResult, failure, read_choices};
+use crate::compare;
 #[cfg(test)]
 use crate::recording::OneSidedChoice;
 use crate::recording::{Choices, Refusal, RefusalKind, Step};
+use crate::showdown;
 use crate::verdict::{Difference, Mismatch, Part, Place, Value, Verdict};
 
-/// Tries each choice that Showdown refused before the step at `index`, on the engine.
+/// Tries each choice that Showdown refused before the step at `index`, on the engine, and
+/// gives back the state to play the step from.
 pub(crate) fn try_refusals(
     index: usize,
     state: &BattleState,
     expected: &Step,
     numbers: &[u32],
     see: &mut dyn FnMut(&StepResult),
-) -> Result<(), Verdict> {
+) -> Result<BattleState, Verdict> {
+    let mut state = state.clone();
     for (at, refusal) in expected.refused.iter().enumerate() {
+        let number = at + 1;
         if let Some(what) = unported(refusal) {
             return Err(Verdict::Unported(what.to_owned()));
         }
-        let engine = match read_choices(&tried(&expected.choices, refusal), state) {
+        let engine = match read_choices(&tried(&expected.choices, refusal), &state) {
             Err(_) => RefusalKind::Invalid,
             Ok(choices) => {
                 let rolls = Rolls {
                     chosen: &expected.named,
                     rest: Rest::List(numbers),
                 };
-                let result = ps_engine::step(state, &choices, rolls);
+                let result = ps_engine::step(&state, &choices, rolls);
                 see(&result);
                 match result {
                     Ok(_) => {
-                        return Err(differs(index, at + 1, "accepted".to_owned(), refusal.kind));
+                        return Err(differs(index, number, "accepted".to_owned(), refusal.kind));
                     }
                     Err(StepError::Unported(what)) => {
                         return Err(Verdict::Unported(what.into_owned()));
                     }
                     Err(StepError::InvalidChoice(_)) => RefusalKind::Invalid,
-                    Err(StepError::UnavailableChoice(_)) => RefusalKind::Unavailable,
+                    Err(StepError::UnavailableChoice(refused)) => {
+                        state = refused.state;
+                        RefusalKind::Unavailable
+                    }
                     Err(error) => return Err(failure(Some(index), error.to_string())),
                 }
             }
         };
         if engine != refusal.kind {
-            return Err(differs(index, at + 1, refused_as(engine), refusal.kind));
+            return Err(differs(index, number, refused_as(engine), refusal.kind));
+        }
+        let asked = match state.phase() {
+            Phase::Awaiting(requests) => showdown::request::request(requests.side(refusal.side)),
+            Phase::NotStarted | Phase::Ended(_) => serde_json::Value::Null,
+        };
+        if let Some((path, found)) = compare::values(&refusal.request, &asked) {
+            return Err(Verdict::Mismatch(Mismatch::Difference(Difference {
+                place: Place::Step {
+                    index,
+                    part: Part::RefusalRequest(number, path),
+                },
+                showdown: found.showdown,
+                engine: found.engine,
+                before: Vec::new(),
+            })));
         }
     }
-    if expected.refused.is_empty() {
-        Ok(())
-    } else {
-        Err(Verdict::Unported(
-            "the request after a refused choice".to_owned(),
-        ))
-    }
+    Ok(state)
 }
 
 /// What stops a refusal being put to the engine, if anything.
@@ -134,27 +154,35 @@ mod tests {
         }
     }
 
-    /// The example's second step, with one choice refused before it.
+    /// The example's second step, with one choice refused before it, after which p1 is
+    /// asked what it was asked before.
     fn refused_before(kind: RefusalKind) -> Step {
         let (_, recording) = example();
         let mut step = recording.steps[1].clone();
         // Not something the checker can read, so the engine can never be given it.
-        step.refused = vec![refusal(SideId::P1, "nonsense", kind)];
+        step.refused = vec![Refusal {
+            request: recording.steps[0].requests.p1.clone(),
+            ..refusal(SideId::P1, "nonsense", kind)
+        }];
         step
+    }
+
+    /// The state the example's second step starts from.
+    fn at_team_preview() -> BattleState {
+        let (scenario, _) = example();
+        let state = set_up(&scenario).unwrap();
+        ps_engine::step(&state, &ps_engine::Choices::none(), Rolls::likeliest())
+            .unwrap()
+            .state
     }
 
     #[test]
     fn a_refused_choice_the_engine_can_never_make_counts_as_invalid() {
-        let (scenario, _) = example();
-        let state = set_up(&scenario).unwrap();
+        let state = at_team_preview();
         let tried = |kind| try_refusals(1, &state, &refused_before(kind), &[], &mut |_| {});
-        // As Showdown said, so what's left is the request afterwards, which isn't compared yet.
-        assert_eq!(
-            tried(RefusalKind::Invalid),
-            Err(Verdict::Unported(
-                "the request after a refused choice".to_owned()
-            ))
-        );
+        // As Showdown said, and the request afterwards is the same, so the step is played
+        // from the same state.
+        assert_eq!(tried(RefusalKind::Invalid), Ok(state.clone()));
         let Err(Verdict::Mismatch(Mismatch::Difference(difference))) =
             tried(RefusalKind::Unavailable)
         else {
@@ -175,12 +203,26 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_request_after_a_refused_choice_is_compared() {
+        let state = at_team_preview();
+        let mut step = refused_before(RefusalKind::Invalid);
+        step.refused[0].request["maxChosenTeamSize"] = 3.into();
+        let Err(Verdict::Mismatch(Mismatch::Difference(difference))) =
+            try_refusals(1, &state, &step, &[], &mut |_| {})
+        else {
+            panic!("expected a difference");
+        };
+        let part = Part::RefusalRequest(1, "/maxChosenTeamSize".to_owned());
+        assert_eq!(difference.place, Place::Step { index: 1, part });
+        assert_eq!(difference.showdown, Value::Text("3".to_owned()));
+    }
+
     /// Refusals the engine can't be asked about yet stop the step as unported, but only once
     /// those before them have been tried.
     #[test]
     fn refusals_the_engine_cant_take_yet_are_unported() {
-        let (scenario, _) = example();
-        let state = set_up(&scenario).unwrap();
+        let state = at_team_preview();
         let after_own_choice = Refusal {
             after_own_choice: true,
             ..refusal(SideId::P1, "move 1, move 1", RefusalKind::Invalid)
