@@ -72,6 +72,7 @@
  "attack/crit-ignores-defense-boost",
  "attack/damage-rounded-to-zero-deals-one",
  "attack/damage-with-stat-stages",
+ "attack/damp-and-metronome",
  "attack/draco-meteor-at-the-lowest-stage",
  "attack/drain-heals-user",
  "attack/effects-use-old-speed",
@@ -376,6 +377,7 @@
   "ability:chlorophyll": {"scenarios":["attack/giga-drain-at-full-hp","turn/chlorophyll-and-choice-scarf","turn/chlorophyll-and-paralysis"],"subject_of":["turn/chlorophyll-and-choice-scarf","turn/chlorophyll-and-paralysis"]},
   "ability:clearbody": {"scenarios":["ability/clear-body-ignored-by-mold-breaker","attack/effects-use-old-speed","move/parting-shot-no-switch-if-stats-stay"],"subject_of":["ability/clear-body-ignored-by-mold-breaker"]},
   "ability:compoundeyes": {"scenarios":["ability/compound-eyes-helps-accuracy","attack/compound-eyes-and-bright-powder","attack/compound-eyes-and-gravity","attack/compound-eyes-and-sand-veil"],"subject_of":["ability/compound-eyes-helps-accuracy","attack/compound-eyes-and-bright-powder","attack/compound-eyes-and-gravity","attack/compound-eyes-and-sand-veil"]},
+  "ability:damp": {"scenarios":["attack/damp-and-metronome"],"not_run":["onAnyDamage"],"subject_of":["attack/damp-and-metronome"]},
   "ability:drizzle": {"scenarios":["ability/drizzle-starts-rain","ability/trace-copies-drizzle","condition/rain-from-drizzle","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/swift-swim-and-tailwind"],"subject_of":["ability/drizzle-starts-rain","ability/trace-copies-drizzle","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"]},
   "ability:drought": {"scenarios":["ability/drought-starts-sun","attack/solar-power-and-choice-specs","attack/solar-power-and-thick-fat","condition/sun-from-drought","condition/sun-prevents-freezing","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/chlorophyll-and-choice-scarf","turn/chlorophyll-and-paralysis"],"subject_of":["ability/drought-starts-sun","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"]},
   "ability:electricsurge": {"scenarios":["ability/electric-surge-starts-terrain","ability/levitate-not-kept-awake-by-electric-terrain","attack/charge-and-electric-terrain","attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/sweet-veil-and-electric-terrain","move/electric-terrain-from-electric-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["ability/electric-surge-starts-terrain","move/electric-terrain-from-electric-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"]},
@@ -447,7 +449,7 @@
   "item:kebiaberry": {"scenarios":["item/kebia-berry-halves-poison"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/kebia-berry-halves-poison"]},
   "item:kingsrock": {"scenarios":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"]},
   "item:lifeorb": {"scenarios":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"],"subject_of":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"]},
-  "item:metronome": {"scenarios":["item/metronome-grows-with-repeats","item/metronome-starts-again"],"missed":{"condition.onTryMove":["{ pokemon.removeVolatile(\"metronome\"); return; }","return; (2)","{ if (this.effectState.lastMove !== move.id) { this.effectState.numConsecutive = 1; } else { this.effectState.numConsecu…"]},"subject_of":["item/metronome-grows-with-repeats","item/metronome-starts-again"]},
+  "item:metronome": {"scenarios":["attack/damp-and-metronome","item/metronome-grows-with-repeats","item/metronome-starts-again"],"missed":{"condition.onTryMove":["{ pokemon.removeVolatile(\"metronome\"); return; }","return; (2)","{ if (this.effectState.lastMove !== move.id) { this.effectState.numConsecutive = 1; } else { this.effectState.numConsecu…"]},"subject_of":["attack/damp-and-metronome","item/metronome-grows-with-repeats","item/metronome-starts-again"]},
   "item:normalgem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"]},
   "item:occaberry": {"scenarios":["attack/resist-berry"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["attack/resist-berry"]},
   "item:passhoberry": {"scenarios":["attack/life-orb-and-passho-berry","item/passho-berry-halves-water","item/passho-berry-ignores-normal-hits"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["attack/life-orb-and-passho-berry","item/passho-berry-halves-water","item/passho-berry-ignores-normal-hits"]},
@@ -761,7 +763,6 @@
     "&& sourceEffect.pp",
     "? sourceEffect",
     "|| callerMoveForPressure",
-    "{ return tryMoveResult; }",
     "pokemon.moveThisTurnResult = null;"
    ],
    "trySpreadMoveHit": [
@@ -865,7 +866,6 @@
     "3417-3435",
     "3436-3450",
     "3481-3505",
-    "4084-4119",
     "4673-4707"
    ],
    "trySpreadMoveHit": [

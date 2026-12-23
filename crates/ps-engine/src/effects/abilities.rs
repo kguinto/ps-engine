@@ -5,6 +5,7 @@ mod chlorophyll;
 mod clearbody;
 mod compoundeyes;
 mod cursedbody;
+mod damp;
 mod drizzle;
 mod drought;
 mod electricsurge;
@@ -61,6 +62,7 @@ mod turboblaze;
 mod unnerve;
 mod voltabsorb;
 
+pub(crate) use damp::stops as damp_stops;
 pub(crate) use flashfire::{CONDITION as FLASH_FIRE_CONDITION, took as flash_fire_took};
 pub(crate) use sheerforce::drops_side_effects;
 
@@ -81,6 +83,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "clearbody" => clearbody::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
+        "damp" => damp::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,

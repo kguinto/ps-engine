@@ -12,22 +12,37 @@
 //! after reaching its target, but only Metronome asks, and its count only matters for an
 //! attack.
 //!
-//! Metronome counts at Showdown's `TryMove`, after the `move` line and before the steps
-//! that decide which targets the move reaches (`conditions/metronome.rs`).
+//! Showdown's `TryMove` comes after the `move` line and before the user of a move such as
+//! Explosion faints. Damp can stop the move there (`effects/abilities/damp.rs`); if it
+//! doesn't, Metronome counts it (`conditions/metronome.rs`).
 
-use crate::PokemonId;
 use crate::battle::Battle;
 use crate::conditions::metronome;
+use crate::effects;
 use crate::moves::Usable;
+use crate::{PokemonId, StepError};
 
 /// A Pokémon starts using a move, which hasn't worked yet.
 pub(crate) fn begin(battle: &mut Battle<'_>, user: PokemonId) {
     battle.state.pokemon_mut(user).set_move_worked(false);
 }
 
-/// Showdown's `TryMove` for the move: only Metronome's condition is ported.
-pub(crate) fn try_move(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable) {
+/// Showdown's `TryMove` for the move: Damp's handler, then Metronome's condition's.
+/// Says whether the move goes on.
+///
+/// # Errors
+///
+/// If two Pokémon with Damp are tied for Speed.
+pub(crate) fn try_move(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    usable: &Usable,
+) -> Result<bool, StepError> {
+    if effects::damp_stops(battle, user, usable.id)? {
+        return Ok(false);
+    }
     metronome::try_move(battle, user, usable);
+    Ok(true)
 }
 
 /// The move has reached its targets, or none: it worked if it reached any.
