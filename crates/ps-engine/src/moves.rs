@@ -3,8 +3,9 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, paralysing, as Thunder Wave does, and forcing the target out, as Roar does,
-//! aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`) is used
+//! user, paralysing, burning or putting to sleep, as Thunder Wave, Will-O-Wisp and Spore
+//! do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
+//! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
 //! aimed at the whole field or their own side, as Trick Room and Tailwind are, and their
 //! code does what their data's condition, weather or switching asks, as Revival
@@ -36,6 +37,7 @@ mod partingshot;
 mod pollenpuff;
 pub(crate) mod protect;
 pub(crate) mod reflect;
+mod rest;
 pub(crate) mod revivalblessing;
 pub(crate) mod safeguard;
 mod shedtail;
@@ -47,13 +49,15 @@ pub(crate) mod tailwind;
 mod thunder;
 mod triattack;
 pub(crate) mod trickroom;
+mod yawn;
 
 use std::borrow::Cow;
 
-use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
+use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MultiHit, SecondaryEffect};
 
 use crate::battle::Battle;
 use crate::damage::Hit;
+use crate::status_guards::Refusal;
 use crate::{
     BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StatusId, StepError,
     TypeName,
@@ -62,6 +66,10 @@ use crate::{
 /// What a ported move does beyond its data, each called with its user and target.
 #[derive(Clone, Copy)]
 pub(crate) struct MoveHooks {
+    /// Whether it can be used at all, as Showdown's `onTry`, called with its user once
+    /// the log says it was used: `None` if it can, or how it failed, having said why.
+    /// Failing loudly writes `-fail` and marks the move `[still]`.
+    pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
     /// Whether it can hit, as Showdown's `onTryHit`. If not, the move fails.
     pub try_hit: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
@@ -146,12 +154,14 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "partingshot" => partingshot::HOOKS,
         "protect" => protect::HOOKS,
         "reflect" => reflect::HOOKS,
+        "rest" => rest::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
         "safeguard" => safeguard::HOOKS,
         "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
+        "yawn" => yawn::HOOKS,
         _ => return None,
     })
 }
@@ -241,10 +251,10 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     let aimed = aimed || (attack && crate::targets::spread(data.target));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather` or `weather` asks.
-    // Paralysis is the only status ported.
-    let more = data
-        .status
-        .is_some_and(|status| attack || status != StatusId::Par)
+    // A status move can give paralysis, a burn or sleep; poison and freeze aren't ported.
+    let more = data.status.is_some_and(|status| {
+        attack || !matches!(status, StatusId::Par | StatusId::Brn | StatusId::Slp)
+    })
         || (data.volatile_status.is_some() && hooks.is_none())
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
@@ -280,9 +290,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         // An attack's stat changes come from its side effects, which aren't ported.
         || (attack && (data.boosts.is_some() || data.heal.is_some()))
         // Damage that doesn't depend on stats is only for attacks.
-        || (!attack && data.damage.is_some())
-        // Powder moves don't affect Grass types, which isn't ported.
-        || data.flags.contains(&MoveFlag::Powder);
+        || (!attack && data.damage.is_some());
     if !aimed || more {
         return Err(unported());
     }

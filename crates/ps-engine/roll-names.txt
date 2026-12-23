@@ -76,10 +76,13 @@ t3:p1a:frz:thaw
 t3:p1a:confusion:turns
 t3:p1a:partiallytrapped:turns
 t3:p1a:confusion:hurts-itself
+t3:p1a:confusion:damage
+t3:p2a:slp:turns
 t3:p1a:protect:works
 
 # Abilities and items
 t3:p2a:effectspore:p1a:result
+t3:p2a:flamebody:p1a:activates
 t3:p1a:forewarn:move
 t3:p1a:moody:raises
 t3:p1a:moody:lowers

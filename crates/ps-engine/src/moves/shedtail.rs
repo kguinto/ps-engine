@@ -23,6 +23,7 @@ use super::MoveHooks;
 use crate::{Arg, Effect, LineKind, MoveId, StepError, Tag};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let mut args = vec![Arg::Pokemon(battle.pokemon_ref(user))];

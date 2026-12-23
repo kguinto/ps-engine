@@ -359,6 +359,9 @@ fn change_text(change: &Change) -> String {
         }
         Change::ItemUsedUp { pokemon, item } => format!("{} used up {item}", who(pokemon)),
         Change::Status { pokemon, status } => format!("{} status {status:?}", who(pokemon)),
+        Change::StatusCured { pokemon, status } => {
+            format!("{} status {status:?} cured", who(pokemon))
+        }
         Change::Fainted { pokemon } => format!("{} fainted", who(pokemon)),
         Change::Dragged { out, came_in } => {
             format!("{} dragged out for {}", who(out), who(came_in))

@@ -1,5 +1,6 @@
-//! The operations that start, count down and end conditions on the field, a side, a slot
-//! or a Pokémon: the only code that changes them.
+//! The operations that start, change, count down and end conditions on the field, a
+//! side, a slot or a Pokémon: with `status_operations.rs` for a Pokémon's status, the
+//! only code that changes them.
 //!
 //! Each one numbers what it starts as Showdown does (`initEffectState`): a condition on
 //! a side or a slot, and one on a Pokémon while it's on the field, takes the battle's
@@ -221,6 +222,24 @@ impl Battle<'_> {
             let id = copy.condition.id();
             self.state.pokemon_mut(to).volatiles_mut().push(copy);
             self.trace_condition(At::Volatile(to, id), ConditionChange::Copied);
+        }
+    }
+
+    /// Changes the state of a condition on a Pokémon, if it's there, as Confusion counts
+    /// the moves it has left.
+    pub(crate) fn update_volatile(
+        &mut self,
+        pokemon: PokemonId,
+        id: &'static str,
+        change: impl FnOnce(&mut Volatile),
+    ) {
+        let Some(state) = self.state.pokemon_mut(pokemon).volatiles_mut().find_mut(id) else {
+            return;
+        };
+        let before = state.condition.clone();
+        change(&mut state.condition);
+        if state.condition != before {
+            self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
         }
     }
 

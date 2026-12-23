@@ -495,8 +495,9 @@ impl Pokemon {
         self.hp = hp;
     }
 
-    pub(crate) const fn set_status(&mut self, status: Status) {
-        self.status = Some(status);
+    /// Its status, which only `conditions/status_operations.rs` can change.
+    pub(crate) const fn status_mut(&mut self) -> &mut Option<Status> {
+        &mut self.status
     }
 
     pub(crate) const fn boosts_mut(&mut self) -> &mut Boosts {

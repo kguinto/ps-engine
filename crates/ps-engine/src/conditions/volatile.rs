@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 #[cfg(doc)]
 use super::StartOrder;
 use super::{
-    ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem, metronome, stall,
+    ConditionHooks, ConditionKind, ConditionState, choicelock, confusion, flinch, gem, metronome,
+    stall,
 };
 use crate::moves::{
     charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
@@ -30,6 +31,8 @@ pub enum Volatile {
     DragonCheer(DragonCheer),
     /// A Choice item's lock into the move its holder used.
     ChoiceLock(ChoiceLock),
+    /// It's confused, and may hurt itself instead of moving.
+    Confusion(Confusion),
     /// It used Endure, and can't be knocked out by a move this turn.
     Endure(Endure),
     /// It flinched, and can't move this turn.
@@ -59,6 +62,7 @@ impl Volatile {
             Self::Charge(_) => &charge::CONDITION,
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
+            Self::Confusion(_) => &confusion::HOOKS,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
@@ -80,6 +84,7 @@ impl ConditionKind for Volatile {
             Self::Charge(_) => "charge",
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
+            Self::Confusion(_) => "confusion",
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
             Self::Flinch(_) => "flinch",
@@ -97,6 +102,7 @@ impl ConditionKind for Volatile {
     fn effect(&self) -> Effect {
         match self {
             Self::ChoiceLock(_)
+            | Self::Confusion(_)
             | Self::Flinch(_)
             | Self::Gem(_)
             | Self::MustRecharge(_)
@@ -126,6 +132,14 @@ pub struct ChoiceLock {
     /// The move.
     #[serde(rename = "move")]
     pub move_id: MoveId,
+}
+
+/// Confusion's state: Showdown's `time`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Confusion {
+    /// How many more times its holder will try to move before it's over, counting the
+    /// one it ends on.
+    pub time: u8,
 }
 
 /// Charge's state: it has none of its own.
@@ -236,6 +250,17 @@ impl ConditionState for ChoiceLock {
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::ChoiceLock(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Confusion {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Confusion(state) => Some(state),
             _ => None,
         }
     }
@@ -363,6 +388,7 @@ mod tests {
             Volatile::DragonCheer(DragonCheer { dragon: true }),
             Volatile::ChillyReception(ChillyReception {}),
             Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
+            Volatile::Confusion(Confusion { time: 3 }),
             Volatile::Flinch(Flinch {}),
             Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand {}),

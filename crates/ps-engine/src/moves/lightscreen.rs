@@ -11,6 +11,7 @@ use super::MoveHooks;
 use crate::conditions::{ConditionHooks, ConditionResidual, LightScreen, SideCondition};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let turns = super::side_condition::screen_turns(battle, user);

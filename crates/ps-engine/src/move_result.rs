@@ -5,7 +5,8 @@
 //! keeps it as last turn's at the start of the next (`moveLastTurnResult`, rolled over in
 //! `Pokemon::end_turn_on_field`). Only whether it's truthy matters to what's ported, so
 //! the engine keeps a yes or no. A move counts as not working from when its user starts
-//! to use it, so one stopped before it's used, as by a flinch, didn't work, and as having
+//! to use it, so one stopped before it's used, as by sleep, a flinch, confusion or
+//! paralysis (`move_checks.rs`), or by its own check, as Rest's, didn't work, and as having
 //! worked once it reaches a target. One that reaches none, as one Protect blocks, didn't
 //! work either: Showdown gives it `null`. Showdown is finer for a status move that fails
 //! after reaching its target, but only Metronome asks, and its count only matters for an

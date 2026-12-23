@@ -13,8 +13,10 @@
 //! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
 //! out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to lose
 //! HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or on
-//! anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), and as anyone
-//! uses a move it could draw to its holder (`onAnyRedirectTarget`). After a move, a
+//! anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), as anyone
+//! uses a move it could draw to its holder (`onAnyRedirectTarget`), and before a status
+//! or condition starts on it or an ally (`onSetStatus`, `onTryAddVolatile` and their
+//! `Ally` forms). After a move, a
 //! condition on its user can act among them too, as Charge ends (`onAfterMove`,
 //! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
 //! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
@@ -24,7 +26,7 @@
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
 //! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have only some attacks, and no status but paralysis. Each was checked
+//! play, which have only some attacks, and no poison or freeze. Each was checked
 //! against Showdown's code. As the engine plays more, they have to be ported or checked
 //! again.
 
@@ -32,7 +34,6 @@ mod abilities;
 mod items;
 
 pub(crate) use abilities::drops_side_effects;
-pub(crate) use abilities::stops_status;
 pub(crate) use items::halves_a_hit;
 
 use std::borrow::Cow;
@@ -47,6 +48,7 @@ use crate::moves::Usable;
 use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
+use crate::status_guards::Guard;
 use crate::trace::Holding;
 use crate::{
     AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError, TypeName,
@@ -148,6 +150,12 @@ pub(crate) struct Hooks {
     /// `onAnyRedirectTarget`, which draws the move to its holder if it could have been
     /// aimed there (`targets.rs`), as Lightning Rod does.
     pub redirect: Option<TypeName>,
+    /// A status or a condition is about to start on its holder: Showdown's `onSetStatus`
+    /// and `onTryAddVolatile`, which may stop it (`status_guards.rs`).
+    pub stop_starting: Option<Guard>,
+    /// A status or a condition is about to start on its holder or an ally: Showdown's
+    /// `onAllySetStatus` and `onAllyTryAddVolatile`.
+    pub ally_stop_starting: Option<Guard>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -296,6 +304,8 @@ impl Hooks {
         added_secondary: None,
         disable_move: None,
         drag_out: None,
+        stop_starting: None,
+        ally_stop_starting: None,
         try_hit: None,
         ally_try_boost: None,
         redirect: None,
@@ -384,7 +394,11 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
         && match effect {
             Effect::Ability(id) => pokemon.ability() == id,
             Effect::Item(id) => pokemon.item() == Some(id),
-            Effect::Move(_) | Effect::Condition(_) => false,
+            // A status that acts at the end of the turn, as burn does.
+            Effect::Condition(id) => pokemon
+                .status_condition()
+                .is_some_and(|status| crate::ConditionKind::id(status) == id.as_str()),
+            Effect::Move(_) => false,
         }
 }
 
@@ -531,8 +545,10 @@ fn run_on_field(
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
 const QUIET: [&str; 14] = [
     // Abilities.
-    "earlybird",  // no code: sleep checks for it
-    "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
+    "earlybird", // no code: sleep checks for it (conditions/sleep.rs)
+    // Only cures or prevents poison. Side effects check for it (side_effects.rs), and no
+    // status move that poisons is ported (moves.rs).
+    "immunity",
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)

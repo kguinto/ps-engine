@@ -15,6 +15,7 @@ use crate::{Arg, Effect, LineKind, Tag};
 const TURNS: u8 = 5;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let condition = PseudoWeather::TrickRoom;
