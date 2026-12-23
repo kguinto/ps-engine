@@ -16,10 +16,12 @@ mod grassysurge;
 mod guarddog;
 mod guts;
 mod hugepower;
+mod hustle;
 mod hypercutter;
 mod innerfocus;
 mod intimidate;
 mod keeneye;
+mod lightningrod;
 mod marvelscale;
 mod mirrorarmor;
 mod overgrow;
@@ -42,6 +44,7 @@ mod solarpower;
 mod solidrock;
 mod speedboost;
 mod stall;
+mod stormdrain;
 mod sturdy;
 mod suctioncups;
 mod swiftswim;
@@ -49,6 +52,7 @@ mod technician;
 mod thickfat;
 mod trace;
 mod unnerve;
+mod voltabsorb;
 
 pub(crate) use sheerforce::drops_side_effects;
 
@@ -59,8 +63,9 @@ use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
+use crate::moves::Usable;
 use crate::stat_changes::Attempt;
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, Tag, TypeName};
+use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, Tag, TypeName};
 
 /// What an ability does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
@@ -81,10 +86,12 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
         "hugepower" => hugepower::HOOKS,
+        "hustle" => hustle::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "keeneye" => keeneye::HOOKS,
+        "lightningrod" => lightningrod::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "overgrow" => overgrow::HOOKS,
@@ -92,8 +99,8 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "prankster" => prankster::HOOKS,
         "pressure" => pressure::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
-        "rockhead" => rockhead::HOOKS,
         "ripen" => ripen::HOOKS,
+        "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
         "sandstream" => sandstream::HOOKS,
@@ -107,6 +114,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "solidrock" => solidrock::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
+        "stormdrain" => stormdrain::HOOKS,
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
@@ -114,6 +122,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "thickfat" => thickfat::HOOKS,
         "trace" => trace::HOOKS,
         "unnerve" => unnerve::HOOKS,
+        "voltabsorb" => voltabsorb::HOOKS,
         _ => return None,
     })
 }
@@ -162,4 +171,42 @@ fn blocks_intimidate(battle: &mut Battle<'_>, holder: PokemonId, attempt: &mut A
 /// `effectiveWeather`, which only Utility Umbrella changes, and that isn't in Champions.
 fn sunny(battle: &Battle<'_>) -> bool {
     battle.state.field().weather_is(Weather::SunnyDay)
+}
+
+/// Volt Absorb's, Lightning Rod's and Storm Drain's `onTryHit`: a move of their type
+/// aimed at their holder by someone else does nothing to it. `act` says whether the
+/// ability did anything instead, as healing or raising a stat; if not, the holder is
+/// immune, `-immune|…|[from] ability: …`. Either way the move goes no further at it.
+fn absorb(
+    battle: &mut Battle<'_>,
+    holder: PokemonId,
+    usable: &Usable,
+    user: PokemonId,
+    kind: TypeName,
+    id: &str,
+    act: fn(&mut Battle<'_>, PokemonId, PokemonId, Effect) -> Result<bool, StepError>,
+) -> Result<bool, StepError> {
+    if holder == user || usable.data.r#type != kind {
+        return Ok(true);
+    }
+    let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
+    if !act(battle, holder, user, ability)? {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(holder)),
+            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(ability)))),
+        ];
+        battle.add(LineKind::Immune, args);
+    }
+    Ok(false)
+}
+
+/// Lightning Rod's and Storm Drain's way of absorbing a move: raising Special Attack by
+/// one, caused by the move's user.
+fn raise_special_attack(
+    battle: &mut Battle<'_>,
+    holder: PokemonId,
+    user: PokemonId,
+    ability: Effect,
+) -> Result<bool, StepError> {
+    battle.boost(holder, &[(BoostStat::Spa, 1)], Some(user), ability, false)
 }

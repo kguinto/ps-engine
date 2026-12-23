@@ -6,7 +6,7 @@
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first. Then, target by target, Psychic Terrain stops a
 //! move with raised priority at a grounded foe, then Protect stops a move with its flag,
-//! each saying so with `-activate`, then the targets' effects can stop it (Sturdy's), as
+//! each saying so with `-activate`, then the targets' effects can stop it (Sturdy's, Volt Absorb's), as
 //! Showdown's `TryHit` handlers at priorities 4, 3 and 0. Then the target's types can
 //! make it immune, then a Dark type is immune to a move made faster by Prankster, and
 //! then accuracy is rolled for each target, unless the move can't miss. A move's own code

@@ -125,6 +125,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         shown,
     ];
     battle.add_move_line(args);
+    say_drawn(battle, &aim);
     pressure(battle, &usable, user, &aim.targets);
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
@@ -239,6 +240,18 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     {
         let lock = Volatile::ChoiceLock(ChoiceLock { move_id: id });
         battle.start_volatile(user, lock, None);
+    }
+}
+
+/// Says which Pokémon's ability drew the move to it, as Lightning Rod does, once the
+/// `move` line names it (`targets.rs`).
+fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
+    if let Some((holder, ability)) = aim.drawn_by {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(holder)),
+            Arg::Effect(Effect::Ability(ability)),
+        ];
+        battle.add(LineKind::Activate, args);
     }
 }
 
