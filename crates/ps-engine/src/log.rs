@@ -130,6 +130,8 @@ pub enum Tag {
     Ohko,
     /// The move a gem was used up for.
     Move,
+    /// Shown before the move it prepares, as Chilly Reception's joke.
+    Premajor,
 }
 
 /// What a line is about. The names follow Showdown's.

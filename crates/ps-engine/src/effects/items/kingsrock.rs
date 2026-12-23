@@ -1,19 +1,17 @@
 //! King's Rock: gives its holder's attacks a 1 in 10 chance to make their target flinch,
 //! as a side effect after the move's own (`side_effects.rs`), unless the move can
-//! already make it flinch.
+//! already make it flinch. Sheer Force takes the move's own away first, so a move whose
+//! flinch it takes away gets King's Rock's instead.
 
 use ps_data::{MoveCategory, SecondaryEffect};
 
 use crate::effects::Hooks;
 
 pub(super) const HOOKS: Hooks = Hooks {
-    added_secondary: Some(|_, _, usable| {
+    added_secondary: Some(|_, _, usable, own| {
         let data = usable.data;
-        let flinches = data
-            .secondaries
+        let flinches = own
             .iter()
-            .flatten()
-            .chain(data.secondary.as_ref())
             .any(|effect| effect.volatile_status.as_deref() == Some("flinch"));
         (data.category != MoveCategory::Status && !flinches).then(|| SecondaryEffect {
             chance: Some(10),

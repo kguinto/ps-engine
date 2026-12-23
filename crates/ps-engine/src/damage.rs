@@ -1,9 +1,9 @@
 //! How much damage one hit of an attack does to one target: Showdown's `getDamage` and
 //! Champions' `modifyDamage`.
 //!
-//! First the critical hit is rolled, then the move's power, the attacker's attacking stat
-//! and the target's defending stat are worked out, each with its stage and then what
-//! effects make of it. They give the base damage, which goes through Champions' steps in
+//! First the critical hit is rolled, then the move's power (`damage/base_power.rs`), the
+//! attacker's attacking stat and the target's defending stat are worked out, each with
+//! its stage and then what effects make of it. They give the base damage, which goes through Champions' steps in
 //! order: two is added, then the spread modifier, the weather, a critical hit, the
 //! damage roll, the same-type bonus, type effectiveness, a burn, and the final
 //! modifiers. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move
@@ -13,12 +13,22 @@
 //! answer the same question chain their multipliers, and the result is applied once.
 //! The effects that can answer here are the field's weather and terrain, Helping Hand, a
 //! gem's condition, and the abilities and items ported with a hook for it
-//! (`effects.rs`): the critical-hit stage, power, attacking and defending stats, and the
-//! final modifiers, such as Life Orb's and a berry's that halves a hit. A battle stops
-//! before any other effect with code can be in play, so nothing else has to be asked.
+//! (`effects.rs`): the user's, the target's for the attacking and defending stats and the
+//! final modifiers (such as a berry that halves a hit), and anyone's for the power. A
+//! battle stops before any other effect with code can be in play, so nothing else has to
+//! be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
+//!
+//! Effects that change the same thing go by priority, then their holders' recorded
+//! speed. Showdown breaks a tie between different holders at the same priority and speed
+//! with a random order, which the harness records only for the final modifiers
+//! (`damage-order`). The engine keeps the order it gathered them in instead: the
+//! multipliers it has chain to the same result in either order, as two multipliers
+//! always do and each of these steps can have at most two from different holders at
+//! the same priority, and a second Fairy Aura adds nothing. An effect ported later that
+//! makes a third has to settle the tie as Showdown does.
 //!
 //! When the step's trace is on, each step is kept with its rounding and the effects that
 //! changed it ([`Steps`]), named as the harness names Showdown's, and the calculation goes
@@ -28,19 +38,21 @@ use std::borrow::Cow;
 
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
+mod base_power;
 mod steps;
 
 use crate::battle::Battle;
+use crate::conditions::Weather;
 use crate::effects;
-use crate::grounded::Grounded;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::speed::staged;
 use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind,
-    MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
+use base_power::base_power;
 use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
@@ -162,68 +174,6 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
     battle.dice.chance(name, 1, odds)
 }
 
-/// The move's power, after effects that change it, by priority: the user's item and
-/// ability (Charcoal's is 15), a gem's condition (14), Helping Hand (10), then the
-/// terrain (6).
-fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
-    let mut changes: Vec<(i8, Modifier, Effect)> = Vec::new();
-    for (effect, hooks) in effects::of(battle, hit.user) {
-        if let Some(hook) = hooks.base_power
-            && let Some(change) = (hook.run)(battle, hit.user, hit)
-        {
-            changes.push((hook.priority, change, effect));
-        }
-    }
-    let user = battle.state.pokemon(hit.user);
-    let has = |id| {
-        user.volatiles()
-            .contains_key(&crate::EffectName::new(id).expect("an effect"))
-    };
-    if has("gem") {
-        let gem = Effect::Condition(ConditionId::new("gem").expect("a condition"));
-        changes.push((14, Modifier::TERRAIN, gem));
-    }
-    // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
-    // in a turn, which takes Instruct or Dancer; neither is ported.
-    if has("helpinghand") {
-        let helping_hand = Effect::Move(MoveId::new("helpinghand").expect("a move"));
-        changes.push((10, Modifier::ONE_AND_A_HALF, helping_hand));
-    }
-    if let Some(terrain) = battle.state.terrain().map(|t| t.id) {
-        let on_ground = |id| battle.grounded(id) == Grounded::Yes;
-        let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
-        let boosted = if is("electricterrain") {
-            Some(TypeName::Electric)
-        } else if is("grassyterrain") {
-            Some(TypeName::Grass)
-        } else if is("psychicterrain") {
-            Some(TypeName::Psychic)
-        } else {
-            None
-        };
-        let weakened = ["earthquake", "bulldoze"]
-            .iter()
-            .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
-        if is("grassyterrain") && weakened && on_ground(hit.target) {
-            changes.push((6, Modifier::HALF, Effect::Move(terrain)));
-        } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
-            changes.push((6, Modifier::TERRAIN, Effect::Move(terrain)));
-        }
-    }
-    // Each comes from a different kind of effect at a different priority, so none tie.
-    changes.sort_by_key(|(priority, _, _)| -priority);
-    let modifier = changes
-        .iter()
-        .fold(Modifier::ONE, |modifier, (_, change, _)| {
-            modifier.chain(*change)
-        });
-    let effects = changes.into_iter().map(|(_, _, effect)| effect).collect();
-    let base = hit.usable.data.base_power;
-    let power = modifier.apply(base).max(1);
-    steps.push(changed("base-power", base, power, modifier, effects));
-    power
-}
-
 /// Which stat a move attacks with and which it hits, before effects.
 fn stats(hit: &Hit<'_>) -> (StatIdExceptHp, StatIdExceptHp) {
     let data = hit.usable.data;
@@ -290,29 +240,49 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps
     // Showdown asks the user's effects, whoever's stat it is, as `ModifyAtk` or
     // `ModifySpA` by the move's category, even for Body Press, which attacks with
     // Defense: `getDamage` sets the stat back to Attack or Special Attack before the
-    // event. So nothing that changes Defense, such as snow, applies to it.
-    let (modifier, effects) = modifier(battle, hit.user, hit, |hooks| hooks.modify_attack);
+    // event. So nothing that changes Defense, such as snow, applies to it. The target's
+    // effects can change it too, as Thick Fat does.
+    let asked: [Asked; 2] = if data.category == MoveCategory::Physical {
+        [
+            (hit.user, |hooks| hooks.modify_atk),
+            (hit.target, |hooks| hooks.source_modify_atk),
+        ]
+    } else {
+        [
+            (hit.user, |hooks| hooks.modify_spa),
+            (hit.target, |hooks| hooks.source_modify_spa),
+        ]
+    };
+    let (modifier, effects) = modifier(battle, hit, &asked);
     let attack = modifier.apply(value);
     steps.push(changed("attack", value, attack, modifier, effects));
     attack
 }
 
-/// What a Pokémon's effects that change a stat make of it together, in order of
-/// priority, and the effects that changed it.
-fn modifier(
-    battle: &Battle<'_>,
-    holder: PokemonId,
-    hit: &Hit<'_>,
-    which: fn(&effects::Hooks) -> Option<effects::ModifyStat>,
-) -> (Modifier, Vec<Effect>) {
-    let mut hooks: Vec<_> = effects::of(battle, holder)
-        .into_iter()
-        .filter_map(|(effect, hooks)| which(&hooks).map(|hook| (effect, hook)))
-        .collect();
-    hooks.sort_by_key(|(_, hook)| -hook.priority);
+/// A Pokémon whose effects are asked to change a stat, and which of their hooks.
+type Asked = (
+    PokemonId,
+    fn(&effects::Hooks) -> Option<effects::ModifyStat>,
+);
+
+/// What Pokémon's effects that change a stat make of it together, and the effects that
+/// changed it. They go in order of priority, then by their holders' recorded speed,
+/// then abilities before items.
+fn modifier(battle: &Battle<'_>, hit: &Hit<'_>, asked: &[Asked]) -> (Modifier, Vec<Effect>) {
+    let mut hooks = Vec::new();
+    for &(holder, which) in asked {
+        let speed = battle.state.pokemon(holder).recorded_speed();
+        for (effect, hooks_of) in effects::of(battle, holder) {
+            if let Some(hook) = which(&hooks_of) {
+                hooks.push((hook.priority, speed, holder, effect, hook));
+            }
+        }
+    }
+    // Stable, so an ability stays before its holder's item.
+    hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
     let mut modifier = Modifier::ONE;
     let mut changed = Vec::new();
-    for (effect, hook) in hooks {
+    for (_, _, holder, effect, hook) in hooks {
         if let Some(change) = (hook.run)(battle, holder, hit) {
             modifier = modifier.chain(change);
             changed.push(effect);
@@ -338,7 +308,11 @@ fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Step
         let raw = stat_at(battle, hit.target, stat, 0);
         steps.push(Step::new("defence-stat", Some(raw), value).at_stage(stage));
     }
-    let weather = battle.state.weather().map(|w| w.id);
+    let weather = battle
+        .state
+        .field()
+        .weather()
+        .map(|w| w.condition().condition());
     let raised = |condition: &str, kind, which| {
         weather == ConditionId::new(condition) && target.types().contains(&kind) && stat == which
     };
@@ -353,13 +327,13 @@ fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Step
         effects.push(Effect::Condition(id));
         by.push(Modifier::ONE_AND_A_HALF);
     }
-    let which: Option<fn(&effects::Hooks) -> Option<effects::ModifyStat>> = match stat {
-        StatIdExceptHp::Def => Some(|hooks| hooks.modify_defense),
-        StatIdExceptHp::Spd => Some(|hooks| hooks.modify_special_defense),
+    let asked: Option<[Asked; 1]> = match stat {
+        StatIdExceptHp::Def => Some([(hit.target, |hooks| hooks.modify_defense)]),
+        StatIdExceptHp::Spd => Some([(hit.target, |hooks| hooks.modify_special_defense)]),
         _ => None,
     };
-    if let Some(which) = which {
-        let (modifier, changed) = modifier(battle, hit.target, hit, which);
+    if let Some(asked) = asked {
+        let (modifier, changed) = modifier(battle, hit, &asked);
         defense = modifier.apply(defense);
         if !changed.is_empty() {
             effects.extend(changed);
@@ -492,18 +466,18 @@ fn final_modifier(
 /// changed it: rain strengthens Water moves and weakens Fire moves, and the sun the other
 /// way round.
 fn weather(battle: &Battle<'_>, hit: &Hit<'_>) -> (Modifier, Option<ConditionId>) {
-    let Some(weather) = battle.state.weather() else {
+    let Some(weather) = battle.state.field().weather().map(|w| *w.condition()) else {
         return (Modifier::ONE, None);
     };
-    let (stronger, weaker) = match weather.id.as_str() {
-        "raindance" => (TypeName::Water, TypeName::Fire),
-        "sunnyday" => (TypeName::Fire, TypeName::Water),
-        _ => return (Modifier::ONE, None),
+    let (stronger, weaker) = match weather {
+        Weather::RainDance => (TypeName::Water, TypeName::Fire),
+        Weather::SunnyDay => (TypeName::Fire, TypeName::Water),
+        Weather::Sandstorm | Weather::Snowscape => return (Modifier::ONE, None),
     };
     if hit.kind() == stronger {
-        (Modifier::ONE_AND_A_HALF, Some(weather.id))
+        (Modifier::ONE_AND_A_HALF, Some(weather.condition()))
     } else if hit.kind() == weaker {
-        (Modifier::HALF, Some(weather.id))
+        (Modifier::HALF, Some(weather.condition()))
     } else {
         (Modifier::ONE, None)
     }

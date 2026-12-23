@@ -7,7 +7,7 @@ use crate::modifier::Modifier;
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_accuracy: Some(ModifyAccuracy {
         priority: -2,
-        run: |_, _, _| Some(Modifier::new(4505)),
+        run: |_, _, _| Some(Modifier::of(4505)),
     }),
     ..Hooks::NONE
 };

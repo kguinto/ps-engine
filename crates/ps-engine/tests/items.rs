@@ -457,3 +457,31 @@ fn focus_sash_leaves_its_holder_with_one_hp_from_full() {
         .collect();
     assert_eq!(kinds, [LineKind::EndItem, LineKind::Damage]);
 }
+
+#[test]
+fn with_sheer_force_life_orb_doesnt_hurt_and_kings_rock_still_adds_a_flinch() {
+    let sheer_force = |item| {
+        let mut attacker = set("kangaskhan", Some(item), &["crunch"]);
+        attacker.ability = AbilityId::new("sheerforce").unwrap();
+        attacker
+    };
+    let snorlax = || set("snorlax", None, &["nastyplot"]);
+
+    // Crunch's side effect is taken away, so Life Orb takes no HP.
+    let state = started(sheer_force("lifeorb"), snorlax());
+    let output = attack(&state, &[]);
+    assert_eq!(calculation_step(&output, "final").modifier, Some(5324));
+    assert!(lines_about(&output, LineKind::Damage, ATTACKER).is_empty());
+    assert_eq!(hp(&output, ATTACKER), max_hp(&state, ATTACKER));
+
+    // King's Rock adds its flinch after Sheer Force has taken Crunch's side effect away.
+    let output = attack(&started(sheer_force("kingsrock"), snorlax()), &[]);
+    let names: Vec<String> = output
+        .rolls
+        .iter()
+        .map(|record| record.id.to_string())
+        .filter(|name| name.starts_with("t1:p1a:crunch:p2a:") && !name.ends_with("crit"))
+        .filter(|name| !name.ends_with("accuracy") && !name.ends_with("damage"))
+        .collect();
+    assert_eq!(names, ["t1:p1a:crunch:p2a:flinch"]);
+}

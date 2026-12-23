@@ -11,10 +11,9 @@ use crate::{EffectMoment, EffectName, Moment, Question, RollId, RollTarget, Step
 pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(|battle, holder, hit| {
         let attacker = battle.state.pokemon(hit.user);
-        let disabled = EffectName::new("disable").expect("an effect");
         // Struggle, Max Moves and moves that hit later can't be disabled; none of them
-        // is ported.
-        if attacker.volatiles().contains_key(&disabled) {
+        // is ported. Nothing can start Disable yet, so this never finds it.
+        if attacker.volatiles().contains("disable") {
             return Ok(());
         }
         let (Some(position), Some(target)) = (

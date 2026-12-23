@@ -20,6 +20,8 @@ impl Modifier {
     pub const ONE_AND_A_HALF: Self = Self(6144);
     /// ×0.5.
     pub const HALF: Self = Self(2048);
+    /// ×2.
+    pub const DOUBLE: Self = Self(8192);
     /// ×0.75, for a move that hits more than one target.
     pub const THREE_QUARTERS: Self = Self(3072);
     /// ×1.3, written by Showdown as 5325/4096: terrains' boost, and a gem's.
@@ -28,8 +30,8 @@ impl Modifier {
     /// moves of their type.
     pub const TYPE_BOOST: Self = Self(4915);
 
-    /// A multiplier of this many 4096ths, as Showdown writes most: `[5324, 4096]`.
-    pub const fn new(in_4096ths: u32) -> Self {
+    /// A multiplier of so many 4096ths, as Showdown writes some: `[5325, 4096]`.
+    pub const fn of(in_4096ths: u32) -> Self {
         Self(in_4096ths)
     }
 

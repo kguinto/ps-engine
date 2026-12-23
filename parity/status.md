@@ -6,7 +6,18 @@
 
 | | |
 |---|---|
-| Scenarios matched | 183 of 1553 |
+| Scenarios matched | 207 of 1556 |
+| Battle engine scenarios matched | 116 of 195 |
+| &emsp;in `start/` | 24 of 24 |
+| &emsp;in `turn/` | 30 of 47 |
+| &emsp;in `attack/` | 45 of 106 |
+| &emsp;in `choice/` | 17 of 18 |
+| Effect scenarios matched | 91 of 1361 |
+| &emsp;in `ability/` | 24 of 427 |
+| &emsp;in `item/` | 29 of 152 |
+| &emsp;in `move/` | 31 of 634 |
+| &emsp;in `condition/` | 7 of 63 |
+| &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -14,19 +25,17 @@
 
 | | Battles |
 |---|---|
+| unported: ability: Friend Guard | 20 |
 | unported: ability: Unnerve | 20 |
 | unported: ability: Sturdy | 18 |
-| unported: ability: Friend Guard | 17 |
+| unported: ability: Limber | 17 |
 | unported: ability: Frisk | 16 |
-| unported: ability: Limber | 16 |
-| unported: ability: Sheer Force | 16 |
 | unported: ability: Aroma Veil | 15 |
 | unported: ability: Ice Body | 15 |
+| unported: ability: Infiltrator | 15 |
 | unported: ability: Inner Focus | 15 |
-| unported: ability: Technician | 15 |
 | unported: ability: Torrent | 15 |
 | unported: ability: Compound Eyes | 14 |
-| unported: ability: Infiltrator | 14 |
 | unported: ability: Keen Eye | 14 |
 | unported: ability: Moxie | 14 |
 | unported: ability: Pressure | 14 |
@@ -35,24 +44,23 @@
 | unported: ability: Gluttony | 11 |
 | unported: ability: Static | 11 |
 | unported: ability: Sweet Veil | 11 |
-| unported: ability: Chlorophyll | 10 |
+| unported: ability: Justified | 10 |
+| unported: ability: Synchronize | 10 |
 | unported: ability: Weak Armor | 10 |
 | unported: ability: Battle Bond | 9 |
 | unported: ability: Defiant | 9 |
 | unported: ability: Iron Fist | 9 |
-| unported: ability: Justified | 9 |
 | unported: ability: Mold Breaker | 9 |
 | unported: ability: Steadfast | 9 |
 | unported: ability: Swarm | 9 |
 | unported: ability: Commander | 8 |
-| unported: ability: Guts | 8 |
+| unported: ability: Pickpocket | 8 |
 | unported: ability: Plus | 8 |
 | unported: ability: Poison Touch | 8 |
 | unported: ability: Regenerator | 8 |
-| unported: ability: Synchronize | 8 |
+| unported: item: Mystic Water | 8 |
 | unported: ability: Cute Charm | 7 |
 | unported: ability: Oblivious | 7 |
-| unported: ability: Pickpocket | 7 |
 | unported: ability: Poison Point | 7 |
 | unported: ability: Sap Sipper | 7 |
 | unported: ability: Scrappy | 7 |
@@ -69,6 +77,11 @@
 | unported: ability: Sniper | 6 |
 | unported: ability: Soundproof | 6 |
 | unported: ability: Storm Drain | 6 |
+| unported: ability: Symbiosis | 6 |
+| unported: item: Big Root | 6 |
+| unported: item: Black Belt | 6 |
+| unported: item: Light Clay | 6 |
+| unported: item: Rocky Helmet | 6 |
 | unported: ability: Corrosion | 5 |
 | unported: ability: Damp | 5 |
 | unported: ability: Disguise | 5 |
@@ -78,15 +91,13 @@
 | unported: ability: Sand Rush | 5 |
 | unported: ability: Shed Skin | 5 |
 | unported: ability: Surge Surfer | 5 |
-| unported: ability: Symbiosis | 5 |
 | unported: ability: Tough Claws | 5 |
 | unported: ability: Water Bubble | 5 |
 | unported: ability: Zero to Hero | 5 |
-| unported: item: Black Belt | 5 |
-| unported: item: Light Clay | 5 |
-| unported: item: Mystic Water | 5 |
+| unported: item: Flame Orb | 5 |
 | unported: ability: Adaptability | 4 |
 | unported: ability: Flower Veil | 4 |
+| unported: ability: Forecast | 4 |
 | unported: ability: Gale Wings | 4 |
 | unported: ability: Harvest | 4 |
 | unported: ability: Hustle | 4 |
@@ -95,106 +106,109 @@
 | unported: ability: Imposter | 4 |
 | unported: ability: Leaf Guard | 4 |
 | unported: ability: Multiscale | 4 |
+| unported: ability: Natural Cure | 4 |
+| unported: ability: Punk Rock | 4 |
 | unported: ability: Rock Head | 4 |
 | unported: ability: Sharpness | 4 |
 | unported: ability: Snow Cloak | 4 |
 | unported: ability: Solid Rock | 4 |
-| unported: ability: Thick Fat | 4 |
 | unported: ability: Vital Spirit | 4 |
-| unported: item: Big Root | 4 |
+| unported: item: Aspear Berry | 4 |
 | unported: item: Eject Button | 4 |
+| unported: item: Focus Band | 4 |
 | unported: item: Gengarite | 4 |
+| unported: item: Leek | 4 |
 | unported: item: Light Ball | 4 |
+| unported: item: Lum Berry | 4 |
+| unported: item: Persim Berry | 4 |
 | unported: item: Poison Barb | 4 |
-| unported: item: Rocky Helmet | 4 |
+| unported: item: Victreebelite | 4 |
+| unported: ability: Anger Point | 3 |
 | unported: ability: Battle Armor | 3 |
 | unported: ability: Cheek Pouch | 3 |
 | unported: ability: Cud Chew | 3 |
 | unported: ability: Dry Skin | 3 |
-| unported: ability: Forecast | 3 |
 | unported: ability: Gooey | 3 |
+| unported: ability: Healer | 3 |
 | unported: ability: Heavy Metal | 3 |
 | unported: ability: Klutz | 3 |
 | unported: ability: Long Reach | 3 |
 | unported: ability: Merciless | 3 |
 | unported: ability: Motor Drive | 3 |
 | unported: ability: Mummy | 3 |
-| unported: ability: Natural Cure | 3 |
 | unported: ability: Opportunist | 3 |
-| unported: ability: Punk Rock | 3 |
 | unported: ability: Pure Power | 3 |
 | unported: ability: Reckless | 3 |
 | unported: ability: Refrigerate | 3 |
 | unported: ability: Rivalry | 3 |
 | unported: ability: Sand Spit | 3 |
+| unported: ability: Skill Link | 3 |
 | unported: ability: Slow Start | 3 |
-| unported: ability: Solar Power | 3 |
 | unported: ability: Stamina | 3 |
 | unported: ability: Sticky Hold | 3 |
 | unported: ability: Strong Jaw | 3 |
-| unported: ability: Suction Cups | 3 |
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Toxic Boost | 3 |
 | unported: ability: Water Absorb | 3 |
 | unported: item: Air Balloon | 3 |
-| unported: item: Aspear Berry | 3 |
 | unported: item: Binding Band | 3 |
+| unported: item: Cheri Berry | 3 |
 | unported: item: Fairy Feather | 3 |
-| unported: item: Flame Orb | 3 |
-| unported: item: Focus Band | 3 |
 | unported: item: Garchompite Z | 3 |
 | unported: item: Grassy Seed | 3 |
-| unported: item: Lum Berry | 3 |
+| unported: item: Metronome | 3 |
 | unported: item: Muscle Band | 3 |
-| unported: item: Persim Berry | 3 |
+| unported: item: Oran Berry | 3 |
 | unported: item: Sceptilite | 3 |
+| unported: item: Scizorite | 3 |
 | unported: item: Silver Powder | 3 |
 | unported: item: Spell Tag | 3 |
+| unported: item: Twisted Spoon | 3 |
 | unported: item: Weakness Policy | 3 |
 | unported: ability: Aftermath | 2 |
-| unported: ability: Anger Point | 2 |
 | unported: ability: Download | 2 |
 | unported: ability: Dragon's Maw | 2 |
 | unported: ability: Emergency Exit | 2 |
 | unported: ability: Fluffy | 2 |
-| unported: ability: Fur Coat | 2 |
-| unported: ability: Healer | 2 |
-| unported: ability: Huge Power | 2 |
+| unported: ability: Grass Pelt | 2 |
 | unported: ability: Illuminate | 2 |
 | unported: ability: Liquid Ooze | 2 |
 | unported: ability: Magic Guard | 2 |
 | unported: ability: Mega Launcher | 2 |
 | unported: ability: Overcoat | 2 |
 | unported: ability: Pixilate | 2 |
+| unported: ability: Receiver | 2 |
 | unported: ability: Ripen | 2 |
 | unported: ability: Run Away | 2 |
-| unported: ability: Sand Force | 2 |
 | unported: ability: Screen Cleaner | 2 |
-| unported: ability: Skill Link | 2 |
 | unported: ability: Stakeout | 2 |
 | unported: ability: Steely Spirit | 2 |
 | unported: ability: Super Luck | 2 |
 | unported: ability: Transistor | 2 |
 | unported: ability: Unaware | 2 |
 | unported: ability: Volt Absorb | 2 |
-| unported: item: Cheri Berry | 2 |
 | unported: item: Chesnaughtite | 2 |
 | unported: item: Chesto Berry | 2 |
 | unported: item: Chimechite | 2 |
+| unported: item: Choice Band | 2 |
+| unported: item: Choice Specs | 2 |
 | unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
 | unported: item: Garchompite | 2 |
-| unported: item: Leek | 2 |
+| unported: item: Iron Ball | 2 |
 | unported: item: Leftovers | 2 |
+| unported: item: Magnet | 2 |
+| unported: item: Malamarite | 2 |
 | unported: item: Metagrossite | 2 |
-| unported: item: Metronome | 2 |
+| unported: item: Miracle Seed | 2 |
 | unported: item: Mirror Herb | 2 |
-| unported: item: Oran Berry | 2 |
 | unported: item: Psychic Seed | 2 |
+| unported: item: Red Card | 2 |
 | unported: item: Salamencite | 2 |
-| unported: item: Scizorite | 2 |
 | unported: item: Sharpedonite | 2 |
-| unported: item: Twisted Spoon | 2 |
+| unported: item: Soft Sand | 2 |
+| unported: item: Steelixite | 2 |
+| unported: item: Venusaurite | 2 |
 | unported: item: Wise Glasses | 2 |
 | unported: ability: Analytic | 1 |
 | unported: ability: Anticipation | 1 |
@@ -205,8 +219,6 @@
 | unported: ability: Curious Medicine | 1 |
 | unported: ability: Earth Eater | 1 |
 | unported: ability: Electromorphosis | 1 |
-| unported: ability: Grass Pelt | 1 |
-| unported: ability: Guard Dog | 1 |
 | unported: ability: Heatproof | 1 |
 | unported: ability: Liquid Voice | 1 |
 | unported: ability: Magician | 1 |
@@ -214,7 +226,6 @@
 | unported: ability: Minus | 1 |
 | unported: ability: Quick Feet | 1 |
 | unported: ability: Rain Dish | 1 |
-| unported: ability: Receiver | 1 |
 | unported: ability: Seed Sower | 1 |
 | unported: ability: Shell Armor | 1 |
 | unported: ability: Slush Rush | 1 |
@@ -228,26 +239,28 @@
 | unported: item: Black Glasses | 1 |
 | unported: item: Blazikenite | 1 |
 | unported: item: Charizardite Y | 1 |
-| unported: item: Choice Band | 1 |
-| unported: item: Choice Specs | 1 |
 | unported: item: Crabominite | 1 |
 | unported: item: Expert Belt | 1 |
+| unported: item: Feraligite | 1 |
 | unported: item: Froslassite | 1 |
 | unported: item: Hard Stone | 1 |
-| unported: item: Iron Ball | 1 |
 | unported: item: Latiosite | 1 |
 | unported: item: Leppa Berry | 1 |
-| unported: item: Magnet | 1 |
+| unported: item: Mawilite | 1 |
+| unported: item: Mental Herb | 1 |
 | unported: item: Metal Coat | 1 |
-| unported: item: Miracle Seed | 1 |
+| unported: item: Misty Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Pecha Berry | 1 |
 | unported: item: Pinsirite | 1 |
+| unported: item: Rawst Berry | 1 |
+| unported: item: Sharp Beak | 1 |
 | unported: item: Shed Shell | 1 |
-| unported: item: Soft Sand | 1 |
+| unported: item: Silk Scarf | 1 |
 | unported: item: Staraptite | 1 |
 | unported: item: Toxic Orb | 1 |
 | unported: item: Tyranitarite | 1 |
+| unported: item: Zoom Lens | 1 |
 
 ## Scenarios
 
@@ -282,7 +295,7 @@
 | ability/blaze-boosts-special | unported: move: Super Fang |
 | ability/bulletproof-blocks-shadow-ball | unported: ability: Bulletproof |
 | ability/cheek-pouch-heals-after-berry | unported: ability: Cheek Pouch |
-| ability/chlorophyll-doubles-speed-in-sun | unported: ability: Chlorophyll |
+| ability/chlorophyll-doubles-speed-in-sun | unported: move: Sunny Day |
 | ability/clear-body-blocks-side-effects-silently | unported: move: Octolock |
 | ability/clear-body-blocks-stat-drop | unported: move: Swagger |
 | ability/clear-body-ignored-by-mold-breaker | unported: ability: Mold Breaker |
@@ -366,17 +379,17 @@
 | ability/forewarn-tie | unported: ability: Forewarn |
 | ability/friend-guard-protects-ally | unported: ability: Friend Guard |
 | ability/frisk-reveals-items | unported: ability: Frisk |
-| ability/fur-coat-doubles-defense | unported: ability: Fur Coat |
+| ability/fur-coat-doubles-defense | unported: move: Facade |
 | ability/gale-wings-first-at-full-hp | unported: ability: Gale Wings |
 | ability/gluttony-sitrus-berry | unported: ability: Gluttony |
 | ability/good-as-gold-blocks-status-moves | unported: ability: Good as Gold |
 | ability/gooey-slows-attacker | unported: ability: Gooey |
 | ability/grass-pelt-in-grassy-terrain | unported: ability: Grass Pelt |
 | ability/grassy-surge-starts-terrain | match |
-| ability/guard-dog-raises-attack-on-intimidate | unported: ability: Guard Dog |
-| ability/guard-dog-stops-roar | unported: ability: Guard Dog |
+| ability/guard-dog-raises-attack-on-intimidate | match |
+| ability/guard-dog-stops-roar | match |
 | ability/guard-dog-taken-by-wandering-spirit-stops-dragon-tail | unported: ability: Wandering Spirit |
-| ability/guts-boosts-when-burned | unported: ability: Guts |
+| ability/guts-boosts-when-burned | unported: move: Will-O-Wisp |
 | ability/harvest-can-fail-without-sun | unported: ability: Harvest |
 | ability/harvest-can-work-without-sun | unported: ability: Harvest |
 | ability/harvest-regrows-berry-in-sun | unported: ability: Harvest |
@@ -386,7 +399,7 @@
 | ability/heatproof-halves-fire | unported: ability: Heatproof |
 | ability/heavy-metal-doubles-weight | unported: ability: Heavy Metal |
 | ability/hospitality-heals-partner | unported: ability: Hospitality |
-| ability/huge-power-doubles-attack | unported: ability: Huge Power |
+| ability/huge-power-doubles-attack | match |
 | ability/hunger-switch-changes-form | unported: ability: Hunger Switch |
 | ability/hustle-stronger-but-less-accurate | unported: ability: Hustle |
 | ability/hydration-cures-status-in-rain | unported: ability: Hydration |
@@ -407,9 +420,9 @@
 | ability/infiltrator-does-not-pass-protect | unported: ability: Infiltrator |
 | ability/infiltrator-ignores-reflect | unported: ability: Infiltrator |
 | ability/infiltrator-passes-substitute | unported: ability: Infiltrator |
-| ability/innards-out-hurts-attacker | unported: ability: Chlorophyll |
+| ability/innards-out-hurts-attacker | unported: item: Victreebelite |
 | ability/innards-out-misses-future-sight-user-that-left | unported: ability: Inner Focus |
-| ability/innards-out-two-hits | unported: ability: Chlorophyll |
+| ability/innards-out-two-hits | unported: item: Victreebelite |
 | ability/inner-focus-blocks-intimidate | unported: ability: Inner Focus |
 | ability/inner-focus-stops-flinching | unported: ability: Inner Focus |
 | ability/insomnia-blocks-sleep | unported: ability: Insomnia |
@@ -555,8 +568,8 @@
 | ability/rock-head-no-recoil | unported: ability: Rock Head |
 | ability/run-away-escapes-mean-look | unported: ability: Run Away |
 | ability/run-away-escapes-shadow-tag | unported: ability: Run Away |
-| ability/sand-force-in-sandstorm | unported: ability: Sand Force |
-| ability/sand-force-not-hurt-by-sand | unported: ability: Sand Force |
+| ability/sand-force-in-sandstorm | unported: move: Sandstorm |
+| ability/sand-force-not-hurt-by-sand | unported: move: Sandstorm |
 | ability/sand-rush-doubles-speed | unported: ability: Sand Rush |
 | ability/sand-spit-starts-sandstorm | unported: ability: Sand Spit |
 | ability/sand-stream-starts-sandstorm | match |
@@ -573,10 +586,10 @@
 | ability/shadow-tag-traps-foes | unported: item: Gengarite |
 | ability/sharpness-boosts-slicing | unported: ability: Sharpness |
 | ability/shed-skin-cures-status | unported: ability: Shed Skin |
-| ability/sheer-force-does-not-stop-rough-skin | unported: ability: Sheer Force |
-| ability/sheer-force-keeps-life-orb-recoil-on-plain-moves | unported: ability: Sheer Force |
-| ability/sheer-force-stops-life-orb-recoil | unported: ability: Sheer Force |
-| ability/sheer-force-trades-effect-for-power | unported: ability: Sheer Force |
+| ability/sheer-force-does-not-stop-rough-skin | match |
+| ability/sheer-force-keeps-life-orb-recoil-on-plain-moves | match |
+| ability/sheer-force-stops-life-orb-recoil | match |
+| ability/sheer-force-trades-effect-for-power | unported: move: Brick Break |
 | ability/shell-armor-blocks-critical-hits | unported: ability: Shell Armor |
 | ability/shield-dust-blocks-added-effects | match |
 | ability/simple-doubles-stat-changes | unported: move: Simple Beam |
@@ -591,14 +604,14 @@
 | ability/snow-cloak-lowers-accuracy | unported: ability: Snow Cloak |
 | ability/snow-cloak-not-from-sand | unported: ability: Snow Cloak |
 | ability/snow-warning-starts-snow | match |
-| ability/solar-power-in-sandstorm | unported: ability: Solar Power |
-| ability/solar-power-in-sun | unported: ability: Solar Power |
+| ability/solar-power-in-sandstorm | unported: move: Sandstorm |
+| ability/solar-power-in-sun | unported: move: Sunny Day |
 | ability/solid-rock-weakens-super-effective | unported: ability: Solid Rock |
 | ability/soundproof-blocks-heal-bell | unported: ability: Soundproof |
 | ability/soundproof-blocks-sound-moves | unported: ability: Soundproof |
 | ability/special-order-raises-special-attack | unported: ability: Storm Drain |
 | ability/speed-boost-raises-speed | match |
-| ability/spicy-spray-burns-attacker | unported: ability: Chlorophyll |
+| ability/spicy-spray-burns-attacker | unported: item: Scovillainite |
 | ability/spicy-spray-misses-future-sight-user-that-left | unported: ability: Inner Focus |
 | ability/stakeout-doubles-physical | unported: ability: Stakeout |
 | ability/stakeout-doubles-special | unported: ability: Stakeout |
@@ -620,7 +633,7 @@
 | ability/storm-drain-immune-at-highest-boost | unported: ability: Storm Drain |
 | ability/strong-jaw-boosts-bites | unported: ability: Strong Jaw |
 | ability/sturdy-survives | unported: ability: Sturdy |
-| ability/suction-cups-stops-dragging | unported: ability: Suction Cups |
+| ability/suction-cups-stops-dragging | match |
 | ability/super-luck-raises-critical-chance | unported: ability: Super Luck |
 | ability/supersweet-syrup-once | unported: ability: Supersweet Syrup |
 | ability/supersweet-syrup-substitute | unported: move: Substitute |
@@ -641,11 +654,11 @@
 | ability/synchronize-ignores-toxic-spikes | unported: move: Toxic Spikes |
 | ability/synchronize-passes-burn-back | unported: ability: Synchronize |
 | ability/tangled-feet-while-confused | unported: ability: Tangled Feet |
-| ability/technician-boosts-weak-moves | unported: ability: Technician |
+| ability/technician-boosts-weak-moves | unported: move: Knock Off |
 | ability/telepathy-avoids-ally-attack | unported: ability: Telepathy |
 | ability/thermal-exchange-cures-burn | unported: ability: Thermal Exchange |
 | ability/thermal-exchange-fire-hit | unported: ability: Thermal Exchange |
-| ability/thick-fat-halves-fire-and-ice | unported: ability: Thick Fat |
+| ability/thick-fat-halves-fire-and-ice | match |
 | ability/torrent-boosts-physical | unported: ability: Torrent |
 | ability/torrent-boosts-special | unported: ability: Torrent |
 | ability/tough-claws-boosts-contact | unported: ability: Tough Claws |
@@ -681,10 +694,10 @@
 | ability/white-smoke-blocks-stat-drop | unported: ability: White Smoke |
 | ability/zero-to-hero-comes-back-changed | unported: ability: Zero to Hero |
 | attack/accuracy-miss | match |
-| attack/accuracy-raised-by-stages | unported: ability: Guts |
+| attack/accuracy-raised-by-stages | unported: a side effect's confusion |
 | attack/ancient-power-raises-every-stat-only-sometimes | match |
 | attack/base-power-halved-to-zero-deals-no-damage | unported: move: Endure |
-| attack/blaze-and-thick-fat | unported: ability: Huge Power |
+| attack/blaze-and-thick-fat | match |
 | attack/bright-powder-and-gravity | unported: move: Gravity |
 | attack/bright-powder-and-wide-lens | unported: move: Thunder |
 | attack/burn-halves-attack | unported: status: brn |
@@ -713,11 +726,11 @@
 | attack/foul-play-uses-the-targets-attack | match |
 | attack/friend-guard-and-light-screen | unported: ability: Friend Guard |
 | attack/friend-guard-and-solid-rock | unported: ability: Solid Rock |
-| attack/fur-coat-in-snow | unported: ability: Fur Coat |
-| attack/giga-drain-at-full-hp | unported: ability: Chlorophyll |
+| attack/fur-coat-in-snow | match |
+| attack/giga-drain-at-full-hp | match |
 | attack/helping-hand | match |
 | attack/hits-five-times | match |
-| attack/huge-power-and-choice-band | unported: ability: Huge Power |
+| attack/huge-power-and-choice-band | unported: item: Choice Band |
 | attack/icy-wind-knocks-out-its-target | match |
 | attack/insomnia-and-safeguard | unported: ability: Insomnia |
 | attack/kings-rock-in-wonder-room | unported: move: Wonder Room |
@@ -728,7 +741,7 @@
 | attack/lowers-own-stats | unported: ability: Flash Fire |
 | attack/meteor-mash-raises-attack-only-sometimes | match |
 | attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: move: Pollen Puff |
-| attack/move-retargets-when-its-target-faints | unported: a move whose target has gone |
+| attack/move-retargets-when-its-target-faints | match |
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | match |
 | attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: ability: Symbiosis |
@@ -738,7 +751,7 @@
 | attack/parental-bond-and-shield-dust | unported: ability: Parental Bond |
 | attack/parental-bond-with-a-multi-hit-move | unported: ability: Scrappy |
 | attack/payapa-berry-and-light-screen | unported: move: Light Screen |
-| attack/phantom-force-breaks-protect | unported: ability: Guts |
+| attack/phantom-force-breaks-protect | unported: move: Phantom Force |
 | attack/poison-fang-badly-poisons-only-sometimes | unported: status: tox |
 | attack/priority-beats-speed | unported: ability: Flash Fire |
 | attack/protect-on-psychic-terrain | unported: move: Protect |
@@ -747,20 +760,20 @@
 | attack/resisted-hit | match |
 | attack/ripen-and-unnerve | unported: ability: Unnerve |
 | attack/rough-skin-on-contact | match |
-| attack/sand-force-and-magnet-rise | unported: ability: Sand Force |
+| attack/sand-force-and-magnet-rise | unported: move: Magnet Rise |
 | attack/sandstorm-and-assault-vest | match |
 | attack/scale-shot-raises-speed-after-its-hits | match |
 | attack/scope-lens-and-dragon-cheer | unported: move: Dragon Cheer |
 | attack/secondary-lowers-stat | match |
 | attack/sheer-cold-does-not-affect-ice-types | unported: ability: Snow Cloak |
 | attack/sheer-cold-less-accurate-for-other-types | match |
-| attack/sheer-force-and-kings-rock | unported: ability: Sheer Force |
+| attack/sheer-force-and-kings-rock | match |
 | attack/sitrus-berry-between-hits | match |
-| attack/solar-power-and-choice-specs | unported: ability: Solar Power |
-| attack/solar-power-and-thick-fat | unported: ability: Solar Power |
+| attack/solar-power-and-choice-specs | unported: item: Choice Specs |
+| attack/solar-power-and-thick-fat | match |
 | attack/special-attack | match |
 | attack/spread-hits-both-foes | unported: ability: Unnerve |
-| attack/spread-hits-only-the-partner-after-both-foes-faint | unported: a spread move with no foe left |
+| attack/spread-hits-only-the-partner-after-both-foes-faint | match |
 | attack/spread-hits-partner | match |
 | attack/spread-one-misses | match |
 | attack/stab-and-super-effective | unported: ability: Flame Body |
@@ -772,10 +785,10 @@
 | attack/sturdy-and-rock-head | unported: ability: Rock Head |
 | attack/sweet-veil-and-electric-terrain | unported: ability: Sweet Veil |
 | attack/targets-partner | match |
-| attack/technician-and-fairy-aura | unported: ability: Technician |
-| attack/technician-and-grassy-terrain | unported: ability: Technician |
-| attack/technician-and-normal-gem | unported: ability: Technician |
-| attack/technician-and-silk-scarf | unported: ability: Technician |
+| attack/technician-and-fairy-aura | match |
+| attack/technician-and-grassy-terrain | unported: Grassy Terrain's healing |
+| attack/technician-and-normal-gem | match |
+| attack/technician-and-silk-scarf | unported: item: Silk Scarf |
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
@@ -1091,7 +1104,7 @@
 | mega-stone/sceptilite-cannot-be-knocked-off | unported: item: Sceptilite |
 | mega-stone/scizorite-cannot-be-knocked-off | unported: ability: Swarm |
 | mega-stone/scolipite-cannot-be-knocked-off | unported: ability: Poison Point |
-| mega-stone/scovillainite-cannot-be-knocked-off | unported: ability: Chlorophyll |
+| mega-stone/scovillainite-cannot-be-knocked-off | unported: item: Scovillainite |
 | mega-stone/scraftinite-cannot-be-knocked-off | unported: ability: Shed Skin |
 | mega-stone/sharpedonite-cannot-be-knocked-off | unported: item: Sharpedonite |
 | mega-stone/skarmorite-cannot-be-knocked-off | unported: ability: Keen Eye |
@@ -1103,7 +1116,7 @@
 | mega-stone/tatsugirinite-cannot-be-knocked-off | unported: ability: Commander |
 | mega-stone/tyranitarite-cannot-be-knocked-off | unported: item: Tyranitarite |
 | mega-stone/venusaurite-cannot-be-knocked-off | unported: item: Venusaurite |
-| mega-stone/victreebelite-cannot-be-knocked-off | unported: ability: Chlorophyll |
+| mega-stone/victreebelite-cannot-be-knocked-off | unported: item: Victreebelite |
 | move/acrobatics-stronger-without-item | unported: item: Leftovers |
 | move/acupressure-aimed-at-a-fainted-partner-raises-its-users-stat | unported: move: Acupressure |
 | move/acupressure-fails-with-all-stats-maxed | unported: move: Acupressure |
@@ -1169,8 +1182,11 @@
 | move/charge-from-electromorphosis | unported: ability: Electromorphosis |
 | move/charge-kept-until-electric-move | unported: move: Charge |
 | move/charge-lost-when-electric-move-is-stopped | unported: move: Charge |
-| move/chilly-reception-encored-into-another | unported: move: Chilly Reception |
-| move/chilly-reception-snow-and-switch | unported: move: Chilly Reception |
+| move/chilly-reception-encored-into-another | unported: move: Encore |
+| move/chilly-reception-fails-in-snow-with-no-one-left | match |
+| move/chilly-reception-snow-and-switch | match |
+| move/chilly-reception-twice-in-a-turn | match |
+| move/chilly-reception-with-no-one-to-bring-in-stays-in | match |
 | move/clangorous-soul-fails-at-max-stats | unported: move: Clangorous Soul |
 | move/clangorous-soul-raises-all-stats | unported: move: Clangorous Soul |
 | move/clear-smog-resets-stat-changes | unported: move: Clear Smog |
@@ -1601,7 +1617,7 @@
 | move/stomping-tantrum-stronger-after-failing | unported: move: Stomping Tantrum |
 | move/stone-axe-sets-stealth-rock | unported: move: Stone Axe |
 | move/stone-axe-sets-stealth-rock-through-substitute | unported: move: Stone Axe |
-| move/stone-axe-with-sheer-force | unported: ability: Sheer Force |
+| move/stone-axe-with-sheer-force | unported: move: Stone Axe |
 | move/stored-power-stronger-with-boosts | unported: move: Stored Power |
 | move/strength-sap-at-full-hp | unported: move: Strength Sap |
 | move/strength-sap-fails-at-lowest-attack | unported: move: Super Fang |
@@ -1625,7 +1641,7 @@
 | move/substitute-takes-damage | unported: move: Substitute |
 | move/sucker-punch-fails-if-target-moved | unported: move: Sucker Punch |
 | move/sucker-punch-hits-attacking-target | unported: move: Sucker Punch |
-| move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: ability: Chlorophyll |
+| move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: move: Sunny Day |
 | move/super-fang-halves-hp | unported: move: Super Fang |
 | move/supercell-slam-crashes | unported: move: Supercell Slam |
 | move/swallow-at-full-hp | unported: move: Stockpile |
@@ -1766,8 +1782,8 @@
 | turn/both-sides-faint-together-from-perish-song | unported: ability: Inner Focus |
 | turn/both-slots-switch | match |
 | turn/burned-pokemon-comes-back-burned | unported: move: Will-O-Wisp |
-| turn/chlorophyll-and-choice-scarf | unported: ability: Chlorophyll |
-| turn/chlorophyll-and-paralysis | unported: ability: Chlorophyll |
+| turn/chlorophyll-and-choice-scarf | match |
+| turn/chlorophyll-and-paralysis | match |
 | turn/choice-lock-and-taunt | unported: move: Taunt |
 | turn/choice-scarf-and-tailwind | match |
 | turn/chosen-move-runs-out-of-pp | match |
@@ -1780,7 +1796,7 @@
 | turn/leftovers-fastest-first | unported: item: Leftovers |
 | turn/mean-look-and-whirlpool | unported: move: Mean Look |
 | turn/mega-evolution-speed-counts-this-turn | match |
-| turn/mega-evolved-pokemon-faints | unported: a move whose target has gone |
+| turn/mega-evolved-pokemon-faints | match |
 | turn/order-all-tied | match |
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |
