@@ -87,6 +87,7 @@ mod ask;
 mod attack;
 mod battle;
 mod boosts;
+mod broken_abilities;
 mod changes;
 mod choice;
 mod conditions;

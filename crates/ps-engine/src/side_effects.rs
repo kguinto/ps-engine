@@ -35,8 +35,7 @@ use crate::recharge;
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, BoostStat, Direction, Effect, Handler, Moment, Question, RollId, RollTarget,
-    StepError,
+    BoostStat, Direction, Effect, Handler, Moment, Question, RollId, RollTarget, StepError,
 };
 
 /// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
@@ -103,8 +102,7 @@ pub(crate) fn secondaries(
         .collect();
     let mut effects: Vec<&SecondaryEffect> = own.into_iter().chain(&added).collect();
     // Behind a substitute, Showdown asks no one about the side effects: it has no target.
-    let shield_dust = AbilityId::new("shielddust").expect("an ability");
-    if !behind_substitute && battle.state.pokemon(hit.target).ability() == shield_dust {
+    if !behind_substitute && battle.has_ability(hit.target, "shielddust") {
         effects.retain(|effect| effect.self_.is_some());
     }
     for effect in effects {
@@ -151,8 +149,7 @@ fn apply(
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
             // Inner Focus stops it, silently. It lasts until the end of the turn.
-            let inner_focus = AbilityId::new("innerfocus").expect("an ability");
-            if battle.state.pokemon(hit.target).ability() != inner_focus
+            if !battle.has_ability(hit.target, "innerfocus")
                 && battle
                     .state
                     .pokemon(hit.target)
@@ -244,11 +241,10 @@ fn boost(
 /// has a status can't get another.
 fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
     let target = battle.state.pokemon(hit.target);
-    let immunity = AbilityId::new("immunity").expect("an ability");
     let immune = type_chart::immune_to_status(status, target.types())
         || match status {
             StatusId::Frz => battle.state.field().weather_is(Weather::SunnyDay),
-            StatusId::Psn | StatusId::Tox => target.ability() == immunity,
+            StatusId::Psn | StatusId::Tox => battle.has_ability(hit.target, "immunity"),
             _ => false,
         };
     target.hp() > 0 && target.status().is_none() && !immune

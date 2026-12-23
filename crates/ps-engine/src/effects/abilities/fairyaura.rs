@@ -13,6 +13,10 @@ pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 0,
         run: |battle, holder| {
+            // Not shown when it comes in under a move that ignores abilities.
+            if battle.suppressing_ability(holder) {
+                return Ok(());
+            }
             let fairy_aura = AbilityId::new("fairyaura").expect("an ability");
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(holder)),
