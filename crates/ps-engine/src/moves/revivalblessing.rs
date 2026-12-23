@@ -46,4 +46,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         unported: None,
     }),
     end: None,
+    no_copy: false,
+    drag_out: None,
 };

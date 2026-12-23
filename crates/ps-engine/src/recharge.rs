@@ -39,6 +39,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: None,
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
 
 /// How many turns the condition lasts, counting the one it starts in.

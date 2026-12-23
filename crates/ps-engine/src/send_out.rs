@@ -6,7 +6,8 @@
 //!
 //! A Pokémon leaving loses everything that lasts only while it's on the field: its stat
 //! changes, its volatile conditions, any ability it was given and the move it last used.
-//! It keeps its HP, PP, status and item. The one coming in takes its place in the
+//! It keeps its HP, PP, status and item. Baton Pass passes its stat changes and most of
+//! its conditions on to the Pokémon coming in, and Shed Tail its substitute. The one coming in takes its place in the
 //! side's lineup, which is the order the player's request shows, so choices to switch
 //! afterwards refer to the new order, as in Showdown.
 //!
@@ -21,6 +22,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::self_switch;
 use crate::{
     Arg, Effect, HpInfo, LineKind, MoveId, PokemonId, Position, Slot, StepError, Tag, speed,
 };
@@ -58,7 +60,9 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
 /// Brings a Pokémon in to replace one that fainted, or one that `source`, a move such as
 /// U-turn, switched out. Nothing happens to a fainted one but losing its status, which
 /// Showdown empties then. One switched out loses what lasts only on the field, and the
-/// line for the one coming in names the move. Pursuit has had its chance already.
+/// line for the one coming in names the move. Baton Pass and Shed Tail pass things on
+/// to the one coming in first (`conditions/lifecycle.rs`). Pursuit has had its chance
+/// already.
 pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction, source: Option<MoveId>) {
     let SwitchAction { user, target } = action;
     let position = battle
@@ -66,6 +70,9 @@ pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction, source: Opt
         .position(user)
         .expect("a Pokémon to replace is on the field");
     if battle.state.pokemon(user).hp() > 0 {
+        if let Some(passed) = source.and_then(|source| self_switch::passes(battle, source)) {
+            battle.copy_volatiles(user, target, passed);
+        }
         battle.state.pokemon_mut(user).leave_field();
     } else {
         battle.state.pokemon_mut(user).clear_fainted_status();

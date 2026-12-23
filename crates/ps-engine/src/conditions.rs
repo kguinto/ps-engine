@@ -34,6 +34,7 @@ mod lifecycle;
 mod side;
 pub(crate) mod sleep;
 mod slot;
+mod stall;
 mod status;
 mod terrain;
 pub(crate) mod toxic;
@@ -45,17 +46,18 @@ use serde::{Deserialize, Serialize};
 pub(crate) use field::counts_down;
 pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
-pub use side::{Safeguard, SideCondition, Tailwind};
+pub use side::{LightScreen, Reflect, Safeguard, SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
+pub(crate) use stall::works as stall_works;
 pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
-    ChillyReception, ChoiceLock, Confusion, Flinch, Gem, HelpingHand, Imprison, MustRecharge,
-    Volatile,
+    Charge, ChillyReception, ChoiceLock, Confusion, DragonCheer, Endure, Flinch, Gem, HelpingHand,
+    Imprison, Ingrain, MustRecharge, Protect, Stall, Volatile,
 };
 
 use crate::battle::Battle;
 use crate::trace::Holding;
-use crate::{Effect, StepError};
+use crate::{Effect, PokemonId, StepError};
 
 /// When an effect's state was made, among all effects' states in the battle: Showdown's
 /// `effectOrder`. A lower number started earlier.
@@ -241,7 +243,17 @@ pub(crate) struct ConditionHooks {
     /// What it does when it ends, once it's gone: Showdown's `onEnd`, `onSideEnd` or
     /// `onFieldEnd`.
     pub end: Option<EndHandler>,
+    /// Whether Baton Pass leaves it behind rather than passing it on: Showdown's
+    /// `noCopy`. Only a Pokémon's conditions can be passed on.
+    pub no_copy: bool,
+    /// A move is about to force its holder out: Showdown's `onDragOut`, at priority 0.
+    /// It says whether its holder may be forced out. Only for a Pokémon's conditions.
+    pub drag_out: Option<DragOut>,
 }
+
+/// What a condition does when a move is about to force its holder out, called with the
+/// holder. It says whether the holder may be forced out.
+pub(crate) type DragOut = fn(&mut Battle<'_>, PokemonId) -> bool;
 
 /// What a condition does when it ends, called with what it was on and its effect.
 pub(crate) type EndHandler = fn(&mut Battle<'_>, Holding, Effect);

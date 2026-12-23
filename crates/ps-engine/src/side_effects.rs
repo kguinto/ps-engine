@@ -10,10 +10,11 @@
 //! `…:effect` for anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
-//! target flinch or confuse it (`conditions/confusion.rs`). Poison and freeze aren't
-//! ported, so if one would start, the battle stops. A status can't start on a Pokémon
-//! whose type is immune to it, or freeze one in the sun, or poison one with Immunity, and
-//! that's checked first.
+//! target flinch or confuse it (`conditions/confusion.rs`), or do what its own code does,
+//! as Tri Attack's (`moves/triattack.rs`). Poison and freeze aren't ported, so if one
+//! would start, the battle stops. A status can't start on a Pokémon whose type is immune
+//! to it, or freeze one in the sun, or poison one with Immunity, and that's checked
+//! first.
 //! Shield Dust keeps only the side effects on the user. Sheer Force takes away both the
 //! side effects and the changes to the user's stats, unless the move has no side effects
 //! (`effects/abilities/sheerforce.rs`). The user's effects can add one after what's left
@@ -31,9 +32,11 @@ use crate::damage::Hit;
 use crate::effects;
 use crate::moves;
 use crate::recharge;
+use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, BoostStat, Direction, Effect, Moment, Question, RollId, RollTarget, StepError,
+    AbilityId, BoostStat, Direction, Effect, Handler, Moment, Question, RollId, RollTarget,
+    StepError,
 };
 
 /// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
@@ -65,7 +68,7 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
         .dice
         .chance(name, u32::from(own.chance.unwrap_or(100)), 100)?
     {
-        boost(battle, hit, true, boosts);
+        boost(battle, hit, true, boosts)?;
     }
     Ok(())
 }
@@ -129,13 +132,10 @@ fn apply(
     effect: &SecondaryEffect,
 ) -> Result<(), StepError> {
     if let Some(boosts) = &effect.boosts {
-        boost(battle, hit, false, boosts);
+        boost(battle, hit, false, boosts)?;
     }
-    let cause = Effect::Move(hit.usable.id);
-    if let Some(status) = effect.status
-        && can_have(battle, hit, status)
-    {
-        battle.try_set_status(hit.target, status, hit.user, cause)?;
+    if let Some(status) = effect.status {
+        give_status(battle, hit, status)?;
     }
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
@@ -153,7 +153,7 @@ fn apply(
             }
         }
         Some("confusion") => {
-            confusion::try_start(battle, hit.target, hit.user, cause)?;
+            confusion::try_start(battle, hit.target, hit.user, Effect::Move(hit.usable.id))?;
         }
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(
@@ -162,19 +162,49 @@ fn apply(
         }
         None => {}
     }
+    // Code of the side effect's own, as Tri Attack's, comes after what its data does.
+    // ps-data leaves the code out, so the move's hooks say it's there.
+    if let Some(code) = hit.usable.attack.and_then(|hooks| hooks.side_effect) {
+        let effect = Effect::Move(hit.usable.id);
+        battle.trace_handler(effect, Holding::Pokemon(hit.user), Handler::Hit);
+        code(battle, hit)?;
+    }
     if let Some(HitEffect {
         boosts: Some(boosts),
         ..
     }) = &effect.self_
     {
-        boost(battle, hit, true, boosts);
+        boost(battle, hit, true, boosts)?;
+    }
+    Ok(())
+}
+
+/// Gives the target a status from a side effect, if it can have it: nothing is said if
+/// it can't.
+///
+/// # Errors
+///
+/// If the status would start and isn't ported, such as poison, or something that
+/// would stop it is unported.
+pub(crate) fn give_status(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    status: StatusId,
+) -> Result<(), StepError> {
+    if can_have(battle, hit, status) {
+        battle.try_set_status(hit.target, status, hit.user, Effect::Move(hit.usable.id))?;
     }
     Ok(())
 }
 
 /// Changes the user's stats, or the target's, as a side effect: nothing is said of a
 /// stat that can't go any further.
-fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable) {
+fn boost(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    own: bool,
+    table: &BoostsTable,
+) -> Result<(), StepError> {
     let changes = moves::changes(table, hit.usable.id.as_str());
     let who = if own { hit.user } else { hit.target };
     battle.boost(
@@ -183,7 +213,8 @@ fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable)
         Some(hit.user),
         Effect::Move(hit.usable.id),
         true,
-    );
+    )?;
+    Ok(())
 }
 
 /// Whether a status could start on the target, as far as the effects the engine has

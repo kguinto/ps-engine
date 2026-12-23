@@ -179,6 +179,13 @@ folders `start`, `turn`, `attack` and `choice`) and for effects (`ability`, `ite
 `move`, `condition` and `mega-stone`), folder by folder. A folder has to be listed in
 `parity/checker/src/scenario_kinds.rs`, or the check fails.
 
+Both also count the effects that Showdown has code for (`crates/ps-engine/effects-with-code.txt`)
+by kind, as the engine has them: ported, quiet (nothing to do yet in the battles it can play)
+or unported. `status.json` keeps those counts. Then they rank the `unported: …` reasons by how
+many scenarios stop at each, which shows what one port would let the most scenarios go
+further. The page has every reason. The comment has the top 10 now and the top 10 before, so
+a reason that a change clears shows going to 0.
+
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
 push. The same table is in the parity job's summary, followed by what differs from
@@ -381,7 +388,8 @@ The pages are in four sections:
   engine no scenario tests. A pull request's shows what it changes instead, including how
   many blocks of the battle engine no scenario runs, if that changes.
 - **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
-  each has got. Ported isn't counted yet. Each effect has a page, with the scenarios
+  each has got. An effect that needs nothing yet in the battles the engine can play (quiet)
+  counts as ported. Each effect has a page, with the scenarios
   written to test it, the others that run it, and the code none of them runs. The list ends
   with what of the effects isn't counted.
 - **Battle engine**: the same for Showdown's battle engine, counted in methods: a row for each

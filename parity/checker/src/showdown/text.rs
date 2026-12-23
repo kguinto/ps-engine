@@ -77,6 +77,9 @@ fn condition(id: ConditionId) -> Result<&'static str, String> {
         "brn" => "brn",
         "psn" => "psn",
         "confusion" => "confusion",
+        // Showdown looks up a condition named Steel Beam, which doesn't exist, so it writes
+        // the id it was given.
+        "steelbeam" => "steelbeam",
         other => return Err(format!("how Showdown names the condition {other}")),
     })
 }

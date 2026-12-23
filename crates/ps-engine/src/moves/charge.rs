@@ -1,0 +1,119 @@
+//! Charge: raises its user's Special Defense, and doubles the power of its next Electric
+//! move.
+//!
+//! The stat change is in its data. Then it starts a condition on its user, saying
+//! `-start|p1a: Jolteon|Charge`, and says it again if it's used while the condition is
+//! there, as Showdown's `onRestart`, which changes nothing else. The condition doubles
+//! its holder's Electric moves at priority 9 in the `BasePower` event
+//! (`damage/base_power.rs`). It ends, saying `-end|p1a: Jolteon|Charge|[silent]`, once
+//! its holder has used an Electric move other than Charge (Showdown's `onAfterMove`,
+//! among the other effects that act after a move, `effects.rs`), or had one stopped
+//! before it was used (`onMoveAborted`, `use_move.rs`). Otherwise it lasts while its
+//! holder is on the field.
+//!
+//! Electromorphosis and Wind Power start it too, and say so differently; neither is
+//! ported.
+
+use super::MoveHooks;
+use crate::battle::Battle;
+use crate::conditions::{At, Charge, ConditionHooks, Volatile};
+use crate::effects::Hook;
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, TypeName};
+
+/// What the condition does beyond doubling power: it lasts until it's used up.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: None,
+    end: None,
+    no_copy: false,
+    drag_out: None,
+};
+
+fn effect() -> Effect {
+    Effect::Move(MoveId::new("charge").expect("Charge is a move"))
+}
+
+pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
+    try_hit: None,
+    hit: |battle, user, _| {
+        if battle
+            .state
+            .pokemon(user)
+            .volatiles()
+            .get::<Charge>()
+            .is_none()
+        {
+            battle.start_volatile(user, Volatile::Charge(Charge {}), None);
+        }
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(user)),
+            Arg::Effect(effect()),
+        ];
+        battle.add(LineKind::VolatileStart, args);
+        Ok(true)
+    },
+};
+
+/// Whether a move uses up Charge: an Electric move other than Charge itself.
+fn uses_up(battle: &Battle<'_>, id: MoveId) -> bool {
+    battle.patch.moves[id.as_str()].r#type == TypeName::Electric && id.as_str() != "charge"
+}
+
+/// The condition's `onAfterMove`, if the move its holder used ends it, to run with the
+/// other effects that act after a move.
+pub(crate) fn after_move(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+) -> Option<(Effect, Hook)> {
+    let charged = battle
+        .state
+        .pokemon(user)
+        .volatiles()
+        .get::<Charge>()
+        .is_some();
+    (charged && uses_up(battle, id)).then(|| {
+        let hook = Hook {
+            priority: 0,
+            run: |battle, holder| {
+                end(battle, holder);
+                Ok(())
+            },
+        };
+        (effect(), hook)
+    })
+}
+
+/// The condition's `onMoveAborted`: an Electric move stopped before it was used ends it.
+pub(crate) fn move_aborted(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+    let charged = battle
+        .state
+        .pokemon(user)
+        .volatiles()
+        .get::<Charge>()
+        .is_some();
+    if charged && uses_up(battle, id) {
+        end(battle, user);
+    }
+}
+
+/// Ends the condition, if it's there.
+fn end(battle: &mut Battle<'_>, holder: PokemonId) {
+    if battle
+        .state
+        .pokemon(holder)
+        .volatiles()
+        .get::<Charge>()
+        .is_none()
+    {
+        return;
+    }
+    battle.remove_condition(At::Volatile(holder, "charge"));
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(holder)),
+        Arg::Effect(effect()),
+        Arg::Tag(Tag::Silent, None),
+    ];
+    battle.add(LineKind::VolatileEnd, args);
+}

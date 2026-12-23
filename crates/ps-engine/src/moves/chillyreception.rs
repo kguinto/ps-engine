@@ -36,6 +36,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: None,
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
 
 /// Marks the user before any move is used, as Showdown's `priorityChargeCallback`,

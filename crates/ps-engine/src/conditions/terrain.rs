@@ -26,6 +26,8 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
         ..counts_down(27, 7)
     }),
     end: Some(end),
+    no_copy: false,
+    drag_out: None,
 };
 
 /// The error for Grassy Terrain's healing, if anyone could be healed by it.

@@ -89,7 +89,8 @@ impl Battle<'_> {
     ///
     /// # Errors
     ///
-    /// If two abilities that would stop it are tied.
+    /// If two abilities that would stop it are tied, or a foe's Infiltrator would get past
+    /// Safeguard.
     pub(crate) fn status_refused(
         &mut self,
         target: PokemonId,
@@ -110,7 +111,8 @@ impl Battle<'_> {
     ///
     /// # Errors
     ///
-    /// If two abilities that would stop it are tied.
+    /// If two abilities that would stop it are tied, or a foe's Infiltrator would get past
+    /// Safeguard.
     pub(crate) fn volatile_refused(
         &mut self,
         target: PokemonId,
@@ -177,7 +179,7 @@ impl Battle<'_> {
         if let Some(refusal) = self.terrain_refuses(attempt) {
             return Ok(Some(refusal));
         }
-        Ok(safeguard::refuses(self, attempt))
+        safeguard::refuses(self, attempt)
     }
 
     /// Electric Terrain keeps sleep and Yawn off grounded Pokémon, and Misty Terrain

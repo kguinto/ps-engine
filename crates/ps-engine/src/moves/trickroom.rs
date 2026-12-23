@@ -40,6 +40,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: Some(crate::conditions::counts_down(27, 1)),
     end: Some(end),
+    no_copy: false,
+    drag_out: None,
 };
 
 fn end(battle: &mut Battle<'_>, _: Holding, effect: Effect) {

@@ -24,7 +24,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder, attempt| {
             let intimidate = AbilityId::new("intimidate").expect("an ability");
             if attempt.effect != Effect::Ability(intimidate) {
-                return;
+                return Ok(());
             }
             let before = attempt.changes.len();
             attempt
@@ -37,8 +37,9 @@ pub(super) const HOOKS: Hooks = Hooks {
                     Some(holder),
                     guard_dog(),
                     false,
-                );
+                )?;
             }
+            Ok(())
         },
     }),
     ..Hooks::NONE

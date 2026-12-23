@@ -3,9 +3,9 @@
 //!
 //! Showdown gathers every effect that acts then, and runs them in steps by their
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
-//! engine has these: the weather (step 1), toxic poison (step 9), burn (step 10),
-//! Tailwind and Safeguard on each side (step 26), Trick Room then the terrain (step 27),
-//! Speed Boost (step 28), White Herb (step 29), and
+//! engine has these: the weather (step 1), Ingrain (step 7), toxic poison (step 9), burn
+//! (step 10), Tailwind and Safeguard on each side (step 26), Trick Room then the terrain
+//! (step 27), Speed Boost (step 28), White Herb (step 29), and
 //! conditions on a Pokémon that last a set number of turns, such as Helping Hand's,
 //! which have no step and come last. Weather, Tailwind, Trick Room, terrain and those
 //! conditions count down first, and end instead of acting when they run out. Tailwind on
@@ -38,7 +38,7 @@ use crate::{
 /// An effect that acts at the end of the turn.
 #[derive(Clone, Copy)]
 enum Waiting {
-    /// A condition on the field, a side or a slot.
+    /// A condition on the field, a side, a slot, or a Pokémon that does something then.
     Condition {
         at: At,
         residual: ConditionResidual,
@@ -50,8 +50,8 @@ enum Waiting {
         effect: Effect,
         residual: Residual,
     },
-    /// A condition on a Pokémon that runs out. None of those the engine has do anything
-    /// else at the end of the turn, or say anything when they end.
+    /// A condition on a Pokémon that runs out, and does nothing else then. None of those
+    /// the engine has say anything when they end.
     Lasting { holder: PokemonId, id: &'static str },
 }
 
@@ -142,6 +142,17 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
                 residual,
             });
         }
+        // Showdown finds a Pokémon's conditions before its ability and item.
+        let acting = battle.residual_volatiles(holder);
+        for &(at, residual) in &acting {
+            if let Some(effect) = battle.condition_effect(at) {
+                waiting.push(Waiting::Condition {
+                    at,
+                    residual,
+                    effect,
+                });
+            }
+        }
         for (effect, hooks) in effects::of(battle, holder) {
             if let Some(residual) = hooks.residual {
                 waiting.push(Waiting::Effect {
@@ -153,8 +164,9 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
             }
         }
         for state in battle.state.pokemon(holder).volatiles().iter() {
-            if state.duration().is_some() {
-                let id = state.condition().id();
+            let id = state.condition().id();
+            let acts = acting.iter().any(|(at, _)| *at == At::Volatile(holder, id));
+            if state.duration().is_some() && !acts {
                 waiting.push(Waiting::Lasting { holder, id });
             }
         }
@@ -162,9 +174,9 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
     waiting
 }
 
-/// One step's effects in order. Effects of Pokémon and conditions on slots go by the
-/// recorded speed of the Pokémon there, then by kind, and conditions on a side as if it
-/// had a Speed of 0, with ties settled by the step's roll. The field's conditions are
+/// One step's effects in order. Effects and conditions of Pokémon and conditions on
+/// slots go by the recorded speed of the Pokémon there, then by kind, and conditions on
+/// a side as if it had a Speed of 0, with ties settled by the step's roll. The field's conditions are
 /// alone in their steps, or in order of their sub-orders (Trick Room's 1, then the
 /// terrain's 7), and the conditions on a Pokémon that run out do nothing else, so their
 /// order doesn't matter.
@@ -222,6 +234,16 @@ fn key(state: &BattleState, waiting: &Waiting) -> Option<Ranked> {
         } => {
             let precedence = Precedence::speed(0).sub_order(residual.sub_order);
             Some(Ranked::new(precedence, Position::new(side, Slot::A)).of(effect))
+        }
+        Waiting::Condition {
+            at: At::Volatile(holder, _),
+            residual,
+            effect,
+        } => {
+            let speed = state.pokemon(holder).recorded_speed();
+            let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
+            let position = state.position(holder)?;
+            Some(Ranked::new(precedence, position).of(effect))
         }
         // Showdown finds a slot's conditions through the Pokémon in it.
         Waiting::Condition {

@@ -6,7 +6,7 @@
 //! checks for it, as Showdown's `onFoeTryEatItem` (`changes.rs`). Only once it has
 //! started, as Showdown's `unnerved`: a replacement is on the field at a check for
 //! waiting effects before its ability starts, and a berry can be eaten then. Starting
-//! sets the holder's `seeking`; changing ability or leaving the field clears it. It's
+//! sets the holder's `ability_state.seeking`; changing ability or leaving the field clears it. It's
 //! shown only once until it ends, which can't matter without a way to start it twice.
 
 use crate::effects::{Hook, Hooks};
@@ -16,7 +16,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 1,
         run: |battle, holder| {
-            battle.state.pokemon_mut(holder).seeking = true;
+            battle.state.pokemon_mut(holder).ability_state.seeking = true;
             let unnerve = AbilityId::new("unnerve").expect("an ability");
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(holder)),

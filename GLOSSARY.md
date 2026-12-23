@@ -18,6 +18,9 @@ The **verdict** when the engine and the recording disagree, or the engine fails.
 The **verdict** when the engine stopped at something it doesn't support yet, and named it. It isn't a bug. The site says "Not ported".
 _Avoid_: unsupported, skipped
 
+**Quiet**:
+An ability or item with code in Showdown that can't do anything yet in the battles the engine can play, so the engine needs nothing for it and doesn't stop at it. It counts as ported. Each one has to be ported or checked again as the engine plays more.
+
 **Difference**:
 The first thing that isn't the same on both sides, with where it is and what each side has.
 

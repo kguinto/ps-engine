@@ -21,7 +21,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                 battle.add(LineKind::Ability, shown);
             }
             for foe in foes {
-                battle.boost(foe, &[(BoostStat::Atk, -1)], Some(holder), intimidate, true);
+                battle.boost(foe, &[(BoostStat::Atk, -1)], Some(holder), intimidate, true)?;
             }
             Ok(())
         },
