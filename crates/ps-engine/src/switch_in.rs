@@ -1,15 +1,15 @@
 //! What happens once Pokémon have come onto the field together: the entry hazards on
 //! their sides, such as Stealth Rock, their abilities and items that act on coming in,
-//! and everyone's that act when anyone does. Showdown's
-//! `runSwitch`, with the `Update` that follows it when it's an action of its own. A
-//! Pokémon dragged in by a move has `runSwitch` run straight away, inside the move's
-//! action, so no `Update` follows it there.
+//! and everyone's that act when anyone does. Showdown's `runSwitch`, with the `Update`
+//! that follows it when it's an action of its own. A Pokémon dragged in by a move has
+//! `runSwitch` run straight away, inside the move's action, so no `Update` follows it
+//! there.
 //!
 //! Showdown gathers every effect that acts, then runs them by priority, then by the
 //! recorded speed of their holders, then hazards before abilities and abilities before
 //! items (Showdown's sub-orders 4, 7 and 8), then hazards in the order they were set.
-//! A hazard acts for the Pokémon coming in, as if it were that Pokémon's. Pokémon with the same
-//! recorded speed are put in order once, before any effect runs, by the roll
+//! A hazard acts for the Pokémon coming in, as if it were that Pokémon's. Pokémon with
+//! the same recorded speed are put in order once, before any effect runs, by the roll
 //! `t<turn>:switch-in:effect-order`. The engine asks for it only if two tied Pokémon
 //! both have an effect at the same priority, since otherwise the order can't matter.
 //!
@@ -27,7 +27,8 @@ use crate::{Effect, Handler, Moment, PokemonId, Position, Question, RollId, Step
 /// An effect waiting to act.
 struct Waiting {
     hook: Hook,
-    /// Whether it acts because anyone came in, rather than its holder.
+    /// Why it acts: its holder came in, anyone did, or it's a hazard on the side of a
+    /// Pokémon coming in.
     handler: Handler,
     holder: PokemonId,
     position: Position,
