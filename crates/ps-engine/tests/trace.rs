@@ -8,7 +8,8 @@ use ps_engine::{
     AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, ConditionChange, ConditionKind,
     Effect, Gender, Handler, Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec,
     PokemonSet, Position, RegulationId, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId,
-    StatsTable, StepOptions, StepOutput, TraceEvent, Weather, step, step_with,
+    StatsTable, StepError, StepOptions, StepOutput, StoppedStep, TraceEvent, Weather, step,
+    step_with,
 };
 
 fn set(species: &str, ability: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -610,5 +611,82 @@ fn conditions_that_run_out_together_are_tied_but_not_rolled() {
             .rolls
             .iter()
             .any(|roll| roll.id.to_string() == "t1:end:effect-order")
+    );
+}
+
+#[test]
+fn a_step_that_stops_gives_back_its_trace_as_far_as_it_got() {
+    let state = preview(
+        [
+            set("garchomp", "roughskin", None, &["aerialace"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [
+            set("snorlax", "cursedbody", None, &["nastyplot"]),
+            set("kangaskhan", "earlybird", None, &["nastyplot"]),
+        ],
+    );
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let mut choices = own_moves();
+    choices.p1 = Some(SideChoice::Slots(vec![
+        SlotChoice::Move {
+            index: 0,
+            target: Some(Position::P2A),
+            mega: false,
+        },
+        SlotChoice::Move {
+            index: 0,
+            target: None,
+            mega: false,
+        },
+    ]));
+    let activates = "t1:p2a:cursedbody:p1a:activates".parse().unwrap();
+    let chosen = BTreeMap::from([(activates, RollValue::Happens(true))]);
+    let rolls = || Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let stopped = step(&state, &choices, rolls()).unwrap_err();
+    assert_eq!(
+        stopped.error,
+        StepError::Unported("Cursed Body disabling a move".into())
+    );
+    assert_eq!(
+        stopped.to_string(),
+        "not supported yet: Cursed Body disabling a move"
+    );
+
+    // Aerial Ace hit, and Cursed Body's roll was the last thing before it stopped.
+    assert!(
+        stopped
+            .log
+            .iter()
+            .any(|entry| line_kind(entry) == LineKind::Move)
+    );
+    assert_eq!(
+        stopped.rolls.last().map(|record| record.id),
+        Some(activates)
+    );
+    assert!(
+        stopped
+            .trace
+            .iter()
+            .any(|event| matches!(event, TraceEvent::Damage { .. }))
+    );
+    let last_roll = stopped.trace.iter().rev().find_map(|event| match event {
+        TraceEvent::Roll { roll, .. } => Some(*roll),
+        _ => None,
+    });
+    assert_eq!(last_roll, Some(stopped.rolls.len() - 1));
+
+    // Off, the trace is left out and nothing else changes.
+    let off = step_with(&state, &choices, rolls(), StepOptions { trace: false }).unwrap_err();
+    assert!(off.trace.is_empty());
+    assert_eq!(
+        StoppedStep {
+            trace: Vec::new(),
+            ..stopped
+        },
+        off
     );
 }

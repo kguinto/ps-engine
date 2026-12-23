@@ -4,7 +4,9 @@
 //! log.
 //! It comes with every step, in [`StepOutput::trace`](crate::StepOutput::trace), for
 //! finding out why the engine differs from Showdown, or for showing how a result came
-//! about. It's on by default; a
+//! about. A step that stops with an error gives it back as far as it got, in
+//! [`StoppedStep::trace`](crate::StoppedStep::trace), with the log and rolls it points
+//! into. It's on by default; a
 //! caller that doesn't want it turns it off with
 //! [`StepOptions::trace`](crate::StepOptions::trace), and then it costs nothing but a
 //! check at each place an event would be recorded. It isn't part of the battle's state,
