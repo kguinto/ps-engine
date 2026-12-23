@@ -6,7 +6,8 @@
 //! move, after each effect at the end of the turn, and after each action. Each Pokémon in
 //! the queue, in the order it was queued, writes its `faint` line and loses everything
 //! that lasts only on the field, as a Pokémon switching out does. None of the effects
-//! the engine has reacts to fainting.
+//! the engine has reacts to fainting. A move such as Explosion queues its user to faint
+//! just after its `move` line, before it hits anyone (`self_destruct`).
 //!
 //! The battle is won when the other side has no Pokémon left, counting those queued to
 //! faint as left until they do. If neither side has any left, Showdown gives the win to
@@ -20,10 +21,21 @@
 //! carries on with the slot empty in all but name: the fainted Pokémon stays there.
 
 use crate::battle::Battle;
+use crate::moves::Usable;
 use crate::state::{MOST_ACTIVE_PER_SIDE, Progress};
 use crate::{Arg, BattleResult, Change, LineKind, PokemonId, Position, SideId, StepError};
 
 impl Battle<'_> {
+    /// Makes the user of a move such as Explosion faint, as Showdown's `faint`: straight
+    /// to 0 HP, with no line until the faint is told (`use_move.rs` calls it just after the
+    /// move line).
+    pub(crate) fn self_destruct(&mut self, usable: &Usable, user: PokemonId) {
+        if usable.data.selfdestruct == Some(ps_data::SelfDestruct::Always) {
+            self.set_hp(user, 0);
+            self.queue_faint(user);
+        }
+    }
+
     /// Whether a Pokémon counts as fainted: out of HP, and no longer waiting to faint.
     pub(crate) fn fainted(&self, id: PokemonId) -> bool {
         self.state.pokemon(id).hp() == 0 && !self.faint_queue.contains(&id)

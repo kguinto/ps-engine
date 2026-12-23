@@ -9,10 +9,10 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, ConditionId, Effect, GameType, Gender, Line,
-    LineKind, LogEntry, MoveId, NatureId, Pick, PlayerSpec, PokemonId, PokemonSet, Position,
-    RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId,
-    StatsTable, StatusId, StepError, StepOutput, Tag, ThroatChop, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, ConditionId, Effect, GameType, Gender,
+    ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Pick, PlayerSpec, PokemonId, PokemonSet,
+    Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice,
+    SpeciesId, StatsTable, StatusId, StepError, StepOutput, Tag, ThroatChop, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -353,4 +353,106 @@ fn throat_chop_stops_and_disables_sound_moves_until_the_end_of_the_next_turn() {
     let noivern = next.state.pokemon(P2A);
     assert!(noivern.volatiles().get::<ThroatChop>().is_none());
     assert!(!noivern.moves()[0].disabled);
+}
+
+#[test]
+fn explosion_makes_its_user_faint_before_it_hits_and_faints_first() {
+    let state = started(
+        vec![set("snorlax", &["explosion"]), snorlax(), snorlax()],
+        vec![
+            set("gengar", &["nastyplot"]),
+            set("pawmot", &["nastyplot"]),
+            snorlax(),
+        ],
+    );
+    let turn = play(&state, [[None, None], [None, None]], &[]).unwrap();
+    assert_eq!(turn.state.pokemon(P1A).hp(), 0);
+    // Gengar is immune; Pawmot and the user's partner are hit.
+    assert!(turn.state.pokemon(P1B).hp() < state.pokemon(P1B).hp());
+    let faints = lines(&turn, LineKind::Faint);
+    assert!(matches!(&faints[0].args[0], Arg::Pokemon(p) if p.id == P1A));
+}
+
+#[test]
+fn triple_axel_checks_accuracy_before_each_later_hit_and_stops_at_a_miss() {
+    let state = started(
+        vec![set("weavile", &["tripleaxel"]), snorlax()],
+        vec![snorlax(), snorlax()],
+    );
+    let all = play(&state, AT_P2A, &[]).unwrap();
+    let rolls = names(&all);
+    for name in [
+        "t1:p1a:tripleaxel:p2a:accuracy",
+        "t1:p1a:tripleaxel:p2a:hit2:accuracy",
+        "t1:p1a:tripleaxel:p2a:hit3:accuracy",
+    ] {
+        assert!(rolls.contains(&name.to_owned()), "{name}");
+    }
+    let count = |turn: &StepOutput| lines(turn, LineKind::HitCount)[0].args[1].clone();
+    assert_eq!(count(&all), Arg::Number(3));
+    let miss = (
+        "t1:p1a:tripleaxel:p2a:hit2:accuracy",
+        RollValue::Happens(false),
+    );
+    let one = play(&state, AT_P2A, &[miss]).unwrap();
+    assert_eq!(count(&one), Arg::Number(1));
+    assert!(lines(&one, LineKind::Miss).is_empty());
+    // Its power grows with each hit: 20, then 40 and 60 make up the rest.
+    let first = state.pokemon(P2A).hp() - one.state.pokemon(P2A).hp();
+    let total = state.pokemon(P2A).hp() - all.state.pokemon(P2A).hp();
+    assert!(total > first * 4, "{first} then {total}");
+}
+
+#[test]
+fn population_bomb_checks_accuracy_before_each_later_hit() {
+    let state = started(
+        vec![set("maushold", &["populationbomb"]), snorlax()],
+        vec![snorlax(), snorlax()],
+    );
+    let count = |turn: &StepOutput| lines(turn, LineKind::HitCount)[0].args[1].clone();
+    let all = play(&state, AT_P2A, &[]).unwrap();
+    assert_eq!(count(&all), Arg::Number(10));
+    let rolls = names(&all);
+    assert!(rolls.contains(&"t1:p1a:populationbomb:p2a:hit10:accuracy".to_owned()));
+    let miss = (
+        "t1:p1a:populationbomb:p2a:hit5:accuracy",
+        RollValue::Happens(false),
+    );
+    let four = play(&state, AT_P2A, &[miss]).unwrap();
+    assert_eq!(count(&four), Arg::Number(4));
+    assert!(lines(&four, LineKind::Miss).is_empty());
+}
+
+#[test]
+fn keen_eye_ignores_evasion_for_later_hits_too() {
+    // Snorlax's evasion is raised by Double Team before Triple Axel; Keen Eye ignores it,
+    // so each later hit's accuracy stays at 90.
+    let odds = |ability: &str| {
+        let state = started(
+            vec![with_ability("weavile", ability, &["tripleaxel"]), snorlax()],
+            vec![set("snorlax", &["doubleteam"]), snorlax()],
+        );
+        let turn = play(&state, AT_P2A, &[]).unwrap();
+        let second = play(&turn.state, AT_P2A, &[]).unwrap();
+        second
+            .rolls
+            .iter()
+            .find(|roll| roll.id.to_string() == "t2:p1a:tripleaxel:p2a:hit2:accuracy")
+            .map(|roll| roll.options[0].odds.numerator)
+    };
+    assert_eq!(odds("keeneye"), Some(90));
+    assert_eq!(odds("honeygather"), Some(68));
+}
+
+#[test]
+fn an_effect_changing_a_later_hits_accuracy_stops_the_battle() {
+    let mut weavile = set("weavile", &["tripleaxel"]);
+    weavile.item = Some(ItemId::new("widelens").unwrap());
+    let state = started(vec![weavile, snorlax()], vec![snorlax(), snorlax()]);
+    let stopped = play(&state, AT_P2A, &[]);
+    assert!(
+        matches!(&stopped, Err(StepError::Unported(what)) if what == "an effect changing the accuracy of a later hit"),
+        "{:?}",
+        stopped.map(|_| ())
+    );
 }

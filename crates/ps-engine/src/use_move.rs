@@ -16,6 +16,9 @@
 //! Roar marks its target to be forced out (`drag.rs`). Stats that can't go any further
 //! say so on their own lines. Last, effects that act after any move do.
 //!
+//! An attack such as Explosion makes its user faint just after the log says it was used,
+//! before anything is hit.
+//!
 //! A move with nobody to hit, as one aimed only at an ally in singles or at a partner
 //! that has fainted, is marked `[notarget]` and fails, after its PP is taken. Its `move`
 //! line names whom it was aimed at, or `null` for nobody.
@@ -105,18 +108,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
-    let after = RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(EffectMoment {
-            user: position,
-            effect: name,
-            target: None,
-            hit: None,
-            stage: Some(Stage::AfterMove),
-        }),
-        occurrence,
-        question: Question::EffectOrder,
-    };
+    let after = after_move_name(battle, position, name, occurrence);
     let shown = aim.shown.map_or(Arg::Text("null".into()), |shown| {
         Arg::Pokemon(battle.pokemon_ref(shown))
     });
@@ -130,6 +122,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.add_move_line(args);
     say_drawn(battle, &aim);
     pressure(battle, &usable, user, &aim.targets);
+    // Explosion and the like make their user faint before anything is hit, even if
+    // there's nobody to hit, so long as there's somebody to aim at.
+    if aim.shown.is_some() {
+        battle.self_destruct(&usable, user);
+    }
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
@@ -180,6 +177,27 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
+}
+
+/// The name of the check for effects that act once the move is done.
+fn after_move_name(
+    battle: &Battle<'_>,
+    position: Position,
+    name: crate::EffectName,
+    occurrence: u8,
+) -> RollId {
+    RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect: name,
+            target: None,
+            hit: None,
+            stage: Some(Stage::AfterMove),
+        }),
+        occurrence,
+        question: Question::EffectOrder,
+    }
 }
 
 /// What a status move does to the target it reached. It fails at a substitute that it
