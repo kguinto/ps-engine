@@ -221,6 +221,8 @@
  "move/baton-pass-after-protect",
  "move/baton-pass-fails-with-no-one-left",
  "move/baton-pass-passes-boosts",
+ "move/belly-drum-fails-at-low-hp",
+ "move/belly-drum-maximizes-attack",
  "move/charge-boosts-next-electric-move",
  "move/charge-kept-until-electric-move",
  "move/charge-lost-when-electric-move-is-stopped",
@@ -243,6 +245,7 @@
  "move/flip-turn-switches-its-user-out",
  "move/grassy-terrain-from-grassy-surge",
  "move/gravity-grounds-everyone",
+ "move/haze-resets-everyone",
  "move/helping-hand-has-no-target-in-singles",
  "move/imprison-blocks-shared-moves",
  "move/ingrain-grounds-a-flying-type",
@@ -471,6 +474,7 @@
   "item:widelens": {"scenarios":["attack/bright-powder-and-wide-lens","item/wide-lens-raises-accuracy"],"subject_of":["attack/bright-powder-and-wide-lens","item/wide-lens-raises-accuracy"]},
   "item:yacheberry": {"scenarios":["item/yache-berry-halves-ice"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/yache-berry-halves-ice"]},
   "move:batonpass": {"scenarios":["move/baton-pass-after-protect","move/baton-pass-fails-with-no-one-left","move/baton-pass-passes-boosts"],"subject_of":["move/baton-pass-after-protect","move/baton-pass-fails-with-no-one-left","move/baton-pass-passes-boosts"]},
+  "move:bellydrum": {"scenarios":["move/belly-drum-fails-at-low-hp","move/belly-drum-maximizes-attack"],"subject_of":["move/belly-drum-fails-at-low-hp","move/belly-drum-maximizes-attack"]},
   "move:charge": {"scenarios":["attack/charge-and-electric-terrain","move/charge-boosts-next-electric-move","move/charge-kept-until-electric-move","move/charge-lost-when-electric-move-is-stopped","move/electric-terrain-from-electric-surge"],"missed":{"condition.onStart":["{ this.add(\"-start\", pokemon, \"Charge\", this.activeMove.name, \"[from] ability: \" + effect.name); }"],"condition.onRestart":["{ this.add(\"-start\", pokemon, \"Charge\", this.activeMove.name, \"[from] ability: \" + effect.name); }"]},"subject_of":["attack/charge-and-electric-terrain","move/charge-boosts-next-electric-move","move/charge-kept-until-electric-move","move/charge-lost-when-electric-move-is-stopped"]},
   "move:chillyreception": {"scenarios":["move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in"],"missed":{"condition.onBeforeMove":["return;"]},"subject_of":["move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in"]},
   "move:curse": {"scenarios":["ability/sand-stream-starts-sandstorm","choice/default-skips-move-blocked-by-imprison-in-singles","choice/move-blocked-by-imprison-is-refused-in-singles","move/curse-fails-when-no-stat-can-change","move/curse-from-others-changes-stats"],"missed":{"onModifyMove":["else if (!target || source !== target && source.isAlly(target)) { move.target = \"randomNormal\"; }"],"onTryHit":["&& target.volatiles[\"curse\"]","{ return false; }"],"onHit":["this.directDamage(source.maxhp / 2, source, source); if (source.isAlly(target)) { const random = this.getRandomTarget(so…"]},"not_run":["condition.onStart","condition.onResidual"],"subject_of":["move/curse-fails-when-no-stat-can-change","move/curse-from-others-changes-stats"]},
@@ -481,6 +485,7 @@
   "move:grassyterrain": {"scenarios":["ability/grassy-surge-starts-terrain","move/grassy-terrain-from-grassy-surge","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"not_run":["condition.onBasePower"],"missed":{"condition.onFieldStart":["else { this.add(\"-fieldstart\", \"move: Grassy Terrain\"); }"],"condition.onResidual":["else { this.debug(`Pokemon semi-invuln or not grounded; Grassy Terrain skipped`); }"]},"subject_of":["move/grassy-terrain-from-grassy-surge"]},
   "move:gravity": {"scenarios":["ability/keen-eye-stops-reflected-drop","attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","move/gravity-grounds-everyone"],"missed":{"condition.onFieldStart":["{ applies = true; this.queue.cancelMove(pokemon); pokemon.removeVolatile(\"twoturnmove\"); }","{ applies = true; delete pokemon.volatiles[\"magnetrise\"]; }","this.add(\"-activate\", pokemon, \"move: Gravity\");"],"condition.onBeforeMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"],"condition.onModifyMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"]},"subject_of":["attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","move/gravity-grounds-everyone"]},
   "move:growth": {"scenarios":["move/grassy-terrain-from-grassy-surge","move/ingrain-heals-and-holds-ground"],"missed":{"onModifyMove":["{ move.boosts = { atk: 2, spa: 2 }; }"]}},
+  "move:haze": {"scenarios":["move/haze-resets-everyone"],"subject_of":["move/haze-resets-everyone"]},
   "move:helpinghand": {"scenarios":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","item/quick-claw-rolls-for-a-priority-move","turn/order-by-priority"],"missed":{"onTryHit":["return false;"]},"not_run":["condition.onRestart"],"subject_of":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","item/quick-claw-rolls-for-a-priority-move"]},
   "move:imprison": {"scenarios":["choice/default-skips-move-blocked-by-imprison-in-singles","choice/move-blocked-by-imprison-is-refused","choice/move-blocked-by-imprison-is-refused-in-singles","move/imprison-blocks-shared-moves","turn/disable-and-imprison"],"subject_of":["move/imprison-blocks-shared-moves","turn/disable-and-imprison"]},
   "move:ingrain": {"scenarios":["move/ingrain-grounds-a-flying-type","move/ingrain-heals-and-holds-ground"],"subject_of":["move/ingrain-grounds-a-flying-type","move/ingrain-heals-and-holds-ground"]},
@@ -500,7 +505,7 @@
   "move:steelbeam": {"scenarios":["move/steel-beam-costs-hp"],"missed":{"onMoveFail":["return;"]},"subject_of":["move/steel-beam-costs-hp"]},
   "move:struggle": {"scenarios":["item/assault-vest-leaves-only-struggle","move/last-resort-as-only-move","move/spite-has-no-effect-on-struggle","move/struggle-when-no-move-left","turn/choice-lock-and-taunt","turn/disable-and-imprison","turn/taunt-and-torment"],"subject_of":["move/struggle-when-no-move-left"]},
   "move:substitute": {"scenarios":["ability/intimidate-substitute","attack/normal-gem-and-substitute","item/chilan-berry-halves-hyper-voice-through-substitute","item/shell-bell-heals-from-damage","move/shed-tail-fails-behind-substitute","move/shed-tail-leaves-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"],"missed":{"condition.onStart":["{ this.add(\"-end\", target, target.volatiles[\"partiallytrapped\"].sourceEffect, \"[partiallytrapped]\", \"[silent]\"); delete …"]},"subject_of":["attack/normal-gem-and-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"]},
-  "move:superfang": {"scenarios":["ability/blaze-boosts-physical","ability/blaze-boosts-special","ability/overgrow-boosts-physical","ability/overgrow-boosts-special","ability/ripen-doubles-sitrus-berry","move/pollen-puff-heals-partner","move/rest-fails-with-insomnia","move/rest-heals-and-sleeps","move/shed-tail-fails-at-low-hp","move/super-fang-halves-hp"],"subject_of":["move/super-fang-halves-hp"]},
+  "move:superfang": {"scenarios":["ability/blaze-boosts-physical","ability/blaze-boosts-special","ability/overgrow-boosts-physical","ability/overgrow-boosts-special","ability/ripen-doubles-sitrus-berry","move/belly-drum-fails-at-low-hp","move/pollen-puff-heals-partner","move/rest-fails-with-insomnia","move/rest-heals-and-sleeps","move/shed-tail-fails-at-low-hp","move/super-fang-halves-hp"],"subject_of":["move/super-fang-halves-hp"]},
   "move:tailwind": {"scenarios":["attack/blaze-and-thick-fat","move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"],"subject_of":["move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"]},
   "move:taunt": {"scenarios":["move/spite-has-no-effect-on-struggle","move/struggle-when-no-move-left","move/taunt-after-target-moved","move/taunt-stops-status-moves","turn/assault-vest-and-taunt","turn/choice-lock-and-taunt","turn/taunt-and-torment"],"subject_of":["move/taunt-after-target-moved","move/taunt-stops-status-moves","turn/assault-vest-and-taunt","turn/choice-lock-and-taunt","turn/taunt-and-torment"]},
   "move:throatchop": {"scenarios":["ability/pressure-uses-more-pp","move/throat-chop-stops-sound-moves"],"missed":{"condition.onModifyMove":["{ this.add(\"cant\", pokemon, \"move: Throat Chop\"); return false; }"]},"subject_of":["move/throat-chop-stops-sound-moves"]},
@@ -586,8 +591,6 @@
    ],
    "boost": [
     "return false; (2)",
-    "case \"bellydrum\":",
-    "case \"angerpoint\": this.add(\"-setboost\", target, \"atk\", target.boosts[\"atk\"], \"[from] \" + effect.fullname); break;",
     "{ this.add(msg, target, boostName, boostBy, \"[from] item: \" + effect.name); }"
    ],
    "spreadDamage": [
@@ -683,8 +686,6 @@
    ],
    "boost": [
     "353-366",
-    "1039-1056",
-    "1067-1205",
     "1716-1819"
    ],
    "spreadDamage": [
@@ -823,7 +824,6 @@
     "&& d !== 0",
     "{ if (d !== null) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); } this.battle.debug(\"heal int…",
     "{ hitResult = this.battle.field.setTerrain(moveData.terrain, source, move); didSomething = this.combineResults(didSometh…",
-    "{ hitResult = this.battle.singleEvent(\"HitField\", moveData, {}, target, source, move); didSomething = this.combineResult…",
     "{ hitResult = this.battle.singleEvent(\"HitSide\", moveData, {}, target.side, source, move); didSomething = this.combineRe…"
    ],
    "forceSwitch": [
@@ -926,7 +926,6 @@
     "1104-1114",
     "1116-1474",
     "2993-3159",
-    "3635-3818",
     "3944-4131"
    ],
    "forceSwitch": [
@@ -1067,7 +1066,6 @@
    "getSmartTargets",
    "getLastDamagedBy",
    "positiveBoosts",
-   "clearBoosts",
    "transformInto",
    "clearStatus",
    "takeItem",
