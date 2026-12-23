@@ -25,9 +25,12 @@
 
 pub mod arithmetic;
 pub mod battle_files;
+pub mod blockers;
 pub mod check;
 pub mod choice;
+pub mod ci_reports;
 pub mod compare;
+pub mod coverage;
 pub mod disk;
 pub mod engine_events;
 pub mod exercised;
@@ -36,6 +39,7 @@ pub mod frame;
 pub mod gate;
 pub mod job_summary;
 pub mod pages;
+pub mod ported;
 pub mod recording;
 pub mod refusals;
 pub mod report;

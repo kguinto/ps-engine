@@ -39,6 +39,7 @@ use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
+use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
 use crate::trace::Holding;
@@ -509,6 +510,26 @@ pub(crate) fn ability(id: AbilityId) -> Option<Hooks> {
 /// What an item does, or `None` if it isn't ported.
 pub(crate) fn item(id: ItemId) -> Option<Hooks> {
     items::hooks(id.as_str()).or_else(|| quiet(Effect::Item(id), id.as_str()))
+}
+
+/// How far the engine has an ability with code in Showdown (`porting.rs`).
+pub(crate) fn ability_porting(id: AbilityId) -> Porting {
+    porting(abilities::hooks(id.as_str()).is_some(), id.as_str())
+}
+
+/// How far the engine has an item with code in Showdown (`porting.rs`).
+pub(crate) fn item_porting(id: ItemId) -> Porting {
+    porting(items::hooks(id.as_str()).is_some(), id.as_str())
+}
+
+fn porting(ported: bool, id: &str) -> Porting {
+    if ported {
+        Porting::Ported
+    } else if QUIET.contains(&id) {
+        Porting::Quiet
+    } else {
+        Porting::Unported
+    }
 }
 
 /// Nothing, for an effect with nothing to do yet, or `None` if it needs porting.
