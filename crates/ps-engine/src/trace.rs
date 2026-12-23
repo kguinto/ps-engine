@@ -239,6 +239,8 @@ pub enum Handler {
     TryBoost,
     /// A move is about to force the effect's holder out: `onDragOut`.
     DragOut,
+    /// The weather makes the effect's holder react to it: `onWeather`.
+    Weather,
 }
 
 impl Handler {
@@ -258,6 +260,7 @@ impl Handler {
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
             Self::DragOut => "onDragOut",
+            Self::Weather => "onWeather",
         }
     }
 }

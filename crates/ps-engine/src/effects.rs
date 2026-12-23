@@ -5,12 +5,14 @@
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
-//! (`onUpdate`), at the end of the turn (`onResidual`), as its holder attacks
-//! (`onModifyAtk`), as its Defense is used in an attack (`onModifyDef`), once an
-//! attack has hurt it (`onDamagingHit`), before its stats change (`onTryBoost`) and
-//! before a move forces it out (`onDragOut`).
-//! Some act only in a calculation, such as Choice Scarf on Speed or Prankster on
-//! priority, and have no moments: their files say where the calculation is.
+//! (`onUpdate`), at the end of the turn (`onResidual`), as the weather makes everyone
+//! react to it (`onWeather`), as its holder or anyone attacks (`onBasePower`,
+//! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
+//! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
+//! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
+//! it (`onDamagingHit`), before its stats change (`onTryBoost`) and before a move forces
+//! it out (`onDragOut`). Some act only in a calculation, such as Choice Scarf on Speed or
+//! Prankster on priority, and have no moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -23,9 +25,12 @@
 mod abilities;
 mod items;
 
+pub(crate) use abilities::drops_side_effects;
+
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
 use crate::speed::{self, Precedence, Ranked};
@@ -53,12 +58,27 @@ pub(crate) struct Hooks {
     pub update: Option<Hook>,
     /// The end of the turn: Showdown's `onResidual`, with its order there.
     pub residual: Option<Residual>,
-    /// Its holder attacks: Showdown's `onModifyAtk` and `onModifySpA`, which change the
-    /// attacking stat.
-    pub modify_attack: Option<ModifyStat>,
+    /// Its holder attacks with a physical move: Showdown's `onModifyAtk`, which changes
+    /// the attacking stat. Body Press asks it too (`damage.rs`).
+    pub modify_atk: Option<ModifyStat>,
+    /// Its holder attacks with a special move: Showdown's `onModifySpA`.
+    pub modify_spa: Option<ModifyStat>,
+    /// Its holder is hit by a physical move: Showdown's `onSourceModifyAtk`, which
+    /// changes the attacker's stat, as Thick Fat does.
+    pub source_modify_atk: Option<ModifyStat>,
+    /// Its holder is hit by a special move: Showdown's `onSourceModifySpA`.
+    pub source_modify_spa: Option<ModifyStat>,
     /// Its holder is hit by an attack that uses its Defense: Showdown's `onModifyDef`.
     /// Body Press attacks with its user's Defense, but asks `onModifyAtk` (`damage.rs`).
     pub modify_defense: Option<ModifyStat>,
+    /// Its holder uses an attack: Showdown's `onBasePower`, which changes its power.
+    pub base_power: Option<BasePower>,
+    /// Anyone uses an attack: Showdown's `onAnyBasePower`, as Fairy Aura has.
+    pub any_base_power: Option<BasePower>,
+    /// The weather makes everyone on the field react to it at the end of the turn:
+    /// Showdown's `onWeather`, called with the holder and the weather
+    /// (`conditions/weather.rs`).
+    pub weather: Option<WeatherHook>,
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
     /// holder and the hit.
     pub damaging_hit: Option<DamagingHit>,
@@ -80,6 +100,9 @@ pub(crate) struct TryBoost {
     pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
 }
 
+/// How an effect reacts to the weather, called with its holder and the weather.
+pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<(), StepError>;
+
 /// What an effect does once an attack has hurt its holder, called with the holder and
 /// the hit.
 pub(crate) type DamagingHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
@@ -91,6 +114,17 @@ pub(crate) struct ModifyStat {
     pub priority: i8,
     /// The multiplier, if it changes anything, for a hit its holder gives or takes.
     pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> Option<Modifier>,
+}
+
+/// How an effect changes the power of an attack, and its priority: higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct BasePower {
+    /// Showdown's `onBasePowerPriority`, or `onAnyBasePowerPriority`.
+    pub priority: i8,
+    /// The multiplier, if it changes anything, for a hit by the attacker, called with
+    /// the holder, the hit and the multiplier the effects before it made together,
+    /// which Technician needs.
+    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> Option<Modifier>,
 }
 
 /// What an effect does at the end of the turn, and when. Lower orders go first.
@@ -112,8 +146,14 @@ impl Hooks {
         any_after_move: None,
         update: None,
         residual: None,
-        modify_attack: None,
+        modify_atk: None,
+        modify_spa: None,
+        source_modify_atk: None,
+        source_modify_spa: None,
         modify_defense: None,
+        base_power: None,
+        any_base_power: None,
+        weather: None,
         damaging_hit: None,
         try_boost: None,
         drag_out: None,
