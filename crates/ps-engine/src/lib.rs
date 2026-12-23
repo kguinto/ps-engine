@@ -148,10 +148,10 @@ pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
     Burn, Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions,
-    Confusion, DragonCheer, EffectState, Field, Flinch, Gem, HelpingHand, Imprison, Ingrain,
-    LightScreen, Metronome, MustRecharge, Paralysis, PseudoWeather, Reflect, RevivalBlessing,
-    Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status, Substitute, Tailwind,
-    Terrain, Toxic, Volatile, Weather,
+    Confusion, DragonCheer, EffectState, Field, FlashFire, Flinch, Gem, HelpingHand, Imprison,
+    Ingrain, LightScreen, Metronome, MustRecharge, Paralysis, PseudoWeather, Reflect,
+    RevivalBlessing, Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status,
+    Substitute, Tailwind, Terrain, Toxic, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,

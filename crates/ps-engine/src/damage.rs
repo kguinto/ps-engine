@@ -1,15 +1,16 @@
 //! How much damage one hit of an attack does to one target: Showdown's `getDamage` and
 //! Champions' `modifyDamage`.
 //!
-//! First the critical hit is rolled, then the move's power (`damage/base_power.rs`), the
-//! attacker's attacking stat and the target's defending stat are worked out, each with
-//! its stage and then what effects make of it. They give the base damage, which goes
-//! through Champions' steps in order: two is added, then the spread modifier (or
-//! Parental Bond's, for its second hit), the weather, a critical hit, the damage roll,
-//! the same-type bonus, type effectiveness, a burn, and the final modifiers, such as
-//! Life Orb's and Solid Rock's (`damage/final_modifiers.rs`). Damage of 0 becomes 1, and it's cut to 16 bits. A
-//! one-hit knockout move skips all of that and takes its target's maximum HP, and a
-//! move that works out its damage its own way, as Super Fang does, skips it too.
+//! First the critical hit is rolled, then the move's power (`damage/base_power.rs`),
+//! the attacker's attacking stat and the target's defending stat are worked out, each
+//! with its stage and then what effects make of it (`damage/stats.rs`). They give the
+//! base damage, which goes through Champions' steps in order: two is added, then the
+//! spread modifier (or Parental Bond's, for its second hit), the weather, a critical
+//! hit, the damage roll, the same-type bonus, type effectiveness, a burn, and the final
+//! modifiers, such as Life Orb's and Solid Rock's (`damage/final_modifiers.rs`). Damage
+//! of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move skips all of that
+//! and takes its target's maximum HP, and a move that works out its damage its own way,
+//! as Super Fang does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
@@ -39,12 +40,12 @@
 
 use std::borrow::Cow;
 
-use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
+use ps_data::{Damage, MoveCategory};
 
 mod base_power;
 mod final_modifiers;
-mod hit_stats;
 mod screens;
+mod stats;
 mod steps;
 
 use crate::battle::Battle;
@@ -59,8 +60,8 @@ use crate::{
 };
 use base_power::base_power;
 use final_modifiers::final_modifier;
-pub(crate) use hit_stats::stat_at;
-use hit_stats::{attacking, boost_stat, defending};
+pub(crate) use stats::stat_at;
+use stats::{attack_stat, defense_stat};
 use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
@@ -196,154 +197,6 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
     }
     let name = hit.roll(battle, Question::Crit);
     battle.dice.chance(name, 1, odds)
-}
-
-/// The attacking stat. Foul Play uses its target's. A critical hit ignores a lowered
-/// stage. Then the user's effects change it, by the stat used.
-fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
-    let data = hit.usable.data;
-    let attacker = match data.override_offensive_pokemon {
-        Some(OverrideOffensivePokemon::Target) => hit.target,
-        _ => hit.user,
-    };
-    let stat = attacking(battle, hit);
-    let mut stage = battle
-        .state
-        .pokemon(attacker)
-        .boosts()
-        .get(boost_stat(stat));
-    if crit && stage < 0 {
-        stage = 0;
-    }
-    let value = stat_at(battle, attacker, stat, stage);
-    if steps.kept() {
-        let raw = stat_at(battle, attacker, stat, 0);
-        steps.push(Step::new("attack-stat", Some(raw), value).at_stage(stage));
-    }
-    // Showdown asks the user's effects, whoever's stat it is, as `ModifyAtk` or
-    // `ModifySpA` by the move's category, even for Body Press, which attacks with
-    // Defense: `getDamage` sets the stat back to Attack or Special Attack before the
-    // event. So nothing that changes Defense, such as snow, applies to it. The target's
-    // effects can change it too, as Thick Fat does.
-    let asked: [Asked; 2] = if data.category == MoveCategory::Physical {
-        [
-            (hit.user, |hooks| hooks.modify_atk),
-            (hit.target, |hooks| hooks.source_modify_atk),
-        ]
-    } else {
-        [
-            (hit.user, |hooks| hooks.modify_spa),
-            (hit.target, |hooks| hooks.source_modify_spa),
-        ]
-    };
-    // Hustle changes the stat itself rather than chaining a multiplier with the others,
-    // as Showdown's `onModifyAtk` for it returns `this.modify(atk, 1.5)`, so it's applied
-    // first, whatever its priority.
-    let hustle = AbilityId::new("hustle").expect("an ability");
-    let hustled = data.category == MoveCategory::Physical
-        && battle.state.pokemon(hit.user).ability() == hustle;
-    let before = if hustled {
-        Modifier::ONE_AND_A_HALF.apply(value)
-    } else {
-        value
-    };
-    let (modifier, mut effects) = modifier(battle, hit, &asked);
-    let attack = modifier.apply(before);
-    if hustled {
-        effects.insert(0, Effect::Ability(hustle));
-    }
-    steps.push(changed("attack", value, attack, modifier, effects));
-    attack
-}
-
-/// A Pokémon whose effects are asked to change a stat, and which of their hooks.
-type Asked = (
-    PokemonId,
-    fn(&effects::Hooks) -> Option<effects::ModifyStat>,
-);
-
-/// What Pokémon's effects that change a stat make of it together, and the effects that
-/// changed it. They go in order of priority, then by their holders' recorded speed,
-/// then abilities before items.
-fn modifier(battle: &Battle<'_>, hit: &Hit<'_>, asked: &[Asked]) -> (Modifier, Vec<Effect>) {
-    let mut hooks = Vec::new();
-    for &(holder, which) in asked {
-        let speed = battle.state.pokemon(holder).recorded_speed();
-        for (effect, hooks_of) in effects::of(battle, holder) {
-            if let Some(hook) = which(&hooks_of) {
-                hooks.push((hook.priority, speed, holder, effect, hook));
-            }
-        }
-    }
-    // Stable, so an ability stays before its holder's item.
-    hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
-    let mut modifier = Modifier::ONE;
-    let mut changed = Vec::new();
-    for (_, _, holder, effect, hook) in hooks {
-        if let Some(change) = (hook.run)(battle, holder, hit) {
-            modifier = modifier.chain(change);
-            changed.push(effect);
-        }
-    }
-    (modifier, changed)
-}
-
-/// The defending stat. A critical hit ignores a raised stage, and so do moves that
-/// ignore the target's stages. Then the weather can change it: a sandstorm raises a
-/// Rock type's Special Defense, and snow an Ice type's Defense, each rounded straight
-/// away. Last, the target's effects change the stat, such as Marvel Scale's Defense or
-/// Assault Vest's Special Defense.
-fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
-    let stat = defending(hit);
-    let target = battle.state.pokemon(hit.target);
-    let mut stage = target.boosts().get(boost_stat(stat));
-    if hit.usable.data.ignore_defensive == Some(true) || (crit && stage > 0) {
-        stage = 0;
-    }
-    let value = stat_at(battle, hit.target, stat, stage);
-    if steps.kept() {
-        let raw = stat_at(battle, hit.target, stat, 0);
-        steps.push(Step::new("defence-stat", Some(raw), value).at_stage(stage));
-    }
-    let weather = battle
-        .state
-        .field()
-        .weather()
-        .map(|w| w.condition().condition());
-    let raised = |condition: &str, kind, which| {
-        weather == ConditionId::new(condition) && target.types().contains(&kind) && stat == which
-    };
-    let mut effects = Vec::new();
-    let mut by = Vec::new();
-    let mut defense = value;
-    if let Some(id) = weather
-        && (raised("sandstorm", TypeName::Rock, StatIdExceptHp::Spd)
-            || raised("snowscape", TypeName::Ice, StatIdExceptHp::Def))
-    {
-        defense = Modifier::ONE_AND_A_HALF.apply(defense);
-        effects.push(Effect::Condition(id));
-        by.push(Modifier::ONE_AND_A_HALF);
-    }
-    let asked: Option<[Asked; 1]> = match stat {
-        StatIdExceptHp::Def => Some([(hit.target, |hooks| hooks.modify_defense)]),
-        StatIdExceptHp::Spd => Some([(hit.target, |hooks| hooks.modify_special_defense)]),
-        _ => None,
-    };
-    if let Some(asked) = asked {
-        let (modifier, changed) = modifier(battle, hit, &asked);
-        defense = modifier.apply(defense);
-        if !changed.is_empty() {
-            effects.extend(changed);
-            by.push(modifier);
-        }
-    }
-    // Each is rounded on its own, so one multiplier says it only if one source changed it.
-    let step = Step::new("defence", Some(value), defense).with(effects);
-    steps.push(match by[..] {
-        [only] => step.by(only),
-        _ => step,
-    });
-    defense
 }
 
 /// Champions' `modifyDamage`: the steps after the base damage, writing what Showdown
