@@ -38,8 +38,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 84 | 14 | 709 | 807 |
-| &emsp;Abilities | 34 | 7 | 274 | 315 |
+| Effects with code | 90 | 14 | 703 | 807 |
+| &emsp;Abilities | 40 | 7 | 268 | 315 |
 | &emsp;Items | 32 | 7 | 139 | 178 |
 | &emsp;Moves | 9 | 0 | 271 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
@@ -49,16 +49,15 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | | Scenarios |
 |---|---|
 | unported: ability: Infiltrator | 24 |
-| unported: ability: Inner Focus | 19 |
 | unported: item: Metronome | 18 |
 | unported: move: Super Fang | 18 |
 | unported: ability: Commander | 15 |
 | unported: move: Substitute | 13 |
-| unported: item: Leftovers | 11 |
+| unported: item: Leftovers | 12 |
+| unported: ability: Static | 11 |
 | unported: ability: Disguise | 10 |
+| unported: ability: Flower Veil | 10 |
 | unported: ability: Magic Bounce | 10 |
-| unported: ability: Static | 10 |
-| unported: ability: Flower Veil | 9 |
 | unported: ability: Keen Eye | 9 |
 | unported: ability: Limber | 9 |
 | unported: ability: Magic Guard | 9 |
@@ -72,10 +71,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Taunt | 8 |
 | unported: move: Will-O-Wisp | 8 |
 | unported: ability: Flash Fire | 7 |
-| unported: ability: Pressure | 7 |
 | unported: ability: Symbiosis | 7 |
 | unported: move: Belly Drum | 7 |
 | unported: move: Dragon Cheer | 7 |
+| unported: move: Endure | 7 |
 | unported: move: Sandstorm | 7 |
 | unported: move: Stockpile | 7 |
 | unported: ability: Effect Spore | 6 |
@@ -83,12 +82,12 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Leppa Berry | 6 |
 | unported: move: Copycat | 6 |
 | unported: move: Encore | 6 |
-| unported: move: Endure | 6 |
 | unported: move: Focus Energy | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
 | unported: move: Mean Look | 6 |
 | unported: move: Misty Terrain | 6 |
+| unported: move: Reflect | 6 |
 | unported: move: Shell Side Arm | 6 |
 | unported: move: Stealth Rock | 6 |
 | unported: move: Sunny Day | 6 |
@@ -97,17 +96,18 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Insomnia | 5 |
 | unported: ability: Klutz | 5 |
 | unported: ability: Opportunist | 5 |
+| unported: ability: Ripen | 5 |
 | unported: ability: Snow Cloak | 5 |
 | unported: ability: Soundproof | 5 |
 | unported: ability: Steadfast | 5 |
 | unported: ability: Storm Drain | 5 |
 | unported: ability: Swarm | 5 |
 | unported: ability: Synchronize | 5 |
-| unported: ability: Unnerve | 5 |
 | unported: item: Choice Band | 5 |
 | unported: item: Gengarite | 5 |
 | unported: item: Mental Herb | 5 |
 | unported: item: Mirror Herb | 5 |
+| unported: move: Ally Switch | 5 |
 | unported: move: Aurora Veil | 5 |
 | unported: move: Charge | 5 |
 | unported: move: Dig | 5 |
@@ -115,13 +115,14 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Dragon Darts | 5 |
 | unported: move: Fling | 5 |
 | unported: move: Gravity | 5 |
+| unported: move: Light Screen | 5 |
 | unported: move: Rain Dance | 5 |
-| unported: move: Reflect | 5 |
 | unported: move: Safeguard | 5 |
 | unported: move: Spiky Shield | 5 |
 | unported: move: Terrain Pulse | 5 |
 | unported: move: Toxic Spikes | 5 |
 | unported: move: Weather Ball | 5 |
+| unported: move: Wonder Room | 5 |
 | unported: ability: Armor Tail | 4 |
 | unported: ability: Cloud Nine | 4 |
 | unported: ability: Dry Skin | 4 |
@@ -133,21 +134,18 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Natural Cure | 4 |
 | unported: ability: Oblivious | 4 |
 | unported: ability: Poison Point | 4 |
-| unported: ability: Ripen | 4 |
-| unported: ability: Rock Head | 4 |
 | unported: ability: Sand Rush | 4 |
-| unported: ability: Scrappy | 4 |
-| unported: ability: Sturdy | 4 |
 | unported: ability: Unburden | 4 |
 | unported: ability: Water Bubble | 4 |
 | unported: item: Air Balloon | 4 |
+| unported: item: Choice Specs | 4 |
+| unported: item: Kangaskhanite | 4 |
 | unported: move: Acupressure | 4 |
-| unported: move: Ally Switch | 4 |
 | unported: move: Baneful Bunker | 4 |
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
 | unported: move: Electric Terrain | 4 |
-| unported: move: Light Screen | 4 |
+| unported: move: Facade | 4 |
 | unported: move: Magnet Rise | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
@@ -158,10 +156,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Shed Tail | 4 |
 | unported: move: Simple Beam | 4 |
 | unported: move: Sleep Talk | 4 |
+| unported: move: Throat Chop | 4 |
 | unported: move: Toxic | 4 |
 | unported: move: Transform | 4 |
 | unported: move: Tri Attack | 4 |
-| unported: move: Wonder Room | 4 |
 | unported: Curse from a Ghost type | 3 |
 | unported: Cursed Body disabling a move | 3 |
 | unported: ability: Anticipation | 3 |
@@ -190,22 +188,25 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Vital Spirit | 3 |
 | unported: ability: Zero to Hero | 3 |
 | unported: item: Black Belt | 3 |
-| unported: item: Choice Specs | 3 |
 | unported: item: Eelektrossite | 3 |
 | unported: item: Focus Band | 3 |
 | unported: item: Light Clay | 3 |
+| unported: item: Lum Berry | 3 |
 | unported: item: Meganiumite | 3 |
 | unported: item: Metal Coat | 3 |
 | unported: item: Oran Berry | 3 |
 | unported: item: Pinsirite | 3 |
+| unported: item: Scovillainite | 3 |
 | unported: item: Victreebelite | 3 |
+| unported: move: After You | 3 |
 | unported: move: Attract | 3 |
 | unported: move: Block | 3 |
 | unported: move: Burn Up | 3 |
+| unported: move: Comeuppance | 3 |
 | unported: move: Counter | 3 |
 | unported: move: Dire Claw | 3 |
 | unported: move: Eerie Spell | 3 |
-| unported: move: Facade | 3 |
+| unported: move: Fake Out | 3 |
 | unported: move: Fly | 3 |
 | unported: move: Focus Punch | 3 |
 | unported: move: Follow Me | 3 |
@@ -217,13 +218,14 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Low Kick | 3 |
 | unported: move: Magic Room | 3 |
 | unported: move: Mirror Coat | 3 |
+| unported: move: Skill Swap | 3 |
 | unported: move: Sleep Powder | 3 |
 | unported: move: Smack Down | 3 |
 | unported: move: Snowscape | 3 |
 | unported: move: Solar Blade | 3 |
 | unported: move: Stone Axe | 3 |
-| unported: move: Throat Chop | 3 |
 | unported: move: Thunder | 3 |
+| unported: move: Triple Axel | 3 |
 | unported: move: Wish | 3 |
 | unported: move: Yawn | 3 |
 | unported: status: frz | 3 |
@@ -282,25 +284,20 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Flame Orb | 2 |
 | unported: item: Gardevoirite | 2 |
 | unported: item: Houndoominite | 2 |
-| unported: item: Kangaskhanite | 2 |
 | unported: item: Light Ball | 2 |
 | unported: item: Lopunnite | 2 |
-| unported: item: Lum Berry | 2 |
 | unported: item: Meowsticite | 2 |
 | unported: item: Metagrossite | 2 |
 | unported: item: Pecha Berry | 2 |
 | unported: item: Red Card | 2 |
 | unported: item: Rocky Helmet | 2 |
-| unported: item: Scovillainite | 2 |
 | unported: item: Silk Scarf | 2 |
 | unported: item: Weakness Policy | 2 |
-| unported: move: After You | 2 |
 | unported: move: Axe Kick | 2 |
 | unported: move: Baton Pass | 2 |
 | unported: move: Brick Break | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
-| unported: move: Comeuppance | 2 |
 | unported: move: Confuse Ray | 2 |
 | unported: move: Conversion 2 | 2 |
 | unported: move: Court Change | 2 |
@@ -309,12 +306,12 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Electrify | 2 |
 | unported: move: Electro Shot | 2 |
 | unported: move: Endeavor | 2 |
-| unported: move: Fake Out | 2 |
 | unported: move: Final Gambit | 2 |
 | unported: move: First Impression | 2 |
 | unported: move: Grass Knot | 2 |
 | unported: move: Growth | 2 |
 | unported: move: Hard Press | 2 |
+| unported: move: Haze | 2 |
 | unported: move: Heal Pulse | 2 |
 | unported: move: Heat Crash | 2 |
 | unported: move: Heavy Slam | 2 |
@@ -326,6 +323,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Metal Burst | 2 |
 | unported: move: No Retreat | 2 |
 | unported: move: Payback | 2 |
+| unported: move: Perish Song | 2 |
 | unported: move: Phantom Force | 2 |
 | unported: move: Power Trick | 2 |
 | unported: move: Psychic Fangs | 2 |
@@ -335,8 +333,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Recycle | 2 |
 | unported: move: Reflect Type | 2 |
 | unported: move: Rising Voltage | 2 |
+| unported: move: Role Play | 2 |
 | unported: move: Round | 2 |
-| unported: move: Skill Swap | 2 |
 | unported: move: Sparkling Aria | 2 |
 | unported: move: Spikes | 2 |
 | unported: move: Spirit Shackle | 2 |
@@ -406,6 +404,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Toxic Boost | 1 |
 | unported: ability: Transistor | 1 |
 | unported: ability: Weak Armor | 1 |
+| unported: item: Absolite | 1 |
+| unported: item: Absolite Z | 1 |
+| unported: item: Aerodactylite | 1 |
 | unported: item: Altarianite | 1 |
 | unported: item: Aspear Berry | 1 |
 | unported: item: Binding Band | 1 |
@@ -420,6 +421,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Crabominite | 1 |
 | unported: item: Delphoxite | 1 |
 | unported: item: Dragon Fang | 1 |
+| unported: item: Dragoninite | 1 |
 | unported: item: Electric Seed | 1 |
 | unported: item: Emboarite | 1 |
 | unported: item: Expert Belt | 1 |
@@ -427,6 +429,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Floettite | 1 |
 | unported: item: Garchompite | 1 |
 | unported: item: Garchompite Z | 1 |
+| unported: item: Glalitite | 1 |
 | unported: item: Golurkite | 1 |
 | unported: item: Grassy Seed | 1 |
 | unported: item: Gyaradosite | 1 |
@@ -435,6 +438,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Latiosite | 1 |
 | unported: item: Leek | 1 |
 | unported: item: Lucarionite | 1 |
+| unported: item: Lucarionite Z | 1 |
 | unported: item: Magnet | 1 |
 | unported: item: Manectite | 1 |
 | unported: item: Mawilite | 1 |
@@ -446,6 +450,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Persim Berry | 1 |
 | unported: item: Poison Barb | 1 |
 | unported: item: Psychic Seed | 1 |
+| unported: item: Pyroarite | 1 |
 | unported: item: Rawst Berry | 1 |
 | unported: item: Salamencite | 1 |
 | unported: item: Sceptilite | 1 |
@@ -457,6 +462,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Soft Sand | 1 |
 | unported: item: Spell Tag | 1 |
 | unported: item: Staraptite | 1 |
+| unported: item: Steelixite | 1 |
 | unported: item: Tatsugirinite | 1 |
 | unported: item: Toxic Orb | 1 |
 | unported: item: Twisted Spoon | 1 |
@@ -486,6 +492,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Entrainment | 1 |
 | unported: move: Eruption | 1 |
 | unported: move: Expanding Force | 1 |
+| unported: move: Explosion | 1 |
 | unported: move: Fairy Lock | 1 |
 | unported: move: Feint | 1 |
 | unported: move: Fell Stinger | 1 |
@@ -499,7 +506,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Guard Split | 1 |
 | unported: move: Guard Swap | 1 |
 | unported: move: Gyro Ball | 1 |
-| unported: move: Haze | 1 |
 | unported: move: Heal Bell | 1 |
 | unported: move: Hex | 1 |
 | unported: move: High Jump Kick | 1 |
@@ -517,7 +523,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Morning Sun | 1 |
 | unported: move: Order Up | 1 |
 | unported: move: Pain Split | 1 |
-| unported: move: Perish Song | 1 |
 | unported: move: Pluck | 1 |
 | unported: move: Poison Powder | 1 |
 | unported: move: Power Split | 1 |
@@ -526,7 +531,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Psychic Noise | 1 |
 | unported: move: Rage Fist | 1 |
 | unported: move: Reversal | 1 |
-| unported: move: Role Play | 1 |
 | unported: move: Roost | 1 |
 | unported: move: Salt Cure | 1 |
 | unported: move: Scald | 1 |

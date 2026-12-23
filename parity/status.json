@@ -1807,9 +1807,9 @@
   },
   "ported": {
     "ability": {
-      "ported": 34,
+      "ported": 40,
       "quiet": 7,
-      "unported": 274
+      "unported": 268
     },
     "condition": {
       "ported": 9,
