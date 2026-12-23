@@ -1,9 +1,9 @@
 //! The power of an attack, after the effects that change it: Showdown's `BasePower`
 //! event.
 //!
-//! Every effect that answers is gathered, the user's abilities, anyone's (Fairy Aura),
-//! Helping Hand and the terrain, and they go by priority, then their holders' recorded
-//! speed. Each multiplier is chained in turn, and a hook is given the chain so far, which
+//! Every effect that answers is gathered, the user's abilities and items, anyone's
+//! (Fairy Aura), a gem's condition, Helping Hand and the terrain, and they go by
+//! priority, then their holders' recorded speed. Each multiplier is chained in turn, and a hook is given the chain so far, which
 //! Technician reads, as Showdown's `this.event.modifier`. The result is applied once,
 //! and the power is at least 1. `damage.rs` uses it, and the trace shows it as the
 //! `base-power` step.
@@ -11,16 +11,17 @@
 use super::Hit;
 use super::steps::{Steps, changed};
 use crate::battle::Battle;
-use crate::conditions::HelpingHand;
+use crate::conditions::{Gem, HelpingHand};
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::modifier::Modifier;
-use crate::{Effect, MoveId, PokemonId, TypeName};
+use crate::{ConditionId, Effect, MoveId, PokemonId, TypeName};
 
 /// The move's power, after effects that change it, as Showdown's `BasePower` event:
 /// each effect's multiplier is chained in order of priority, and the result applied
 /// once. Technician (priority 30), then Sand Force and Sheer Force (21), Fairy Aura on
-/// anyone (20), Helping Hand (10), then the terrain (6).
+/// anyone (20), the user's item, such as Charcoal (15), a gem's condition (14), Helping
+/// Hand (10), then the terrain (6).
 pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
     let mut changes = Vec::new();
     for (holder, any) in std::iter::once((hit.user, false)).chain(
@@ -49,6 +50,14 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
         }
     }
     let user = battle.state.pokemon(hit.user);
+    if user.volatiles().get::<Gem>().is_some() {
+        changes.push(PowerChange {
+            priority: 14,
+            speed: user.recorded_speed(),
+            effect: Effect::Condition(ConditionId::new("gem").expect("a condition")),
+            by: By::Fixed(Modifier::TERRAIN),
+        });
+    }
     // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
     // in a turn, which takes Instruct or Dancer; neither is ported.
     if user.volatiles().get::<HelpingHand>().is_some() {

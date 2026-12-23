@@ -10,13 +10,11 @@
 //! They react fastest first. A sandstorm takes a sixteenth of the HP of each that isn't
 //! a Rock, Ground or Steel type and has neither Sand Veil nor Sand Force; then each one's
 //! own effects react (Showdown's `onWeather`), as Solar Power does in the sun. One
-//! knocked out faints once the weather is done (`faint.rs`). A Pokémon that has a Sitrus
-//! Berry to eat stops the battle, as that isn't ported.
+//! knocked out faints once the weather is done (`faint.rs`). A Sitrus Berry is eaten in
+//! the check for waiting effects afterwards.
 //!
 //! How long a weather lasts is worked out as it starts, from its setter's item
 //! (`changes.rs`).
-
-use std::borrow::Cow;
 
 use super::{ConditionHooks, ConditionKind, ConditionResidual, Weather};
 use crate::battle::Battle;
@@ -24,7 +22,7 @@ use crate::effects;
 use crate::speed::{self, Precedence, Ranked};
 use crate::trace::Holding;
 use crate::{
-    AbilityId, Arg, Effect, Handler, ItemId, LineKind, PokemonId, Question, RollId, StepError, Tag,
+    AbilityId, Arg, Effect, Handler, LineKind, PokemonId, Question, RollId, StepError, Tag,
     TypeName,
 };
 
@@ -89,7 +87,7 @@ fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), 
     for position in battle.speed_sort(reacting, name)? {
         let id = battle.state.at(position).expect("it's on the field");
         if sand && hurt_by_sandstorm(battle, id) {
-            sandstorm_hurts(battle, id)?;
+            sandstorm_hurts(battle, id);
         }
         for (effect, hooks) in effects::of(battle, id) {
             if let Some(run) = hooks.weather
@@ -119,7 +117,7 @@ fn hurt_by_sandstorm(battle: &Battle<'_>, id: PokemonId) -> bool {
 }
 
 /// A sandstorm takes a sixteenth of a Pokémon's HP.
-fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) -> Result<(), StepError> {
+fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) {
     let sandstorm = Weather::Sandstorm.effect();
     let pokemon = battle.state.pokemon(id);
     let max = pokemon.stats().hp;
@@ -134,9 +132,4 @@ fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) -> Result<(), StepErr
         Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(sandstorm)))),
     ];
     battle.add_with_hp(id, LineKind::Damage, args);
-    let sitrus = ItemId::new("sitrusberry").expect("an item");
-    if battle.state.pokemon(id).item() == Some(sitrus) && hp > 0 && hp <= max / 2 {
-        return Err(StepError::Unported(Cow::Borrowed("item: Sitrus Berry")));
-    }
-    Ok(())
 }

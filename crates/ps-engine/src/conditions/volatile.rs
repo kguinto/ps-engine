@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
-use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch};
+use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem};
 use crate::moves::{chillyreception, helpinghand, imprison};
 use crate::{ConditionId, Effect, MoveId, recharge};
 
@@ -24,6 +24,8 @@ pub enum Volatile {
     ChoiceLock(ChoiceLock),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
+    /// It used up a gem, which makes its attacks stronger this turn.
+    Gem(Gem),
     /// Its ally's Helping Hand, which makes its move stronger this turn.
     HelpingHand(HelpingHand),
     /// It used Imprison, which stops its foes using the moves it knows.
@@ -38,6 +40,7 @@ impl Volatile {
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
             Self::Flinch(_) => &flinch::HOOKS,
+            Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
@@ -51,6 +54,7 @@ impl ConditionKind for Volatile {
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
             Self::Flinch(_) => "flinch",
+            Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
             Self::MustRecharge(_) => "mustrecharge",
@@ -59,7 +63,7 @@ impl ConditionKind for Volatile {
 
     fn effect(&self) -> Effect {
         match self {
-            Self::ChoiceLock(_) | Self::Flinch(_) | Self::MustRecharge(_) => {
+            Self::ChoiceLock(_) | Self::Flinch(_) | Self::Gem(_) | Self::MustRecharge(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
             Self::ChillyReception(_) | Self::HelpingHand(_) | Self::Imprison(_) => {
@@ -85,6 +89,10 @@ pub struct ChillyReception {}
 /// Flinching's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flinch {}
+
+/// A gem's boost's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Gem {}
 
 /// Helping Hand's state: none of its own yet. Showdown keeps a multiplier, which grows
 /// when it's used on the same Pokémon twice in a turn; that takes Instruct or Dancer,
@@ -128,6 +136,17 @@ impl ConditionState for Flinch {
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::Flinch(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Gem {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Gem(state) => Some(state),
             _ => None,
         }
     }
@@ -177,6 +196,7 @@ mod tests {
             Volatile::ChillyReception(ChillyReception {}),
             Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
             Volatile::Flinch(Flinch {}),
+            Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),
             Volatile::MustRecharge(MustRecharge {}),

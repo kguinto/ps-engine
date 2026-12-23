@@ -5,7 +5,7 @@
 //! Showdown takes them out of the move as it's used (`onModifyMove`) and marks it
 //! `hasSheerForce`; here the steps that would make them ask [`drops_side_effects`]
 //! instead (`side_effects.rs`). Showdown's effects that act after a move's side
-//! effects, such as Life Orb's recoil, check for it too; none of those is ported.
+//! effects check for it too: Life Orb doesn't hurt its holder then (`attack.rs`).
 
 use ps_data::Move;
 

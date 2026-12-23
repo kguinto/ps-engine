@@ -16,7 +16,9 @@
 //! checked first.
 //! Shield Dust keeps only the side effects on the user. Sheer Force takes away both the
 //! side effects and the changes to the user's stats, unless the move has no side effects
-//! (`effects/abilities/sheerforce.rs`).
+//! (`effects/abilities/sheerforce.rs`). The user's effects can add one after what's left
+//! of the move's own, as King's Rock adds a chance to flinch, even after Sheer Force:
+//! Showdown runs King's Rock's `onModifyMove` after Sheer Force's.
 
 use std::borrow::Cow;
 
@@ -75,15 +77,22 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
 /// If a roll can't be made, or a side effect would start something that isn't ported.
 pub(crate) fn secondaries(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
     let data = hit.usable.data;
-    if effects::drops_side_effects(battle, hit.user, data) {
-        return Ok(());
-    }
-    let mut effects: Vec<&SecondaryEffect> = data
-        .secondaries
-        .iter()
-        .flatten()
-        .chain(data.secondary.as_ref())
+    let own: Vec<&SecondaryEffect> = if effects::drops_side_effects(battle, hit.user, data) {
+        Vec::new()
+    } else {
+        data.secondaries
+            .iter()
+            .flatten()
+            .chain(data.secondary.as_ref())
+            .collect()
+    };
+    // The user's effects can add one, as King's Rock does (Showdown's `ModifyMove`).
+    let added: Vec<SecondaryEffect> = effects::of(battle, hit.user)
+        .into_iter()
+        .filter_map(|(_, hooks)| hooks.added_secondary)
+        .filter_map(|add| add(battle, hit.user, hit.usable, &own))
         .collect();
+    let mut effects: Vec<&SecondaryEffect> = own.into_iter().chain(&added).collect();
     let shield_dust = AbilityId::new("shielddust").expect("an ability");
     if battle.state.pokemon(hit.target).ability() == shield_dust {
         effects.retain(|effect| effect.self_.is_some());
