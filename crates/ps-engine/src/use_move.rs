@@ -24,7 +24,7 @@
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
-use ps_data::MoveCategory;
+use ps_data::{MoveCategory, MoveFlag};
 use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
@@ -39,8 +39,8 @@ use crate::recharge;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
-    Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId, Position,
-    Question, RollId, Stage, StepError, Tag,
+    AbilityId, Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveTarget,
+    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -93,6 +93,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         || moves::imprison::stops_move(battle, user, id)?
         || paralysis::stops_move(battle, user, position)?
     {
+        // Showdown's `MoveAborted`.
+        moves::charge::move_aborted(battle, user, id);
         return Ok(());
     }
 
@@ -123,10 +125,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         shown,
     ];
     battle.add_move_line(args);
+    say_drawn(battle, &aim);
+    pressure(battle, &usable, user, &aim.targets);
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        effects::after_move(battle, after)?;
+        effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
     }
@@ -157,10 +161,18 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             spread,
             occurrence,
         };
+        let failed = attack.targets.is_empty();
         attack::run(battle, &attack)?;
+        // An attack that reached none of its targets failed: Showdown's `MoveFail`.
+        if let Some(move_fail) = usable.attack.and_then(|hooks| hooks.move_fail)
+            && failed
+        {
+            battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::MoveFail);
+            move_fail(battle, user);
+        }
     }
 
-    effects::after_move(battle, after)?;
+    effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
 }
@@ -185,6 +197,16 @@ fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
     true
 }
 
+/// What the user's conditions do after its move, to run with the other effects that act
+/// then: Charge ending after an Electric move.
+fn own_after_move(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+) -> Option<(PokemonId, Effect, effects::Hook)> {
+    moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
+}
+
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
 /// for it, unless it's locked already. The lock keeps the move (`conditions/choicelock.rs`).
 fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
@@ -204,6 +226,57 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
         let lock = Volatile::ChoiceLock(ChoiceLock { move_id: id });
         battle.start_volatile(user, lock, None);
     }
+}
+
+/// Says which Pokémon's ability drew the move to it, as Lightning Rod does, once the
+/// `move` line names it (`targets.rs`).
+fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
+    if let Some((holder, ability)) = aim.drawn_by {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(holder)),
+            Arg::Effect(Effect::Ability(ability)),
+        ];
+        battle.add(LineKind::Activate, args);
+    }
+}
+
+/// Takes another PP for each Pokémon the move is aimed at whose Pressure counts against
+/// it, as Showdown's `DeductPP` event: a foe's, not an ally's. A move aimed at the whole
+/// field counts its user's foes; one aimed at either side, none. Some moves, such as
+/// those that strike later, name every foe in their data instead. A move with no target
+/// left counts nobody.
+fn pressure(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, targets: &[PokemonId]) {
+    if targets.is_empty() {
+        return;
+    }
+    let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
+        battle.foes(user)
+    } else {
+        match usable.data.target {
+            MoveTarget::All => battle.foes(user),
+            MoveTarget::AllySide | MoveTarget::FoeSide => Vec::new(),
+            _ => targets.to_vec(),
+        }
+    };
+    let pressure = AbilityId::new("pressure").expect("an ability");
+    let extra = pressured
+        .iter()
+        .filter(|&&id| id.side != user.side && battle.state.pokemon(id).ability() == pressure)
+        .count();
+    if extra == 0 {
+        return;
+    }
+    let id = usable.id;
+    let pp = battle
+        .state
+        .pokemon(user)
+        .moves()
+        .iter()
+        .find(|slot| slot.id == id)
+        .expect("a chosen move is one of its user's")
+        .pp;
+    let extra = u8::try_from(extra).expect("at most a few foes");
+    battle.set_pp(user, id, pp.saturating_sub(extra));
 }
 
 /// Takes a PP for the move, or says it can't be used if there's none left. The move
@@ -243,7 +316,7 @@ fn apply(
     let id = usable.id;
     let boosts = moves::boosts(usable.data);
     if !boosts.is_empty() {
-        battle.boost(target, &boosts, Some(user), Effect::Move(id), false);
+        battle.boost(target, &boosts, Some(user), Effect::Move(id), false)?;
     }
     if let Some((numerator, denominator)) = usable.data.heal {
         let pokemon = battle.state.pokemon(target);
@@ -266,6 +339,10 @@ fn apply(
             Arg::Hp(battle.hp_info(target)),
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
+    }
+    // Flower Veil stopping the status isn't ported.
+    if let Some(status) = usable.data.status {
+        effects::stops_status(battle, target, status, user)?;
     }
     // A status that can't start stops the rest of what the move does.
     if let Some(status) = usable.data.status

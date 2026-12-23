@@ -45,8 +45,8 @@ pub use side::{SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
 pub use status::{Paralysis, Status};
 pub use volatile::{
-    ChillyReception, ChoiceLock, Flinch, Gem, HelpingHand, Imprison, Ingrain, MustRecharge,
-    Volatile,
+    Charge, ChillyReception, ChoiceLock, DragonCheer, Flinch, Gem, HelpingHand, Imprison, Ingrain,
+    MustRecharge, Volatile,
 };
 
 use crate::battle::Battle;

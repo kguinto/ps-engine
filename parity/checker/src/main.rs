@@ -25,8 +25,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use parity::battle_files::BattleFiles;
+use parity::coverage::Coverage;
 use parity::disk::{json_files, read_json, write_file};
-use parity::exercised::Coverage;
 use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
 use parity::pages;

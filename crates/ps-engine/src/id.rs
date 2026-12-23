@@ -118,9 +118,10 @@ id!(
     }
 );
 
-/// Showdown's shared conditions that can come up in Champions, and `recoil`, which
-/// Showdown names as the cause of recoil damage.
-const CONDITIONS: [&str; 26] = [
+/// Showdown's shared conditions that can come up in Champions, and `recoil` and
+/// `steelbeam`, which Showdown names as the causes of recoil damage and of what Steel
+/// Beam costs its user. Neither is a condition Showdown has.
+const CONDITIONS: [&str; 27] = [
     "brn",
     "choicelock",
     "commanded",
@@ -142,6 +143,7 @@ const CONDITIONS: [&str; 26] = [
     "slp",
     "snowscape",
     "stall",
+    "steelbeam",
     "sunnyday",
     "tox",
     "trapped",
