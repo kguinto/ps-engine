@@ -27,6 +27,7 @@ by step.
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it, or the maintainer left it out for now |
 | `exercised.json` | Which code of effects and of the battle engine the scenarios run on Showdown, and which ways their rolls went. Written by `cargo xtask parity coverage` |
+| `verified.json` | The same, from only the scenarios the engine matches: what's verified. Written by `cargo xtask parity coverage`, from `status.json` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
 ### Showdown's versions
@@ -169,8 +170,9 @@ any other kind of roll is unported until those can be compared. When a roll diff
 
 The random battles aren't committed: they're made again from their numbers, into
 `.cache/`, split across processes. The check fails if a scenario that matched stops
-matching, if fewer random battles match, if `status.md` is out of date, or if a
-recording's scenario is gone, as happens when one is renamed or deleted.
+matching, if fewer random battles match, if `status.md` or `verified.json` is out of date
+([What's verified](#whats-verified)), or if a recording's scenario is gone, as happens when
+one is renamed or deleted.
 
 `status.md` and CI's comment count scenarios overall, then for the battle engine (the
 folders `start`, `turn`, `attack` and `choice`) and for effects (`ability`, `item`,
@@ -181,15 +183,15 @@ On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
 push. The same table is in the parity job's summary, followed by what differs from
 Showdown, if anything does: up to 20 differences, in the checker's words. CI gets these
-from `check --compare`, which takes a folder with the `status.json` and `exercised.json` to
-compare with, and a folder for the reports: `comparison.md` for the comment,
+from `check --compare`, which takes a folder with the `status.json`, `exercised.json` and
+`verified.json` to compare with, and a folder for the reports: `comparison.md` for the comment,
 `mismatches.md` for the rest of the summary, and `random.txt`, which names the random
 battles to publish views of.
 
 After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
 stages the status files whenever a commit touches the engine, the checker, the
-scenarios, the recordings or `Cargo.lock`, which pins the game data, so the page
-can't be forgotten.
+scenarios, the recordings, `exercised.json`, `verified.json` or `Cargo.lock`, which pins the
+game data, so the page can't be forgotten.
 
 ### The same result everywhere
 
@@ -288,7 +290,10 @@ where the code is.
 
 `harness/src/coverage.ts` plays each recording again with Node's own coverage turned on, which
 changes nothing in Showdown. It can't see an `if` without an `else` that was always true,
-or different values taking the same path.
+or different values taking the same path. V8's optimizing compilers are turned off while it
+measures, because code they compile doesn't count its own calls: a function called often
+would show as not run in some battles, depending on which battles ran before it in the same
+thread.
 
 The same command writes the engine's list of effects that have code,
 `crates/ps-engine/effects-with-code.txt`, which the engine builds in to tell an effect it
@@ -304,6 +309,37 @@ or no longer in one.
 
 The [pages for viewing battles](#viewing-a-battle) show all of this, with a page for each
 effect.
+
+### What's verified
+
+What the scenarios run says nothing about whether the engine gets it right. What's verified
+does: it's the same, from only the scenarios the engine matches from start to end.
+
+- An **effect** is verified when a scenario written to test it matches, every block of its
+  code runs in a matching scenario, and its rolls go every way they can in matching scenarios.
+- A **method** of the battle engine is verified when every block of it runs in a matching
+  scenario, and an **answer** to one of its own rolls when a matching scenario gives it.
+
+What's excluded doesn't count against any of them. Random battles never count, not even for
+the damage roll, which still needs all 16 values.
+
+`cargo xtask parity coverage` writes `verified.json` beside `exercised.json`, in the same
+form, from the scenarios that match in `status.json`. It has the scenarios it was made from,
+and only the effects a matching scenario runs. Blocks are named as in `exercised.json`, but
+only while they're missed, so a block that matching scenarios don't run can be longer than
+one no scenario runs. So the battle engine's classes also have `spans`: where each missed
+block is, as `start-end` in characters from the start of its method.
+
+`status.md` sets what's verified beside what the scenarios run, for the battle engine and
+for effects, and the pull request's comment has it before and after, naming the effects that
+are newly verified or no longer are. The check fails if `verified.json` was made from other
+scenarios than those that match now: run `check --write`, then `coverage`, then
+`check --write` again. In CI, `check --compare` also fails if something verified on the base
+branch no longer is: an effect, a method, an answer, or a block of a method that was partly
+verified. A block is lost unless it's inside a block missed before, by its span, since a
+block's name changes as it grows or splits. Nothing is compared across versions of Showdown,
+whose code differs. If the base's `verified.json` can't be read, the check fails; if there
+isn't one, there's nothing to compare.
 
 ### Effects asked about one event together
 
@@ -345,11 +381,11 @@ The pages are in four sections:
   engine no scenario tests. A pull request's shows what it changes instead, including how
   many blocks of the battle engine no scenario runs, if that changes.
 - **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
-  each has got. The last two aren't counted yet. Each effect has a page, with the scenarios
+  each has got. Ported isn't counted yet. Each effect has a page, with the scenarios
   written to test it, the others that run it, and the code none of them runs. The list ends
   with what of the effects isn't counted.
 - **Battle engine**: the same for Showdown's battle engine, counted in methods: a row for each
-  class, the code no scenario runs, every answer to its own rolls, seen or missing, and what of
+  class, with how many of its methods are verified, the code no scenario runs, every answer to its own rolls, seen or missing, and what of
   it isn't counted. An entry in `coverage-excluded.toml` with code of both is on both pages,
   each with its own part.
 - **Battles**: a page for each scenario, and for any random battles asked for.

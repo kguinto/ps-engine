@@ -151,6 +151,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             user,
             position,
             targets: reached,
+            // Showdown's `target` once the targets are known is the last of them. With
+            // none, the attack reaches nobody, and it isn't used.
+            aimed_at: aim.targets.last().copied().or(aim.shown).unwrap_or(user),
             spread,
             occurrence,
         };

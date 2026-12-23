@@ -17,7 +17,7 @@
 //! in other processes, on other machines or as WebAssembly can be compared.
 //!
 //! [`exercised`] reads which effects the recorded battles use on Showdown, whatever the
-//! engine does. [`pages`] are the web pages around the battles' own.
+//! engine does, and [`verified`] which of that the scenarios the engine matches run. [`pages`] are the web pages around the battles' own.
 //!
 //! This crate also reads and writes the text formats that this needs, so the
 //! engine itself never has to: [`choice`] reads Showdown's choices, and [`showdown`]
@@ -46,4 +46,5 @@ pub mod starting_pokemon;
 pub mod threads;
 pub mod trace;
 pub mod verdict;
+pub mod verified;
 pub mod view;

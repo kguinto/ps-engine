@@ -10,15 +10,23 @@
 // A question with more than `MOST_FOR_EVERY` possible answers, such as which move Sleep Talk
 // calls, would never be complete, so two different answers are enough for it. The damage roll is
 // the exception: it needs all 16.
+//
+// The same can be had from only the scenarios the engine matches, for `parity/verified.json`.
+// Random battles never count towards what's verified, not even for the damage roll, which
+// still needs all 16 values there.
 
 import type { ExcludedOutcome } from './exclusions.ts';
 import { outcomeKey } from './exclusions.ts';
 import { ENGINE } from './outcomes.ts';
 import type { Answer, Outcome } from './outcomes.ts';
 
-/** One question's answers: those that were possible, and those seen in a scenario or any battle. */
+/**
+ * One question's answers: those that were possible, and those seen in a scenario the engine
+ * matches, in any scenario or in any battle.
+ */
 export interface Tally {
   possible: Set<Answer>;
+  matching: Set<Answer>;
   scenarios: Set<Answer>;
   any: Set<Answer>;
 }
@@ -48,6 +56,7 @@ function tallyFor(tallies: Tallies, effect: string, question: string): Tally {
   tallies.set(effect, questions);
   const tally = questions.get(question) ?? {
     possible: new Set(),
+    matching: new Set(),
     scenarios: new Set(),
     any: new Set(),
   };
@@ -55,8 +64,17 @@ function tallyFor(tallies: Tallies, effect: string, question: string): Tally {
   return tally;
 }
 
-/** Adds one outcome. */
-export function addOutcome(tallies: Tallies, outcome: Outcome, inScenario: boolean) {
+/**
+ * Adds one outcome.
+ *
+ * @param matches - whether it's from a scenario the engine matches
+ */
+export function addOutcome(
+  tallies: Tallies,
+  outcome: Outcome,
+  inScenario: boolean,
+  matches = false,
+) {
   const tally = tallyFor(tallies, outcome.effect, outcome.question);
 
   for (const answer of outcome.possible) {
@@ -68,14 +86,19 @@ export function addOutcome(tallies: Tallies, outcome: Outcome, inScenario: boole
   if (inScenario) {
     tally.scenarios.add(outcome.answer);
   }
+
+  if (inScenario && matches) {
+    tally.matching.add(outcome.answer);
+  }
 }
 
 /** Adds what another set of battles saw. */
 export function addTallies(to: Tallies, more: Tallies) {
   for (const [effect, questions] of more) {
-    for (const [question, { possible, scenarios, any }] of questions) {
+    for (const [question, { possible, matching, scenarios, any }] of questions) {
       const tally = tallyFor(to, effect, question);
       possible.forEach(a => tally.possible.add(a));
+      matching.forEach(a => tally.matching.add(a));
       scenarios.forEach(a => tally.scenarios.add(a));
       any.forEach(a => tally.any.add(a));
     }
@@ -92,19 +115,24 @@ const sorted = (answers: Iterable<Answer>) =>
     return String(a) < String(b) ? -1 : Number(String(a) > String(b));
   });
 
+/** Which battles' answers count as seen. */
+export type SeenIn = 'scenarios' | 'matching';
+
 /** One question's report. */
 function reportQuestion(
   effect: string,
   question: string,
   tally: Tally,
   excluded: Set<string>,
+  seenIn: SeenIn,
 ): QuestionOutcomes {
-  const fromEvery = effect === FROM_EVERY_BATTLE.effect && question === FROM_EVERY_BATTLE.question;
-  const seen = fromEvery ? tally.any : tally.scenarios;
+  const damage = effect === FROM_EVERY_BATTLE.effect && question === FROM_EVERY_BATTLE.question;
+  const fromEvery = damage && seenIn === 'scenarios';
+  const seen = fromEvery ? tally.any : tally[seenIn];
   const possible = [...tally.possible].filter(
     answer => !excluded.has(outcomeKey({ effect, question, answer })),
   );
-  const two = !fromEvery && possible.length > MOST_FOR_EVERY;
+  const two = !damage && possible.length > MOST_FOR_EVERY;
   const missing = two && seen.size >= 2 ? [] : possible.filter(a => !seen.has(a));
   return {
     seen: sorted(seen),
@@ -113,10 +141,15 @@ function reportQuestion(
   };
 }
 
-/** Each effect's outcomes, by effect and then question, without the answers that are excluded. */
+/**
+ * Each effect's outcomes, by effect and then question, without the answers that are excluded.
+ *
+ * @param seenIn - `matching` to count only the answers in scenarios the engine matches
+ */
 export function reportOutcomes(
   tallies: Tallies,
   excludedOutcomes: ExcludedOutcome[] = [],
+  seenIn: SeenIn = 'scenarios',
 ): Map<string, OutcomesReport> {
   const excluded = new Set(excludedOutcomes.map(outcomeKey));
   return new Map(
@@ -127,7 +160,7 @@ export function reportOutcomes(
           .toSorted()
           .map(question => [
             question,
-            reportQuestion(effect, question, questions.get(question) as Tally, excluded),
+            reportQuestion(effect, question, questions.get(question) as Tally, excluded, seenIn),
           ]),
       ),
     ]),
