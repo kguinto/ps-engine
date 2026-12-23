@@ -4,12 +4,12 @@
 //! The hit goes through every target in steps: the user's effects act as it's about to
 //! hit each target, as a gem is used up, then a target's substitute takes the hit
 //! instead, if the move doesn't get past it (Showdown's `TryPrimaryHit`,
-//! `moves/substitute.rs`), which leaves that target out of the rest of the hit but its
-//! side effects' rolls. Then, target by target, the move is checked again for whether it
-//! can affect the target (`hit_immunity.rs`), as Showdown's damage calculation does:
-//! every target passed before the first hit, but one can have become immune since, as
-//! when Symbiosis gives it an Air Balloon, which leaves it out of the rest of the hit. A
-//! hit that affects none of its targets fails (`-fail`), and nothing else happens in it.
+//! `moves/substitute.rs`). Such a target is left out of the rest of the hit, though its
+//! side effects still take their rolls. Then, target by target, the move is checked
+//! again for whether it can affect the target (`hit_immunity.rs`), as Showdown's damage
+//! calculation does: every target passed before the first hit, but one can have become
+//! immune since, as when Symbiosis gives it an Air Balloon, which
+//! leaves it out of the rest of the hit. A hit that affects none of its targets fails (`-fail`), and nothing else happens in it.
 //! Otherwise the damage to each target is worked out (`damage.rs`), then dealt, writing
 //! a `-damage` line even when it's 0, as Showdown does, with a draining move healing its
 //! user after each by a share of the HP it took (`drain_and_recoil.rs`). An attack with
@@ -47,7 +47,7 @@ pub(crate) fn hit(
     bond_again: bool,
 ) -> Result<Option<u32>, StepError> {
     let effect = Effect::Move(attack.usable.id).name();
-    let hits: Vec<Hit<'_>> = attack
+    let all: Vec<Hit<'_>> = attack
         .targets
         .iter()
         .map(|&target| Hit {
@@ -62,25 +62,24 @@ pub(crate) fn hit(
         .collect();
     // Showdown's `TryPrimaryHit`, target by target: the user's effects, then the
     // target's substitute, which takes the hit instead.
-    let mut behind = Vec::with_capacity(hits.len());
-    for hit in &hits {
+    let mut behind = Vec::with_capacity(all.len());
+    for hit in &all {
         try_primary_hit(battle, hit);
         behind.push(substitute::hit(battle, attack, hit)?);
     }
-    let all = hits;
     let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
     let Some(Damages { immune, amounts }) = damage_each(battle, attack, &all, &behind, number)?
     else {
         return Ok(None);
     };
-    let hits: Vec<Hit<'_>> = all
+    let reached: Vec<Hit<'_>> = all
         .iter()
         .zip(behind.iter().zip(&immune))
         .filter_map(|(hit, (&behind, &immune))| (!behind && !immune).then_some(Hit { ..*hit }))
         .collect();
     let data = attack.usable.data;
-    let mut dealt = Vec::with_capacity(hits.len());
-    for (hit, &amount) in hits.iter().zip(&amounts) {
+    let mut dealt = Vec::with_capacity(reached.len());
+    for (hit, &amount) in reached.iter().zip(&amounts) {
         let Some(amount) = amount else {
             dealt.push(None);
             continue;
@@ -96,7 +95,7 @@ pub(crate) fn hit(
         }
     }
     if let Some(hit_hook) = hooks.hit {
-        for hit in &hits {
+        for hit in &reached {
             let effect = Effect::Move(attack.usable.id);
             battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::Hit);
             hit_hook(battle, attack.user, hit.target)?;
@@ -120,13 +119,13 @@ pub(crate) fn hit(
         }
     }
     if data.force_switch == Some(true) {
-        for hit in &hits {
+        for hit in &reached {
             let name = drag::roll_name(battle, hit.moment, attack.occurrence);
             battle.force_out(attack.user, hit.target, name);
         }
     }
     // Only a hit that did damage, even 0, counts.
-    let damaged: Vec<&Hit<'_>> = hits
+    let damaged: Vec<&Hit<'_>> = reached
         .iter()
         .zip(&dealt)
         .filter_map(|(hit, amount)| amount.is_some().then_some(hit))

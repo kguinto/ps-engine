@@ -52,9 +52,9 @@ impl Battle<'_> {
     }
 
     /// Starts eating a Pokémon's berry, as Showdown's `eatItem`, and says whether it can.
-    /// It can't while a foe on the field has Unnerve and it has started, which says
-    /// nothing (Showdown's `onFoeTryEatItem`). Ripen says it's about to be eaten. The berry's own effect comes next, then
-    /// [`Battle::use_up_item`].
+    /// It can't while a foe on the field has Unnerve and has started, which says nothing
+    /// (Showdown's `onFoeTryEatItem`). Ripen says it's about to be eaten. The berry's own
+    /// effect comes next, then [`Battle::use_up_item`].
     pub(crate) fn eat_item(&mut self, holder: PokemonId) -> bool {
         let pokemon = self.state.pokemon(holder);
         let Some(item) = pokemon.item() else {
