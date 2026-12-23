@@ -102,7 +102,12 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
             effects.push(change.effect);
         }
     }
-    let base = hit.usable.data.base_power;
+    // A move's own code can work out its power, as Triple Axel's grows with each hit.
+    let base = hit
+        .usable
+        .attack
+        .and_then(|hooks| hooks.power)
+        .map_or(hit.usable.data.base_power, |power| power(battle, hit));
     let power = modifier.apply(base).max(1);
     steps.push(changed("base-power", base, power, modifier, effects));
     power

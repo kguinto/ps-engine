@@ -10,6 +10,7 @@ mod drought;
 mod electricsurge;
 mod fairyaura;
 mod flamebody;
+mod flashfire;
 mod flowerveil;
 mod friendguard;
 mod furcoat;
@@ -57,6 +58,7 @@ mod trace;
 mod unnerve;
 mod voltabsorb;
 
+pub(crate) use flashfire::{CONDITION as FLASH_FIRE_CONDITION, took as flash_fire_took};
 pub(crate) use sheerforce::drops_side_effects;
 
 use super::Hooks;
@@ -81,6 +83,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "electricsurge" => electricsurge::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
         "flamebody" => flamebody::HOOKS,
+        "flashfire" => flashfire::HOOKS,
         "flowerveil" => flowerveil::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,

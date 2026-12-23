@@ -28,6 +28,7 @@ pub(crate) mod chillyreception;
 mod curse;
 pub(crate) mod dragoncheer;
 pub(crate) mod endure;
+pub(crate) mod gravity;
 mod growth;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
@@ -51,6 +52,8 @@ mod terrain;
 mod thunder;
 mod triattack;
 pub(crate) mod trickroom;
+mod tripleaxel;
+pub(crate) mod wonderroom;
 mod yawn;
 
 use std::borrow::Cow;
@@ -98,6 +101,9 @@ pub(crate) struct AttackHooks {
     /// Its accuracy against a target, given its user and the target, if not its data's,
     /// as Thunder's `onModifyMove` makes it in rain or sun.
     pub accuracy: Option<AccuracyFor>,
+    /// Its power against a target on one hit, if not its data's, as Showdown's
+    /// `basePowerCallback`: Triple Axel's grows with each hit.
+    pub power: Option<fn(&Battle<'_>, &Hit<'_>) -> u32>,
     /// The damage it does to a target, given its user and the target, worked out its
     /// own way, as Showdown's `damageCallback`. Nothing is rolled for it.
     pub damage: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> u32>,
@@ -116,6 +122,7 @@ impl AttackHooks {
     pub const NONE: Self = Self {
         powerless: None,
         accuracy: None,
+        power: None,
         damage: None,
         hit: None,
         side_effect: None,
@@ -147,6 +154,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "curse" => curse::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
+        "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "growth" => growth::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
@@ -168,6 +176,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "grassyterrain" => terrain::GRASSY,
         "mistyterrain" => terrain::MISTY,
         "psychicterrain" => terrain::PSYCHIC,
+        "wonderroom" => wonderroom::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
     })
@@ -181,6 +190,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "superfang" => superfang::HOOKS,
         "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,
+        "tripleaxel" => tripleaxel::HOOKS,
         _ => return None,
     })
 }
@@ -273,8 +283,9 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             && !passes_on(data, hooks.is_some()))
         || (data.self_boost.is_some() && !attack)
         // A status move that makes its user faint if it hits, such as Memento, is ported.
+        // So is an attack that makes its user faint whatever happens, such as Explosion.
         || (data.selfdestruct.is_some()
-            && (attack || data.selfdestruct != Some(ps_data::SelfDestruct::IfHit)))
+            && (attack != (data.selfdestruct == Some(ps_data::SelfDestruct::Always))))
         // U-turn and the like are ported, and a ported move's hooks do the switching;
         // the rest do more than switch their user out, unless they're Baton Pass and
         // Shed Tail, whose hooks and the switch do the rest.
@@ -327,14 +338,18 @@ pub(crate) fn priority(state: &crate::BattleState, user: PokemonId, data: &Move)
 }
 
 /// Whether the engine can hit as many times as a multi-hit attack does: a set number,
-/// or 2 to 5, each with the same accuracy check and target.
+/// or 2 to 5, each at the same target, with one accuracy check or, for a set number,
+/// one for each hit.
 fn multihit_ported(data: &Move) -> bool {
     let hits = match data.multihit {
         Some(MultiHit::Fixed(_)) => true,
         Some(MultiHit::Range(low, high)) => (low, high) == (2, 5),
         None => false,
     };
-    hits && data.multiaccuracy.is_none() && data.smart_target.is_none()
+    // A move that checks accuracy for each hit, as Triple Axel does, hits a set number
+    // of times (`attack.rs`).
+    let fixed = matches!(data.multihit, Some(MultiHit::Fixed(_)));
+    hits && (data.multiaccuracy.is_none() || fixed) && data.smart_target.is_none()
 }
 
 /// Whether the engine can do what an attack's side effects and stat changes to its user

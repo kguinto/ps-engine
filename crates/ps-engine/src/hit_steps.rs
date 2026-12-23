@@ -5,17 +5,19 @@
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first. Then, target by target, Psychic Terrain stops a
-//! move with raised priority at a grounded foe, then Protect stops a move with its flag,
-//! each saying so with `-activate`, then the targets' effects can stop it (Sturdy's, Volt Absorb's), as
-//! Showdown's `TryHit` handlers at priorities 4, 3 and 0. Then the target's types can
-//! make it immune, then a Grass type is immune to a powder move such as Spore, and a Dark
-//! type to a move made faster by Prankster (`hit_immunity.rs`), and then accuracy is rolled for each target, unless the move can't miss. A move's own code
-//! can change its accuracy first, as Thunder's does in rain and sun, then effects change
-//! it, such as Compound Eyes, Wide Lens and Bright Powder, then stat stages, which Keen
-//! Eye's holder's moves ignore for evasion. A one-hit knockout move's own immunity comes
-//! just before its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon
-//! also gets `[miss]` on its `move` line. Last, a move such as Feint ends its targets'
-//! Protect.
+//! move with raised priority at a grounded foe, then Protect stops a move with its
+//! flag, each saying so with `-activate`, then the targets' effects can stop it
+//! (Sturdy's, Volt Absorb's), as Showdown's `TryHit` handlers at priorities 4, 3 and 0.
+//! Then the target's types can make it immune, then a Grass type is immune to a powder
+//! move such as Spore, and a Dark type to a move made faster by Prankster
+//! (`hit_immunity.rs`), and then accuracy is rolled for each target, unless the move
+//! can't miss, as it can't once a target's Flash Fire has taken it. A move's own code
+//! can change its accuracy first, as Thunder's does in rain and sun, then effects
+//! change it, such as Compound Eyes, Wide Lens and Bright Powder, then stat stages,
+//! which Keen Eye's holder's moves ignore for evasion. A one-hit knockout move's own
+//! immunity comes just before its accuracy. A miss is written as `-miss`; a move aimed
+//! at one Pokémon also gets `[miss]` on its `move` line. Last, a move such as Feint
+//! ends its targets' Protect.
 
 use std::borrow::Cow;
 
@@ -64,6 +66,8 @@ pub(crate) fn reached(
     // Showdown's `TryHit` event, target by target: Psychic Terrain at priority 4, then
     // Protect at 3, then the targets' effects, as Sturdy does for a one-hit knockout move.
     let mut tried = Vec::new();
+    // Once Flash Fire takes the move, it can't miss any other target.
+    let mut sure = false;
     for &target in targets {
         if psychic_terrain_stops(battle, usable, user, target)
             || protect_stops(battle, usable, user, target)?
@@ -72,6 +76,8 @@ pub(crate) fn reached(
         }
         if try_hit_effects(battle, usable, user, target)? {
             tried.push(target);
+        } else {
+            sure |= effects::flash_fire_took(battle, usable, user, target);
         }
     }
     let targets = &tried[..];
@@ -94,7 +100,12 @@ pub(crate) fn reached(
         if !hit_immunity::ohko_affects(battle, usable, target) {
             continue;
         }
-        let Some(accuracy) = accuracy(battle, usable, user, target)? else {
+        let accuracy = if sure {
+            None
+        } else {
+            accuracy(battle, usable, user, target)?
+        };
+        let Some(accuracy) = accuracy else {
             reached.push(target);
             continue;
         };
@@ -319,9 +330,9 @@ fn try_hit_effects(
     Ok(true)
 }
 
-/// What the target's and the user's effects make of a move's accuracy together, as
-/// Showdown's `ModifyAccuracy` event.
-fn modified(
+/// What the target's and the user's effects and Gravity make of a move's accuracy
+/// together, as Showdown's `ModifyAccuracy` event.
+pub(crate) fn modified(
     battle: &Battle<'_>,
     usable: &Usable,
     user: PokemonId,
@@ -336,8 +347,45 @@ fn modified(
         hook.map(|hook| (hook.priority, hook.run))
     });
     let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
-    Ok(gathered
+    let by_effects = gathered
         .into_iter()
-        .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
-        .fold(Modifier::ONE, Modifier::chain))
+        .filter_map(|handler| {
+            (handler.hook)(battle, handler.holder, usable).map(|m| (handler.priority, m))
+        })
+        .collect();
+    Ok(chain_with_gravity(
+        by_effects,
+        moves::gravity::accuracy(battle),
+    ))
+}
+
+/// Chains the Pokémon's effects' multipliers, in order with their priorities, and
+/// Gravity's, if it's there. Gravity, a condition on the field, has priority 0 and sorts
+/// as if it had a Speed of 0: after the Pokémon's effects at 0 or above, before those
+/// below, such as Compound Eyes's at -1 and Wide Lens's at -2. Each chain is rounded, so
+/// the order can matter.
+fn chain_with_gravity(by_effects: Vec<(i8, Modifier)>, gravity: Option<Modifier>) -> Modifier {
+    let (first, after): (Vec<_>, Vec<_>) = by_effects
+        .into_iter()
+        .partition(|(priority, _)| *priority >= 0);
+    let chain = |from, list: Vec<(i8, Modifier)>| {
+        list.into_iter().map(|(_, m)| m).fold(from, Modifier::chain)
+    };
+    let modifier = chain(Modifier::ONE, first);
+    let modifier = gravity.map_or(modifier, |gravity| modifier.chain(gravity));
+    chain(modifier, after)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gravity_chains_before_effects_at_negative_priority() {
+        // Compound Eyes (-1) and Wide Lens (-2) under Gravity: Showdown's order gives
+        // 9780; Gravity last would give 9781.
+        let effects = vec![(-1, Modifier::of(5325)), (-2, Modifier::of(4505))];
+        let chained = chain_with_gravity(effects, Some(Modifier::of(6840)));
+        assert_eq!(chained, Modifier::of(9780));
+    }
 }
