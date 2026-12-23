@@ -4,7 +4,9 @@
 //! log.
 //! It comes with every step, in [`StepOutput::trace`](crate::StepOutput::trace), for
 //! finding out why the engine differs from Showdown, or for showing how a result came
-//! about. It's on by default; a
+//! about. A step that stops with an error gives it back as far as it got, in
+//! [`StoppedStep::trace`](crate::StoppedStep::trace), with the log and rolls it points
+//! into. It's on by default; a
 //! caller that doesn't want it turns it off with
 //! [`StepOptions::trace`](crate::StepOptions::trace), and then it costs nothing but a
 //! check at each place an event would be recorded. It isn't part of the battle's state,
@@ -237,8 +239,16 @@ pub enum Handler {
     Update,
     /// The effect's holder is about to have its stats changed: `onTryBoost`.
     TryBoost,
+    /// The effect's holder is about to lose HP: `onDamage`.
+    Damage,
+    /// The effect's holder is about to hit a target: `onSourceTryPrimaryHit`.
+    SourceTryPrimaryHit,
+    /// The effect's holder has used an attack: `onAfterMoveSecondarySelf`.
+    AfterMoveSecondarySelf,
     /// A move is about to force the effect's holder out: `onDragOut`.
     DragOut,
+    /// The weather makes the effect's holder react to it: `onWeather`.
+    Weather,
     /// A status is about to start on the effect's holder: `onSetStatus`.
     SetStatus,
     /// A status is about to start on the effect's holder or its ally: `onAllySetStatus`.
@@ -270,7 +280,11 @@ impl Handler {
             Self::DamagingHit => "onDamagingHit",
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
+            Self::Damage => "onDamage",
+            Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",
+            Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",
             Self::DragOut => "onDragOut",
+            Self::Weather => "onWeather",
             Self::SetStatus => "onSetStatus",
             Self::AllySetStatus => "onAllySetStatus",
             Self::TryAddVolatile => "onTryAddVolatile",

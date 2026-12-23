@@ -26,7 +26,8 @@
 //! Body. Baton Pass and the other moves that switch their user out and do more, poison
 //! and freeze aren't supported yet, and few abilities, items and moves are ported. A battle stops with
 //! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability
-//! or item, when a Pokémon holding it comes in.
+//! or item, when a Pokémon holding it comes in. A step that stops gives back, in a
+//! [`StoppedStep`], its log, rolls and trace as far as it got.
 //!
 //! ```
 //! use ps_engine::{
@@ -142,7 +143,7 @@ pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
     Burn, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, Confusion,
-    EffectState, Field, Flinch, HelpingHand, Imprison, MustRecharge, Paralysis, PseudoWeather,
+    EffectState, Field, Flinch, Gem, HelpingHand, Imprison, MustRecharge, Paralysis, PseudoWeather,
     RevivalBlessing, Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status, Tailwind,
     Terrain, Toxic, Volatile, Weather,
 };
@@ -161,8 +162,8 @@ pub use rolls::{
 pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Phase, Side};
 pub use step::{
-    MidTurnPlan, StepError, StepOptions, StepOutput, SwitchReason, TurnInput, TurnOutput,
-    Unavailable, legal_choices, run_turn, step, step_with,
+    MidTurnPlan, StepError, StepOptions, StepOutput, StoppedStep, SwitchReason, TurnInput,
+    TurnOutput, Unavailable, legal_choices, run_turn, step, step_with,
 };
 pub use trace::{
     CalculationStep, Change, ConditionChange, DamageCalculation, Handler, Holder, OrderEntry,

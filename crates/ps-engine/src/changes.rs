@@ -5,9 +5,10 @@
 //! write the log lines, as Showdown's `damage`, `heal`, `useItem`,
 //! `setAbility`, `setWeather` and `setTerrain` do. Stats are changed in
 //! `stat_changes.rs`, where effects such as Clear Body are asked first. Showdown also asks
-//! other effects whether each of these changes may happen, and tells them afterwards. No
-//! effect the engine has ported answers either, and a battle stops before one that isn't
-//! ported can come in (`effects.rs`), so there's nothing to ask yet.
+//! other effects whether each of these changes may happen, and tells them afterwards.
+//! Of the effects the engine has ported, Sturdy, Rock Head and Focus Sash answer for
+//! damage, and Unnerve for eating a berry; a battle stops before one that isn't ported
+//! can come in (`effects.rs`).
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
@@ -29,10 +30,30 @@ use crate::{
     AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError, Tag,
 };
 
+/// How an item is used up, for its `-enditem` line.
+#[derive(Clone, Copy)]
+enum Ending {
+    Used,
+    Eaten,
+    /// A gem, strengthening this move.
+    Gem(MoveId),
+}
+
 /// How long weather and terrain last, unless their setter holds the item that makes
 /// them last longer.
 const TURNS: u8 = 5;
 const LONGER_TURNS: u8 = 8;
+
+/// Whether damage is a move's, as Showdown's `effect.effectType === 'Move'` in a
+/// `Damage` handler: an attack's hit, which has no cause, or a confused Pokémon hurting
+/// itself, which Showdown deals as a move of its own.
+pub(crate) fn by_move(cause: Option<Effect>) -> bool {
+    match cause {
+        None => true,
+        Some(Effect::Condition(id)) => id.as_str() == "confusion",
+        Some(_) => false,
+    }
+}
 
 impl Battle<'_> {
     /// The foes of a Pokémon that are on the field and haven't fainted, from the left.
@@ -45,24 +66,30 @@ impl Battle<'_> {
             .collect()
     }
 
-    /// Takes HP from a Pokémon, as Showdown's `damage`, and writes the `-damage` line.
-    /// `cause` is what caused it and who, if it wasn't a move: `[from] Recoil`, or
-    /// `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came from someone else
-    /// or from an ability. Nothing can stop or change it: no effect that would is
-    /// ported. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
+    /// Takes HP from a Pokémon, as Showdown's `damage`, writes the `-damage` line, and
+    /// returns the HP it took. `cause` is what caused it and who, if it wasn't a move:
+    /// `[from] Recoil`, or `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came
+    /// from someone else or from an ability. The Pokémon's effects can change it first
+    /// (`onDamage`): Sturdy and Focus Sash leave 1 HP, and Rock Head stops recoil, with
+    /// no line. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
     pub(crate) fn damage(
         &mut self,
         target: PokemonId,
         amount: u32,
         cause: Option<(Effect, PokemonId)>,
-    ) {
-        let pokemon = self.state.pokemon(target);
-        // Showdown writes the line even for no damage.
-        if pokemon.hp() == 0 {
-            return;
+    ) -> u32 {
+        // Showdown writes the line even for no damage, but takes none from a Pokémon
+        // with no HP left.
+        if self.state.pokemon(target).hp() == 0 {
+            return 0;
         }
-        let hp = u32::from(pokemon.hp()).saturating_sub(amount);
-        let hp = u16::try_from(hp).expect("it's less than the HP it had");
+        let Some(amount) = self.damage_event(target, amount, cause.map(|(effect, _)| effect))
+        else {
+            return 0;
+        };
+        let pokemon = self.state.pokemon(target);
+        let dealt = amount.min(u32::from(pokemon.hp()));
+        let hp = u16::try_from(u32::from(pokemon.hp()) - dealt).expect("it's less than it had");
         self.set_hp(target, hp);
         if hp == 0 {
             self.queue_faint(target);
@@ -79,6 +106,67 @@ impl Battle<'_> {
             }
         }
         self.add_with_hp(target, LineKind::Damage, args);
+        dealt
+    }
+
+    /// The damage a Pokémon's effects let through, as Showdown's `Damage` event, by
+    /// priority, or `None` if one lets none through. Damage that isn't 0 is at least 1
+    /// before and after.
+    fn damage_event(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        cause: Option<Effect>,
+    ) -> Option<u32> {
+        let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
+        let mut amount = at_least_one(amount);
+        let mut hooks: Vec<_> = effects::of(self, target)
+            .into_iter()
+            .filter_map(|(effect, hooks)| hooks.damage.map(|hook| (effect, hook)))
+            .collect();
+        hooks.sort_by_key(|(_, hook)| -hook.priority);
+        for (effect, hook) in hooks {
+            if effects::still_has(self, target, effect) {
+                self.trace_handler(effect, Holding::Pokemon(target), Handler::Damage);
+                amount = (hook.run)(self, target, amount, cause)?;
+            }
+        }
+        Some(at_least_one(amount))
+    }
+
+    /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
+    /// the HP it gave. `cause` is the effect that heals and who it's from: the line
+    /// names the effect, and who it's from if that's someone else. Nothing is healed at
+    /// full HP or with none left. Showdown rounds a share down, but heals at least 1 for
+    /// a share that isn't 0; the caller does that.
+    pub(crate) fn heal(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        cause: (Effect, PokemonId),
+    ) -> u32 {
+        let pokemon = self.state.pokemon(target);
+        let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
+        if amount == 0 || hp == 0 || hp >= max || self.state.position(target).is_none() {
+            return 0;
+        }
+        let healed = (hp + amount).min(max);
+        self.set_hp(
+            target,
+            u16::try_from(healed).expect("it's at most the maximum"),
+        );
+        let (effect, source) = cause;
+        let mut args = vec![
+            Arg::Pokemon(self.pokemon_ref(target)),
+            Arg::Hp(self.hp_info(target)),
+            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+        ];
+        if source != target {
+            let of = Arg::Pokemon(self.pokemon_ref(source));
+            args.push(Arg::Tag(Tag::Of, Some(Box::new(of))));
+        }
+        self.add_with_hp(target, LineKind::Heal, args);
+        healed - hp
     }
 
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
@@ -93,19 +181,56 @@ impl Battle<'_> {
     }
 
     /// Starts using up a Pokémon's item, as Showdown's `useItem`, and says whether it
-    /// can. The item's own effect comes next, then [`Pokemon::use_up_item`](crate::Pokemon).
+    /// can. The item's own effect comes next, then [`Battle::use_up_item`].
     pub(crate) fn use_item(&mut self, holder: PokemonId) -> bool {
+        self.end_item(holder, Ending::Used)
+    }
+
+    /// Starts using up a Pokémon's gem as it strengthens a move, as Showdown's
+    /// `useItem` for one, and says whether it can. Unlike other items, a gem can be used
+    /// by a Pokémon with no HP left. [`Battle::use_up_item`] comes next.
+    pub(crate) fn use_gem(&mut self, holder: PokemonId, by: MoveId) -> bool {
+        self.end_item(holder, Ending::Gem(by))
+    }
+
+    /// Starts eating a Pokémon's berry, as Showdown's `eatItem`, and says whether it can.
+    /// It can't while a foe on the field has Unnerve and it has started, which says
+    /// nothing (Showdown's `onFoeTryEatItem`). The berry's own effect comes next, then
+    /// [`Battle::use_up_item`].
+    pub(crate) fn eat_item(&mut self, holder: PokemonId) -> bool {
+        let unnerve = AbilityId::new("unnerve").expect("an ability");
+        let unnerved = self.foes(holder).into_iter().any(|foe| {
+            let foe = self.state.pokemon(foe);
+            foe.ability() == unnerve && foe.seeking
+        });
+        !unnerved && self.end_item(holder, Ending::Eaten)
+    }
+
+    /// Writes the `-enditem` line for an item about to be used up, if it can be. Showdown
+    /// asks effects first (`UseItem`, and `TryEatItem` for a berry); of those ported,
+    /// only Unnerve answers, in [`Battle::eat_item`].
+    fn end_item(&mut self, holder: PokemonId, ending: Ending) -> bool {
         let pokemon = self.state.pokemon(holder);
         let Some(item) = pokemon.item() else {
             return false;
         };
-        if pokemon.hp() == 0 || self.state.position(holder).is_none() {
+        let out_of_hp = pokemon.hp() == 0 && !matches!(ending, Ending::Gem(_));
+        if out_of_hp || self.state.position(holder).is_none() {
             return false;
         }
-        let args = vec![
+        let mut args = vec![
             Arg::Pokemon(self.pokemon_ref(holder)),
             Arg::Effect(Effect::Item(item)),
         ];
+        match ending {
+            Ending::Used => {}
+            Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
+            Ending::Gem(by) => {
+                let name = self.patch.moves[by.as_str()].name.clone();
+                args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Text("gem".into())))));
+                args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
+            }
+        }
         self.add(LineKind::EndItem, args);
         true
     }

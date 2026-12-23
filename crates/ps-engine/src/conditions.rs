@@ -29,6 +29,7 @@ mod choicelock;
 pub(crate) mod confusion;
 mod field;
 mod flinch;
+mod gem;
 mod lifecycle;
 mod side;
 pub(crate) mod sleep;
@@ -48,7 +49,8 @@ pub use side::{Safeguard, SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
 pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
-    ChillyReception, ChoiceLock, Confusion, Flinch, HelpingHand, Imprison, MustRecharge, Volatile,
+    ChillyReception, ChoiceLock, Confusion, Flinch, Gem, HelpingHand, Imprison, MustRecharge,
+    Volatile,
 };
 
 use crate::battle::Battle;

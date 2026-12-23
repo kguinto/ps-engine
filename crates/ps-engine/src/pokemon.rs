@@ -34,9 +34,9 @@ pub struct Pokemon {
     shiny: bool,
     base_ability: AbilityId,
     ability: AbilityId,
-    /// Whether its ability has started and is waiting for something to act on, as
-    /// Trace's `seek` in Showdown's ability state. Its ability starting sets it; changing
-    /// ability or leaving the field clears it.
+    /// Whether its ability has started, for an ability whose state in Showdown says so:
+    /// Trace's `seek`, waiting for something to copy, and Unnerve's `unnerved`. Its
+    /// ability starting sets it; changing ability or leaving the field clears it.
     #[serde(default)]
     pub(crate) seeking: bool,
     item: Option<ItemId>,

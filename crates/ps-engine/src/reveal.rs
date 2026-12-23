@@ -294,7 +294,9 @@ mod tests {
     fn a_refusal_shows_what_was_hidden_until_the_next_step() {
         let state = hidden_nasty_plot();
         let StepError::UnavailableChoice(refused) =
-            step(&state, &nasty_plot_from(Slot::B), Rolls::likeliest()).unwrap_err()
+            step(&state, &nasty_plot_from(Slot::B), Rolls::likeliest())
+                .unwrap_err()
+                .error
         else {
             panic!("expected it to be unavailable");
         };
@@ -313,7 +315,8 @@ mod tests {
             &refused.state,
             &nasty_plot_from(Slot::B),
             Rolls::likeliest(),
-        );
+        )
+        .map_err(|stopped| stopped.error);
         assert!(matches!(again, Err(StepError::InvalidChoice(_))));
 
         // p1a's Nasty Plot was shown disabled, but choosing it still marks it, once.
@@ -322,7 +325,9 @@ mod tests {
             &nasty_plot_from(Slot::A),
             Rolls::likeliest(),
         )
-        .unwrap_err() else {
+        .unwrap_err()
+        .error
+        else {
             panic!("expected it to be unavailable");
         };
         let (active, _) = p1_request(&second.state);

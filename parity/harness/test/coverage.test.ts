@@ -75,6 +75,25 @@ test('blocks that never ran are named by their code, over several battles', asyn
   counter.stop();
 });
 
+test('a function counts every call, even once it is called often', async () => {
+  const file = join(folder, 'often.cjs');
+  writeFileSync(file, 'module.exports = list => list.filter(x => x > 1);\n');
+  const counter = await BlockCounter.start();
+  const often = createRequire(import.meta.url)(file) as (list: number[]) => number[];
+  const [place] = (await counter.locate([often])) as [Place];
+
+  // Often enough that V8 would optimize it, and stop counting its calls.
+  for (let i = 0; i < 200_000; i += 1) {
+    often([1, 2, 3]);
+  }
+
+  await counter.ran();
+  often([1, 2, 3]);
+  assert.ok(hasRun(await counter.ran(), place));
+  assert.ok(!hasRun(await counter.ran(), place));
+  counter.stop();
+});
+
 /** What's missed in generation 9 if `code` never ran and what's before it did. */
 function missedAfter(before: string, code: string): string[] {
   const text = `${before}${code}`;
@@ -177,22 +196,24 @@ test('an effect counts as used in the battles where its code runs', async () => 
   }
 
   const parity = join(import.meta.dirname, '../..');
-  const battle = (name: string) => ({
+  const battle = (name: string, matches: boolean) => ({
     name,
     scenario: join(parity, 'scenarios', `${name}.json`),
     recording: join(parity, 'recordings', `${name}.json`),
+    matches,
   });
   const {
     callbacks,
     engine,
     uses,
     ranInScenarios: ran,
+    ranInMatching,
     generation,
   } = await measure({
     showdown: execFileSync('cargo', ['xtask', 'showdown', 'path'], { encoding: 'utf8' }).trim(),
     gameData: folder,
     regulation: 'M-D',
-    battles: [battle('attack/life-orb'), battle('turn/leftovers-fastest-first')],
+    battles: [battle('attack/life-orb', true), battle('turn/leftovers-fastest-first', false)],
   });
   assert.equal(generation, 9);
   assert.deepEqual(uses.get('item:lifeorb'), { scenarios: ['attack/life-orb'], random: 0 });
@@ -223,7 +244,12 @@ test('an effect counts as used in the battles where its code runs', async () => 
   assert.match(method('engine:actions', 'modifyDamage').place.file, /champions.scripts\.js$/);
   assert.ok(!engine.some(m => m.name.endsWith('onValidateTeam')));
 
-  const leftovers = callbacks.find(c => c.effect === 'item:leftovers') as { place: Place };
+  // Only what ran in the battle that matches is kept apart.
+  const effect = (name: string) => callbacks.find(c => c.effect === name) as { place: Place };
+  assert.ok(hasRun(ranInMatching, effect('item:lifeorb').place));
+  assert.ok(!hasRun(ranInMatching, effect('item:leftovers').place));
+
+  const leftovers = effect('item:leftovers');
   const { file } = leftovers.place;
   const text = readFileSync(file, 'utf8');
   assert.deepEqual(missedBlocks(text, ran.get(file) as Uint8Array, leftovers.place, 9), []);

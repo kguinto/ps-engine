@@ -83,6 +83,14 @@ impl Random {
 }
 
 impl Status {
+    /// The scenarios that match, by path.
+    pub fn matching(&self) -> impl Iterator<Item = &str> {
+        let scenarios = self.scenarios.iter();
+        scenarios
+            .filter(|(_, v)| is_match(v))
+            .map(|(path, _)| path.as_str())
+    }
+
     /// Scenarios that matched before and don't now, and whether fewer random battles
     /// match. A scenario that's gone isn't included.
     #[must_use]
@@ -183,9 +191,10 @@ impl Status {
         scenario_kinds::rows(&self.scenarios, is_match)
     }
 
-    /// The status page.
+    /// The status page, with `code`, the section on what of Showdown's code the scenarios
+    /// run and verify, after its summary.
     #[must_use]
-    pub fn to_markdown(&self) -> String {
+    pub fn to_markdown(&self, code: &str) -> String {
         let total = self.scenarios.len();
         let mut scenario_rows = String::new();
         for (label, count) in self.scenario_rows() {
@@ -209,7 +218,7 @@ impl Status {
 |---|---|
 {scenario_rows}| Random battles matched | {won} of {battles} |
 | Average share of a random battle matched | {}.{}% |
-",
+{code}",
             average / 10,
             average % 10,
         );
@@ -246,6 +255,7 @@ mod tests {
             steps: 0,
             step: None,
             engine_log: None,
+            engine_partway: false,
         }
     }
 
@@ -343,12 +353,12 @@ mod tests {
             ("mismatch".to_owned(), 2),
             ("unported: Protect".to_owned(), 7),
         ]);
-        let page = status.to_markdown();
+        let page = status.to_markdown("\n## Showdown's code\n");
         assert!(page.contains("| Scenarios matched | 0 of 1 |"), "{page}");
         // `a` is in no folder, so it's only in the total.
         assert!(page.contains("| Battle engine scenarios matched | 0 of 0 |"));
         assert!(page.contains("| Random battles matched | 1 of 10 |"));
-        assert!(page.contains("matched | 12.3% |"));
+        assert!(page.contains("matched | 12.3% |\n\n## Showdown's code\n\n## What stopped"));
         // The link goes where the workflow publishes.
         let workflow = include_str!("../../../.github/workflows/parity-site.yml");
         let project = SITE

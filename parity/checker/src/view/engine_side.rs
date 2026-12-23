@@ -59,24 +59,40 @@ impl StepView {
     }
 
     /// The engine's trace, each event with how many of Showdown's lines come before it:
-    /// where it goes beside Showdown's log, by how the two logs line up.
+    /// where it goes beside Showdown's log, by how the two logs line up. In a step the
+    /// engine stopped partway through, what it did after its last line goes right after
+    /// that line, where it stopped. Without the engine's log, it all goes at the end.
     #[must_use]
     pub fn engine_trace_by_showdown_line(&self) -> Vec<(usize, &EngineEvent)> {
         let showdown = self.showdown_log();
         let Some(engine) = self.engine_log() else {
-            return Vec::new();
+            return self
+                .engine_trace
+                .iter()
+                .map(|event| (showdown.len(), event))
+                .collect();
         };
         let pairs = log_diff::pair_up(&showdown, &engine);
+        let showdown_before = |place: usize| {
+            pairs[..place]
+                .iter()
+                .filter(|pair| pair.showdown.is_some())
+                .count()
+        };
+        let partway = matches!(self.engine, EngineStep::Stopped { partway: true, .. });
         let before = |at: usize| {
+            if partway && at == engine.len() {
+                return engine.len().checked_sub(1).map_or(0, |last| {
+                    pairs
+                        .iter()
+                        .position(|pair| pair.engine == Some(last))
+                        .map_or(showdown.len(), |place| showdown_before(place + 1))
+                });
+            }
             pairs
                 .iter()
                 .position(|pair| pair.engine == Some(at))
-                .map_or(showdown.len(), |place| {
-                    pairs[..place]
-                        .iter()
-                        .filter(|pair| pair.showdown.is_some())
-                        .count()
-                })
+                .map_or(showdown.len(), showdown_before)
         };
         self.engine_trace
             .iter()
@@ -252,7 +268,7 @@ pub fn step_in_words(step: &CalculationStep) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::view::tests::view;
 
@@ -452,7 +468,10 @@ mod tests {
             .collect();
         // The engine wrote a line Showdown didn't, before everything else.
         log.insert(0, "|-message|extra".to_owned());
-        step.engine = EngineStep::Stopped { log: Some(log) };
+        step.engine = EngineStep::Stopped {
+            log: Some(log),
+            partway: false,
+        };
         for event in &mut step.engine_trace {
             match event {
                 EngineEvent::Handler { at, .. }
@@ -468,5 +487,64 @@ mod tests {
         for (before, event) in placed {
             assert_eq!(before + 1, event.at());
         }
+    }
+
+    /// The example's second step as if the engine had stopped partway, just before
+    /// Intimidate's handler ran, with its log and trace up to there.
+    pub(crate) fn stopped_at_intimidate() -> StepView {
+        let mut step = view().steps[1].clone();
+        let at = step
+            .engine_trace
+            .iter()
+            .find(|event| matches!(event, EngineEvent::Handler { effect, .. } if effect == "ability:intimidate"))
+            .map(EngineEvent::at)
+            .unwrap();
+        assert!(at > 0 && at < step.showdown_log().len());
+        let log = step.showdown_log()[..at]
+            .iter()
+            .map(|line| (*line).to_owned())
+            .collect();
+        step.engine = EngineStep::Stopped {
+            log: Some(log),
+            partway: true,
+        };
+        step.engine_trace.retain(|event| event.at() <= at);
+        step
+    }
+
+    #[test]
+    fn a_step_stopped_partway_has_its_trace_up_to_where_it_stopped() {
+        let mut step = stopped_at_intimidate();
+        let stopped = step.engine_log().unwrap().len();
+        let placed = step.engine_trace_by_showdown_line();
+        assert!(placed.iter().any(|(_, event)| event.at() == stopped));
+        // What it did after its last line goes right after that line, not at the end.
+        for (before, event) in placed {
+            assert_eq!(before, event.at());
+        }
+        let EngineStep::Stopped { partway, .. } = &mut step.engine else {
+            unreachable!();
+        };
+        *partway = false;
+        let showdown = step.showdown_log().len();
+        let at_the_end = step.engine_trace_by_showdown_line();
+        assert!(
+            at_the_end
+                .iter()
+                .any(|(before, event)| event.at() == stopped && *before == showdown)
+        );
+    }
+
+    #[test]
+    fn without_the_engines_log_its_trace_goes_at_the_end() {
+        let mut step = stopped_at_intimidate();
+        step.engine = EngineStep::Stopped {
+            log: None,
+            partway: true,
+        };
+        let showdown = step.showdown_log().len();
+        let placed = step.engine_trace_by_showdown_line();
+        assert!(!placed.is_empty());
+        assert!(placed.iter().all(|(before, _)| *before == showdown));
     }
 }
