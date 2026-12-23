@@ -12,9 +12,10 @@
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
 //! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
 //! out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to lose
-//! HP (`onDamage`), and at the end of the damage calculation for a hit by it, on it or
-//! on anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`). After a
-//! move, a condition on its user can act among them too, as Charge ends (`onAfterMove`,
+//! HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or on
+//! anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), and as anyone
+//! uses a move it could draw to its holder (`onAnyRedirectTarget`). After a move, a
+//! condition on its user can act among them too, as Charge ends (`onAfterMove`,
 //! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
 //! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
 //! moments: their files say where the calculation is.
@@ -47,7 +48,9 @@ use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
 use crate::trace::Holding;
-use crate::{AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError};
+use crate::{
+    AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError, TypeName,
+};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -140,6 +143,10 @@ pub(crate) struct Hooks {
     /// The stats of its holder or a Pokémon beside it are about to change: Showdown's
     /// `onAllyTryBoost`. Called with the holder; the attempt names whose stats change.
     pub ally_try_boost: Option<TryBoost>,
+    /// Anyone uses a move of this type aimed at one Pokémon: Showdown's
+    /// `onAnyRedirectTarget`, which draws the move to its holder if it could have been
+    /// aimed there (`targets.rs`), as Lightning Rod does.
+    pub redirect: Option<TypeName>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -290,6 +297,7 @@ impl Hooks {
         drag_out: None,
         try_hit: None,
         ally_try_boost: None,
+        redirect: None,
     };
 }
 

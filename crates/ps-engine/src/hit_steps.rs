@@ -4,16 +4,16 @@
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
-//! hit (Helping Hand's) comes first, then the targets' effects' (Sturdy's), then Psychic
-//! Terrain's. Then the target's types can make it immune, then a Dark type is immune to
-//! a move made faster by Prankster, and then accuracy is rolled for each target, unless
-//! the move can't miss. A move's own code can change its accuracy first, as Thunder's
-//! does in rain and sun, then effects change it, such as Compound Eyes, Wide
-//! Lens and Bright Powder, then stat stages, which Keen Eye's holder's moves ignore for
-//! evasion. A one-hit knockout move's own immunity comes just before
-//! its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon also gets
-//! `[miss]` on its `move` line. Last, a move such as Feint would end its targets'
-//! protection, which nothing ported starts.
+//! hit (Helping Hand's) comes first, then Psychic Terrain's, then the targets' effects'
+//! (Sturdy's, Volt Absorb's), by Showdown's priorities for `onTryHit`. Then the
+//! target's types can make it immune, then a Dark type is immune to a move made faster
+//! by Prankster, and then accuracy is rolled for each target, unless the move can't
+//! miss. A move's own code can change its accuracy first, as Thunder's does in rain and
+//! sun, then effects change it, such as Compound Eyes, Wide Lens and Bright Powder,
+//! then stat stages, which Keen Eye's holder's moves ignore for evasion. A one-hit
+//! knockout move's own immunity comes just before its accuracy. A miss is written as
+//! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line. Last, a
+//! move such as Feint would end its targets' protection, which nothing ported starts.
 
 use std::borrow::Cow;
 
@@ -59,6 +59,17 @@ pub(crate) fn reached(
         battle.attr_last_move(Tag::Still, None);
         return Ok(Vec::new());
     }
+    // Psychic Terrain stops a move (its `onTryHit` at priority 4, before the targets'
+    // effects' at 0) with raised priority aimed at a foe, unless the
+    // foe isn't grounded, which isn't ported.
+    if battle.state.field().terrain_is(Terrain::PsychicTerrain)
+        && moves::priority(&battle.state, user, usable.data) > 0
+        && targets.iter().any(|target| user.side != target.side)
+    {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "Psychic Terrain stopping a move",
+        )));
+    }
     // The targets' effects can stop the move too, each saying why, as Sturdy does for a
     // one-hit knockout move.
     let mut tried = Vec::new();
@@ -68,16 +79,6 @@ pub(crate) fn reached(
         }
     }
     let targets = &tried[..];
-    // Psychic Terrain stops a move with raised priority aimed at a foe, unless the foe
-    // isn't grounded, which isn't ported.
-    if battle.state.field().terrain_is(Terrain::PsychicTerrain)
-        && moves::priority(&battle.state, user, usable.data) > 0
-        && targets.iter().any(|target| user.side != target.side)
-    {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "Psychic Terrain stopping a move",
-        )));
-    }
     let mut left = Vec::new();
     for &target in targets {
         if immunity(battle, usable, user, target) {
