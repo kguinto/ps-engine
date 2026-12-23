@@ -23,11 +23,10 @@ pub const KINDS: [(&str, &str); 4] = [
 
 /// What the table's columns mean, for the status page and the PR comment. Quiet is the one
 /// that needs saying: the other two are what they sound like.
-pub const EXPLANATION: &str = "Of the effects that Showdown has code for, those the engine \
-    does (ported), those that stop a battle that reaches them (unported), and those that \
-    are quiet: their code can't do anything yet in the battles the engine plays, because \
-    another effect checks it or it matters only for something not yet ported, so a battle \
-    carries on. Each quiet effect is listed with its reason in `QUIET` in \
+pub const EXPLANATION: &str = "Of the effects that Showdown has code for: **Ported:** the \
+    engine does it. **Unported:** a battle that reaches it stops with an error. **Quiet:** \
+    Showdown has code for it, but that code can't do anything yet in the battles the engine \
+    plays, so a battle carries on. Each quiet effect is listed with its reason in `QUIET` in \
     `crates/ps-engine/src/effects.rs`, and is ported or checked again as the engine plays more.";
 
 /// How many effects of a kind are ported, quiet and unported.
