@@ -469,7 +469,7 @@ fn stat_changes_to_the_user_always_roll() {
 }
 
 #[test]
-fn a_side_effect_can_paralyse() {
+fn a_side_effect_can_paralyze() {
     let paralyze = [("t1:p1a:thunderbolt:p2a:par", RollValue::Happens(true))];
     let state = started(
         &["thunderbolt"],

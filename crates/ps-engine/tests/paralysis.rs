@@ -163,7 +163,7 @@ fn paralysis_halves_speed_and_can_stop_a_move() {
 }
 
 #[test]
-fn electric_types_cant_be_paralysed() {
+fn electric_types_cant_be_paralyzed() {
     let state = started("honeygather", "jolteon");
     let output = play(&state, &[]);
     assert_eq!(output.state.pokemon(TARGET).status(), None);

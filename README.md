@@ -4,10 +4,12 @@ A battle engine for Pokémon Champions, written in Rust. It aims to give the sam
 
 Early days. It plays singles and doubles battles from team preview to the end:
 
-- Turns, in Showdown's order: switches, Mega Evolutions, then moves by priority and Speed, with speed ties, then the end of the turn.
-- Attacks, with damage, critical hits, type effectiveness and accuracy, against one Pokémon or several, and hitting once or many times.
-- Switching: chosen, forced by a move such as U-turn or Roar, and replacing a Pokémon that fainted, until one side has none left.
-- Status conditions and confusion, and passing them on with Baton Pass.
+- Turns, in Showdown's order, with speed ties.
+- Attacks, with damage, critical hits, type effectiveness and accuracy.
+- Switching, including switches forced by moves such as U-turn and Roar, and replacing Pokémon that faint.
+- Mega Evolution.
+- Partial support for status conditions and confusion.
+- Partial support for weather, terrains and other conditions on a side or the whole field.
 
 Only part of Showdown's moves, abilities and items are ported. When a battle comes to one that isn't, it stops with an error naming it. [parity/status.md](parity/status.md) has the exact counts of what matches so far, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows each test battle step by step.
 

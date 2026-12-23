@@ -130,9 +130,10 @@ again. A scenario that has matched must keep matching.
   or loading replays, belong in the apps that use it.
 - **Keep the docs current.** When a change affects something the README, this
   file or a doc comment describes, update it in the same change. The README
-  describes the engine at the level of mechanics and never lists single moves,
-  abilities or items (`parity/status.md` has the counts). A PR changes it only
-  when it adds a new kind of mechanic, or makes a claim in it untrue.
+  describes the engine at the level of mechanics and never lists which moves,
+  abilities or items are ported (`parity/status.md` has the counts); a move named
+  as an example of a mechanic is fine. A PR changes it only when it adds a new
+  kind of mechanic, or makes a claim in it untrue.
 
 ## Code style
 
