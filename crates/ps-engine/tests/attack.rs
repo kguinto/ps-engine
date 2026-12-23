@@ -307,7 +307,7 @@ fn sun_weakens_water_and_psychic_terrain_strengthens_psychic() {
 }
 
 #[test]
-fn sandstorm_and_snow_raise_defences() {
+fn sandstorm_and_snow_raise_defenses() {
     // Dragon Pulse is special, so a sandstorm raises a Rock type's Special Defense.
     let tyranitar = || set("tyranitar", "honeygather", &["nastyplot"]);
     let plain = started(&["dragonpulse"], tyranitar());

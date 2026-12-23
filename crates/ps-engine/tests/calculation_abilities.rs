@@ -250,10 +250,10 @@ fn fur_coat_doubles_defense_against_physical_moves_only() {
         ],
         [set("glaceon", "furcoat", &["nastyplot"]), plot("snorlax")],
     ));
-    let defence = calculation_step(&output, "defence");
-    assert_eq!(defence.modifier, Some(8192));
-    assert_eq!(defence.effects, [ability("furcoat")]);
-    assert_eq!(defence.to, defence.from.unwrap() * 2);
+    let defense = calculation_step(&output, "defense");
+    assert_eq!(defense.modifier, Some(8192));
+    assert_eq!(defense.effects, [ability("furcoat")]);
+    assert_eq!(defense.to, defense.from.unwrap() * 2);
 
     let state = started(
         [
@@ -264,7 +264,7 @@ fn fur_coat_doubles_defense_against_physical_moves_only() {
     );
     let output = turn_aimed(&state, None, None, None);
     // Hyper Voice hits both foes, so it's the first calculation, on Glaceon.
-    assert_eq!(calculation_step(&output, "defence").modifier, None);
+    assert_eq!(calculation_step(&output, "defense").modifier, None);
 }
 
 #[test]

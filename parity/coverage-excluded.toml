@@ -2056,7 +2056,7 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "no move uses its user's defence against itself (`overrideDefensivePokemon`)"
+reason = "no move uses its user's defense against itself (`overrideDefensivePokemon`)"
 blocks = [
   { effect = "engine:actions", callback = "getDamage", code = '? source' },
 ]

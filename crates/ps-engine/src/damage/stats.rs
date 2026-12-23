@@ -10,7 +10,7 @@
 //! then raises it, rounded straight away, and the target's effects chain theirs.
 //! Effects that change the same stat go by priority, then their holders' recorded
 //! speed, then conditions, abilities and items. `damage.rs` uses these, and the trace
-//! shows them as the `attack-stat`, `attack`, `defence-stat` and `defence` steps.
+//! shows them as the `attack-stat`, `attack`, `defense-stat` and `defense` steps.
 //!
 //! A physical move uses Attack against Defense and a special one Special Attack against
 //! Special Defense, unless its data names others, as Body Press's attacks with Defense
@@ -247,7 +247,7 @@ pub(super) fn defense_stat(
     let value = stat_at(battle, hit.target, stat, stage);
     if steps.kept() {
         let raw = stat_at(battle, hit.target, stat, 0);
-        steps.push(Step::new("defence-stat", Some(raw), value).at_stage(stage));
+        steps.push(Step::new("defense-stat", Some(raw), value).at_stage(stage));
     }
     let weather = battle
         .state
@@ -282,7 +282,7 @@ pub(super) fn defense_stat(
         }
     }
     // Each is rounded on its own, so one multiplier says it only if one source changed it.
-    let step = Step::new("defence", Some(value), defense).with(effects);
+    let step = Step::new("defense", Some(value), defense).with(effects);
     steps.push(match by[..] {
         [only] => step.by(only),
         _ => step,

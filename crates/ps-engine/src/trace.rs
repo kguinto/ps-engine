@@ -180,8 +180,8 @@ pub struct DamageCalculation {
 /// One step of a calculation.
 ///
 /// Steps are named as the parity harness names Showdown's, so the two can be set side by
-/// side: `crit-stage`, `base-power`, `attack-stat` and `defence-stat` (the stat at its
-/// stage), `attack` and `defence` (after effects), `base-damage`, `add-2`, `spread`,
+/// side: `crit-stage`, `base-power`, `attack-stat` and `defense-stat` (the stat at its
+/// stage), `attack` and `defense` (after effects), `base-damage`, `add-2`, `spread`,
 /// `weather`, `crit`, `random`, `stab`, `type`, `burn`, `final` and `minimum`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CalculationStep {
