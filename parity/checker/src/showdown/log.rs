@@ -67,10 +67,12 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
                 | LineKind::Block
                 | LineKind::Fail
         ) && i == 1;
-        // Charge's and Magnet Rise's conditions name their moves without the kind:
-        // `-start|p1a: Jolteon|Charge`.
-        let plain = matches!(arg, Arg::Effect(Effect::Move(id))
-            if ["charge", "magnetrise"].contains(&id.as_str()));
+        // Charge's, Magnet Rise's and Substitute's conditions name their moves without the
+        // kind as they start and end: `-start|p2a: Snorlax|Substitute`, though `-activate`
+        // and `-fail` name them with it.
+        let plain = matches!(line.kind, LineKind::VolatileStart | LineKind::VolatileEnd)
+            && matches!(arg, Arg::Effect(Effect::Move(id))
+                if ["charge", "magnetrise", "substitute"].contains(&id.as_str()));
         match arg {
             Arg::Effect(effect) if full && !plain => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
@@ -214,6 +216,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Ohko => "-ohko",
         LineKind::HitCount => "-hitcount",
         LineKind::Status => "-status",
+        LineKind::CureStatus => "-curestatus",
         LineKind::Hint => "-hint",
         LineKind::Heal => "-heal",
         LineKind::Activate => "-activate",

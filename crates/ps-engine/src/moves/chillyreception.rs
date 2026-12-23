@@ -16,6 +16,7 @@ use crate::conditions::{ChillyReception, ConditionHooks, Volatile, Weather};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let id = id();

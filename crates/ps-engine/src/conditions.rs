@@ -17,23 +17,30 @@
 //! slot's (`slot.rs`), a Pokémon's (`volatile.rs`) and statuses (`status.rs`). What each
 //! condition does is in the file of the move or effect that makes it, or in a file of its
 //! own here if several make it, such as `weather.rs` or `choicelock.rs`. Only the
-//! operations in `lifecycle.rs` change conditions: what's here can be read anywhere but
-//! changed only there, so every change is numbered, checked and traced in one place.
+//! operations in `lifecycle.rs`, and in `status_operations.rs` for a status, change
+//! conditions: what's here can be read anywhere but changed only there, so every change
+//! is numbered, checked and traced in one place.
 //!
 //! A status is one per Pokémon and has no duration, so it isn't kept in an
 //! [`EffectState`]: the Pokémon keeps its status, and its status's number apart, because
 //! Showdown's number outlives the status when a Pokémon faints (`numbering.rs`).
 
+pub(crate) mod burn;
 mod choicelock;
+pub(crate) mod confusion;
 mod field;
 mod flinch;
 mod gem;
 mod lifecycle;
+pub(crate) mod metronome;
 mod side;
+pub(crate) mod sleep;
 mod slot;
 mod stall;
 mod status;
+mod status_operations;
 mod terrain;
+pub(crate) mod toxic;
 mod volatile;
 mod weather;
 
@@ -45,10 +52,11 @@ pub(crate) use lifecycle::At;
 pub use side::{LightScreen, Reflect, Safeguard, SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
 pub(crate) use stall::works as stall_works;
-pub use status::{Paralysis, Status};
+pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
-    Charge, ChillyReception, ChoiceLock, DragonCheer, Endure, Flinch, Gem, HelpingHand, Imprison,
-    Ingrain, MagnetRise, MustRecharge, Protect, Stall, Volatile,
+    Charge, ChillyReception, ChoiceLock, Confusion, DragonCheer, Endure, FlashFire, Flinch, Gem,
+    HelpingHand, Imprison, Ingrain, MagnetRise, Metronome, MustRecharge, Protect, Stall,
+    Substitute, Volatile,
 };
 
 use crate::battle::Battle;

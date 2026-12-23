@@ -1,9 +1,11 @@
 //! Magnet Rise: its user floats for 5 turns, this one included, so Ground moves don't
 //! affect it.
 //!
-//! Before it's used, its check (Showdown's `onTry`, which comes with `PrepareHit`) fails
-//! it if the user has used Ingrain, with `-fail` and `[still]` (`use_move.rs`). Smack
-//! Down's condition fails it too, and Gravity cancels it there; neither is ported. Then
+//! Before it's used, its own check (Showdown's `onTry`, `MoveHooks::try_use`) fails it if
+//! the user has used Ingrain, with `-fail` and `[still]` (`move_checks.rs`). Smack Down's
+//! condition fails it too, which isn't ported. Under Gravity it's disabled, and stopped
+//! at `BeforeMove` if chosen before (`moves/gravity.rs`), so its own Gravity check, for
+//! the Z-move, can't be reached. Gravity starting brings its holder down. Then
 //! it starts a condition on its user, `-start|p1a: Metagross|Magnet Rise`, and fails if
 //! it's already there. The condition keeps its holder off the ground (`grounded.rs`):
 //! a Ground move doesn't affect it, saying `-immune|p1a: Metagross`. It counts down in
@@ -18,8 +20,9 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, MagnetRise, Volatile};
 use crate::moves::ingrain;
+use crate::status_guards::Refusal;
 use crate::trace::Holding;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -29,6 +32,8 @@ fn effect() -> Effect {
 }
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    // Showdown's `onTry`: it fails loudly if its user has used Ingrain.
+    try_use: Some(|battle, user| ingrain::has(battle, user).then_some(Refusal::Loud)),
     try_hit: None,
     hit: |battle, user, _| {
         if has(battle, user) {
@@ -43,21 +48,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         Ok(true)
     },
 };
-
-/// Its check before it's used, Showdown's `onTry`: it fails if its user has used
-/// Ingrain.
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "it's a `PrepareHit`, whose other checks can stop the battle"
-)]
-pub(crate) fn can_go_ahead(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    _: MoveId,
-    _: u8,
-) -> Result<bool, StepError> {
-    Ok(!ingrain::has(battle, user))
-}
 
 /// What the condition does beyond keeping its holder off the ground: it lasts 5 turns,
 /// counted down in step 18 of the end of the turn, and says so when it ends.

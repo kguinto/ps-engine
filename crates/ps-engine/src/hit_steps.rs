@@ -5,31 +5,33 @@
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first. Then, target by target, Psychic Terrain stops a
-//! move with raised priority at a grounded foe, then Protect stops a move with its flag,
-//! each saying so with `-activate`, then the targets' effects can stop it (Sturdy's, Volt Absorb's), as
-//! Showdown's `TryHit` handlers at priorities 4, 3 and 0. Then the target's types can
-//! make it immune, then a Dark type is immune to a move made faster by Prankster, and
-//! then accuracy is rolled for each target, unless the move can't miss. A move's own code
-//! can change its accuracy first, as Thunder's does in rain and sun, then effects change
-//! it, such as Compound Eyes, Wide Lens and Bright Powder, then stat stages, which Keen
-//! Eye's holder's moves ignore for evasion. A one-hit knockout move's own immunity comes
-//! just before its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon
-//! also gets `[miss]` on its `move` line. Last, a move such as Feint ends its targets'
-//! Protect.
+//! move with raised priority at a grounded foe, then Protect stops a move with its
+//! flag, each saying so with `-activate`, then the targets' effects can stop it
+//! (Sturdy's, Volt Absorb's), as Showdown's `TryHit` handlers at priorities 4, 3 and 0.
+//! Then the target's types can make it immune, then a Grass type is immune to a powder
+//! move such as Spore, and a Dark type to a move made faster by Prankster
+//! (`hit_immunity.rs`), and then accuracy is rolled for each target, unless the move
+//! can't miss, as it can't once a target's Flash Fire has taken it. A move's own code
+//! can change its accuracy first, as Thunder's does in rain and sun, then effects
+//! change it, such as Compound Eyes, Wide Lens and Bright Powder, then stat stages,
+//! which Keen Eye's holder's moves ignore for evasion. A one-hit knockout move's own
+//! immunity comes just before its accuracy. A miss is written as `-miss`; a move aimed
+//! at one Pokémon also gets `[miss]` on its `move` line. Last, a move such as Feint
+//! ends its targets' Protect.
 
 use std::borrow::Cow;
 
-use ps_data::{Accuracy, MoveCategory, MoveFlag, Ohko};
+use ps_data::{Accuracy, MoveFlag, Ohko};
 
 use crate::Handler;
 use crate::battle::Battle;
 use crate::conditions::{At, Protect, Terrain};
 use crate::effects;
 use crate::grounded::Grounded;
+use crate::hit_immunity;
 use crate::modifier::Modifier;
 use crate::moves::{self, Usable};
 use crate::trace::Holding;
-use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, Effect, LineKind, MoveId, MoveTarget, PokemonId, RollId, StepError,
     Tag, TypeName,
@@ -64,6 +66,8 @@ pub(crate) fn reached(
     // Showdown's `TryHit` event, target by target: Psychic Terrain at priority 4, then
     // Protect at 3, then the targets' effects, as Sturdy does for a one-hit knockout move.
     let mut tried = Vec::new();
+    // Once Flash Fire takes the move, it can't miss any other target.
+    let mut sure = false;
     for &target in targets {
         if psychic_terrain_stops(battle, usable, user, target)
             || protect_stops(battle, usable, user, target)?
@@ -72,27 +76,36 @@ pub(crate) fn reached(
         }
         if try_hit_effects(battle, usable, user, target)? {
             tried.push(target);
+        } else {
+            sure |= effects::flash_fire_took(battle, usable, user, target);
         }
     }
     let targets = &tried[..];
     let mut left = Vec::new();
     for &target in targets {
-        if immunity(battle, usable, user, target) {
+        if hit_immunity::immunity(battle, usable, user, target) {
             left.push(target);
         }
     }
     let mut affected = Vec::new();
     for target in left {
-        if prankster_affects(battle, usable, user, target) {
+        if hit_immunity::powder_affects(battle, usable, user, target)
+            && hit_immunity::prankster_affects(battle, usable, user, target)
+        {
             affected.push(target);
         }
     }
     let mut reached = Vec::new();
     for target in affected {
-        if !ohko_affects(battle, usable, target) {
+        if !hit_immunity::ohko_affects(battle, usable, target) {
             continue;
         }
-        let Some(accuracy) = accuracy(battle, usable, user, target)? else {
+        let accuracy = if sure {
+            None
+        } else {
+            accuracy(battle, usable, user, target)?
+        };
+        let Some(accuracy) = accuracy else {
             reached.push(target);
             continue;
         };
@@ -233,96 +246,6 @@ fn break_protection(
     Ok(())
 }
 
-/// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
-/// says so if not. Status moves ignore types unless their data says otherwise, and
-/// Scrappy's holder's Normal and Fighting moves ignore them. A Ground move affects only
-/// Pokémon on the ground.
-fn immunity(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, target: PokemonId) -> bool {
-    let data = usable.data;
-    if data
-        .ignore_immunity
-        .unwrap_or(data.category == MoveCategory::Status)
-    {
-        return true;
-    }
-    let mut args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
-    if data.r#type == TypeName::Ground {
-        match battle.grounded(target) {
-            Grounded::Yes => return true,
-            Grounded::Flying | Grounded::MagnetRise => {}
-            Grounded::Levitate => {
-                let levitate = AbilityId::new("levitate").expect("an ability");
-                let from = Arg::Effect(Effect::Ability(levitate));
-                args.push(Arg::Tag(Tag::From, Some(Box::new(from))));
-            }
-        }
-    } else {
-        let types = battle.state.pokemon(target).types();
-        // Scrappy makes its holder's Normal and Fighting moves ignore immunity.
-        let scrappy = AbilityId::new("scrappy").expect("an ability");
-        let ignored = battle.state.pokemon(user).ability() == scrappy
-            && matches!(data.r#type, TypeName::Normal | TypeName::Fighting);
-        if ignored || !type_chart::immune(battle.patch, data.r#type, types) {
-            return true;
-        }
-    }
-    battle.add(LineKind::Immune, args);
-    false
-}
-
-/// Whether a move made faster by Prankster can affect its target, and says so if not:
-/// a Dark-type foe is immune, as Showdown's `hitStepTryImmunity`. Showdown adds a hint
-/// first, unless the move's status is one the target's types couldn't have anyway.
-fn prankster_affects(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-) -> bool {
-    let prankster = AbilityId::new("prankster").expect("an ability");
-    let boosted = usable.data.category == MoveCategory::Status
-        && battle.state.pokemon(user).ability() == prankster;
-    let types = battle.state.pokemon(target).types();
-    if !boosted || user.side == target.side || !type_chart::immune_to_prankster(types) {
-        return true;
-    }
-    let immune_anyway = usable
-        .data
-        .status
-        .is_some_and(|status| type_chart::immune_to_status(status, types));
-    if !immune_anyway {
-        let hint = "Since gen 7, Dark is immune to Prankster moves.";
-        battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
-    }
-    battle.add(
-        LineKind::Immune,
-        vec![Arg::Pokemon(battle.pokemon_ref(target))],
-    );
-    false
-}
-
-/// Whether a one-hit knockout move can affect its target, and says so if not, as the
-/// start of Showdown's `hitStepAccuracy`: Sheer Cold doesn't affect Ice types. Showdown
-/// also makes a target of a higher level immune, which can't happen at Champions' level
-/// 50.
-fn ohko_affects(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool {
-    if usable.data.ohko != Some(Ohko::Ice)
-        || !battle
-            .state
-            .pokemon(target)
-            .types()
-            .contains(&TypeName::Ice)
-    {
-        return true;
-    }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
-        Arg::Tag(Tag::Ohko, None),
-    ];
-    battle.add(LineKind::Immune, args);
-    false
-}
-
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
 /// `hitStepAccuracy`. Effects change it first, such as the user's Wide Lens and the
 /// target's Bright Powder (`ModifyAccuracy`), then its user's accuracy and its target's
@@ -407,8 +330,8 @@ fn try_hit_effects(
     Ok(true)
 }
 
-/// What the target's and the user's effects make of a move's accuracy together, as
-/// Showdown's `ModifyAccuracy` event.
+/// What the target's and the user's effects and Gravity make of a move's accuracy
+/// together, as Showdown's `ModifyAccuracy` event.
 fn modified(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -424,8 +347,45 @@ fn modified(
         hook.map(|hook| (hook.priority, hook.run))
     });
     let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
-    Ok(gathered
+    let by_effects = gathered
         .into_iter()
-        .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
-        .fold(Modifier::ONE, Modifier::chain))
+        .filter_map(|handler| {
+            (handler.hook)(battle, handler.holder, usable).map(|m| (handler.priority, m))
+        })
+        .collect();
+    Ok(chain_with_gravity(
+        by_effects,
+        moves::gravity::accuracy(battle),
+    ))
+}
+
+/// Chains the Pokémon's effects' multipliers, in order with their priorities, and
+/// Gravity's, if it's there. Gravity, a condition on the field, has priority 0 and sorts
+/// as if it had a Speed of 0: after the Pokémon's effects at 0 or above, before those
+/// below, such as Compound Eyes's at -1 and Wide Lens's at -2. Each chain is rounded, so
+/// the order can matter.
+fn chain_with_gravity(by_effects: Vec<(i8, Modifier)>, gravity: Option<Modifier>) -> Modifier {
+    let (first, after): (Vec<_>, Vec<_>) = by_effects
+        .into_iter()
+        .partition(|(priority, _)| *priority >= 0);
+    let chain = |from, list: Vec<(i8, Modifier)>| {
+        list.into_iter().map(|(_, m)| m).fold(from, Modifier::chain)
+    };
+    let modifier = chain(Modifier::ONE, first);
+    let modifier = gravity.map_or(modifier, |gravity| modifier.chain(gravity));
+    chain(modifier, after)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gravity_chains_before_effects_at_negative_priority() {
+        // Compound Eyes (-1) and Wide Lens (-2) under Gravity: Showdown's order gives
+        // 9780; Gravity last would give 9781.
+        let effects = vec![(-1, Modifier::of(5325)), (-2, Modifier::of(4505))];
+        let chained = chain_with_gravity(effects, Some(Modifier::of(6840)));
+        assert_eq!(chained, Modifier::of(9780));
+    }
 }

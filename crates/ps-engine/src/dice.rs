@@ -116,6 +116,9 @@ impl<'a> Dice<'a> {
         numerator: u32,
         denominator: u32,
     ) -> Result<bool, StepError> {
+        // A chance above certain, as an accuracy raised past 100, is certain: Showdown
+        // still draws a number for it.
+        let numerator = numerator.min(denominator);
         let chosen = match self.rolls.chosen.get(&id) {
             Some(RollValue::Happens(happens)) => Some(*happens),
             Some(_) => {

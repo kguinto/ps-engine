@@ -6,9 +6,9 @@
 //! against recordings of Showdown, in `parity/`.
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
-    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice, SideId,
-    SlotChoice, SpeciesId, StatsTable, StepOutput, Tag, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MagnetRise,
+    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice,
+    SideId, SlotChoice, SpeciesId, StatsTable, StepOutput, Tag, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -239,4 +239,59 @@ fn magnet_rise_keeps_its_user_out_of_reach_of_ground_moves_for_five_turns() {
         state = output.state;
     }
     assert_eq!(ended, 1);
+}
+
+#[test]
+fn gravity_brings_down_a_magnet_rise_holder_without_ending_it_aloud() {
+    let state = started(
+        vec![
+            set("metagross", "honeygather", &["magnetrise"]),
+            set("clefable", "honeygather", &["gravity"]),
+        ],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    // Metagross is faster: it floats, then Gravity brings it down.
+    let output = turn(&state, 0, None, None);
+    let kinds = kinds(&output);
+    let start = kinds
+        .iter()
+        .position(|kind| *kind == LineKind::FieldStart)
+        .unwrap();
+    assert_eq!(kinds[start + 1], LineKind::Activate);
+    assert!(!kinds.contains(&LineKind::VolatileEnd));
+    assert!(
+        output
+            .state
+            .pokemon(P1A)
+            .volatiles()
+            .get::<MagnetRise>()
+            .is_none()
+    );
+}
+
+#[test]
+fn gravity_stops_a_magnet_rise_chosen_before_it_started() {
+    let state = started(
+        vec![
+            snorlax(&["magnetrise"]),
+            set("clefable", "honeygather", &["gravity"]),
+        ],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    // Clefable is faster, so Gravity is up before Snorlax's Magnet Rise.
+    let output = turn(&state, 0, None, None);
+    let cant = lines(&output)
+        .into_iter()
+        .find(|line| line.kind == LineKind::Cant)
+        .expect("Gravity stops it");
+    assert!(matches!(&cant.args[0], Arg::Pokemon(p) if p.id == P1A));
+    assert_eq!(cant.args.len(), 3, "Gravity, then the move");
+    assert!(
+        output
+            .state
+            .pokemon(P1A)
+            .volatiles()
+            .get::<MagnetRise>()
+            .is_none()
+    );
 }

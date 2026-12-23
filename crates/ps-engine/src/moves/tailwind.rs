@@ -11,6 +11,7 @@ use crate::conditions::{ConditionHooks, ConditionResidual, SideCondition, Tailwi
 const TURNS: u8 = 4;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let tailwind = SideCondition::Tailwind(Tailwind {});

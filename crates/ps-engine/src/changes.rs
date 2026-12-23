@@ -1,15 +1,14 @@
-//! The ways effects change a battle: HP, PP, stat stages, status, items, abilities,
-//! weather and terrain.
+//! The ways effects change a battle: HP, PP, stat stages, items, abilities, weather and
+//! terrain. Statuses are given and cured in `set_status.rs`.
 //!
 //! Effects never change the state themselves; they call these, which change it and write
-//! the log lines, as Showdown's `damage`, `heal`, `setStatus`, `useItem`, `setAbility`,
-//! `setWeather` and `setTerrain` do. Stats are changed in `stat_changes.rs`, where
-//! effects such as Clear Body are asked first. Showdown also asks other effects whether
-//! each of these changes may happen, and tells them afterwards. Of the effects the
-//! engine has ported, Endure, Sturdy, Rock Head and Focus Sash answer for damage, and
-//! Unnerve for eating a berry; a battle stops before one that isn't ported can come in
-//! (`effects.rs`). Electric Terrain does answer whether a status may start, but only to
-//! stop sleep.
+//! the log lines, as Showdown's `damage`, `heal`, `useItem`, `setAbility`, `setWeather`
+//! and `setTerrain` do. Stats are changed in `stat_changes.rs`, where effects such as
+//! Clear Body are asked first, and statuses in `set_status.rs`. Showdown also asks other
+//! effects whether each of these changes may happen, and tells them afterwards. Of the
+//! effects the engine has ported, Endure, Sturdy, Rock Head and Focus Sash answer for
+//! damage, and Unnerve for eating a berry; a battle stops before one that isn't ported
+//! can come in (`effects.rs`).
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
@@ -24,15 +23,12 @@ use ps_data::AbilityFlag;
 
 use crate::Handler;
 use crate::battle::Battle;
-use crate::conditions::{ConditionKind, Endure, Status, Terrain, Weather};
+use crate::conditions::{ConditionKind, Endure, Terrain, Weather};
 use crate::effects;
-use crate::id::status_condition;
 use crate::modifier::Modifier;
 use crate::trace::Holding;
-use crate::type_chart;
 use crate::{
-    AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StatusId,
-    StepError, Tag,
+    AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError, Tag,
 };
 
 /// How an item is used up, for its `-enditem` line.
@@ -48,6 +44,17 @@ enum Ending {
 /// them last longer.
 const TURNS: u8 = 5;
 const LONGER_TURNS: u8 = 8;
+
+/// Whether damage is a move's, as Showdown's `effect.effectType === 'Move'` in a
+/// `Damage` handler: an attack's hit, which has no cause, or a confused Pokémon hurting
+/// itself, which Showdown deals as a move of its own.
+pub(crate) fn by_move(cause: Option<Effect>) -> bool {
+    match cause {
+        None => true,
+        Some(Effect::Condition(id)) => id.as_str() == "confusion",
+        Some(_) => false,
+    }
+}
 
 /// What heals a Pokémon, as a heal's line names it.
 #[derive(Clone, Copy)]
@@ -213,83 +220,6 @@ impl Battle<'_> {
         self.damage(target, u32::from(amount), Some((effect, source)));
     }
 
-    /// Gives a Pokémon the status a move's data names, such as Thunder Wave's
-    /// paralysis, as Showdown's `trySetStatus`, and says whether it did. It fails if
-    /// the Pokémon already has a status: Showdown names the status if it's the same
-    /// one, and otherwise says the user's move failed. A Pokémon whose type can't have
-    /// the status is immune.
-    ///
-    /// Safeguard on its side stops a status from someone else, saying so
-    /// (`moves/safeguard.rs`).
-    ///
-    /// The line that starts the status is the same for every status but sleep and
-    /// freeze, which moves can't give yet (`moves.rs`).
-    ///
-    /// # Errors
-    ///
-    /// If something unported would decide it, as Infiltrator against Safeguard.
-    pub(crate) fn set_status_by_move(
-        &mut self,
-        target: PokemonId,
-        status: StatusId,
-        user: PokemonId,
-    ) -> Result<bool, StepError> {
-        let pokemon = self.state.pokemon(target);
-        if pokemon.hp() == 0 || self.state.position(target).is_none() {
-            return Ok(false);
-        }
-        let text = |status| Arg::Text(status_condition(status).as_str().into());
-        if let Some(now) = pokemon.status() {
-            if now == status {
-                let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text(now)];
-                self.add(LineKind::Fail, args);
-            } else {
-                self.add(LineKind::Fail, vec![Arg::Pokemon(self.pokemon_ref(user))]);
-                self.attr_last_move(Tag::Still, None);
-            }
-            return Ok(false);
-        }
-        if type_chart::immune_to_status(status, pokemon.types()) {
-            self.add(
-                LineKind::Immune,
-                vec![Arg::Pokemon(self.pokemon_ref(target))],
-            );
-            return Ok(false);
-        }
-        // Safeguard on its side stops a status from someone else, and says so.
-        if crate::moves::safeguard::stops(self, target, user)? {
-            let safeguard = Effect::Move(MoveId::new("safeguard").expect("a move"));
-            let args = vec![
-                Arg::Pokemon(self.pokemon_ref(target)),
-                Arg::Effect(safeguard),
-            ];
-            self.add(LineKind::Activate, args);
-            return Ok(false);
-        }
-        self.set_status(target, status);
-        let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text(status)];
-        self.add(LineKind::Status, args);
-        Ok(true)
-    }
-
-    /// Gives a Pokémon a status from a move's side effect, as Showdown's `trySetStatus`
-    /// for one: nothing is said if it already has a status, or its type can't have
-    /// this one. Only paralysis is ported; the caller stops before any other.
-    pub(crate) fn set_status_by_side_effect(&mut self, target: PokemonId, status: StatusId) {
-        let pokemon = self.state.pokemon(target);
-        if pokemon.hp() == 0
-            || self.state.position(target).is_none()
-            || pokemon.status().is_some()
-            || type_chart::immune_to_status(status, pokemon.types())
-        {
-            return;
-        }
-        self.set_status(target, status);
-        let text = Arg::Text(status_condition(status).as_str().into());
-        let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text];
-        self.add(LineKind::Status, args);
-    }
-
     /// Starts using up a Pokémon's item, as Showdown's `useItem`, and says whether it
     /// can. The item's own effect comes next, then [`Battle::use_up_item`].
     pub(crate) fn use_item(&mut self, holder: PokemonId) -> bool {
@@ -368,17 +298,6 @@ impl Battle<'_> {
         }
         self.add(LineKind::EndItem, args);
         true
-    }
-
-    /// Gives a Pokémon a status, with no line.
-    fn set_status(&mut self, pokemon: PokemonId, status: StatusId) {
-        let started = Status::starting(status).expect("only statuses the engine plays are set");
-        self.number_status(pokemon);
-        self.state.pokemon_mut(pokemon).set_status(started);
-        self.trace_change(|battle| Change::Status {
-            pokemon: battle.pokemon_ref(pokemon),
-            status,
-        });
     }
 
     /// Sets a Pokémon's HP, with no line.

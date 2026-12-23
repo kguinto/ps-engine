@@ -15,6 +15,7 @@ use super::MoveHooks;
 use crate::MoveId;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         if !battle.can_bring_in(user.side) {
