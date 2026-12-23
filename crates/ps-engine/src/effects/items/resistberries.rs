@@ -66,7 +66,8 @@ fn weaken(
     let &(_, kind) = BERRIES.iter().find(|(id, _)| *id == berry.as_str())?;
     // A hit on its holder's substitute doesn't eat it.
     let behind = crate::moves::substitute::hits_substitute(battle, hit.usable, hit.user, holder);
-    let weakens = !behind && hit.kind() == kind && (kind == TypeName::Normal || effectiveness > 0);
+    let weakens =
+        !behind && hit.kind() == Some(kind) && (kind == TypeName::Normal || effectiveness > 0);
     if !weakens || !battle.eat_item(holder) {
         return None;
     }

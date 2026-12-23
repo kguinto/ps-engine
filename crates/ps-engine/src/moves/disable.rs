@@ -1,0 +1,134 @@
+//! Disable: its target can't use the move it used last for a few turns.
+//!
+//! It fails if its target hasn't used a move since it came in, or last used Struggle
+//! (Showdown's `onTryHit`), and if the target has it already. Effects that keep
+//! conditions off, such as Aroma Veil, are asked next (`status_guards.rs`). The condition
+//! is then started, and numbered, but fails at once if the move has no PP left, as
+//! Showdown's `onStart` does; otherwise it says `-start|p1a: Dragapult|Disable|Body
+//! Slam` and keeps the move (Showdown's `effectState.move`). It lasts 5 turns, counting
+//! the one it starts in, or 4 if its target's move this turn is still to come. It
+//! counts down at the end of the turn, in step 17 (`end_of_turn.rs`), and says
+//! `-end|p1a: Dragapult|Disable` when it runs out. Baton Pass leaves it behind
+//! (Showdown's `noCopy`).
+//!
+//! While it's there:
+//!
+//! - as each turn starts, the move is disabled (`next_turn.rs`), as Showdown's
+//!   `onDisableMove`; with nothing left, its holder Struggles (`moves/struggle.rs`);
+//! - the move, chosen before Disable started, is stopped as its holder goes to use it,
+//!   `cant|p1a: Dragapult|Disable|Body Slam`, taking no PP: Showdown's `onBeforeMove`,
+//!   at priority 7 (`move_checks.rs`).
+//!
+//! Cursed Body starts it too in Showdown, which isn't ported
+//! (`effects/abilities/cursedbody.rs`).
+
+use super::MoveHooks;
+use crate::battle::Battle;
+use crate::conditions::{At, ConditionHooks, ConditionResidual, Disable, Volatile};
+use crate::trace::Holding;
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+
+fn id() -> MoveId {
+    MoveId::new("disable").expect("Disable is a move")
+}
+
+pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
+    try_hit: Some(|battle, _, target| {
+        battle
+            .state
+            .pokemon(target)
+            .last_move()
+            .is_some_and(|last| !super::struggle::is(last))
+    }),
+    hit: |battle, user, target| {
+        let pokemon = battle.state.pokemon(target);
+        // Showdown's `addVolatile` fails on a Pokémon that has it already.
+        if pokemon.hp() == 0 || disabled(battle, target).is_some() {
+            return Ok(false);
+        }
+        let Some(last) = pokemon.last_move() else {
+            return Ok(false);
+        };
+        if battle
+            .volatile_refused(target, "disable", user, Effect::Move(id()))?
+            .is_some()
+        {
+            return Ok(true);
+        }
+        let turns = if battle.will_move(target) { 4 } else { 5 };
+        let condition = Volatile::Disable(Disable { move_id: last });
+        battle.start_volatile(target, condition, Some(turns));
+        let out_of_pp = battle
+            .state
+            .pokemon(target)
+            .moves()
+            .iter()
+            .any(|slot| slot.id == last && slot.pp == 0);
+        if out_of_pp {
+            battle.remove_condition(At::Volatile(target, "disable"));
+            return Ok(false);
+        }
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(target)),
+            Arg::MoveCondition(id()),
+            Arg::Effect(Effect::Move(last)),
+        ];
+        battle.add(LineKind::VolatileStart, args);
+        Ok(true)
+    },
+};
+
+/// What the condition does beyond disabling and stopping its move: it counts down at
+/// the end of the turn, and says so when it ends.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: true,
+    residual: Some(ConditionResidual {
+        order: Some(17),
+        sub_order: 2,
+        run: None,
+        unported: None,
+    }),
+    end: Some(end),
+    no_copy: true,
+    drag_out: None,
+};
+
+fn end(battle: &mut Battle<'_>, holding: Holding, _: Effect) {
+    if let Holding::Pokemon(holder) = holding {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(holder)),
+            Arg::MoveCondition(id()),
+        ];
+        battle.add(LineKind::VolatileEnd, args);
+    }
+}
+
+/// The move a Pokémon's Disable keeps it from using, if it has one.
+fn disabled(battle: &Battle<'_>, pokemon: PokemonId) -> Option<MoveId> {
+    battle
+        .state
+        .pokemon(pokemon)
+        .volatiles()
+        .get::<Disable>()
+        .map(|disable| disable.move_id)
+}
+
+/// Whether a Pokémon's Disable disables one of its moves as the turn starts.
+pub(crate) fn disables(battle: &Battle<'_>, pokemon: PokemonId, chosen: MoveId) -> bool {
+    disabled(battle, pokemon) == Some(chosen)
+}
+
+/// Stops the disabled move as its holder goes to use it, and says so.
+pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveId) -> bool {
+    if !disables(battle, user, chosen) {
+        return false;
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::MoveCondition(id()),
+        Arg::Effect(Effect::Move(chosen)),
+    ];
+    battle.add(LineKind::Cant, args);
+    true
+}
