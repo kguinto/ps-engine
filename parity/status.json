@@ -469,7 +469,7 @@
     "attack/insomnia-and-safeguard": "match",
     "attack/kings-rock-in-wonder-room": "match",
     "attack/last-pokemon-knocked-out-ends-the-battle": "match",
-    "attack/last-pokemon-of-both-sides-knocked-out-by-explosion": "unported: move: Explosion",
+    "attack/last-pokemon-of-both-sides-knocked-out-by-explosion": "match",
     "attack/life-orb": "match",
     "attack/life-orb-and-passho-berry": "match",
     "attack/lowers-own-stats": "match",
@@ -527,10 +527,10 @@
     "attack/thunder-wave-does-not-affect-electric-or-ground-types": "match",
     "attack/thunder-wave-on-a-paralysed-pokemon": "match",
     "attack/tri-attack-usually-does-nothing-more": "match",
-    "attack/triple-axel-accuracy-with-lowered-accuracy": "unported: move: Triple Axel",
-    "attack/triple-axel-accuracy-with-lowered-evasion": "unported: move: Triple Axel",
-    "attack/triple-axel-accuracy-with-stages": "unported: move: Triple Axel",
-    "attack/triple-axel-stops-on-miss": "unported: move: Triple Axel",
+    "attack/triple-axel-accuracy-with-lowered-accuracy": "match",
+    "attack/triple-axel-accuracy-with-lowered-evasion": "unported: move: Sweet Scent",
+    "attack/triple-axel-accuracy-with-stages": "match",
+    "attack/triple-axel-stops-on-miss": "match",
     "attack/volt-absorb-and-lightning-rod": "match",
     "attack/will-o-wisp-on-a-fire-type": "match",
     "choice/both-mega-evolving-is-refused": "match",
@@ -1809,9 +1809,9 @@
       "unported": 133
     },
     "move": {
-      "ported": 30,
+      "ported": 31,
       "quiet": 0,
-      "unported": 250
+      "unported": 249
     }
   }
 }

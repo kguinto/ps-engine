@@ -109,6 +109,7 @@ mod modifier;
 mod move_checks;
 mod move_result;
 mod moves;
+mod multiaccuracy;
 mod next_turn;
 mod numbering;
 mod paralysis;

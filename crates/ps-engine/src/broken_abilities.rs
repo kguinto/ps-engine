@@ -7,6 +7,8 @@
 //! as Rough Skin. Showdown sets the move as active when it's used and clears it at the
 //! end of the move's action, after Pokémon it forced out have been dragged out, so a
 //! Pokémon dragged in by it comes in under it too. Only while its user is on the field.
+//! A Pokémon that comes in for U-turn's user doesn't: Showdown asks for that switch
+//! after clearing the move.
 //!
 //! The engine keeps the move as [`ActiveMove`] on the battle, set in `use_move.rs` just
 //! before the move is aimed and cleared in `turn.rs` after the drag. Effects that come
