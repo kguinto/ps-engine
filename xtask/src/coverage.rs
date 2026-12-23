@@ -6,10 +6,13 @@
 //! `parity/harness/src/coverage.ts` does the measuring. This finds what it needs: the
 //! Showdown builds, the random battles in `.cache/`, and the copy of ps-data that Cargo
 //! downloaded, so that the effects listed are those of the commit the engine is pinned to.
-//! It also passes on `parity/coverage-excluded.toml`, which Node can't read.
+//! It also passes on `parity/coverage-excluded.toml`, which Node can't read, as JSON in a
+//! temporary file: as an argument, it would be longer than Linux lets one be (128 KiB). The
+//! file is named for this process, so that runs at the same time each have their own.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{self, Command};
+use std::{env, fs};
 
 use parity_files::exclusions;
 use serde::Deserialize;
@@ -43,7 +46,10 @@ pub fn write() -> Result<(), String> {
     }
     let path = |path: &Path| path.display().to_string();
     let (data, parity) = (path(&game_data()?), path(&root().join("parity")));
-    let exclusions = serde_json::to_string(&exclusions(&repo)?).map_err(|e| e.to_string())?;
+    let file = env::temp_dir().join(format!("ps-engine-exclusions-{}.json", process::id()));
+    let json = serde_json::to_string(&exclusions(&repo)?).map_err(|e| e.to_string())?;
+    fs::write(&file, json).map_err(|e| format!("{}: {e}", file.display()))?;
+    let exclusions = path(&file);
     let effect_list = path(&root().join("crates/ps-engine/effects-with-code.txt"));
     let args = [
         &versions,
@@ -53,7 +59,10 @@ pub fn write() -> Result<(), String> {
         &exclusions,
         &effect_list,
     ];
-    harness::node("coverage", &args.map(String::as_str))
+    let measured = harness::node("coverage", &args.map(String::as_str));
+    // It's only for this run, so failing to delete it doesn't matter.
+    let _ = fs::remove_file(&file);
+    measured
 }
 
 /// The `data` folder of the ps-data commit that `Cargo.toml` pins.

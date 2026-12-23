@@ -37,9 +37,9 @@
 //          <random folder> <exclusions> <effect list>
 //
 // <versions> is JSON: the Showdown builds there are, oldest first. <game data> is
-// ps-data's `data` folder. <effect list> is the file the engine's list goes in. <exclusions> is JSON too: what's in
-// `parity/coverage-excluded.toml`, which is left out. It fails if any of that has run,
-// or needs something that Showdown has never had.
+// ps-data's `data` folder. <effect list> is the file the engine's list goes in.
+// <exclusions> is a JSON file: what's in `parity/coverage-excluded.toml`, which is left
+// out. It fails if any of that has run, or needs something that Showdown has never had.
 
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -152,7 +152,7 @@ const {
   engine: methods,
   generation,
 } = results[0] as Measured;
-const excluded = JSON.parse(exclusions) as Exclusion[];
+const excluded = JSON.parse(readFileSync(exclusions, 'utf8')) as Exclusion[];
 // Made as `exercised.json` is, so that each exclusion is checked where it lists the block.
 const effectsAnywhere = reportEffects({ callbacks, withoutCode, generation, uses, ran });
 const engineAnywhere = reportEffects({ callbacks: methods, generation, uses, ran });
