@@ -27,6 +27,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Status, Terrain, Weather};
 use crate::effects;
 use crate::id::status_condition;
+use crate::modifier::Modifier;
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
@@ -140,6 +141,15 @@ impl Battle<'_> {
     ) -> u32 {
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
+        // Ripen doubles what a berry heals, as Showdown's `TryHeal` event.
+        let ripen = AbilityId::new("ripen").expect("an ability");
+        let berry = matches!(cause.0, Effect::Item(item)
+            if self.patch.items[item.as_str()].is_berry == Some(true));
+        let amount = if berry && pokemon.ability() == ripen {
+            Modifier::DOUBLE.apply(amount)
+        } else {
+            amount
+        };
         if amount == 0 || hp == 0 || hp >= max || self.state.position(target).is_none() {
             return 0;
         }
@@ -248,20 +258,45 @@ impl Battle<'_> {
 
     /// Starts eating a Pokémon's berry, as Showdown's `eatItem`, and says whether it can.
     /// It can't while a foe on the field has Unnerve and it has started, which says
-    /// nothing (Showdown's `onFoeTryEatItem`). The berry's own effect comes next, then
+    /// nothing (Showdown's `onFoeTryEatItem`). Ripen says it's about to be eaten. The berry's own effect comes next, then
     /// [`Battle::use_up_item`].
     pub(crate) fn eat_item(&mut self, holder: PokemonId) -> bool {
+        let pokemon = self.state.pokemon(holder);
+        let Some(item) = pokemon.item() else {
+            return false;
+        };
+        if pokemon.hp() == 0 || self.state.position(holder).is_none() {
+            return false;
+        }
         let unnerve = AbilityId::new("unnerve").expect("an ability");
         let unnerved = self.foes(holder).into_iter().any(|foe| {
             let foe = self.state.pokemon(foe);
-            foe.ability() == unnerve && foe.seeking
+            foe.ability() == unnerve && foe.ability_state.seeking
         });
-        !unnerved && self.end_item(holder, Ending::Eaten)
+        if unnerved {
+            return false;
+        }
+        // Ripen says so as its holder is about to eat (`onTryEatItem`), and notes a berry
+        // that halves a hit, to halve it again (`onEatItem`).
+        let ripen = AbilityId::new("ripen").expect("an ability");
+        let ripened = self.state.pokemon(holder).ability() == ripen;
+        if ripened {
+            let args = vec![
+                Arg::Pokemon(self.pokemon_ref(holder)),
+                Arg::Effect(Effect::Ability(ripen)),
+            ];
+            self.add(LineKind::Activate, args);
+        }
+        let eaten = self.end_item(holder, Ending::Eaten);
+        if eaten && ripened {
+            self.state.pokemon_mut(holder).ability_state.berry_weaken = effects::halves_a_hit(item);
+        }
+        eaten
     }
 
     /// Writes the `-enditem` line for an item about to be used up, if it can be. Showdown
     /// asks effects first (`UseItem`, and `TryEatItem` for a berry); of those ported,
-    /// only Unnerve answers, in [`Battle::eat_item`].
+    /// only Unnerve and Ripen answer, in [`Battle::eat_item`].
     fn end_item(&mut self, holder: PokemonId, ending: Ending) -> bool {
         let pokemon = self.state.pokemon(holder);
         let Some(item) = pokemon.item() else {

@@ -25,7 +25,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            battle.state.pokemon_mut(holder).seeking = true;
+            battle.state.pokemon_mut(holder).ability_state.seeking = true;
             seek(battle, holder)
         },
     }),
@@ -34,7 +34,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            if battle.state.pokemon(holder).seeking {
+            if battle.state.pokemon(holder).ability_state.seeking {
                 seek(battle, holder)
             } else {
                 Ok(())

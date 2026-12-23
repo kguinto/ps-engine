@@ -11,12 +11,13 @@
 //! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
 //! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
-//! out (`onDragOut`), as a move is about to hit it (`onTryHit`) and as it's about to
-//! lose HP (`onDamage`). After a move, a condition on its user can act among them too,
-//! as Charge ends (`onAfterMove`, Showdown's sub-order 2 for a condition, before
-//! abilities and items). Some act only in a calculation, such as Choice Scarf on Speed
-//! or Prankster on priority, and have no moments: their files say where the calculation
-//! is.
+//! out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to lose
+//! HP (`onDamage`), and at the end of the damage calculation for a hit by it, on it or
+//! on anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`). After a
+//! move, a condition on its user can act among them too, as Charge ends (`onAfterMove`,
+//! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
+//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
+//! moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -30,6 +31,7 @@ mod abilities;
 mod items;
 
 pub(crate) use abilities::drops_side_effects;
+pub(crate) use items::halves_a_hit;
 
 use std::borrow::Cow;
 
@@ -107,6 +109,9 @@ pub(crate) struct Hooks {
     /// Its holder is attacked: Showdown's `onSourceModifyDamage`, the final change to
     /// damage.
     pub source_modify_damage: Option<ModifyDamage>,
+    /// Anyone is attacked: Showdown's `onAnyModifyDamage`, the final change to damage,
+    /// as Friend Guard has.
+    pub any_modify_damage: Option<ModifyDamage>,
     /// Its holder is about to hit a target with an attack, before the damage is worked
     /// out: Showdown's `onSourceTryPrimaryHit`.
     pub source_try_primary_hit: Option<SourceTryPrimaryHit>,
@@ -145,7 +150,8 @@ pub(crate) struct ModifyAccuracy {
 /// can do something else as it does, as a berry is eaten, so it can change the battle.
 #[derive(Clone, Copy)]
 pub(crate) struct ModifyDamage {
-    /// Showdown's `onModifyDamagePriority` or `onSourceModifyDamagePriority`.
+    /// Showdown's `onModifyDamagePriority`, `onSourceModifyDamagePriority` or
+    /// `onAnyModifyDamagePriority`.
     pub priority: i8,
     /// The multiplier, if it changes anything, given the hit and its type effectiveness
     /// in steps: 1 for super effective, -1 for resisted.
@@ -270,6 +276,7 @@ impl Hooks {
         source_modify_accuracy: None,
         modify_damage: None,
         source_modify_damage: None,
+        any_modify_damage: None,
         source_try_primary_hit: None,
         damage: None,
         after_move_secondary_self: None,

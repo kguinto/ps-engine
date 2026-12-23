@@ -41,6 +41,7 @@
  "attack/drain-heals-user",
  "attack/flinch-slower-target",
  "attack/foul-play-uses-the-targets-attack",
+ "attack/friend-guard-and-solid-rock",
  "attack/fur-coat-in-snow",
  "attack/giga-drain-at-full-hp",
  "attack/helping-hand",
@@ -55,8 +56,10 @@
  "attack/multi-hit-move-knocks-out-with-its-first-hit",
  "attack/neutral-hit",
  "attack/normal-gem-and-helping-hand",
+ "attack/parental-bond-and-shield-dust",
  "attack/resist-berry",
  "attack/resisted-hit",
+ "attack/ripen-and-unnerve",
  "attack/rough-skin-on-contact",
  "attack/sandstorm-and-assault-vest",
  "attack/scale-shot-raises-speed-after-its-hits",
@@ -232,6 +235,7 @@
   "ability:drought": {"scenarios":["ability/drought-starts-sun","attack/solar-power-and-thick-fat","condition/sun-from-drought","condition/sun-prevents-freezing","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/chlorophyll-and-choice-scarf","turn/chlorophyll-and-paralysis"],"subject_of":["ability/drought-starts-sun","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"]},
   "ability:electricsurge": {"scenarios":["ability/electric-surge-starts-terrain","attack/charge-and-electric-terrain","move/electric-terrain-from-electric-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["ability/electric-surge-starts-terrain","move/electric-terrain-from-electric-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"]},
   "ability:fairyaura": {"scenarios":["attack/technician-and-fairy-aura"],"missed":{"onStart":["return;"],"onAnyBasePower":["return;","?.hasAbility","return; (2)"]},"subject_of":["attack/technician-and-fairy-aura"]},
+  "ability:friendguard": {"scenarios":["attack/friend-guard-and-solid-rock"],"subject_of":["attack/friend-guard-and-solid-rock"]},
   "ability:furcoat": {"scenarios":["attack/fur-coat-in-snow"],"subject_of":["attack/fur-coat-in-snow"]},
   "ability:grassysurge": {"scenarios":["ability/grassy-surge-starts-terrain","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["ability/grassy-surge-starts-terrain","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"]},
   "ability:guarddog": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"],"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/guard-dog-stops-roar"]},
@@ -244,8 +248,10 @@
   "ability:mirrorarmor": {"scenarios":["ability/mirror-armor-does-not-return-twice","move/parting-shot-switches-against-mirror-armor"],"subject_of":["ability/mirror-armor-does-not-return-twice"]},
   "ability:noguard": {"scenarios":["attack/crit-ignores-attackers-lowered-attack","attack/foul-play-uses-the-targets-attack","attack/last-pokemon-knocked-out-ends-the-battle","attack/move-retargets-when-its-target-faints","choice/choices-after-the-battle-is-over-are-refused","start/default-choices"]},
   "ability:overgrow": {"scenarios":["attack/drain-heals-user","attack/hits-five-times","attack/sitrus-berry-between-hits"],"missed":{"onModifyAtk":["{ this.debug(\"Overgrow boost\"); return this.chainModify(1.5); }"],"onModifySpA":["{ this.debug(\"Overgrow boost\"); return this.chainModify(1.5); }"]}},
+  "ability:parentalbond": {"scenarios":["attack/parental-bond-and-shield-dust"],"missed":{"onPrepareHit":["return;"]},"subject_of":["attack/parental-bond-and-shield-dust"]},
   "ability:prankster": {"scenarios":["move/prankster-thunder-wave-fails-on-dark-type","turn/trick-room-and-prankster"],"subject_of":["move/prankster-thunder-wave-fails-on-dark-type","turn/trick-room-and-prankster"]},
   "ability:psychicsurge": {"scenarios":["ability/psychic-surge-starts-terrain","move/psychic-terrain-from-psychic-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied"],"subject_of":["ability/psychic-surge-starts-terrain","move/psychic-terrain-from-psychic-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied"]},
+  "ability:ripen": {"scenarios":["attack/ripen-and-unnerve"],"not_run":["onTryHeal","onTryEatItem","onEatItem"],"missed":{"onSourceModifyDamage":["{ target.abilityState.berryWeaken = false; return this.chainModify(0.5); }"]},"subject_of":["attack/ripen-and-unnerve"]},
   "ability:rockhead": {"scenarios":["ability/rock-head-no-recoil","attack/sturdy-and-rock-head"],"subject_of":["ability/rock-head-no-recoil","attack/sturdy-and-rock-head"]},
   "ability:roughskin": {"scenarios":["ability/sheer-force-does-not-stop-rough-skin","attack/rough-skin-on-contact","turn/both-last-pokemon-faint-and-the-last-to-faint-wins"],"subject_of":["ability/sheer-force-does-not-stop-rough-skin","attack/rough-skin-on-contact"]},
   "ability:sandstream": {"scenarios":["ability/sand-stream-starts-sandstorm","attack/sandstorm-and-assault-vest","condition/sandstorm-from-sand-stream","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"],"subject_of":["ability/sand-stream-starts-sandstorm","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"]},
@@ -253,9 +259,10 @@
   "ability:scrappy": {"scenarios":["ability/scrappy-blocks-intimidate"],"missed":{"onModifyMove":["move.ignoreImmunity = {};","{ move.ignoreImmunity[\"Fighting\"] = true; move.ignoreImmunity[\"Normal\"] = true; }"]},"subject_of":["ability/scrappy-blocks-intimidate"]},
   "ability:shadowtag": {"scenarios":["choice/switch-while-trapped-is-refused"]},
   "ability:sheerforce": {"scenarios":["ability/sheer-force-does-not-stop-rough-skin","ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/sheer-force-and-kings-rock"],"subject_of":["ability/sheer-force-does-not-stop-rough-skin","ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/sheer-force-and-kings-rock"]},
-  "ability:shielddust": {"scenarios":["ability/shield-dust-blocks-added-effects"],"subject_of":["ability/shield-dust-blocks-added-effects"]},
+  "ability:shielddust": {"scenarios":["ability/shield-dust-blocks-added-effects","attack/parental-bond-and-shield-dust"],"subject_of":["ability/shield-dust-blocks-added-effects","attack/parental-bond-and-shield-dust"]},
   "ability:snowwarning": {"scenarios":["ability/snow-warning-starts-snow","attack/fur-coat-in-snow","choice/both-mega-evolving-is-refused","condition/snow-from-snow-warning","move/chilly-reception-fails-in-snow-with-no-one-left","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied","turn/mega-evolution-speed-counts-this-turn","turn/mega-evolved-pokemon-faints"],"subject_of":["ability/snow-warning-starts-snow","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"]},
   "ability:solarpower": {"scenarios":["attack/solar-power-and-thick-fat"],"missed":{"onWeather":["|| effect.id === \"desolateland\""]},"subject_of":["attack/solar-power-and-thick-fat"]},
+  "ability:solidrock": {"scenarios":["attack/friend-guard-and-solid-rock"],"subject_of":["attack/friend-guard-and-solid-rock"]},
   "ability:speedboost": {"scenarios":["ability/speed-boost-raises-speed"],"subject_of":["ability/speed-boost-raises-speed"]},
   "ability:sturdy": {"scenarios":["ability/sturdy-survives","attack/sturdy-and-focus-sash","attack/sturdy-and-rock-head"],"subject_of":["ability/sturdy-survives","attack/sturdy-and-focus-sash","attack/sturdy-and-rock-head"]},
   "ability:suctioncups": {"scenarios":["ability/suction-cups-stops-dragging"],"subject_of":["ability/suction-cups-stops-dragging"]},
@@ -263,7 +270,7 @@
   "ability:technician": {"scenarios":["attack/technician-and-fairy-aura","attack/technician-and-normal-gem"],"subject_of":["attack/technician-and-fairy-aura","attack/technician-and-normal-gem"]},
   "ability:thickfat": {"scenarios":["ability/thick-fat-halves-fire-and-ice","attack/blaze-and-thick-fat","attack/solar-power-and-thick-fat"],"subject_of":["ability/thick-fat-halves-fire-and-ice","attack/blaze-and-thick-fat","attack/solar-power-and-thick-fat"]},
   "ability:trace": {"scenarios":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"missed":{"onUpdate":["return;"]},"subject_of":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"outcomes":{"target":{"seen":["a"],"missing":["b"]}}},
-  "ability:unnerve": {"scenarios":["attack/spread-hits-both-foes"],"not_run":["onEnd","onFoeTryEatItem"]},
+  "ability:unnerve": {"scenarios":["attack/ripen-and-unnerve","attack/spread-hits-both-foes"],"not_run":["onEnd"],"subject_of":["attack/ripen-and-unnerve"]},
   "item:assaultvest": {"scenarios":["attack/sandstorm-and-assault-vest","item/assault-vest-weakens-special"],"missed":{"onDisableMove":["&& move.id !== \"mefirst\"","{ pokemon.disableMove(moveSlot.id); }"]},"subject_of":["attack/sandstorm-and-assault-vest","item/assault-vest-weakens-special"]},
   "item:babiriberry": {"scenarios":["item/babiri-berry-halves-steel"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/babiri-berry-halves-steel"]},
   "item:brightpowder": {"scenarios":["item/bright-powder-makes-moves-miss"],"subject_of":["item/bright-powder-makes-moves-miss"]},
@@ -289,7 +296,7 @@
   "item:roseliberry": {"scenarios":["item/roseli-berry-halves-fairy"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/roseli-berry-halves-fairy"]},
   "item:scopelens": {"scenarios":["attack/scope-lens-and-dragon-cheer","item/scope-lens-makes-critical-hits-likelier"],"subject_of":["attack/scope-lens-and-dragon-cheer","item/scope-lens-makes-critical-hits-likelier"]},
   "item:shucaberry": {"scenarios":["item/shuca-berry-halves-ground"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/shuca-berry-halves-ground"]},
-  "item:sitrusberry": {"scenarios":["attack/sitrus-berry-between-hits","start/intimidate-speed-tie"],"missed":{"onTryEatItem":["return false;"]},"subject_of":["attack/sitrus-berry-between-hits"]},
+  "item:sitrusberry": {"scenarios":["attack/ripen-and-unnerve","attack/sitrus-berry-between-hits","start/intimidate-speed-tie"],"missed":{"onTryEatItem":["return false;"]},"subject_of":["attack/sitrus-berry-between-hits"]},
   "item:tangaberry": {"scenarios":["item/tanga-berry-halves-bug"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/tanga-berry-halves-bug"]},
   "item:wacanberry": {"scenarios":["item/wacan-berry-halves-electric"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/wacan-berry-halves-electric"]},
   "item:whiteherb": {"scenarios":["item/white-herb-after-own-attack","start/intimidate-speed-tie","turn/white-herb-after-intimidate"],"not_run":["fling.effect","onAnyAfterMega","onResidual"],"subject_of":["item/white-herb-after-own-attack","turn/white-herb-after-intimidate"]},
@@ -710,8 +717,6 @@
     "return 0;"
    ],
    "modifyDamage": [
-    "&& move.hit > 1",
-    "{ const bondModifier = this.battle.gen > 6 ? 0.25 : 0.5; this.battle.debug(`Parental Bond modifier: ${bondModifier}`); b…",
     "{ baseDamage = this.battle.modify(baseDamage, 0.25); if (bypassProtect !== true && bypassProtect.effectType === \"Ability…",
     "return 1;"
    ]
@@ -848,8 +853,6 @@
     "2007-2016"
    ],
    "modifyDamage": [
-    "497-512",
-    "514-723",
     "3107-3378",
     "3427-3436"
    ]
@@ -1102,11 +1105,7 @@
    ],
    "eatItem": [
     "return false;",
-    "&& this.item !== \"jabocaberry\"",
-    "&& this.item !== \"rowapberry\"",
-    "return false; (2)",
-    "case \"internal\": if (this.staleness !== \"external\") this.staleness = \"internal\"; break;",
-    "return false; (4)"
+    "case \"internal\": if (this.staleness !== \"external\") this.staleness = \"internal\"; break;"
    ],
    "useItem": [
     "&& !this.getItem().isGem",
@@ -1259,11 +1258,7 @@
    ],
    "eatItem": [
     "59-72",
-    "90-120",
-    "121-150",
-    "170-183",
-    "957-1068",
-    "1477-1498"
+    "957-1068"
    ],
    "useItem": [
     "49-73",
