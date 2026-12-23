@@ -5,9 +5,9 @@
 //! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
 //! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
 //! taken, or the move can't be used if there's none left. The log says the move was
-//! used. Metronome's condition counts it (Showdown's `TryMove`,
-//! `conditions/metronome.rs`). Then the steps that decide which targets it reaches run
-//! (`hit_steps.rs`); the move counts as having worked if it reaches one. Then
+//! used. Metronome's condition counts it (Showdown's `TryMove`). Then the steps that
+//! decide which targets it reaches run (`hit_steps.rs`); the move counts as having
+//! worked if it reaches one (`move_result.rs`). Then
 //! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
 //! status, or does what its code does instead; Showdown writes `-fail` for one only where
 //! something said it failed: healing at full HP, a status that can't start
@@ -26,24 +26,24 @@
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
-use ps_data::MoveCategory;
+use ps_data::{MoveCategory, MoveFlag};
 use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
-use crate::conditions::metronome;
 use crate::conditions::{ChoiceLock, Flinch, Volatile};
 use crate::drag;
 use crate::effects;
 use crate::hit_steps;
+use crate::move_result;
 use crate::moves::{self, Usable};
 use crate::paralysis;
 use crate::recharge;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
-    Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId, Position,
-    Question, RollId, Stage, StepError, Tag,
+    AbilityId, Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveTarget,
+    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -80,9 +80,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
     let usable = moves::usable(battle, id)?;
-    // It counts as not working until it reaches a target, as Showdown's
-    // `moveThisTurnResult`.
-    battle.state.pokemon_mut(user).set_move_worked(false);
+    move_result::begin(battle, user);
     let name = Effect::Move(id).name();
     let aim = targets::aim(
         battle,
@@ -99,6 +97,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         || moves::imprison::stops_move(battle, user, id)?
         || paralysis::stops_move(battle, user, position)?
     {
+        // Showdown's `MoveAborted`.
+        moves::charge::move_aborted(battle, user, id);
         return Ok(());
     }
 
@@ -129,16 +129,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         shown,
     ];
     battle.add_move_line(args);
+    say_drawn(battle, &aim);
+    pressure(battle, &usable, user, &aim.targets);
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        effects::after_move(battle, after)?;
+        effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
     }
 
-    // Showdown's `TryMove`: only Metronome's condition is ported.
-    metronome::try_move(battle, user, &usable);
+    move_result::try_move(battle, user, &usable);
 
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
@@ -148,13 +149,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::Accuracy,
     };
-    let reached = hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?;
-    // Showdown's result is finer for a status move that fails once it reaches its target,
-    // but only Metronome asks yet, and its count only matters for an attack.
-    battle
-        .state
-        .pokemon_mut(user)
-        .set_move_worked(!reached.is_empty());
+    let reached = if prepared(battle, &usable, user, occurrence)? {
+        hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
+    } else {
+        Vec::new()
+    };
+    move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
             apply(battle, &usable, user, target, occurrence)?;
@@ -175,7 +175,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         attack::run(battle, &attack)?;
     }
 
-    effects::after_move(battle, after)?;
+    effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
 }
@@ -200,6 +200,35 @@ fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
     true
 }
 
+/// What the user's conditions do after its move, to run with the other effects that act
+/// then: Charge ending after an Electric move.
+fn own_after_move(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+) -> Option<(PokemonId, Effect, effects::Hook)> {
+    moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
+}
+
+/// Whether the move can go ahead, by its own check (`moves::prepare_hit`), as Showdown's
+/// `PrepareHit`: if not, it fails, with `-fail` and `[still]`.
+fn prepared(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    occurrence: u8,
+) -> Result<bool, StepError> {
+    let Some(prepare) = moves::prepare_hit(usable.id) else {
+        return Ok(true);
+    };
+    if prepare(battle, user, usable.id, occurrence)? {
+        return Ok(true);
+    }
+    battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+    battle.attr_last_move(Tag::Still, None);
+    Ok(false)
+}
+
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
 /// for it, unless it's locked already. The lock keeps the move (`conditions/choicelock.rs`).
 fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
@@ -219,6 +248,57 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
         let lock = Volatile::ChoiceLock(ChoiceLock { move_id: id });
         battle.start_volatile(user, lock, None);
     }
+}
+
+/// Says which Pokémon's ability drew the move to it, as Lightning Rod does, once the
+/// `move` line names it (`targets.rs`).
+fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
+    if let Some((holder, ability)) = aim.drawn_by {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(holder)),
+            Arg::Effect(Effect::Ability(ability)),
+        ];
+        battle.add(LineKind::Activate, args);
+    }
+}
+
+/// Takes another PP for each Pokémon the move is aimed at whose Pressure counts against
+/// it, as Showdown's `DeductPP` event: a foe's, not an ally's. A move aimed at the whole
+/// field counts its user's foes; one aimed at either side, none. Some moves, such as
+/// those that strike later, name every foe in their data instead. A move with no target
+/// left counts nobody.
+fn pressure(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, targets: &[PokemonId]) {
+    if targets.is_empty() {
+        return;
+    }
+    let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
+        battle.foes(user)
+    } else {
+        match usable.data.target {
+            MoveTarget::All => battle.foes(user),
+            MoveTarget::AllySide | MoveTarget::FoeSide => Vec::new(),
+            _ => targets.to_vec(),
+        }
+    };
+    let pressure = AbilityId::new("pressure").expect("an ability");
+    let extra = pressured
+        .iter()
+        .filter(|&&id| id.side != user.side && battle.state.pokemon(id).ability() == pressure)
+        .count();
+    if extra == 0 {
+        return;
+    }
+    let id = usable.id;
+    let pp = battle
+        .state
+        .pokemon(user)
+        .moves()
+        .iter()
+        .find(|slot| slot.id == id)
+        .expect("a chosen move is one of its user's")
+        .pp;
+    let extra = u8::try_from(extra).expect("at most a few foes");
+    battle.set_pp(user, id, pp.saturating_sub(extra));
 }
 
 /// Takes a PP for the move, or says it can't be used if there's none left. The move
@@ -258,7 +338,7 @@ fn apply(
     let id = usable.id;
     let boosts = moves::boosts(usable.data);
     if !boosts.is_empty() {
-        battle.boost(target, &boosts, Some(user), Effect::Move(id), false);
+        battle.boost(target, &boosts, Some(user), Effect::Move(id), false)?;
     }
     if let Some((numerator, denominator)) = usable.data.heal {
         let pokemon = battle.state.pokemon(target);
@@ -282,9 +362,13 @@ fn apply(
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
     }
+    // Flower Veil stopping the status isn't ported.
+    if let Some(status) = usable.data.status {
+        effects::stops_status(battle, target, status, user)?;
+    }
     // A status that can't start stops the rest of what the move does.
     if let Some(status) = usable.data.status
-        && !battle.set_status_by_move(target, status, user)
+        && !battle.set_status_by_move(target, status, user)?
     {
         return Ok(());
     }

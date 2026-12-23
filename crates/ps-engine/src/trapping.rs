@@ -1,9 +1,10 @@
 //! Who can't switch out this turn, worked out as each turn starts, before the players
 //! choose: Showdown's `TrapPokemon` and `MaybeTrapPokemon` events in `endTurn`.
 //!
-//! Shadow Tag is the only effect ported that traps. A foe's Shadow Tag traps every
-//! Pokémon on the field next to it, which in doubles is every foe, unless that Pokémon
-//! has Shadow Tag too or is a Ghost type, which can't be trapped. It traps out of sight:
+//! Ingrain traps its holder openly, unless it's a Ghost type (`moves/ingrain.rs`). A
+//! foe's Shadow Tag traps every Pokémon on the field next to it, which in doubles is
+//! every foe, unless that Pokémon has Shadow Tag too or is a Ghost type, which can't be
+//! trapped. It traps out of sight:
 //! the last Pokémon on its side's field is only told it might be trapped until its
 //! player tries to switch (`ask.rs`, `reveal.rs`).
 //!
@@ -18,6 +19,7 @@
 //! once.
 
 use crate::battle::Battle;
+use crate::moves::ingrain;
 use crate::pokemon::Trapped;
 use crate::recharge;
 use crate::{PokemonId, TypeName};
@@ -31,8 +33,12 @@ pub(crate) fn work_out(battle: &mut Battle<'_>, id: PokemonId) {
     // Showdown's `runTrappingImmunity`: a Ghost type can't be trapped.
     let immune = pokemon.types().contains(&TypeName::Ghost) || has_shadow_tag(id);
     let shadow_tag = pokemon.hp() > 0 && !immune && battle.foes(id).into_iter().any(has_shadow_tag);
+    // Showdown's `tryTrap`: a Ghost type can't be trapped.
+    let ingrained =
+        pokemon.hp() > 0 && !pokemon.types().contains(&TypeName::Ghost) && ingrain::has(battle, id);
     let pokemon = battle.state.pokemon_mut(id);
-    pokemon.trapped = if recharge::must(pokemon) {
+    // Being trapped openly wins over Shadow Tag's hidden trap, whichever comes first.
+    pokemon.trapped = if recharge::must(pokemon) || ingrained {
         Trapped::Openly
     } else if shadow_tag {
         Trapped::Hidden

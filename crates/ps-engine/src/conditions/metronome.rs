@@ -27,6 +27,9 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
     end: None,
+    // Showdown doesn't mark it `noCopy`, so Baton Pass passes it on.
+    no_copy: false,
+    drag_out: None,
 };
 
 /// The multipliers by the count, in 4096ths.

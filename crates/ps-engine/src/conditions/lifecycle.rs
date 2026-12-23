@@ -12,15 +12,24 @@
 //! condition's hooks say which may (`ConditionHooks::lasts`), and starting one with a
 //! number of turns otherwise is a bug, stopped here.
 //!
+//! Baton Pass and Shed Tail pass conditions on to the Pokémon that comes in, as
+//! Showdown's `copyVolatileFrom`: each copy keeps its state and the turns it has left,
+//! but has no number, as Showdown copies them before the Pokémon counts as on the field.
+//!
+//! A condition started again while it's there may change its state, as Showdown's
+//! `onRestart` does; that's done here too.
+//!
 //! The end of the turn counts conditions down here (`end_of_turn.rs` gathers them): one
 //! that runs out is taken away, then its end handler runs. A Pokémon leaving the field
 //! loses its conditions with no handler (`Pokemon::leave_field`), as Showdown's
 //! `clearVolatile` does.
 
 use super::{
-    ConditionHooks, ConditionKind, ConditionResidual, Conditions, EffectState, PseudoWeather,
-    SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather,
+    ConditionHooks, ConditionKind, ConditionResidual, Conditions, DragOut, EffectState,
+    PseudoWeather, SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather,
 };
+use ps_data::SelfSwitch;
+
 use crate::battle::Battle;
 use crate::trace::{ConditionChange, Holding};
 use crate::{Change, Effect, PokemonId, Position, SideId};
@@ -156,6 +165,65 @@ impl Battle<'_> {
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
     }
 
+    /// Changes the state and the turns left of a condition on a Pokémon that's there,
+    /// keeping when it started, as a condition's `onRestart` does in Showdown when it's
+    /// started again, such as the Protect counter's.
+    pub(crate) fn restart_volatile(
+        &mut self,
+        pokemon: PokemonId,
+        condition: Volatile,
+        duration: Option<u8>,
+    ) {
+        let id = condition.id();
+        assert!(
+            duration.is_none() || condition.hooks().lasts,
+            "{id} doesn't last a number of turns"
+        );
+        let volatiles = self.state.pokemon_mut(pokemon).volatiles_mut();
+        let state = volatiles.find_mut(id).expect("it's there");
+        state.condition = condition;
+        state.duration = duration;
+        self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Restarted);
+    }
+
+    /// Passes on what a Pokémon leaving the field by Baton Pass or Shed Tail gives the one
+    /// coming in, as Showdown's `copyVolatileFrom`: Baton Pass's stat stages and every
+    /// condition on it that can be passed on, or Shed Tail's substitute alone. The copies
+    /// go in the order the originals started, and aren't numbered. Showdown then runs
+    /// each copy's `Copy` handler, which only Gastro Acid, Power Trick and Power Shift
+    /// have, none of them ported.
+    pub(crate) fn copy_volatiles(&mut self, from: PokemonId, to: PokemonId, passed: SelfSwitch) {
+        let shed_tail = passed == SelfSwitch::ShedTail;
+        if !shed_tail {
+            let boosts = *self.state.pokemon(from).boosts();
+            for (stat, stage) in boosts.changed() {
+                self.set_boost(to, stat, stage);
+            }
+        }
+        let copies: Vec<EffectState<Volatile>> = self
+            .state
+            .pokemon(from)
+            .volatiles()
+            .iter()
+            .filter(|state| {
+                if shed_tail {
+                    state.condition.id() == "substitute"
+                } else {
+                    !state.condition.hooks().no_copy
+                }
+            })
+            .map(|state| EffectState {
+                order: StartOrder::NONE,
+                ..state.clone()
+            })
+            .collect();
+        for copy in copies {
+            let id = copy.condition.id();
+            self.state.pokemon_mut(to).volatiles_mut().push(copy);
+            self.trace_condition(At::Volatile(to, id), ConditionChange::Copied);
+        }
+    }
+
     /// Takes a condition away without its end handler, if it's there, as when using Trick
     /// Room again ends it, or a Pokémon recharges. The caller writes any line.
     pub(crate) fn remove_condition(&mut self, at: At) {
@@ -243,6 +311,34 @@ impl Battle<'_> {
                 let found = self.find_condition(at)?;
                 let residual = found.hooks.residual?;
                 (residual.run.is_some() || found.duration.is_some()).then_some((at, residual))
+            })
+            .collect()
+    }
+
+    /// A Pokémon's conditions that act at the end of the turn, with when, in the order
+    /// they started.
+    pub(crate) fn residual_volatiles(&self, pokemon: PokemonId) -> Vec<(At, ConditionResidual)> {
+        self.state
+            .pokemon(pokemon)
+            .volatiles()
+            .iter()
+            .filter_map(|state| {
+                let residual = state.condition.hooks().residual?;
+                Some((At::Volatile(pokemon, state.condition.id()), residual))
+            })
+            .collect()
+    }
+
+    /// A Pokémon's conditions that can stop it being forced out, with their handlers, in
+    /// the order they started: Showdown's `onDragOut`.
+    pub(crate) fn drag_out_volatiles(&self, pokemon: PokemonId) -> Vec<(Effect, DragOut)> {
+        self.state
+            .pokemon(pokemon)
+            .volatiles()
+            .iter()
+            .filter_map(|state| {
+                let drag_out = state.condition.hooks().drag_out?;
+                Some((state.condition.effect(), drag_out))
             })
             .collect()
     }

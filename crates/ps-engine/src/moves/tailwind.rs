@@ -1,16 +1,11 @@
 //! Tailwind: doubles the Speed of its user's side for 4 turns, this one included.
 //!
 //! It's a condition on the side (`speed.rs` doubles Speed under it). It fails if the side
-//! already has it. It counts down in step 26 of the end of the turn, with its sub-order
-//! 5, and says so when it ends.
+//! already has it (`side_condition.rs`). It counts down in step 26 of the end of the
+//! turn, with its sub-order 5, and says so when it ends.
 
 use super::MoveHooks;
-use crate::battle::Battle;
-use crate::conditions::{
-    ConditionHooks, ConditionKind, ConditionResidual, SideCondition, Tailwind,
-};
-use crate::trace::Holding;
-use crate::{Arg, Effect, LineKind};
+use crate::conditions::{ConditionHooks, ConditionResidual, SideCondition, Tailwind};
 
 /// How many turns it lasts.
 const TURNS: u8 = 4;
@@ -18,21 +13,8 @@ const TURNS: u8 = 4;
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
-        if battle
-            .state
-            .side(user.side)
-            .conditions()
-            .get::<Tailwind>()
-            .is_some()
-        {
-            return Ok(false);
-        }
-        let condition = SideCondition::Tailwind(Tailwind {});
-        let effect = condition.effect();
-        battle.start_side_condition(user.side, condition, Some(TURNS));
-        let args = vec![Arg::Side(user.side), Arg::Effect(effect)];
-        battle.add(LineKind::SideStart, args);
-        Ok(true)
+        let tailwind = SideCondition::Tailwind(Tailwind {});
+        Ok(battle.start_side_condition_saying(user.side, tailwind, TURNS))
     },
 };
 
@@ -45,14 +27,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         run: None,
         unported: None,
     }),
-    end: Some(end),
+    end: Some(super::side_condition::end),
+    no_copy: false,
+    drag_out: None,
 };
-
-fn end(battle: &mut Battle<'_>, on: Holding, effect: Effect) {
-    if let Holding::Side(side) = on {
-        battle.add(
-            LineKind::SideEnd,
-            vec![Arg::Side(side), Arg::Effect(effect)],
-        );
-    }
-}

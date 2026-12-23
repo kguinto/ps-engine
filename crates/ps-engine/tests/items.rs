@@ -579,3 +579,50 @@ fn silk_scarf_strengthens_normal_moves() {
     assert_eq!(power.modifier, Some(4915));
     assert_eq!(power.effects, [item("silkscarf")]);
 }
+
+#[test]
+fn metronome_starts_counting_again_after_protect_blocks_the_move() {
+    let mut state = started(
+        set("raichu", Some("metronome"), &["quickattack"]),
+        set("snorlax", None, &["nastyplot", "protect"]),
+    );
+    let metronome = item("metronome");
+    let slot = |index, target| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    // Snorlax uses Nasty Plot, Nasty Plot, Protect, then Nasty Plot.
+    let mut outputs = Vec::new();
+    for snorlax_move in [0, 0, 1, 0] {
+        let choices = Choices {
+            p1: Some(SideChoice::Slots(vec![
+                slot(0, Some(Position::P2A)),
+                slot(0, None),
+            ])),
+            p2: Some(SideChoice::Slots(vec![
+                slot(snorlax_move, None),
+                slot(0, None),
+            ])),
+        };
+        let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+        state = output.state.clone();
+        outputs.push(output);
+    }
+    let boosted = |output: &StepOutput| {
+        output.trace.iter().any(|event| {
+            matches!(event, TraceEvent::Damage { calculation, .. }
+                if calculation.steps.iter().any(|step| step.name == "final" && step.effects.contains(&metronome)))
+        })
+    };
+    assert!(boosted(&outputs[1]), "the second Quick Attack is boosted");
+    assert!(
+        !outputs[2]
+            .trace
+            .iter()
+            .any(|event| matches!(event, TraceEvent::Damage { .. })),
+        "Protect blocks the third"
+    );
+    // Quick Attack didn't work last turn, as Showdown's `null`, so the count is back to 0.
+    assert!(!boosted(&outputs[3]));
+}

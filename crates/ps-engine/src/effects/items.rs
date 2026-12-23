@@ -10,6 +10,7 @@ mod choicespecs;
 mod focussash;
 mod kingsrock;
 mod lifeorb;
+mod lightclay;
 mod metronome;
 mod normalgem;
 mod quickclaw;
@@ -20,6 +21,8 @@ mod silkscarf;
 mod sitrusberry;
 mod whiteherb;
 mod widelens;
+
+pub(crate) use resistberries::halves_a_hit;
 
 use super::Hooks;
 
@@ -36,6 +39,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "kingsrock" => kingsrock::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
         "metronome" => metronome::HOOKS,
+        "lightclay" => lightclay::HOOKS,
         "normalgem" => normalgem::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
         "scopelens" => scopelens::HOOKS,

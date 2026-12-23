@@ -34,11 +34,10 @@ pub struct Pokemon {
     shiny: bool,
     base_ability: AbilityId,
     ability: AbilityId,
-    /// Whether its ability has started and is waiting for something to act on, as
-    /// Trace's `seek` in Showdown's ability state. Its ability starting sets it; changing
-    /// ability or leaving the field clears it.
+    /// What its ability keeps of its own: Showdown's `abilityState`. Changing ability or
+    /// leaving the field clears it.
     #[serde(default)]
-    pub(crate) seeking: bool,
+    pub(crate) ability_state: AbilityState,
     item: Option<ItemId>,
     last_item: Option<ItemId>,
     nature: NatureId,
@@ -119,6 +118,27 @@ pub struct MoveSlot {
     pub used: bool,
 }
 
+/// What a Pokémon's ability keeps of its own, as Showdown's `abilityState`, for the
+/// abilities that need it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct AbilityState {
+    /// Whether the ability has started, for one whose state says so: Trace's `seek`,
+    /// waiting for something to copy, and Unnerve's `unnerved`.
+    #[serde(default)]
+    pub seeking: bool,
+    /// Whether Ripen has seen its holder eat a berry that halves a hit, and is waiting to
+    /// halve that hit again: Ripen's `berryWeaken`.
+    #[serde(default)]
+    pub berry_weaken: bool,
+}
+
+impl AbilityState {
+    /// Nothing kept, as an ability starts.
+    pub const NONE: Self = Self {
+        seeking: false,
+        berry_weaken: false,
+    };
+}
 impl Pokemon {
     pub(crate) fn new(set: &PokemonSet, patch: &Patch) -> Result<Self, SpecProblem> {
         let species = find_species(set.species, patch)?;
@@ -169,7 +189,7 @@ impl Pokemon {
             shiny: set.shiny,
             base_ability: set.ability,
             ability: set.ability,
-            seeking: false,
+            ability_state: AbilityState::NONE,
             item: set.item,
             last_item: None,
             nature: set.nature,
@@ -412,7 +432,7 @@ impl Pokemon {
         };
         self.recorded_speed = i32::from(stats.spe);
         self.ability = ability;
-        self.seeking = false;
+        self.ability_state = AbilityState::NONE;
         self.base_ability = ability;
     }
 
@@ -423,7 +443,7 @@ impl Pokemon {
 
     pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
         self.ability = ability;
-        self.seeking = false;
+        self.ability_state = AbilityState::NONE;
     }
 
     pub(crate) const fn set_last_move(&mut self, id: MoveId) {
@@ -452,7 +472,7 @@ impl Pokemon {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();
         self.ability = self.base_ability;
-        self.seeking = false;
+        self.ability_state = AbilityState::NONE;
         self.last_move = None;
         self.move_worked = MoveWorked::default();
         self.recorded_speed = i32::from(self.stats.spe);
