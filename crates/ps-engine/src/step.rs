@@ -154,7 +154,7 @@ pub fn step_with(
     options: StepOptions,
 ) -> Result<StepOutput, StoppedStep> {
     let mut battle = Battle::new(state, rolls, options.trace);
-    if let Err(error) = play(&mut battle, choices) {
+    if let Err(error) = play(&mut battle, choices).and_then(|()| battle.check_unsupported()) {
         return Err(battle.stop(error));
     }
     // The step ends at a new decision, where nothing has been refused yet.

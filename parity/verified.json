@@ -103,6 +103,7 @@
  "attack/move-retargets-when-its-target-faints",
  "attack/muddy-water-lowers-accuracy-only-sometimes",
  "attack/multi-hit-move-knocks-out-with-its-first-hit",
+ "attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon",
  "attack/neutral-hit",
  "attack/normal-gem-and-helping-hand",
  "attack/normal-gem-and-substitute",
@@ -178,6 +179,8 @@
  "condition/stall-protect-in-a-row",
  "condition/sun-from-drought",
  "condition/sun-prevents-freezing",
+ "item/air-balloon-pops-behind-substitute",
+ "item/air-balloon-pops-when-hit",
  "item/assault-vest-weakens-special",
  "item/babiri-berry-halves-steel",
  "item/bright-powder-makes-moves-miss",
@@ -411,11 +414,13 @@
   "ability:suctioncups": {"scenarios":["ability/suction-cups-stops-dragging"],"subject_of":["ability/suction-cups-stops-dragging"]},
   "ability:sweetveil": {"scenarios":["ability/sweet-veil-blocks-rest","attack/sweet-veil-and-electric-terrain"],"not_run":["onAllyTryAddVolatile"],"subject_of":["ability/sweet-veil-blocks-rest","attack/sweet-veil-and-electric-terrain"]},
   "ability:swiftswim": {"scenarios":["turn/swift-swim-and-tailwind"],"subject_of":["turn/swift-swim-and-tailwind"]},
+  "ability:symbiosis": {"scenarios":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon"],"missed":{"onAllyAfterUseItem":["return;","return; (2)","{ source.item = myItem.id; return; }"]},"subject_of":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon"]},
   "ability:technician": {"scenarios":["attack/technician-and-fairy-aura","attack/technician-and-normal-gem","attack/technician-and-silk-scarf"],"subject_of":["attack/technician-and-fairy-aura","attack/technician-and-normal-gem","attack/technician-and-silk-scarf"]},
   "ability:thickfat": {"scenarios":["ability/thick-fat-halves-fire-and-ice","attack/blaze-and-thick-fat","attack/solar-power-and-thick-fat"],"subject_of":["ability/thick-fat-halves-fire-and-ice","attack/blaze-and-thick-fat","attack/solar-power-and-thick-fat"]},
   "ability:trace": {"scenarios":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"missed":{"onUpdate":["return;"]},"subject_of":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"outcomes":{"target":{"seen":["a"],"missing":["b"]}}},
   "ability:unnerve": {"scenarios":["attack/ripen-and-unnerve","attack/spread-hits-both-foes"],"not_run":["onEnd"],"subject_of":["attack/ripen-and-unnerve"]},
   "ability:voltabsorb": {"scenarios":["attack/volt-absorb-and-lightning-rod"],"subject_of":["attack/volt-absorb-and-lightning-rod"]},
+  "item:airballoon": {"scenarios":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","item/air-balloon-pops-behind-substitute","item/air-balloon-pops-when-hit"],"subject_of":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","item/air-balloon-pops-behind-substitute","item/air-balloon-pops-when-hit"]},
   "item:assaultvest": {"scenarios":["attack/sandstorm-and-assault-vest","item/assault-vest-weakens-special"],"missed":{"onDisableMove":["&& move.id !== \"mefirst\"","{ pokemon.disableMove(moveSlot.id); }"]},"subject_of":["attack/sandstorm-and-assault-vest","item/assault-vest-weakens-special"]},
   "item:babiriberry": {"scenarios":["item/babiri-berry-halves-steel"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/babiri-berry-halves-steel"]},
   "item:brightpowder": {"scenarios":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss"],"subject_of":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss"]},
@@ -446,7 +451,7 @@
   "item:shellbell": {"scenarios":["attack/damage-rounded-to-zero-deals-one","item/shell-bell-heals-from-damage"],"subject_of":["attack/damage-rounded-to-zero-deals-one","item/shell-bell-heals-from-damage"]},
   "item:shucaberry": {"scenarios":["item/shuca-berry-halves-ground"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/shuca-berry-halves-ground"]},
   "item:silkscarf": {"scenarios":["attack/technician-and-silk-scarf","item/silk-scarf-boosts-normal"],"subject_of":["attack/technician-and-silk-scarf","item/silk-scarf-boosts-normal"]},
-  "item:sitrusberry": {"scenarios":["ability/ripen-doubles-sitrus-berry","attack/effects-use-old-speed","attack/ripen-and-unnerve","attack/sitrus-berry-between-hits","start/intimidate-speed-tie"],"missed":{"onTryEatItem":["return false;"]},"subject_of":["attack/sitrus-berry-between-hits"]},
+  "item:sitrusberry": {"scenarios":["ability/ripen-doubles-sitrus-berry","attack/effects-use-old-speed","attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","attack/ripen-and-unnerve","attack/sitrus-berry-between-hits","start/intimidate-speed-tie"],"missed":{"onTryEatItem":["return false;"]},"subject_of":["attack/sitrus-berry-between-hits"]},
   "item:tangaberry": {"scenarios":["item/tanga-berry-halves-bug"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/tanga-berry-halves-bug"]},
   "item:wacanberry": {"scenarios":["item/wacan-berry-halves-electric"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/wacan-berry-halves-electric"]},
   "item:whiteherb": {"scenarios":["item/white-herb-after-own-attack","start/intimidate-speed-tie","turn/white-herb-after-intimidate"],"not_run":["fling.effect","onAnyAfterMega","onResidual"],"subject_of":["item/white-herb-after-own-attack","turn/white-herb-after-intimidate"]},
@@ -478,7 +483,7 @@
   "move:shedtail": {"scenarios":["move/shed-tail-fails-at-low-hp","move/shed-tail-fails-behind-substitute","move/shed-tail-fails-with-no-one-left","move/shed-tail-leaves-substitute","move/substitute-left-by-shed-tail"],"subject_of":["move/shed-tail-fails-at-low-hp","move/shed-tail-fails-behind-substitute","move/shed-tail-fails-with-no-one-left","move/shed-tail-leaves-substitute"]},
   "move:spite": {"scenarios":["move/spite-drains-pp","turn/chosen-move-runs-out-of-pp"],"missed":{"onHit":["return false; (2)"]},"subject_of":["move/spite-drains-pp"]},
   "move:steelbeam": {"scenarios":["move/steel-beam-costs-hp"],"missed":{"onMoveFail":["return;"]},"subject_of":["move/steel-beam-costs-hp"]},
-  "move:substitute": {"scenarios":["ability/intimidate-substitute","attack/normal-gem-and-substitute","item/chilan-berry-halves-hyper-voice-through-substitute","item/shell-bell-heals-from-damage","move/shed-tail-fails-behind-substitute","move/shed-tail-leaves-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"],"missed":{"condition.onStart":["{ this.add(\"-end\", target, target.volatiles[\"partiallytrapped\"].sourceEffect, \"[partiallytrapped]\", \"[silent]\"); delete …"]},"subject_of":["attack/normal-gem-and-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"]},
+  "move:substitute": {"scenarios":["ability/intimidate-substitute","attack/normal-gem-and-substitute","item/air-balloon-pops-behind-substitute","item/chilan-berry-halves-hyper-voice-through-substitute","item/shell-bell-heals-from-damage","move/shed-tail-fails-behind-substitute","move/shed-tail-leaves-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"],"missed":{"condition.onStart":["{ this.add(\"-end\", target, target.volatiles[\"partiallytrapped\"].sourceEffect, \"[partiallytrapped]\", \"[silent]\"); delete …"]},"subject_of":["attack/normal-gem-and-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"]},
   "move:superfang": {"scenarios":["ability/blaze-boosts-physical","ability/blaze-boosts-special","ability/overgrow-boosts-physical","ability/overgrow-boosts-special","ability/ripen-doubles-sitrus-berry","move/pollen-puff-heals-partner","move/rest-fails-with-insomnia","move/rest-heals-and-sleeps","move/shed-tail-fails-at-low-hp","move/super-fang-halves-hp"],"subject_of":["move/super-fang-halves-hp"]},
   "move:tailwind": {"scenarios":["attack/blaze-and-thick-fat","move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"],"subject_of":["move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"]},
   "move:throatchop": {"scenarios":["ability/pressure-uses-more-pp","move/throat-chop-stops-sound-moves"],"missed":{"condition.onModifyMove":["{ this.add(\"cant\", pokemon, \"move: Throat Chop\"); return false; }"]},"subject_of":["move/throat-chop-stops-sound-moves"]},
@@ -791,12 +796,7 @@
     "? 1"
    ],
    "spreadMoveHit": [
-    "targets[i] = false; (2)",
-    "targets[i] = false; (3)",
     "{ for (const t of damagedTargets) { this.battle.singleEvent(\"AfterHit\", moveData, {}, t, pokemon, move); } }"
-   ],
-   "getSpreadDamage": [
-    "{ if (damage[i] === false && !isSecondary && !isSelf) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[sti…"
    ],
    "runMoveEffects": [
     "&& d !== 0",
@@ -818,7 +818,6 @@
     "return;"
    ],
    "getDamage": [
-    "{ return false; }",
     "{ return source.level; }",
     "return 0;"
    ],
@@ -898,12 +897,7 @@
     "5055-5058"
    ],
    "spreadMoveHit": [
-    "1887-1906",
-    "2061-2080",
     "3335-3483"
-   ],
-   "getSpreadDamage": [
-    "346-624"
    ],
    "runMoveEffects": [
     "1104-1114",
@@ -925,7 +919,6 @@
     "168-175"
    ],
    "getDamage": [
-    "433-460",
     "661-695",
     "2007-2016"
    ],
@@ -1065,8 +1058,6 @@
    "clearBoosts",
    "transformInto",
    "clearStatus",
-   "takeItem",
-   "setItem",
    "removeLinkedVolatiles",
    "addType"
   ],
@@ -1164,6 +1155,16 @@
     "return false; (2)",
     "case \"redcard\": this.battle.add(\"-enditem\", this, item, `[of] ${source}`); break;",
     "{ this.battle.boost(item.boosts, this, source, item); }"
+   ],
+   "takeItem": [
+    "return;",
+    "return false; (2)"
+   ],
+   "setItem": [
+    "return false;",
+    "item = this.battle.dex.items.get(item);",
+    "&& source",
+    "this.battle.singleEvent(\"End\", oldItem, oldItemState, this);"
    ],
    "setAbility": [
     "return false;",
@@ -1299,6 +1300,16 @@
     "560-661",
     "947-1016"
    ],
+   "takeItem": [
+    "166-173",
+    "589-610"
+   ],
+   "setItem": [
+    "68-81",
+    "116-155",
+    "376-385",
+    "741-801"
+   ],
    "setAbility": [
     "110-123",
     "1002-1015",
@@ -1359,7 +1370,7 @@
   "effect": {"seen":[false,true]},
   "flinch": {"seen":[false,true]},
   "frz": {"seen":[false,true]},
-  "hits": {"seen":[2,4,5],"missing":[3]},
+  "hits": {"seen":[2,3,4,5]},
   "par": {"seen":[false,true]},
   "psn": {"seen":[false],"missing":[true]},
   "spa-down": {"seen":[true],"missing":[false]},

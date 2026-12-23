@@ -54,6 +54,7 @@ mod sturdy;
 mod suctioncups;
 mod sweetveil;
 mod swiftswim;
+mod symbiosis;
 mod technician;
 mod teravolt;
 mod thickfat;
@@ -131,6 +132,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
         "sweetveil" => sweetveil::HOOKS,
+        "symbiosis" => symbiosis::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "technician" => technician::HOOKS,
         "teravolt" => teravolt::HOOKS,

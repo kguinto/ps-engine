@@ -1,6 +1,7 @@
 //! The items the engine has ported, one file each, or one for a group that works the same
 //! way, such as the berries that halve a hit of one type.
 
+mod airballoon;
 mod assaultvest;
 mod brightpowder;
 mod charcoal;
@@ -29,6 +30,7 @@ use super::Hooks;
 /// What an item does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
+        "airballoon" => airballoon::HOOKS,
         "assaultvest" => assaultvest::HOOKS,
         "brightpowder" => brightpowder::HOOKS,
         "charcoal" => charcoal::HOOKS,

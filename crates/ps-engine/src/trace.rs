@@ -271,6 +271,10 @@ pub enum Handler {
     BeforeMove,
     /// A move checks whether it can be used at all: `onTry`.
     Try,
+    /// The effect's holder or its ally has just lost its item: `onAllyAfterUseItem`.
+    AllyAfterUseItem,
+    /// A move hit the substitute of the effect's holder: `onAfterSubDamage`.
+    AfterSubDamage,
 }
 
 impl Handler {
@@ -304,6 +308,8 @@ impl Handler {
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
             Self::BeforeMove => "onBeforeMove",
             Self::Try => "onTry",
+            Self::AllyAfterUseItem => "onAllyAfterUseItem",
+            Self::AfterSubDamage => "onAfterSubDamage",
         }
     }
 }
@@ -378,10 +384,19 @@ pub enum Change {
         /// The ability after.
         to: AbilityId,
     },
-    /// An item was used up.
+    /// An item was used up, or popped, as an Air Balloon does.
     ItemUsedUp {
         /// Whose.
         pokemon: PokemonRef,
+        /// The item.
+        item: ItemId,
+    },
+    /// A Pokémon gave its item to another, as Symbiosis does.
+    ItemGiven {
+        /// Who gave it.
+        from: PokemonRef,
+        /// Who got it.
+        to: PokemonRef,
         /// The item.
         item: ItemId,
     },

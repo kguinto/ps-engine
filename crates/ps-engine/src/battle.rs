@@ -54,6 +54,10 @@ pub(crate) struct Battle<'a> {
     /// The move being used, whose user's Mold Breaker may make others' abilities do
     /// nothing (`broken_abilities.rs`).
     pub active_move: Option<ActiveMove>,
+    /// Something unsupported met where an error can't be returned, as when an item is
+    /// used up inside a damage calculation. The step stops with it at the next check for
+    /// waiting effects, or at its end (`held_items.rs`).
+    unsupported: Option<StepError>,
 }
 
 impl<'a> Battle<'a> {
@@ -84,7 +88,19 @@ impl<'a> Battle<'a> {
             switching_out: None,
             recorder: Recorder::new(trace),
             active_move: None,
+            unsupported: None,
         }
+    }
+
+    /// Notes something unsupported, met where an error can't be returned, for the step
+    /// to stop with soon after. The first one noted is kept.
+    pub(crate) fn stop_later(&mut self, error: StepError) {
+        self.unsupported.get_or_insert(error);
+    }
+
+    /// Stops with what [`Battle::stop_later`] noted, if anything.
+    pub(crate) fn check_unsupported(&mut self) -> Result<(), StepError> {
+        self.unsupported.take().map_or(Ok(()), Err)
     }
 
     /// How many entries the log has so far.

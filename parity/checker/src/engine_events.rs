@@ -358,6 +358,9 @@ fn change_text(change: &Change) -> String {
             format!("{} ability {from} → {to}", who(pokemon))
         }
         Change::ItemUsedUp { pokemon, item } => format!("{} used up {item}", who(pokemon)),
+        Change::ItemGiven { from, to, item } => {
+            format!("{} gave {item} to {}", who(from), who(to))
+        }
         Change::Status { pokemon, status } => format!("{} status {status:?}", who(pokemon)),
         Change::StatusCured { pokemon, status } => {
             format!("{} status {status:?} cured", who(pokemon))

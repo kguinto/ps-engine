@@ -3,13 +3,15 @@
 //!
 //! Under Gravity everyone is on the ground (`moves/gravity.rs`), and Ingrain keeps a
 //! Pokémon on the ground (`moves/ingrain.rs`), checked in that order. Otherwise Flying
-//! types and Levitate are off the ground. Showdown also checks Smack Down, Iron Ball,
-//! Magnet Rise, Telekinesis, Air Balloon and Eelevate. None of those is ported, so a
+//! types, Levitate and an Air Balloon (`effects/items/airballoon.rs`) are off the
+//! ground, checked in that order. Showdown also checks Smack Down, Iron Ball, Magnet
+//! Rise, Telekinesis and Eelevate, and ignores the Air Balloon of a Pokémon whose item
+//! does nothing, as under Klutz, Embargo or Magic Room. None of those is ported, so a
 //! battle stops before any can be in play.
 
 use crate::battle::Battle;
 use crate::moves::ingrain;
-use crate::{PokemonId, TypeName};
+use crate::{ItemId, PokemonId, TypeName};
 
 /// How a Pokémon is kept off the ground, if it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +22,8 @@ pub(crate) enum Grounded {
     Flying,
     /// Its ability is Levitate, which Showdown names when it makes a move miss.
     Levitate,
+    /// It holds an Air Balloon.
+    AirBalloon,
 }
 
 impl Battle<'_> {
@@ -32,6 +36,8 @@ impl Battle<'_> {
             Grounded::Flying
         } else if self.has_ability(id, "levitate") {
             Grounded::Levitate
+        } else if pokemon.item() == ItemId::new("airballoon") {
+            Grounded::AirBalloon
         } else {
             Grounded::Yes
         }
