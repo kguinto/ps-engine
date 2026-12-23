@@ -93,6 +93,7 @@ mod conditions;
 mod damage;
 mod dice;
 mod drag;
+mod drain_and_recoil;
 mod effects;
 mod effects_with_code;
 mod end_of_turn;
@@ -149,8 +150,8 @@ pub use conditions::{
     Burn, Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions,
     Confusion, DragonCheer, EffectState, Field, Flinch, Gem, HelpingHand, Imprison, Ingrain,
     LightScreen, Metronome, MustRecharge, Paralysis, PseudoWeather, Reflect, RevivalBlessing,
-    Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status, Tailwind, Terrain, Toxic,
-    Volatile, Weather,
+    Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status, Substitute, Tailwind,
+    Terrain, Toxic, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
