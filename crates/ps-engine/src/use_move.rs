@@ -44,8 +44,8 @@ use crate::set_status::Outcome;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveTarget,
-    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
+    AbilityId, Arg, Effect, EffectMoment, EffectName, Handler, HpInfo, LineKind, Moment, MoveId,
+    MoveTarget, PokemonId, Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -66,6 +66,27 @@ pub(crate) struct MoveAction {
 pub(crate) enum Chosen {
     Move(MoveId),
     Recharge,
+}
+
+/// The roll that orders the effects acting after this use of a move.
+fn after_move_order(
+    battle: &Battle<'_>,
+    position: Position,
+    name: EffectName,
+    occurrence: u8,
+) -> RollId {
+    RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect: name,
+            target: None,
+            hit: None,
+            stage: Some(Stage::AfterMove),
+        }),
+        occurrence,
+        question: Question::EffectOrder,
+    }
 }
 
 /// Uses a move, if its user is still on the field.
@@ -108,18 +129,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
-    let after = RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(EffectMoment {
-            user: position,
-            effect: name,
-            target: None,
-            hit: None,
-            stage: Some(Stage::AfterMove),
-        }),
-        occurrence,
-        question: Question::EffectOrder,
-    };
+    let after = after_move_order(battle, position, name, occurrence);
     let shown = aim.shown.map_or(Arg::Text("null".into()), |shown| {
         Arg::Pokemon(battle.pokemon_ref(shown))
     });
