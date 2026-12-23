@@ -22,6 +22,8 @@ impl Modifier {
     pub const HALF: Self = Self(2048);
     /// ×2.
     pub const DOUBLE: Self = Self(8192);
+    /// ×0.25, for Parental Bond's second hit.
+    pub const QUARTER: Self = Self(1024);
     /// ×0.75, for a move that hits more than one target.
     pub const THREE_QUARTERS: Self = Self(3072);
     /// ×1.3, written by Showdown as 5325/4096: terrains' boost, and a gem's.

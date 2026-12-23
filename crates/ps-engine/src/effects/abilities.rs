@@ -8,6 +8,7 @@ mod drizzle;
 mod drought;
 mod electricsurge;
 mod fairyaura;
+mod friendguard;
 mod furcoat;
 mod grassysurge;
 mod guarddog;
@@ -19,9 +20,11 @@ mod intimidate;
 mod marvelscale;
 mod mirrorarmor;
 mod overgrow;
+mod parentalbond;
 mod prankster;
 mod pressure;
 mod psychicsurge;
+mod ripen;
 mod rockhead;
 mod roughskin;
 mod sandforce;
@@ -31,6 +34,7 @@ mod shadowtag;
 mod sheerforce;
 mod snowwarning;
 mod solarpower;
+mod solidrock;
 mod speedboost;
 mod stall;
 mod sturdy;
@@ -62,6 +66,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
+        "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
@@ -73,10 +78,12 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "overgrow" => overgrow::HOOKS,
+        "parentalbond" => parentalbond::HOOKS,
         "prankster" => prankster::HOOKS,
         "pressure" => pressure::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
         "rockhead" => rockhead::HOOKS,
+        "ripen" => ripen::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
         "sandstream" => sandstream::HOOKS,
@@ -85,6 +92,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sheerforce" => sheerforce::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "solarpower" => solarpower::HOOKS,
+        "solidrock" => solidrock::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
         "sturdy" => sturdy::HOOKS,

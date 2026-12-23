@@ -17,6 +17,8 @@ mod sitrusberry;
 mod whiteherb;
 mod widelens;
 
+pub(crate) use resistberries::halves_a_hit;
+
 use super::Hooks;
 
 /// What an item does, or `None` if it isn't ported.

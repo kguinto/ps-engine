@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 215 of 1556 |
-| Battle engine scenarios matched | 119 of 195 |
+| Scenarios matched | 218 of 1556 |
+| Battle engine scenarios matched | 122 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 48 of 106 |
+| &emsp;in `attack/` | 51 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
 | Effect scenarios matched | 96 of 1361 |
 | &emsp;in `ability/` | 28 of 427 |
@@ -28,15 +28,14 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 208 of 331 |
-| Battle engine blocks not run | 0 | 317 |
+| Battle engine blocks not run | 0 | 311 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 41 of 665 |
+| Effects tested in full | 665 of 665 | 43 of 665 |
 
 ## What stopped the random battles
 
 | | Battles |
 |---|---|
-| unported: ability: Friend Guard | 20 |
 | unported: ability: Frisk | 17 |
 | unported: ability: Limber | 17 |
 | unported: ability: Torrent | 17 |
@@ -51,16 +50,17 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Mystic Water | 12 |
 | unported: ability: Flash Fire | 11 |
 | unported: ability: Gluttony | 11 |
+| unported: ability: Steadfast | 11 |
 | unported: ability: Sweet Veil | 11 |
 | unported: ability: Synchronize | 11 |
 | unported: ability: Justified | 10 |
-| unported: ability: Steadfast | 10 |
 | unported: ability: Weak Armor | 10 |
 | unported: ability: Battle Bond | 9 |
 | unported: ability: Defiant | 9 |
 | unported: ability: Iron Fist | 9 |
 | unported: ability: Mold Breaker | 9 |
 | unported: ability: Swarm | 9 |
+| unported: item: Rocky Helmet | 9 |
 | unported: ability: Commander | 8 |
 | unported: ability: Pickpocket | 8 |
 | unported: ability: Plus | 8 |
@@ -69,15 +69,17 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Regenerator | 8 |
 | unported: ability: Unburden | 8 |
 | unported: item: Light Clay | 8 |
+| unported: item: Poison Barb | 8 |
 | unported: ability: Cute Charm | 7 |
 | unported: ability: Oblivious | 7 |
 | unported: ability: Own Tempo | 7 |
 | unported: ability: Sap Sipper | 7 |
 | unported: ability: Stance Change | 7 |
+| unported: ability: Symbiosis | 7 |
 | unported: ability: Telepathy | 7 |
 | unported: item: Big Root | 7 |
 | unported: item: Lum Berry | 7 |
-| unported: item: Rocky Helmet | 7 |
+| unported: item: Twisted Spoon | 7 |
 | unported: ability: Competitive | 6 |
 | unported: ability: Damp | 6 |
 | unported: ability: Flame Body | 6 |
@@ -85,32 +87,32 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Hunger Switch | 6 |
 | unported: ability: Lightning Rod | 6 |
 | unported: ability: Magic Bounce | 6 |
+| unported: ability: Sand Rush | 6 |
 | unported: ability: Sniper | 6 |
 | unported: ability: Soundproof | 6 |
 | unported: ability: Storm Drain | 6 |
-| unported: ability: Symbiosis | 6 |
 | unported: item: Black Belt | 6 |
+| unported: item: Focus Band | 6 |
+| unported: item: Magnet | 6 |
 | unported: item: Persim Berry | 6 |
-| unported: item: Poison Barb | 6 |
-| unported: item: Twisted Spoon | 6 |
 | unported: ability: Corrosion | 5 |
 | unported: ability: Disguise | 5 |
 | unported: ability: Insomnia | 5 |
 | unported: ability: Moody | 5 |
 | unported: ability: Protean | 5 |
-| unported: ability: Sand Rush | 5 |
 | unported: ability: Shed Skin | 5 |
 | unported: ability: Snow Cloak | 5 |
-| unported: ability: Solid Rock | 5 |
 | unported: ability: Surge Surfer | 5 |
 | unported: ability: Tough Claws | 5 |
 | unported: ability: Water Bubble | 5 |
 | unported: ability: Zero to Hero | 5 |
+| unported: item: Aspear Berry | 5 |
 | unported: item: Binding Band | 5 |
 | unported: item: Eject Button | 5 |
 | unported: item: Flame Orb | 5 |
-| unported: item: Focus Band | 5 |
 | unported: item: Grassy Seed | 5 |
+| unported: item: Oran Berry | 5 |
+| unported: item: Spell Tag | 5 |
 | unported: ability: Adaptability | 4 |
 | unported: ability: Flower Veil | 4 |
 | unported: ability: Forecast | 4 |
@@ -125,15 +127,13 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Natural Cure | 4 |
 | unported: ability: Punk Rock | 4 |
 | unported: ability: Sharpness | 4 |
+| unported: ability: Sticky Hold | 4 |
 | unported: ability: Vital Spirit | 4 |
-| unported: item: Aspear Berry | 4 |
 | unported: item: Cheri Berry | 4 |
 | unported: item: Fairy Feather | 4 |
 | unported: item: Gengarite | 4 |
 | unported: item: Leek | 4 |
 | unported: item: Light Ball | 4 |
-| unported: item: Oran Berry | 4 |
-| unported: item: Spell Tag | 4 |
 | unported: item: Steelixite | 4 |
 | unported: item: Victreebelite | 4 |
 | unported: item: Weakness Policy | 4 |
@@ -161,16 +161,17 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Skill Link | 3 |
 | unported: ability: Slow Start | 3 |
 | unported: ability: Stamina | 3 |
-| unported: ability: Sticky Hold | 3 |
 | unported: ability: Strong Jaw | 3 |
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Toxic Boost | 3 |
 | unported: ability: Water Absorb | 3 |
 | unported: item: Air Balloon | 3 |
+| unported: item: Cameruptite | 3 |
+| unported: item: Choice Band | 3 |
 | unported: item: Choice Specs | 3 |
 | unported: item: Garchompite Z | 3 |
 | unported: item: Leppa Berry | 3 |
-| unported: item: Magnet | 3 |
+| unported: item: Metal Coat | 3 |
 | unported: item: Metronome | 3 |
 | unported: item: Miracle Seed | 3 |
 | unported: item: Mirror Herb | 3 |
@@ -180,8 +181,12 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Sceptilite | 3 |
 | unported: item: Scizorite | 3 |
 | unported: item: Sharp Beak | 3 |
+| unported: item: Shed Shell | 3 |
 | unported: item: Silver Powder | 3 |
+| unported: item: Toxic Orb | 3 |
+| unported: item: Zoom Lens | 3 |
 | unported: ability: Aftermath | 2 |
+| unported: ability: Bulletproof | 2 |
 | unported: ability: Download | 2 |
 | unported: ability: Dragon's Maw | 2 |
 | unported: ability: Fluffy | 2 |
@@ -193,7 +198,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Overcoat | 2 |
 | unported: ability: Pixilate | 2 |
 | unported: ability: Receiver | 2 |
-| unported: ability: Ripen | 2 |
 | unported: ability: Run Away | 2 |
 | unported: ability: Screen Cleaner | 2 |
 | unported: ability: Stakeout | 2 |
@@ -207,7 +211,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Chesnaughtite | 2 |
 | unported: item: Chesto Berry | 2 |
 | unported: item: Chimechite | 2 |
-| unported: item: Choice Band | 2 |
 | unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
 | unported: item: Garchompite | 2 |
@@ -217,20 +220,17 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Leftovers | 2 |
 | unported: item: Malamarite | 2 |
 | unported: item: Metagrossite | 2 |
-| unported: item: Metal Coat | 2 |
 | unported: item: Psychic Seed | 2 |
+| unported: item: Rawst Berry | 2 |
 | unported: item: Salamencite | 2 |
 | unported: item: Sharpedonite | 2 |
-| unported: item: Shed Shell | 2 |
 | unported: item: Soft Sand | 2 |
 | unported: item: Tyranitarite | 2 |
 | unported: item: Venusaurite | 2 |
-| unported: item: Zoom Lens | 2 |
 | unported: ability: Analytic | 1 |
 | unported: ability: Anticipation | 1 |
 | unported: ability: Armor Tail | 1 |
 | unported: ability: Berserk | 1 |
-| unported: ability: Bulletproof | 1 |
 | unported: ability: Color Change | 1 |
 | unported: ability: Contrary | 1 |
 | unported: ability: Costar | 1 |
@@ -272,11 +272,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Pinsirite | 1 |
 | unported: item: Pyroarite | 1 |
-| unported: item: Rawst Berry | 1 |
 | unported: item: Scraftinite | 1 |
 | unported: item: Silk Scarf | 1 |
 | unported: item: Staraptite | 1 |
-| unported: item: Toxic Orb | 1 |
 
 ## Scenarios
 
@@ -393,7 +391,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/forewarn-no-attacks | unported: ability: Forewarn |
 | ability/forewarn-strongest-move | unported: ability: Forewarn |
 | ability/forewarn-tie | unported: ability: Forewarn |
-| ability/friend-guard-protects-ally | unported: ability: Friend Guard |
+| ability/friend-guard-protects-ally | unported: move: Facade |
 | ability/frisk-reveals-items | unported: ability: Frisk |
 | ability/fur-coat-doubles-defense | unported: move: Facade |
 | ability/gale-wings-first-at-full-hp | unported: ability: Gale Wings |
@@ -577,9 +575,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/refrigerate-makes-normal-moves-ice | unported: ability: Refrigerate |
 | ability/regenerator-at-full-hp | unported: ability: Regenerator |
 | ability/regenerator-switch-out | unported: ability: Regenerator |
-| ability/ripen-doubles-resist-berry | unported: ability: Ripen |
-| ability/ripen-doubles-sitrus-berry | unported: ability: Ripen |
-| ability/ripen-mentions-leftovers | unported: ability: Ripen |
+| ability/ripen-doubles-resist-berry | unported: move: Avalanche |
+| ability/ripen-doubles-sitrus-berry | unported: move: Super Fang |
+| ability/ripen-mentions-leftovers | unported: item: Leftovers |
 | ability/rivalry-depends-on-gender | unported: ability: Rivalry |
 | ability/rock-head-no-recoil | match |
 | ability/run-away-escapes-mean-look | unported: ability: Run Away |
@@ -622,7 +620,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/snow-warning-starts-snow | match |
 | ability/solar-power-in-sandstorm | unported: move: Sandstorm |
 | ability/solar-power-in-sun | unported: move: Sunny Day |
-| ability/solid-rock-weakens-super-effective | unported: ability: Solid Rock |
+| ability/solid-rock-weakens-super-effective | unported: move: Stomping Tantrum |
 | ability/soundproof-blocks-heal-bell | unported: ability: Soundproof |
 | ability/soundproof-blocks-sound-moves | unported: ability: Soundproof |
 | ability/special-order-raises-special-attack | unported: ability: Storm Drain |
@@ -740,8 +738,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/focus-sash | unported: ability: Flame Body |
 | attack/focus-sash-and-endure | unported: move: Endure |
 | attack/foul-play-uses-the-targets-attack | match |
-| attack/friend-guard-and-light-screen | unported: ability: Friend Guard |
-| attack/friend-guard-and-solid-rock | unported: ability: Solid Rock |
+| attack/friend-guard-and-light-screen | unported: move: Light Screen |
+| attack/friend-guard-and-solid-rock | match |
 | attack/fur-coat-in-snow | match |
 | attack/giga-drain-at-full-hp | match |
 | attack/helping-hand | match |
@@ -764,7 +762,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/neutral-hit | match |
 | attack/normal-gem-and-helping-hand | match |
 | attack/normal-gem-and-substitute | unported: move: Substitute |
-| attack/parental-bond-and-shield-dust | unported: ability: Parental Bond |
+| attack/parental-bond-and-shield-dust | match |
 | attack/parental-bond-with-a-multi-hit-move | unported: item: Kangaskhanite |
 | attack/payapa-berry-and-light-screen | unported: move: Light Screen |
 | attack/phantom-force-breaks-protect | unported: move: Phantom Force |
@@ -774,7 +772,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/recoil-hurts-user | unported: ability: Flame Body |
 | attack/resist-berry | match |
 | attack/resisted-hit | match |
-| attack/ripen-and-unnerve | unported: ability: Ripen |
+| attack/ripen-and-unnerve | match |
 | attack/rough-skin-on-contact | match |
 | attack/sand-force-and-magnet-rise | unported: move: Magnet Rise |
 | attack/sandstorm-and-assault-vest | match |
@@ -961,7 +959,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | item/leppa-berry-after-knockout | unported: item: Leppa Berry |
 | item/leppa-berry-flung-with-pp-full | unported: item: Leppa Berry |
 | item/leppa-berry-restores-pp | unported: item: Leppa Berry |
-| item/leppa-berry-stolen-with-bug-bite | unported: ability: Ripen |
+| item/leppa-berry-stolen-with-bug-bite | unported: item: Leppa Berry |
 | item/light-ball-doubles-pikachu-attacks | unported: item: Light Ball |
 | item/light-ball-only-for-pikachu | unported: item: Light Ball |
 | item/lum-berry-cures-burn | unported: item: Lum Berry |
