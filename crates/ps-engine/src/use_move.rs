@@ -87,9 +87,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     )?;
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
-    // A flinch, then a foe's Imprison, then paralysis may stop the move, by Showdown's
-    // priorities in `BeforeMove`.
+    // A flinch, then Gravity, then a foe's Imprison, then paralysis may stop the move, by
+    // Showdown's priorities in `BeforeMove`.
     if flinched(battle, user)
+        || moves::gravity::stops_move(battle, user, id)
         || moves::imprison::stops_move(battle, user, id)?
         || paralysis::stops_move(battle, user, position)?
     {
@@ -124,6 +125,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         Arg::Effect(Effect::Move(id)),
         shown,
     ];
+    // Wonder Room's `onModifyMove` hints before the move is shown.
+    moves::wonderroom::hint(battle, &usable);
     battle.add_move_line(args);
     pressure(battle, &usable, user, &aim.targets);
     if aim.targets.is_empty() {

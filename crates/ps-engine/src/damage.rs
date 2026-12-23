@@ -46,7 +46,7 @@ use crate::battle::Battle;
 use crate::conditions::{DragonCheer, Weather};
 use crate::effects;
 use crate::modifier::Modifier;
-use crate::moves::Usable;
+use crate::moves::{Usable, wonderroom};
 use crate::speed::staged;
 use crate::type_chart;
 use crate::{
@@ -207,6 +207,12 @@ fn stats(hit: &Hit<'_>) -> (StatIdExceptHp, StatIdExceptHp) {
 /// A Pokémon's stat at a stage, as Showdown's `calculateStat`.
 fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, stage: i8) -> u32 {
     let table = battle.state.pokemon(id).stats();
+    // Wonder Room swaps the defending stats' values, though not their stages.
+    let stat = if wonderroom::on(battle) {
+        wonderroom::swapped(stat)
+    } else {
+        stat
+    };
     let value = match stat {
         StatIdExceptHp::Atk => table.atk,
         StatIdExceptHp::Def => table.def,
@@ -237,6 +243,14 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps
         _ => hit.user,
     };
     let (stat, _) = stats(hit);
+    // Under Wonder Room, a move that attacks with a defending stat attacks with the
+    // other, stages and all.
+    let overridden = data.override_offensive_stat.is_some();
+    let stat = if overridden && wonderroom::on(battle) {
+        wonderroom::swapped(stat)
+    } else {
+        stat
+    };
     let mut stage = battle
         .state
         .pokemon(attacker)

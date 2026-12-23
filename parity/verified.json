@@ -47,6 +47,7 @@
  "attack/helping-hand",
  "attack/hits-five-times",
  "attack/icy-wind-knocks-out-its-target",
+ "attack/kings-rock-in-wonder-room",
  "attack/last-pokemon-knocked-out-ends-the-battle",
  "attack/life-orb-and-passho-berry",
  "attack/life-orb",
@@ -148,6 +149,7 @@
  "move/dragon-tail-brings-in-intimidate-at-once",
  "move/electric-terrain-from-electric-surge",
  "move/flip-turn-switches-its-user-out",
+ "move/gravity-grounds-everyone",
  "move/helping-hand-has-no-target-in-singles",
  "move/imprison-blocks-shared-moves",
  "move/parting-shot-lowers-stats-and-switches",
@@ -172,6 +174,9 @@
  "move/volt-switch-brings-in-intimidate-before-the-turn-goes-on",
  "move/volt-switch-on-a-ground-type-doesnt-switch-out",
  "move/whirlwind-in-singles-drags-in-at-random",
+ "move/wonder-room-changes-body-press",
+ "move/wonder-room-swaps-defenses",
+ "move/wonder-room-used-again-ends-it",
  "start/bring-four-of-six",
  "start/default-choices",
  "start/drought-and-drizzle-p1-faster",
@@ -285,7 +290,7 @@
   "item:habanberry": {"scenarios":["item/haban-berry-halves-dragon"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/haban-berry-halves-dragon"]},
   "item:kasibberry": {"scenarios":["item/kasib-berry-halves-ghost"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/kasib-berry-halves-ghost"]},
   "item:kebiaberry": {"scenarios":["item/kebia-berry-halves-poison"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/kebia-berry-halves-poison"]},
-  "item:kingsrock": {"scenarios":["attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"]},
+  "item:kingsrock": {"scenarios":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"]},
   "item:lifeorb": {"scenarios":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"],"subject_of":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"]},
   "item:normalgem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["attack/normal-gem-and-helping-hand","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"]},
   "item:occaberry": {"scenarios":["attack/resist-berry"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["attack/resist-berry"]},
@@ -307,6 +312,7 @@
   "move:dragoncheer": {"scenarios":["attack/scope-lens-and-dragon-cheer","move/dragon-cheer-on-another-type","move/dragon-cheer-raises-critical-hits"],"missed":{"condition.onStart":["return false;","{ this.add(\"-start\", target, \"move: Dragon Cheer\", \"[silent]\"); }"]},"subject_of":["attack/scope-lens-and-dragon-cheer","move/dragon-cheer-on-another-type","move/dragon-cheer-raises-critical-hits"]},
   "move:electricterrain": {"scenarios":["ability/electric-surge-starts-terrain","attack/charge-and-electric-terrain","move/electric-terrain-from-electric-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"not_run":["condition.onSetStatus"],"missed":{"condition.onTryAddVolatile":["return;","{ this.add(\"-activate\", target, \"move: Electric Terrain\"); return null; }"],"condition.onFieldStart":["else { this.add(\"-fieldstart\", \"move: Electric Terrain\"); }"]},"subject_of":["attack/charge-and-electric-terrain","move/electric-terrain-from-electric-surge"]},
   "move:grassyterrain": {"scenarios":["ability/grassy-surge-starts-terrain","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"missed":{"condition.durationCallback":["{ return 8; }"],"condition.onFieldStart":["else { this.add(\"-fieldstart\", \"move: Grassy Terrain\"); }"]},"not_run":["condition.onBasePower","condition.onResidual","condition.onFieldEnd"]},
+  "move:gravity": {"scenarios":["move/gravity-grounds-everyone"],"missed":{"condition.onFieldStart":["{ applies = true; this.queue.cancelMove(pokemon); pokemon.removeVolatile(\"twoturnmove\"); }","{ applies = true; delete pokemon.volatiles[\"magnetrise\"]; }","this.add(\"-activate\", pokemon, \"move: Gravity\");"],"condition.onBeforeMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"],"condition.onModifyMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"]},"subject_of":["move/gravity-grounds-everyone"]},
   "move:helpinghand": {"scenarios":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","item/quick-claw-rolls-for-a-priority-move","turn/order-by-priority"],"missed":{"onTryHit":["return false;"]},"not_run":["condition.onRestart"],"subject_of":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","item/quick-claw-rolls-for-a-priority-move"]},
   "move:imprison": {"scenarios":["choice/default-skips-move-blocked-by-imprison-in-singles","choice/move-blocked-by-imprison-is-refused","choice/move-blocked-by-imprison-is-refused-in-singles","move/imprison-blocks-shared-moves"],"subject_of":["move/imprison-blocks-shared-moves"]},
   "move:lastresort": {"scenarios":["choice/disabled-move-is-refused-as-unavailable-then-invalid"],"not_run":["onTry"],"missed":{"onDisableMove":["{ disable = true; }"]}},
@@ -316,6 +322,7 @@
   "move:spite": {"scenarios":["move/spite-drains-pp","turn/chosen-move-runs-out-of-pp"],"missed":{"onHit":["return false; (2)"]},"subject_of":["move/spite-drains-pp"]},
   "move:tailwind": {"scenarios":["attack/blaze-and-thick-fat","move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"],"subject_of":["move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"]},
   "move:trickroom": {"scenarios":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"],"subject_of":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"]},
+  "move:wonderroom": {"scenarios":["attack/kings-rock-in-wonder-room","move/wonder-room-changes-body-press","move/wonder-room-swaps-defenses","move/wonder-room-used-again-ends-it"],"subject_of":["attack/kings-rock-in-wonder-room","move/wonder-room-changes-body-press","move/wonder-room-swaps-defenses","move/wonder-room-used-again-ends-it"]},
   "condition:choicelock": {"scenarios":["choice/default-skips-moves-the-request-shows-disabled","item/choice-scarf-boosts-and-locks","turn/chlorophyll-and-choice-scarf","turn/choice-scarf-and-tailwind","turn/swift-swim-and-tailwind"],"missed":{"onStart":["return false;"],"onBeforeMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","&& move.id !== \"struggle\"","{ this.addMove(\"move\", pokemon, move.name); this.attrLastMove(\"[still]\"); this.debug(\"Disabled by Choice item lock\"); th…"],"onDisableMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","{ return; }"]},"subject_of":["item/choice-scarf-boosts-and-locks"]},
   "condition:flinch": {"scenarios":["attack/flinch-slower-target","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/flinch-slower-target"]},
   "condition:gem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["item/normal-gem-boosts-one-attack"]},
@@ -353,7 +360,6 @@
     "{ expectedStateLocation = handler.state.target.statusState; }",
     "{ continue; }",
     "{ continue; } (2)",
-    "else { expectedStateLocation = handler.state.target.pseudoWeather[effect.id]; }",
     "{ continue; } (3)",
     "return; (2)"
    ],
@@ -372,7 +378,6 @@
    ],
    "resolvePriority": [
     "{ handler.subOrder = 3; }",
-    "{ handler.subOrder = 5; }",
     "{ handler.subOrder = 6; }",
     "&& callbackName === \"onAllyTryHitSide\"",
     "{ handler.speed = pokemon.getStat(\"spe\", true, true); }"
@@ -472,7 +477,6 @@
     "2209-2288",
     "2559-2590",
     "2773-2804",
-    "3160-3258",
     "3312-3343",
     "3765-3772"
    ],
@@ -491,7 +495,6 @@
    ],
    "resolvePriority": [
     "958-1005",
-    "1131-1174",
     "1328-1371",
     "1859-1897",
     "1899-1968"
@@ -1011,7 +1014,7 @@
   "missed": {
    "constructor": [
     "{ details = this.illusion.getUpdatedDetails( this.battle.ruleTable.has(\"illusionlevelmod\") ? this.illusion.level : this.…",
-    "{ shared += this.hp * 5 > this.maxhp ? \"y\" : \"r\"; }"
+    ": \"r\""
    ],
    "toString": [
     "? this.illusion.fullname"
@@ -1020,7 +1023,6 @@
     "name = this.species.baseSpecies;"
    ],
    "calculateStat": [
-    "{ if (statName === \"def\") { stat = this.storedStats[\"spd\"]; } else if (statName === \"spd\") { stat = this.storedStats[\"de…",
     "|| this",
     "|| 1"
    ],
@@ -1148,7 +1150,6 @@
     "return types.concat(this.addedType);"
    ],
    "isGrounded": [
-    "return true;",
     "return true; (4)",
     "&& !(this.hasType(\"???\") && \"roost\" in this.volatiles)",
     "return false;",
@@ -1164,7 +1165,7 @@
   "spans": {
    "constructor": [
     "157-319",
-    "969-1038"
+    "1022-1027"
    ],
    "toString": [
     "48-72"
@@ -1173,7 +1174,6 @@
     "120-152"
    ],
    "calculateStat": [
-    "276-442",
     "585-592",
     "949-953"
    ],
@@ -1301,7 +1301,6 @@
     "366-402"
    ],
    "isGrounded": [
-    "91-103",
     "314-326",
     "377-431",
     "433-446",

@@ -21,6 +21,7 @@ pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod curse;
 pub(crate) mod dragoncheer;
+pub(crate) mod gravity;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 mod partingshot;
@@ -28,6 +29,7 @@ pub(crate) mod revivalblessing;
 mod spite;
 pub(crate) mod tailwind;
 pub(crate) mod trickroom;
+pub(crate) mod wonderroom;
 
 use std::borrow::Cow;
 
@@ -70,6 +72,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "gravity" => gravity::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
@@ -79,6 +82,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
+        "wonderroom" => wonderroom::HOOKS,
         _ => return None,
     })
 }

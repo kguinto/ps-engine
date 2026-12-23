@@ -285,8 +285,8 @@ fn try_hit_effects(
     Ok(true)
 }
 
-/// What the target's and the user's effects make of a move's accuracy together, as
-/// Showdown's `ModifyAccuracy` event.
+/// What the target's and the user's effects make of a move's accuracy together, then
+/// Gravity, as Showdown's `ModifyAccuracy` event.
 fn modified(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -302,8 +302,10 @@ fn modified(
         hook.map(|hook| (hook.priority, hook.run))
     });
     let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
-    Ok(gathered
+    let modifier = gathered
         .into_iter()
         .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
-        .fold(Modifier::ONE, Modifier::chain))
+        .fold(Modifier::ONE, Modifier::chain);
+    // Gravity, a condition on the field, comes last, as if it had a Speed of 0.
+    Ok(moves::gravity::accuracy(battle).map_or(modifier, |gravity| modifier.chain(gravity)))
 }
