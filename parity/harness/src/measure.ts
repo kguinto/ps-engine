@@ -7,6 +7,8 @@
 // recordings hold.
 //
 // It also watches each battle's rolls (outcomes.ts), and counts which ways they went.
+//
+// What ran in the scenarios the engine matches is kept apart too, for `parity/verified.json`.
 
 import { readFileSync } from 'node:fs';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -24,8 +26,12 @@ import { replay } from './playback.ts';
 import type { Recording, Scenario } from './scenario.ts';
 import { loadShowdown } from './showdown.ts';
 
-/** A recorded battle: a scenario with its recording, or a random battle's one file. */
-export type Battle = { name: string; scenario: string; recording: string } | { random: string };
+/**
+ * A recorded battle: a scenario with its recording, and whether the engine matches it, or a
+ * random battle's one file.
+ */
+export type Battle =
+  { name: string; scenario: string; recording: string; matches: boolean } | { random: string };
 
 /** What to measure. */
 export interface Job {
@@ -64,6 +70,8 @@ export interface Measured {
   ran: Ran;
   /** The code that ran in a scenario. */
   ranInScenarios: Ran;
+  /** The code that ran in a scenario the engine matches. */
+  ranInMatching: Ran;
   /** The rolls' outcomes, in scenarios and in any battle. */
   outcomes: Tallies;
 }
@@ -100,19 +108,21 @@ export async function measure(job: Job): Promise<Measured> {
   const uses: Measured['uses'] = new Map();
   const total: Ran = new Map();
   const inScenarios: Ran = new Map();
+  const inMatching: Ran = new Map();
   const outcomes: Tallies = new Map();
 
   for (const battle of job.battles) {
     const { scenario, recording } = load(battle);
     const mattered = new Set<string>();
     const inScenario = !('random' in battle);
+    const matches = inScenario && battle.matches;
     const file = 'random' in battle ? battle.random : battle.scenario;
     let difference;
 
     try {
       difference = replay(showdown, scenario, recording, (played, names) => {
         watchUses(played, showdown, withoutCode, effect => mattered.add(effect));
-        watchOutcomes(played, names, outcome => addOutcome(outcomes, outcome, inScenario));
+        watchOutcomes(played, names, outcome => addOutcome(outcomes, outcome, inScenario, matches));
       });
     } catch (error) {
       throw new Error(`${file}: ${(error as Error).message}`, { cause: error });
@@ -129,6 +139,10 @@ export async function measure(job: Job): Promise<Measured> {
 
     if (!('random' in battle)) {
       addRan(inScenarios, ran);
+    }
+
+    if (matches) {
+      addRan(inMatching, ran);
     }
 
     const used = new Set([
@@ -159,6 +173,7 @@ export async function measure(job: Job): Promise<Measured> {
     uses,
     ran: total,
     ranInScenarios: inScenarios,
+    ranInMatching: inMatching,
     outcomes,
   };
 }

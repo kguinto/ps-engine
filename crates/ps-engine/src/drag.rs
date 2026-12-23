@@ -39,6 +39,12 @@ pub(crate) fn roll_name(battle: &Battle<'_>, moment: EffectMoment, occurrence: u
 }
 
 impl Battle<'_> {
+    /// Whether a Pokémon has been marked to be forced out after this action: Showdown's
+    /// `forceSwitchFlag`.
+    pub(crate) fn forced_out(&self, pokemon: PokemonId) -> bool {
+        self.forced_out.iter().any(|(id, _)| *id == pokemon)
+    }
+
     /// Marks a move's target to be forced out once the move's action is over, as
     /// Showdown's `forceSwitch`, if it and the move's user still have HP and its side has
     /// someone to bring in. `name` names the roll for who comes in.

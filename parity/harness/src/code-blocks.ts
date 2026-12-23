@@ -8,6 +8,12 @@
 // What it can't see: an `if` with no `else` whose condition was always true, and
 // different values taking the same path.
 //
+// Code that V8 has optimized, with Maglev or TurboFan, doesn't count its own calls, nor those
+// of what it inlines. So a function that's called often enough to be optimized can show as not
+// run in a battle that ran it, and which functions get there depends on how many battles ran
+// before in the same thread. Counting turns both compilers off, for the whole process, before
+// it starts. That makes measuring slower, but each battle's count exact.
+//
 // A block is named by its code, not its place in the file, so that a change elsewhere in
 // Showdown doesn't rename it. The code is shown with its whitespace collapsed, and cut short
 // after 120 characters. If what's shown is also in the function's source before the block,
@@ -27,6 +33,7 @@
 
 import { readFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
+import { setFlagsFromString } from 'node:v8';
 import type { Profiler } from 'node:inspector';
 import { fileURLToPath } from 'node:url';
 
@@ -65,6 +72,9 @@ export class BlockCounter {
   }
 
   static async start(): Promise<BlockCounter> {
+    // Every thread shares the flags, and code compiled before this is counted anyway.
+    setFlagsFromString('--no-opt');
+    setFlagsFromString('--no-maglev');
     const counter = new BlockCounter();
     await counter.#session.post('Profiler.enable');
     await counter.#session.post('Profiler.startPreciseCoverage', {
@@ -234,6 +244,8 @@ export interface Missed {
   code: string;
   /** Where it starts in the script. */
   start: number;
+  /** Where it ends in the script. */
+  end: number;
 }
 
 /** How many places `code` is in `text`, counting overlapping ones. */
@@ -282,7 +294,12 @@ export function missedBlocks(
       // Only the source before the block is searched, so a place that runs on into the block
       // doesn't count. An earlier block with the same name is a place, so names don't repeat.
       const number = placesOf(text.slice(start, from).replace(/\s+/g, ' '), shown) + 1;
-      missed.push({ name: number > 1 ? `${short} (${number})` : short, code, start: from });
+      missed.push({
+        name: number > 1 ? `${short} (${number})` : short,
+        code,
+        start: from,
+        end: to,
+      });
     }
 
     from = to;
