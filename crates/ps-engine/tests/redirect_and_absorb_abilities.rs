@@ -222,7 +222,97 @@ fn hustle_raises_attack_and_lowers_physical_accuracy() {
             _ => None,
         })
         .unwrap();
-    assert_eq!(attack.modifier, Some(6144));
+    // Hustle changes the stat itself, so no multiplier is chained.
+    assert_eq!(attack.modifier, None);
+    assert_eq!(attack.to, (attack.from.unwrap() * 6144 + 2047) / 4096);
+    assert_eq!(attack.effects, [ability("hustle")]);
     let special = with(&["focusblast"]);
     assert_eq!(odds(&special, "focusblast"), 70);
+}
+
+#[test]
+fn hustle_changes_attack_before_other_effects_chain_theirs() {
+    // Thick Fat halves the Attack of a Fire move. Showdown applies Hustle's ×1.5 to the
+    // stat straight away, then the chain, so the two round separately.
+    let state = started(
+        [set("kangaskhan", "hustle", &["firepunch"]), plot("snorlax")],
+        [set("snorlax", "thickfat", &["nastyplot"]), plot("snorlax")],
+    );
+    let output = turn(&state, 0);
+    let steps = output
+        .trace
+        .iter()
+        .find_map(|event| match event {
+            TraceEvent::Damage { calculation, .. } => Some(calculation.steps.clone()),
+            _ => None,
+        })
+        .unwrap();
+    let stat = steps
+        .iter()
+        .find(|step| step.name == "attack-stat")
+        .unwrap()
+        .to;
+    let attack = steps.iter().find(|step| step.name == "attack").unwrap();
+    // Showdown's `modify`: rounded to the nearest, halves down.
+    let modify = |value: u32, by: u32| (value * by + 2047) / 4096;
+    assert_eq!(attack.to, modify(modify(stat, 6144), 2048));
+    assert_eq!(attack.effects[0], ability("hustle"));
+}
+
+#[test]
+fn psychic_terrain_stops_a_move_before_volt_absorb_would() {
+    let state = started(
+        [
+            set("kangaskhan", "prankster", &["thunderwave"]),
+            set("indeedee", "psychicsurge", &["nastyplot"]),
+        ],
+        [
+            set("jolteon", "voltabsorb", &["nastyplot"]),
+            plot("snorlax"),
+        ],
+    );
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(Some(Position::P2A)),
+            slot(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+    };
+    let stopped = step(&state, &choices, Rolls::likeliest()).unwrap_err();
+    assert_eq!(
+        stopped.error,
+        ps_engine::StepError::Unported("Psychic Terrain stopping a move".into())
+    );
+    // Volt Absorb didn't get to act first.
+    assert!(stopped.log.iter().all(|entry| match entry {
+        LogEntry::Line(line) => line.kind != LineKind::Immune,
+        LogEntry::Split { .. } => true,
+    }));
+}
+
+#[test]
+fn of_two_lightning_rods_the_faster_draws_the_move() {
+    // Thunderbolt is aimed at Snorlax, whose Lightning Rod would keep it, but Raichu's is
+    // faster and draws it.
+    let state = started(
+        [
+            set("kangaskhan", "honeygather", &["thunderbolt"]),
+            plot("snorlax"),
+        ],
+        [
+            set("snorlax", "lightningrod", &["nastyplot"]),
+            set("raichu", "lightningrod", &["nastyplot"]),
+        ],
+    );
+    let output = turn(&state, 0);
+    let activate = lines(&output, LineKind::Activate);
+    assert_eq!(activate.len(), 1);
+    assert!(matches!(&activate[0][0], Arg::Pokemon(p) if p.looks_like == P2B));
+    assert_eq!(output.state.pokemon(P2B).boosts().get(BoostStat::Spa), 3);
+    assert_eq!(output.state.pokemon(P2A).boosts().get(BoostStat::Spa), 2);
 }

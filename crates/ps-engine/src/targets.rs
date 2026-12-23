@@ -155,8 +155,14 @@ pub(crate) fn aim(
     };
     let target = match aimed {
         Some(target) if !battle.fainted(target) => Some(target),
-        // A partner that has fainted stays the target, so the move fails.
+        // A partner that has fainted stays the target, so the move fails, unless
+        // Lightning Rod or Storm Drain draws it.
         Some(target) if target.side == user.side => {
+            if let Some((holder, ability)) = drawn(battle, user, id, kind, target) {
+                let mut aim = Aim::at(holder);
+                aim.drawn_by = Some((holder, ability));
+                return Ok(aim);
+            }
             return Ok(if kind == MoveTarget::AdjacentAllyOrSelf {
                 Aim::at(user)
             } else {
