@@ -10,8 +10,10 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
-use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem};
-use crate::moves::{charge, chillyreception, dragoncheer, helpinghand, imprison, ingrain};
+use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem, stall};
+use crate::moves::{
+    charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
+};
 use crate::{ConditionId, Effect, MoveId, recharge};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
@@ -26,6 +28,8 @@ pub enum Volatile {
     DragonCheer(DragonCheer),
     /// A Choice item's lock into the move its holder used.
     ChoiceLock(ChoiceLock),
+    /// It used Endure, and can't be knocked out by a move this turn.
+    Endure(Endure),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
     /// It used up a gem, which makes its attacks stronger this turn.
@@ -39,6 +43,10 @@ pub enum Volatile {
     Ingrain(Ingrain),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
+    /// It used Protect, and moves that Protect blocks don't reach it this turn.
+    Protect(Protect),
+    /// It used Protect or Endure, and using one again soon may not work.
+    Stall(Stall),
 }
 
 impl Volatile {
@@ -48,12 +56,15 @@ impl Volatile {
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
+            Self::Endure(_) => &endure::CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Ingrain(_) => &ingrain::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
+            Self::Protect(_) => &protect::CONDITION,
+            Self::Stall(_) => &stall::HOOKS,
         }
     }
 }
@@ -65,26 +76,35 @@ impl ConditionKind for Volatile {
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
             Self::DragonCheer(_) => "dragoncheer",
+            Self::Endure(_) => "endure",
             Self::Flinch(_) => "flinch",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
             Self::Ingrain(_) => "ingrain",
             Self::MustRecharge(_) => "mustrecharge",
+            Self::Protect(_) => "protect",
+            Self::Stall(_) => "stall",
         }
     }
 
     fn effect(&self) -> Effect {
         match self {
-            Self::ChoiceLock(_) | Self::Flinch(_) | Self::Gem(_) | Self::MustRecharge(_) => {
+            Self::ChoiceLock(_)
+            | Self::Flinch(_)
+            | Self::Gem(_)
+            | Self::MustRecharge(_)
+            | Self::Stall(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
             Self::Charge(_)
             | Self::ChillyReception(_)
             | Self::DragonCheer(_)
+            | Self::Endure(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
-            | Self::Ingrain(_) => {
+            | Self::Ingrain(_)
+            | Self::Protect(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
         }
@@ -115,6 +135,22 @@ pub struct DragonCheer {
 /// Chilly Reception's mark's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChillyReception {}
+
+/// Endure's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Endure {}
+
+/// Protect's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Protect {}
+
+/// The state kept for Protect and Endure used in a row: the odds against the next one
+/// working, as Showdown's `effectState.counter`. It works 1 time in `counter`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stall {
+    /// 3 after one use, tripled with each use after, up to 729.
+    pub counter: u16,
+}
 
 /// Flinching's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -252,6 +288,39 @@ impl ConditionState for MustRecharge {
     }
 }
 
+impl ConditionState for Endure {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Endure(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Protect {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Protect(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Stall {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Stall(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,6 +339,9 @@ mod tests {
             Volatile::Imprison(Imprison {}),
             Volatile::Ingrain(Ingrain {}),
             Volatile::MustRecharge(MustRecharge {}),
+            Volatile::Endure(Endure {}),
+            Volatile::Protect(Protect {}),
+            Volatile::Stall(Stall { counter: 3 }),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());

@@ -328,16 +328,23 @@ fn psychic_terrain_stops_a_move_before_volt_absorb_would() {
         ])),
         p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
     };
-    let stopped = step(&state, &choices, Rolls::likeliest()).unwrap_err();
-    assert_eq!(
-        stopped.error,
-        ps_engine::StepError::Unported("Psychic Terrain stopping a move".into())
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let terrain = Arg::Effect(Effect::Move(MoveId::new("psychicterrain").unwrap()));
+    let lines: Vec<_> = output
+        .log
+        .iter()
+        .filter_map(|entry| match entry {
+            LogEntry::Line(line) => Some(line),
+            LogEntry::Split { .. } => None,
+        })
+        .collect();
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.kind == LineKind::Activate && line.args[1] == terrain)
     );
-    // Volt Absorb didn't get to act first.
-    assert!(stopped.log.iter().all(|entry| match entry {
-        LogEntry::Line(line) => line.kind != LineKind::Immune,
-        LogEntry::Split { .. } => true,
-    }));
+    // Volt Absorb didn't get to act.
+    assert!(lines.iter().all(|line| line.kind != LineKind::Immune));
 }
 
 #[test]

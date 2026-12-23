@@ -1,15 +1,15 @@
 //! The ways effects change a battle: HP, PP, stat stages, status, items, abilities,
 //! weather and terrain.
 //!
-//! Effects never change the state themselves; they call these, which change it and
-//! write the log lines, as Showdown's `damage`, `heal`, `setStatus`, `useItem`,
-//! `setAbility`, `setWeather` and `setTerrain` do. Stats are changed in
-//! `stat_changes.rs`, where effects such as Clear Body are asked first. Showdown also asks
-//! other effects whether each of these changes may happen, and tells them afterwards.
-//! Of the effects the engine has ported, Sturdy, Rock Head and Focus Sash answer for
-//! damage, and Unnerve for eating a berry; a battle stops before one that isn't ported
-//! can come in (`effects.rs`). Electric Terrain does answer whether a status may start,
-//! but only to stop sleep.
+//! Effects never change the state themselves; they call these, which change it and write
+//! the log lines, as Showdown's `damage`, `heal`, `setStatus`, `useItem`, `setAbility`,
+//! `setWeather` and `setTerrain` do. Stats are changed in `stat_changes.rs`, where
+//! effects such as Clear Body are asked first. Showdown also asks other effects whether
+//! each of these changes may happen, and tells them afterwards. Of the effects the
+//! engine has ported, Endure, Sturdy, Rock Head and Focus Sash answer for damage, and
+//! Unnerve for eating a berry; a battle stops before one that isn't ported can come in
+//! (`effects.rs`). Electric Terrain does answer whether a status may start, but only to
+//! stop sleep.
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
@@ -24,7 +24,7 @@ use ps_data::AbilityFlag;
 
 use crate::Handler;
 use crate::battle::Battle;
-use crate::conditions::{ConditionKind, Status, Terrain, Weather};
+use crate::conditions::{ConditionKind, Endure, Status, Terrain, Weather};
 use crate::effects;
 use crate::id::status_condition;
 use crate::modifier::Modifier;
@@ -133,9 +133,20 @@ impl Battle<'_> {
             .into_iter()
             .filter_map(|(effect, hooks)| hooks.damage.map(|hook| (effect, hook)))
             .collect();
+        // Endure's condition answers too, at priority -10.
+        let endure = self
+            .state
+            .pokemon(target)
+            .volatiles()
+            .get::<Endure>()
+            .is_some();
+        if endure {
+            hooks.push((crate::moves::endure::effect(), crate::moves::endure::DAMAGE));
+        }
         hooks.sort_by_key(|(_, hook)| -hook.priority);
         for (effect, hook) in hooks {
-            if effects::still_has(self, target, effect) {
+            let condition = endure && effect == crate::moves::endure::effect();
+            if condition || effects::still_has(self, target, effect) {
                 self.trace_handler(effect, Holding::Pokemon(target), Handler::Damage);
                 amount = (hook.run)(self, target, amount, cause)?;
             }

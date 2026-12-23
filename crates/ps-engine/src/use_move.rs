@@ -143,7 +143,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::Accuracy,
     };
-    let reached = hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?;
+    let reached = if prepared(battle, &usable, user, occurrence)? {
+        hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
+    } else {
+        Vec::new()
+    };
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
             apply(battle, &usable, user, target, occurrence)?;
@@ -161,15 +165,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             spread,
             occurrence,
         };
-        let failed = attack.targets.is_empty();
         attack::run(battle, &attack)?;
-        // An attack that reached none of its targets failed: Showdown's `MoveFail`.
-        if let Some(move_fail) = usable.attack.and_then(|hooks| hooks.move_fail)
-            && failed
-        {
-            battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::MoveFail);
-            move_fail(battle, user);
-        }
     }
 
     effects::after_move(battle, after, own_after_move(battle, user, id))?;
@@ -205,6 +201,25 @@ fn own_after_move(
     id: MoveId,
 ) -> Option<(PokemonId, Effect, effects::Hook)> {
     moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
+}
+
+/// Whether the move can go ahead, by its own check (`moves::prepare_hit`), as Showdown's
+/// `PrepareHit`: if not, it fails, with `-fail` and `[still]`.
+fn prepared(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    occurrence: u8,
+) -> Result<bool, StepError> {
+    let Some(prepare) = moves::prepare_hit(usable.id) else {
+        return Ok(true);
+    };
+    if prepare(battle, user, usable.id, occurrence)? {
+        return Ok(true);
+    }
+    battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+    battle.attr_last_move(Tag::Still, None);
+    Ok(false)
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
