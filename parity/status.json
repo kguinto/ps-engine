@@ -494,7 +494,7 @@
     "attack/resisted-hit": "match",
     "attack/ripen-and-unnerve": "match",
     "attack/rough-skin-on-contact": "match",
-    "attack/sand-force-and-magnet-rise": "unported: move: Magnet Rise",
+    "attack/sand-force-and-magnet-rise": "match",
     "attack/sandstorm-and-assault-vest": "match",
     "attack/scale-shot-raises-speed-after-its-hits": "match",
     "attack/scope-lens-and-dragon-cheer": "match",
@@ -1149,9 +1149,9 @@
     "move/magic-room-does-not-stop-mega-evolution": "unported: move: Magic Room",
     "move/magic-room-stops-items": "unported: item: Leftovers",
     "move/magic-room-used-again-ends-it": "unported: move: Magic Room",
-    "move/magnet-rise-avoids-ground-moves": "unported: move: Magnet Rise",
-    "move/magnet-rise-does-not-stop-status": "unported: move: Magnet Rise",
-    "move/magnet-rise-fails-after-smack-down": "unported: move: Magnet Rise",
+    "move/magnet-rise-avoids-ground-moves": "match",
+    "move/magnet-rise-does-not-stop-status": "unported: move: Confuse Ray",
+    "move/magnet-rise-fails-after-smack-down": "unported: move: Smack Down",
     "move/magnetic-flux-fails-without-plus-or-minus": "unported: move: Magnetic Flux",
     "move/magnetic-flux-raises-defenses": "unported: ability: Minus",
     "move/magnetic-flux-with-defenses-maxed": "unported: ability: Minus",
@@ -1809,9 +1809,9 @@
       "unported": 133
     },
     "move": {
-      "ported": 32,
+      "ported": 33,
       "quiet": 0,
-      "unported": 248
+      "unported": 247
     }
   }
 }
