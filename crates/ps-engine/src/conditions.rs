@@ -56,7 +56,7 @@ pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
     Charge, ChillyReception, ChoiceLock, Confusion, DragonCheer, Endure, FlashFire, Flinch, Gem,
     HelpingHand, Imprison, Ingrain, MagnetRise, Metronome, MustRecharge, Protect, Stall,
-    Substitute, Volatile,
+    Substitute, ThroatChop, Volatile,
 };
 
 use crate::battle::Battle;

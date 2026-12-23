@@ -16,7 +16,7 @@ use super::{
 };
 use crate::moves::{
     charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, magnetrise,
-    protect, substitute,
+    protect, substitute, throatchop,
 };
 use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
@@ -61,6 +61,8 @@ pub enum Volatile {
     Stall(Stall),
     /// Its substitute, which takes hits meant for it.
     Substitute(Substitute),
+    /// It was hit by Throat Chop, and can't use sound moves.
+    ThroatChop(ThroatChop),
 }
 
 impl Volatile {
@@ -84,6 +86,7 @@ impl Volatile {
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Substitute(_) => &substitute::CONDITION,
+            Self::ThroatChop(_) => &throatchop::CONDITION,
         }
     }
 }
@@ -109,6 +112,7 @@ impl ConditionKind for Volatile {
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
+            Self::ThroatChop(_) => "throatchop",
         }
     }
 
@@ -134,7 +138,8 @@ impl ConditionKind for Volatile {
             | Self::Ingrain(_)
             | Self::MagnetRise(_)
             | Self::Protect(_)
-            | Self::Substitute(_) => {
+            | Self::Substitute(_)
+            | Self::ThroatChop(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
             // Showdown's `metronome` condition is the item's, not the move's.
@@ -191,6 +196,10 @@ pub struct Stall {
     /// 3 after one use, tripled with each use after, up to 729.
     pub counter: u16,
 }
+
+/// Throat Chop's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThroatChop {}
 
 /// Flinching's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -442,6 +451,17 @@ impl ConditionState for Stall {
     }
 }
 
+impl ConditionState for ThroatChop {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::ThroatChop(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -467,6 +487,7 @@ mod tests {
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),
             Volatile::Substitute(Substitute { hp: 58 }),
+            Volatile::ThroatChop(ThroatChop {}),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());

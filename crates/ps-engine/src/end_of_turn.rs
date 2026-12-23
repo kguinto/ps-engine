@@ -4,7 +4,8 @@
 //! Showdown gathers every effect that acts then, and runs them in steps by their
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
 //! engine has these: the weather (step 1), Ingrain (step 7), toxic poison (step 9), burn
-//! (step 10), Magnet Rise's condition (step 18), Tailwind and Safeguard on each side
+//! (step 10), Magnet Rise's condition (step 18), Throat Chop's condition (step 22),
+//! Tailwind and Safeguard on each side
 //! (step 26), Trick Room then the terrain (step 27), Speed Boost (step 28), White Herb
 //! (step 29), and
 //! conditions on a Pokémon that last a set number of turns, such as Helping Hand's,
