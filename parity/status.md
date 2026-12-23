@@ -32,6 +32,531 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
 | Effects tested in full | 665 of 665 | 43 of 665 |
 
+## Effects ported
+
+Of the effects that Showdown has code for, those the engine does, those that need nothing yet in the battles it can play (quiet), and those that stop a battle that reaches them.
+
+| | Ported | Quiet | Unported | Of |
+|---|---|---|---|---|
+| Effects with code | 94 | 14 | 699 | 807 |
+| &emsp;Abilities | 44 | 7 | 264 | 315 |
+| &emsp;Items | 32 | 7 | 139 | 178 |
+| &emsp;Moves | 9 | 0 | 271 | 280 |
+| &emsp;Conditions | 9 | 0 | 25 | 34 |
+
+## What stopped the scenarios
+
+| | Scenarios |
+|---|---|
+| unported: ability: Infiltrator | 24 |
+| unported: move: Super Fang | 19 |
+| unported: item: Metronome | 18 |
+| unported: ability: Commander | 15 |
+| unported: item: Leftovers | 13 |
+| unported: move: Substitute | 13 |
+| unported: ability: Static | 11 |
+| unported: ability: Disguise | 10 |
+| unported: ability: Flower Veil | 10 |
+| unported: ability: Magic Bounce | 10 |
+| unported: ability: Keen Eye | 9 |
+| unported: ability: Limber | 9 |
+| unported: ability: Magic Guard | 9 |
+| unported: ability: Mold Breaker | 9 |
+| unported: ability: Stance Change | 9 |
+| unported: move: Protect | 9 |
+| unported: ability: Torrent | 8 |
+| unported: item: Iron Ball | 8 |
+| unported: move: Future Sight | 8 |
+| unported: move: Solar Beam | 8 |
+| unported: move: Taunt | 8 |
+| unported: move: Will-O-Wisp | 8 |
+| unported: ability: Flash Fire | 7 |
+| unported: ability: Symbiosis | 7 |
+| unported: item: Leppa Berry | 7 |
+| unported: move: Belly Drum | 7 |
+| unported: move: Dragon Cheer | 7 |
+| unported: move: Endure | 7 |
+| unported: move: Sandstorm | 7 |
+| unported: move: Stockpile | 7 |
+| unported: ability: Effect Spore | 6 |
+| unported: ability: Flame Body | 6 |
+| unported: move: Copycat | 6 |
+| unported: move: Encore | 6 |
+| unported: move: Focus Energy | 6 |
+| unported: move: Instruct | 6 |
+| unported: move: Leech Seed | 6 |
+| unported: move: Light Screen | 6 |
+| unported: move: Mean Look | 6 |
+| unported: move: Misty Terrain | 6 |
+| unported: move: Reflect | 6 |
+| unported: move: Shell Side Arm | 6 |
+| unported: move: Stealth Rock | 6 |
+| unported: move: Sunny Day | 6 |
+| unported: ability: Compound Eyes | 5 |
+| unported: ability: Cute Charm | 5 |
+| unported: ability: Insomnia | 5 |
+| unported: ability: Klutz | 5 |
+| unported: ability: Opportunist | 5 |
+| unported: ability: Snow Cloak | 5 |
+| unported: ability: Soundproof | 5 |
+| unported: ability: Steadfast | 5 |
+| unported: ability: Storm Drain | 5 |
+| unported: ability: Swarm | 5 |
+| unported: ability: Synchronize | 5 |
+| unported: item: Choice Band | 5 |
+| unported: item: Gengarite | 5 |
+| unported: item: Mental Herb | 5 |
+| unported: item: Mirror Herb | 5 |
+| unported: move: Ally Switch | 5 |
+| unported: move: Aurora Veil | 5 |
+| unported: move: Charge | 5 |
+| unported: move: Dig | 5 |
+| unported: move: Disable | 5 |
+| unported: move: Dragon Darts | 5 |
+| unported: move: Facade | 5 |
+| unported: move: Fling | 5 |
+| unported: move: Gravity | 5 |
+| unported: move: Rain Dance | 5 |
+| unported: move: Safeguard | 5 |
+| unported: move: Spiky Shield | 5 |
+| unported: move: Terrain Pulse | 5 |
+| unported: move: Toxic Spikes | 5 |
+| unported: move: Weather Ball | 5 |
+| unported: move: Wonder Room | 5 |
+| unported: ability: Armor Tail | 4 |
+| unported: ability: Cloud Nine | 4 |
+| unported: ability: Dry Skin | 4 |
+| unported: ability: Emergency Exit | 4 |
+| unported: ability: Forewarn | 4 |
+| unported: ability: Illuminate | 4 |
+| unported: ability: Imposter | 4 |
+| unported: ability: Moody | 4 |
+| unported: ability: Natural Cure | 4 |
+| unported: ability: Oblivious | 4 |
+| unported: ability: Poison Point | 4 |
+| unported: ability: Sand Rush | 4 |
+| unported: ability: Unburden | 4 |
+| unported: ability: Water Bubble | 4 |
+| unported: item: Air Balloon | 4 |
+| unported: item: Choice Specs | 4 |
+| unported: item: Kangaskhanite | 4 |
+| unported: move: Acupressure | 4 |
+| unported: move: Baneful Bunker | 4 |
+| unported: move: Destiny Bond | 4 |
+| unported: move: Dive | 4 |
+| unported: move: Electric Terrain | 4 |
+| unported: move: Magnet Rise | 4 |
+| unported: move: Octolock | 4 |
+| unported: move: Outrage | 4 |
+| unported: move: Pollen Puff | 4 |
+| unported: move: Psychic Terrain | 4 |
+| unported: move: Raging Bull | 4 |
+| unported: move: Rest | 4 |
+| unported: move: Shed Tail | 4 |
+| unported: move: Simple Beam | 4 |
+| unported: move: Sleep Talk | 4 |
+| unported: move: Throat Chop | 4 |
+| unported: move: Toxic | 4 |
+| unported: move: Transform | 4 |
+| unported: move: Tri Attack | 4 |
+| unported: Curse from a Ghost type | 3 |
+| unported: Cursed Body disabling a move | 3 |
+| unported: ability: Anticipation | 3 |
+| unported: ability: Battle Bond | 3 |
+| unported: ability: Berserk | 3 |
+| unported: ability: Cud Chew | 3 |
+| unported: ability: Harvest | 3 |
+| unported: ability: Healer | 3 |
+| unported: ability: Hunger Switch | 3 |
+| unported: ability: Ice Body | 3 |
+| unported: ability: Illusion | 3 |
+| unported: ability: Iron Fist | 3 |
+| unported: ability: Lightning Rod | 3 |
+| unported: ability: Liquid Ooze | 3 |
+| unported: ability: Magician | 3 |
+| unported: ability: Magma Armor | 3 |
+| unported: ability: Minus | 3 |
+| unported: ability: Protean | 3 |
+| unported: ability: Purifying Salt | 3 |
+| unported: ability: Queenly Majesty | 3 |
+| unported: ability: Receiver | 3 |
+| unported: ability: Slow Start | 3 |
+| unported: ability: Sweet Veil | 3 |
+| unported: ability: Thermal Exchange | 3 |
+| unported: ability: Toxic Debris | 3 |
+| unported: ability: Vital Spirit | 3 |
+| unported: ability: Zero to Hero | 3 |
+| unported: item: Black Belt | 3 |
+| unported: item: Eelektrossite | 3 |
+| unported: item: Focus Band | 3 |
+| unported: item: Light Clay | 3 |
+| unported: item: Lum Berry | 3 |
+| unported: item: Meganiumite | 3 |
+| unported: item: Metal Coat | 3 |
+| unported: item: Oran Berry | 3 |
+| unported: item: Pinsirite | 3 |
+| unported: item: Scovillainite | 3 |
+| unported: item: Victreebelite | 3 |
+| unported: move: After You | 3 |
+| unported: move: Attract | 3 |
+| unported: move: Block | 3 |
+| unported: move: Burn Up | 3 |
+| unported: move: Comeuppance | 3 |
+| unported: move: Counter | 3 |
+| unported: move: Dire Claw | 3 |
+| unported: move: Eerie Spell | 3 |
+| unported: move: Fake Out | 3 |
+| unported: move: Fly | 3 |
+| unported: move: Focus Punch | 3 |
+| unported: move: Follow Me | 3 |
+| unported: move: Forest's Curse | 3 |
+| unported: move: Gastro Acid | 3 |
+| unported: move: Grassy Terrain | 3 |
+| unported: move: Healing Wish | 3 |
+| unported: move: Jaw Lock | 3 |
+| unported: move: Low Kick | 3 |
+| unported: move: Magic Room | 3 |
+| unported: move: Mirror Coat | 3 |
+| unported: move: Skill Swap | 3 |
+| unported: move: Sleep Powder | 3 |
+| unported: move: Smack Down | 3 |
+| unported: move: Snowscape | 3 |
+| unported: move: Solar Blade | 3 |
+| unported: move: Stone Axe | 3 |
+| unported: move: Thunder | 3 |
+| unported: move: Triple Axel | 3 |
+| unported: move: Wish | 3 |
+| unported: move: Yawn | 3 |
+| unported: status: frz | 3 |
+| unported: Struggle | 2 |
+| unported: a side effect's confusion | 2 |
+| unported: ability: Anger Point | 2 |
+| unported: ability: Aroma Veil | 2 |
+| unported: ability: Battle Armor | 2 |
+| unported: ability: Big Pecks | 2 |
+| unported: ability: Color Change | 2 |
+| unported: ability: Contrary | 2 |
+| unported: ability: Damp | 2 |
+| unported: ability: Download | 2 |
+| unported: ability: Electromorphosis | 2 |
+| unported: ability: Forecast | 2 |
+| unported: ability: Good as Gold | 2 |
+| unported: ability: Gooey | 2 |
+| unported: ability: Heatproof | 2 |
+| unported: ability: Leaf Guard | 2 |
+| unported: ability: Libero | 2 |
+| unported: ability: Mega Launcher | 2 |
+| unported: ability: Mimicry | 2 |
+| unported: ability: Motor Drive | 2 |
+| unported: ability: Mummy | 2 |
+| unported: ability: Overcoat | 2 |
+| unported: ability: Own Tempo | 2 |
+| unported: ability: Pickpocket | 2 |
+| unported: ability: Pickup | 2 |
+| unported: ability: Poison Touch | 2 |
+| unported: ability: Punk Rock | 2 |
+| unported: ability: Pure Power | 2 |
+| unported: ability: Quick Draw | 2 |
+| unported: ability: Regenerator | 2 |
+| unported: ability: Rivalry | 2 |
+| unported: ability: Run Away | 2 |
+| unported: ability: Sap Sipper | 2 |
+| unported: ability: Shed Skin | 2 |
+| unported: ability: Stakeout | 2 |
+| unported: ability: Stalwart | 2 |
+| unported: ability: Stench | 2 |
+| unported: ability: Sticky Hold | 2 |
+| unported: ability: Supreme Overlord | 2 |
+| unported: ability: Surge Surfer | 2 |
+| unported: ability: Tough Claws | 2 |
+| unported: ability: Unaware | 2 |
+| unported: ability: Volt Absorb | 2 |
+| unported: ability: Wandering Spirit | 2 |
+| unported: ability: Water Absorb | 2 |
+| unported: ability: Water Veil | 2 |
+| unported: ability: White Smoke | 2 |
+| unported: item: Adrenaline Orb | 2 |
+| unported: item: Big Root | 2 |
+| unported: item: Eject Button | 2 |
+| unported: item: Flame Orb | 2 |
+| unported: item: Gardevoirite | 2 |
+| unported: item: Houndoominite | 2 |
+| unported: item: Light Ball | 2 |
+| unported: item: Lopunnite | 2 |
+| unported: item: Meowsticite | 2 |
+| unported: item: Metagrossite | 2 |
+| unported: item: Pecha Berry | 2 |
+| unported: item: Red Card | 2 |
+| unported: item: Rocky Helmet | 2 |
+| unported: item: Silk Scarf | 2 |
+| unported: item: Weakness Policy | 2 |
+| unported: move: Avalanche | 2 |
+| unported: move: Axe Kick | 2 |
+| unported: move: Baton Pass | 2 |
+| unported: move: Brick Break | 2 |
+| unported: move: Ceaseless Edge | 2 |
+| unported: move: Clangorous Soul | 2 |
+| unported: move: Confuse Ray | 2 |
+| unported: move: Conversion 2 | 2 |
+| unported: move: Court Change | 2 |
+| unported: move: Crush Grip | 2 |
+| unported: move: Detect | 2 |
+| unported: move: Electrify | 2 |
+| unported: move: Electro Shot | 2 |
+| unported: move: Endeavor | 2 |
+| unported: move: Final Gambit | 2 |
+| unported: move: First Impression | 2 |
+| unported: move: Grass Knot | 2 |
+| unported: move: Growth | 2 |
+| unported: move: Hard Press | 2 |
+| unported: move: Haze | 2 |
+| unported: move: Heal Pulse | 2 |
+| unported: move: Heat Crash | 2 |
+| unported: move: Heavy Slam | 2 |
+| unported: move: Hurricane | 2 |
+| unported: move: Ice Spinner | 2 |
+| unported: move: Ingrain | 2 |
+| unported: move: Knock Off | 2 |
+| unported: move: Lock-On | 2 |
+| unported: move: Metal Burst | 2 |
+| unported: move: No Retreat | 2 |
+| unported: move: Payback | 2 |
+| unported: move: Perish Song | 2 |
+| unported: move: Phantom Force | 2 |
+| unported: move: Power Trick | 2 |
+| unported: move: Psychic Fangs | 2 |
+| unported: move: Quash | 2 |
+| unported: move: Quick Guard | 2 |
+| unported: move: Rage Powder | 2 |
+| unported: move: Recycle | 2 |
+| unported: move: Reflect Type | 2 |
+| unported: move: Rising Voltage | 2 |
+| unported: move: Role Play | 2 |
+| unported: move: Round | 2 |
+| unported: move: Sparkling Aria | 2 |
+| unported: move: Spikes | 2 |
+| unported: move: Spirit Shackle | 2 |
+| unported: move: Steel Beam | 2 |
+| unported: move: Steel Roller | 2 |
+| unported: move: Stomping Tantrum | 2 |
+| unported: move: Strength Sap | 2 |
+| unported: move: Stuff Cheeks | 2 |
+| unported: move: Sucker Punch | 2 |
+| unported: move: Swagger | 2 |
+| unported: move: Syrup Bomb | 2 |
+| unported: move: Topsy-Turvy | 2 |
+| unported: move: Trick-or-Treat | 2 |
+| unported: move: Upper Hand | 2 |
+| unported: Grassy Terrain's healing | 1 |
+| unported: a choice refused with a new request | 1 |
+| unported: a move aimed at random by an automatic choice | 1 |
+| unported: ability: Adaptability | 1 |
+| unported: ability: Aftermath | 1 |
+| unported: ability: Analytic | 1 |
+| unported: ability: Bulletproof | 1 |
+| unported: ability: Cheek Pouch | 1 |
+| unported: ability: Competitive | 1 |
+| unported: ability: Corrosion | 1 |
+| unported: ability: Costar | 1 |
+| unported: ability: Curious Medicine | 1 |
+| unported: ability: Defiant | 1 |
+| unported: ability: Dragon's Maw | 1 |
+| unported: ability: Earth Eater | 1 |
+| unported: ability: Filter | 1 |
+| unported: ability: Fluffy | 1 |
+| unported: ability: Frisk | 1 |
+| unported: ability: Gale Wings | 1 |
+| unported: ability: Gluttony | 1 |
+| unported: ability: Grass Pelt | 1 |
+| unported: ability: Heavy Metal | 1 |
+| unported: ability: Hospitality | 1 |
+| unported: ability: Hustle | 1 |
+| unported: ability: Hydration | 1 |
+| unported: ability: Justified | 1 |
+| unported: ability: Liquid Voice | 1 |
+| unported: ability: Long Reach | 1 |
+| unported: ability: Merciless | 1 |
+| unported: ability: Moxie | 1 |
+| unported: ability: Multiscale | 1 |
+| unported: ability: Plus | 1 |
+| unported: ability: Poison Heal | 1 |
+| unported: ability: Quick Feet | 1 |
+| unported: ability: Rain Dish | 1 |
+| unported: ability: Rattled | 1 |
+| unported: ability: Reckless | 1 |
+| unported: ability: Refrigerate | 1 |
+| unported: ability: Sand Spit | 1 |
+| unported: ability: Seed Sower | 1 |
+| unported: ability: Sharpness | 1 |
+| unported: ability: Shell Armor | 1 |
+| unported: ability: Skill Link | 1 |
+| unported: ability: Slush Rush | 1 |
+| unported: ability: Sniper | 1 |
+| unported: ability: Stamina | 1 |
+| unported: ability: Steely Spirit | 1 |
+| unported: ability: Strong Jaw | 1 |
+| unported: ability: Super Luck | 1 |
+| unported: ability: Supersweet Syrup | 1 |
+| unported: ability: Tangled Feet | 1 |
+| unported: ability: Telepathy | 1 |
+| unported: ability: Toxic Boost | 1 |
+| unported: ability: Transistor | 1 |
+| unported: ability: Weak Armor | 1 |
+| unported: item: Absolite | 1 |
+| unported: item: Absolite Z | 1 |
+| unported: item: Aerodactylite | 1 |
+| unported: item: Altarianite | 1 |
+| unported: item: Aspear Berry | 1 |
+| unported: item: Binding Band | 1 |
+| unported: item: Black Glasses | 1 |
+| unported: item: Blazikenite | 1 |
+| unported: item: Charizardite X | 1 |
+| unported: item: Charizardite Y | 1 |
+| unported: item: Cheri Berry | 1 |
+| unported: item: Chesnaughtite | 1 |
+| unported: item: Chesto Berry | 1 |
+| unported: item: Chimechite | 1 |
+| unported: item: Crabominite | 1 |
+| unported: item: Delphoxite | 1 |
+| unported: item: Dragon Fang | 1 |
+| unported: item: Dragoninite | 1 |
+| unported: item: Electric Seed | 1 |
+| unported: item: Emboarite | 1 |
+| unported: item: Expert Belt | 1 |
+| unported: item: Fairy Feather | 1 |
+| unported: item: Floettite | 1 |
+| unported: item: Garchompite | 1 |
+| unported: item: Garchompite Z | 1 |
+| unported: item: Glalitite | 1 |
+| unported: item: Golurkite | 1 |
+| unported: item: Grassy Seed | 1 |
+| unported: item: Gyaradosite | 1 |
+| unported: item: Hard Stone | 1 |
+| unported: item: Latiasite | 1 |
+| unported: item: Latiosite | 1 |
+| unported: item: Leek | 1 |
+| unported: item: Lucarionite | 1 |
+| unported: item: Lucarionite Z | 1 |
+| unported: item: Magnet | 1 |
+| unported: item: Manectite | 1 |
+| unported: item: Mawilite | 1 |
+| unported: item: Miracle Seed | 1 |
+| unported: item: Misty Seed | 1 |
+| unported: item: Muscle Band | 1 |
+| unported: item: Mystic Water | 1 |
+| unported: item: Never-Melt Ice | 1 |
+| unported: item: Persim Berry | 1 |
+| unported: item: Poison Barb | 1 |
+| unported: item: Psychic Seed | 1 |
+| unported: item: Pyroarite | 1 |
+| unported: item: Rawst Berry | 1 |
+| unported: item: Salamencite | 1 |
+| unported: item: Sceptilite | 1 |
+| unported: item: Sharp Beak | 1 |
+| unported: item: Sharpedonite | 1 |
+| unported: item: Shed Shell | 1 |
+| unported: item: Silver Powder | 1 |
+| unported: item: Slowbronite | 1 |
+| unported: item: Soft Sand | 1 |
+| unported: item: Spell Tag | 1 |
+| unported: item: Staraptite | 1 |
+| unported: item: Steelixite | 1 |
+| unported: item: Tatsugirinite | 1 |
+| unported: item: Toxic Orb | 1 |
+| unported: item: Twisted Spoon | 1 |
+| unported: item: Tyranitarite | 1 |
+| unported: item: Venusaurite | 1 |
+| unported: item: Wise Glasses | 1 |
+| unported: item: Zoom Lens | 1 |
+| unported: move: Alluring Voice | 1 |
+| unported: move: Aqua Ring | 1 |
+| unported: move: Assurance | 1 |
+| unported: move: Barb Barrage | 1 |
+| unported: move: Beak Blast | 1 |
+| unported: move: Beat Up | 1 |
+| unported: move: Belch | 1 |
+| unported: move: Blizzard | 1 |
+| unported: move: Bounce | 1 |
+| unported: move: Bug Bite | 1 |
+| unported: move: Burning Jealousy | 1 |
+| unported: move: Clear Smog | 1 |
+| unported: move: Conversion | 1 |
+| unported: move: Defog | 1 |
+| unported: move: Doodle | 1 |
+| unported: move: Double Shock | 1 |
+| unported: move: Dragon Energy | 1 |
+| unported: move: Electro Ball | 1 |
+| unported: move: Entrainment | 1 |
+| unported: move: Eruption | 1 |
+| unported: move: Expanding Force | 1 |
+| unported: move: Explosion | 1 |
+| unported: move: Fairy Lock | 1 |
+| unported: move: Feint | 1 |
+| unported: move: Fell Stinger | 1 |
+| unported: move: Fickle Beam | 1 |
+| unported: move: Flail | 1 |
+| unported: move: Flying Press | 1 |
+| unported: move: Freeze-Dry | 1 |
+| unported: move: Glaive Rush | 1 |
+| unported: move: Grassy Glide | 1 |
+| unported: move: Grav Apple | 1 |
+| unported: move: Guard Split | 1 |
+| unported: move: Guard Swap | 1 |
+| unported: move: Gyro Ball | 1 |
+| unported: move: Heal Bell | 1 |
+| unported: move: Hex | 1 |
+| unported: move: High Jump Kick | 1 |
+| unported: move: Hypnosis | 1 |
+| unported: move: Infernal Parade | 1 |
+| unported: move: Lash Out | 1 |
+| unported: move: Last Resort | 1 |
+| unported: move: Last Respects | 1 |
+| unported: move: Magic Powder | 1 |
+| unported: move: Magnetic Flux | 1 |
+| unported: move: Meteor Beam | 1 |
+| unported: move: Minimize | 1 |
+| unported: move: Misty Explosion | 1 |
+| unported: move: Moonlight | 1 |
+| unported: move: Morning Sun | 1 |
+| unported: move: Order Up | 1 |
+| unported: move: Pain Split | 1 |
+| unported: move: Pluck | 1 |
+| unported: move: Poison Powder | 1 |
+| unported: move: Power Split | 1 |
+| unported: move: Power Swap | 1 |
+| unported: move: Power Trip | 1 |
+| unported: move: Psychic Noise | 1 |
+| unported: move: Rage Fist | 1 |
+| unported: move: Reversal | 1 |
+| unported: move: Roost | 1 |
+| unported: move: Salt Cure | 1 |
+| unported: move: Scald | 1 |
+| unported: move: Sky Attack | 1 |
+| unported: move: Snore | 1 |
+| unported: move: Soak | 1 |
+| unported: move: Speed Swap | 1 |
+| unported: move: Spit Up | 1 |
+| unported: move: Spore | 1 |
+| unported: move: Sticky Web | 1 |
+| unported: move: Stored Power | 1 |
+| unported: move: Supercell Slam | 1 |
+| unported: move: Switcheroo | 1 |
+| unported: move: Synthesis | 1 |
+| unported: move: Teatime | 1 |
+| unported: move: Temper Flare | 1 |
+| unported: move: Tidy Up | 1 |
+| unported: move: Torment | 1 |
+| unported: move: Trick | 1 |
+| unported: move: Uproar | 1 |
+| unported: move: Venoshock | 1 |
+| unported: move: Water Shuriken | 1 |
+| unported: move: Water Spout | 1 |
+| unported: move: Whirlpool | 1 |
+| unported: move: Wide Guard | 1 |
+| unported: move: Worry Seed | 1 |
+| unported: status: brn | 1 |
+| unported: status: tox | 1 |
+
 ## What stopped the random battles
 
 | | Battles |
