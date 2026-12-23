@@ -5,9 +5,9 @@
 //! `parity/`.
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, GameType, Gender, LineKind, LogEntry, MoveId,
-    NatureId, PlayerSpec, PokemonId, PokemonSet, RegulationId, Rolls, SideChoice, SideId,
-    SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, GameType, Gender, LineKind, LogEntry,
+    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, RegulationId, Rolls, SideChoice, SideId,
+    SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, Tag, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str], spe: u16) -> PokemonSet {
@@ -75,6 +75,11 @@ fn turn(state: &BattleState) -> Result<StepOutput, StepError> {
 
 /// The `cant` lines, as everyone sees them.
 fn cant(output: &StepOutput) -> Vec<Vec<Arg>> {
+    lines(output, LineKind::Cant)
+}
+
+/// The lines of a kind, as everyone sees them.
+fn lines(output: &StepOutput, kind: LineKind) -> Vec<Vec<Arg>> {
     output
         .log
         .iter()
@@ -82,7 +87,7 @@ fn cant(output: &StepOutput) -> Vec<Vec<Arg>> {
             LogEntry::Line(line) => Some(line),
             LogEntry::Split { public, .. } => public.as_ref(),
         })
-        .filter(|line| line.kind == LineKind::Cant)
+        .filter(|line| line.kind == kind)
         .map(|line| line.args.clone())
         .collect()
 }
@@ -107,7 +112,21 @@ fn damp_stops_a_foes_explosion() {
         [plot("politoed", "damp"), plot("snorlax", "honeygather")],
     );
     let output = turn(&state).unwrap();
-    assert_eq!(cant(&output).len(), 1);
+    let cant = cant(&output);
+    assert_eq!(cant.len(), 1);
+    let damp = Effect::Ability(AbilityId::new("damp").unwrap());
+    let explosion = Effect::Move(MoveId::new("explosion").unwrap());
+    assert_eq!(cant[0].len(), 4);
+    assert_eq!(cant[0][1], Arg::Effect(damp));
+    assert_eq!(cant[0][2], Arg::Effect(explosion));
+    assert!(matches!(cant[0][3], Arg::Tag(Tag::Of, Some(_))));
+    // The `move` line is marked `[still]`.
+    let used = lines(&output, LineKind::Move);
+    let explosion_line = used
+        .iter()
+        .find(|args| args.get(1) == Some(&Arg::Effect(explosion)))
+        .unwrap();
+    assert!(explosion_line.contains(&Arg::Tag(Tag::Still, None)));
     assert!(full_hp(&output, P1A));
 }
 
