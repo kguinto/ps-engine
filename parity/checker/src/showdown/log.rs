@@ -67,8 +67,10 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
                 | LineKind::Block
                 | LineKind::Fail
         ) && i == 1;
-        // Charge's condition names its move without the kind: `-start|p1a: Jolteon|Charge`.
-        let plain = matches!(arg, Arg::Effect(Effect::Move(id)) if id.as_str() == "charge");
+        // Charge's and Magnet Rise's conditions name their moves without the kind:
+        // `-start|p1a: Jolteon|Charge`.
+        let plain = matches!(arg, Arg::Effect(Effect::Move(id))
+            if ["charge", "magnetrise"].contains(&id.as_str()));
         match arg {
             Arg::Effect(effect) if full && !plain => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),

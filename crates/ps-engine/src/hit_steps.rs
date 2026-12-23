@@ -249,7 +249,7 @@ fn immunity(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, target: P
     if data.r#type == TypeName::Ground {
         match battle.grounded(target) {
             Grounded::Yes => return true,
-            Grounded::Flying => {}
+            Grounded::Flying | Grounded::MagnetRise => {}
             Grounded::Levitate => {
                 let levitate = AbilityId::new("levitate").expect("an ability");
                 let from = Arg::Effect(Effect::Ability(levitate));

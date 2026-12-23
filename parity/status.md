@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 275 of 1556 |
-| Battle engine scenarios matched | 140 of 195 |
+| Scenarios matched | 277 of 1556 |
+| Battle engine scenarios matched | 141 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 69 of 106 |
+| &emsp;in `attack/` | 70 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 135 of 1361 |
+| Effect scenarios matched | 136 of 1361 |
 | &emsp;in `ability/` | 34 of 427 |
 | &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 64 of 634 |
+| &emsp;in `move/` | 65 of 634 |
 | &emsp;in `condition/` | 8 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -28,7 +28,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 218 of 331 |
-| Battle engine blocks not run | 0 | 286 |
+| Battle engine blocks not run | 0 | 283 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 53 of 63 |
 | Effects tested in full | 665 of 665 | 56 of 665 |
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 120 | 13 | 674 | 807 |
+| Effects with code | 121 | 13 | 673 | 807 |
 | &emsp;Abilities | 53 | 6 | 256 | 315 |
 | &emsp;Items | 33 | 7 | 138 | 178 |
-| &emsp;Moves | 25 | 0 | 255 | 280 |
+| &emsp;Moves | 26 | 0 | 254 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
 
 ## What stopped the scenarios
@@ -140,13 +140,13 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
 | unported: move: Electric Terrain | 4 |
-| unported: move: Magnet Rise | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
 | unported: move: Psychic Terrain | 4 |
 | unported: move: Simple Beam | 4 |
 | unported: move: Sleep Powder | 4 |
 | unported: move: Sleep Talk | 4 |
+| unported: move: Smack Down | 4 |
 | unported: move: Throat Chop | 4 |
 | unported: move: Transform | 4 |
 | unported: move: Triple Axel | 4 |
@@ -195,6 +195,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Brick Break | 3 |
 | unported: move: Burn Up | 3 |
 | unported: move: Comeuppance | 3 |
+| unported: move: Confuse Ray | 3 |
 | unported: move: Dire Claw | 3 |
 | unported: move: Eerie Spell | 3 |
 | unported: move: Fake Out | 3 |
@@ -211,7 +212,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Mirror Coat | 3 |
 | unported: move: Quash | 3 |
 | unported: move: Skill Swap | 3 |
-| unported: move: Smack Down | 3 |
 | unported: move: Solar Blade | 3 |
 | unported: move: Stone Axe | 3 |
 | unported: move: Strength Sap | 3 |
@@ -282,7 +282,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Axe Kick | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
-| unported: move: Confuse Ray | 2 |
 | unported: move: Conversion 2 | 2 |
 | unported: move: Court Change | 2 |
 | unported: move: Crush Grip | 2 |
@@ -1275,7 +1274,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/resisted-hit | match |
 | attack/ripen-and-unnerve | match |
 | attack/rough-skin-on-contact | match |
-| attack/sand-force-and-magnet-rise | unported: move: Magnet Rise |
+| attack/sand-force-and-magnet-rise | match |
 | attack/sandstorm-and-assault-vest | match |
 | attack/scale-shot-raises-speed-after-its-hits | match |
 | attack/scope-lens-and-dragon-cheer | match |
@@ -1931,9 +1930,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/magic-room-does-not-stop-mega-evolution | unported: move: Magic Room |
 | move/magic-room-stops-items | unported: item: Leftovers |
 | move/magic-room-used-again-ends-it | unported: move: Magic Room |
-| move/magnet-rise-avoids-ground-moves | unported: move: Magnet Rise |
-| move/magnet-rise-does-not-stop-status | unported: move: Magnet Rise |
-| move/magnet-rise-fails-after-smack-down | unported: move: Magnet Rise |
+| move/magnet-rise-avoids-ground-moves | match |
+| move/magnet-rise-does-not-stop-status | unported: move: Confuse Ray |
+| move/magnet-rise-fails-after-smack-down | unported: move: Smack Down |
 | move/magnetic-flux-fails-without-plus-or-minus | unported: move: Magnetic Flux |
 | move/magnetic-flux-raises-defenses | unported: ability: Minus |
 | move/magnetic-flux-with-defenses-maxed | unported: ability: Minus |

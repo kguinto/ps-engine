@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem, stall};
 use crate::moves::{
-    charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
+    charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, magnetrise,
+    protect,
 };
 use crate::{ConditionId, Effect, MoveId, recharge};
 
@@ -41,6 +42,8 @@ pub enum Volatile {
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
+    /// It used Magnet Rise, and floats off the ground.
+    MagnetRise(MagnetRise),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
@@ -62,6 +65,7 @@ impl Volatile {
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Ingrain(_) => &ingrain::CONDITION,
+            Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
@@ -82,6 +86,7 @@ impl ConditionKind for Volatile {
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
             Self::Ingrain(_) => "ingrain",
+            Self::MagnetRise(_) => "magnetrise",
             Self::MustRecharge(_) => "mustrecharge",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
@@ -104,6 +109,7 @@ impl ConditionKind for Volatile {
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
+            | Self::MagnetRise(_)
             | Self::Protect(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
@@ -173,6 +179,10 @@ pub struct Imprison {}
 /// Ingrain's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingrain {}
+
+/// Magnet Rise's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MagnetRise {}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -277,6 +287,17 @@ impl ConditionState for Ingrain {
     }
 }
 
+impl ConditionState for MagnetRise {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::MagnetRise(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for MustRecharge {
     type Kind = Volatile;
 
@@ -338,6 +359,7 @@ mod tests {
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),
             Volatile::Ingrain(Ingrain {}),
+            Volatile::MagnetRise(MagnetRise {}),
             Volatile::MustRecharge(MustRecharge {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),

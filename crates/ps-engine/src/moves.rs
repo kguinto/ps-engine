@@ -32,6 +32,7 @@ pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 pub(crate) mod lightscreen;
+pub(crate) mod magnetrise;
 mod partingshot;
 mod pollenpuff;
 pub(crate) mod protect;
@@ -143,6 +144,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
         "lightscreen" => lightscreen::HOOKS,
+        "magnetrise" => magnetrise::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "protect" => protect::HOOKS,
         "reflect" => reflect::HOOKS,
@@ -197,10 +199,12 @@ pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) 
 pub(crate) type PrepareHit = fn(&mut Battle<'_>, PokemonId, MoveId, u8) -> Result<bool, StepError>;
 
 /// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
-/// and Endure's, against the counter (`conditions/stall.rs`).
+/// and Endure's, against the counter (`conditions/stall.rs`), and Magnet Rise's `onTry`,
+/// which Showdown runs just before.
 pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     match id.as_str() {
         "endure" | "protect" => Some(crate::conditions::stall_works),
+        "magnetrise" => Some(magnetrise::can_go_ahead),
         _ => None,
     }
 }
