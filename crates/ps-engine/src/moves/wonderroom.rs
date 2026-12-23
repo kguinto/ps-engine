@@ -12,7 +12,7 @@
 
 use ps_data::StatIdExceptHp;
 
-use super::MoveHooks;
+use super::{MoveHooks, Usable};
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::trace::Holding;
@@ -69,7 +69,7 @@ pub(crate) const fn swapped(stat: StatIdExceptHp) -> StatIdExceptHp {
 
 /// Showdown's hint as Wonder Room changes the stat a move attacks with, as Body Press's:
 /// `Body Press uses Def boosts when Wonder Room is active.`
-pub(crate) fn hint(battle: &mut Battle<'_>, usable: &crate::moves::Usable) {
+pub(crate) fn hint(battle: &mut Battle<'_>, usable: &Usable) {
     let Some(stat) = usable.data.override_offensive_stat else {
         return;
     };

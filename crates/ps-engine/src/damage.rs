@@ -40,20 +40,21 @@ use std::borrow::Cow;
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
 mod base_power;
+mod hit_stats;
 mod steps;
 
 use crate::battle::Battle;
 use crate::conditions::{DragonCheer, Weather};
 use crate::effects;
 use crate::modifier::Modifier;
-use crate::moves::{Usable, wonderroom};
-use crate::speed::staged;
+use crate::moves::Usable;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind,
-    MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    AbilityId, Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, MoveId,
+    PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
 use base_power::base_power;
+use hit_stats::{attacking, boost_stat, defending, stat_at};
 use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
@@ -187,53 +188,6 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
     battle.dice.chance(name, 1, odds)
 }
 
-/// Which stat a move attacks with and which it hits, before effects.
-fn stats(hit: &Hit<'_>) -> (StatIdExceptHp, StatIdExceptHp) {
-    let data = hit.usable.data;
-    let physical = data.category == MoveCategory::Physical;
-    let attack = data.override_offensive_stat.unwrap_or(if physical {
-        StatIdExceptHp::Atk
-    } else {
-        StatIdExceptHp::Spa
-    });
-    let defense = data.override_defensive_stat.unwrap_or(if physical {
-        StatIdExceptHp::Def
-    } else {
-        StatIdExceptHp::Spd
-    });
-    (attack, defense)
-}
-
-/// A Pokémon's stat at a stage, as Showdown's `calculateStat`.
-fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, stage: i8) -> u32 {
-    let table = battle.state.pokemon(id).stats();
-    // Wonder Room swaps the defending stats' values, though not their stages.
-    let stat = if wonderroom::on(battle) {
-        wonderroom::swapped(stat)
-    } else {
-        stat
-    };
-    let value = match stat {
-        StatIdExceptHp::Atk => table.atk,
-        StatIdExceptHp::Def => table.def,
-        StatIdExceptHp::Spa => table.spa,
-        StatIdExceptHp::Spd => table.spd,
-        StatIdExceptHp::Spe => table.spe,
-    };
-    let staged = staged(i32::from(value), i32::from(stage));
-    u32::try_from(staged).expect("stats aren't negative")
-}
-
-const fn boost_stat(stat: StatIdExceptHp) -> BoostStat {
-    match stat {
-        StatIdExceptHp::Atk => BoostStat::Atk,
-        StatIdExceptHp::Def => BoostStat::Def,
-        StatIdExceptHp::Spa => BoostStat::Spa,
-        StatIdExceptHp::Spd => BoostStat::Spd,
-        StatIdExceptHp::Spe => BoostStat::Spe,
-    }
-}
-
 /// The attacking stat. Foul Play uses its target's. A critical hit ignores a lowered
 /// stage. Then the user's effects change it, by the stat used.
 fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
@@ -242,15 +196,7 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps
         Some(OverrideOffensivePokemon::Target) => hit.target,
         _ => hit.user,
     };
-    let (stat, _) = stats(hit);
-    // Under Wonder Room, a move that attacks with a defending stat attacks with the
-    // other, stages and all.
-    let overridden = data.override_offensive_stat.is_some();
-    let stat = if overridden && wonderroom::on(battle) {
-        wonderroom::swapped(stat)
-    } else {
-        stat
-    };
+    let stat = attacking(battle, hit);
     let mut stage = battle
         .state
         .pokemon(attacker)
@@ -324,7 +270,7 @@ fn modifier(battle: &Battle<'_>, hit: &Hit<'_>, asked: &[Asked]) -> (Modifier, V
 /// away. Last, the target's effects change the stat, such as Marvel Scale's Defense or
 /// Assault Vest's Special Defense.
 fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
-    let (_, stat) = stats(hit);
+    let stat = defending(hit);
     let target = battle.state.pokemon(hit.target);
     let mut stage = target.boosts().get(boost_stat(stat));
     if hit.usable.data.ignore_defensive == Some(true) || (crit && stage > 0) {

@@ -72,8 +72,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
-        "gravity" => gravity::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
+        "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,

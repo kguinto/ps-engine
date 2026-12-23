@@ -5,9 +5,11 @@
 //! as it starts (`-fieldstart|move: Gravity`). While it's there:
 //!
 //! - every Pokémon is on the ground (`grounded.rs`), so Ground moves hit Flying types;
-//! - a move's accuracy is multiplied by 6840/4096, the last of the changes to it before
-//!   stages, as Showdown sorts a field condition's `onModifyAccuracy` with a Speed of 0
-//!   (`hit_steps.rs`);
+//! - a move's accuracy is multiplied by 6840/4096 (`hit_steps.rs`). Its
+//!   `onModifyAccuracy` has priority 0, and a field condition sorts with a Speed of 0,
+//!   so it comes after the Pokémon's effects at priority 0 or above and before those
+//!   below, such as Compound Eyes, Hustle, Bright Powder and Wide Lens; the order
+//!   matters, as each change is rounded;
 //! - moves with the `gravity` flag, such as High Jump Kick, are disabled as each turn
 //!   starts (`next_turn.rs`), and one chosen before it started can't be used:
 //!   `cant|p1a: Snorlax|move: Gravity|High Jump Kick`, at priority 6 in `BeforeMove`,

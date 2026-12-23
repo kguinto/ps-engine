@@ -285,8 +285,11 @@ fn try_hit_effects(
     Ok(true)
 }
 
-/// What the target's and the user's effects make of a move's accuracy together, then
-/// Gravity, as Showdown's `ModifyAccuracy` event.
+/// What an effect makes of a move's accuracy: an `effects::ModifyAccuracy`'s `run`.
+type AccuracyRun = fn(&Battle<'_>, PokemonId, &Usable) -> Option<Modifier>;
+
+/// What the target's and the user's effects and Gravity make of a move's accuracy
+/// together, as Showdown's `ModifyAccuracy` event.
 fn modified(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -302,10 +305,20 @@ fn modified(
         hook.map(|hook| (hook.priority, hook.run))
     });
     let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
-    let modifier = gathered
+    // Gravity, a condition on the field, has priority 0 and sorts as if it had a Speed of
+    // 0: after the Pokémon's effects at 0 or above, before those below, such as Wide
+    // Lens's at -2.
+    let (first, after): (Vec<_>, Vec<_>) = gathered
         .into_iter()
-        .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
-        .fold(Modifier::ONE, Modifier::chain);
-    // Gravity, a condition on the field, comes last, as if it had a Speed of 0.
-    Ok(moves::gravity::accuracy(battle).map_or(modifier, |gravity| modifier.chain(gravity)))
+        .partition(|handler| handler.priority >= 0);
+    let chained = |handlers: Vec<effects::Gathered<AccuracyRun>>, from: Modifier| {
+        handlers
+            .into_iter()
+            .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
+            .fold(from, Modifier::chain)
+    };
+    let modifier = chained(first, Modifier::ONE);
+    let modifier =
+        moves::gravity::accuracy(battle).map_or(modifier, |gravity| modifier.chain(gravity));
+    Ok(chained(after, modifier))
 }
