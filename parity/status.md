@@ -34,7 +34,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 ## Effects ported
 
-Of the effects that Showdown has code for, those the engine does, those that need nothing yet in the battles it can play (quiet), and those that stop a battle that reaches them.
+Of the effects that Showdown has code for: **Ported:** the engine does it. **Unported:** a battle that reaches it stops with an error. **Quiet:** Showdown has code for it, but that code can't do anything yet in the battles the engine plays, so a battle carries on. Each quiet effect is listed with its reason in `QUIET` in `crates/ps-engine/src/effects.rs`, and is ported or checked again as the engine plays more.
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|

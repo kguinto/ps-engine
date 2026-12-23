@@ -157,7 +157,8 @@ impl Status {
             average(&before.random),
             average(&self.random),
         );
-        page += "\n#### Effects ported\n\n| | Before | After |\n|---|---|---|\n";
+        let _ = write!(page, "\n#### Effects ported\n\n{}\n\n", ported::EXPLANATION);
+        page += "| | Before | After |\n|---|---|---|\n";
         page += &ported::comparison(&self.ported, &before.ported);
         page += &blockers::comparison(&self.scenarios, &before.scenarios);
         let matched =
@@ -346,6 +347,7 @@ mod tests {
         after.ported = crate::ported::now();
         let page = after.comparison(&before);
         assert!(page.contains("#### Effects ported"));
+        assert!(page.contains(crate::ported::EXPLANATION));
         assert!(
             page.contains("| Effects with code | not measured | "),
             "{page}"
