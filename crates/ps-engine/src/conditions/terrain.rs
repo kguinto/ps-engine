@@ -24,6 +24,8 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: Some(counts_down(27, 7)),
     end: Some(end),
+    no_copy: false,
+    drag_out: None,
 };
 
 /// What the terrain does to each Pokémon at the end of the turn, if anything: Grassy

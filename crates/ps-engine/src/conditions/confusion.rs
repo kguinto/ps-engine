@@ -1,0 +1,165 @@
+//! Confusion, a condition on a Pokémon (`confusion`), from a move's side effect such as
+//! Dynamic Punch's.
+//!
+//! It doesn't start on a Pokémon that's confused already, and Safeguard and Misty Terrain
+//! keep it off (`status_guards.rs`). As it starts it says `-start|p2a: Snorlax|confusion`,
+//! then rolls how many times its holder will try to move before it's over: 2 to 5, each
+//! as likely. Showdown starts that from 3 for Axe Kick, which isn't ported.
+//!
+//! Before each move, after a flinch and a foe's Imprison and before paralysis, it counts
+//! down. At 0 it ends, `-end|p2a: Snorlax|confusion`, and the move goes on. Otherwise it
+//! says `-activate|p2a: Snorlax|confusion`, and a third of the time (33 in 100) its
+//! holder hurts itself instead of moving: a typeless physical hit of power 40 with its
+//! own Attack and Defense at their stages, and a damage roll, but nothing else the damage
+//! of an attack has. The log says `-damage|p2a: Snorlax|180/235|[from] confusion`.
+//!
+//! Its rolls are named after its holder's position: `t3:p2a:confusion:turns`,
+//! `t3:p2a:confusion:hurts-itself` and `t3:p2a:confusion:damage`.
+
+use ps_data::StatIdExceptHp;
+
+use super::{ConditionHooks, Confusion, Volatile};
+use crate::battle::Battle;
+use crate::damage;
+use crate::set_status::Outcome;
+use crate::trace::Holding;
+use crate::{
+    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
+    Position, Question, RollId, RollValue, StepError,
+};
+
+/// What the condition does beyond what's here.
+pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: None,
+    end: None,
+    // Showdown's confusion has no `noCopy`: Baton Pass passes it on.
+    no_copy: false,
+    drag_out: None,
+};
+
+/// Its id.
+const ID: &str = "confusion";
+
+/// The power of the hit a confused Pokémon gives itself.
+const POWER: u32 = 40;
+
+/// Confuses a Pokémon, as Showdown's `addVolatile('confusion')`, and says how it went.
+/// `source` confused it, by `effect`.
+///
+/// # Errors
+///
+/// If a roll can't be made, or two effects that would stop it are tied.
+pub(crate) fn try_start(
+    battle: &mut Battle<'_>,
+    target: PokemonId,
+    source: PokemonId,
+    effect: Effect,
+) -> Result<Outcome, StepError> {
+    let pokemon = battle.state.pokemon(target);
+    if pokemon.hp() == 0 || pokemon.volatiles().contains(ID) {
+        return Ok(Outcome::Failed);
+    }
+    if let Some(refusal) = battle.volatile_refused(target, ID, source, effect)? {
+        return Ok(refusal.into());
+    }
+    battle.start_volatile(target, Volatile::Confusion(Confusion { time: 0 }), None);
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(target)),
+        Arg::Text(ID.into()),
+    ];
+    battle.add(LineKind::VolatileStart, args);
+    let Some(position) = battle.state.position(target) else {
+        return Ok(Outcome::Started);
+    };
+    let occurrence = battle.count_use(position, name());
+    let name = roll(battle, position, occurrence, Question::Turns);
+    let list = [2, 3, 4, 5].map(RollValue::Number);
+    let RollValue::Number(time) = battle.dice.sample(name, &list)? else {
+        unreachable!("only numbers are listed");
+    };
+    set_time(battle, target, time);
+    Ok(Outcome::Started)
+}
+
+/// Counts confusion down before a Pokémon moves, as Showdown's `onBeforeMove` for it,
+/// and says whether it stopped the move.
+///
+/// # Errors
+///
+/// If a roll can't be made.
+pub(crate) fn stops_move(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    position: Position,
+) -> Result<bool, StepError> {
+    let Some(confusion) = battle.state.pokemon(user).volatiles().get::<Confusion>() else {
+        return Ok(false);
+    };
+    let time = confusion.time.saturating_sub(1);
+    let effect = Effect::Condition(ConditionId::new(ID).expect("a condition"));
+    battle.trace_handler(effect, Holding::Pokemon(user), Handler::BeforeMove);
+    set_time(battle, user, time);
+    let me = Arg::Pokemon(battle.pokemon_ref(user));
+    if time == 0 {
+        battle.remove_condition(super::At::Volatile(user, ID));
+        battle.add(LineKind::VolatileEnd, vec![me, Arg::Text(ID.into())]);
+        return Ok(false);
+    }
+    battle.add(LineKind::Activate, vec![me, Arg::Text(ID.into())]);
+    let occurrence = battle.count_use(position, name());
+    let roll_name = roll(battle, position, occurrence, Question::HurtsItself);
+    if !battle.dice.chance(roll_name, 33, 100)? {
+        return Ok(false);
+    }
+    let amount = self_hit(
+        battle,
+        user,
+        roll(battle, position, occurrence, Question::Damage),
+    )?;
+    battle.damage(user, amount, Some((effect, user)));
+    Ok(true)
+}
+
+/// The damage of the hit a confused Pokémon gives itself: Showdown's
+/// `getConfusionDamage`, at level 50.
+fn self_hit(battle: &mut Battle<'_>, user: PokemonId, name: RollId) -> Result<u32, StepError> {
+    let boosts = battle.state.pokemon(user).boosts();
+    let (atk, def) = (boosts.atk, boosts.def);
+    let attack = damage::stat_at(battle, user, StatIdExceptHp::Atk, atk);
+    let defense = damage::stat_at(battle, user, StatIdExceptHp::Def, def);
+    let level_factor = 2 * damage::LEVEL / 5 + 2;
+    let base = level_factor * POWER * attack / defense / 50 + 2;
+    // Showdown keeps it to 16 bits before the damage roll.
+    let base = base % (1 << 16);
+    let percent = u32::from(battle.dice.damage(name)?);
+    Ok((base * percent / 100).max(1))
+}
+
+fn set_time(battle: &mut Battle<'_>, holder: PokemonId, time: u8) {
+    battle.update_volatile(holder, ID, |volatile| {
+        if let Volatile::Confusion(confusion) = volatile {
+            confusion.time = time;
+        }
+    });
+}
+
+fn name() -> EffectName {
+    Effect::Condition(ConditionId::new(ID).expect("a condition")).name()
+}
+
+/// The name of one of its rolls, in its holder's `occurrence`th use of it this turn.
+fn roll(battle: &Battle<'_>, position: Position, occurrence: u8, question: Question) -> RollId {
+    RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect: name(),
+            target: None,
+            hit: None,
+            stage: None,
+        }),
+        occurrence,
+        question,
+    }
+}

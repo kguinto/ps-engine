@@ -1,0 +1,63 @@
+//! What an attack's damage costs or gives its user: recoil, Steel Beam's half of its
+//! HP, and draining.
+//!
+//! Showdown's `applyRecoilDamage` takes the HP: for a move with recoil, a share of the
+//! damage, rounded to the nearest, halves up, and at least 1, `[from] Recoil`; for Steel
+//! Beam (`mindBlownRecoil`), half its user's maximum HP, rounded, from a condition named
+//! after the move. It runs once after the last hit with all the damage the hits did
+//! (`attack.rs`), and also at once for a hit that a substitute took, with what the
+//! substitute took (`moves/substitute.rs`). Draining heals by a share of each hit's
+//! damage, as Showdown's `heal` for `drain`.
+
+use crate::battle::Battle;
+use crate::moves::Usable;
+use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, Tag};
+
+/// The cost to an attack's user of `dealt` damage, if the move has one and the damage
+/// isn't 0: Showdown's `applyRecoilDamage`.
+pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable, dealt: u32) {
+    if dealt == 0 {
+        return;
+    }
+    let data = usable.data;
+    if data.mind_blown_recoil == Some(true) {
+        half_hp_recoil(battle, user, usable.id);
+    } else if let Some((numerator, denominator)) = data.recoil {
+        let amount = ((dealt * numerator * 2 + denominator) / (denominator * 2)).max(1);
+        let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
+        battle.damage(user, amount, Some((recoil, user)));
+    }
+}
+
+/// Hurts an attack's user by half its maximum HP, rounded, as Steel Beam does. Showdown
+/// says it's from a condition named after the move, which doesn't exist, so the log
+/// shows the move's id: `[from] steelbeam`.
+pub(crate) fn half_hp_recoil(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+    let max = u32::from(battle.state.pokemon(user).stats().hp);
+    let cause = ConditionId::new(id.as_str())
+        .expect("every move ported with this recoil has its id among the conditions");
+    let cause = Effect::Condition(cause);
+    battle.damage(user, max.div_ceil(2), Some((cause, user)));
+}
+
+/// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,
+/// unless the share is 0, and not at full HP.
+pub(crate) fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, target: PokemonId) {
+    let pokemon = battle.state.pokemon(user);
+    let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
+    if amount == 0 || hp == 0 || hp >= max {
+        return;
+    }
+    let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
+    battle.set_hp(user, healed);
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Hp(battle.hp_info(user)),
+        Arg::Tag(Tag::From, Some(Box::new(Arg::Text("drain".into())))),
+        Arg::Tag(
+            Tag::Of,
+            Some(Box::new(Arg::Pokemon(battle.pokemon_ref(target)))),
+        ),
+    ];
+    battle.add_with_hp(user, LineKind::Heal, args);
+}

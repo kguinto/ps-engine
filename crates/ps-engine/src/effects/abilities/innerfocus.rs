@@ -13,6 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |battle, holder, attempt| {
             super::blocks_intimidate(battle, holder, attempt, "innerfocus");
+            Ok(())
         },
     }),
     ..Hooks::NONE

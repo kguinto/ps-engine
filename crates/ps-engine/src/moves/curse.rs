@@ -21,6 +21,7 @@ const CHANGES: [(BoostStat, i8); 3] = [
 ];
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let pokemon = battle.state.pokemon(user);
@@ -30,6 +31,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             )));
         }
         let curse = Effect::Move(MoveId::new("curse").expect("Curse is a move"));
-        Ok(battle.boost(user, &CHANGES, Some(user), curse, false))
+        battle.boost(user, &CHANGES, Some(user), curse, false)
     },
 };

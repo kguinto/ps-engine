@@ -13,7 +13,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::conditions::{ConditionKind, Status, Volatile, Weather};
 use crate::effects_with_code::listed;
-use crate::{AbilityId, ChoiceLock, Effect, Flinch, Gem, ItemId, MoveId, MustRecharge, Paralysis};
+use crate::{
+    AbilityId, Burn, ChoiceLock, Confusion, Effect, Flinch, Gem, ItemId, MoveId, MustRecharge,
+    Paralysis, Sleep, Toxic,
+};
 
 /// How far the engine has an effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -67,7 +70,7 @@ fn porting(effect: &str) -> Porting {
 /// The ids of every condition one of the kinds has, of those that are conditions in
 /// Showdown rather than a move's. A condition named after the move that makes it, such as
 /// Tailwind, is counted with the move.
-fn conditions() -> [&'static str; 9] {
+fn conditions() -> [&'static str; 13] {
     let lock = ChoiceLock {
         move_id: MoveId::new("closecombat").expect("Close Combat is a move"),
     };
@@ -77,10 +80,14 @@ fn conditions() -> [&'static str; 9] {
         Weather::Sandstorm.id(),
         Weather::Snowscape.id(),
         Volatile::ChoiceLock(lock).id(),
+        Volatile::Confusion(Confusion { time: 0 }).id(),
         Volatile::Flinch(Flinch {}).id(),
         Volatile::Gem(Gem {}).id(),
         Volatile::MustRecharge(MustRecharge {}).id(),
+        Status::Burn(Burn {}).id(),
         Status::Paralysis(Paralysis {}).id(),
+        Status::Sleep(Sleep::default()).id(),
+        Status::Toxic(Toxic::default()).id(),
     ]
 }
 
@@ -103,9 +110,11 @@ mod tests {
         assert_eq!(of("item:leftovers"), Porting::Unported);
         assert_eq!(of("item:heatrock"), Porting::Quiet);
         assert_eq!(of("move:tailwind"), Porting::Ported);
-        assert_eq!(of("move:protect"), Porting::Unported);
+        assert_eq!(of("move:protect"), Porting::Ported);
+        assert_eq!(of("move:transform"), Porting::Unported);
         assert_eq!(of("condition:par"), Porting::Ported);
-        assert_eq!(of("condition:brn"), Porting::Unported);
+        assert_eq!(of("condition:brn"), Porting::Ported);
+        assert_eq!(of("condition:frz"), Porting::Unported);
         assert_eq!(effects_with_code().count(), listed().len());
     }
 
@@ -127,10 +136,14 @@ mod tests {
         for id in [
             "raindance",
             "choicelock",
+            "confusion",
             "flinch",
             "gem",
             "mustrecharge",
+            "brn",
             "par",
+            "slp",
+            "tox",
         ] {
             assert!(listed.contains(&id) && conditions().contains(&id), "{id}");
         }

@@ -11,7 +11,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder| {
             if battle.state.pokemon(holder).active_turns() > 0 {
                 let effect = Effect::Ability(AbilityId::new("speedboost").expect("an ability"));
-                battle.boost(holder, &[(BoostStat::Spe, 1)], Some(holder), effect, false);
+                battle.boost(holder, &[(BoostStat::Spe, 1)], Some(holder), effect, false)?;
             }
             Ok(())
         },

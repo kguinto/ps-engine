@@ -53,15 +53,26 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     let mut text = format!("|{}", kind(line.kind)?);
     for (i, arg) in line.args.iter().enumerate() {
         text.push('|');
-        // What an `-activate`, `-start`, `-end` or `cant` line is about is named with its kind,
-        // unlike the rest of it: `-activate|p1a: Snorlax|move: Spite|Recover|4`,
-        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`.
+        // What an `-activate`, `-start`, `-end`, `-block`, `cant` or `-fail` line is about is
+        // named with its kind, unlike the rest of it:
+        // `-activate|p1a: Snorlax|move: Spite|Recover|4`,
+        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`,
+        // `-fail|p1a: Sceptile|move: Shed Tail|[weak]`.
         let full = matches!(
             line.kind,
-            LineKind::Activate | LineKind::VolatileStart | LineKind::VolatileEnd | LineKind::Cant
+            LineKind::Activate
+                | LineKind::VolatileStart
+                | LineKind::VolatileEnd
+                | LineKind::Cant
+                | LineKind::Block
+                | LineKind::Fail
         ) && i == 1;
-        // Charge's condition names its move without the kind: `-start|p1a: Jolteon|Charge`.
-        let plain = matches!(arg, Arg::Effect(Effect::Move(id)) if id.as_str() == "charge");
+        // Charge's and Substitute's conditions name their moves without the kind as they
+        // start and end: `-start|p2a: Snorlax|Substitute`, though `-activate` and `-fail`
+        // name Substitute with it.
+        let plain = matches!(line.kind, LineKind::VolatileStart | LineKind::VolatileEnd)
+            && matches!(arg, Arg::Effect(Effect::Move(id))
+                if ["charge", "substitute"].contains(&id.as_str()));
         match arg {
             Arg::Effect(effect) if full && !plain => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
@@ -88,10 +99,22 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
             (LineKind::FieldEnd, Effect::Move(id)) if id.as_str() == "mistyterrain" => {
                 text::effect(*effect)?
             }
+            // Safeguard and Reflect name their moves without the kind as they start and
+            // end, though Light Screen and Tailwind don't: `-sidestart|p2: Blue|Reflect`.
+            (LineKind::SideStart | LineKind::SideEnd, Effect::Move(id))
+                if ["safeguard", "reflect"].contains(&id.as_str()) =>
+            {
+                text::effect(*effect)?
+            }
             (
                 LineKind::FieldStart | LineKind::FieldEnd | LineKind::SideStart | LineKind::SideEnd,
                 Effect::Move(_),
             ) => text::full_effect(*effect)?,
+            // Endure's condition names its move with its kind as it starts, though
+            // Protect's and Helping Hand's don't: `-singleturn|p1a: Pikachu|move: Endure`.
+            (LineKind::SingleTurn, Effect::Move(id)) if id.as_str() == "endure" => {
+                text::full_effect(*effect)?
+            }
             _ => text::effect(*effect)?,
         },
         Arg::Hp(hp) => match half {
@@ -119,6 +142,8 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         }
         Arg::Species(species) => text::species(*species),
         Arg::Number(n) => n.to_string(),
+        // A move's condition is named as the move, without its kind.
+        Arg::MoveCondition(id) => text::effect(Effect::Move(*id))?,
         Arg::Text(text) => text.to_string(),
     })
 }
@@ -160,6 +185,7 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Msg => "msg",
         Tag::Eat => "eat",
         Tag::Weaken => "weaken",
+        Tag::Broken => "broken",
         Tag::Fatigue => "fatigue",
         Tag::Wisher => "wisher",
         Tag::PartiallyTrapped => "partiallytrapped",
@@ -167,6 +193,7 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Interrupt => "interrupt",
         Tag::Move => "move",
         Tag::Premajor => "premajor",
+        Tag::Weak => "weak",
     }
 }
 
@@ -198,9 +225,11 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Ohko => "-ohko",
         LineKind::HitCount => "-hitcount",
         LineKind::Status => "-status",
+        LineKind::CureStatus => "-curestatus",
         LineKind::Hint => "-hint",
         LineKind::Heal => "-heal",
         LineKind::Activate => "-activate",
+        LineKind::Block => "-block",
         LineKind::SingleTurn => "-singleturn",
         LineKind::VolatileStart => "-start",
         LineKind::VolatileEnd => "-end",

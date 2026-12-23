@@ -4,8 +4,11 @@
 //! Each change is first capped to what the stat can still move by, so a stat at -6 asks
 //! to drop by 0. Then the target's own effects may change the list, as Showdown's
 //! `TryBoost` event: Clear Body takes out drops, and Mirror Armor takes them out and
-//! makes them on whoever caused them (`effects/abilities/`). The effects with a handler
-//! for it go by Showdown's priority for it, then ability before item. Showdown's
+//! makes them on whoever caused them (`effects/abilities/`). The target's allies' effects
+//! may too, as Flower Veil does. The effects with a handler for it go by Showdown's
+//! priority for it, then their holders' recorded speed, then ability before item. A tie
+//! of priority and speed between different holders stops the battle: Showdown settles it
+//! at random, and the harness doesn't name it. Showdown's
 //! `ChangeBoost`, which comes before the cap, and `AfterEachBoost` and `AfterBoost`,
 //! which come after, have handlers only in effects that aren't ported (`effects.rs`).
 //!
@@ -14,14 +17,18 @@
 //! or Intimidate: Showdown's `isSecondary`. Whether anything changed is given back, which
 //! Parting Shot needs.
 
+use std::borrow::Cow;
+
 use crate::Handler;
 use crate::battle::Battle;
 use crate::effects;
 use crate::trace::Holding;
-use crate::{Arg, BoostStat, Change, Effect, LineKind, PokemonId, Tag};
+use crate::{Arg, BoostStat, Change, Effect, LineKind, PokemonId, StepError, Tag};
 
 /// A change to stats that the target's effects may alter before it's made.
 pub(crate) struct Attempt {
+    /// Whose stats change.
+    pub target: PokemonId,
     /// The stats to change and by how much, in order, each already capped.
     pub changes: Vec<(BoostStat, i8)>,
     /// Who caused it, if anyone: the user of a move, or the holder of an ability.
@@ -54,9 +61,9 @@ impl Battle<'_> {
         source: Option<PokemonId>,
         effect: Effect,
         secondary: bool,
-    ) -> bool {
+    ) -> Result<bool, StepError> {
         if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
-            return false;
+            return Ok(false);
         }
         let foe = target.side.foe();
         let foe_left = self
@@ -66,7 +73,7 @@ impl Battle<'_> {
             .iter()
             .any(|&index| self.state.pokemon(PokemonId { side: foe, index }).hp() > 0);
         if !foe_left {
-            return false;
+            return Ok(false);
         }
         let boosts = *self.state.pokemon(target).boosts();
         let capped = changes
@@ -77,11 +84,12 @@ impl Battle<'_> {
             })
             .collect();
         let mut attempt = Attempt {
+            target,
             changes: capped,
             source,
             effect,
         };
-        try_boost(self, target, &mut attempt);
+        try_boost(self, target, &mut attempt)?;
         let mut success = false;
         // Whether the ability has been shown.
         let mut shown = secondary;
@@ -129,7 +137,7 @@ impl Battle<'_> {
                 self.add(kind, line(self));
             }
         }
-        success
+        Ok(success)
     }
 
     /// Sets a stat stage, with no line.
@@ -148,16 +156,54 @@ impl Battle<'_> {
     }
 }
 
-/// Lets the target's effects change a change to its stats: Showdown's `TryBoost`.
-fn try_boost(battle: &mut Battle<'_>, target: PokemonId, attempt: &mut Attempt) {
-    let mut hooks: Vec<_> = effects::of(battle, target)
+/// Lets the target's effects change a change to its stats, and its allies', Flower
+/// Veil's among them: Showdown's `TryBoost`, with `onTryBoost` and `onAllyTryBoost`
+/// handlers. They go by priority, then their holders' recorded speed, then ability
+/// before item.
+fn try_boost(
+    battle: &mut Battle<'_>,
+    target: PokemonId,
+    attempt: &mut Attempt,
+) -> Result<(), StepError> {
+    let mut hooks = Vec::new();
+    // Showdown's allies include the target itself.
+    let allies = battle
+        .state
+        .active()
         .into_iter()
-        .filter_map(|(effect, hooks)| hooks.try_boost.map(|hook| (effect, hook)))
-        .collect();
-    // Stable, so an ability stays before an item of the same priority.
-    hooks.sort_by_key(|(_, hook)| -hook.priority);
-    for (effect, hook) in hooks {
-        battle.trace_handler(effect, Holding::Pokemon(target), Handler::TryBoost);
-        (hook.run)(battle, target, attempt);
+        .map(|(_, id)| id)
+        .filter(|id| id.side == target.side && !battle.fainted(*id));
+    for holder in allies {
+        let speed = battle.state.pokemon(holder).recorded_speed();
+        for (effect, hooks_of) in effects::of(battle, holder) {
+            let own = hooks_of.try_boost.filter(|_| holder == target);
+            for (hook, handler) in [
+                (own, Handler::TryBoost),
+                (hooks_of.ally_try_boost, Handler::AllyTryBoost),
+            ] {
+                if let Some(hook) = hook {
+                    hooks.push((hook.priority, speed, holder, effect, hook, handler));
+                }
+            }
+        }
     }
+    // Stable, so an ability stays before its holder's item.
+    hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
+    // Showdown orders a tie of priority and speed between different holders at random,
+    // and the harness doesn't name that tie. The order can change what's said, as when
+    // Clear Body and a Flower Veil beside it both keep a drop out and only the first
+    // says so, so the engine doesn't choose one.
+    let tied = hooks
+        .windows(2)
+        .any(|pair| (pair[0].0, pair[0].1) == (pair[1].0, pair[1].1) && pair[0].2 != pair[1].2);
+    if tied {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a tie between effects that stop stat changes",
+        )));
+    }
+    for (_, _, holder, effect, hook, handler) in hooks {
+        battle.trace_handler(effect, Holding::Pokemon(holder), handler);
+        (hook.run)(battle, holder, attempt)?;
+    }
+    Ok(())
 }
