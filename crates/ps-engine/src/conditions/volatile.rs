@@ -15,8 +15,8 @@ use super::{
     stall,
 };
 use crate::moves::{
-    charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
-    substitute,
+    charge, chillyreception, disable, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
+    substitute, taunt, torment,
 };
 use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
@@ -28,6 +28,8 @@ pub enum Volatile {
     Charge(Charge),
     /// Chilly Reception's mark on its user before any move is used this turn.
     ChillyReception(ChillyReception),
+    /// Disable, which stops its holder using the move it used last.
+    Disable(Disable),
     /// Dragon Cheer, which raises its holder's critical-hit stage.
     DragonCheer(DragonCheer),
     /// A Choice item's lock into the move its holder used.
@@ -59,6 +61,10 @@ pub enum Volatile {
     Stall(Stall),
     /// Its substitute, which takes hits meant for it.
     Substitute(Substitute),
+    /// Taunt, which stops its holder using status moves.
+    Taunt(Taunt),
+    /// Torment, which stops its holder using the same move twice in a row.
+    Torment(Torment),
 }
 
 impl Volatile {
@@ -68,6 +74,7 @@ impl Volatile {
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
             Self::Confusion(_) => &confusion::HOOKS,
+            Self::Disable(_) => &disable::CONDITION,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
             Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
@@ -81,6 +88,8 @@ impl Volatile {
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Substitute(_) => &substitute::CONDITION,
+            Self::Taunt(_) => &taunt::CONDITION,
+            Self::Torment(_) => &torment::CONDITION,
         }
     }
 }
@@ -92,6 +101,7 @@ impl ConditionKind for Volatile {
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
             Self::Confusion(_) => "confusion",
+            Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
@@ -105,6 +115,8 @@ impl ConditionKind for Volatile {
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
+            Self::Taunt(_) => "taunt",
+            Self::Torment(_) => "torment",
         }
     }
 
@@ -123,13 +135,16 @@ impl ConditionKind for Volatile {
             }
             Self::Charge(_)
             | Self::ChillyReception(_)
+            | Self::Disable(_)
             | Self::DragonCheer(_)
             | Self::Endure(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
             | Self::Protect(_)
-            | Self::Substitute(_) => {
+            | Self::Substitute(_)
+            | Self::Taunt(_)
+            | Self::Torment(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
             // Showdown's `metronome` condition is the item's, not the move's.
@@ -230,6 +245,23 @@ pub struct Substitute {
     /// What it can still take.
     pub hp: u16,
 }
+
+/// Disable's state: the move it stops its holder using, which Showdown keeps as
+/// `effectState.move`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Disable {
+    /// The move.
+    #[serde(rename = "move")]
+    pub move_id: MoveId,
+}
+
+/// Taunt's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Taunt {}
+
+/// Torment's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Torment {}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -422,6 +454,39 @@ impl ConditionState for Stall {
     }
 }
 
+impl ConditionState for Disable {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Disable(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Taunt {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Taunt(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Torment {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Torment(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -446,6 +511,9 @@ mod tests {
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),
             Volatile::Substitute(Substitute { hp: 58 }),
+            Volatile::Disable(Disable { move_id: lock }),
+            Volatile::Taunt(Taunt {}),
+            Volatile::Torment(Torment {}),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());

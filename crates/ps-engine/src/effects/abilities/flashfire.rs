@@ -72,6 +72,6 @@ pub(crate) fn took(
 ) -> bool {
     let flash_fire = AbilityId::new("flashfire").expect("an ability");
     target != user
-        && usable.data.r#type == TypeName::Fire
+        && usable.kind == Some(TypeName::Fire)
         && battle.state.pokemon(target).ability() == flash_fire
 }

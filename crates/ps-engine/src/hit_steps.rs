@@ -3,8 +3,10 @@
 //! `hitStepBreakProtect`, in that order.
 //!
 //! Each step goes through every target before the next starts, so a spread move's
-//! `-immune` lines all come before its accuracy rolls. A move's own check that it can
-//! hit (Helping Hand's) comes first. Then, target by target, Psychic Terrain stops a
+//! `-immune` lines all come before its accuracy rolls. A status move's own check that it
+//! can hit, as Helping Hand's and Disable's, isn't one of these steps: Showdown runs it
+//! as the move hits, after accuracy (`use_move.rs`). Target by target, Psychic Terrain
+//! stops a
 //! move with raised priority at a grounded foe, then Protect stops a move with its
 //! flag, each saying so with `-activate`, then the targets' effects can stop it
 //! (Sturdy's, Volt Absorb's), as Showdown's `TryHit` handlers at priorities 4, 3 and 0.
@@ -51,18 +53,6 @@ pub(crate) fn reached(
     spread: bool,
     name: impl Fn(&Battle<'_>, PokemonId) -> RollId,
 ) -> Result<Vec<PokemonId>, StepError> {
-    let try_hit = usable.hooks.and_then(|hooks| hooks.try_hit);
-    if try_hit.is_some() {
-        let effect = Effect::Move(usable.id);
-        battle.trace_handler(effect, Holding::Pokemon(user), Handler::TryHit);
-    }
-    if let Some(try_hit) = try_hit
-        && !targets.iter().any(|&target| try_hit(battle, user, target))
-    {
-        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        battle.attr_last_move(Tag::Still, None);
-        return Ok(Vec::new());
-    }
     // Showdown's `TryHit` event, target by target: Psychic Terrain at priority 4, then
     // Protect at 3, then the targets' effects, as Sturdy does for a one-hit knockout move.
     let mut tried = Vec::new();

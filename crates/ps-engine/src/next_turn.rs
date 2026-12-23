@@ -11,7 +11,9 @@
 //! others. Fake Out and First Impression disable themselves once their user has acted,
 //! which only an attack can follow, and attacks aren't supported yet. A foe's Imprison
 //! disables the moves its user knows, out of sight (`moves/imprison.rs`). A Pokémon's
-//! own effects can disable moves, as Assault Vest disables status moves. Gravity
+//! own effects can disable moves, as Assault Vest disables status moves, and so can
+//! Disable, Taunt and Torment on it (`moves/disable.rs`, `moves/taunt.rs`,
+//! `moves/torment.rs`). Gravity
 //! disables moves that need to be in the air (`moves/gravity.rs`). Other
 //! abilities, items and moves that disable moves aren't ported, so a battle has stopped
 //! before one can come in or be used. Who is trapped is worked out too (`trapping.rs`).
@@ -73,7 +75,8 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
         }
         let last_resort_disables = battle.state.patch() >= LAST_RESORT_DISABLES;
         let imprisoned = imprison::blocked(battle, id);
-        // The Pokémon's own effects that disable moves, such as Assault Vest.
+        // The Pokémon's own effects that disable moves, such as Assault Vest, and its
+        // conditions that do: Disable, Taunt and Torment.
         let disabled_by_effects: Vec<_> = battle
             .state
             .pokemon(id)
@@ -84,6 +87,9 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
                     .into_iter()
                     .filter_map(|(_, hooks)| hooks.disable_move)
                     .any(|disables| disables(battle, id, slot.id))
+                    || crate::moves::disable::disables(battle, id, slot.id)
+                    || crate::moves::taunt::disables(battle, id, slot.id)
+                    || crate::moves::torment::disables(battle, id, slot.id)
             })
             .collect();
         let locked = choice_lock(battle, id);
