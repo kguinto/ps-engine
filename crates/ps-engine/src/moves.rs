@@ -28,6 +28,7 @@ pub(crate) mod chillyreception;
 mod curse;
 pub(crate) mod dragoncheer;
 pub(crate) mod endure;
+pub(crate) mod gravity;
 mod growth;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
@@ -51,6 +52,7 @@ mod thunder;
 mod triattack;
 pub(crate) mod trickroom;
 mod tripleaxel;
+pub(crate) mod wonderroom;
 mod yawn;
 
 use std::borrow::Cow;
@@ -151,6 +153,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "curse" => curse::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
+        "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "growth" => growth::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
@@ -168,6 +171,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "substitute" => substitute::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
+        "wonderroom" => wonderroom::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
     })
