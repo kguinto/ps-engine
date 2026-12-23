@@ -11,8 +11,8 @@
 //! (`damage.rs`), it gives ×4096, ×4915, ×5734, ×6553, ×7372 or ×8192 in 4096ths by the
 //! count, from 0 to 5 or more.
 //!
-//! Showdown's `TryMove` has other handlers, such as Damp's, which go first and can stop
-//! the move before Metronome counts. None is ported, so this is the only one asked.
+//! Showdown's `TryMove` has other handlers that go first, such as Damp's, which can stop
+//! the move before Metronome counts (`move_result.rs` asks it first).
 
 use super::{At, ConditionHooks, Metronome, Volatile};
 use crate::battle::Battle;
