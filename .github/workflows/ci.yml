@@ -177,7 +177,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           mkdir "$RUNNER_TEMP/before"
-          for file in status.json exercised.json; do
+          for file in status.json exercised.json verified.json; do
             gh api "repos/$REPO/contents/parity/$file?ref=$BASE" \
               -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/before/$file" ||
               rm -f "$RUNNER_TEMP/before/$file"

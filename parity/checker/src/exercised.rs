@@ -1,7 +1,7 @@
 //! Which code of effects, and of Showdown's battle engine, the scenarios run, from
 //! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
-//! what isn't counted, from `parity/coverage-excluded.toml`, and effects' names, for the
-//! site's pages (`pages/`).
+//! what isn't counted, from `parity/coverage-excluded.toml`, effects' names, and what's
+//! verified, from `parity/verified.json` (`verified.rs`), for the site's pages (`pages/`).
 //!
 //! `parity/harness/src/coverage.ts` writes the file. It says what the scenarios reach, not
 //! whether the engine gets it right: the engine isn't involved. Random battles are counted
@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::disk::read_json;
 use crate::report::{Random, Status};
+use crate::verified::Verified;
 
 /// What the scenarios test.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -125,6 +126,10 @@ pub struct EngineClass {
     /// For its other methods, the code of each block that no scenario runs.
     #[serde(default)]
     pub missed: BTreeMap<String, Vec<String>>,
+    /// Where each block in `missed` is, by method, as `start-end` in characters from the
+    /// start of the method, in the same order. Only `verified.json` has them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub spans: BTreeMap<String, Vec<String>>,
 }
 
 impl EngineClass {
@@ -145,6 +150,8 @@ pub struct Effect {
     /// The scenarios it ran in, by name.
     pub scenarios: Vec<String>,
     /// How many random battles it also ran in, up to [`Exercised::random_counted_to`]. They don't count as testing it.
+    /// `verified.json` leaves it out.
+    #[serde(default)]
     pub random: usize,
     /// Its functions that no scenario runs.
     #[serde(default)]
@@ -209,6 +216,9 @@ pub struct Coverage {
     pub names: BTreeMap<String, Name>,
     /// How the random battles went when `parity/status.json` was last written.
     pub random: Random,
+    /// What the scenarios the engine matches run. Not measured in data from before it was.
+    #[serde(default)]
+    pub verified: Verified,
 }
 
 /// What people call an effect.
@@ -240,6 +250,11 @@ impl Coverage {
         let excluded = exclusions(repo)?;
         let exercised: Exercised = read_json(&repo.exercised())?;
         let status: Status = read_json(&repo.status())?;
+        let verified = if repo.verified().exists() {
+            read_json(&repo.verified())?
+        } else {
+            Verified::default()
+        };
         let names = exercised
             .effects
             .keys()
@@ -250,6 +265,7 @@ impl Coverage {
             excluded,
             names,
             random: status.random,
+            verified,
         })
     }
 
@@ -442,8 +458,8 @@ impl Exercised {
                 before.in_a_scenario() && !now.in_a_scenario()
             });
         }
-        page += "\nThis is what Showdown ran, not what the engine gets right. Effects verified \
-                 against the engine aren't counted yet.\n";
+        page += "\nThis is what Showdown ran, not what the engine gets right: that's what's \
+                 verified.\n";
         page
     }
 }
@@ -457,7 +473,9 @@ pub(crate) mod tests {
     use super::*;
 
     /// An ability that ran, with a block missed, an item that never ran, a class of the battle
-    /// engine with a method not run and a block missed, and exclusions of both.
+    /// engine with a method not run and a block missed, and exclusions of both. A scenario the
+    /// engine matches tests the ability, but it isn't verified, and of the class, all but two
+    /// methods are.
     pub(crate) fn coverage() -> Coverage {
         let drizzle = Effect {
             subject_of: vec!["turn/rain".to_owned()],
@@ -474,6 +492,7 @@ pub(crate) mod tests {
             methods: 97,
             not_run: vec!["getNature".to_owned()],
             missed: BTreeMap::from([("heal".to_owned(), vec!["return <b>;".to_owned()])]),
+            spans: BTreeMap::new(),
         };
         Coverage {
             exercised: Exercised {
@@ -552,6 +571,33 @@ pub(crate) mod tests {
                 average: 0,
                 stopped_by: BTreeMap::from([("unported: rain".to_owned(), 7)]),
             },
+            verified: verified(),
+        }
+    }
+
+    /// What's verified in [`coverage`]: the ability isn't, and all but two methods are.
+    fn verified() -> Verified {
+        Verified {
+            showdown: "abc1234".to_owned(),
+            scenarios: vec!["turn/rain".to_owned()],
+            effects: BTreeMap::from([(
+                "ability:drizzle".to_owned(),
+                Effect {
+                    subject_of: vec!["turn/rain".to_owned()],
+                    scenarios: vec!["turn/rain".to_owned()],
+                    missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
+                    ..Effect::default()
+                },
+            )]),
+            engine: BTreeMap::from([(
+                "pokemon".to_owned(),
+                EngineClass {
+                    methods: 97,
+                    not_run: vec!["getNature".to_owned(), "heal".to_owned()],
+                    ..EngineClass::default()
+                },
+            )]),
+            outcomes: BTreeMap::new(),
         }
     }
 
@@ -653,6 +699,15 @@ pub(crate) mod tests {
         assert!(page.contains("rolls a scenario gives | couldn't be read | 1 of 2 |"));
         assert!(page.contains("rolls given | couldn't be read | 0 of 0 |"));
         assert!(!page.contains("not measured") && !page.contains("**"));
+    }
+
+    #[test]
+    fn site_data_from_before_verified_was_measured_still_reads() {
+        let mut data = serde_json::to_value(coverage()).unwrap();
+        data.as_object_mut().unwrap().remove("verified");
+        let old: Coverage = serde_json::from_value(data).unwrap();
+        assert!(!old.verified.is_measured());
+        assert_eq!(old.exercised, coverage().exercised);
     }
 
     #[test]
