@@ -53,9 +53,11 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     let mut text = format!("|{}", kind(line.kind)?);
     for (i, arg) in line.args.iter().enumerate() {
         text.push('|');
-        // What an `-activate`, `-start`, `-end`, `-block` or `cant` line is about is named with its kind,
-        // unlike the rest of it: `-activate|p1a: Snorlax|move: Spite|Recover|4`,
-        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`.
+        // What an `-activate`, `-start`, `-end`, `-block`, `cant` or `-fail` line is about is
+        // named with its kind, unlike the rest of it:
+        // `-activate|p1a: Snorlax|move: Spite|Recover|4`,
+        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`,
+        // `-fail|p1a: Sceptile|move: Shed Tail|[weak]`.
         let full = matches!(
             line.kind,
             LineKind::Activate
@@ -63,6 +65,7 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
                 | LineKind::VolatileEnd
                 | LineKind::Cant
                 | LineKind::Block
+                | LineKind::Fail
         ) && i == 1;
         // Charge's condition names its move without the kind: `-start|p1a: Jolteon|Charge`.
         let plain = matches!(arg, Arg::Effect(Effect::Move(id)) if id.as_str() == "charge");
@@ -114,6 +117,8 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         }
         Arg::Species(species) => text::species(*species),
         Arg::Number(n) => n.to_string(),
+        // A move's condition is named as the move, without its kind.
+        Arg::MoveCondition(id) => text::effect(Effect::Move(*id))?,
         Arg::Text(text) => text.to_string(),
     })
 }
@@ -162,6 +167,7 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Interrupt => "interrupt",
         Tag::Move => "move",
         Tag::Premajor => "premajor",
+        Tag::Weak => "weak",
     }
 }
 

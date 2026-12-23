@@ -25,6 +25,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
 
 fn effect() -> Effect {

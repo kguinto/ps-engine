@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(doc)]
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem};
-use crate::moves::{charge, chillyreception, dragoncheer, helpinghand, imprison};
+use crate::moves::{charge, chillyreception, dragoncheer, helpinghand, imprison, ingrain};
 use crate::{ConditionId, Effect, MoveId, recharge};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
@@ -34,6 +34,9 @@ pub enum Volatile {
     HelpingHand(HelpingHand),
     /// It used Imprison, which stops its foes using the moves it knows.
     Imprison(Imprison),
+    /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
+    /// forced out.
+    Ingrain(Ingrain),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
 }
@@ -49,6 +52,7 @@ impl Volatile {
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
+            Self::Ingrain(_) => &ingrain::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
         }
     }
@@ -65,6 +69,7 @@ impl ConditionKind for Volatile {
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
+            Self::Ingrain(_) => "ingrain",
             Self::MustRecharge(_) => "mustrecharge",
         }
     }
@@ -78,7 +83,8 @@ impl ConditionKind for Volatile {
             | Self::ChillyReception(_)
             | Self::DragonCheer(_)
             | Self::HelpingHand(_)
-            | Self::Imprison(_) => {
+            | Self::Imprison(_)
+            | Self::Ingrain(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
         }
@@ -127,6 +133,10 @@ pub struct HelpingHand {}
 /// Imprison's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Imprison {}
+
+/// Ingrain's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ingrain {}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -220,6 +230,17 @@ impl ConditionState for Imprison {
     }
 }
 
+impl ConditionState for Ingrain {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Ingrain(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for MustRecharge {
     type Kind = Volatile;
 
@@ -247,6 +268,7 @@ mod tests {
             Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),
+            Volatile::Ingrain(Ingrain {}),
             Volatile::MustRecharge(MustRecharge {}),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();

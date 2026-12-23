@@ -46,6 +46,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         unported: None,
     }),
     end: Some(end),
+    no_copy: false,
+    drag_out: None,
 };
 
 fn end(battle: &mut Battle<'_>, on: Holding, effect: Effect) {

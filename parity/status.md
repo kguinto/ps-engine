@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 246 of 1556 |
+| Scenarios matched | 253 of 1556 |
 | Battle engine scenarios matched | 135 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
 | &emsp;in `attack/` | 64 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 111 of 1361 |
+| Effect scenarios matched | 118 of 1361 |
 | &emsp;in `ability/` | 34 of 427 |
 | &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 41 of 634 |
+| &emsp;in `move/` | 48 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 211 of 331 |
-| Battle engine blocks not run | 0 | 295 |
+| Battle engine methods run in full | 331 of 331 | 214 of 331 |
+| Battle engine blocks not run | 0 | 291 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 53 of 63 |
-| Effects tested in full | 665 of 665 | 49 of 665 |
+| Effects tested in full | 665 of 665 | 51 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 110 | 13 | 684 | 807 |
+| Effects with code | 114 | 13 | 680 | 807 |
 | &emsp;Abilities | 53 | 6 | 256 | 315 |
 | &emsp;Items | 32 | 7 | 139 | 178 |
-| &emsp;Moves | 16 | 0 | 264 | 280 |
+| &emsp;Moves | 20 | 0 | 260 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
 
 ## What stopped the scenarios
@@ -52,14 +52,14 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Metronome | 18 |
 | unported: ability: Static | 16 |
 | unported: ability: Commander | 15 |
+| unported: move: Substitute | 15 |
 | unported: item: Leftovers | 13 |
-| unported: move: Substitute | 13 |
 | unported: move: Sandstorm | 11 |
+| unported: move: Sunny Day | 11 |
 | unported: ability: Disguise | 10 |
 | unported: ability: Magic Bounce | 10 |
 | unported: move: Protect | 10 |
 | unported: move: Rain Dance | 10 |
-| unported: move: Sunny Day | 10 |
 | unported: ability: Limber | 9 |
 | unported: ability: Magic Guard | 9 |
 | unported: ability: Mold Breaker | 9 |
@@ -146,7 +146,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Outrage | 4 |
 | unported: move: Psychic Terrain | 4 |
 | unported: move: Raging Bull | 4 |
-| unported: move: Shed Tail | 4 |
 | unported: move: Simple Beam | 4 |
 | unported: move: Sleep Powder | 4 |
 | unported: move: Sleep Talk | 4 |
@@ -286,7 +285,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Weakness Policy | 2 |
 | unported: move: Avalanche | 2 |
 | unported: move: Axe Kick | 2 |
-| unported: move: Baton Pass | 2 |
 | unported: move: Brick Break | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
@@ -301,7 +299,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Final Gambit | 2 |
 | unported: move: First Impression | 2 |
 | unported: move: Grass Knot | 2 |
-| unported: move: Growth | 2 |
 | unported: move: Hard Press | 2 |
 | unported: move: Haze | 2 |
 | unported: move: Heal Pulse | 2 |
@@ -310,7 +307,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Hurricane | 2 |
 | unported: move: Hypnosis | 2 |
 | unported: move: Ice Spinner | 2 |
-| unported: move: Ingrain | 2 |
 | unported: move: Knock Off | 2 |
 | unported: move: Lock-On | 2 |
 | unported: move: Metal Burst | 2 |
@@ -1679,9 +1675,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/baneful-bunker-turns-away-dragon-darts | unported: move: Baneful Bunker |
 | move/barb-barrage-stronger-on-poisoned | unported: move: Barb Barrage |
 | move/baton-pass-after-protect | unported: move: Protect |
-| move/baton-pass-fails-with-no-one-left | unported: move: Baton Pass |
+| move/baton-pass-fails-with-no-one-left | match |
 | move/baton-pass-leaves-trapping-behind | unported: move: Mean Look |
-| move/baton-pass-passes-boosts | unported: move: Baton Pass |
+| move/baton-pass-passes-boosts | match |
 | move/beak-blast-burns-on-contact | unported: move: Beak Blast |
 | move/beat-up-hits-once-per-healthy-ally | unported: move: Beat Up |
 | move/belch-needs-eaten-berry | unported: move: Belch |
@@ -1858,7 +1854,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/grass-knot-on-light-targets | unported: move: Grass Knot |
 | move/grassy-glide-first-in-grassy-terrain | unported: move: Grassy Glide |
 | move/grassy-glide-no-priority-in-the-air | unported: item: Air Balloon |
-| move/grassy-terrain-from-grassy-surge | unported: move: Growth |
+| move/grassy-terrain-from-grassy-surge | match |
 | move/grassy-terrain-heals-and-ends | unported: move: Grassy Terrain |
 | move/grassy-terrain-weakens-earthquake | unported: move: Grassy Terrain |
 | move/grav-apple-stronger-in-gravity | unported: move: Grav Apple |
@@ -1867,7 +1863,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/gravity-grounds-everyone | unported: move: Gravity |
 | move/gravity-stops-called-move | unported: move: Gravity |
 | move/gravity-stops-chosen-jump | unported: move: Gravity |
-| move/growth-doubles-in-sun | unported: move: Growth |
+| move/growth-doubles-in-sun | unported: move: Sunny Day |
 | move/guard-split-averages-defenses | unported: move: Guard Split |
 | move/guard-swap-swaps-defense-boosts | unported: move: Guard Swap |
 | move/gyro-ball-stronger-when-slower | unported: move: Gyro Ball |
@@ -1904,8 +1900,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/ice-spinner-ends-terrain-through-substitute | unported: move: Ice Spinner |
 | move/imprison-blocks-shared-moves | match |
 | move/infernal-parade-stronger-on-status | unported: move: Infernal Parade |
-| move/ingrain-grounds-a-flying-type | unported: move: Ingrain |
-| move/ingrain-heals-and-holds-ground | unported: move: Ingrain |
+| move/ingrain-grounds-a-flying-type | match |
+| move/ingrain-heals-and-holds-ground | match |
 | move/instruct-before-target-moves | unported: move: Instruct |
 | move/instruct-cannot-repeat-recharge-move | unported: move: Instruct |
 | move/instruct-repeats-move | unported: move: Instruct |
@@ -2079,10 +2075,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/safeguard-stops-synchronize | unported: ability: Synchronize |
 | move/salt-cure-hurts-each-turn | unported: move: Salt Cure |
 | move/sandstorm-speeds-up-sand-rush | unported: ability: Sand Rush |
-| move/shed-tail-fails-at-low-hp | unported: move: Shed Tail |
+| move/shed-tail-fails-at-low-hp | match |
 | move/shed-tail-fails-behind-substitute | unported: move: Substitute |
-| move/shed-tail-fails-with-no-one-left | unported: move: Shed Tail |
-| move/shed-tail-leaves-substitute | unported: move: Shed Tail |
+| move/shed-tail-fails-with-no-one-left | match |
+| move/shed-tail-leaves-substitute | unported: move: Substitute |
 | move/shed-tail-passes-only-the-substitute | unported: move: Focus Energy |
 | move/shell-side-arm-on-ally | unported: move: Shell Side Arm |
 | move/shell-side-arm-on-substitute | unported: move: Shell Side Arm |
@@ -2156,7 +2152,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/substitute-does-not-stop-sound | unported: ability: Infiltrator |
 | move/substitute-fails-with-little-health | unported: move: Endure |
 | move/substitute-frees-user-from-wrap | unported: move: Substitute |
-| move/substitute-left-by-shed-tail | unported: move: Shed Tail |
+| move/substitute-left-by-shed-tail | unported: move: Substitute |
 | move/substitute-recoil-and-drain | unported: move: Substitute |
 | move/substitute-stops-imposter | unported: move: Substitute |
 | move/substitute-stops-intimidate | unported: move: Substitute |

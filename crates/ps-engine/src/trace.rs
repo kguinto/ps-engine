@@ -380,6 +380,9 @@ pub enum ConditionChange {
     Started,
     /// It counted down a turn, and is still there.
     CountedDown,
+    /// It was passed on by Baton Pass or Shed Tail to the Pokémon coming in, which now
+    /// has a copy.
+    Copied,
     /// It ended, or was taken away.
     Ended,
 }

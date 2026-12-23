@@ -133,8 +133,9 @@ pub(crate) struct Hooks {
     /// Showdown's `onDisableMove`. Says whether it disables this one (`next_turn.rs`).
     pub disable_move: Option<fn(&Battle<'_>, PokemonId, MoveId) -> bool>,
     /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
-    /// its holder may be forced out. Every effect in Champions with one has the same
-    /// priority, and only one of them, an ability, can be on a Pokémon at once.
+    /// its holder may be forced out. Every ability and item in Champions with one has
+    /// the same priority, 1, and only one of them, an ability, can be on a Pokémon at
+    /// once. Conditions with one come after (`drag.rs`).
     pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
     /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
     /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
