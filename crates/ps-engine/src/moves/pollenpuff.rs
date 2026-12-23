@@ -3,10 +3,10 @@
 //! Aimed at an ally, it has no power, so it does no damage and rolls nothing for it,
 //! and then heals the ally by half its maximum HP, rounded down. An ally at full HP
 //! isn't healed, and nothing is said: Showdown's `onHit` returns `NOT_FAIL`. Against a
-//! foe it's an ordinary attack.
+//! foe it's an ordinary attack. Aimed at an ally, it also gets past a substitute, as its
+//! `onTryHit` sets `move.infiltrates` (`moves/substitute.rs`).
 //!
-//! Showdown also stops it at an ally if its user has Heal Block, and lets it through a
-//! Substitute; nothing ported starts either.
+//! Showdown also stops it at an ally if its user has Heal Block, which isn't ported.
 
 use super::AttackHooks;
 use crate::{Arg, LineKind};

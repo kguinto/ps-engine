@@ -16,6 +16,7 @@ use super::{
 };
 use crate::moves::{
     charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
+    substitute,
 };
 use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
@@ -56,6 +57,8 @@ pub enum Volatile {
     Protect(Protect),
     /// It used Protect or Endure, and using one again soon may not work.
     Stall(Stall),
+    /// Its substitute, which takes hits meant for it.
+    Substitute(Substitute),
 }
 
 impl Volatile {
@@ -77,6 +80,7 @@ impl Volatile {
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
+            Self::Substitute(_) => &substitute::CONDITION,
         }
     }
 }
@@ -100,6 +104,7 @@ impl ConditionKind for Volatile {
             Self::MustRecharge(_) => "mustrecharge",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
+            Self::Substitute(_) => "substitute",
         }
     }
 
@@ -123,7 +128,8 @@ impl ConditionKind for Volatile {
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
-            | Self::Protect(_) => {
+            | Self::Protect(_)
+            | Self::Substitute(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
             // Showdown's `metronome` condition is the item's, not the move's.
@@ -217,6 +223,13 @@ pub struct Metronome {
 /// Ingrain's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingrain {}
+
+/// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Substitute {
+    /// What it can still take.
+    pub hp: u16,
+}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -332,6 +345,17 @@ impl ConditionState for Imprison {
     }
 }
 
+impl ConditionState for Substitute {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Substitute(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Ingrain {
     type Kind = Volatile;
 
@@ -421,6 +445,7 @@ mod tests {
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),
+            Volatile::Substitute(Substitute { hp: 58 }),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());

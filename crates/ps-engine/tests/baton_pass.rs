@@ -8,7 +8,8 @@
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, Gender, Ingrain, LineKind, LogEntry, MoveId,
     NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls,
-    SideChoice, SideId, SlotChoice, SpeciesId, StartOrder, StatsTable, StepError, StepOutput, step,
+    SideChoice, SideId, SlotChoice, SpeciesId, StartOrder, StatsTable, StepError, StepOutput,
+    Substitute, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -152,7 +153,7 @@ fn baton_pass_with_no_one_to_bring_in_fails() {
 }
 
 #[test]
-fn shed_tail_fails_with_no_one_to_bring_in_and_stops_for_its_substitute() {
+fn shed_tail_fails_with_no_one_to_bring_in_and_otherwise_makes_a_substitute() {
     let lone = started(
         vec![
             set("sceptile", &["shedtail"]),
@@ -177,11 +178,15 @@ fn shed_tail_fails_with_no_one_to_bring_in_and_stops_for_its_substitute() {
         p1: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
         p2: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
     };
-    let stopped = step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error);
-    assert!(
-        matches!(stopped, Err(StepError::Unported(ref what)) if what == "move: Substitute"),
-        "{stopped:?}"
-    );
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    // It makes a substitute, says Shed Tail made it, and pays half its HP, rounded up.
+    let start = lines(&output, LineKind::VolatileStart);
+    assert_eq!(start.len(), 1);
+    assert_eq!(start[0].args.len(), 3, "`[from] move: Shed Tail`");
+    let max = state.pokemon(red(0)).stats().hp;
+    let sceptile = output.state.pokemon(red(0));
+    assert_eq!(sceptile.hp(), max - max.div_ceil(2));
+    assert!(sceptile.volatiles().get::<Substitute>().is_some());
 }
 
 #[test]
@@ -288,21 +293,10 @@ fn shed_tail_fails_weak_at_half_its_hp_rounded_up_or_less() {
     assert_eq!(fail[0].args.len(), 3, "the move and `[weak]`");
     assert_eq!(output.state.pokemon(red(0)).hp(), half, "nothing paid");
 
-    // One more HP and it goes on, to the substitute, which isn't ported.
-    let choices = Choices {
-        p1: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
-        p2: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
-    };
-    let stopped = step(
-        &with_hp(&state, red(0), half + 1),
-        &choices,
-        Rolls::likeliest(),
-    )
-    .map_err(|stopped| stopped.error);
-    assert!(
-        matches!(stopped, Err(StepError::Unported(ref what)) if what == "move: Substitute"),
-        "{stopped:?}"
-    );
+    // One more HP and it goes on, leaving 1.
+    let output = turn(&with_hp(&state, red(0), half + 1), 0, None);
+    assert!(lines(&output, LineKind::Fail).is_empty());
+    assert_eq!(output.state.pokemon(red(0)).hp(), 1);
 }
 
 #[test]
