@@ -20,7 +20,8 @@
 // sends the player, so that's where it's read from. Showdown can also refuse with no error,
 // only a new request, as it does `testfight` when a Pokémon may be locked into a move; that's
 // left to whatever collects the players' choices (#249), so recording such a refusal fails.
-// And once the battle is over, one last step can have refused choices and nothing else. Refused choices only come before both sides choose: taking a choice back, or choosing
+// And once the battle is over, one last step can have refused choices and nothing else.
+// Refused choices only come before both sides choose: taking a choice back, or choosing
 // again after one, is left to whatever collects the players' choices, not the engine (#200).
 //
 // The tracer (trace.ts) builds on this: playback's hooks let it wrap more of the battle
