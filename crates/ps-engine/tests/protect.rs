@@ -1,5 +1,7 @@
 //! Protect and Endure: Protect stops moves that reach its user this turn, Endure leaves
-//! its user 1 HP, and using either again straight after rolls against the counter's odds.
+//! its user 1 HP, and using either again straight after rolls against the counter's odds,
+//! which they share. Psychic Terrain, which stops moves in the same step as Protect,
+//! stops a priority move only at a grounded foe.
 //!
 //! These check the engine's own rules and the names of its rolls. Whether it does them
 //! as Showdown does is checked against recordings of Showdown, in `parity/`.
@@ -200,4 +202,84 @@ fn endure_leaves_one_hp_against_a_knockout() {
         .position(|kind| *kind == LineKind::Activate)
         .unwrap();
     assert_eq!(kinds[activate + 1], LineKind::Damage);
+}
+
+#[test]
+fn the_counter_triples_up_to_729_and_endure_shares_it() {
+    let state = started(
+        vec![
+            set("pikachu", "honeygather", &["protect", "endure"]),
+            snorlax(&["nastyplot"]),
+        ],
+        vec![snorlax(&["bodyslam"]), snorlax(&["nastyplot"])],
+    );
+    let slot = |index| SlotChoice::Move {
+        index,
+        target: None,
+        mega: false,
+    };
+    let mut state = turn(&state, &[]).state;
+    let mut odds = Vec::new();
+    for turn_number in 2..=8_u32 {
+        // Alternate Protect and Endure: they share the counter.
+        let (index, id) = if turn_number % 2 == 0 {
+            (1, "endure")
+        } else {
+            (0, "protect")
+        };
+        let name = format!("t{turn_number}:p1a:{id}:works");
+        let chosen = BTreeMap::from([(name.parse::<RollId>().unwrap(), RollValue::Happens(true))]);
+        let choices = Choices {
+            p1: Some(SideChoice::Slots(vec![slot(index), aimed(None)])),
+            p2: Some(SideChoice::Slots(vec![
+                aimed(Some(Position::P1A)),
+                aimed(None),
+            ])),
+        };
+        let rolls = Rolls {
+            chosen: &chosen,
+            rest: Rest::Likeliest,
+        };
+        let output = step(&state, &choices, rolls).unwrap();
+        let roll = output
+            .rolls
+            .iter()
+            .find(|roll| roll.id.to_string() == name)
+            .unwrap();
+        odds.push(roll.options[0].odds.denominator);
+        state = output.state;
+    }
+    assert_eq!(odds, [3, 9, 27, 81, 243, 729, 729]);
+}
+
+#[test]
+fn psychic_terrain_stops_a_priority_move_at_a_grounded_foe_only() {
+    let state = started(
+        vec![
+            set("pikachu", "honeygather", &["quickattack"]),
+            set("indeedee", "psychicsurge", &["nastyplot"]),
+        ],
+        vec![
+            snorlax(&["nastyplot"]),
+            set("dragonite", "honeygather", &["nastyplot"]),
+        ],
+    );
+    let at = |target| Choices {
+        p1: Some(SideChoice::Slots(vec![aimed(Some(target)), aimed(None)])),
+        p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
+    };
+    let grounded = step(&state, &at(Position::P2A), Rolls::likeliest()).unwrap();
+    let terrain = Arg::Effect(Effect::Move(MoveId::new("psychicterrain").unwrap()));
+    let activate = lines(&grounded)
+        .into_iter()
+        .find(|line| line.kind == LineKind::Activate)
+        .unwrap();
+    assert_eq!(activate.args[1], terrain);
+    assert!(!kinds(&grounded).contains(&LineKind::Damage));
+    // Dragonite flies, so the move reaches it, with a hint.
+    let flying = step(&state, &at(Position::P2B), Rolls::likeliest()).unwrap();
+    let kinds = kinds(&flying);
+    assert!(kinds.contains(&LineKind::Hint));
+    assert!(kinds.contains(&LineKind::Damage));
+    assert!(!kinds.contains(&LineKind::Activate));
 }

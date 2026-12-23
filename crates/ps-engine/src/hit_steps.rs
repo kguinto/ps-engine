@@ -141,8 +141,8 @@ fn psychic_terrain_stops(
 ///
 /// # Errors
 ///
-/// If the user's ability could let the move through, as Unseen Fist does, which isn't
-/// ported.
+/// If the user's ability lets the move through, as Unseen Fist does for a contact move,
+/// which isn't ported.
 fn protect_stops(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -158,9 +158,12 @@ fn protect_stops(
     if !protected || !usable.data.flags.contains(&MoveFlag::Protect) {
         return Ok(false);
     }
-    if battle.state.pokemon(user).ability() == AbilityId::new("unseenfist").expect("an ability") {
+    // Champions' Unseen Fist lets a contact move through Protect, at reduced damage.
+    if battle.state.pokemon(user).ability() == AbilityId::new("unseenfist").expect("an ability")
+        && usable.data.flags.contains(&MoveFlag::Contact)
+    {
         return Err(StepError::Unported(Cow::Borrowed(
-            "ability: Unseen Fist through Protect",
+            "ability: Unseen Fist through Protect, as Champions has it",
         )));
     }
     let protect = Effect::Move(MoveId::new("protect").expect("a move"));
