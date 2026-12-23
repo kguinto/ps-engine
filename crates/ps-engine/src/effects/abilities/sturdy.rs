@@ -6,7 +6,7 @@
 //! checked, with `-immune … [from] ability: Sturdy` (`hit_steps.rs`). Mold Breaker would
 //! ignore it, but isn't ported.
 
-use crate::effects::{DamageHook, Hooks};
+use crate::effects::{Damage, Hooks};
 use crate::{AbilityId, Arg, Effect, LineKind, Tag};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -22,7 +22,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         battle.add(LineKind::Immune, args);
         Ok(false)
     }),
-    damage: Some(DamageHook {
+    damage: Some(Damage {
         priority: -30,
         run: |battle, holder, amount, cause| {
             let pokemon = battle.state.pokemon(holder);

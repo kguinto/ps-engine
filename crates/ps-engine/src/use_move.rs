@@ -1,20 +1,21 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: its targets are found (`targets.rs`). A Pokémon that flinched can't move, a
-//! foe's Imprison may stop the move (`moves/imprison.rs`), and so may paralysis
-//! (`paralysis.rs`). PP is taken, or the move can't be used if there's none left. The
-//! log says the move was used. Then the steps that decide which targets it reaches run
-//! (`hit_steps.rs`), and an attack hits them (`attack.rs`). A status move changes
-//! stats, heals, gives a status, or does what its code does instead; Showdown writes
-//! `-fail` for one only where something said it failed: healing at full HP, a status
-//! that can't start (`changes.rs`), forcing a switch with no one to bring in, or its
-//! code. A move such as Roar marks its target to be forced out (`drag.rs`). Stats that
-//! can't go any further say so on their own lines. Last, effects that act after any move
-//! do.
+//! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
+//! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
+//! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
+//! taken, or the move can't be used if there's none left. The log says the move was
+//! used. Then the steps that decide which targets it reaches run (`hit_steps.rs`), and
+//! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
+//! status, or does what its code does instead; Showdown writes `-fail` for one only where
+//! something said it failed: healing at full HP, a status that can't start
+//! (`changes.rs`), forcing a switch with no one to bring in, or its code. A move such as
+//! Roar marks its target to be forced out (`drag.rs`). Stats that can't go any further
+//! say so on their own lines. Last, effects that act after any move do.
 //!
-//! A move with nobody to go at, as one aimed only at an ally in singles, is written with
-//! the target `null` and `[notarget]`, and fails, after its PP is taken.
+//! A move with nobody to hit, as one aimed only at an ally in singles or at a partner
+//! that has fainted, is marked `[notarget]` and fails, after its PP is taken. Its `move`
+//! line names whom it was aimed at, or `null` for nobody.
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
@@ -28,6 +29,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
+use crate::conditions::{ChoiceLock, Flinch, Volatile};
 use crate::drag;
 use crate::effects;
 use crate::hit_steps;
@@ -37,8 +39,8 @@ use crate::recharge;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, EffectName, Handler, HpInfo, LineKind, Moment, MoveId,
-    MoveTarget, PokemonId, Position, Question, Remaining, RollId, Stage, StepError, Tag,
+    AbilityId, Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveTarget,
+    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -83,20 +85,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         action.target,
         battle.next_use(position, name),
     )?;
-    // A flinch stops the move before PP is taken, and before effects that act after a
-    // move: Showdown's `BeforeMove`.
-    let flinch = EffectName::new("flinch").expect("an effect");
-    if battle.state.pokemon(user).volatiles().contains_key(&flinch) {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Text("flinch".into()),
-        ];
-        battle.add(LineKind::Cant, args);
-        return Ok(());
-    }
-    // A foe's Imprison or paralysis may stop it too, in that order after flinching, by
-    // Showdown's priorities.
-    if moves::imprison::stops_move(battle, user, id)?
+    // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
+    moves::before_move(battle, user, id);
+    // A flinch, then a foe's Imprison, then paralysis may stop the move, by Showdown's
+    // priorities in `BeforeMove`.
+    if flinched(battle, user)
+        || moves::imprison::stops_move(battle, user, id)?
         || paralysis::stops_move(battle, user, position)?
     {
         return Ok(());
@@ -106,7 +100,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
     battle.state.pokemon_mut(user).set_last_move(id);
-    lock_choice(battle, user);
+    lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
     let after = RollId {
         turn: battle.state.turn(),
@@ -120,20 +114,23 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::EffectOrder,
     };
-    let Some(aim) = aim else {
-        no_target(battle, user, id);
-        effects::after_move(battle, after)?;
-        battle.resolve_move_faints();
-        return Ok(());
-    };
-
+    let shown = aim.shown.map_or(Arg::Text("null".into()), |shown| {
+        Arg::Pokemon(battle.pokemon_ref(shown))
+    });
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
         Arg::Effect(Effect::Move(id)),
-        Arg::Pokemon(battle.pokemon_ref(aim.shown)),
+        shown,
     ];
     battle.add_move_line(args);
     pressure(battle, &usable, user, &aim.targets);
+    if aim.targets.is_empty() {
+        battle.attr_last_move(Tag::NoTarget, None);
+        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+        effects::after_move(battle, after)?;
+        battle.resolve_move_faints();
+        return Ok(());
+    }
 
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
@@ -155,6 +152,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             user,
             position,
             targets: reached,
+            // Showdown's `target` once the targets are known is the last of them. With
+            // none, the attack reaches nobody, and it isn't used.
+            aimed_at: aim.targets.last().copied().or(aim.shown).unwrap_or(user),
             spread,
             occurrence,
         };
@@ -166,44 +166,62 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     Ok(())
 }
 
-/// Writes that a move had nobody to go at, which fails it. Showdown writes `null` for
-/// the missing target.
-fn no_target(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+/// A flinch stops a move before PP is taken, and before effects that act after a move,
+/// saying so: Showdown's `BeforeMove` for it. Says whether it did.
+fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
+    if battle
+        .state
+        .pokemon(user)
+        .volatiles()
+        .get::<Flinch>()
+        .is_none()
+    {
+        return false;
+    }
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(id)),
-        Arg::Text("null".into()),
+        Arg::Text("flinch".into()),
     ];
-    battle.add_move_line(args);
-    battle.attr_last_move(Tag::NoTarget, None);
-    battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+    battle.add(LineKind::Cant, args);
+    true
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
-/// for it.
-fn lock_choice(battle: &mut Battle<'_>, user: PokemonId) {
+/// for it, unless it's locked already. The lock keeps the move (`conditions/choicelock.rs`).
+fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     let choice = battle
         .state
         .pokemon(user)
         .item()
         .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
-    let lock = EffectName::new("choicelock").expect("an effect");
-    if choice && !battle.state.pokemon(user).volatiles().contains_key(&lock) {
-        battle.set_condition(Holding::Pokemon(user), lock, Remaining::UntilEnded);
+    if choice
+        && battle
+            .state
+            .pokemon(user)
+            .volatiles()
+            .get::<ChoiceLock>()
+            .is_none()
+    {
+        let lock = Volatile::ChoiceLock(ChoiceLock { move_id: id });
+        battle.start_volatile(user, lock, None);
     }
 }
 
 /// Takes another PP for each Pokémon the move is aimed at whose Pressure counts against
 /// it, as Showdown's `DeductPP` event: a foe's, not an ally's. A move aimed at the whole
-/// field counts its user's foes; one aimed at its own side, none. Some moves, such as
-/// those that strike later, name every foe in their data instead.
+/// field counts its user's foes; one aimed at either side, none. Some moves, such as
+/// those that strike later, name every foe in their data instead. A move with no target
+/// left counts nobody.
 fn pressure(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, targets: &[PokemonId]) {
+    if targets.is_empty() {
+        return;
+    }
     let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
         battle.foes(user)
     } else {
         match usable.data.target {
             MoveTarget::All => battle.foes(user),
-            MoveTarget::AllySide => Vec::new(),
+            MoveTarget::AllySide | MoveTarget::FoeSide => Vec::new(),
             _ => targets.to_vec(),
         }
     };

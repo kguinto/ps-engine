@@ -2,10 +2,12 @@
 //! (Showdown's `onSwitchInPriority` of 1), and keeps its holder's foes from eating
 //! berries.
 //!
-//! No berry the engine has ported is eaten: a Sitrus Berry stops the battle where it
-//! would be (`attack.rs`, `field_countdown.rs`), Unnerve or not. Porting a berry has to
-//! check for Unnerve, as Showdown's `onFoeTryEatItem`. Showdown shows it only once until
-//! it ends, which can't matter without a way to start it twice.
+//! A foe's berry isn't eaten while it's on the field, silently: `Battle::eat_item`
+//! checks for it, as Showdown's `onFoeTryEatItem` (`changes.rs`). Only once it has
+//! started, as Showdown's `unnerved`: a replacement is on the field at a check for
+//! waiting effects before its ability starts, and a berry can be eaten then. Starting
+//! sets the holder's `seeking`; changing ability or leaving the field clears it. It's
+//! shown only once until it ends, which can't matter without a way to start it twice.
 
 use crate::effects::{Hook, Hooks};
 use crate::{AbilityId, Arg, Effect, LineKind};
@@ -14,6 +16,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 1,
         run: |battle, holder| {
+            battle.state.pokemon_mut(holder).seeking = true;
             let unnerve = AbilityId::new("unnerve").expect("an ability");
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(holder)),

@@ -1,12 +1,18 @@
 //! The abilities the engine has ported, one file each.
 
 mod blaze;
+mod chlorophyll;
 mod clearbody;
 mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
+mod fairyaura;
+mod furcoat;
 mod grassysurge;
+mod guarddog;
+mod guts;
+mod hugepower;
 mod hypercutter;
 mod innerfocus;
 mod intimidate;
@@ -18,19 +24,28 @@ mod pressure;
 mod psychicsurge;
 mod rockhead;
 mod roughskin;
+mod sandforce;
 mod sandstream;
 mod scrappy;
 mod shadowtag;
+mod sheerforce;
 mod snowwarning;
+mod solarpower;
 mod speedboost;
 mod stall;
 mod sturdy;
+mod suctioncups;
 mod swiftswim;
+mod technician;
+mod thickfat;
 mod trace;
 mod unnerve;
 
+pub(crate) use sheerforce::drops_side_effects;
+
 use super::Hooks;
 use crate::battle::Battle;
+use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
 use crate::stat_changes::Attempt;
@@ -40,12 +55,18 @@ use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, Tag, TypeNam
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
         "blaze" => blaze::HOOKS,
+        "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "fairyaura" => fairyaura::HOOKS,
+        "furcoat" => furcoat::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
+        "guarddog" => guarddog::HOOKS,
+        "guts" => guts::HOOKS,
+        "hugepower" => hugepower::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
         "intimidate" => intimidate::HOOKS,
@@ -57,14 +78,20 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "psychicsurge" => psychicsurge::HOOKS,
         "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
+        "sandforce" => sandforce::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "scrappy" => scrappy::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
+        "sheerforce" => sheerforce::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
+        "solarpower" => solarpower::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
         "sturdy" => sturdy::HOOKS,
+        "suctioncups" => suctioncups::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
+        "technician" => technician::HOOKS,
+        "thickfat" => thickfat::HOOKS,
         "trace" => trace::HOOKS,
         "unnerve" => unnerve::HOOKS,
         _ => return None,
@@ -109,4 +136,10 @@ fn blocks_intimidate(battle: &mut Battle<'_>, holder: PokemonId, attempt: &mut A
         Arg::Tag(Tag::Of, Some(Box::new(of))),
     ];
     battle.add(LineKind::Fail, args);
+}
+
+/// Whether it's sunny, for Chlorophyll and Solar Power. Showdown asks the holder's
+/// `effectiveWeather`, which only Utility Umbrella changes, and that isn't in Champions.
+fn sunny(battle: &Battle<'_>) -> bool {
+    battle.state.field().weather_is(Weather::SunnyDay)
 }

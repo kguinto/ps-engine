@@ -8,16 +8,20 @@
 //! changes forme for good, as when it Mega Evolves (`mega.rs`). Whether it can Mega Evolve
 //! is settled when the battle is set up, from the item it starts with, as Showdown's
 //! `canMegaEvo` is: losing the item later doesn't change it.
-
-use std::collections::BTreeMap;
+//!
+//! It keeps the numbers Showdown gives the states of its ability, item and status
+//! (`StartOrder`), which outlive them as Showdown's do: a Pokémon that leaves the field
+//! keeps its ability's, and one that faints keeps its status's. Which change hands out a
+//! number is in `numbering.rs`.
 
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
+use crate::conditions::{Conditions, StartOrder, Status, Volatile};
 use crate::spec::SpecProblem;
 use crate::{
-    AbilityId, Boosts, EffectName, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId,
-    StatsTable, StatusId, TypeName, mega, stats,
+    AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId, StatsTable,
+    StatusId, TypeName, mega, stats,
 };
 
 /// A Pokémon in a battle.
@@ -30,9 +34,9 @@ pub struct Pokemon {
     shiny: bool,
     base_ability: AbilityId,
     ability: AbilityId,
-    /// Whether its ability has started and is waiting for something to act on, as
-    /// Trace's `seek` in Showdown's ability state. Its ability starting sets it; changing
-    /// ability or leaving the field clears it.
+    /// Whether its ability has started, for an ability whose state in Showdown says so:
+    /// Trace's `seek`, waiting for something to copy, and Unnerve's `unnerved`. Its
+    /// ability starting sets it; changing ability or leaving the field clears it.
     #[serde(default)]
     pub(crate) seeking: bool,
     item: Option<ItemId>,
@@ -41,13 +45,16 @@ pub struct Pokemon {
     stat_points: StatsTable,
     stats: StatsTable,
     hp: u16,
-    status: Option<StatusId>,
+    status: Option<Status>,
     boosts: Boosts,
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
     last_move: Option<MoveId>,
     active_turns: u16,
-    volatiles: BTreeMap<EffectName, Option<u8>>,
+    volatiles: Conditions<Volatile>,
+    ability_order: StartOrder,
+    item_order: StartOrder,
+    status_order: StartOrder,
     can_mega: Option<SpeciesId>,
     pub(crate) unseen: Unseen,
     marked_fainted: bool,
@@ -166,7 +173,10 @@ impl Pokemon {
             moves,
             last_move: None,
             active_turns: 0,
-            volatiles: BTreeMap::new(),
+            volatiles: Conditions::new(),
+            ability_order: StartOrder::NONE,
+            item_order: StartOrder::NONE,
+            status_order: StartOrder::NONE,
             can_mega,
             unseen: Unseen::default(),
             marked_fainted: false,
@@ -244,7 +254,16 @@ impl Pokemon {
     /// Its status condition.
     #[must_use]
     pub const fn status(&self) -> Option<StatusId> {
-        self.status
+        match self.status {
+            Some(status) => Some(status.status_id()),
+            None => None,
+        }
+    }
+
+    /// Its status condition, with its state.
+    #[must_use]
+    pub const fn status_condition(&self) -> Option<&Status> {
+        self.status.as_ref()
     }
 
     /// How far each stat has been raised or lowered.
@@ -280,11 +299,42 @@ impl Pokemon {
         self.active_turns
     }
 
-    /// The conditions on it alone, such as Helping Hand's, with how many turns each has
-    /// left, or `None` if it doesn't run out.
+    /// The conditions on it alone, such as Helping Hand's, in the order they started.
     #[must_use]
-    pub const fn volatiles(&self) -> &BTreeMap<EffectName, Option<u8>> {
+    pub const fn volatiles(&self) -> &Conditions<Volatile> {
         &self.volatiles
+    }
+
+    /// When the state of its ability was made: Showdown's `abilityState.effectOrder`.
+    #[must_use]
+    pub const fn ability_order(&self) -> StartOrder {
+        self.ability_order
+    }
+
+    /// When the state of its item was made: Showdown's `itemState.effectOrder`. It's
+    /// [`StartOrder::NONE`] while it has no item.
+    #[must_use]
+    pub const fn item_order(&self) -> StartOrder {
+        self.item_order
+    }
+
+    /// When the state of its status was last made: Showdown's `statusState.effectOrder`.
+    /// It stays when the Pokémon faints, as Showdown's does.
+    #[must_use]
+    pub const fn status_order(&self) -> StartOrder {
+        self.status_order
+    }
+
+    pub(crate) const fn set_ability_order(&mut self, order: StartOrder) {
+        self.ability_order = order;
+    }
+
+    pub(crate) const fn set_item_order(&mut self, order: StartOrder) {
+        self.item_order = order;
+    }
+
+    pub(crate) const fn set_status_order(&mut self, order: StartOrder) {
+        self.status_order = order;
     }
 
     /// Whether its status is Showdown's `fnt`, which Showdown gives a fainted Pokémon on
@@ -348,7 +398,8 @@ impl Pokemon {
         self.base_ability = ability;
     }
 
-    pub(crate) const fn volatiles_mut(&mut self) -> &mut BTreeMap<EffectName, Option<u8>> {
+    /// Its conditions, which only `conditions/lifecycle.rs` can change.
+    pub(crate) const fn volatiles_mut(&mut self) -> &mut Conditions<Volatile> {
         &mut self.volatiles
     }
 
@@ -370,7 +421,7 @@ impl Pokemon {
     /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it.
     pub(crate) fn leave_field(&mut self) {
         self.boosts = Boosts::default();
-        self.volatiles.clear();
+        self.volatiles = Conditions::new();
         self.ability = self.base_ability;
         self.seeking = false;
         self.last_move = None;
@@ -394,7 +445,7 @@ impl Pokemon {
         self.hp = hp;
     }
 
-    pub(crate) const fn set_status(&mut self, status: StatusId) {
+    pub(crate) const fn set_status(&mut self, status: Status) {
         self.status = Some(status);
     }
 

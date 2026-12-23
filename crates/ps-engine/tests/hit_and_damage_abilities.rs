@@ -302,3 +302,50 @@ fn sturdy_makes_its_holder_immune_to_one_hit_knockout_moves() {
     );
     assert_eq!(lines(&output, LineKind::Fail).len(), 0);
 }
+
+fn holding(mut pokemon: PokemonSet, item: &str) -> PokemonSet {
+    pokemon.item = Some(ps_engine::ItemId::new(item).unwrap());
+    pokemon
+}
+
+#[test]
+fn unnerve_keeps_its_holders_foes_from_eating_berries() {
+    // Drain Punch takes Snorlax below half, where it would eat its Sitrus Berry.
+    let with = |partner: &str| {
+        let state = started(
+            [
+                set("machamp", "honeygather", &["drainpunch"]),
+                set("kangaskhan", partner, &["nastyplot"]),
+            ],
+            [holding(plot("snorlax"), "sitrusberry"), plot("snorlax")],
+        )
+        .state;
+        turn(&state, Some(Position::P2A), &[])
+    };
+    let eaten = with("honeygather");
+    assert_eq!(lines(&eaten, LineKind::EndItem).len(), 1);
+    assert_eq!(eaten.state.pokemon(P2A).item(), None);
+    let unnerved = with("unnerve");
+    assert!(lines(&unnerved, LineKind::EndItem).is_empty());
+    assert!(unnerved.state.pokemon(P2A).item().is_some());
+}
+
+#[test]
+fn sturdy_acts_before_focus_sash_which_is_kept() {
+    let state = started(
+        [
+            set("machamp", "honeygather", &["closecombat"]),
+            plot("snorlax"),
+        ],
+        [
+            holding(set("aggron", "sturdy", &["nastyplot"]), "focussash"),
+            plot("snorlax"),
+        ],
+    )
+    .state;
+    let output = turn(&state, Some(Position::P2A), &[]);
+    assert_eq!(output.state.pokemon(P2A).hp(), 1);
+    assert_eq!(lines(&output, LineKind::Ability).len(), 1);
+    assert!(lines(&output, LineKind::EndItem).is_empty());
+    assert!(output.state.pokemon(P2A).item().is_some());
+}

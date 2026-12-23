@@ -6,7 +6,8 @@
 //! hit (Helping Hand's) comes first, then the targets' effects' (Sturdy's), with Psychic
 //! Terrain's. Then the target's types
 //! can make it immune, then a Dark type is immune to a move made faster by Prankster,
-//! and then accuracy is rolled for each target, unless the move can't miss. A one-hit
+//! and then accuracy is rolled for each target, unless the move can't miss. Effects
+//! change the accuracy first, such as Wide Lens and Bright Powder, then stat stages. A one-hit
 //! knockout move's own immunity comes just before its accuracy. A miss is written as
 //! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line.
 
@@ -16,14 +17,16 @@ use ps_data::{Accuracy, MoveCategory, Ohko};
 
 use crate::Handler;
 use crate::battle::Battle;
+use crate::conditions::{Terrain, Weather};
 use crate::effects;
 use crate::grounded::Grounded;
+use crate::modifier::Modifier;
 use crate::moves::{self, Usable};
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, Effect, LineKind, MoveId, MoveTarget, PokemonId,
-    RollId, StepError, Tag, TypeName,
+    AbilityId, Arg, BoostStat, Effect, LineKind, MoveTarget, PokemonId, RollId, StepError, Tag,
+    TypeName,
 };
 
 /// The targets the move reaches, in order, writing why it didn't reach the others.
@@ -63,8 +66,7 @@ pub(crate) fn reached(
     let targets = &tried[..];
     // Psychic Terrain stops a move with raised priority aimed at a foe, unless the foe
     // isn't grounded, which isn't ported.
-    let psychic = MoveId::new("psychicterrain").expect("a move");
-    if battle.state.terrain().is_some_and(|t| t.id == psychic)
+    if battle.state.field().terrain_is(Terrain::PsychicTerrain)
         && moves::priority(&battle.state, user, usable.data) > 0
         && targets.iter().any(|target| user.side != target.side)
     {
@@ -201,9 +203,11 @@ fn ohko_affects(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> 
 }
 
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
-/// `hitStepAccuracy`. Its user's accuracy and its target's evasion change it by stage.
-/// A one-hit knockout move ignores them: it hits 30 times in 100, or Sheer Cold 20 for a
-/// user that isn't an Ice type. No Guard still makes any move hit.
+/// `hitStepAccuracy`. Effects change it first, such as the user's Wide Lens and the
+/// target's Bright Powder (`ModifyAccuracy`), then its user's accuracy and its target's
+/// evasion change it by stage. A one-hit knockout move ignores them: it hits 30 times in
+/// 100, or Sheer Cold 20 for a user that isn't an Ice type. No Guard still makes any
+/// move hit.
 fn accuracy(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -230,8 +234,7 @@ fn accuracy(
             30
         }));
     }
-    let sandstorm = ConditionId::new("sandstorm").expect("a condition");
-    if has(target, "sandveil") && battle.state.weather().is_some_and(|w| w.id == sandstorm) {
+    if has(target, "sandveil") && battle.state.field().weather_is(Weather::Sandstorm) {
         return Err(StepError::Unported(Cow::Borrowed(
             "ability: Sand Veil's evasion in a sandstorm",
         )));
@@ -240,7 +243,7 @@ fn accuracy(
     if has(user, "noguard") || has(target, "noguard") {
         return Ok(None);
     }
-    let mut accuracy = u32::from(accuracy);
+    let mut accuracy = modified(battle, usable, user, target)?.apply(u32::from(accuracy));
     let mut net = i32::from(battle.state.pokemon(user).boosts().get(BoostStat::Accuracy));
     if usable.data.ignore_evasion != Some(true) {
         net -= i32::from(
@@ -280,4 +283,27 @@ fn try_hit_effects(
         }
     }
     Ok(true)
+}
+
+/// What the target's and the user's effects make of a move's accuracy together, as
+/// Showdown's `ModifyAccuracy` event.
+fn modified(
+    battle: &Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<Modifier, StepError> {
+    let gathered = effects::gather(battle, &[target, user], |holder, hooks| {
+        let hook = if holder == target {
+            hooks.modify_accuracy
+        } else {
+            hooks.source_modify_accuracy
+        };
+        hook.map(|hook| (hook.priority, hook.run))
+    });
+    let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
+    Ok(gathered
+        .into_iter()
+        .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
+        .fold(Modifier::ONE, Modifier::chain))
 }

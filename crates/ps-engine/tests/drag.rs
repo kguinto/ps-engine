@@ -127,7 +127,7 @@ fn roar_drags_in_who_the_roll_picks_and_cancels_the_move_it_was_to_use() {
         assert_eq!(turn.state.position(blue(0)), None);
         assert_eq!(lines(&turn, LineKind::Drag).len(), 1);
         // Snorlax was dragged out before its Trick Room.
-        assert!(turn.state.field().is_empty());
+        assert!(turn.state.field().pseudo_weather().is_empty());
         assert_eq!(turn.state.turn(), 2);
     }
 }
