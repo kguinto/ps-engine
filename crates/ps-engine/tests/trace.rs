@@ -3,11 +3,13 @@
 
 use std::collections::BTreeMap;
 
+use ps_engine::Moment;
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, Effect, Gender, Handler,
-    Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonSet, Position,
-    RegulationId, Remaining, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable,
-    StepOptions, StepOutput, TraceEvent, step, step_with,
+    AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, ConditionChange, ConditionKind,
+    Effect, Gender, Handler, Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec,
+    PokemonSet, Position, RegulationId, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId,
+    StatsTable, StepError, StepOptions, StepOutput, StoppedStep, TraceEvent, Weather, step,
+    step_with,
 };
 
 fn set(species: &str, ability: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -184,9 +186,91 @@ fn handlers_and_changes_are_traced_in_order_and_placed_in_the_log() {
     assert!(output.trace.iter().all(|event| match event {
         TraceEvent::Handler { at, .. }
         | TraceEvent::Change { at, .. }
+        | TraceEvent::Order { at, .. }
+        | TraceEvent::Tie { at, .. }
         | TraceEvent::Roll { at, .. } => *at <= output.log.len(),
         _ => false,
     }));
+    // Each handler says which moment it ran at.
+    assert!(output.trace.iter().all(|event| match event {
+        TraceEvent::Handler { moment, .. } => *moment == Moment::SwitchIn,
+        _ => true,
+    }));
+}
+
+#[test]
+fn each_sort_is_traced_with_its_ties_before_their_roll() {
+    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let turn = step(&state, &own_moves(), Rolls::likeliest()).unwrap();
+    let all = [Position::P1A, Position::P1B, Position::P2A, Position::P2B];
+
+    // Nobody reacts to the turn's first check for waiting effects, so its tie isn't
+    // rolled, but it's there, under the name it would have.
+    let ties: Vec<_> = turn
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Tie {
+                name, tied, rolled, ..
+            } => Some((name.to_string(), tied.clone(), *rolled)),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        ties.contains(&(
+            "t1:start:effect-order".to_owned(),
+            vec![all.to_vec()],
+            false
+        )),
+        "{ties:?}"
+    );
+
+    // The moves are tied, so the tie comes first, then its roll, then the order.
+    let first = turn
+        .trace
+        .iter()
+        .position(|event| {
+            matches!(event, TraceEvent::Tie { name, rolled: true, .. } if name.to_string() == "t1:start:move-order")
+        })
+        .expect("the moves' tie is traced");
+    let TraceEvent::Roll { roll, .. } = &turn.trace[first + 1] else {
+        panic!("{:?}", turn.trace[first + 1])
+    };
+    assert_eq!(turn.rolls[*roll].id.to_string(), "t1:start:move-order");
+    let TraceEvent::Order { name, entries, .. } = &turn.trace[first + 2] else {
+        panic!("{:?}", turn.trace[first + 2])
+    };
+    assert_eq!(name.to_string(), "t1:start:move-order");
+    let RollValue::Order(order) = &turn.rolls[*roll].value else {
+        panic!("{:?}", turn.rolls[*roll])
+    };
+    let positions: Vec<_> = entries.iter().map(|entry| entry.position).collect();
+    assert_eq!(&positions, order);
+    let nasty_plot = Effect::Move(MoveId::new("nastyplot").unwrap());
+    for entry in entries {
+        assert_eq!(entry.what, Some(nasty_plot));
+        assert_eq!(entry.priority, Some(0));
+        assert_eq!(entry.fraction, Some(0));
+        assert_eq!(entry.speed, entries[0].speed);
+        assert_eq!(entry.sub_order, None);
+    }
+
+    // Before each later move, the queue is sorted again, with fewer in it.
+    let orders: Vec<usize> = turn
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Order { name, entries, .. }
+                if name.question == ps_engine::Question::MoveOrder =>
+            {
+                Some(entries.len())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(orders, [4, 3, 2]);
 }
 
 #[test]
@@ -259,10 +343,16 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
         ],
     );
     let started = step(&state, &teams(), Rolls::likeliest()).unwrap();
-    let rain = ps_engine::EffectName::new("raindance").unwrap();
+    let rain = Weather::RainDance.effect();
     assert!(changes(&started).iter().any(|change| matches!(
         change,
-        Change::Condition { on: Holder::Field, name, left: Remaining::Turns(5) } if *name == rain
+        Change::Condition {
+            on: Holder::Field,
+            effect,
+            what: ConditionChange::Started,
+            left: Some(5),
+            ..
+        } if *effect == rain
     )));
 
     let turn = step(&started.state, &own_moves(), Rolls::likeliest()).unwrap();
@@ -273,7 +363,13 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
     assert!(field.is_some(), "{:?}", turn.trace);
     assert!(changes(&turn).iter().any(|change| matches!(
         change,
-        Change::Condition { on: Holder::Field, name, left: Remaining::Turns(4) } if *name == rain
+        Change::Condition {
+            on: Holder::Field,
+            effect,
+            what: ConditionChange::CountedDown,
+            left: Some(4),
+            order,
+        } if *effect == rain && order.number() == 0
     )));
     // A move's PP is taken through the same operations.
     assert!(
@@ -405,5 +501,192 @@ fn a_status_is_a_change() {
         )),
         "{:?}",
         changes(&turn)
+    );
+}
+
+/// The ties a step's trace has: each one's name, groups, and whether it was rolled.
+fn ties(output: &StepOutput) -> Vec<(String, Vec<Vec<Position>>, bool)> {
+    output
+        .trace
+        .iter()
+        .filter_map(|event| match event {
+            TraceEvent::Tie {
+                name, tied, rolled, ..
+            } => Some((name.to_string(), tied.clone(), *rolled)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn pokemon_coming_in_with_nothing_to_do_are_tied_but_not_rolled() {
+    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
+    let output = step(&state, &teams(), Rolls::likeliest()).unwrap();
+    let all = vec![Position::P1A, Position::P1B, Position::P2A, Position::P2B];
+    assert!(
+        ties(&output).contains(&("t0:switch-in:effect-order".to_owned(), vec![all], false)),
+        "{:?}",
+        ties(&output)
+    );
+    assert!(output.rolls.is_empty());
+}
+
+#[test]
+fn the_weathers_ties_are_traced_whether_or_not_they_are_rolled() {
+    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let tied = vec![vec![Position::P2A, Position::P2B]];
+
+    // The weather's event on everyone is its step's second moment, `end-1#2`. Rain does
+    // nothing to anyone, so its tie isn't rolled.
+    let rain = preview(
+        [
+            set("pelipper", "drizzle", None, &["nastyplot"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [snorlax(), snorlax()],
+    );
+    let rain = step(&rain, &teams(), Rolls::likeliest()).unwrap().state;
+    let turn = step(&rain, &own_moves(), Rolls::likeliest()).unwrap();
+    assert!(
+        ties(&turn).contains(&("t1:end-1#2:effect-order".to_owned(), tied.clone(), false)),
+        "{:?}",
+        ties(&turn)
+    );
+
+    // A sandstorm hurts both, so it rolls for their order.
+    let sand = preview(
+        [
+            set("tyranitar", "sandstream", None, &["nastyplot"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [snorlax(), snorlax()],
+    );
+    let sand = step(&sand, &teams(), Rolls::likeliest()).unwrap().state;
+    let turn = step(&sand, &own_moves(), Rolls::likeliest()).unwrap();
+    assert!(
+        ties(&turn).contains(&("t1:end-1#2:effect-order".to_owned(), tied, true)),
+        "{:?}",
+        ties(&turn)
+    );
+    assert!(
+        turn.rolls
+            .iter()
+            .any(|roll| roll.id.to_string() == "t1:end-1#2:effect-order")
+    );
+}
+
+#[test]
+fn conditions_that_run_out_together_are_tied_but_not_rolled() {
+    let helper = || set("snorlax", "immunity", None, &["helpinghand"]);
+    let state = preview([helper(), helper()], [helper(), helper()]);
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let ally = |target| SlotChoice::Move {
+        index: 0,
+        target: Some(target),
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            ally(Position::P1B),
+            ally(Position::P1A),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            ally(Position::P2B),
+            ally(Position::P2A),
+        ])),
+    };
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let lasting: Vec<_> = ties(&turn)
+        .into_iter()
+        .filter(|(name, _, _)| name == "t1:end:effect-order")
+        .collect();
+    assert_eq!(lasting.len(), 1, "{:?}", ties(&turn));
+    let (_, tied, rolled) = &lasting[0];
+    assert!(!rolled);
+    assert_eq!(tied.len(), 1);
+    assert_eq!(tied[0].len(), 2, "{tied:?}");
+    assert!(
+        !turn
+            .rolls
+            .iter()
+            .any(|roll| roll.id.to_string() == "t1:end:effect-order")
+    );
+}
+
+#[test]
+fn a_step_that_stops_gives_back_its_trace_as_far_as_it_got() {
+    let state = preview(
+        [
+            set("garchomp", "roughskin", None, &["aerialace"]),
+            set("metagross", "lightmetal", None, &["nastyplot"]),
+        ],
+        [
+            set("snorlax", "cursedbody", None, &["nastyplot"]),
+            set("kangaskhan", "earlybird", None, &["nastyplot"]),
+        ],
+    );
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let mut choices = own_moves();
+    choices.p1 = Some(SideChoice::Slots(vec![
+        SlotChoice::Move {
+            index: 0,
+            target: Some(Position::P2A),
+            mega: false,
+        },
+        SlotChoice::Move {
+            index: 0,
+            target: None,
+            mega: false,
+        },
+    ]));
+    let activates = "t1:p2a:cursedbody:p1a:activates".parse().unwrap();
+    let chosen = BTreeMap::from([(activates, RollValue::Happens(true))]);
+    let rolls = || Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let stopped = step(&state, &choices, rolls()).unwrap_err();
+    assert_eq!(
+        stopped.error,
+        StepError::Unported("Cursed Body disabling a move".into())
+    );
+    assert_eq!(
+        stopped.to_string(),
+        "not supported yet: Cursed Body disabling a move"
+    );
+
+    // Aerial Ace hit, and Cursed Body's roll was the last thing before it stopped.
+    assert!(
+        stopped
+            .log
+            .iter()
+            .any(|entry| line_kind(entry) == LineKind::Move)
+    );
+    assert_eq!(
+        stopped.rolls.last().map(|record| record.id),
+        Some(activates)
+    );
+    assert!(
+        stopped
+            .trace
+            .iter()
+            .any(|event| matches!(event, TraceEvent::Damage { .. }))
+    );
+    let last_roll = stopped.trace.iter().rev().find_map(|event| match event {
+        TraceEvent::Roll { roll, .. } => Some(*roll),
+        _ => None,
+    });
+    assert_eq!(last_roll, Some(stopped.rolls.len() - 1));
+
+    // Off, the trace is left out and nothing else changes.
+    let off = step_with(&state, &choices, rolls(), StepOptions { trace: false }).unwrap_err();
+    assert!(off.trace.is_empty());
+    assert_eq!(
+        StoppedStep {
+            trace: Vec::new(),
+            ..stopped
+        },
+        off
     );
 }

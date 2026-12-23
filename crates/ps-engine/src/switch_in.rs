@@ -15,8 +15,8 @@
 
 use crate::battle::Battle;
 use crate::effects::{self, Hook};
-use crate::trace::Holding;
-use crate::{Effect, Handler, Moment, PokemonId, Position, Question, StepError};
+use crate::trace::{Holding, OrderEntry, tied_groups};
+use crate::{Effect, Handler, Moment, PokemonId, Position, Question, RollId, StepError};
 
 /// An effect waiting to act.
 struct Waiting {
@@ -53,12 +53,27 @@ pub(crate) fn run_effects(
     let order = speed_order(battle, &waiting, name)?;
     let place = |position: Position| order.iter().position(|p| *p == position);
     waiting.sort_by_key(|w| {
-        let kind = match w.effect {
-            Effect::Ability(_) => 0,
-            _ => 1,
-        };
-        (-w.hook.priority, place(w.position), kind)
+        (
+            -w.hook.priority,
+            place(w.position),
+            effects::sub_order(w.effect),
+        )
     });
+    if waiting.len() > 1 {
+        battle.trace_order(name, |battle| {
+            waiting
+                .iter()
+                .map(|w| OrderEntry {
+                    position: w.position,
+                    what: Some(w.effect),
+                    priority: Some(w.hook.priority),
+                    fraction: None,
+                    speed: Some(battle.state.pokemon(w.holder).recorded_speed()),
+                    sub_order: Some(effects::sub_order(w.effect)),
+                })
+                .collect()
+        });
+    }
     for w in waiting {
         let holder = battle.state.pokemon(w.holder);
         let still = match w.effect {
@@ -117,7 +132,7 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
 fn speed_order(
     battle: &mut Battle<'_>,
     waiting: &[Waiting],
-    name: crate::RollId,
+    name: RollId,
 ) -> Result<Vec<Position>, StepError> {
     let active = battle.state.active();
     let speed = |id: PokemonId| battle.state.pokemon(id).recorded_speed();
@@ -129,15 +144,8 @@ fn speed_order(
 
     // Tied Pokémon whose effects share a priority with another tied Pokémon's.
     let mut groups = Vec::new();
-    for (i, (speed, _)) in order.iter().enumerate() {
-        if i > 0 && order[i - 1].0 == *speed {
-            continue;
-        }
-        let tied: Vec<Position> = order[i..]
-            .iter()
-            .take_while(|(s, _)| s == speed)
-            .map(|(_, p)| *p)
-            .collect();
+    let mut unrolled = Vec::new();
+    for tied in tied_groups(&order) {
         let priorities = |position: Position| {
             waiting
                 .iter()
@@ -156,12 +164,17 @@ fn speed_order(
             .collect();
         if group.len() > 1 {
             groups.push(group);
+        } else {
+            unrolled.push(tied);
         }
     }
+    // Showdown sorts everyone on the field, so it meets the ties that can't matter too.
+    battle.trace_tie(name, &unrolled, false);
     let mut order: Vec<Position> = order.into_iter().map(|(_, p)| p).collect();
     if groups.is_empty() {
         return Ok(order);
     }
+    battle.trace_tie(name, &groups, true);
     let settled = battle.dice.order(name, &groups)?;
     for (group, settled) in groups.iter().zip(settled) {
         let mut places: Vec<usize> = group

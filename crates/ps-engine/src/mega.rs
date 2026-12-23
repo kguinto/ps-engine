@@ -33,6 +33,7 @@ use std::borrow::Cow;
 use ps_data::Patch;
 
 use crate::battle::Battle;
+use crate::speed::{Precedence, Ranked};
 use crate::{
     Arg, Effect, Handler, ItemId, LineKind, PokemonId, Position, Question, SpeciesId, StepError,
     effects, speed,
@@ -89,7 +90,7 @@ pub(crate) fn order(
         .iter()
         .map(|&user| {
             let speed = speed::action_speed(&battle.state, user);
-            (-speed, position(battle, user))
+            Ranked::new(Precedence::speed(speed), position(battle, user))
         })
         .collect();
     let order = battle.speed_sort(keyed, name)?;
@@ -111,6 +112,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     };
     let patch = battle.patch;
     battle.state.pokemon_mut(user).change_forme(forme, patch);
+    // Showdown's `formeChange` gives it the forme's ability with `setAbility`, which
+    // makes the ability's state anew.
+    battle.number_ability(user);
     let shown = battle.pokemon_ref(user);
     battle.add(
         LineKind::DetailsChange,

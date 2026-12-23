@@ -147,7 +147,11 @@ fn a_mega_evolution_comes_before_every_move_and_changes_the_pokemon() {
     assert_eq!(pokemon.stats().atk, 152);
     assert_eq!(pokemon.stats().spe, 50);
     assert_eq!(pokemon.stats().hp, 165);
-    assert_eq!(turn.state.weather().unwrap().id.as_str(), "snowscape");
+    assert!(turn.state.field().weather_is(ps_engine::Weather::Snowscape));
+    // The leads' abilities and items took 0 to 5, and the new ability's state the next
+    // number. Showdown doesn't number weather.
+    assert_eq!(pokemon.ability_order().number(), 6);
+    assert_eq!(turn.state.field().weather().unwrap().order().number(), 0);
     // Only one on a side can, ever.
     assert!(active(&turn.state, SideId::P1).iter().all(|o| !o.can_mega));
     assert_eq!(
@@ -215,7 +219,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
             p1: Some(nasty_plot(mega)),
             p2: Some(nasty_plot([false, false])),
         };
-        step(&state, &choices, Rolls::likeliest())
+        step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error)
     };
     assert!(matches!(
         try_p1([true, true]),
@@ -232,7 +236,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
         p2: Some(nasty_plot([true, false])),
     };
     assert!(matches!(
-        step(&state, &choices, Rolls::likeliest()),
+        step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error),
         Err(StepError::InvalidChoice(_))
     ));
 
@@ -248,7 +252,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
             p2: Some(nasty_plot([false, false])),
         };
         assert!(matches!(
-            step(&turn.state, &choices, Rolls::likeliest()),
+            step(&turn.state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error),
             Err(StepError::InvalidChoice(_))
         ));
     }

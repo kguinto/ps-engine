@@ -288,7 +288,7 @@ fn the_first_step_takes_no_choices_and_ends_at_team_preview() {
         p2: None,
     };
     assert!(matches!(
-        step(&state, &choices, Rolls::likeliest()),
+        step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error),
         Err(StepError::InvalidChoice(_))
     ));
     let preview = step(&state, &Choices::none(), Rolls::list(&[7])).unwrap();
@@ -328,7 +328,7 @@ fn the_second_step_sends_out_the_leads_and_asks_for_moves() {
     assert_eq!(active[0].moves.len(), 4);
     // Teams can't be chosen again.
     assert!(matches!(
-        step(state, &teams, Rolls::likeliest()),
+        step(state, &teams, Rolls::likeliest()).map_err(|stopped| stopped.error),
         Err(StepError::InvalidChoice(_))
     ));
 }
@@ -353,7 +353,8 @@ fn an_unported_ability_stops_the_battle_when_it_comes_in() {
     let one = step(&team_of_one, &Choices::none(), Rolls::likeliest()).unwrap();
     assert!(step(&one.state, &teams(vec![0, 1]), Rolls::likeliest()).is_ok());
     assert_eq!(
-        step(&preview.state, &teams(vec![0, 1]), Rolls::likeliest()),
+        step(&preview.state, &teams(vec![0, 1]), Rolls::likeliest())
+            .map_err(|stopped| stopped.error),
         Err(StepError::Unported("ability: Flash Fire".into()))
     );
 }

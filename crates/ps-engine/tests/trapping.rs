@@ -105,7 +105,9 @@ fn shadow_tag_traps_foes_and_the_last_is_told_only_that_it_might_be() {
         &p1_chooses(&[NASTY_PLOT, SlotChoice::Switch(2)]),
         Rolls::likeliest(),
     )
-    .unwrap_err() else {
+    .unwrap_err()
+    .error
+    else {
         panic!("expected it to be unavailable");
     };
     let active = p1_active(&refused.state);
@@ -116,7 +118,8 @@ fn shadow_tag_traps_foes_and_the_last_is_told_only_that_it_might_be() {
         [SlotChoice::Switch(2), NASTY_PLOT],
         [NASTY_PLOT, SlotChoice::Switch(2)],
     ] {
-        let again = step(&refused.state, &p1_chooses(&choice), Rolls::likeliest());
+        let again = step(&refused.state, &p1_chooses(&choice), Rolls::likeliest())
+            .map_err(|stopped| stopped.error);
         assert!(matches!(again, Err(StepError::InvalidChoice(_))));
     }
 

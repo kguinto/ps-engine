@@ -75,7 +75,7 @@ fn turn(state: &BattleState, aimed: bool) -> Result<StepOutput, StepError> {
         ])),
         p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
     };
-    step(state, &choices, Rolls::likeliest())
+    step(state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error)
 }
 
 /// `p1a`'s chance to hit `p2a` with its first move, out of 100.
@@ -258,7 +258,10 @@ fn a_tie_between_flower_veil_and_another_handler_is_not_supported_yet() {
     // Venusaur and Meganium are equally fast, so Showdown would order Clear Body and
     // Flower Veil at random, and only the first would say it kept the drop out.
     let state = started(
-        [set("kangaskhan", "honeygather", &["charm"]), plot("snorlax")],
+        [
+            set("kangaskhan", "honeygather", &["charm"]),
+            plot("snorlax"),
+        ],
         [
             set("venusaur", "clearbody", &["nastyplot"]),
             set("meganium", "flowerveil", &["nastyplot"]),

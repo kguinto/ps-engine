@@ -131,6 +131,8 @@ fn paralysis_halves_speed_and_can_stop_a_move() {
     let first = play(&state, &[]);
     assert_eq!(first.state.pokemon(TARGET).status(), Some(StatusId::Par));
     assert_eq!(lines(&first, LineKind::Status).len(), 1);
+    // The leads' abilities took 0 to 3; the status's state takes the next number.
+    assert_eq!(first.state.pokemon(TARGET).status_order().number(), 4);
     // Weavile, at 145, moved before Raichu, at 130.
     assert_eq!(movers(&first)[0], TARGET);
 
@@ -146,6 +148,8 @@ fn paralysis_halves_speed_and_can_stop_a_move() {
     let failed = lines(&second, LineKind::Fail);
     assert_eq!(failed.len(), 1);
     assert_eq!(failed[0].args[1], Arg::Text("par".into()));
+    // A status that doesn't start takes no number.
+    assert_eq!(second.state.pokemon(TARGET).status_order().number(), 4);
 
     let stopped = play(
         &first.state,
