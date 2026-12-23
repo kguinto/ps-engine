@@ -322,7 +322,7 @@ fn try_hit_effects(
 
 /// What the target's and the user's effects and Gravity make of a move's accuracy
 /// together, as Showdown's `ModifyAccuracy` event.
-fn modified(
+pub(crate) fn modified(
     battle: &Battle<'_>,
     usable: &Usable,
     user: PokemonId,

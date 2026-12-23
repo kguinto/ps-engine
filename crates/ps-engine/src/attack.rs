@@ -32,8 +32,10 @@
 //! the HP the hits took, which is no more than their targets had.
 //!
 //! Hits stop early once every target is out of HP, or once the user is if it has one
-//! target. Pokémon knocked out faint after the last hit, before the hit count and
-//! recoil (`faint.rs`).
+//! target. A move such as Triple Axel checks its accuracy before each hit after the
+//! first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`, `multiaccuracy.rs`), and stops at a
+//! miss. Pokémon knocked out faint after the last hit, before the hit count and recoil
+//! (`faint.rs`).
 
 use ps_data::{MoveFlag, MultiHit, SelfSwitch};
 
@@ -43,6 +45,7 @@ use crate::drag;
 use crate::drain_and_recoil;
 use crate::effects;
 use crate::moves::{self, AttackHooks, Usable, substitute};
+use crate::multiaccuracy;
 use crate::side_effects;
 use crate::trace::Holding;
 use crate::{
@@ -113,6 +116,14 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
                 break;
             }
             let number = (data.multihit.is_some() || bond).then_some(hit);
+            // A move such as Triple Axel checks its accuracy again before each later hit,
+            // and stops at a miss without saying so.
+            if hit > 1
+                && data.multiaccuracy == Some(true)
+                && !multiaccuracy::hits_again(battle, attack, number)?
+            {
+                break;
+            }
             total += hit_once(battle, attack, number, bond && hit > 1)?;
             done += 1;
             if battle.state.pokemon(attack.user).hp() == 0 && attack.targets.len() == 1 {
