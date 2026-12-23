@@ -160,7 +160,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             spread,
             occurrence,
         };
+        let failed = attack.targets.is_empty();
         attack::run(battle, &attack)?;
+        // An attack that reached none of its targets failed: Showdown's `MoveFail`.
+        if let Some(move_fail) = usable.attack.and_then(|hooks| hooks.move_fail)
+            && failed
+        {
+            battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::MoveFail);
+            move_fail(battle, user);
+        }
     }
 
     effects::after_move(battle, after, own_after_move(battle, user, id))?;

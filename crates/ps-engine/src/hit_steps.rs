@@ -1,16 +1,19 @@
 //! The steps that decide whether a move reaches each of its targets: Showdown's
-//! `hitStepTryHitEvent`, `hitStepTypeImmunity` and `hitStepAccuracy`, in that order.
+//! `hitStepTryHitEvent`, `hitStepTypeImmunity`, `hitStepAccuracy` and
+//! `hitStepBreakProtect`, in that order.
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first, then the targets' effects' (Sturdy's), then Psychic
 //! Terrain's. Then the target's types can make it immune, then a Dark type is immune to
 //! a move made faster by Prankster, and then accuracy is rolled for each target, unless
-//! the move can't miss. Effects change the accuracy first, such as Compound Eyes, Wide
+//! the move can't miss. A move's own code can change its accuracy first, as Thunder's
+//! does in rain and sun, then effects change it, such as Compound Eyes, Wide
 //! Lens and Bright Powder, then stat stages, which Keen Eye's holder's moves ignore for
 //! evasion. A one-hit knockout move's own immunity comes just before
 //! its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon also gets
-//! `[miss]` on its `move` line.
+//! `[miss]` on its `move` line. Last, a move such as Feint would end its targets'
+//! protection, which nothing ported starts.
 
 use std::borrow::Cow;
 
@@ -110,7 +113,36 @@ pub(crate) fn reached(
         ];
         battle.add(LineKind::Miss, args);
     }
+    if usable.data.breaks_protect == Some(true) {
+        break_protection(battle, &reached)?;
+    }
     Ok(reached)
+}
+
+/// Showdown's `hitStepBreakProtect`, for a move such as Feint: it ends its targets'
+/// protection. None of the moves that protect are ported, so there's none to end, and
+/// if there were, the battle would stop.
+fn break_protection(battle: &Battle<'_>, targets: &[PokemonId]) -> Result<(), StepError> {
+    const OWN: [&str; 7] = [
+        "banefulbunker",
+        "burningbulwark",
+        "kingsshield",
+        "obstruct",
+        "protect",
+        "silktrap",
+        "spikyshield",
+    ];
+    const SIDE: [&str; 4] = ["craftyshield", "matblock", "quickguard", "wideguard"];
+    for &target in targets {
+        let volatiles = battle.state.pokemon(target).volatiles();
+        let side = battle.state.side(target.side);
+        if OWN.iter().any(|id| volatiles.contains(id))
+            || SIDE.iter().any(|id| side.conditions().contains(id))
+        {
+            return Err(StepError::Unported(Cow::Borrowed("breaking protection")));
+        }
+    }
+    Ok(())
 }
 
 /// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
@@ -215,7 +247,12 @@ fn accuracy(
     user: PokemonId,
     target: PokemonId,
 ) -> Result<Option<u32>, StepError> {
-    let Accuracy::Percent(accuracy) = usable.data.accuracy else {
+    // A move's own code can change its accuracy first, as Thunder's in rain.
+    let changed = usable
+        .attack
+        .and_then(|hooks| hooks.accuracy)
+        .and_then(|accuracy| accuracy(battle, user, target));
+    let Accuracy::Percent(accuracy) = changed.unwrap_or(usable.data.accuracy) else {
         return Ok(None);
     };
     if usable.data.target == MoveTarget::Self_ {
