@@ -40,7 +40,7 @@ pub(crate) fn immunity(
     if kind == TypeName::Ground {
         match battle.grounded(target) {
             Grounded::Yes => return true,
-            Grounded::Flying => {}
+            Grounded::Flying | Grounded::MagnetRise => {}
             Grounded::Levitate => {
                 let levitate = AbilityId::new("levitate").expect("an ability");
                 let from = Arg::Effect(Effect::Ability(levitate));

@@ -37,6 +37,7 @@ pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 pub(crate) mod lightscreen;
+pub(crate) mod magnetrise;
 mod partingshot;
 mod pollenpuff;
 pub(crate) mod protect;
@@ -168,6 +169,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
         "lightscreen" => lightscreen::HOOKS,
+        "magnetrise" => magnetrise::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "protect" => protect::HOOKS,
         "reflect" => reflect::HOOKS,
