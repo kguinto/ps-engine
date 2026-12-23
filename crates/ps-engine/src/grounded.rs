@@ -8,13 +8,8 @@
 //! Eelevate. None of those is ported, so a battle stops before any can be in play.
 
 use crate::battle::Battle;
-<<<<<<< HEAD
 use crate::moves::{ingrain, magnetrise};
-use crate::{AbilityId, PokemonId, TypeName};
-=======
-use crate::moves::ingrain;
 use crate::{PokemonId, TypeName};
->>>>>>> origin/main
 
 /// How a Pokémon is kept off the ground, if it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
