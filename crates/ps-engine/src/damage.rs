@@ -7,17 +7,19 @@
 //! through Champions' steps in order: two is added, then the spread modifier (or
 //! Parental Bond's, for its second hit), the weather, a critical hit, the damage roll,
 //! the same-type bonus, type effectiveness, a burn, and the final modifiers, such as
-//! Life Orb's and Solid Rock's. Damage of 0 becomes 1, and it's cut to 16 bits. A
-//! one-hit knockout move skips all of that and takes its target's maximum HP.
+//! Life Orb's and Solid Rock's (`damage/final_modifiers.rs`). Damage of 0 becomes 1, and it's cut to 16 bits. A
+//! one-hit knockout move skips all of that and takes its target's maximum HP, and a
+//! move that works out its damage its own way, as Super Fang does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
 //! The effects that can answer here are the field's weather and terrain, Helping Hand, a
-//! gem's condition, and the abilities and items ported with a hook for it
+//! gem's condition, Metronome's condition, and the abilities and items ported with a hook for it
 //! (`effects.rs`): the user's, the target's for the attacking and defending stats and the
 //! final modifiers (such as a berry that halves a hit), and anyone's for the power and
-//! the final modifiers (Friend Guard). A battle stops before any other effect with code
-//! can be in play, so nothing else has to be asked.
+//! the final modifiers (Friend Guard), then a screen on the target's side (Reflect or
+//! Light Screen) last among the final modifiers. A battle stops before any other effect
+//! with code can be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
@@ -40,7 +42,9 @@ use std::borrow::Cow;
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
 mod base_power;
+mod final_modifiers;
 mod hit_stats;
+mod screens;
 mod steps;
 
 use crate::battle::Battle;
@@ -54,11 +58,13 @@ use crate::{
     PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
 use base_power::base_power;
-use hit_stats::{attacking, boost_stat, defending, stat_at};
+use final_modifiers::final_modifier;
+pub(crate) use hit_stats::stat_at;
+use hit_stats::{attacking, boost_stat, defending};
 use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
-const LEVEL: u32 = 50;
+pub(crate) const LEVEL: u32 = 50;
 
 /// One hit of an attack on one target.
 pub(crate) struct Hit<'a> {
@@ -124,6 +130,10 @@ fn calculate(
             u32::from(battle.state.pokemon(hit.target).stats().hp),
             false,
         ));
+    }
+    // Damage the move works out its own way comes next, with no rolls.
+    if let Some(damage) = hit.usable.attack.and_then(|hooks| hooks.damage) {
+        return Ok((damage(battle, hit.user, hit.target), false));
     }
     match data.damage {
         Some(Damage::Level) => return Ok((LEVEL, false)),
@@ -226,8 +236,22 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps
             (hit.target, |hooks| hooks.source_modify_spa),
         ]
     };
-    let (modifier, effects) = modifier(battle, hit, &asked);
-    let attack = modifier.apply(value);
+    // Hustle changes the stat itself rather than chaining a multiplier with the others,
+    // as Showdown's `onModifyAtk` for it returns `this.modify(atk, 1.5)`, so it's applied
+    // first, whatever its priority.
+    let hustle = AbilityId::new("hustle").expect("an ability");
+    let hustled = data.category == MoveCategory::Physical
+        && battle.state.pokemon(hit.user).ability() == hustle;
+    let before = if hustled {
+        Modifier::ONE_AND_A_HALF.apply(value)
+    } else {
+        value
+    };
+    let (modifier, mut effects) = modifier(battle, hit, &asked);
+    let attack = modifier.apply(before);
+    if hustled {
+        effects.insert(0, Effect::Ability(hustle));
+    }
     steps.push(changed("attack", value, attack, modifier, effects));
     attack
 }
@@ -397,7 +421,7 @@ fn modify(
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));
         damage = burned;
     }
-    let (modifier, effects) = final_modifier(battle, hit, steps)?;
+    let (modifier, effects) = final_modifier(battle, hit, steps, crit)?;
     let after_final = modifier.apply(damage);
     calculation.push(changed("final", damage, after_final, modifier, effects));
     damage = after_final;
@@ -406,50 +430,6 @@ fn modify(
         return Ok(1);
     }
     Ok(damage % (1 << 16))
-}
-
-/// The final modifiers to damage, as Showdown's `ModifyDamage` event: the user's effects,
-/// such as Life Orb, the target's, such as Solid Rock or a berry that halves a hit, which
-/// is eaten as it's asked, and anyone's, such as Friend Guard. `effectiveness` is the
-/// hit's type effectiveness in steps. They're put in order as `effects::sort_gathered`
-/// says, which stops the battle at a tie among three or more, as Life Orb, Solid Rock and
-/// Friend Guard on equally fast holders would make.
-fn final_modifier(
-    battle: &mut Battle<'_>,
-    hit: &Hit<'_>,
-    effectiveness: i8,
-) -> Result<(Modifier, Vec<Effect>), StepError> {
-    let holders: Vec<PokemonId> = battle
-        .state
-        .active()
-        .into_iter()
-        .map(|(_, id)| id)
-        .filter(|&id| !battle.fainted(id))
-        .collect();
-    let gathered = effects::gather(battle, &holders, |holder, hooks| {
-        let own = if holder == hit.user {
-            hooks.modify_damage
-        } else if holder == hit.target {
-            hooks.source_modify_damage
-        } else {
-            None
-        };
-        own.or(hooks.any_modify_damage)
-            .map(|hook| (hook.priority, hook.run))
-    });
-    let gathered = effects::sort_gathered(battle, gathered, "effects that change damage")?;
-    let mut modifier = Modifier::ONE;
-    let mut changed = Vec::new();
-    for handler in gathered {
-        if !effects::still_has(battle, handler.holder, handler.effect) {
-            continue;
-        }
-        if let Some(change) = (handler.hook)(battle, handler.holder, hit, effectiveness) {
-            modifier = modifier.chain(change);
-            changed.push(handler.effect);
-        }
-    }
-    Ok((modifier, changed))
 }
 
 /// The weather's change to damage, by the target's weather, and the weather if it

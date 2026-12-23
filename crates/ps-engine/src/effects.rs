@@ -12,9 +12,12 @@
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
 //! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
 //! out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to lose
-//! HP (`onDamage`), and at the end of the damage calculation for a hit by it, on it or
-//! on anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`). After a
-//! move, a condition on its user can act among them too, as Charge ends (`onAfterMove`,
+//! HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or on
+//! anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), as anyone
+//! uses a move it could draw to its holder (`onAnyRedirectTarget`), and before a status
+//! or condition starts on it or an ally (`onSetStatus`, `onTryAddVolatile` and their
+//! `Ally` forms). After a move, a
+//! condition on its user can act among them too, as Charge ends (`onAfterMove`,
 //! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
 //! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
 //! moments: their files say where the calculation is.
@@ -23,7 +26,7 @@
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
 //! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have only some attacks, and no status but paralysis. Each was checked
+//! play, which have only some attacks, and no poison or freeze. Each was checked
 //! against Showdown's code. As the engine plays more, they have to be ported or checked
 //! again.
 
@@ -45,8 +48,11 @@ use crate::moves::Usable;
 use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
+use crate::status_guards::Guard;
 use crate::trace::Holding;
-use crate::{AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError};
+use crate::{
+    AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError, TypeName,
+};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -129,13 +135,27 @@ pub(crate) struct Hooks {
     /// Showdown's `onDisableMove`. Says whether it disables this one (`next_turn.rs`).
     pub disable_move: Option<fn(&Battle<'_>, PokemonId, MoveId) -> bool>,
     /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
-    /// its holder may be forced out. Every effect in Champions with one has the same
-    /// priority, and only one of them, an ability, can be on a Pokémon at once.
+    /// its holder may be forced out. Every ability and item in Champions with one has
+    /// the same priority, 1, and only one of them, an ability, can be on a Pokémon at
+    /// once. Conditions with one come after (`drag.rs`).
     pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
     /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
     /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
     /// the move goes on to hit, having written why not.
     pub try_hit: Option<TryHit>,
+    /// The stats of its holder or a Pokémon beside it are about to change: Showdown's
+    /// `onAllyTryBoost`. Called with the holder; the attempt names whose stats change.
+    pub ally_try_boost: Option<TryBoost>,
+    /// Anyone uses a move of this type aimed at one Pokémon: Showdown's
+    /// `onAnyRedirectTarget`, which draws the move to its holder if it could have been
+    /// aimed there (`targets.rs`), as Lightning Rod does.
+    pub redirect: Option<TypeName>,
+    /// A status or a condition is about to start on its holder: Showdown's `onSetStatus`
+    /// and `onTryAddVolatile`, which may stop it (`status_guards.rs`).
+    pub stop_starting: Option<Guard>,
+    /// A status or a condition is about to start on its holder or an ally: Showdown's
+    /// `onAllySetStatus` and `onAllyTryAddVolatile`.
+    pub ally_stop_starting: Option<Guard>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -207,7 +227,7 @@ pub(crate) struct Used<'a> {
 pub(crate) struct TryBoost {
     /// Showdown's `onTryBoostPriority`.
     pub priority: i8,
-    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
+    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>,
 }
 
 /// How an effect reacts to the weather, called with its holder and the weather.
@@ -284,7 +304,11 @@ impl Hooks {
         added_secondary: None,
         disable_move: None,
         drag_out: None,
+        stop_starting: None,
+        ally_stop_starting: None,
         try_hit: None,
+        ally_try_boost: None,
+        redirect: None,
     };
 }
 
@@ -305,6 +329,9 @@ pub(crate) struct Gathered<T> {
     pub holder: PokemonId,
     pub effect: Effect,
     pub priority: i8,
+    /// Showdown's sub-order for its kind: 2 for a condition on a Pokémon, 7 for an
+    /// ability and 8 for an item.
+    pub sub_order: u8,
     pub hook: T,
 }
 
@@ -322,6 +349,7 @@ pub(crate) fn gather<T>(
                     holder,
                     effect,
                     priority,
+                    sub_order: sub_order(effect),
                     hook,
                 });
             }
@@ -331,10 +359,10 @@ pub(crate) fn gather<T>(
 }
 
 /// Puts gathered handlers in Showdown's order: by priority, then their holders' recorded
-/// speed, then abilities before items. Showdown breaks what's still tied at random. Each
-/// handler that can be gathered so far only gives a multiplier, besides what a berry
-/// says as it's eaten, so the order of two can't change anything: multipliers are
-/// chained by rounding their product once. Three or more could round differently, so a
+/// speed, then their kinds: conditions, then abilities, then items. Showdown breaks
+/// what's still tied at random. Each handler that can be gathered so far only gives a
+/// multiplier, besides what a berry says as it's eaten, so the order of two can't change
+/// anything: multipliers are chained by rounding their product once. Three or more could round differently, so a
 /// tie among them stops the battle, naming `what`.
 ///
 /// # Errors
@@ -347,8 +375,7 @@ pub(crate) fn sort_gathered<T>(
 ) -> Result<Vec<Gathered<T>>, StepError> {
     let key = |g: &Gathered<T>| {
         let speed = battle.state.pokemon(g.holder).recorded_speed();
-        let kind = u8::from(matches!(g.effect, Effect::Item(_)));
-        (-i32::from(g.priority), -speed, kind)
+        (-i32::from(g.priority), -speed, g.sub_order)
     };
     gathered.sort_by_key(key);
     if gathered.len() > 2 && gathered.windows(2).any(|w| key(&w[0]) == key(&w[1])) {
@@ -367,7 +394,11 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
         && match effect {
             Effect::Ability(id) => pokemon.ability() == id,
             Effect::Item(id) => pokemon.item() == Some(id),
-            Effect::Move(_) | Effect::Condition(_) => false,
+            // A status that acts at the end of the turn, as burn does.
+            Effect::Condition(id) => pokemon
+                .status_condition()
+                .is_some_and(|status| crate::ConditionKind::id(status) == id.as_str()),
+            Effect::Move(_) => false,
         }
 }
 
@@ -514,19 +545,21 @@ fn run_on_field(
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
 const QUIET: [&str; 14] = [
     // Abilities.
-    "earlybird",  // no code: sleep checks for it
-    "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
+    "earlybird", // no code: sleep checks for it (conditions/sleep.rs)
+    // Only cures or prevents poison. Side effects check for it (side_effects.rs), and no
+    // status move that poisons is ported (moves.rs).
+    "immunity",
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
-    "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
-    "abomasite",  // a Mega Stone: only stops it being taken, and nothing takes items yet
-    "aggronite",  // a Mega Stone: only stops it being taken, and nothing takes items yet
-    "damprock",   // no code: rain checks for it
-    "heatrock",   // no code: sun checks for it
-    "icyrock",    // no code: snow checks for it
+    "abomasite", // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "aggronite", // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "damprock",  // no code: rain checks for it
+    "heatrock",  // no code: sun checks for it
+    "kangaskhanite", // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "icyrock",   // no code: snow checks for it
     "smoothrock", // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
 ];

@@ -22,6 +22,7 @@ use crate::{Arg, Effect, LineKind, Tag};
 const TURNS: u8 = 5;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let condition = PseudoWeather::WonderRoom;
@@ -46,6 +47,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: Some(crate::conditions::counts_down(27, 5)),
     end: Some(end),
+    no_copy: false,
+    drag_out: None,
 };
 
 fn end(battle: &mut Battle<'_>, _: Holding, effect: Effect) {

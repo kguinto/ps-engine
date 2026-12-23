@@ -55,9 +55,10 @@ pub(super) fn defending(hit: &Hit<'_>) -> StatIdExceptHp {
         })
 }
 
-/// A Pokémon's stat at a stage, as Showdown's `calculateStat`. Wonder Room swaps the
-/// defending stats' values, though not their stages.
-pub(super) fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, stage: i8) -> u32 {
+/// A Pokémon's stat at a stage, as Showdown's `calculateStat`, which confusion's hit on
+/// its holder uses too. Wonder Room swaps the defending stats' values, though not their
+/// stages.
+pub(crate) fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, stage: i8) -> u32 {
     let table = battle.state.pokemon(id).stats();
     let stat = if wonderroom::on(battle) {
         wonderroom::swapped(stat)

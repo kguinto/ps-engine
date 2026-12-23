@@ -17,22 +17,30 @@
 //! slot's (`slot.rs`), a Pokémon's (`volatile.rs`) and statuses (`status.rs`). What each
 //! condition does is in the file of the move or effect that makes it, or in a file of its
 //! own here if several make it, such as `weather.rs` or `choicelock.rs`. Only the
-//! operations in `lifecycle.rs` change conditions: what's here can be read anywhere but
-//! changed only there, so every change is numbered, checked and traced in one place.
+//! operations in `lifecycle.rs`, and in `status_operations.rs` for a status, change
+//! conditions: what's here can be read anywhere but changed only there, so every change
+//! is numbered, checked and traced in one place.
 //!
 //! A status is one per Pokémon and has no duration, so it isn't kept in an
 //! [`EffectState`]: the Pokémon keeps its status, and its status's number apart, because
 //! Showdown's number outlives the status when a Pokémon faints (`numbering.rs`).
 
+pub(crate) mod burn;
 mod choicelock;
+pub(crate) mod confusion;
 mod field;
 mod flinch;
 mod gem;
 mod lifecycle;
+pub(crate) mod metronome;
 mod side;
+pub(crate) mod sleep;
 mod slot;
+mod stall;
 mod status;
+mod status_operations;
 mod terrain;
+pub(crate) mod toxic;
 mod volatile;
 mod weather;
 
@@ -41,17 +49,18 @@ use serde::{Deserialize, Serialize};
 pub(crate) use field::counts_down;
 pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
-pub use side::{SideCondition, Tailwind};
+pub use side::{LightScreen, Reflect, Safeguard, SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
-pub use status::{Paralysis, Status};
+pub(crate) use stall::works as stall_works;
+pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
-    Charge, ChillyReception, ChoiceLock, DragonCheer, Flinch, Gem, HelpingHand, Imprison,
-    MustRecharge, Volatile,
+    Charge, ChillyReception, ChoiceLock, Confusion, DragonCheer, Endure, Flinch, Gem, HelpingHand,
+    Imprison, Ingrain, Metronome, MustRecharge, Protect, Stall, Volatile,
 };
 
 use crate::battle::Battle;
 use crate::trace::Holding;
-use crate::{Effect, StepError};
+use crate::{Effect, PokemonId, StepError};
 
 /// When an effect's state was made, among all effects' states in the battle: Showdown's
 /// `effectOrder`. A lower number started earlier.
@@ -237,7 +246,17 @@ pub(crate) struct ConditionHooks {
     /// What it does when it ends, once it's gone: Showdown's `onEnd`, `onSideEnd` or
     /// `onFieldEnd`.
     pub end: Option<EndHandler>,
+    /// Whether Baton Pass leaves it behind rather than passing it on: Showdown's
+    /// `noCopy`. Only a Pokémon's conditions can be passed on.
+    pub no_copy: bool,
+    /// A move is about to force its holder out: Showdown's `onDragOut`, at priority 0.
+    /// It says whether its holder may be forced out. Only for a Pokémon's conditions.
+    pub drag_out: Option<DragOut>,
 }
+
+/// What a condition does when a move is about to force its holder out, called with the
+/// holder. It says whether the holder may be forced out.
+pub(crate) type DragOut = fn(&mut Battle<'_>, PokemonId) -> bool;
 
 /// What a condition does when it ends, called with what it was on and its effect.
 pub(crate) type EndHandler = fn(&mut Battle<'_>, Holding, Effect);

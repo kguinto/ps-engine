@@ -14,6 +14,7 @@ use crate::PokemonId;
 use crate::conditions::{ConditionHooks, ConditionResidual, RevivalBlessing, SlotCondition};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: Some(|battle, user, _| {
         battle.state.side(user.side).lineup().iter().any(|&index| {
             battle.fainted(PokemonId {
@@ -45,4 +46,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         unported: None,
     }),
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
