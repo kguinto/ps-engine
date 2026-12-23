@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 381 of 1555 |
+| Scenarios matched | 384 of 1555 |
 | Battle engine scenarios matched | 175 of 194 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 36 of 47 |
 | &emsp;in `attack/` | 98 of 106 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 206 of 1361 |
+| Effect scenarios matched | 209 of 1361 |
 | &emsp;in `ability/` | 54 of 427 |
 | &emsp;in `item/` | 39 of 152 |
-| &emsp;in `move/` | 103 of 634 |
+| &emsp;in `move/` | 106 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 227 of 331 |
-| Battle engine blocks not run | 0 | 228 |
+| Battle engine methods run in full | 331 of 331 | 228 of 331 |
+| Battle engine blocks not run | 0 | 224 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 80 of 665 |
+| Effects tested in full | 665 of 665 | 82 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 152 | 14 | 641 | 807 |
+| Effects with code | 154 | 14 | 639 | 807 |
 | &emsp;Abilities | 61 | 6 | 248 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
-| &emsp;Moves | 41 | 0 | 239 | 280 |
+| &emsp;Moves | 43 | 0 | 237 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
 
 ## What stopped the scenarios
@@ -66,15 +66,15 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Future Sight | 8 |
 | unported: move: Sleep Talk | 8 |
 | unported: move: Solar Beam | 8 |
+| unported: move: Trick | 8 |
 | unported: ability: Symbiosis | 7 |
 | unported: item: Leppa Berry | 7 |
-| unported: move: Belly Drum | 7 |
 | unported: move: Copycat | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Snowscape | 7 |
+| unported: move: Stealth Rock | 7 |
 | unported: move: Stockpile | 7 |
 | unported: move: Toxic | 7 |
-| unported: move: Trick | 7 |
 | unported: Yawn's drowsiness | 6 |
 | unported: ability: Effect Spore | 6 |
 | unported: ability: Synchronize | 6 |
@@ -86,7 +86,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Leech Seed | 6 |
 | unported: move: Mean Look | 6 |
 | unported: move: Shell Side Arm | 6 |
-| unported: move: Stealth Rock | 6 |
 | unported: ability: Cute Charm | 5 |
 | unported: ability: Imposter | 5 |
 | unported: ability: Klutz | 5 |
@@ -107,6 +106,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Spiky Shield | 5 |
 | unported: move: Terrain Pulse | 5 |
 | unported: move: Toxic Spikes | 5 |
+| unported: move: Transform | 5 |
 | unported: move: Weather Ball | 5 |
 | unported: ability: Armor Tail | 4 |
 | unported: ability: Cloud Nine | 4 |
@@ -138,7 +138,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Smack Down | 4 |
 | unported: move: Sparkling Aria | 4 |
 | unported: move: Switcheroo | 4 |
-| unported: move: Transform | 4 |
 | unported: status: frz | 4 |
 | unported: Curse from a Ghost type | 3 |
 | unported: Cursed Body disabling a move | 3 |
@@ -189,11 +188,13 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Follow Me | 3 |
 | unported: move: Forest's Curse | 3 |
 | unported: move: Gastro Acid | 3 |
+| unported: move: Heal Pulse | 3 |
 | unported: move: Healing Wish | 3 |
 | unported: move: Jaw Lock | 3 |
 | unported: move: Low Kick | 3 |
 | unported: move: Magic Room | 3 |
 | unported: move: Mirror Coat | 3 |
+| unported: move: Perish Song | 3 |
 | unported: move: Quash | 3 |
 | unported: move: Solar Blade | 3 |
 | unported: move: Spikes | 3 |
@@ -282,9 +283,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: First Impression | 2 |
 | unported: move: Grass Knot | 2 |
 | unported: move: Hard Press | 2 |
-| unported: move: Haze | 2 |
 | unported: move: Heal Bell | 2 |
-| unported: move: Heal Pulse | 2 |
 | unported: move: Heat Crash | 2 |
 | unported: move: Heavy Slam | 2 |
 | unported: move: High Jump Kick | 2 |
@@ -294,7 +293,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Metal Burst | 2 |
 | unported: move: No Retreat | 2 |
 | unported: move: Payback | 2 |
-| unported: move: Perish Song | 2 |
 | unported: move: Phantom Force | 2 |
 | unported: move: Poison Powder | 2 |
 | unported: move: Power Trick | 2 |
@@ -446,6 +444,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Clear Smog | 1 |
 | unported: move: Conversion | 1 |
 | unported: move: Corrosive Gas | 1 |
+| unported: move: Covet | 1 |
 | unported: move: Defog | 1 |
 | unported: move: Double Shock | 1 |
 | unported: move: Electro Ball | 1 |
@@ -1491,7 +1490,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/shuca-berry-halves-ground | match |
 | item/silk-scarf-boosts-normal | match |
 | item/silver-powder-boosts-bug | unported: item: Silver Powder |
-| item/sitrus-berry-given-by-trick | unported: move: Belly Drum |
+| item/sitrus-berry-given-by-trick | unported: move: Trick |
 | item/sitrus-berry-waits-for-heal-block | unported: move: Psychic Noise |
 | item/soft-sand-boosts-ground | unported: item: Soft Sand |
 | item/spell-tag-boosts-ghost | unported: item: Spell Tag |
@@ -1642,9 +1641,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/beak-blast-burns-on-contact | unported: move: Beak Blast |
 | move/beat-up-hits-once-per-healthy-ally | unported: move: Beat Up |
 | move/belch-needs-eaten-berry | unported: move: Belch |
-| move/belly-drum-fails-at-low-hp | unported: move: Belly Drum |
-| move/belly-drum-fails-at-maximum-attack | unported: move: Belly Drum |
-| move/belly-drum-maximizes-attack | unported: move: Belly Drum |
+| move/belly-drum-fails-at-low-hp | match |
+| move/belly-drum-fails-at-maximum-attack | unported: move: Heal Pulse |
+| move/belly-drum-maximizes-attack | match |
 | move/blizzard-never-misses-in-snow | unported: move: Blizzard |
 | move/block-cannot-trap-ghost | unported: move: Block |
 | move/block-traps-a-second-foe-after-mean-look | unported: move: Mean Look |
@@ -1692,7 +1691,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/court-change-swaps-sides | unported: move: Stealth Rock |
 | move/covet-gets-nothing | unported: item: Meowsticite |
 | move/covet-steals-item | unported: item: Metal Coat |
-| move/covet-takes-sitrus-berry | unported: move: Belly Drum |
+| move/covet-takes-sitrus-berry | unported: move: Covet |
 | move/crush-grip-on-one-hp | unported: move: Crush Grip |
 | move/crush-grip-weaker-on-hurt-target | unported: move: Crush Grip |
 | move/curse-aimed-at-partner-hits-foe | unported: Curse from a Ghost type |
@@ -1830,7 +1829,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/gyro-ball-stronger-when-slower | unported: move: Gyro Ball |
 | move/hard-press-on-one-hp | unported: move: Hard Press |
 | move/hard-press-weaker-on-hurt-target | unported: move: Hard Press |
-| move/haze-resets-everyone | unported: move: Haze |
+| move/haze-resets-everyone | match |
 | move/heal-bell-cures-benched-pokemon | unported: move: Heal Bell |
 | move/heal-bell-does-not-reach-good-as-gold | unported: ability: Good as Gold |
 | move/heal-bell-does-not-reach-soundproof | unported: ability: Soundproof |
@@ -2178,7 +2177,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/transform-copies-a-mega-evolved-pokemon-and-cannot-transform-again | unported: ability: Limber |
 | move/transform-copies-levitate | unported: move: Transform |
 | move/transform-copies-partner-after-roost | unported: ability: Limber |
-| move/transform-copies-stat-changes | unported: move: Belly Drum |
+| move/transform-copies-stat-changes | unported: move: Transform |
 | move/transform-copies-target | unported: move: Transform |
 | move/transform-fails-on-illusion | unported: ability: Illusion |
 | move/transform-fails-on-transformed-target | unported: move: Transform |
@@ -2258,7 +2257,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | start/trace-and-intimidate-tied | match |
 | turn/agility-changes-order | match |
 | turn/assault-vest-and-taunt | match |
-| turn/battle-ends-with-over-500-unsent-lines | unported: move: Haze |
+| turn/battle-ends-with-over-500-unsent-lines | unported: move: Perish Song |
 | turn/both-last-pokemon-faint-and-the-last-to-faint-wins | match |
 | turn/both-sides-faint-together-from-perish-song | unported: move: Perish Song |
 | turn/both-slots-switch | match |
@@ -2290,7 +2289,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | turn/speed-changed-mid-turn | match |
 | turn/stat-boosts-to-limit | match |
 | turn/stat-drops-to-limit | match |
-| turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: move: Belly Drum |
+| turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: move: Stealth Rock |
 | turn/swift-swim-and-tailwind | match |
 | turn/switch-chosen-by-name | match |
 | turn/switches-under-trick-room | match |
