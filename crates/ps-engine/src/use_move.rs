@@ -2,19 +2,19 @@
 //! the moves the engine can use (`moves.rs`).
 //!
 //! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
-//! (`moves/chillyreception.rs`). Sleep, a flinch, a foe's Imprison, confusion or
-//! paralysis may stop the move (`move_checks.rs`). PP is taken, or the move can't be used
-//! if there's none left. The log says the move was used. Damp may stop it, and if not,
-//! Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`). The move's
-//! own checks that it can be used come next, as Rest's and Protect's (`move_checks.rs`).
-//! Then the steps that decide which targets it reaches run (`hit_steps.rs`); the move
-//! counts as having worked if it reaches one (`move_result.rs`). Then an attack hits them
-//! (`attack.rs`). A status move changes stats, heals, gives a status, or does what its
-//! code does instead; Showdown writes `-fail` for one only where something said it
-//! failed: healing at full HP, a status that can't start (`set_status.rs`), forcing a
-//! switch with no one to bring in, or its code. A move such as Roar marks its target to
-//! be forced out (`drag.rs`). Stats that can't go any further say so on their own lines.
-//! Last, effects that act after any move do.
+//! (`moves/chillyreception.rs`). Sleep, a flinch, Throat Chop, a foe's Imprison,
+//! confusion or paralysis may stop the move (`move_checks.rs`). PP is taken, or the move
+//! can't be used if there's none left. The log says the move was used. Damp may stop it,
+//! and if not, Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`).
+//! The move's own checks that it can be used come next, as Rest's and Protect's
+//! (`move_checks.rs`). Then the steps that decide which targets it reaches run
+//! (`hit_steps.rs`); the move counts as having worked if it reaches one
+//! (`move_result.rs`). Then an attack hits them (`attack.rs`). A status move changes
+//! stats, heals, gives a status, or does what its code does instead; Showdown writes
+//! `-fail` for one only where something said it failed: healing at full HP, a status that
+//! can't start (`set_status.rs`), forcing a switch with no one to bring in, or its code.
+//! A move such as Roar marks its target to be forced out (`drag.rs`). Stats that can't go
+//! any further say so on their own lines. Last, effects that act after any move do.
 //!
 //! An attack such as Explosion makes its user faint just after the log says it was used,
 //! before anything is hit.
