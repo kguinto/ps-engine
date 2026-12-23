@@ -15,8 +15,8 @@ use super::{
     stall,
 };
 use crate::moves::{
-    charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
-    substitute, throatchop,
+    charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, magnetrise,
+    protect, substitute, throatchop,
 };
 use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
@@ -51,6 +51,8 @@ pub enum Volatile {
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
+    /// It used Magnet Rise, and floats off the ground.
+    MagnetRise(MagnetRise),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
@@ -79,6 +81,7 @@ impl Volatile {
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
+            Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
@@ -104,6 +107,7 @@ impl ConditionKind for Volatile {
             Self::Imprison(_) => "imprison",
             Self::Metronome(_) => "metronome",
             Self::Ingrain(_) => "ingrain",
+            Self::MagnetRise(_) => "magnetrise",
             Self::MustRecharge(_) => "mustrecharge",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
@@ -132,6 +136,7 @@ impl ConditionKind for Volatile {
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
+            | Self::MagnetRise(_)
             | Self::Protect(_)
             | Self::Substitute(_)
             | Self::ThroatChop(_) => {
@@ -232,6 +237,10 @@ pub struct Metronome {
 /// Ingrain's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingrain {}
+
+/// Magnet Rise's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MagnetRise {}
 
 /// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -376,6 +385,17 @@ impl ConditionState for Ingrain {
     }
 }
 
+impl ConditionState for MagnetRise {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::MagnetRise(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Metronome {
     type Kind = Volatile;
 
@@ -461,6 +481,7 @@ mod tests {
             Volatile::Imprison(Imprison {}),
             Volatile::Metronome(Metronome::default()),
             Volatile::Ingrain(Ingrain {}),
+            Volatile::MagnetRise(MagnetRise {}),
             Volatile::MustRecharge(MustRecharge {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),

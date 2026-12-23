@@ -3,12 +3,12 @@
 //!
 //! Under Gravity everyone is on the ground (`moves/gravity.rs`), and Ingrain keeps a
 //! Pokémon on the ground (`moves/ingrain.rs`), checked in that order. Otherwise Flying
-//! types and Levitate are off the ground. Showdown also checks Smack Down, Iron Ball,
-//! Magnet Rise, Telekinesis, Air Balloon and Eelevate. None of those is ported, so a
-//! battle stops before any can be in play.
+//! types, Levitate and Magnet Rise (`moves/magnetrise.rs`), in that order, keep it off
+//! the ground. Showdown also checks Smack Down, Iron Ball, Telekinesis, Air Balloon and
+//! Eelevate. None of those is ported, so a battle stops before any can be in play.
 
 use crate::battle::Battle;
-use crate::moves::ingrain;
+use crate::moves::{ingrain, magnetrise};
 use crate::{PokemonId, TypeName};
 
 /// How a Pokémon is kept off the ground, if it is.
@@ -20,6 +20,8 @@ pub(crate) enum Grounded {
     Flying,
     /// Its ability is Levitate, which Showdown names when it makes a move miss.
     Levitate,
+    /// It's floating by Magnet Rise.
+    MagnetRise,
 }
 
 impl Battle<'_> {
@@ -32,6 +34,8 @@ impl Battle<'_> {
             Grounded::Flying
         } else if self.has_ability(id, "levitate") {
             Grounded::Levitate
+        } else if magnetrise::has(self, id) {
+            Grounded::MagnetRise
         } else {
             Grounded::Yes
         }

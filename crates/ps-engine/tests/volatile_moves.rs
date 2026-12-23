@@ -1,13 +1,14 @@
 //! Conditions moves put on a Pokémon: Charge doubles its holder's next Electric move,
-//! and Dragon Cheer raises its holder's critical-hit stage.
+//! Dragon Cheer raises its holder's critical-hit stage, and Magnet Rise keeps its
+//! holder off the ground.
 //!
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
-    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice, SideId,
-    SlotChoice, SpeciesId, StatsTable, StepOutput, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MagnetRise,
+    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice,
+    SideId, SlotChoice, SpeciesId, StatsTable, StepOutput, Tag, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -174,4 +175,123 @@ fn dragon_cheer_raises_a_dragon_types_stage_by_two_and_others_by_one() {
     // Slash is at stage 2 already: 3 is 1 in 2, 4 always crits.
     assert_eq!(crit_odds("garchomp"), (1, true));
     assert_eq!(crit_odds("snorlax"), (2, true));
+}
+
+const P1A: PokemonId = PokemonId {
+    side: SideId::P1,
+    index: 0,
+};
+
+#[test]
+fn magnet_rise_fails_after_ingrain_and_when_already_floating() {
+    let state = started(
+        vec![
+            set("metagross", "honeygather", &["magnetrise", "ingrain"]),
+            snorlax(&["nastyplot"]),
+        ],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    let floating = turn(&state, 0, None, None);
+    assert!(kinds(&floating).contains(&LineKind::VolatileStart));
+    let again = turn(&floating.state, 0, None, None);
+    assert!(kinds(&again).contains(&LineKind::Fail));
+
+    let rooted = turn(&state, 1, None, None);
+    let after = turn(&rooted.state, 0, None, None);
+    let fail = lines(&after)
+        .into_iter()
+        .find(|line| line.kind == LineKind::Fail)
+        .unwrap();
+    assert!(matches!(&fail.args[0], Arg::Pokemon(p) if p.id == P1A));
+    // It failed before it was tried: `[still]` is added to the move's line.
+    let used = lines(&after)
+        .into_iter()
+        .find(|line| line.kind == LineKind::Move)
+        .unwrap();
+    assert!(used.args.contains(&Arg::Tag(Tag::Still, None)));
+    assert!(!kinds(&after).contains(&LineKind::VolatileStart));
+}
+
+#[test]
+fn magnet_rise_keeps_its_user_out_of_reach_of_ground_moves_for_five_turns() {
+    let mut state = started(
+        vec![
+            set("metagross", "honeygather", &["magnetrise", "irondefense"]),
+            set("corviknight", "honeygather", &["nastyplot"]),
+        ],
+        vec![
+            set("steelix", "honeygather", &["earthquake"]),
+            set("corviknight", "honeygather", &["nastyplot"]),
+        ],
+    );
+    let mut ended = 0;
+    for index in [0, 1, 1, 1, 1, 1] {
+        let output = turn(&state, index, None, None);
+        let immune = lines(&output).iter().any(|line| {
+            line.kind == LineKind::Immune && matches!(&line.args[0], Arg::Pokemon(p) if p.id == P1A)
+        });
+        // Immune for the five turns, then hit on the sixth.
+        assert_eq!(immune, ended == 0, "turn {}", state.turn());
+        ended += kinds(&output)
+            .iter()
+            .filter(|kind| **kind == LineKind::VolatileEnd)
+            .count();
+        state = output.state;
+    }
+    assert_eq!(ended, 1);
+}
+
+#[test]
+fn gravity_brings_down_a_magnet_rise_holder_without_ending_it_aloud() {
+    let state = started(
+        vec![
+            set("metagross", "honeygather", &["magnetrise"]),
+            set("clefable", "honeygather", &["gravity"]),
+        ],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    // Metagross is faster: it floats, then Gravity brings it down.
+    let output = turn(&state, 0, None, None);
+    let kinds = kinds(&output);
+    let start = kinds
+        .iter()
+        .position(|kind| *kind == LineKind::FieldStart)
+        .unwrap();
+    assert_eq!(kinds[start + 1], LineKind::Activate);
+    assert!(!kinds.contains(&LineKind::VolatileEnd));
+    assert!(
+        output
+            .state
+            .pokemon(P1A)
+            .volatiles()
+            .get::<MagnetRise>()
+            .is_none()
+    );
+}
+
+#[test]
+fn gravity_stops_a_magnet_rise_chosen_before_it_started() {
+    let state = started(
+        vec![
+            snorlax(&["magnetrise"]),
+            set("clefable", "honeygather", &["gravity"]),
+        ],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    // Clefable is faster, so Gravity is up before Snorlax's Magnet Rise.
+    let output = turn(&state, 0, None, None);
+    let cant = lines(&output)
+        .into_iter()
+        .find(|line| line.kind == LineKind::Cant)
+        .expect("Gravity stops it");
+    assert!(matches!(&cant.args[0], Arg::Pokemon(p) if p.id == P1A));
+    assert_eq!(cant.args.len(), 3, "Gravity, then the move");
+    assert!(
+        output
+            .state
+            .pokemon(P1A)
+            .volatiles()
+            .get::<MagnetRise>()
+            .is_none()
+    );
 }
