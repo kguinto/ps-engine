@@ -93,10 +93,9 @@ pub struct Refusal {
     pub side: SideId,
     /// The choice, in Showdown's syntax.
     pub choice: String,
-    /// Whether it could never work, or can't right now, or was refused with a new request.
+    /// Whether it could never work, or can't right now.
     pub kind: RefusalKind,
-    /// What Showdown told the player, or nothing for [`RefusalKind::Updated`]. Not
-    /// compared: it's only for players.
+    /// What Showdown told the player. Not compared: it's only for players.
     pub error: String,
     /// What the player was asked afterwards.
     pub request: serde_json::Value,
@@ -110,9 +109,6 @@ pub enum RefusalKind {
     Invalid,
     /// It can't work right now, such as a move that's disabled.
     Unavailable,
-    /// Refused with no error, only a new request that shows the player something, as
-    /// `testfight` is while a Pokémon may be locked into a move.
-    Updated,
 }
 
 impl fmt::Display for RefusalKind {
@@ -120,7 +116,6 @@ impl fmt::Display for RefusalKind {
         f.write_str(match self {
             Self::Invalid => "invalid",
             Self::Unavailable => "unavailable",
-            Self::Updated => "updated",
         })
     }
 }
