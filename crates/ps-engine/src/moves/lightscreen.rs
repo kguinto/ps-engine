@@ -1,0 +1,32 @@
+//! Light Screen: for 5 turns, this one included, or 8 if its user holds Light Clay,
+//! special attacks on its user's side are weaker.
+//!
+//! It's a condition on the side, which fails if the side already has it. While it's
+//! there, a special attack on a Pokémon of the side by someone else, other than a
+//! critical hit, does about two thirds of its damage in doubles (×2732/4096), or half in
+//! singles, as Showdown's `onAnyModifyDamage` (`damage.rs`). It counts down in step 26
+//! of the end of the turn, with its sub-order 2, and says so when it ends.
+
+use super::MoveHooks;
+use crate::conditions::{ConditionHooks, ConditionResidual, LightScreen, SideCondition};
+
+pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_hit: None,
+    hit: |battle, user, _| {
+        let turns = super::reflect::screen_turns(battle, user);
+        let screen = SideCondition::LightScreen(LightScreen {});
+        Ok(battle.start_side_condition_saying(user.side, screen, turns))
+    },
+};
+
+/// What the condition does beyond weakening attacks.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: true,
+    residual: Some(ConditionResidual {
+        order: Some(26),
+        sub_order: 2,
+        run: None,
+        unported: None,
+    }),
+    end: Some(super::tailwind::end),
+};

@@ -21,8 +21,11 @@ pub(crate) mod chillyreception;
 mod curse;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
+pub(crate) mod lightscreen;
 mod partingshot;
+pub(crate) mod reflect;
 pub(crate) mod revivalblessing;
+pub(crate) mod safeguard;
 mod spite;
 pub(crate) mod tailwind;
 pub(crate) mod trickroom;
@@ -70,8 +73,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "chillyreception" => chillyreception::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
+        "lightscreen" => lightscreen::HOOKS,
         "partingshot" => partingshot::HOOKS,
+        "reflect" => reflect::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
+        "safeguard" => safeguard::HOOKS,
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,

@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 207 of 1556 |
-| Battle engine scenarios matched | 116 of 195 |
+| Scenarios matched | 215 of 1556 |
+| Battle engine scenarios matched | 117 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 45 of 106 |
+| &emsp;in `attack/` | 46 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 91 of 1361 |
+| Effect scenarios matched | 98 of 1361 |
 | &emsp;in `ability/` | 24 of 427 |
 | &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 31 of 634 |
+| &emsp;in `move/` | 38 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,17 +27,17 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 207 of 331 |
-| Battle engine blocks not run | 0 | 323 |
+| Battle engine methods run in full | 331 of 331 | 208 of 331 |
+| Battle engine blocks not run | 0 | 322 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 39 of 665 |
+| Effects tested in full | 665 of 665 | 40 of 665 |
 
 ## What stopped the random battles
 
 | | Battles |
 |---|---|
+| unported: ability: Unnerve | 21 |
 | unported: ability: Friend Guard | 20 |
-| unported: ability: Unnerve | 20 |
 | unported: ability: Sturdy | 18 |
 | unported: ability: Limber | 17 |
 | unported: ability: Frisk | 16 |
@@ -69,11 +69,11 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Plus | 8 |
 | unported: ability: Poison Touch | 8 |
 | unported: ability: Regenerator | 8 |
+| unported: ability: Sap Sipper | 8 |
 | unported: item: Mystic Water | 8 |
 | unported: ability: Cute Charm | 7 |
 | unported: ability: Oblivious | 7 |
 | unported: ability: Poison Point | 7 |
-| unported: ability: Sap Sipper | 7 |
 | unported: ability: Scrappy | 7 |
 | unported: ability: Stance Change | 7 |
 | unported: ability: Telepathy | 7 |
@@ -91,7 +91,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Symbiosis | 6 |
 | unported: item: Big Root | 6 |
 | unported: item: Black Belt | 6 |
-| unported: item: Light Clay | 6 |
 | unported: item: Rocky Helmet | 6 |
 | unported: ability: Corrosion | 5 |
 | unported: ability: Damp | 5 |
@@ -107,10 +106,12 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Zero to Hero | 5 |
 | unported: item: Flame Orb | 5 |
 | unported: ability: Adaptability | 4 |
+| unported: ability: Anger Point | 4 |
 | unported: ability: Flower Veil | 4 |
 | unported: ability: Forecast | 4 |
 | unported: ability: Gale Wings | 4 |
 | unported: ability: Harvest | 4 |
+| unported: ability: Heavy Metal | 4 |
 | unported: ability: Hustle | 4 |
 | unported: ability: Hydration | 4 |
 | unported: ability: Illusion | 4 |
@@ -134,14 +135,12 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Persim Berry | 4 |
 | unported: item: Poison Barb | 4 |
 | unported: item: Victreebelite | 4 |
-| unported: ability: Anger Point | 3 |
 | unported: ability: Battle Armor | 3 |
 | unported: ability: Cheek Pouch | 3 |
 | unported: ability: Cud Chew | 3 |
 | unported: ability: Dry Skin | 3 |
 | unported: ability: Gooey | 3 |
 | unported: ability: Healer | 3 |
-| unported: ability: Heavy Metal | 3 |
 | unported: ability: Klutz | 3 |
 | unported: ability: Long Reach | 3 |
 | unported: ability: Merciless | 3 |
@@ -185,6 +184,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Illuminate | 2 |
 | unported: ability: Liquid Ooze | 2 |
 | unported: ability: Magic Guard | 2 |
+| unported: ability: Magician | 2 |
 | unported: ability: Mega Launcher | 2 |
 | unported: ability: Overcoat | 2 |
 | unported: ability: Pixilate | 2 |
@@ -192,6 +192,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Ripen | 2 |
 | unported: ability: Run Away | 2 |
 | unported: ability: Screen Cleaner | 2 |
+| unported: ability: Shell Armor | 2 |
 | unported: ability: Stakeout | 2 |
 | unported: ability: Steely Spirit | 2 |
 | unported: ability: Super Luck | 2 |
@@ -232,13 +233,11 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Electromorphosis | 1 |
 | unported: ability: Heatproof | 1 |
 | unported: ability: Liquid Voice | 1 |
-| unported: ability: Magician | 1 |
 | unported: ability: Magma Armor | 1 |
 | unported: ability: Minus | 1 |
 | unported: ability: Quick Feet | 1 |
 | unported: ability: Rain Dish | 1 |
 | unported: ability: Seed Sower | 1 |
-| unported: ability: Shell Armor | 1 |
 | unported: ability: Slush Rush | 1 |
 | unported: ability: Stench | 1 |
 | unported: ability: Supreme Overlord | 1 |
@@ -589,7 +588,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/sap-sipper-raises-attack | unported: ability: Sap Sipper |
 | ability/scrappy-blocks-intimidate | unported: ability: Scrappy |
 | ability/scrappy-hits-ghosts | unported: ability: Scrappy |
-| ability/screen-cleaner-removes-screens | unported: move: Light Screen |
+| ability/screen-cleaner-removes-screens | unported: ability: Screen Cleaner |
 | ability/seed-sower-starts-terrain | unported: ability: Seed Sower |
 | ability/shadow-tag-does-not-trap-shadow-tag | unported: item: Gengarite |
 | ability/shadow-tag-gone-after-skill-swap | unported: item: Gengarite |
@@ -728,8 +727,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/dragon-darts-hits-each-foe-once | unported: move: Dragon Darts |
 | attack/drain-heals-user | match |
 | attack/effects-use-old-speed | unported: ability: Snow Cloak |
-| attack/electric-terrain-and-safeguard | unported: move: Safeguard |
-| attack/electric-terrain-and-safeguard-against-yawn | unported: move: Safeguard |
+| attack/electric-terrain-and-safeguard | unported: move: Spore |
+| attack/electric-terrain-and-safeguard-against-yawn | unported: move: Yawn |
 | attack/flinch-slower-target | match |
 | attack/flower-veil-and-keen-eye | unported: ability: Keen Eye |
 | attack/focus-sash | unported: ability: Flame Body |
@@ -761,7 +760,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/normal-gem-and-substitute | unported: move: Substitute |
 | attack/parental-bond-and-shield-dust | unported: ability: Parental Bond |
 | attack/parental-bond-with-a-multi-hit-move | unported: ability: Scrappy |
-| attack/payapa-berry-and-light-screen | unported: move: Light Screen |
+| attack/payapa-berry-and-light-screen | match |
 | attack/phantom-force-breaks-protect | unported: move: Phantom Force |
 | attack/poison-fang-badly-poisons-only-sometimes | unported: status: tox |
 | attack/priority-beats-speed | unported: ability: Flash Fire |
@@ -1155,7 +1154,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/aurora-veil-fails-without-snow | unported: move: Aurora Veil |
 | move/aurora-veil-halves-damage-in-singles | unported: move: Aurora Veil |
 | move/aurora-veil-ignored-by-critical-hit | unported: move: Aurora Veil |
-| move/aurora-veil-light-clay-lasts-longer | unported: item: Light Clay |
+| move/aurora-veil-light-clay-lasts-longer | unported: move: Aurora Veil |
 | move/aurora-veil-weakens-both-kinds | unported: move: Aurora Veil |
 | move/avalanche-stronger-after-hit | unported: move: Avalanche |
 | move/axe-kick-miss-hurts-user | unported: move: Axe Kick |
@@ -1181,7 +1180,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/block-traps-target | unported: move: Block |
 | move/bounce-avoids-most-moves | unported: move: Bounce |
 | move/brick-break-removes-aurora-veil | unported: move: Brick Break |
-| move/brick-break-removes-screens | unported: move: Reflect |
+| move/brick-break-removes-screens | unported: move: Brick Break |
 | move/bug-bite-cannot-take-item | unported: item: Leftovers |
 | move/bug-bite-eats-berry | unported: move: Bug Bite |
 | move/bug-bite-eats-leppa-berry | unported: item: Leppa Berry |
@@ -1416,9 +1415,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/leech-seed-drains-each-turn | unported: move: Leech Seed |
 | move/leech-seed-fails-on-grass-types | unported: move: Leech Seed |
 | move/light-screen-halves-damage-in-singles | unported: ability: Inner Focus |
-| move/light-screen-ignored-by-critical-hit | unported: move: Light Screen |
-| move/light-screen-light-clay-lasts-longer | unported: item: Light Clay |
-| move/light-screen-weakens-special-attacks | unported: move: Light Screen |
+| move/light-screen-ignored-by-critical-hit | match |
+| move/light-screen-light-clay-lasts-longer | match |
+| move/light-screen-weakens-special-attacks | match |
 | move/lock-on-does-not-help-against-others | unported: move: Lock-On |
 | move/lock-on-makes-next-move-hit | unported: move: Lock-On |
 | move/low-kick-on-heavy-targets | unported: move: Low Kick |
@@ -1520,7 +1519,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/rage-powder-draws-attacks | unported: move: Rage Powder |
 | move/rage-powder-draws-both-dragon-darts | unported: move: Rage Powder |
 | move/raging-bull-breaks-aurora-veil | unported: move: Raging Bull |
-| move/raging-bull-breaks-screens | unported: move: Reflect |
+| move/raging-bull-breaks-screens | unported: move: Raging Bull |
 | move/raging-bull-fighting-type | unported: move: Raging Bull |
 | move/raging-bull-fire-type | unported: move: Raging Bull |
 | move/raging-bull-water-type | unported: move: Raging Bull |
@@ -1529,16 +1528,16 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/recycle-restores-berry | unported: move: Recycle |
 | move/recycle-while-holding-item | unported: item: Leftovers |
 | move/recycle-with-nothing-to-restore | unported: move: Recycle |
-| move/reflect-does-not-weaken-the-users-attacks | unported: move: Reflect |
+| move/reflect-does-not-weaken-the-users-attacks | match |
 | move/reflect-halves-damage-in-singles | unported: ability: Inner Focus |
-| move/reflect-ignored-by-critical-hit | unported: move: Reflect |
-| move/reflect-light-clay-lasts-longer | unported: item: Light Clay |
+| move/reflect-ignored-by-critical-hit | match |
+| move/reflect-light-clay-lasts-longer | match |
 | move/reflect-type-copies-foe | unported: move: Reflect Type |
 | move/reflect-type-copies-only-added-type | unported: move: Forest's Curse |
 | move/reflect-type-copies-partner | unported: move: Reflect Type |
 | move/reflect-type-fails-on-typeless-target | unported: move: Burn Up |
 | move/reflect-type-with-added-type-shown-next-turn | unported: move: Forest's Curse |
-| move/reflect-weakens-physical-attacks | unported: move: Reflect |
+| move/reflect-weakens-physical-attacks | match |
 | move/rest-fails-in-electric-terrain | unported: move: Rest |
 | move/rest-fails-when-already-asleep | unported: move: Rest |
 | move/rest-fails-with-insomnia | unported: ability: Insomnia |
@@ -1559,10 +1558,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/roost-grounds-flying-user | unported: move: Roost |
 | move/round-alone | unported: move: Round |
 | move/round-doubles-for-second-singer | unported: move: Round |
-| move/safeguard-allows-own-status | unported: move: Safeguard |
+| move/safeguard-allows-own-status | unported: move: Yawn |
 | move/safeguard-ignored-by-infiltrator | unported: ability: Infiltrator |
-| move/safeguard-prevents-status | unported: move: Safeguard |
-| move/safeguard-stops-added-confusion | unported: move: Safeguard |
+| move/safeguard-prevents-status | unported: move: Toxic |
+| move/safeguard-stops-added-confusion | unported: a side effect's confusion |
 | move/safeguard-stops-synchronize | unported: ability: Synchronize |
 | move/salt-cure-hurts-each-turn | unported: move: Salt Cure |
 | move/sandstorm-speeds-up-sand-rush | unported: ability: Sand Rush |

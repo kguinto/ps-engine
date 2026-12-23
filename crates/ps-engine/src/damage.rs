@@ -14,8 +14,9 @@
 //! The effects that can answer here are the field's weather and terrain, Helping Hand, a
 //! gem's condition, and the abilities and items ported with a hook for it
 //! (`effects.rs`): the user's, the target's for the attacking and defending stats and the
-//! final modifiers (such as a berry that halves a hit), and anyone's for the power. A
-//! battle stops before any other effect with code can be in play, so nothing else has to
+//! final modifiers (such as a berry that halves a hit), and anyone's for the power, then
+//! a screen on the target's side (Reflect or Light Screen) last among the final
+//! modifiers. A battle stops before any other effect with code can be in play, so nothing else has to
 //! be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
@@ -42,15 +43,15 @@ mod base_power;
 mod steps;
 
 use crate::battle::Battle;
-use crate::conditions::Weather;
+use crate::conditions::{LightScreen, Reflect, Weather};
 use crate::effects;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::speed::staged;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind,
-    PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, GameType,
+    LineKind, MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
 use base_power::base_power;
 use steps::{Step, Steps, changed};
@@ -420,7 +421,7 @@ fn modify(
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));
         damage = burned;
     }
-    let (modifier, effects) = final_modifier(battle, hit, steps)?;
+    let (modifier, effects) = final_modifier(battle, hit, steps, crit)?;
     let after_final = modifier.apply(damage);
     calculation.push(changed("final", damage, after_final, modifier, effects));
     damage = after_final;
@@ -433,11 +434,13 @@ fn modify(
 
 /// The final modifiers to damage, as Showdown's `ModifyDamage` event: the user's effects,
 /// such as Life Orb, and the target's, such as a berry that halves a hit, which is eaten
-/// as it's asked. `effectiveness` is the hit's type effectiveness in steps.
+/// as it's asked. `effectiveness` is the hit's type effectiveness in steps. A screen
+/// on the target's side comes last: Showdown sorts it with a Speed of 0.
 fn final_modifier(
     battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     effectiveness: i8,
+    crit: bool,
 ) -> Result<(Modifier, Vec<Effect>), StepError> {
     let gathered = effects::gather(battle, &[hit.user, hit.target], |holder, hooks| {
         let hook = if holder == hit.user {
@@ -459,7 +462,47 @@ fn final_modifier(
             changed.push(handler.effect);
         }
     }
+    if let Some((change, screen)) = screen(battle, hit, crit)? {
+        modifier = modifier.chain(change);
+        changed.push(screen);
+    }
     Ok((modifier, changed))
+}
+
+/// What a screen on the target's side does to a hit from someone else, as Reflect's and
+/// Light Screen's `onAnyModifyDamage`: Reflect against a physical attack, Light Screen
+/// against a special one, unless it's a critical hit. It's ×2732/4096 in doubles and
+/// half in singles.
+///
+/// # Errors
+///
+/// If the user's Infiltrator would get through it, which isn't ported.
+fn screen(
+    battle: &Battle<'_>,
+    hit: &Hit<'_>,
+    crit: bool,
+) -> Result<Option<(Modifier, Effect)>, StepError> {
+    let side = battle.state.side(hit.target.side).conditions();
+    let screen = match hit.usable.data.category {
+        MoveCategory::Physical => side.get::<Reflect>().map(|_| "reflect"),
+        MoveCategory::Special => side.get::<LightScreen>().map(|_| "lightscreen"),
+        MoveCategory::Status => None,
+    };
+    let Some(screen) = screen.filter(|_| hit.user != hit.target && !crit) else {
+        return Ok(None);
+    };
+    let infiltrator = AbilityId::new("infiltrator").expect("an ability");
+    if battle.state.pokemon(hit.user).ability() == infiltrator {
+        return Err(unported("ability: Infiltrator through a screen"));
+    }
+    let change = match battle.state.game_type() {
+        GameType::Doubles => Modifier::of(2732),
+        GameType::Singles => Modifier::HALF,
+    };
+    Ok(Some((
+        change,
+        Effect::Move(MoveId::new(screen).expect("a move")),
+    )))
 }
 
 /// The weather's change to damage, by the target's weather, and the weather if it

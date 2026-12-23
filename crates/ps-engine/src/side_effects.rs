@@ -10,7 +10,7 @@
 //! `…:effect` for anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status, make the target flinch or
-//! confuse it. Of the statuses only paralysis is ported, and confusion isn't, so if
+//! confuse it. Safeguard silently stops a status from a foe (`moves/safeguard.rs`). Of the statuses only paralysis is ported, and confusion isn't, so if
 //! another would start, the battle stops. A status can't start on a Pokémon whose type is
 //! immune to it, or freeze one in the sun, or poison one with Immunity, and that's
 //! checked first.
@@ -133,6 +133,8 @@ fn apply(
     }
     if let Some(status) = effect.status
         && can_have(battle, hit, status)
+        // Safeguard on the target's side stops it, saying nothing for a side effect.
+        && !moves::safeguard::stops(battle, hit.target, hit.user)?
     {
         if status != StatusId::Par {
             return Err(StepError::Unported(Cow::Owned(format!(
