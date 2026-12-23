@@ -21,8 +21,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
+use crate::coverage::Coverage;
 use crate::disk::read_json;
-use crate::exercised::Coverage;
 use crate::pages::effect_file;
 use crate::view::View;
 
@@ -177,8 +177,8 @@ mod tests {
     use super::super::tests::Folder;
     use super::*;
     use crate::battle_files::BattleFiles;
+    use crate::coverage::tests::coverage;
     use crate::exercised::Effect;
-    use crate::exercised::tests::coverage;
 
     #[test]
     fn only_plain_names_are_used() {

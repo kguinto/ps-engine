@@ -1799,5 +1799,27 @@
       "unported: item: Wise Glasses": 2,
       "unported: item: Zoom Lens": 1
     }
+  },
+  "ported": {
+    "ability": {
+      "ported": 34,
+      "quiet": 7,
+      "unported": 274
+    },
+    "condition": {
+      "ported": 9,
+      "quiet": 0,
+      "unported": 25
+    },
+    "item": {
+      "ported": 32,
+      "quiet": 7,
+      "unported": 139
+    },
+    "move": {
+      "ported": 9,
+      "quiet": 0,
+      "unported": 271
+    }
   }
 }

@@ -79,6 +79,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
     })
 }
 
+/// Whether the engine has a move that Showdown has code for (`porting.rs`).
+pub(crate) fn is_ported(id: MoveId) -> bool {
+    hooks(id).is_some()
+}
+
 /// What a move does before any move is used in the turn, called with its user.
 pub(crate) type Charge = fn(&mut Battle<'_>, PokemonId);
 

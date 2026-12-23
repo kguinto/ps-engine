@@ -108,6 +108,7 @@ mod numbering;
 mod paralysis;
 mod patch_data;
 mod pokemon;
+mod porting;
 mod position;
 mod priority_charge;
 mod recharge;
@@ -148,6 +149,7 @@ pub use id::{
 };
 pub use log::{Arg, HpInfo, Line, LineKind, LogEntry, PokemonRef, Tag};
 pub use pokemon::{MoveSlot, Pokemon};
+pub use porting::{Porting, effects_with_code};
 pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
 pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
 pub use request::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};
