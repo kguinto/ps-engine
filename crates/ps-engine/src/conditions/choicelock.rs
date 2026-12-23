@@ -15,4 +15,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
     end: None,
+    no_copy: true,
+    drag_out: None,
 };

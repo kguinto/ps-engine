@@ -16,6 +16,7 @@ use crate::conditions::{ChillyReception, ConditionHooks, Volatile, Weather};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let id = id();
@@ -35,6 +36,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: None,
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
 
 /// Marks the user before any move is used, as Showdown's `priorityChargeCallback`,

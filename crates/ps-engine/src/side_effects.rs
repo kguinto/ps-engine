@@ -9,11 +9,12 @@
 //! `t1:p1a:ancientpower:self:all-up`, `t1:p1a:flamethrower:p2a:brn`, or
 //! `…:effect` for anything else, such as Close Combat lowering two stats.
 //!
-//! A side effect can lower or raise stats, give a status, make the target flinch or
-//! confuse it. Of the statuses only paralysis is ported, and confusion isn't, so if
-//! another would start, the battle stops. A status can't start on a Pokémon whose type is
-//! immune to it, or freeze one in the sun, or poison one with Immunity, and that's
-//! checked first.
+//! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
+//! target flinch or confuse it (`conditions/confusion.rs`), or do what its own code does,
+//! as Tri Attack's (`moves/triattack.rs`). Poison and freeze aren't ported, so if one
+//! would start, the battle stops. A status can't start on a Pokémon whose type is immune
+//! to it, or freeze one in the sun, or poison one with Immunity, and that's checked
+//! first.
 //! Shield Dust keeps only the side effects on the user. Sheer Force takes away both the
 //! side effects and the changes to the user's stats, unless the move has no side effects
 //! (`effects/abilities/sheerforce.rs`). The user's effects can add one after what's left
@@ -26,14 +27,16 @@ use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
 use crate::battle::Battle;
 use crate::conditions::Weather;
-use crate::conditions::{Flinch, Volatile};
+use crate::conditions::{Flinch, Volatile, confusion};
 use crate::damage::Hit;
 use crate::effects;
 use crate::moves;
 use crate::recharge;
+use crate::trace::Holding;
+use crate::type_chart;
 use crate::{
-    AbilityId, BoostStat, Direction, Effect, Moment, Question, RollId, RollTarget, StepError,
-    TypeName,
+    AbilityId, BoostStat, Direction, Effect, Handler, Moment, Question, RollId, RollTarget,
+    StepError,
 };
 
 /// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
@@ -131,17 +134,8 @@ fn apply(
     if let Some(boosts) = &effect.boosts {
         boost(battle, hit, false, boosts)?;
     }
-    if let Some(status) = effect.status
-        && can_have(battle, hit, status)
-    {
-        if status != StatusId::Par {
-            return Err(StepError::Unported(Cow::Owned(format!(
-                "status: {}",
-                status_name(status)
-            ))));
-        }
-        effects::stops_status(battle, hit.target, status, hit.user)?;
-        battle.set_status_by_side_effect(hit.target, status);
+    if let Some(status) = effect.status {
+        give_status(battle, hit, status)?;
     }
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
@@ -158,6 +152,9 @@ fn apply(
                 battle.start_volatile(hit.target, Volatile::Flinch(Flinch {}), Some(1));
             }
         }
+        Some("confusion") => {
+            confusion::try_start(battle, hit.target, hit.user, Effect::Move(hit.usable.id))?;
+        }
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(
                 "a side effect's {other}"
@@ -165,12 +162,37 @@ fn apply(
         }
         None => {}
     }
+    // Code of the side effect's own, as Tri Attack's, comes after what its data does.
+    // ps-data leaves the code out, so the move's hooks say it's there.
+    if let Some(code) = hit.usable.attack.and_then(|hooks| hooks.side_effect) {
+        let effect = Effect::Move(hit.usable.id);
+        battle.trace_handler(effect, Holding::Pokemon(hit.user), Handler::Hit);
+        code(battle, hit)?;
+    }
     if let Some(HitEffect {
         boosts: Some(boosts),
         ..
     }) = &effect.self_
     {
         boost(battle, hit, true, boosts)?;
+    }
+    Ok(())
+}
+
+/// Gives the target a status from a side effect, if it can have it: nothing is said if
+/// it can't.
+///
+/// # Errors
+///
+/// If the status would start and isn't ported, such as poison, or something that
+/// would stop it is unported.
+pub(crate) fn give_status(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    status: StatusId,
+) -> Result<(), StepError> {
+    if can_have(battle, hit, status) {
+        battle.try_set_status(hit.target, status, hit.user, Effect::Move(hit.usable.id))?;
     }
     Ok(())
 }
@@ -200,29 +222,14 @@ fn boost(
 /// has a status can't get another.
 fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
     let target = battle.state.pokemon(hit.target);
-    let has = |kind| target.types().contains(&kind);
-    let immune = match status {
-        StatusId::Brn => has(TypeName::Fire),
-        StatusId::Par => has(TypeName::Electric),
-        StatusId::Frz => has(TypeName::Ice) || battle.state.field().weather_is(Weather::SunnyDay),
-        StatusId::Psn | StatusId::Tox => {
-            let immunity = AbilityId::new("immunity").expect("an ability");
-            has(TypeName::Poison) || has(TypeName::Steel) || target.ability() == immunity
-        }
-        StatusId::Slp => false,
-    };
+    let immunity = AbilityId::new("immunity").expect("an ability");
+    let immune = type_chart::immune_to_status(status, target.types())
+        || match status {
+            StatusId::Frz => battle.state.field().weather_is(Weather::SunnyDay),
+            StatusId::Psn | StatusId::Tox => target.ability() == immunity,
+            _ => false,
+        };
     target.hp() > 0 && target.status().is_none() && !immune
-}
-
-const fn status_name(status: StatusId) -> &'static str {
-    match status {
-        StatusId::Brn => "brn",
-        StatusId::Frz => "frz",
-        StatusId::Par => "par",
-        StatusId::Psn => "psn",
-        StatusId::Slp => "slp",
-        StatusId::Tox => "tox",
-    }
 }
 
 /// What a side effect's roll decides, by what the effect does.

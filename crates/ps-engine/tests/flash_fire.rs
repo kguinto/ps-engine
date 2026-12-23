@@ -84,6 +84,10 @@ const P2A: PokemonId = PokemonId {
     side: SideId::P2,
     index: 0,
 };
+const P2B: PokemonId = PokemonId {
+    side: SideId::P2,
+    index: 1,
+};
 
 /// A turn in which `p2a` uses its first move at `p1a`, and everyone else their first
 /// move, `p1a`'s at `p2a`.
@@ -186,4 +190,68 @@ fn flash_fire_leaves_other_moves_alone() {
     let arcanine = output.state.pokemon(P1A);
     assert!(arcanine.hp() < arcanine.stats().hp);
     assert!(arcanine.volatiles().get::<ps_engine::FlashFire>().is_none());
+}
+
+#[test]
+fn once_flash_fire_takes_a_spread_move_no_other_target_rolls_for_accuracy() {
+    // Heat Wave hits both foes. Whichever side Flash Fire is on, Showdown makes the move
+    // unable to miss before any accuracy roll, so the other foe isn't rolled for.
+    for flash_fire_left in [true, false] {
+        let arcanine = set("arcanine", "flashfire", &["nastyplot"]);
+        let p2 = if flash_fire_left {
+            [arcanine, plot("snorlax")]
+        } else {
+            [plot("snorlax"), arcanine]
+        };
+        let state = started(
+            [
+                set("charizard", "honeygather", &["heatwave"]),
+                plot("garchomp"),
+            ],
+            p2,
+        );
+        let slot = |target| SlotChoice::Move {
+            index: 0,
+            target,
+            mega: false,
+        };
+        let choices = Choices {
+            p1: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+            p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+        };
+        let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+        let names: Vec<String> = output.rolls.iter().map(|r| r.id.to_string()).collect();
+        assert!(
+            !names.iter().any(|name| name.ends_with("accuracy")),
+            "{flash_fire_left}: {names:?}"
+        );
+        let snorlax = if flash_fire_left { P2B } else { P2A };
+        let hurt = output.state.pokemon(snorlax);
+        assert!(hurt.hp() < hurt.stats().hp, "{flash_fire_left}");
+    }
+
+    // Without Flash Fire, both foes are rolled for.
+    let state = started(
+        [
+            set("charizard", "honeygather", &["heatwave"]),
+            plot("garchomp"),
+        ],
+        [plot("snorlax"), plot("arcanine")],
+    );
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+        p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let accuracy = output
+        .rolls
+        .iter()
+        .filter(|r| r.id.to_string().ends_with("accuracy"))
+        .count();
+    assert_eq!(accuracy, 2);
 }

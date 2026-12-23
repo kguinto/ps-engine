@@ -4,50 +4,74 @@
 //! Taking the move is Showdown's `onTryHit`, before type immunity (`hit_steps.rs`): the
 //! first time, it starts the `flashfire` condition on its holder, saying
 //! `-start|…|ability: Flash Fire`; once that's there, the holder is immune instead,
-//! `-immune|…|[from] ability: Flash Fire`. The condition raises its holder's Attack or
-//! Special Attack for a Fire move by half, at priority 5 (`damage.rs`). In Champions it
-//! doesn't check that its holder still has Flash Fire, and losing the ability doesn't
-//! end it: it lasts while its holder is on the field, and goes, saying nothing, when it
-//! leaves. Mold Breaker would ignore the ability, but isn't ported.
+//! `-immune|…|[from] ability: Flash Fire`. Showdown's handler also makes the move
+//! unable to miss before it does, so once it takes a move aimed at more than one
+//! Pokémon, none of the move's other targets rolls for accuracy ([`took`]).
+//!
+//! The condition raises its holder's Attack or Special Attack for a Fire move by half,
+//! at priority 5 (`damage/stats.rs`). In Champions it doesn't check that its holder still
+//! has Flash Fire, and losing the ability doesn't end it: it lasts while its holder is
+//! on the field, goes, saying nothing, when it leaves, and isn't passed on by Baton Pass
+//! (Showdown's `noCopy`). Mold Breaker would ignore the ability, but isn't ported.
 
+use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, FlashFire, Volatile};
 use crate::effects::Hooks;
-use crate::{AbilityId, Arg, Effect, LineKind, Tag, TypeName};
+use crate::moves::Usable;
+use crate::{AbilityId, Arg, LineKind, PokemonId, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_hit: Some(|battle, holder, usable, user| {
-        if holder == user || usable.data.r#type != TypeName::Fire {
-            return Ok(true);
-        }
-        let flash_fire = Effect::Ability(AbilityId::new("flashfire").expect("an ability"));
-        let boosted = battle
-            .state
-            .pokemon(holder)
-            .volatiles()
-            .get::<FlashFire>()
-            .is_some();
-        if boosted {
-            let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
-                Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(flash_fire)))),
-            ];
-            battle.add(LineKind::Immune, args);
-        } else {
-            battle.start_volatile(holder, Volatile::FlashFire(FlashFire {}), None);
-            let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
-                Arg::Effect(flash_fire),
-            ];
-            battle.add(LineKind::VolatileStart, args);
-        }
-        Ok(false)
+        super::absorb(
+            battle,
+            holder,
+            usable,
+            user,
+            TypeName::Fire,
+            "flashfire",
+            |battle, holder, _, ability| {
+                let boosted = battle
+                    .state
+                    .pokemon(holder)
+                    .volatiles()
+                    .get::<FlashFire>()
+                    .is_some();
+                if boosted {
+                    return Ok(false);
+                }
+                battle.start_volatile(holder, Volatile::FlashFire(FlashFire {}), None);
+                let args = vec![
+                    Arg::Pokemon(battle.pokemon_ref(holder)),
+                    Arg::Effect(ability),
+                ];
+                battle.add(LineKind::VolatileStart, args);
+                Ok(true)
+            },
+        )
     }),
     ..Hooks::NONE
 };
 
-/// What the condition does beyond the boost: it lasts until its holder leaves.
+/// What the condition does beyond the boost: it lasts until its holder leaves, and
+/// Baton Pass leaves it behind.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
     end: None,
+    no_copy: true,
+    drag_out: None,
 };
+
+/// Whether a target's Flash Fire took a move it stopped, which makes the move unable to
+/// miss its other targets, as Showdown's `move.accuracy = true` in its `onTryHit`.
+pub(crate) fn took(
+    battle: &Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> bool {
+    let flash_fire = AbilityId::new("flashfire").expect("an ability");
+    target != user
+        && usable.data.r#type == TypeName::Fire
+        && battle.state.pokemon(target).ability() == flash_fire
+}

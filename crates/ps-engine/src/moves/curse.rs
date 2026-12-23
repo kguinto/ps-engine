@@ -21,6 +21,7 @@ const CHANGES: [(BoostStat, i8); 3] = [
 ];
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         let pokemon = battle.state.pokemon(user);

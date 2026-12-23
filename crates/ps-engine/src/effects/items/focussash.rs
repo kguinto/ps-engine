@@ -17,7 +17,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 fn hang_on(battle: &mut Battle<'_>, holder: PokemonId, damage: u32, cause: Option<Effect>) -> u32 {
     let pokemon = battle.state.pokemon(holder);
     let hp = u32::from(pokemon.hp());
-    if cause.is_some()
+    if !crate::changes::by_move(cause)
         || hp != u32::from(pokemon.stats().hp)
         || damage < hp
         || !battle.use_item(holder)
