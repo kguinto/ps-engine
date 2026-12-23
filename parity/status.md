@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 207 of 331 |
-| Battle engine blocks not run | 0 | 323 |
+| Battle engine methods run in full | 331 of 331 | 208 of 331 |
+| Battle engine blocks not run | 0 | 317 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 39 of 665 |
+| Effects tested in full | 665 of 665 | 41 of 665 |
 
 ## What stopped the random battles
 

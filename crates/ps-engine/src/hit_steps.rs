@@ -3,13 +3,13 @@
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
-//! hit (Helping Hand's) comes first, then the targets' effects' (Sturdy's), with Psychic
-//! Terrain's. Then the target's types
-//! can make it immune, then a Dark type is immune to a move made faster by Prankster,
-//! and then accuracy is rolled for each target, unless the move can't miss. Effects
-//! change the accuracy first, such as Wide Lens and Bright Powder, then stat stages. A one-hit
-//! knockout move's own immunity comes just before its accuracy. A miss is written as
-//! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line.
+//! hit (Helping Hand's) comes first, then the targets' effects' (Sturdy's), then Psychic
+//! Terrain's. Then the target's types can make it immune, then a Dark type is immune to
+//! a move made faster by Prankster, and then accuracy is rolled for each target, unless
+//! the move can't miss. Effects change the accuracy first, such as Wide Lens and Bright
+//! Powder, then stat stages. A one-hit knockout move's own immunity comes just before
+//! its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon also gets
+//! `[miss]` on its `move` line.
 
 use std::borrow::Cow;
 
