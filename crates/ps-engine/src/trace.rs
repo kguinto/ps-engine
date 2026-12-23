@@ -251,6 +251,9 @@ pub enum Handler {
     DragOut,
     /// The weather makes the effect's holder react to it: `onWeather`.
     Weather,
+    /// The stats of the effect's holder or an ally are about to change:
+    /// `onAllyTryBoost`.
+    AllyTryBoost,
 }
 
 impl Handler {
@@ -275,6 +278,7 @@ impl Handler {
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",
             Self::DragOut => "onDragOut",
             Self::Weather => "onWeather",
+            Self::AllyTryBoost => "onAllyTryBoost",
         }
     }
 }

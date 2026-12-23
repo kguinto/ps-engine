@@ -31,6 +31,7 @@ mod abilities;
 mod items;
 
 pub(crate) use abilities::drops_side_effects;
+pub(crate) use abilities::stops_status;
 pub(crate) use items::halves_a_hit;
 
 use std::borrow::Cow;
@@ -136,6 +137,9 @@ pub(crate) struct Hooks {
     /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
     /// the move goes on to hit, having written why not.
     pub try_hit: Option<TryHit>,
+    /// The stats of its holder or a Pokémon beside it are about to change: Showdown's
+    /// `onAllyTryBoost`. Called with the holder; the attempt names whose stats change.
+    pub ally_try_boost: Option<TryBoost>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -207,7 +211,7 @@ pub(crate) struct Used<'a> {
 pub(crate) struct TryBoost {
     /// Showdown's `onTryBoostPriority`.
     pub priority: i8,
-    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
+    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>,
 }
 
 /// How an effect reacts to the weather, called with its holder and the weather.
@@ -285,6 +289,7 @@ impl Hooks {
         disable_move: None,
         drag_out: None,
         try_hit: None,
+        ally_try_boost: None,
     };
 }
 
@@ -512,14 +517,13 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 14] = [
+const QUIET: [&str; 13] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
-    "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "abomasite",  // a Mega Stone: only stops it being taken, and nothing takes items yet

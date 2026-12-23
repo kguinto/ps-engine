@@ -3,11 +3,13 @@
 mod blaze;
 mod chlorophyll;
 mod clearbody;
+mod compoundeyes;
 mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
 mod fairyaura;
+mod flowerveil;
 mod friendguard;
 mod furcoat;
 mod grassysurge;
@@ -17,6 +19,7 @@ mod hugepower;
 mod hypercutter;
 mod innerfocus;
 mod intimidate;
+mod keeneye;
 mod marvelscale;
 mod mirrorarmor;
 mod overgrow;
@@ -29,9 +32,11 @@ mod rockhead;
 mod roughskin;
 mod sandforce;
 mod sandstream;
+mod sandveil;
 mod scrappy;
 mod shadowtag;
 mod sheerforce;
+mod snowcloak;
 mod snowwarning;
 mod solarpower;
 mod solidrock;
@@ -47,6 +52,8 @@ mod unnerve;
 
 pub(crate) use sheerforce::drops_side_effects;
 
+pub(crate) use flowerveil::stops_status;
+
 use super::Hooks;
 use crate::battle::Battle;
 use crate::conditions::Weather;
@@ -61,11 +68,13 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "blaze" => blaze::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
+        "compoundeyes" => compoundeyes::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
+        "flowerveil" => flowerveil::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
@@ -75,6 +84,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hypercutter" => hypercutter::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "keeneye" => keeneye::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "overgrow" => overgrow::HOOKS,
@@ -87,9 +97,11 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
         "sandstream" => sandstream::HOOKS,
+        "sandveil" => sandveil::HOOKS,
         "scrappy" => scrappy::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
+        "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "solarpower" => solarpower::HOOKS,
         "solidrock" => solidrock::HOOKS,
