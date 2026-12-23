@@ -24,6 +24,7 @@ but much else isn't supported yet.
 | `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, or that the maintainer left out for now, so it isn't counted. Everything else is: ask before adding to it |
 | `parity/exercised.json` | Which code of effects, and of Showdown's battle engine, the scenarios run, which ways their rolls went, and what they miss. Random battles don't count, except for the damage roll. Written by `cargo xtask parity coverage` |
+| `parity/verified.json` | The same, from only the scenarios the engine matches: what's verified. Random battles never count. Written by `cargo xtask parity coverage`, from `parity/status.json` |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 | `.githooks` | Git hooks, installed with `cargo xtask hooks install` |
@@ -77,7 +78,7 @@ Showdown's source.
 ```sh
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
-cargo xtask parity coverage                             # update parity/exercised.json and the engine's effect list
+cargo xtask parity coverage                             # update parity/exercised.json, verified.json and the engine's effect list
 cargo xtask parity check                                # compare the engine with the recordings
 cargo xtask parity check --write                        # and update parity/status.md
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
@@ -101,7 +102,9 @@ is for.
 
 After adding or changing a scenario, also run `cargo xtask parity coverage`, which updates
 `parity/exercised.json`. CI fails if it's out of date. It needs the random battles, so record
-everything once first.
+everything once first. When the scenarios that match change, run it after
+`cargo xtask parity check --write`, which it reads, and then that again: it updates
+`parity/verified.json`, which the status page shows.
 
 The random battles are kept in `.cache/`, because their numbers are enough to make them
 again. A scenario that has matched must keep matching.

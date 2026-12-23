@@ -234,3 +234,106 @@ fn parental_bond_leaves_spread_and_multi_hit_moves_alone() {
             .all(|calculation| calculation.steps.iter().all(|step| step.name != "spread"))
     );
 }
+
+fn holding(mut pokemon: PokemonSet, item: &str) -> PokemonSet {
+    pokemon.item = Some(ps_engine::ItemId::new(item).unwrap());
+    pokemon
+}
+
+const TARGET: ps_engine::PokemonId = ps_engine::PokemonId {
+    side: ps_engine::SideId::P2,
+    index: 0,
+};
+
+#[test]
+fn ripen_halves_a_hit_again_after_a_resist_berry_and_says_so() {
+    let with = |ability| {
+        turn(&started(
+            [
+                set("machamp", "honeygather", &["closecombat"]),
+                plot("snorlax"),
+            ],
+            [
+                holding(set("snorlax", ability, &["nastyplot"]), "chopleberry"),
+                plot("garchomp"),
+            ],
+        ))
+    };
+    let plain = with("honeygather");
+    assert_eq!(
+        modified(&plain, "final"),
+        (
+            Some(2048),
+            vec![Effect::Item(ps_engine::ItemId::new("chopleberry").unwrap())]
+        )
+    );
+    assert!(lines(&plain, LineKind::Activate).is_empty());
+
+    let ripened = with("ripen");
+    let (modifier, effects) = modified(&ripened, "final");
+    assert_eq!(modifier, Some(1024));
+    assert_eq!(effects.len(), 2);
+    assert_eq!(effects[1], ability("ripen"));
+    let activate = lines(&ripened, LineKind::Activate);
+    assert_eq!(activate.len(), 1);
+    assert_eq!(activate[0][1], Arg::Effect(ability("ripen")));
+}
+
+#[test]
+fn ripen_doubles_what_a_sitrus_berry_heals() {
+    let with = |ability| {
+        let output = turn(&started(
+            [
+                set("machamp", "honeygather", &["drainpunch"]),
+                plot("snorlax"),
+            ],
+            [
+                holding(set("snorlax", ability, &["nastyplot"]), "sitrusberry"),
+                plot("garchomp"),
+            ],
+        ));
+        let healed = lines(&output, LineKind::Heal)
+            .into_iter()
+            .find(|args| matches!(&args[0], Arg::Pokemon(p) if p.looks_like == TARGET))
+            .expect("the berry heals");
+        let Arg::Hp(hp) = &healed[1] else { panic!() };
+        (hp.hp, hp.max_hp)
+    };
+    let (plain, max) = with("honeygather");
+    let (ripened, _) = with("ripen");
+    assert_eq!(ripened - plain, max / 4);
+}
+
+#[test]
+fn a_tie_among_three_final_modifiers_is_not_supported_yet() {
+    // Snorlax, Snorlax and Slowbro are equally fast, so Life Orb, Solid Rock and Friend
+    // Guard tie, and Showdown would order them at random.
+    let state = started(
+        [
+            holding(set("snorlax", "honeygather", &["closecombat"]), "lifeorb"),
+            plot("garchomp"),
+        ],
+        [
+            set("snorlax", "solidrock", &["nastyplot"]),
+            set("slowbro", "friendguard", &["nastyplot"]),
+        ],
+    );
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(Some(Position::P2A)),
+            slot(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+    };
+    let stopped = step(&state, &choices, Rolls::likeliest()).unwrap_err();
+    assert!(
+        matches!(&stopped.error, ps_engine::StepError::Unported(what) if what.contains("effects that change damage")),
+        "{:?}",
+        stopped.error
+    );
+}

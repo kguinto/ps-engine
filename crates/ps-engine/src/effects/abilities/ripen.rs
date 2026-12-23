@@ -1,0 +1,30 @@
+//! Ripen: doubles what its holder's berries do.
+//!
+//! As its holder is about to eat a berry it says so, with `-activate` (Showdown's
+//! `onTryEatItem`, `changes.rs`'s `eat_item`). A berry's healing is doubled (`onTryHeal`,
+//! `changes.rs`'s `heal`). A berry that halves a hit, such as Occa Berry, notes that it
+//! was eaten (`onEatItem`), and Ripen halves the same hit again as one of the final
+//! modifiers, after the berry's own (`onSourceModifyDamage` at priority -1), which
+//! clears the note.
+//!
+//! Showdown also has it name Leftovers and Berry Juice as they heal, and double a
+//! berry's change to stats (`onChangeBoost`); neither those items nor any berry that
+//! changes stats is ported.
+
+use crate::effects::{Hooks, ModifyDamage};
+use crate::modifier::Modifier;
+
+pub(super) const HOOKS: Hooks = Hooks {
+    source_modify_damage: Some(ModifyDamage {
+        priority: -1,
+        run: |battle, holder, _, _| {
+            let pokemon = battle.state.pokemon_mut(holder);
+            if !pokemon.ability_state.berry_weaken {
+                return None;
+            }
+            pokemon.ability_state.berry_weaken = false;
+            Some(Modifier::HALF)
+        },
+    }),
+    ..Hooks::NONE
+};

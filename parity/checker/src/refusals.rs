@@ -54,7 +54,9 @@ pub(crate) fn try_refusals(
                 };
                 let result = ps_engine::step(&state, &choices, rolls);
                 see(&result);
-                match result {
+                // A refusal is checked before anything happens, so there's nothing more
+                // to show than the error.
+                match result.map_err(|stopped| stopped.error) {
                     Ok(_) => {
                         return Err(differs(index, number, "accepted".to_owned(), refusal.kind));
                     }

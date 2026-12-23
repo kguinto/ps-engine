@@ -3,9 +3,12 @@
 # what matches Showdown carries the new status page with it. CI fails without it.
 #
 # When the staged files touch the engine, the checker, the scenarios, the
-# recordings or Cargo.lock (which pins the game data), it runs
+# recordings, what the scenarios run (exercised.json and verified.json, which
+# the page shows) or Cargo.lock (which pins the game data), it runs
 # `cargo xtask parity check --write` and stages the two status files. Other
-# commits skip it, because building the checker takes a while.
+# commits skip it, because building the checker takes a while. If the
+# scenarios that match have changed, it stops the commit until
+# `cargo xtask parity coverage` has updated parity/verified.json.
 #
 # The check runs on the working tree, not only on what's staged, so committing
 # part of a change can bring a status page for all of it. A scenario that has
@@ -17,7 +20,7 @@
 set -e
 
 if git diff --cached --quiet -- crates/ps-engine parity/checker parity/scenarios \
-  parity/recordings Cargo.lock; then
+  parity/recordings parity/exercised.json parity/verified.json Cargo.lock; then
   exit 0
 fi
 

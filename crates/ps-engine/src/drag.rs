@@ -3,9 +3,11 @@
 //!
 //! A move that hits marks its target to be forced out, if the target and the user both
 //! still have HP and the target's side has a Pokémon to bring in. A status move such as
-//! Roar fails, with `-fail`, if there's no one to bring in. Showdown's `DragOut` event
-//! can stop it, but every effect with a handler for it (Suction Cups, Guard Dog,
-//! Ingrain, Commander) has code that isn't ported, so none can be on the field.
+//! Roar fails, with `-fail`, if there's no one to bring in. Before marking it, Showdown's
+//! `DragOut` event asks the target's effects: Suction Cups and Guard Dog say so and stop
+//! it, without the move failing. Ingrain and Commander would too, but aren't ported, so
+//! nothing that has them can be on the field. Showdown asks again just before dragging
+//! the target out, but nothing can have changed by then.
 //!
 //! Once the move's action is over, before anyone faints, each Pokémon marked that still
 //! has HP is dragged out, each side's field from the left. Who comes in is picked at
@@ -16,10 +18,12 @@
 //! switching out does, and its move this turn, if it hasn't moved, is cancelled.
 
 use crate::battle::Battle;
+use crate::effects;
 use crate::send_out::{self, SwitchAction};
-use crate::trace::Change;
+use crate::trace::{Change, Holding};
 use crate::{
-    EffectMoment, Moment, Pick, PokemonId, Question, RollId, RollValue, StepError, switch_in,
+    EffectMoment, Handler, Moment, Pick, PokemonId, Question, RollId, RollValue, StepError,
+    switch_in,
 };
 
 /// The name of the roll for who comes in for a Pokémon forced out by a move, at the
@@ -34,6 +38,12 @@ pub(crate) fn roll_name(battle: &Battle<'_>, moment: EffectMoment, occurrence: u
 }
 
 impl Battle<'_> {
+    /// Whether a Pokémon has been marked to be forced out after this action: Showdown's
+    /// `forceSwitchFlag`.
+    pub(crate) fn forced_out(&self, pokemon: PokemonId) -> bool {
+        self.forced_out.iter().any(|(id, _)| *id == pokemon)
+    }
+
     /// Marks a move's target to be forced out once the move's action is over, as
     /// Showdown's `forceSwitch`, if it and the move's user still have HP and its side has
     /// someone to bring in. `name` names the roll for who comes in.
@@ -41,10 +51,26 @@ impl Battle<'_> {
         let able = self.state.pokemon(target).hp() > 0
             && self.state.pokemon(user).hp() > 0
             && self.can_bring_in(target.side);
-        if able && !self.forced_out.iter().any(|(id, _)| *id == target) {
+        if able
+            && may_drag_out(self, target)
+            && !self.forced_out.iter().any(|(id, _)| *id == target)
+        {
             self.forced_out.push((target, name));
         }
     }
+}
+
+/// Whether the target's effects let it be forced out: Showdown's `DragOut` event.
+fn may_drag_out(battle: &mut Battle<'_>, target: PokemonId) -> bool {
+    for (effect, hooks) in effects::of(battle, target) {
+        if let Some(drag_out) = hooks.drag_out {
+            battle.trace_handler(effect, Holding::Pokemon(target), Handler::DragOut);
+            if !drag_out(battle, target) {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 /// Drags out each Pokémon a move forced out, and brings in another at random, as

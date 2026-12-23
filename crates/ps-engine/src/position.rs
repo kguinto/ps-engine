@@ -54,6 +54,13 @@ pub enum Slot {
     B,
 }
 
+impl Slot {
+    /// 0 for the first slot, 1 for the second.
+    pub(crate) const fn index(self) -> usize {
+        self as usize
+    }
+}
+
 /// A place on the field, written `p1a`. It isn't tied to a Pokémon: it means
 /// whoever is there at the time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

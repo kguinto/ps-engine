@@ -1,0 +1,229 @@
+//! Conditions on the whole field: the weather, the terrain, and others such as Trick
+//! Room, which Showdown calls pseudo-weather.
+//!
+//! Showdown keeps these in three places: one weather, one terrain, and any number of
+//! pseudo-weathers. So there are three enums, and [`Field`] holds one of each of the first
+//! two and a list of the third. None of them has state of its own beyond how long it has
+//! left, and Showdown never numbers their states (their [`StartOrder`] is 0), because it
+//! makes them without a target.
+//!
+//! Only the conditions the engine plays are here. What they do is in `weather.rs`,
+//! `terrain.rs` and `moves/trickroom.rs`.
+
+use serde::{Deserialize, Serialize};
+
+use super::{
+    ConditionHooks, ConditionKind, ConditionResidual, Conditions, EffectState, terrain, weather,
+};
+use crate::moves::trickroom;
+use crate::{ConditionId, Effect, MoveId};
+
+/// The conditions on the whole field.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Field {
+    pub(super) weather: Option<EffectState<Weather>>,
+    pub(super) terrain: Option<EffectState<Terrain>>,
+    pub(super) pseudo_weather: Conditions<PseudoWeather>,
+}
+
+impl Field {
+    /// The weather, if any.
+    #[must_use]
+    pub const fn weather(&self) -> Option<&EffectState<Weather>> {
+        self.weather.as_ref()
+    }
+
+    /// The terrain, if any.
+    #[must_use]
+    pub const fn terrain(&self) -> Option<&EffectState<Terrain>> {
+        self.terrain.as_ref()
+    }
+
+    /// The other conditions on the field, such as Trick Room, in the order they started.
+    #[must_use]
+    pub const fn pseudo_weather(&self) -> &Conditions<PseudoWeather> {
+        &self.pseudo_weather
+    }
+
+    /// Whether the weather is this one.
+    #[must_use]
+    pub fn weather_is(&self, weather: Weather) -> bool {
+        self.weather
+            .as_ref()
+            .is_some_and(|now| now.condition == weather)
+    }
+
+    /// Whether the terrain is this one.
+    #[must_use]
+    pub fn terrain_is(&self, terrain: Terrain) -> bool {
+        self.terrain
+            .as_ref()
+            .is_some_and(|now| now.condition == terrain)
+    }
+
+    /// Whether a pseudo-weather, such as Trick Room, is there.
+    #[must_use]
+    pub fn has(&self, pseudo_weather: PseudoWeather) -> bool {
+        self.pseudo_weather.contains(pseudo_weather.id())
+    }
+}
+
+/// The weather.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "id", rename_all = "lowercase")]
+pub enum Weather {
+    /// Rain.
+    RainDance,
+    /// Harsh sunlight.
+    SunnyDay,
+    /// A sandstorm.
+    Sandstorm,
+    /// Snow.
+    Snowscape,
+}
+
+impl Weather {
+    /// Showdown's id for it, which is a condition's.
+    pub(crate) fn condition(self) -> ConditionId {
+        ConditionId::new(self.id()).expect("every weather is a condition")
+    }
+
+    #[expect(
+        clippy::unused_self,
+        reason = "every weather's, asked of each as of other kinds"
+    )]
+    pub(super) const fn hooks(self) -> &'static ConditionHooks {
+        &weather::HOOKS
+    }
+}
+
+impl ConditionKind for Weather {
+    fn id(&self) -> &'static str {
+        match self {
+            Self::RainDance => "raindance",
+            Self::SunnyDay => "sunnyday",
+            Self::Sandstorm => "sandstorm",
+            Self::Snowscape => "snowscape",
+        }
+    }
+
+    fn effect(&self) -> Effect {
+        Effect::Condition(self.condition())
+    }
+}
+
+/// The terrain, named by the move that makes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "id", rename_all = "lowercase")]
+pub enum Terrain {
+    /// Electric Terrain.
+    ElectricTerrain,
+    /// Grassy Terrain.
+    GrassyTerrain,
+    /// Misty Terrain.
+    MistyTerrain,
+    /// Psychic Terrain.
+    PsychicTerrain,
+}
+
+impl Terrain {
+    /// The move that makes it.
+    pub(crate) fn move_id(self) -> MoveId {
+        MoveId::new(self.id()).expect("every terrain is a move")
+    }
+
+    #[expect(
+        clippy::unused_self,
+        reason = "every terrain's, asked of each as of other kinds"
+    )]
+    pub(super) const fn hooks(self) -> &'static ConditionHooks {
+        &terrain::HOOKS
+    }
+}
+
+impl ConditionKind for Terrain {
+    fn id(&self) -> &'static str {
+        match self {
+            Self::ElectricTerrain => "electricterrain",
+            Self::GrassyTerrain => "grassyterrain",
+            Self::MistyTerrain => "mistyterrain",
+            Self::PsychicTerrain => "psychicterrain",
+        }
+    }
+
+    fn effect(&self) -> Effect {
+        Effect::Move(self.move_id())
+    }
+}
+
+/// A condition on the whole field other than weather and terrain, named by the move that
+/// makes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "id", rename_all = "lowercase")]
+pub enum PseudoWeather {
+    /// Trick Room.
+    TrickRoom,
+}
+
+impl PseudoWeather {
+    pub(super) const fn hooks(self) -> &'static ConditionHooks {
+        match self {
+            Self::TrickRoom => &trickroom::CONDITION,
+        }
+    }
+}
+
+impl ConditionKind for PseudoWeather {
+    fn id(&self) -> &'static str {
+        match self {
+            Self::TrickRoom => "trickroom",
+        }
+    }
+
+    fn effect(&self) -> Effect {
+        Effect::Move(MoveId::new(self.id()).expect("every pseudo-weather is a move"))
+    }
+}
+
+/// When a condition on the field acts at the end of the turn: Showdown's
+/// `onFieldResidualOrder` and sub-order, with nothing else to do but count down.
+pub(crate) const fn counts_down(order: u8, sub_order: u8) -> ConditionResidual {
+    ConditionResidual {
+        order: Some(order),
+        sub_order,
+        run: None,
+        unported: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_are_showdowns_and_exist() {
+        for weather in [
+            Weather::RainDance,
+            Weather::SunnyDay,
+            Weather::Sandstorm,
+            Weather::Snowscape,
+        ] {
+            let json = serde_json::to_value(weather).unwrap();
+            assert_eq!(json["id"], weather.id());
+            let _ = weather.condition();
+        }
+        for terrain in [
+            Terrain::ElectricTerrain,
+            Terrain::GrassyTerrain,
+            Terrain::MistyTerrain,
+            Terrain::PsychicTerrain,
+        ] {
+            let json = serde_json::to_value(terrain).unwrap();
+            assert_eq!(json["id"], terrain.id());
+            let _ = terrain.move_id();
+        }
+        let json = serde_json::to_value(PseudoWeather::TrickRoom).unwrap();
+        assert_eq!(json["id"], PseudoWeather::TrickRoom.id());
+        PseudoWeather::TrickRoom.effect();
+    }
+}

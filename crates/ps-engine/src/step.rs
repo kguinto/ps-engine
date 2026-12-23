@@ -25,15 +25,47 @@ pub struct StepOutput {
     pub consumed: usize,
     /// Chosen rolls that didn't come up, or whose value didn't fit.
     pub unused: Vec<RollId>,
-    /// What the engine did, in order: which effects' handlers ran, what changed, the rolls
-    /// and damage calculations, each placed in the log. See [`TraceEvent`]. Empty if
-    /// [`StepOptions::trace`] was off. Unstable until the first release: it may change
-    /// between versions, so show it, but don't store it or parse it for logic.
+    /// What the engine did, in order: which effects' handlers ran, what changed, the rolls,
+    /// the orders and ties, and damage calculations, each placed in the log. See
+    /// [`TraceEvent`]. Empty if [`StepOptions::trace`] was off. Unstable until the first
+    /// release: it may change between versions, so show it, but don't store it or parse it
+    /// for logic.
     pub trace: Vec<TraceEvent>,
 }
 
-/// Why a step couldn't be taken. The state passed in is unaffected, though an
-/// unavailable choice gives back a new one to choose again from.
+/// A step that stopped before its next decision: why, and what it did up to there.
+///
+/// The state passed in is unaffected, though an unavailable choice gives back a new one
+/// to choose again from. The log, rolls and trace go as far as the engine got, which is
+/// often the place most worth looking at when it stops at something it doesn't support
+/// yet. They're for showing, like [`StepOutput::trace`]: a step that stopped can't be
+/// carried on from there. A choice refused before anything happened leaves them empty.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoppedStep {
+    /// Why it stopped.
+    pub error: StepError,
+    /// What happened before it stopped, as in [`StepOutput::log`].
+    pub log: Vec<LogEntry>,
+    /// Every roll made before it stopped, in order.
+    pub rolls: Vec<RollRecord>,
+    /// What the engine did before it stopped, as in [`StepOutput::trace`], placed in this
+    /// log and pointing to these rolls. Empty if [`StepOptions::trace`] was off.
+    pub trace: Vec<TraceEvent>,
+}
+
+impl fmt::Display for StoppedStep {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.error.fmt(f)
+    }
+}
+
+impl std::error::Error for StoppedStep {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
+
+/// Why a step couldn't be taken.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StepError {
     /// A choice that makes no sense, such as a move the Pokémon doesn't have.
@@ -86,12 +118,13 @@ impl std::error::Error for StepError {}
 /// # Errors
 ///
 /// If a choice isn't allowed, the numbers run out, or the battle needs something
-/// the engine doesn't support yet, such as an attack.
+/// the engine doesn't support yet, such as an attack. The error says which, with what
+/// the step did before it stopped.
 pub fn step(
     state: &BattleState,
     choices: &Choices,
     rolls: Rolls<'_>,
-) -> Result<StepOutput, StepError> {
+) -> Result<StepOutput, StoppedStep> {
     step_with(state, choices, rolls, StepOptions::default())
 }
 
@@ -119,9 +152,11 @@ pub fn step_with(
     choices: &Choices,
     rolls: Rolls<'_>,
     options: StepOptions,
-) -> Result<StepOutput, StepError> {
+) -> Result<StepOutput, StoppedStep> {
     let mut battle = Battle::new(state, rolls, options.trace);
-    play(&mut battle, choices)?;
+    if let Err(error) = play(&mut battle, choices) {
+        return Err(battle.stop(error));
+    }
     // The step ends at a new decision, where nothing has been refused yet.
     battle.state.forget_revealed();
     Ok(battle.finish())

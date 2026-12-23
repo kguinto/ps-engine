@@ -21,13 +21,16 @@ use std::borrow::Cow;
 
 use super::MoveHooks;
 use crate::battle::Battle;
-use crate::trace::Holding;
-use crate::{Arg, Effect, EffectName, LineKind, MoveId, PokemonId, Remaining, StepError};
+use crate::conditions::{ConditionHooks, Imprison, Volatile};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
 
-/// Showdown's name for the condition, which is the move's.
-fn condition() -> EffectName {
-    EffectName::new("imprison").expect("Imprison is an effect")
-}
+/// What the condition does beyond blocking moves: it lasts while its user is on the
+/// field.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: None,
+    end: None,
+};
 
 fn imprison() -> MoveId {
     MoveId::new("imprison").expect("Imprison is a move")
@@ -40,12 +43,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             .state
             .pokemon(user)
             .volatiles()
-            .contains_key(&condition())
+            .get::<Imprison>()
+            .is_some()
         {
             return Ok(false);
         }
-        let on = Holding::Pokemon(user);
-        battle.set_condition(on, condition(), Remaining::UntilEnded);
+        battle.start_volatile(user, Volatile::Imprison(Imprison {}), None);
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(user)),
             Arg::Effect(Effect::Move(imprison())),
@@ -65,7 +68,8 @@ fn holders(battle: &Battle<'_>, pokemon: PokemonId) -> Vec<PokemonId> {
                 .state
                 .pokemon(*foe)
                 .volatiles()
-                .contains_key(&condition())
+                .get::<Imprison>()
+                .is_some()
         })
         .collect()
 }

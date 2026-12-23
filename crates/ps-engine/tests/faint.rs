@@ -91,7 +91,9 @@ fn a_fainted_pokemon_is_replaced_at_the_end_of_the_turn() {
     assert!(matches!(&requests.p1, Request::Switch { slots, .. } if slots == &[true, false]));
     assert!(matches!(requests.p2, Request::Wait { .. }));
 
-    let refused = |p1, p2| match step(&state, &Choices { p1, p2 }, Rolls::likeliest()) {
+    let refused = |p1, p2| match step(&state, &Choices { p1, p2 }, Rolls::likeliest())
+        .map_err(|stopped| stopped.error)
+    {
         Err(StepError::InvalidChoice(why)) => why,
         other => panic!("expected it to be refused, got {other:?}"),
     };
@@ -146,7 +148,8 @@ fn without_anyone_to_bring_in_the_slot_stays_empty() {
             end.state.phase(),
             Phase::Ended(BattleResult::Win(ps_engine::SideId::P2))
         );
-        let refused = step(&end.state, &Choices::none(), Rolls::likeliest());
+        let refused =
+            step(&end.state, &Choices::none(), Rolls::likeliest()).map_err(|stopped| stopped.error);
         assert!(matches!(refused, Err(StepError::InvalidChoice(_))));
     }
 }

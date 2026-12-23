@@ -6,8 +6,9 @@
 
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
-    Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice,
-    SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, step,
+    Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, RevivalBlessing,
+    Rolls, SideChoice, SideId, Slot, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput,
+    step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -143,6 +144,14 @@ fn revival_blessing_asks_whom_to_revive_partway_through_the_turn() {
     let state = after_revival_blessing();
     assert_eq!(state.turn(), 2);
     assert_eq!(state.reviving(), Some(Position::P1B));
+    // Showdown marks the user's slot with a condition for a turn.
+    let mark = state
+        .side(SideId::P1)
+        .slot_conditions(Slot::B)
+        .entry::<RevivalBlessing>()
+        .unwrap();
+    assert_eq!(mark.duration(), Some(1));
+    assert!(state.side(SideId::P1).slot_conditions(Slot::A).is_empty());
     let Phase::Awaiting(requests) = state.phase() else {
         panic!("the battle goes on");
     };
@@ -169,7 +178,8 @@ fn only_a_fainted_pokemon_can_be_revived() {
                 p2: None,
             },
             Rolls::likeliest(),
-        );
+        )
+        .map_err(|stopped| stopped.error);
         assert!(
             matches!(refused, Err(StepError::InvalidChoice(_))),
             "{choice:?}"
@@ -196,6 +206,12 @@ fn the_pokemon_revived_comes_back_with_half_its_hp_and_the_turn_goes_on() {
         assert_eq!(lines(&rest, LineKind::Heal).len(), 1);
         assert_eq!(lines(&rest, LineKind::Boost).len(), 3);
         assert_eq!(rest.state.reviving(), None);
+        assert!(
+            rest.state
+                .side(SideId::P1)
+                .slot_conditions(Slot::B)
+                .is_empty()
+        );
         assert_eq!(rest.state.turn(), 3);
     }
 }

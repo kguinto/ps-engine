@@ -6,7 +6,8 @@
 //! coming in has its effects run straight away (`switch_in.rs`), before the next switch.
 //!
 //! Pokémon that chose to Mega Evolve do so next, before any move, in their own order
-//! (`mega.rs`).
+//! (`mega.rs`). Then moves such as Chilly Reception do what they do before any move, in
+//! their own order too (`priority_charge.rs`).
 //!
 //! When choices are made, each move gets a fraction of priority (Stall, Quick Claw),
 //! fixed for the turn. Quick Claw rolls for it then, and says so if it works, before the
@@ -18,6 +19,8 @@
 //! priority and Speed are tied, and the tie is settled again at each sort, by the roll
 //! for that moment: `t3:start:move-order` before the first move, and
 //! `t3:after-p1a:move-order` after the move, or Mega Evolution, of whoever is in `p1a`.
+//! A Pokémon that has fainted doesn't move, and its skipped move isn't followed by a sort:
+//! the next goes by the order already made.
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
 //! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is cancelled.
@@ -32,13 +35,14 @@
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
+use crate::speed::{Precedence, Ranked};
 use crate::state::Progress;
 use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, drag, end_of_turn, mega, moves, next_turn, self_switch, speed,
-    switch_in,
+    Question, RollId, StepError, drag, end_of_turn, mega, moves, next_turn, priority_charge,
+    self_switch, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -76,6 +80,8 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     // Showdown sorts them all in one queue, switches before Mega Evolutions.
     let switches = switch_order(battle, switches)?;
     let megas = mega::order(battle, &megas)?;
+    let move_actions: Vec<MoveAction> = actions.iter().map(|(action, _)| *action).collect();
+    let charges = priority_charge::order(battle, &move_actions)?;
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     battle.moment = Moment::Start;
     battle.add(LineKind::Spacer, Vec::new());
@@ -100,6 +106,14 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         battle.check_waiting()?;
     }
 
+    for (user, charge) in charges {
+        let Some(at) = battle.state.position(user) else {
+            continue;
+        };
+        battle.moment = Moment::After(at);
+        priority_charge::run(battle, user, charge)?;
+    }
+
     play_moves(battle, actions)
 }
 
@@ -112,14 +126,26 @@ pub(crate) fn play_moves(
     mut actions: Vec<(MoveAction, i8)>,
 ) -> Result<(), StepError> {
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
+    // The order left after a fainted Pokémon's move was skipped: Showdown doesn't sort
+    // its queue again after an action that didn't run.
+    let mut kept: Option<Vec<Position>> = None;
     loop {
         // Showdown cancels the move of a Pokémon dragged out before it moved.
         actions.retain(|(action, _)| battle.state.position(action.user).is_some());
         if actions.is_empty() {
             break;
         }
-        battle.update_speed();
-        let order = order(battle, &actions)?;
+        let has_action = |at: &Position| {
+            actions
+                .iter()
+                .any(|(action, _)| battle.state.position(action.user) == Some(*at))
+        };
+        let order = if let Some(left) = kept.take() {
+            left.into_iter().filter(|at| has_action(at)).collect()
+        } else {
+            battle.update_speed();
+            order(battle, &actions)?
+        };
         let next = actions
             .iter()
             .position(|(action, _)| battle.state.position(action.user) == Some(order[0]))
@@ -130,6 +156,7 @@ pub(crate) fn play_moves(
         // A Pokémon that has fainted doesn't act, and Showdown skips everything that
         // follows an action.
         if battle.state.pokemon(action.user).hp() == 0 {
+            kept = Some(order[1..].to_vec());
             continue;
         }
         use_move::run(battle, action)?;
@@ -170,7 +197,7 @@ pub(crate) fn switch_order(
         .iter()
         .map(|switch| {
             let speed = speed::action_speed(&battle.state, switch.user);
-            (-speed, position(battle, switch.user))
+            Ranked::new(Precedence::speed(speed), position(battle, switch.user))
         })
         .collect();
     let order = battle.speed_sort(keyed, name)?;
@@ -197,17 +224,20 @@ pub(crate) fn order(
         .map(|&(action, fraction)| {
             let position = position(battle, action.user);
             // Recharge has priority 0.
-            let priority = match action.id {
+            let (priority, what) = match action.id {
                 Chosen::Move(id) => {
                     let data = battle.patch.moves[id.as_str()];
-                    moves::priority(&battle.state, action.user, data)
+                    let priority = moves::priority(&battle.state, action.user, data);
+                    (priority, Some(Effect::Move(id)))
                 }
-                Chosen::Recharge => 0,
+                Chosen::Recharge => (0, None),
             };
-            // In tenths, as fractions of priority are ±0.1.
-            let priority = i16::from(priority) * 10 + i16::from(fraction);
             let speed = speed::action_speed(&battle.state, action.user);
-            ((-priority, -speed), position)
+            let precedence = Precedence::speed(speed)
+                .priority(priority)
+                .fraction(fraction);
+            let ranked = Ranked::new(precedence, position);
+            what.map_or(ranked, |what| ranked.of(what))
         })
         .collect();
     battle.speed_sort(keyed, name)
