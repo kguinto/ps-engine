@@ -3,14 +3,21 @@
 //! Showdown numbers each one's state as it starts ([`StartOrder`]), and keeps a side's in
 //! the order they started, which is the order it finds their handlers in. Only the
 //! conditions the engine plays are here; what each does is in its move's file.
+//!
+//! An entry hazard, such as Stealth Rock, acts on each Pokémon that comes onto its side
+//! (`switch_in.rs`): its `onSwitchIn`, which [`SideCondition::switch_in`] gives.
 
 use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState};
-use crate::moves::{lightscreen, reflect, safeguard, tailwind};
-use crate::{Effect, MoveId};
+use crate::battle::Battle;
+use crate::moves::{lightscreen, reflect, safeguard, stealthrock, tailwind, toxicspikes};
+use crate::{Effect, MoveId, PokemonId, StepError};
+
+/// What an entry hazard does to a Pokémon coming onto its side.
+pub(crate) type SwitchIn = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
 
 /// A condition on a side, named by the move that makes it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,8 +29,12 @@ pub enum SideCondition {
     Reflect(Reflect),
     /// Safeguard, which keeps foes from giving the side a status.
     Safeguard(Safeguard),
+    /// Stealth Rock, which hurts each Pokémon that comes onto the side.
+    StealthRock(StealthRock),
     /// Tailwind, which doubles the side's Speed.
     Tailwind(Tailwind),
+    /// Toxic Spikes, which poison each Pokémon on the ground that comes onto the side.
+    ToxicSpikes(ToxicSpikes),
 }
 
 impl SideCondition {
@@ -32,7 +43,20 @@ impl SideCondition {
             Self::LightScreen(_) => &lightscreen::CONDITION,
             Self::Reflect(_) => &reflect::CONDITION,
             Self::Safeguard(_) => &safeguard::CONDITION,
+            Self::StealthRock(_) => &stealthrock::CONDITION,
             Self::Tailwind(_) => &tailwind::CONDITION,
+            Self::ToxicSpikes(_) => &toxicspikes::CONDITION,
+        }
+    }
+
+    /// What it does to a Pokémon coming onto its side, if it's an entry hazard.
+    pub(crate) const fn switch_in(&self) -> Option<SwitchIn> {
+        match self {
+            Self::StealthRock(_) => Some(stealthrock::switch_in),
+            Self::ToxicSpikes(_) => Some(toxicspikes::switch_in),
+            Self::LightScreen(_) | Self::Reflect(_) | Self::Safeguard(_) | Self::Tailwind(_) => {
+                None
+            }
         }
     }
 }
@@ -43,7 +67,9 @@ impl ConditionKind for SideCondition {
             Self::LightScreen(_) => "lightscreen",
             Self::Reflect(_) => "reflect",
             Self::Safeguard(_) => "safeguard",
+            Self::StealthRock(_) => "stealthrock",
             Self::Tailwind(_) => "tailwind",
+            Self::ToxicSpikes(_) => "toxicspikes",
         }
     }
 
@@ -107,6 +133,39 @@ impl ConditionState for Safeguard {
     fn of(condition: &SideCondition) -> Option<&Self> {
         match condition {
             SideCondition::Safeguard(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Stealth Rock's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StealthRock {}
+
+impl ConditionState for StealthRock {
+    type Kind = SideCondition;
+
+    fn of(condition: &SideCondition) -> Option<&Self> {
+        match condition {
+            SideCondition::StealthRock(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Toxic Spikes' state: how many layers there are, 1 or 2.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToxicSpikes {
+    /// How many layers there are: 1 poisons, 2 badly poison.
+    pub layers: u8,
+}
+
+impl ConditionState for ToxicSpikes {
+    type Kind = SideCondition;
+
+    fn of(condition: &SideCondition) -> Option<&Self> {
+        match condition {
+            SideCondition::ToxicSpikes(state) => Some(state),
             _ => None,
         }
     }

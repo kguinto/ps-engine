@@ -15,7 +15,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let tailwind = SideCondition::Tailwind(Tailwind {});
-        Ok(battle.start_side_condition_saying(user.side, tailwind, TURNS))
+        Ok(battle.start_side_condition_saying(user.side, tailwind, Some(TURNS)))
     },
 };
 

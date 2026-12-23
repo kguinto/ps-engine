@@ -14,6 +14,11 @@
 //! again: it fails too, unless it could have been aimed at its user, which it then is.
 //! A failing move's `move` line still names whom it was aimed at, as Showdown's does.
 //!
+//! A move aimed at the foes' side, such as Stealth Rock, names a foe picked as for a
+//! spread move, the roll `t1:p2a:stealthrock:shown-target`, and sets its condition on
+//! that foe's side. Showdown picks one when the move is chosen and again when it's
+//! used; only the last counts.
+//!
 //! In singles a spread move names the foe without a roll, and a move aimed at one
 //! Pokémon can be chosen without a target. Showdown's `getRandomTarget` then aims it at
 //! the user if it can be, at nobody if it's aimed only at an ally, and otherwise at the
@@ -69,6 +74,16 @@ impl Aim {
     }
 }
 
+/// Whether a move aimed this way is aimed at the whole field or a side, rather than at
+/// Pokémon. Showdown's `tryMoveHit` hits it without the steps that check each target
+/// (`hit_steps.rs`), and no substitute stops it.
+pub(crate) const fn at_field_or_side(kind: MoveTarget) -> bool {
+    matches!(
+        kind,
+        MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
+    )
+}
+
 /// Whether a move aimed this way hits everyone next to its user.
 pub(crate) const fn spread(kind: MoveTarget) -> bool {
     matches!(kind, MoveTarget::AllAdjacent | MoveTarget::AllAdjacentFoes)
@@ -111,18 +126,15 @@ pub(crate) fn aim(
         occurrence,
         question,
     };
+    // Showdown aims a move at the foes' side at a foe picked as for a spread move, which
+    // the `move` line names, and sets it on that foe's side.
+    if kind == MoveTarget::FoeSide {
+        let foe = shown_foe(battle, user, roll(battle, Question::ShownTarget))?;
+        return Ok(Aim::at(foe));
+    }
     if spread(kind) {
         let foes = battle.foes(user);
-        // In singles, Showdown names the foe without a roll.
-        let picked = if battle.state.game_type() == GameType::Singles {
-            None
-        } else {
-            pick(battle, roll(battle, Question::ShownTarget), &foes)?
-        };
-        let shown = match picked {
-            Some(foe) => foe,
-            None => on_the_left(battle, user)?,
-        };
+        let shown = shown_foe(battle, user, roll(battle, Question::ShownTarget))?;
         let mut targets: Vec<PokemonId> = Vec::new();
         if kind == MoveTarget::AllAdjacent {
             targets.extend(
@@ -164,6 +176,26 @@ pub(crate) fn aim(
     let mut aim = land(battle, target);
     aim.drawn_by = drawn_by;
     Ok(aim)
+}
+
+/// The foe a spread move's `move` line names: one that hasn't fainted, picked at random
+/// by the roll `name`, or the foe on the left if none is left. In singles, Showdown
+/// names the foe without a roll.
+fn shown_foe(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    name: RollId,
+) -> Result<PokemonId, StepError> {
+    let picked = if battle.state.game_type() == GameType::Singles {
+        None
+    } else {
+        let foes = battle.foes(user);
+        pick(battle, name, &foes)?
+    };
+    match picked {
+        Some(foe) => Ok(foe),
+        None => on_the_left(battle, user),
+    }
 }
 
 /// Whom a move aimed at one chosen Pokémon is aimed at: `Ok` with the target, before any

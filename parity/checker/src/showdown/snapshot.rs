@@ -2,8 +2,8 @@
 //! battle that are compared after each step (`recording::Snapshot`).
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
-//! weren't brought. There's an entry of slot conditions for each slot on the field. The
-//! engine has no side conditions with layers.
+//! weren't brought. There's an entry of slot conditions for each slot on the field. Of
+//! the side conditions the engine has, only Toxic Spikes has layers.
 
 use std::collections::BTreeMap;
 
@@ -33,7 +33,12 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
             .map(|state| {
                 let condition = SideCondition {
                     duration: state.duration().map(u32::from),
-                    layers: None,
+                    layers: match state.condition() {
+                        ps_engine::SideCondition::ToxicSpikes(spikes) => {
+                            Some(u32::from(spikes.layers))
+                        }
+                        _ => None,
+                    },
                 };
                 (state.condition().id().to_owned(), condition)
             })
