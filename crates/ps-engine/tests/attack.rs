@@ -470,23 +470,23 @@ fn stat_changes_to_the_user_always_roll() {
 
 #[test]
 fn a_side_effect_can_paralyse() {
-    let paralyse = [("t1:p1a:thunderbolt:p2a:par", RollValue::Happens(true))];
+    let paralyze = [("t1:p1a:thunderbolt:p2a:par", RollValue::Happens(true))];
     let state = started(
         &["thunderbolt"],
         set("snorlax", "honeygather", &["nastyplot"]),
     );
-    let hit = attack(&state, &paralyse).unwrap();
+    let hit = attack(&state, &paralyze).unwrap();
     assert_eq!(
         hit.state.pokemon(TARGET).status(),
         Some(ps_engine::StatusId::Par)
     );
     assert_eq!(lines(&hit, LineKind::Status).len(), 1);
-    // An Electric type can't be paralysed, and nothing is said.
+    // An Electric type can't be paralyzed, and nothing is said.
     let state = started(
         &["thunderbolt"],
         set("raichu", "honeygather", &["nastyplot"]),
     );
-    let hit = attack(&state, &paralyse).unwrap();
+    let hit = attack(&state, &paralyze).unwrap();
     assert_eq!(hit.state.pokemon(TARGET).status(), None);
     assert!(lines(&hit, LineKind::Status).is_empty());
 }

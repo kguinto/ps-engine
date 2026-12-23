@@ -144,7 +144,7 @@ fn paralysis_halves_speed_and_can_stop_a_move() {
         names.contains(&"t2:p2a:par:stopped".to_owned()),
         "{names:?}"
     );
-    // Thunder Wave fails on a Pokémon that's already paralysed, naming the status.
+    // Thunder Wave fails on a Pokémon that's already paralyzed, naming the status.
     let failed = lines(&second, LineKind::Fail);
     assert_eq!(failed.len(), 1);
     assert_eq!(failed[0].args[1], Arg::Text("par".into()));

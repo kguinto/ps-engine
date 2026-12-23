@@ -151,7 +151,7 @@ fn to_json(view: &View) -> String {
     serde_json::to_string(view).expect("a view can be written")
 }
 
-/// Prints a saved view, or one step of it, in colour if it goes to a terminal.
+/// Prints a saved view, or one step of it, in color if it goes to a terminal.
 fn render(input: &str, options: &[&str]) -> Result<(), String> {
     let view: View = read_json(Path::new(input))?;
     let step = match *options {

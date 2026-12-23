@@ -157,8 +157,8 @@ fn safeguard_stops_a_side_effects_status_saying_nothing() {
         vec![snorlax(&["nastyplot", "bodyslam"]), snorlax(&["nastyplot"])],
     );
     let first = turn(&state, [0, 0, 0, 0], &[]);
-    let paralyse = ("t2:p2a:bodyslam:p1a:par", RollValue::Happens(true));
-    let second = turn(&first.state, [0, 0, 1, 0], &[paralyse]);
+    let paralyze = ("t2:p2a:bodyslam:p1a:par", RollValue::Happens(true));
+    let second = turn(&first.state, [0, 0, 1, 0], &[paralyze]);
     // The side effect came up, and was stopped.
     assert!(second.unused.is_empty(), "{:?}", second.unused);
     assert_eq!(second.state.pokemon(P1A).status(), None);

@@ -16,7 +16,7 @@
 //! its lineup: the roll `t1:p1a:roar:p2a:dragged-in`, named after the move's use. The
 //! one coming in is written as `drag`, and its effects on coming in run straight away
 //! (`switch_in.rs`). The Pokémon dragged out loses what lasts only on the field, as one
-//! switching out does, and its move this turn, if it hasn't moved, is cancelled.
+//! switching out does, and its move this turn, if it hasn't moved, is canceled.
 
 use crate::battle::Battle;
 use crate::effects;

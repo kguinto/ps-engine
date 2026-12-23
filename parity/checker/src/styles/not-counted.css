@@ -2,8 +2,8 @@
  * Styles for "Not counted" (`pages/not_counted.rs`), on the Effects page and the battle
  * engine's, after the frame's.
  *
- * Each kind of reason is a box that folds. The one left out for now has the warning colour,
- * and the words "Left out for now", so colour isn't the only way to tell it's different. Within
+ * Each kind of reason is a box that folds. The one left out for now has the warning color,
+ * and the words "Left out for now", so color isn't the only way to tell it's different. Within
  * a kind, the count is in a narrow column of its own, and a reason's blocks are a table: where
  * they are on the left, their code on the right.
  */

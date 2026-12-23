@@ -7,7 +7,7 @@
 //! don't depend on how the work was shared.
 //!
 //! `check` runs the `parity` crate's own program, built with the `parity` profile:
-//! optimised, but still checking for overflow. It's a separate program so that the
+//! optimized, but still checking for overflow. It's a separate program so that the
 //! other commands don't wait for the engine to compile.
 //!
 //! `view` traces a recording on Showdown with `parity/harness/src/view.ts`, has the

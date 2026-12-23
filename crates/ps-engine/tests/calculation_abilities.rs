@@ -160,7 +160,7 @@ fn huge_power_doubles_attack_but_not_special_attack() {
 
 #[test]
 fn guts_raises_attack_only_with_a_status() {
-    // Snorlax's partner paralyses Machamp on the first turn, before it attacks.
+    // Snorlax's partner paralyzes Machamp on the first turn, before it attacks.
     let state = started(
         [set("machamp", "guts", &["crosschop"]), plot("snorlax")],
         [

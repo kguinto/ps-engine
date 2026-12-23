@@ -31,6 +31,6 @@ inherits = "release"
 overflow-checks = true
 debug-assertions = true
 
-# Optimising this takes about a minute, and it only reads the data in once.
+# Optimizing this takes about a minute, and it only reads the data in once.
 [profile.parity.package.ps-data]
 opt-level = 0
