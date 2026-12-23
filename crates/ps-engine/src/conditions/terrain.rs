@@ -6,41 +6,64 @@
 //! a moment for rolls. What they do to moves and statuses is where those are worked out
 //! (`damage.rs`, `hit_steps.rs`, `changes.rs`).
 //!
-//! Grassy Terrain heals everyone on the field at the end of the turn, earlier, in step 5.
-//! That isn't ported, so the battle stops at the terrain's step if anyone on the field
-//! with HP left could be healed by it.
-
-use std::borrow::Cow;
+//! Grassy Terrain heals everyone on the ground at the end of the turn, earlier, in step 5
+//! with sub-order 2, by their recorded speed (`end_of_turn.rs`): a sixteenth of their
+//! maximum HP, rounded down and at least 1, saying `-heal|…|[from] Grassy Terrain`, and
+//! nothing for one at full HP.
 
 use super::field::counts_down;
-use super::{ConditionHooks, ConditionResidual, Terrain};
+use super::{ConditionHooks, ConditionKind, Terrain};
 use crate::battle::Battle;
+use crate::effects::Residual;
+use crate::grounded::Grounded;
 use crate::trace::Holding;
-use crate::{Arg, Effect, LineKind, Question, StepError};
+use crate::{Arg, Effect, LineKind, PokemonId, Question, Tag};
 
 /// What every terrain does.
 pub(super) const HOOKS: ConditionHooks = ConditionHooks {
     lasts: true,
-    residual: Some(ConditionResidual {
-        unported: Some(grassy_healing),
-        ..counts_down(27, 7)
-    }),
+    residual: Some(counts_down(27, 7)),
     end: Some(end),
 };
 
-/// The error for Grassy Terrain's healing, if anyone could be healed by it.
-fn grassy_healing(battle: &Battle<'_>) -> Option<StepError> {
-    if !battle.state.field.terrain_is(Terrain::GrassyTerrain) {
-        return None;
+/// What the terrain does to each Pokémon at the end of the turn, if anything: Grassy
+/// Terrain's healing, with its effect.
+pub(crate) fn on_pokemon(battle: &Battle<'_>) -> Option<(Effect, Residual)> {
+    battle
+        .state
+        .field
+        .terrain_is(Terrain::GrassyTerrain)
+        .then(|| {
+            let residual = Residual {
+                order: 5,
+                sub_order: 2,
+                run: |battle, pokemon| {
+                    grassy_healing(battle, pokemon);
+                    Ok(())
+                },
+            };
+            (Terrain::GrassyTerrain.effect(), residual)
+        })
+}
+
+/// Grassy Terrain heals a Pokémon on the ground by a sixteenth of its maximum HP.
+fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
+    if battle.grounded(pokemon) != Grounded::Yes {
+        return;
     }
-    let hurt = battle.state.active().iter().any(|(_, p)| {
-        let pokemon = battle.state.pokemon(*p);
-        // Showdown heals no one out of HP.
-        pokemon.hp() > 0 && pokemon.hp() < pokemon.stats().hp
-    });
-    hurt.then_some(StepError::Unported(Cow::Borrowed(
-        "Grassy Terrain's healing",
-    )))
+    let state = battle.state.pokemon(pokemon);
+    let (hp, max) = (state.hp(), state.stats().hp);
+    if hp == 0 || hp >= max {
+        return;
+    }
+    battle.set_hp(pokemon, hp.saturating_add((max / 16).max(1)).min(max));
+    let from = Arg::Effect(Terrain::GrassyTerrain.effect());
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(pokemon)),
+        Arg::Hp(battle.hp_info(pokemon)),
+        Arg::Tag(Tag::From, Some(Box::new(from))),
+    ];
+    battle.add_with_hp(pokemon, LineKind::Heal, args);
 }
 
 /// The terrain has run out.

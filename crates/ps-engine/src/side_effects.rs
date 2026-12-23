@@ -204,7 +204,11 @@ fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
         }
         StatusId::Slp => false,
     };
-    target.hp() > 0 && target.status().is_none() && !immune
+    // Misty Terrain stops it after that, saying nothing for a side effect.
+    target.hp() > 0
+        && target.status().is_none()
+        && !immune
+        && !battle.misty_terrain_protects(hit.target)
 }
 
 const fn status_name(status: StatusId) -> &'static str {

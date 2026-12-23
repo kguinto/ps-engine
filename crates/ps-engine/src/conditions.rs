@@ -32,7 +32,7 @@ mod lifecycle;
 mod side;
 mod slot;
 mod status;
-mod terrain;
+pub(crate) mod terrain;
 mod volatile;
 mod weather;
 

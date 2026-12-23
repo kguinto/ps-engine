@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 225 of 1556 |
-| Battle engine scenarios matched | 124 of 195 |
+| Scenarios matched | 232 of 1556 |
+| Battle engine scenarios matched | 125 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 53 of 106 |
+| &emsp;in `attack/` | 54 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 101 of 1361 |
+| Effect scenarios matched | 107 of 1361 |
 | &emsp;in `ability/` | 28 of 427 |
 | &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 37 of 634 |
+| &emsp;in `move/` | 43 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 208 of 331 |
-| Battle engine blocks not run | 0 | 310 |
+| Battle engine methods run in full | 331 of 331 | 209 of 331 |
+| Battle engine blocks not run | 0 | 305 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 43 of 665 |
+| Effects tested in full | 665 of 665 | 44 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 96 | 14 | 697 | 807 |
+| Effects with code | 100 | 14 | 693 | 807 |
 | &emsp;Abilities | 44 | 7 | 264 | 315 |
 | &emsp;Items | 32 | 7 | 139 | 178 |
-| &emsp;Moves | 11 | 0 | 269 | 280 |
+| &emsp;Moves | 15 | 0 | 265 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
 
 ## What stopped the scenarios
@@ -58,12 +58,12 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Disguise | 10 |
 | unported: ability: Flower Veil | 10 |
 | unported: ability: Magic Bounce | 10 |
+| unported: move: Protect | 10 |
 | unported: ability: Keen Eye | 9 |
 | unported: ability: Limber | 9 |
 | unported: ability: Magic Guard | 9 |
 | unported: ability: Mold Breaker | 9 |
 | unported: ability: Stance Change | 9 |
-| unported: move: Protect | 9 |
 | unported: ability: Torrent | 8 |
 | unported: item: Iron Ball | 8 |
 | unported: move: Future Sight | 8 |
@@ -76,6 +76,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Belly Drum | 7 |
 | unported: move: Endure | 7 |
 | unported: move: Focus Energy | 7 |
+| unported: move: Reflect | 7 |
 | unported: move: Sandstorm | 7 |
 | unported: move: Stockpile | 7 |
 | unported: ability: Effect Spore | 6 |
@@ -86,8 +87,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Leech Seed | 6 |
 | unported: move: Light Screen | 6 |
 | unported: move: Mean Look | 6 |
-| unported: move: Misty Terrain | 6 |
-| unported: move: Reflect | 6 |
 | unported: move: Shell Side Arm | 6 |
 | unported: move: Stealth Rock | 6 |
 | unported: move: Sunny Day | 6 |
@@ -121,6 +120,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Toxic Spikes | 5 |
 | unported: move: Weather Ball | 5 |
 | unported: move: Wonder Room | 5 |
+| unported: move: Yawn | 5 |
 | unported: ability: Armor Tail | 4 |
 | unported: ability: Cloud Nine | 4 |
 | unported: ability: Dry Skin | 4 |
@@ -142,16 +142,16 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Baneful Bunker | 4 |
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
-| unported: move: Electric Terrain | 4 |
+| unported: move: Fly | 4 |
 | unported: move: Magnet Rise | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
 | unported: move: Pollen Puff | 4 |
-| unported: move: Psychic Terrain | 4 |
 | unported: move: Raging Bull | 4 |
 | unported: move: Rest | 4 |
 | unported: move: Shed Tail | 4 |
 | unported: move: Simple Beam | 4 |
+| unported: move: Sleep Powder | 4 |
 | unported: move: Sleep Talk | 4 |
 | unported: move: Throat Chop | 4 |
 | unported: move: Toxic | 4 |
@@ -200,23 +200,21 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Block | 3 |
 | unported: move: Burn Up | 3 |
 | unported: move: Comeuppance | 3 |
+| unported: move: Confuse Ray | 3 |
 | unported: move: Counter | 3 |
 | unported: move: Dire Claw | 3 |
 | unported: move: Eerie Spell | 3 |
 | unported: move: Fake Out | 3 |
-| unported: move: Fly | 3 |
 | unported: move: Focus Punch | 3 |
 | unported: move: Follow Me | 3 |
 | unported: move: Forest's Curse | 3 |
 | unported: move: Gastro Acid | 3 |
-| unported: move: Grassy Terrain | 3 |
 | unported: move: Healing Wish | 3 |
 | unported: move: Jaw Lock | 3 |
 | unported: move: Low Kick | 3 |
 | unported: move: Magic Room | 3 |
 | unported: move: Mirror Coat | 3 |
 | unported: move: Skill Swap | 3 |
-| unported: move: Sleep Powder | 3 |
 | unported: move: Smack Down | 3 |
 | unported: move: Snowscape | 3 |
 | unported: move: Solar Blade | 3 |
@@ -224,7 +222,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Thunder | 3 |
 | unported: move: Triple Axel | 3 |
 | unported: move: Wish | 3 |
-| unported: move: Yawn | 3 |
 | unported: status: frz | 3 |
 | unported: Struggle | 2 |
 | unported: a side effect's confusion | 2 |
@@ -277,14 +274,18 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Adrenaline Orb | 2 |
 | unported: item: Big Root | 2 |
 | unported: item: Eject Button | 2 |
+| unported: item: Electric Seed | 2 |
 | unported: item: Flame Orb | 2 |
 | unported: item: Gardevoirite | 2 |
+| unported: item: Grassy Seed | 2 |
 | unported: item: Houndoominite | 2 |
 | unported: item: Light Ball | 2 |
 | unported: item: Lopunnite | 2 |
 | unported: item: Meowsticite | 2 |
 | unported: item: Metagrossite | 2 |
+| unported: item: Misty Seed | 2 |
 | unported: item: Pecha Berry | 2 |
+| unported: item: Psychic Seed | 2 |
 | unported: item: Red Card | 2 |
 | unported: item: Rocky Helmet | 2 |
 | unported: item: Silk Scarf | 2 |
@@ -295,7 +296,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Brick Break | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
-| unported: move: Confuse Ray | 2 |
 | unported: move: Conversion 2 | 2 |
 | unported: move: Court Change | 2 |
 | unported: move: Crush Grip | 2 |
@@ -348,7 +348,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Topsy-Turvy | 2 |
 | unported: move: Trick-or-Treat | 2 |
 | unported: move: Upper Hand | 2 |
-| unported: Grassy Terrain's healing | 1 |
 | unported: a choice refused with a new request | 1 |
 | unported: a move aimed at random by an automatic choice | 1 |
 | unported: ability: Adaptability | 1 |
@@ -420,7 +419,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Delphoxite | 1 |
 | unported: item: Dragon Fang | 1 |
 | unported: item: Dragoninite | 1 |
-| unported: item: Electric Seed | 1 |
 | unported: item: Emboarite | 1 |
 | unported: item: Expert Belt | 1 |
 | unported: item: Fairy Feather | 1 |
@@ -429,7 +427,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Garchompite Z | 1 |
 | unported: item: Glalitite | 1 |
 | unported: item: Golurkite | 1 |
-| unported: item: Grassy Seed | 1 |
 | unported: item: Gyaradosite | 1 |
 | unported: item: Hard Stone | 1 |
 | unported: item: Latiasite | 1 |
@@ -441,13 +438,11 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Manectite | 1 |
 | unported: item: Mawilite | 1 |
 | unported: item: Miracle Seed | 1 |
-| unported: item: Misty Seed | 1 |
 | unported: item: Muscle Band | 1 |
 | unported: item: Mystic Water | 1 |
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Persim Berry | 1 |
 | unported: item: Poison Barb | 1 |
-| unported: item: Psychic Seed | 1 |
 | unported: item: Pyroarite | 1 |
 | unported: item: Rawst Berry | 1 |
 | unported: item: Salamencite | 1 |
@@ -1324,7 +1319,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/sweet-veil-and-electric-terrain | unported: ability: Sweet Veil |
 | attack/targets-partner | match |
 | attack/technician-and-fairy-aura | match |
-| attack/technician-and-grassy-terrain | unported: Grassy Terrain's healing |
+| attack/technician-and-grassy-terrain | match |
 | attack/technician-and-normal-gem | match |
 | attack/technician-and-silk-scarf | unported: item: Silk Scarf |
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
@@ -1457,14 +1452,14 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/eject-button-kept-when-attacker-leaves | unported: ability: Emergency Exit |
 | item/eject-button-kept-with-nobody-to-switch-to | unported: item: Eject Button |
 | item/eject-button-switches-holder-out | unported: item: Eject Button |
-| item/electric-seed-on-entering-terrain | unported: move: Electric Terrain |
+| item/electric-seed-on-entering-terrain | unported: item: Electric Seed |
 | item/electric-seed-when-terrain-starts | unported: item: Electric Seed |
 | item/expert-belt-boosts-super-effective | unported: item: Expert Belt |
 | item/fairy-feather-boosts-fairy | unported: item: Fairy Feather |
 | item/flame-orb-burns-holder | unported: item: Flame Orb |
 | item/floettite-stays-after-mega | unported: item: Floettite |
 | item/focus-band-survives-knockout | unported: item: Focus Band |
-| item/grassy-seed-on-entering-terrain | unported: move: Grassy Terrain |
+| item/grassy-seed-on-entering-terrain | unported: item: Grassy Seed |
 | item/grassy-seed-when-terrain-starts | unported: item: Grassy Seed |
 | item/haban-berry-behind-substitute | unported: ability: Infiltrator |
 | item/haban-berry-halves-dragon | match |
@@ -1508,7 +1503,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/mirror-herb-ignores-opportunist | unported: item: Mirror Herb |
 | item/mirror-herb-knocked-off | unported: item: Mirror Herb |
 | item/mirror-herb-with-nothing-to-copy | unported: item: Altarianite |
-| item/misty-seed-on-entering-terrain | unported: move: Misty Terrain |
+| item/misty-seed-on-entering-terrain | unported: item: Misty Seed |
 | item/misty-seed-when-terrain-starts | unported: item: Misty Seed |
 | item/muscle-band-boosts-physical | unported: item: Muscle Band |
 | item/mystic-water-boosts-water | unported: item: Mystic Water |
@@ -1526,7 +1521,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/pecha-berry-cures-poison | unported: item: Pecha Berry |
 | item/persim-berry-cures-confusion | unported: item: Persim Berry |
 | item/poison-barb-boosts-poison | unported: item: Poison Barb |
-| item/psychic-seed-on-entering-terrain | unported: move: Psychic Terrain |
+| item/psychic-seed-on-entering-terrain | unported: item: Psychic Seed |
 | item/psychic-seed-when-terrain-starts | unported: item: Psychic Seed |
 | item/quick-claw-moves-first | match |
 | item/quick-claw-rolls-for-a-priority-move | match |
@@ -1758,7 +1753,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/curse-from-ghost-hurts-each-turn | unported: Curse from a Ghost type |
 | move/curse-from-others-changes-stats | match |
 | move/curse-from-protean-hits-foe | unported: ability: Protean |
-| move/defog-clears-both-sides | unported: move: Misty Terrain |
+| move/defog-clears-both-sides | unported: move: Reflect |
 | move/defog-fails-against-substitute | unported: move: Defog |
 | move/destiny-bond-ends-with-next-move | unported: move: Destiny Bond |
 | move/destiny-bond-lost-when-asleep | unported: move: Destiny Bond |
@@ -1799,11 +1794,11 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/eerie-spell-after-struggle | unported: move: Eerie Spell |
 | move/eerie-spell-cuts-pp | unported: move: Eerie Spell |
 | move/eerie-spell-knocks-out | unported: move: Eerie Spell |
-| move/electric-terrain-boosts-and-ends | unported: move: Electric Terrain |
+| move/electric-terrain-boosts-and-ends | match |
 | move/electric-terrain-from-electric-surge | match |
-| move/electric-terrain-prevents-sleep | unported: move: Electric Terrain |
+| move/electric-terrain-prevents-sleep | unported: move: Sleep Powder |
 | move/electric-terrain-speeds-up-surge-surfer | unported: ability: Surge Surfer |
-| move/electric-terrain-stops-yawn-taking-effect | unported: move: Electric Terrain |
+| move/electric-terrain-stops-yawn-taking-effect | unported: move: Yawn |
 | move/electrify-fails-on-faster-pokemon | unported: move: Electrify |
 | move/electrify-makes-move-electric | unported: move: Electrify |
 | move/electro-ball-stronger-when-faster | unported: move: Electro Ball |
@@ -1873,8 +1868,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/grassy-glide-first-in-grassy-terrain | unported: move: Grassy Glide |
 | move/grassy-glide-no-priority-in-the-air | unported: item: Air Balloon |
 | move/grassy-terrain-from-grassy-surge | unported: move: Growth |
-| move/grassy-terrain-heals-and-ends | unported: move: Grassy Terrain |
-| move/grassy-terrain-weakens-earthquake | unported: move: Grassy Terrain |
+| move/grassy-terrain-heals-and-ends | match |
+| move/grassy-terrain-weakens-earthquake | match |
 | move/grav-apple-stronger-in-gravity | unported: move: Grav Apple |
 | move/gravity-brings-down-flying-user | unported: move: Gravity |
 | move/gravity-cancels-the-attack-of-a-foe-in-the-air | unported: move: Fly |
@@ -1974,10 +1969,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/mirror-coat-replaced-by-encore | unported: move: Mirror Coat |
 | move/mirror-coat-returns-special-damage | unported: move: Mirror Coat |
 | move/misty-explosion-on-misty-terrain | unported: move: Misty Explosion |
-| move/misty-terrain-extender-lasts-longer | unported: move: Misty Terrain |
-| move/misty-terrain-prevents-status | unported: move: Misty Terrain |
-| move/misty-terrain-stops-yawn-taking-effect | unported: move: Misty Terrain |
-| move/misty-terrain-weakens-dragon-moves | unported: move: Misty Terrain |
+| move/misty-terrain-extender-lasts-longer | match |
+| move/misty-terrain-prevents-status | unported: move: Confuse Ray |
+| move/misty-terrain-stops-yawn-taking-effect | unported: move: Yawn |
+| move/misty-terrain-weakens-dragon-moves | match |
 | move/moonlight-heals-half | unported: move: Moonlight |
 | move/moonlight-heals-less-in-rain | unported: move: Super Fang |
 | move/moonlight-heals-less-in-sandstorm | unported: move: Super Fang |
@@ -2033,10 +2028,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/psych-up-copies-stat-changes | unported: move: Focus Energy |
 | move/psychic-fangs-removes-aurora-veil | unported: move: Psychic Fangs |
 | move/psychic-fangs-removes-screens | unported: move: Psychic Fangs |
-| move/psychic-terrain-boosts-and-ends | unported: move: Psychic Terrain |
+| move/psychic-terrain-boosts-and-ends | match |
 | move/psychic-terrain-from-psychic-surge | match |
-| move/psychic-terrain-ignores-pokemon-in-the-air | unported: move: Psychic Terrain |
-| move/psychic-terrain-stops-priority-moves | unported: move: Psychic Terrain |
+| move/psychic-terrain-ignores-pokemon-in-the-air | unported: move: Fly |
+| move/psychic-terrain-stops-priority-moves | unported: move: Protect |
 | move/quash-fails-if-target-moved | unported: move: Quash |
 | move/quash-fails-in-singles | unported: ability: Keen Eye |
 | move/quash-makes-target-move-last | unported: move: Quash |

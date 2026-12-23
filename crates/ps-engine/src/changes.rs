@@ -8,8 +8,9 @@
 //! other effects whether each of these changes may happen, and tells them afterwards.
 //! Of the effects the engine has ported, Sturdy, Rock Head and Focus Sash answer for
 //! damage, and Unnerve for eating a berry; a battle stops before one that isn't ported
-//! can come in (`effects.rs`). Electric Terrain does answer whether a status may start,
-//! but only to stop sleep.
+//! can come in (`effects.rs`). Misty Terrain stops any status on a Pokémon on the
+//! ground; Electric Terrain also answers whether a status may start, but only to stop
+//! sleep.
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
@@ -219,10 +220,24 @@ impl Battle<'_> {
             );
             return false;
         }
+        // Misty Terrain keeps a Pokémon on the ground from any status, and says so for
+        // a status move's.
+        if self.misty_terrain_protects(target) {
+            let misty = Effect::Move(Terrain::MistyTerrain.move_id());
+            let args = vec![Arg::Pokemon(self.pokemon_ref(target)), Arg::Effect(misty)];
+            self.add(LineKind::Activate, args);
+            return false;
+        }
         self.set_status(target, status);
         let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text(status)];
         self.add(LineKind::Status, args);
         true
+    }
+
+    /// Whether Misty Terrain keeps a Pokémon from getting a status: it's on the ground.
+    pub(crate) fn misty_terrain_protects(&self, target: PokemonId) -> bool {
+        self.state.field.terrain_is(Terrain::MistyTerrain)
+            && self.grounded(target) == crate::grounded::Grounded::Yes
     }
 
     /// Gives a Pokémon a status from a move's side effect, as Showdown's `trySetStatus`
@@ -469,7 +484,7 @@ impl Battle<'_> {
         }
     }
 
-    /// Sets the terrain, as Showdown's `setTerrain` for terrain from an ability.
+    /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move.
     pub(crate) fn set_terrain(&mut self, terrain: Terrain, source: PokemonId, effect: Effect) {
         if self.state.field.terrain_is(terrain) {
             return;

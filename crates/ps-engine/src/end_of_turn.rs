@@ -3,7 +3,8 @@
 //!
 //! Showdown gathers every effect that acts then, and runs them in steps by their
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
-//! engine has these: the weather (step 1), Tailwind on each side (step 26), Trick Room
+//! engine has these: the weather (step 1), Grassy Terrain healing each Pokémon (step 5),
+//! Tailwind on each side (step 26), Trick Room
 //! then the terrain (step 27), Speed Boost (step 28), White Herb (step 29), and
 //! conditions on a Pokémon that last a set number of turns, such as Helping Hand's,
 //! which have no step and come last. Weather, Tailwind, Trick Room, terrain and those
@@ -25,7 +26,7 @@
 //! weather and terrain do is in `conditions/weather.rs` and `conditions/terrain.rs`.
 
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionKind, ConditionResidual};
+use crate::conditions::{At, ConditionKind, ConditionResidual, terrain};
 use crate::effects::{self, Residual};
 use crate::speed::{Precedence, Ranked};
 use crate::trace::{Holding, tied_groups};
@@ -52,6 +53,14 @@ enum Waiting {
     /// A condition on a Pokémon that runs out. None of those the engine has do anything
     /// else at the end of the turn, or say anything when they end.
     Lasting { holder: PokemonId, id: &'static str },
+    /// A condition on the field acting on one Pokémon, as Grassy Terrain heals each
+    /// (Showdown's `onResidual` on a field condition, run for everyone on the field).
+    OnPokemon {
+        holder: PokemonId,
+        position: Position,
+        effect: Effect,
+        residual: Residual,
+    },
 }
 
 impl Waiting {
@@ -59,7 +68,9 @@ impl Waiting {
     const fn step(self) -> Option<u8> {
         match self {
             Self::Condition { residual, .. } => residual.order,
-            Self::Effect { residual, .. } => Some(residual.order),
+            Self::Effect { residual, .. } | Self::OnPokemon { residual, .. } => {
+                Some(residual.order)
+            }
             Self::Lasting { .. } => None,
         }
     }
@@ -129,6 +140,14 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
         if battle.state.pokemon(holder).hp() == 0 {
             continue;
         }
+        if let Some((effect, residual)) = terrain::on_pokemon(battle) {
+            waiting.push(Waiting::OnPokemon {
+                holder,
+                position,
+                effect,
+                residual,
+            });
+        }
         for (effect, hooks) in effects::of(battle, holder) {
             if let Some(residual) = hooks.residual {
                 waiting.push(Waiting::Effect {
@@ -192,6 +211,12 @@ fn order(
 fn key(state: &BattleState, waiting: &Waiting) -> Option<Ranked> {
     match *waiting {
         Waiting::Effect {
+            holder,
+            position,
+            effect,
+            residual,
+        }
+        | Waiting::OnPokemon {
             holder,
             position,
             effect,
@@ -282,6 +307,21 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
         }
         Waiting::Lasting { holder, id } => {
             battle.count_down(At::Volatile(holder, id));
+            Ok(())
+        }
+        Waiting::OnPokemon {
+            holder,
+            effect,
+            residual,
+            ..
+        } => {
+            // The terrain may have changed since, or its holder fainted.
+            if battle.condition_effect(At::Terrain) == Some(effect)
+                && battle.state.pokemon(holder).hp() > 0
+            {
+                battle.trace_handler(effect, Holding::Field, Handler::Residual);
+                (residual.run)(battle, holder)?;
+            }
             Ok(())
         }
     }

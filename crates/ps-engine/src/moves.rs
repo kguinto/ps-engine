@@ -27,6 +27,7 @@ mod partingshot;
 pub(crate) mod revivalblessing;
 mod spite;
 pub(crate) mod tailwind;
+mod terrain;
 pub(crate) mod trickroom;
 
 use std::borrow::Cow;
@@ -79,6 +80,10 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
+        "electricterrain" => terrain::ELECTRIC,
+        "grassyterrain" => terrain::GRASSY,
+        "mistyterrain" => terrain::MISTY,
+        "psychicterrain" => terrain::PSYCHIC,
         _ => return None,
     })
 }
@@ -138,7 +143,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         && matches!(data.target, MoveTarget::All | MoveTarget::AllySide));
     let aimed = aimed || (attack && crate::targets::spread(data.target));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
-    // `volatileStatus`, `sideCondition`, `pseudoWeather` or `weather` asks.
+    // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
     // Paralysis is the only status ported.
     let more = data
         .status
@@ -147,7 +152,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
         || (data.pseudo_weather.is_some() && hooks.is_none())
-        || data.terrain.is_some()
+        || (data.terrain.is_some() && hooks.is_none())
         || (data.weather.is_some() && hooks.is_none())
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
             && !(attack && side_effects_ported(data)))
