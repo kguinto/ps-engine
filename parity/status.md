@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 215 of 1556 |
-| Battle engine scenarios matched | 119 of 195 |
+| Scenarios matched | 222 of 1556 |
+| Battle engine scenarios matched | 121 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 48 of 106 |
+| &emsp;in `attack/` | 50 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 96 of 1361 |
+| Effect scenarios matched | 101 of 1361 |
 | &emsp;in `ability/` | 28 of 427 |
 | &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 32 of 634 |
+| &emsp;in `move/` | 37 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -28,7 +28,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 208 of 331 |
-| Battle engine blocks not run | 0 | 317 |
+| Battle engine blocks not run | 0 | 316 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
 | Effects tested in full | 665 of 665 | 41 of 665 |
 
@@ -333,7 +333,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/compound-eyes-hurricane-in-rain | unported: ability: Compound Eyes |
 | ability/contrary-reverses-stat-changes | unported: ability: Contrary |
 | ability/corrosion-poisons-steel-type | unported: ability: Corrosion |
-| ability/costar-copies-boosts | unported: move: Dragon Cheer |
+| ability/costar-copies-boosts | unported: ability: Costar |
 | ability/costar-copies-focus-energy | unported: move: Focus Energy |
 | ability/costar-no-partner | unported: ability: Costar |
 | ability/cud-chew-after-end-of-turn-berry | unported: ability: Cud Chew |
@@ -718,7 +718,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/bright-powder-and-wide-lens | unported: move: Thunder |
 | attack/burn-halves-attack | unported: status: brn |
 | attack/charcoal-and-helping-hand | match |
-| attack/charge-and-electric-terrain | unported: move: Charge |
+| attack/charge-and-electric-terrain | match |
 | attack/charge-beam-raises-special-attack-only-sometimes | match |
 | attack/comeuppance-fails-without-damage-taken | unported: move: Comeuppance |
 | attack/compound-eyes-and-bright-powder | unported: ability: Compound Eyes |
@@ -779,7 +779,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/sand-force-and-magnet-rise | unported: move: Magnet Rise |
 | attack/sandstorm-and-assault-vest | match |
 | attack/scale-shot-raises-speed-after-its-hits | match |
-| attack/scope-lens-and-dragon-cheer | unported: move: Dragon Cheer |
+| attack/scope-lens-and-dragon-cheer | match |
 | attack/secondary-lowers-stat | match |
 | attack/sheer-cold-does-not-affect-ice-types | unported: ability: Snow Cloak |
 | attack/sheer-cold-less-accurate-for-other-types | match |
@@ -1194,10 +1194,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/burning-jealousy-burns-boosted-target | unported: move: Burning Jealousy |
 | move/ceaseless-edge-sets-spikes | unported: move: Ceaseless Edge |
 | move/ceaseless-edge-sets-spikes-through-substitute | unported: move: Ceaseless Edge |
-| move/charge-boosts-next-electric-move | unported: move: Charge |
+| move/charge-boosts-next-electric-move | match |
 | move/charge-from-electromorphosis | unported: ability: Electromorphosis |
-| move/charge-kept-until-electric-move | unported: move: Charge |
-| move/charge-lost-when-electric-move-is-stopped | unported: move: Charge |
+| move/charge-kept-until-electric-move | match |
+| move/charge-lost-when-electric-move-is-stopped | unported: move: Hypnosis |
 | move/chilly-reception-encored-into-another | unported: move: Encore |
 | move/chilly-reception-fails-in-snow-with-no-one-left | match |
 | move/chilly-reception-snow-and-switch | match |
@@ -1263,10 +1263,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/doodle-copies-ability | unported: move: Doodle |
 | move/doodle-fails-when-nothing-changes | unported: ability: Stance Change |
 | move/double-shock-removes-electric-type | unported: move: Double Shock |
-| move/dragon-cheer-copied-by-psych-up | unported: move: Dragon Cheer |
-| move/dragon-cheer-fails-after-focus-energy | unported: move: Dragon Cheer |
-| move/dragon-cheer-on-another-type | unported: move: Dragon Cheer |
-| move/dragon-cheer-raises-critical-hits | unported: move: Dragon Cheer |
+| move/dragon-cheer-copied-by-psych-up | unported: move: Psych Up |
+| move/dragon-cheer-fails-after-focus-energy | unported: move: Focus Energy |
+| move/dragon-cheer-on-another-type | match |
+| move/dragon-cheer-raises-critical-hits | match |
 | move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: item: Iron Ball |
 | move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: move: Dragon Darts |
@@ -1278,7 +1278,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/eerie-spell-cuts-pp | unported: move: Eerie Spell |
 | move/eerie-spell-knocks-out | unported: move: Eerie Spell |
 | move/electric-terrain-boosts-and-ends | unported: move: Electric Terrain |
-| move/electric-terrain-from-electric-surge | unported: move: Charge |
+| move/electric-terrain-from-electric-surge | match |
 | move/electric-terrain-prevents-sleep | unported: move: Electric Terrain |
 | move/electric-terrain-speeds-up-surge-surfer | unported: ability: Surge Surfer |
 | move/electric-terrain-stops-yawn-taking-effect | unported: move: Electric Terrain |
@@ -1507,7 +1507,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/protect-ends-raging-fury-used-twice | unported: move: Protect |
 | move/protect-repeated-fails | unported: move: Protect |
 | move/protect-sends-dragon-darts-to-partner | unported: move: Protect |
-| move/psych-up-copies-dragon-cheer | unported: move: Dragon Cheer |
+| move/psych-up-copies-dragon-cheer | unported: move: Psych Up |
 | move/psych-up-copies-stat-changes | unported: move: Focus Energy |
 | move/psychic-fangs-removes-aurora-veil | unported: move: Psychic Fangs |
 | move/psychic-fangs-removes-screens | unported: move: Psychic Fangs |

@@ -2,7 +2,7 @@
 //! event.
 //!
 //! Every effect that answers is gathered, the user's abilities and items, anyone's
-//! (Fairy Aura), a gem's condition, Helping Hand and the terrain, and they go by
+//! (Fairy Aura), a gem's condition, Helping Hand, Charge and the terrain, and they go by
 //! priority, then their holders' recorded speed. Each multiplier is chained in turn, and a hook is given the chain so far, which
 //! Technician reads, as Showdown's `this.event.modifier`. The result is applied once,
 //! and the power is at least 1. `damage.rs` uses it, and the trace shows it as the
@@ -11,7 +11,7 @@
 use super::Hit;
 use super::steps::{Steps, changed};
 use crate::battle::Battle;
-use crate::conditions::{Gem, HelpingHand};
+use crate::conditions::{Charge, Gem, HelpingHand};
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::modifier::Modifier;
@@ -21,7 +21,7 @@ use crate::{ConditionId, Effect, MoveId, PokemonId, TypeName};
 /// each effect's multiplier is chained in order of priority, and the result applied
 /// once. Technician (priority 30), then Sand Force and Sheer Force (21), Fairy Aura on
 /// anyone (20), the user's item, such as Charcoal (15), a gem's condition (14), Helping
-/// Hand (10), then the terrain (6).
+/// Hand (10), Charge (9), then the terrain (6).
 pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> u32 {
     let mut changes = Vec::new();
     for (holder, any) in std::iter::once((hit.user, false)).chain(
@@ -66,6 +66,14 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
             speed: user.recorded_speed(),
             effect: Effect::Move(MoveId::new("helpinghand").expect("a move")),
             by: By::Fixed(Modifier::ONE_AND_A_HALF),
+        });
+    }
+    if user.volatiles().get::<Charge>().is_some() && hit.kind() == TypeName::Electric {
+        changes.push(PowerChange {
+            priority: 9,
+            speed: user.recorded_speed(),
+            effect: Effect::Move(MoveId::new("charge").expect("a move")),
+            by: By::Fixed(Modifier::DOUBLE),
         });
     }
     if let Some((terrain, modifier)) = terrain_power(battle, hit) {
