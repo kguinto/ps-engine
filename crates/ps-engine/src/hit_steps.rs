@@ -3,12 +3,13 @@
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
-//! hit (Helping Hand's) comes first, with Psychic Terrain's. Then the target's types
-//! can make it immune, then a Dark type is immune to a move made faster by Prankster,
-//! and then accuracy is rolled for each target, unless the move can't miss. Effects
-//! change the accuracy first, such as Wide Lens and Bright Powder, then stat stages. A one-hit
-//! knockout move's own immunity comes just before its accuracy. A miss is written as
-//! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line.
+//! hit (Helping Hand's) comes first, then the targets' effects' (Sturdy's), then Psychic
+//! Terrain's. Then the target's types can make it immune, then a Dark type is immune to
+//! a move made faster by Prankster, and then accuracy is rolled for each target, unless
+//! the move can't miss. Effects change the accuracy first, such as Wide Lens and Bright
+//! Powder, then stat stages. A one-hit knockout move's own immunity comes just before
+//! its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon also gets
+//! `[miss]` on its `move` line.
 
 use std::borrow::Cow;
 
@@ -54,6 +55,15 @@ pub(crate) fn reached(
         battle.attr_last_move(Tag::Still, None);
         return Ok(Vec::new());
     }
+    // The targets' effects can stop the move too, each saying why, as Sturdy does for a
+    // one-hit knockout move.
+    let mut tried = Vec::new();
+    for &target in targets {
+        if try_hit_effects(battle, usable, user, target)? {
+            tried.push(target);
+        }
+    }
+    let targets = &tried[..];
     // Psychic Terrain stops a move with raised priority aimed at a foe, unless the foe
     // isn't grounded, which isn't ported.
     if battle.state.field().terrain_is(Terrain::PsychicTerrain)
@@ -66,7 +76,7 @@ pub(crate) fn reached(
     }
     let mut left = Vec::new();
     for &target in targets {
-        if immunity(battle, usable, target) {
+        if immunity(battle, usable, user, target) {
             left.push(target);
         }
     }
@@ -103,9 +113,10 @@ pub(crate) fn reached(
 }
 
 /// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
-/// says so if not. Status moves ignore types unless their data says otherwise. A Ground
-/// move affects only Pokémon on the ground.
-fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool {
+/// says so if not. Status moves ignore types unless their data says otherwise, and
+/// Scrappy's holder's Normal and Fighting moves ignore them. A Ground move affects only
+/// Pokémon on the ground.
+fn immunity(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, target: PokemonId) -> bool {
     let data = usable.data;
     if data
         .ignore_immunity
@@ -126,7 +137,11 @@ fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool
         }
     } else {
         let types = battle.state.pokemon(target).types();
-        if !type_chart::immune(battle.patch, data.r#type, types) {
+        // Scrappy makes its holder's Normal and Fighting moves ignore immunity.
+        let scrappy = AbilityId::new("scrappy").expect("an ability");
+        let ignored = battle.state.pokemon(user).ability() == scrappy
+            && matches!(data.r#type, TypeName::Normal | TypeName::Fighting);
+        if ignored || !type_chart::immune(battle.patch, data.r#type, types) {
             return true;
         }
     }
@@ -249,6 +264,25 @@ fn accuracy(
         accuracy = accuracy * 3 / (3 + stage);
     }
     Ok(Some(accuracy))
+}
+
+/// Whether the target's effects let a move go on to hit it: Showdown's `onTryHit` on
+/// the target, by priority.
+fn try_hit_effects(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<bool, StepError> {
+    for (effect, hooks) in effects::of(battle, target) {
+        if let Some(try_hit) = hooks.try_hit {
+            battle.trace_handler(effect, Holding::Pokemon(target), Handler::TryHit);
+            if !try_hit(battle, target, usable, user)? {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
 }
 
 /// What the target's and the user's effects make of a move's accuracy together, as

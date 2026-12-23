@@ -9,7 +9,7 @@ use crate::{Effect, PokemonId};
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
         priority: -40,
-        run: hang_on,
+        run: |battle, holder, damage, cause| Some(hang_on(battle, holder, damage, cause)),
     }),
     ..Hooks::NONE
 };
