@@ -94,6 +94,11 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         }
         Arg::Side(side) => side.to_string(),
         Arg::Effect(effect) => match (kind, effect) {
+            // Misty Terrain ends without its kind, though the other terrains don't:
+            // `-fieldend|Misty Terrain`.
+            (LineKind::FieldEnd, Effect::Move(id)) if id.as_str() == "mistyterrain" => {
+                text::effect(*effect)?
+            }
             // Safeguard and Reflect name their moves without the kind as they start and
             // end, though Light Screen and Tailwind don't: `-sidestart|p2: Blue|Reflect`.
             (LineKind::SideStart | LineKind::SideEnd, Effect::Move(id))
@@ -123,6 +128,10 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
                 // The move that switched a Pokémon out is named on its own:
                 // `switch|p1a: Gengar|Gengar, L50, M|135/135|[from] U-turn`.
                 Some(Arg::Effect(effect)) if kind == LineKind::Switch => {
+                    Some(text::effect(*effect)?)
+                }
+                // A terrain heals as itself, not as its move: `[from] Grassy Terrain`.
+                Some(Arg::Effect(effect @ Effect::Move(id))) if id.as_str() == "grassyterrain" => {
                     Some(text::effect(*effect)?)
                 }
                 Some(Arg::Effect(effect)) => Some(text::full_effect(*effect)?),
