@@ -16,14 +16,16 @@
 //!   after flinching and before Imprison (`use_move.rs`).
 //!
 //! It counts down in step 27 of the end of the turn, with its sub-order 2, and says so
-//! when it ends. As it starts it also ends Magnet Rise, Telekinesis and Pokémon being in
-//! the air from Fly, Bounce or Sky Drop; none of those is ported.
+//! when it ends. As it starts it brings down every Pokémon held up by Magnet Rise, in
+//! the order of the field: the condition goes without an `-end`, and
+//! `-activate|p2b: Metagross|move: Gravity` says so. It also ends Telekinesis and Pokémon
+//! being in the air from Fly, Bounce or Sky Drop; none of those is ported.
 
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, ConditionKind, PseudoWeather};
+use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::modifier::Modifier;
 use crate::trace::Holding;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
@@ -41,6 +43,18 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
         battle.add(LineKind::FieldStart, vec![Arg::Effect(condition.effect())]);
+        // It brings down everyone held up by Magnet Rise, in the order of the field,
+        // saying so for each, with no `-end` for the condition.
+        for (_, pokemon) in battle.state.active() {
+            if super::magnetrise::has(battle, pokemon) {
+                battle.remove_condition(At::Volatile(pokemon, "magnetrise"));
+                let args = vec![
+                    Arg::Pokemon(battle.pokemon_ref(pokemon)),
+                    Arg::Effect(condition.effect()),
+                ];
+                battle.add(LineKind::Activate, args);
+            }
+        }
         Ok(true)
     },
 };

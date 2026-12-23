@@ -32,11 +32,15 @@ pub(crate) fn immunity(
     {
         return true;
     }
+    // Showdown lets a typeless move, as Struggle, through any type.
+    let Some(kind) = usable.kind else {
+        return true;
+    };
     let mut args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
-    if data.r#type == TypeName::Ground {
+    if kind == TypeName::Ground {
         match battle.grounded(target) {
             Grounded::Yes => return true,
-            Grounded::Flying | Grounded::AirBalloon => {}
+            Grounded::Flying | Grounded::MagnetRise | Grounded::AirBalloon => {}
             Grounded::Levitate => {
                 let levitate = AbilityId::new("levitate").expect("an ability");
                 let from = Arg::Effect(Effect::Ability(levitate));
@@ -48,8 +52,8 @@ pub(crate) fn immunity(
         // Scrappy makes its holder's Normal and Fighting moves ignore immunity.
         let scrappy = AbilityId::new("scrappy").expect("an ability");
         let ignored = battle.state.pokemon(user).ability() == scrappy
-            && matches!(data.r#type, TypeName::Normal | TypeName::Fighting);
-        if ignored || !type_chart::immune(battle.patch, data.r#type, types) {
+            && matches!(kind, TypeName::Normal | TypeName::Fighting);
+        if ignored || !type_chart::immune(battle.patch, kind, types) {
             return true;
         }
     }
