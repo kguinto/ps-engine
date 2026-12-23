@@ -7,7 +7,7 @@
 //! do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
 //! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
-//! aimed at the whole field or their own side, as Trick Room and Tailwind are, and their
+//! aimed at the whole field or either side, as Trick Room, Tailwind and Stealth Rock are, and their
 //! code does what their data's condition, weather or switching asks, as Revival
 //! Blessing's and Chilly Reception's do, and Baton Pass's and Shed Tail's switches pass
 //! things on to the Pokémon that comes in (`self_switch.rs`). A ported move can also act before any move is
@@ -50,6 +50,7 @@ pub(crate) mod safeguard;
 mod shedtail;
 mod side_condition;
 mod spite;
+pub(crate) mod stealthrock;
 mod steelbeam;
 pub(crate) mod struggle;
 pub(crate) mod substitute;
@@ -60,6 +61,7 @@ mod terrain;
 pub(crate) mod throatchop;
 mod thunder;
 pub(crate) mod torment;
+pub(crate) mod toxicspikes;
 mod triattack;
 pub(crate) mod trickroom;
 mod tripleaxel;
@@ -183,10 +185,12 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "safeguard" => safeguard::HOOKS,
         "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
+        "stealthrock" => stealthrock::HOOKS,
         "substitute" => substitute::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "taunt" => taunt::HOOKS,
         "torment" => torment::HOOKS,
+        "toxicspikes" => toxicspikes::HOOKS,
         "trickroom" => trickroom::HOOKS,
         "electricterrain" => terrain::ELECTRIC,
         "grassyterrain" => terrain::GRASSY,
@@ -293,7 +297,10 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             | MoveTarget::AdjacentAlly
             | MoveTarget::AdjacentAllyOrSelf
     ) || (hooks.is_some()
-        && matches!(data.target, MoveTarget::All | MoveTarget::AllySide));
+        && matches!(
+            data.target,
+            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide
+        ));
     // An attack aimed at a foe at random, as Struggle is.
     let aimed = aimed
         || (attack

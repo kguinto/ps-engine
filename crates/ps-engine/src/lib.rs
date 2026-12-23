@@ -155,7 +155,7 @@ pub use conditions::{
     Confusion, DragonCheer, EffectState, Field, FlashFire, Flinch, Gem, HelpingHand, Imprison,
     Ingrain, LightScreen, MagnetRise, Metronome, MustRecharge, Paralysis, PseudoWeather, Reflect,
     RevivalBlessing, Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status,
-    Substitute, Tailwind, Terrain, ThroatChop, Toxic, Volatile, Weather,
+    StealthRock, Substitute, Tailwind, Terrain, ThroatChop, Toxic, ToxicSpikes, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,

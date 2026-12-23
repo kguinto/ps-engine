@@ -8,7 +8,8 @@
 //! and if not, Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`).
 //! The move's own checks that it can be used come next, as Rest's and Protect's
 //! (`move_checks.rs`). Then the steps that decide which targets it reaches run
-//! (`hit_steps.rs`); the move counts as having worked if it reaches one
+//! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
+//! reaches, as Showdown's `tryMoveHit`; the move counts as having worked if it reaches one
 //! (`move_result.rs`). Then an attack hits them (`attack.rs`). A status move changes
 //! stats, heals, gives a status, or does what its code does instead; Showdown writes
 //! `-fail` for one only where something said it failed: healing at full HP, a status that
@@ -149,10 +150,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::Accuracy,
     };
-    let reached = if move_checks::prepared(battle, &usable, user, occurrence)? {
-        hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
-    } else {
+    let reached = if !move_checks::prepared(battle, &usable, user, occurrence)? {
         Vec::new()
+    } else if targets::at_field_or_side(usable.data.target) {
+        aim.targets.clone()
+    } else {
+        hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
     };
     move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
@@ -220,7 +223,9 @@ fn status_move(
             return Ok(());
         }
     }
-    if moves::substitute::hits_substitute(battle, usable, user, target) {
+    if !targets::at_field_or_side(usable.data.target)
+        && moves::substitute::hits_substitute(battle, usable, user, target)
+    {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
         battle.attr_last_move(Tag::Still, None);
         return Ok(());

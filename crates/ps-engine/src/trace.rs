@@ -233,6 +233,8 @@ pub enum Handler {
     Start,
     /// Anyone came in: `onAnySwitchIn`.
     AnySwitchIn,
+    /// The effect's holder came in, for an entry hazard on its side: `onSwitchIn`.
+    SwitchIn,
     /// Anyone used a move: `onAnyAfterMove`.
     AnyAfterMove,
     /// Anyone is about to use a move, after its `move` line: `onAnyTryMove`.
@@ -296,6 +298,7 @@ impl Handler {
         match self {
             Self::Start => "onStart",
             Self::AnySwitchIn => "onAnySwitchIn",
+            Self::SwitchIn => "onSwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",
             Self::AnyTryMove => "onAnyTryMove",
             Self::AfterMove => "onAfterMove",
