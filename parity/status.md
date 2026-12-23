@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 381 of 1557 |
-| Battle engine scenarios matched | 177 of 196 |
+| Scenarios matched | 390 of 1557 |
+| Battle engine scenarios matched | 178 of 196 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 36 of 47 |
-| &emsp;in `attack/` | 100 of 108 |
+| &emsp;in `attack/` | 101 of 108 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 204 of 1361 |
+| Effect scenarios matched | 212 of 1361 |
 | &emsp;in `ability/` | 55 of 427 |
 | &emsp;in `item/` | 41 of 152 |
-| &emsp;in `move/` | 98 of 634 |
+| &emsp;in `move/` | 106 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -28,9 +28,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 229 of 331 |
-| Battle engine blocks not run | 0 | 225 |
+| Battle engine blocks not run | 0 | 223 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
-| Effects tested in full | 665 of 665 | 80 of 665 |
+| Effects tested in full | 665 of 665 | 83 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 152 | 14 | 641 | 807 |
+| Effects with code | 156 | 14 | 637 | 807 |
 | &emsp;Abilities | 62 | 6 | 247 | 315 |
 | &emsp;Items | 38 | 8 | 132 | 178 |
-| &emsp;Moves | 39 | 0 | 241 | 280 |
+| &emsp;Moves | 43 | 0 | 237 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
 
 ## What stopped the scenarios
@@ -70,17 +70,18 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Leppa Berry | 7 |
 | unported: move: Copycat | 7 |
 | unported: move: Focus Energy | 7 |
-| unported: move: Misty Terrain | 7 |
 | unported: move: Snowscape | 7 |
 | unported: move: Stealth Rock | 7 |
 | unported: move: Stockpile | 7 |
 | unported: move: Toxic | 7 |
+| unported: Yawn's drowsiness | 6 |
 | unported: ability: Effect Spore | 6 |
 | unported: ability: Synchronize | 6 |
 | unported: item: Gengarite | 6 |
 | unported: move: Aurora Veil | 6 |
 | unported: move: Dragon Darts | 6 |
 | unported: move: Encore | 6 |
+| unported: move: Fly | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
 | unported: move: Mean Look | 6 |
@@ -99,9 +100,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Ally Switch | 5 |
 | unported: move: Brick Break | 5 |
 | unported: move: Dig | 5 |
-| unported: move: Electric Terrain | 5 |
 | unported: move: Fling | 5 |
-| unported: move: Fly | 5 |
 | unported: move: Raging Bull | 5 |
 | unported: move: Skill Swap | 5 |
 | unported: move: Spiky Shield | 5 |
@@ -127,14 +126,13 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Victreebelite | 4 |
 | unported: move: Acupressure | 4 |
 | unported: move: Baneful Bunker | 4 |
+| unported: move: Confuse Ray | 4 |
 | unported: move: Counter | 4 |
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
-| unported: move: Grassy Terrain | 4 |
 | unported: move: Knock Off | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
-| unported: move: Psychic Terrain | 4 |
 | unported: move: Simple Beam | 4 |
 | unported: move: Smack Down | 4 |
 | unported: move: Sparkling Aria | 4 |
@@ -142,7 +140,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: status: frz | 4 |
 | unported: Curse from a Ghost type | 3 |
 | unported: Cursed Body disabling a move | 3 |
-| unported: Yawn's drowsiness | 3 |
 | unported: ability: Anticipation | 3 |
 | unported: ability: Battle Bond | 3 |
 | unported: ability: Berserk | 3 |
@@ -181,7 +178,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Block | 3 |
 | unported: move: Burn Up | 3 |
 | unported: move: Comeuppance | 3 |
-| unported: move: Confuse Ray | 3 |
 | unported: move: Conversion 2 | 3 |
 | unported: move: Dire Claw | 3 |
 | unported: move: Eerie Spell | 3 |
@@ -199,6 +195,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Perish Song | 3 |
 | unported: move: Quash | 3 |
 | unported: move: Solar Blade | 3 |
+| unported: move: Spikes | 3 |
 | unported: move: Stone Axe | 3 |
 | unported: move: Strength Sap | 3 |
 | unported: move: Wish | 3 |
@@ -252,14 +249,18 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Big Root | 2 |
 | unported: item: Cheri Berry | 2 |
 | unported: item: Eject Button | 2 |
+| unported: item: Electric Seed | 2 |
 | unported: item: Flame Orb | 2 |
 | unported: item: Gardevoirite | 2 |
+| unported: item: Grassy Seed | 2 |
 | unported: item: Heatranite | 2 |
 | unported: item: Houndoominite | 2 |
 | unported: item: Light Ball | 2 |
 | unported: item: Lopunnite | 2 |
 | unported: item: Manectite | 2 |
+| unported: item: Misty Seed | 2 |
 | unported: item: Pecha Berry | 2 |
+| unported: item: Psychic Seed | 2 |
 | unported: item: Red Card | 2 |
 | unported: item: Rocky Helmet | 2 |
 | unported: item: Tatsugirinite | 2 |
@@ -273,12 +274,14 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Crush Grip | 2 |
 | unported: move: Detect | 2 |
 | unported: move: Doodle | 2 |
+| unported: move: Dragon Energy | 2 |
 | unported: move: Electrify | 2 |
 | unported: move: Electro Shot | 2 |
 | unported: move: Endeavor | 2 |
 | unported: move: Final Gambit | 2 |
 | unported: move: First Impression | 2 |
 | unported: move: Grass Knot | 2 |
+| unported: move: Grassy Glide | 2 |
 | unported: move: Hard Press | 2 |
 | unported: move: Heal Bell | 2 |
 | unported: move: Heat Crash | 2 |
@@ -303,7 +306,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Rising Voltage | 2 |
 | unported: move: Role Play | 2 |
 | unported: move: Round | 2 |
-| unported: move: Spikes | 2 |
 | unported: move: Spirit Shackle | 2 |
 | unported: move: Steel Roller | 2 |
 | unported: move: Stomping Tantrum | 2 |
@@ -316,7 +318,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Upper Hand | 2 |
 | unported: move: Uproar | 2 |
 | unported: move: Worry Seed | 2 |
-| unported: Grassy Terrain's healing | 1 |
 | unported: a move aimed at random by an automatic choice | 1 |
 | unported: ability: Adaptability | 1 |
 | unported: ability: Analytic | 1 |
@@ -384,7 +385,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Delphoxite | 1 |
 | unported: item: Dragon Fang | 1 |
 | unported: item: Dragoninite | 1 |
-| unported: item: Electric Seed | 1 |
 | unported: item: Emboarite | 1 |
 | unported: item: Expert Belt | 1 |
 | unported: item: Fairy Feather | 1 |
@@ -393,7 +393,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Garchompite Z | 1 |
 | unported: item: Glalitite | 1 |
 | unported: item: Golurkite | 1 |
-| unported: item: Grassy Seed | 1 |
 | unported: item: Gyaradosite | 1 |
 | unported: item: Hard Stone | 1 |
 | unported: item: Latiasite | 1 |
@@ -404,14 +403,12 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Magnet | 1 |
 | unported: item: Mawilite | 1 |
 | unported: item: Miracle Seed | 1 |
-| unported: item: Misty Seed | 1 |
 | unported: item: Muscle Band | 1 |
 | unported: item: Mystic Water | 1 |
 | unported: item: Never-Melt Ice | 1 |
 | unported: item: Persim Berry | 1 |
 | unported: item: Pidgeotite | 1 |
 | unported: item: Poison Barb | 1 |
-| unported: item: Psychic Seed | 1 |
 | unported: item: Pyroarite | 1 |
 | unported: item: Rawst Berry | 1 |
 | unported: item: Sablenite | 1 |
@@ -449,7 +446,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Covet | 1 |
 | unported: move: Defog | 1 |
 | unported: move: Double Shock | 1 |
-| unported: move: Dragon Energy | 1 |
 | unported: move: Electro Ball | 1 |
 | unported: move: Entrainment | 1 |
 | unported: move: Eruption | 1 |
@@ -461,7 +457,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Flying Press | 1 |
 | unported: move: Freeze-Dry | 1 |
 | unported: move: Glaive Rush | 1 |
-| unported: move: Grassy Glide | 1 |
 | unported: move: Grav Apple | 1 |
 | unported: move: Guard Split | 1 |
 | unported: move: Guard Swap | 1 |
@@ -1178,7 +1173,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/accuracy-miss | match |
 | attack/accuracy-raised-by-stages | match |
 | attack/ancient-power-raises-every-stat-only-sometimes | match |
-| attack/base-power-halved-to-zero-deals-no-damage | unported: move: Misty Terrain |
+| attack/base-power-halved-to-zero-deals-no-damage | unported: move: Dragon Energy |
 | attack/blaze-and-thick-fat | match |
 | attack/bright-powder-and-gravity | match |
 | attack/bright-powder-and-wide-lens | match |
@@ -1270,7 +1265,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/sweet-veil-and-electric-terrain | match |
 | attack/targets-partner | match |
 | attack/technician-and-fairy-aura | match |
-| attack/technician-and-grassy-terrain | unported: Grassy Terrain's healing |
+| attack/technician-and-grassy-terrain | match |
 | attack/technician-and-normal-gem | match |
 | attack/technician-and-silk-scarf | match |
 | attack/throat-chop-and-gravity | unported: move: Bounce |
@@ -1402,14 +1397,14 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | item/eject-button-kept-when-attacker-leaves | unported: ability: Emergency Exit |
 | item/eject-button-kept-with-nobody-to-switch-to | unported: item: Eject Button |
 | item/eject-button-switches-holder-out | unported: item: Eject Button |
-| item/electric-seed-on-entering-terrain | unported: move: Electric Terrain |
+| item/electric-seed-on-entering-terrain | unported: item: Electric Seed |
 | item/electric-seed-when-terrain-starts | unported: item: Electric Seed |
 | item/expert-belt-boosts-super-effective | unported: item: Expert Belt |
 | item/fairy-feather-boosts-fairy | unported: item: Fairy Feather |
 | item/flame-orb-burns-holder | unported: item: Flame Orb |
 | item/floettite-stays-after-mega | unported: item: Floettite |
 | item/focus-band-survives-knockout | unported: item: Focus Band |
-| item/grassy-seed-on-entering-terrain | unported: move: Grassy Terrain |
+| item/grassy-seed-on-entering-terrain | unported: item: Grassy Seed |
 | item/grassy-seed-when-terrain-starts | unported: item: Grassy Seed |
 | item/haban-berry-behind-substitute | unported: ability: Infiltrator |
 | item/haban-berry-halves-dragon | match |
@@ -1453,7 +1448,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | item/mirror-herb-ignores-opportunist | unported: item: Mirror Herb |
 | item/mirror-herb-knocked-off | unported: item: Mirror Herb |
 | item/mirror-herb-with-nothing-to-copy | unported: item: Altarianite |
-| item/misty-seed-on-entering-terrain | unported: move: Misty Terrain |
+| item/misty-seed-on-entering-terrain | unported: item: Misty Seed |
 | item/misty-seed-when-terrain-starts | unported: item: Misty Seed |
 | item/muscle-band-boosts-physical | unported: item: Muscle Band |
 | item/mystic-water-boosts-water | unported: item: Mystic Water |
@@ -1471,7 +1466,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | item/pecha-berry-cures-poison | unported: item: Pecha Berry |
 | item/persim-berry-cures-confusion | unported: item: Persim Berry |
 | item/poison-barb-boosts-poison | unported: item: Poison Barb |
-| item/psychic-seed-on-entering-terrain | unported: move: Psychic Terrain |
+| item/psychic-seed-on-entering-terrain | unported: item: Psychic Seed |
 | item/psychic-seed-when-terrain-starts | unported: item: Psychic Seed |
 | item/quick-claw-moves-first | match |
 | item/quick-claw-rolls-for-a-priority-move | match |
@@ -1703,7 +1698,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/curse-from-ghost-hurts-each-turn | unported: Curse from a Ghost type |
 | move/curse-from-others-changes-stats | match |
 | move/curse-from-protean-hits-foe | unported: ability: Protean |
-| move/defog-clears-both-sides | unported: move: Misty Terrain |
+| move/defog-clears-both-sides | unported: move: Spikes |
 | move/defog-fails-against-substitute | unported: move: Defog |
 | move/destiny-bond-ends-with-next-move | unported: move: Destiny Bond |
 | move/destiny-bond-lost-when-asleep | unported: move: Destiny Bond |
@@ -1744,11 +1739,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/eerie-spell-after-struggle | unported: move: Eerie Spell |
 | move/eerie-spell-cuts-pp | unported: move: Eerie Spell |
 | move/eerie-spell-knocks-out | unported: move: Eerie Spell |
-| move/electric-terrain-boosts-and-ends | unported: move: Electric Terrain |
+| move/electric-terrain-boosts-and-ends | match |
 | move/electric-terrain-from-electric-surge | match |
-| move/electric-terrain-prevents-sleep | unported: move: Electric Terrain |
+| move/electric-terrain-prevents-sleep | unported: Yawn's drowsiness |
 | move/electric-terrain-speeds-up-surge-surfer | unported: ability: Surge Surfer |
-| move/electric-terrain-stops-yawn-taking-effect | unported: move: Electric Terrain |
+| move/electric-terrain-stops-yawn-taking-effect | unported: Yawn's drowsiness |
 | move/electrify-fails-on-faster-pokemon | unported: move: Electrify |
 | move/electrify-makes-move-electric | unported: move: Electrify |
 | move/electro-ball-stronger-when-faster | unported: move: Electro Ball |
@@ -1816,10 +1811,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/grass-knot-on-heavy-targets | unported: move: Grass Knot |
 | move/grass-knot-on-light-targets | unported: move: Grass Knot |
 | move/grassy-glide-first-in-grassy-terrain | unported: move: Grassy Glide |
-| move/grassy-glide-no-priority-in-the-air | unported: move: Grassy Terrain |
+| move/grassy-glide-no-priority-in-the-air | unported: move: Grassy Glide |
 | move/grassy-terrain-from-grassy-surge | match |
-| move/grassy-terrain-heals-and-ends | unported: move: Grassy Terrain |
-| move/grassy-terrain-weakens-earthquake | unported: move: Grassy Terrain |
+| move/grassy-terrain-heals-and-ends | match |
+| move/grassy-terrain-weakens-earthquake | match |
 | move/grav-apple-stronger-in-gravity | unported: move: Grav Apple |
 | move/gravity-brings-down-flying-user | unported: move: Fly |
 | move/gravity-cancels-the-attack-of-a-foe-in-the-air | unported: move: Fly |
@@ -1919,10 +1914,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/mirror-coat-replaced-by-encore | unported: move: Mirror Coat |
 | move/mirror-coat-returns-special-damage | unported: move: Mirror Coat |
 | move/misty-explosion-on-misty-terrain | unported: move: Misty Explosion |
-| move/misty-terrain-extender-lasts-longer | unported: move: Misty Terrain |
-| move/misty-terrain-prevents-status | unported: move: Misty Terrain |
-| move/misty-terrain-stops-yawn-taking-effect | unported: move: Misty Terrain |
-| move/misty-terrain-weakens-dragon-moves | unported: move: Misty Terrain |
+| move/misty-terrain-extender-lasts-longer | match |
+| move/misty-terrain-prevents-status | unported: move: Confuse Ray |
+| move/misty-terrain-stops-yawn-taking-effect | unported: Yawn's drowsiness |
+| move/misty-terrain-weakens-dragon-moves | match |
 | move/moonlight-heals-half | unported: move: Moonlight |
 | move/moonlight-heals-less-in-rain | unported: move: Rain Dance |
 | move/moonlight-heals-less-in-sandstorm | unported: move: Sandstorm |
@@ -1978,10 +1973,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/psych-up-copies-stat-changes | unported: move: Focus Energy |
 | move/psychic-fangs-removes-aurora-veil | unported: move: Psychic Fangs |
 | move/psychic-fangs-removes-screens | unported: move: Psychic Fangs |
-| move/psychic-terrain-boosts-and-ends | unported: move: Psychic Terrain |
+| move/psychic-terrain-boosts-and-ends | match |
 | move/psychic-terrain-from-psychic-surge | match |
-| move/psychic-terrain-ignores-pokemon-in-the-air | unported: move: Psychic Terrain |
-| move/psychic-terrain-stops-priority-moves | unported: move: Psychic Terrain |
+| move/psychic-terrain-ignores-pokemon-in-the-air | unported: move: Fly |
+| move/psychic-terrain-stops-priority-moves | match |
 | move/quash-fails-if-target-moved | unported: move: Quash |
 | move/quash-fails-in-singles | unported: move: Quash |
 | move/quash-makes-target-move-last | unported: move: Quash |
@@ -2011,7 +2006,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/reflect-type-fails-on-typeless-target | unported: move: Burn Up |
 | move/reflect-type-with-added-type-shown-next-turn | unported: move: Forest's Curse |
 | move/reflect-weakens-physical-attacks | match |
-| move/rest-fails-in-electric-terrain | unported: move: Electric Terrain |
+| move/rest-fails-in-electric-terrain | match |
 | move/rest-fails-when-already-asleep | unported: move: Sleep Talk |
 | move/rest-fails-with-insomnia | match |
 | move/rest-fails-with-vital-spirit | unported: ability: Vital Spirit |
