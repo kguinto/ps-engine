@@ -146,6 +146,16 @@ impl Battle<'_> {
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
     }
 
+    /// Changes the state of a condition on a Pokémon, as Metronome's count, if it has it.
+    pub(crate) fn change_volatile(&mut self, pokemon: PokemonId, condition: Volatile) {
+        let id = condition.id();
+        let Some(state) = self.state.pokemon_mut(pokemon).volatiles_mut().find_mut(id) else {
+            return;
+        };
+        state.condition = condition;
+        self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
+    }
+
     /// Takes a condition away without its end handler, if it's there, as when using Trick
     /// Room again ends it, or a Pokémon recharges. The caller writes any line.
     pub(crate) fn remove_condition(&mut self, at: At) {

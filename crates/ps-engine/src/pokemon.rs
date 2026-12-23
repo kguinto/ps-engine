@@ -50,6 +50,8 @@ pub struct Pokemon {
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
     last_move: Option<MoveId>,
+    #[serde(default)]
+    move_worked: MoveWorked,
     active_turns: u16,
     volatiles: Conditions<Volatile>,
     ability_order: StartOrder,
@@ -59,6 +61,14 @@ pub struct Pokemon {
     pub(crate) unseen: Unseen,
     marked_fainted: bool,
     pub(crate) trapped: Trapped,
+}
+
+/// Whether a Pokémon's moves worked, this turn and last, as far as whether Showdown's
+/// `moveThisTurnResult` and `moveLastTurnResult` are truthy.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct MoveWorked {
+    this_turn: bool,
+    last_turn: bool,
 }
 
 /// Whether a Pokémon can't switch out this turn, worked out as the turn starts
@@ -172,6 +182,7 @@ impl Pokemon {
             stats,
             moves,
             last_move: None,
+            move_worked: MoveWorked::default(),
             active_turns: 0,
             volatiles: Conditions::new(),
             ability_order: StartOrder::NONE,
@@ -290,6 +301,13 @@ impl Pokemon {
     #[must_use]
     pub const fn last_move(&self) -> Option<MoveId> {
         self.last_move
+    }
+
+    /// Whether the move it used last turn worked, which Metronome asks: Showdown's
+    /// `moveLastTurnResult`.
+    #[must_use]
+    pub const fn move_worked_last_turn(&self) -> bool {
+        self.move_worked.last_turn
     }
 
     /// How many turns it has ended on the field since it last came in. Showdown's
@@ -412,8 +430,19 @@ impl Pokemon {
         self.last_move = Some(id);
     }
 
+    /// Says whether its move this turn worked, as Showdown's `moveThisTurnResult`.
+    pub(crate) const fn set_move_worked(&mut self, worked: bool) {
+        self.move_worked.this_turn = worked;
+    }
+
+    /// Counts another turn on the field, and keeps whether its move this turn worked as
+    /// last turn's, as Showdown's `endTurn` does.
     pub(crate) const fn end_turn_on_field(&mut self) {
         self.active_turns = self.active_turns.saturating_add(1);
+        self.move_worked = MoveWorked {
+            this_turn: false,
+            last_turn: self.move_worked.this_turn,
+        };
     }
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
@@ -425,6 +454,7 @@ impl Pokemon {
         self.ability = self.base_ability;
         self.seeking = false;
         self.last_move = None;
+        self.move_worked = MoveWorked::default();
         self.recorded_speed = i32::from(self.stats.spe);
     }
 

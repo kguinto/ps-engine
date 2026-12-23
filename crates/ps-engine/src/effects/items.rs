@@ -4,15 +4,19 @@
 mod assaultvest;
 mod brightpowder;
 mod charcoal;
+mod choiceband;
 mod choicescarf;
+mod choicespecs;
 mod focussash;
 mod kingsrock;
 mod lifeorb;
+mod metronome;
 mod normalgem;
 mod quickclaw;
 mod resistberries;
 mod scopelens;
 mod shellbell;
+mod silkscarf;
 mod sitrusberry;
 mod whiteherb;
 mod widelens;
@@ -25,14 +29,18 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "assaultvest" => assaultvest::HOOKS,
         "brightpowder" => brightpowder::HOOKS,
         "charcoal" => charcoal::HOOKS,
+        "choiceband" => choiceband::HOOKS,
         "choicescarf" => choicescarf::HOOKS,
+        "choicespecs" => choicespecs::HOOKS,
         "focussash" => focussash::HOOKS,
         "kingsrock" => kingsrock::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
+        "metronome" => metronome::HOOKS,
         "normalgem" => normalgem::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
         "scopelens" => scopelens::HOOKS,
         "shellbell" => shellbell::HOOKS,
+        "silkscarf" => silkscarf::HOOKS,
         "sitrusberry" => sitrusberry::HOOKS,
         "whiteherb" => whiteherb::HOOKS,
         "widelens" => widelens::HOOKS,

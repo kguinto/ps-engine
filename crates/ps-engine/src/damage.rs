@@ -43,6 +43,7 @@ mod steps;
 
 use crate::battle::Battle;
 use crate::conditions::Weather;
+use crate::conditions::metronome;
 use crate::effects;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
@@ -432,7 +433,7 @@ fn modify(
 }
 
 /// The final modifiers to damage, as Showdown's `ModifyDamage` event: the user's effects,
-/// such as Life Orb, and the target's, such as a berry that halves a hit, which is eaten
+/// such as Life Orb and Metronome's condition, and the target's, such as a berry that halves a hit, which is eaten
 /// as it's asked. `effectiveness` is the hit's type effectiveness in steps.
 fn final_modifier(
     battle: &mut Battle<'_>,
@@ -447,11 +448,16 @@ fn final_modifier(
         };
         hook.map(|hook| (hook.priority, hook.run))
     });
+    let mut gathered = gathered;
+    gathered.extend(metronome::damage_handler(battle, hit.user));
     let gathered = effects::sort_gathered(battle, gathered, "effects that change damage")?;
     let mut modifier = Modifier::ONE;
     let mut changed = Vec::new();
     for handler in gathered {
-        if !effects::still_has(battle, handler.holder, handler.effect) {
+        // A condition stays until it's taken away; an ability or item can be lost first.
+        let lost =
+            handler.sub_order >= 7 && !effects::still_has(battle, handler.holder, handler.effect);
+        if lost {
             continue;
         }
         if let Some(change) = (handler.hook)(battle, handler.holder, hit, effectiveness) {

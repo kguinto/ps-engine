@@ -140,8 +140,9 @@ pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
     ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, EffectState, Field,
-    Flinch, Gem, HelpingHand, Imprison, MustRecharge, Paralysis, PseudoWeather, RevivalBlessing,
-    SideCondition, SlotCondition, StartOrder, Status, Tailwind, Terrain, Volatile, Weather,
+    Flinch, Gem, HelpingHand, Imprison, Metronome, MustRecharge, Paralysis, PseudoWeather,
+    RevivalBlessing, SideCondition, SlotCondition, StartOrder, Status, Tailwind, Terrain, Volatile,
+    Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,

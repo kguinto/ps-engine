@@ -5,7 +5,9 @@
 //! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
 //! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
 //! taken, or the move can't be used if there's none left. The log says the move was
-//! used. Then the steps that decide which targets it reaches run (`hit_steps.rs`), and
+//! used. Metronome's condition counts it (Showdown's `TryMove`,
+//! `conditions/metronome.rs`). Then the steps that decide which targets it reaches run
+//! (`hit_steps.rs`); the move counts as having worked if it reaches one. Then
 //! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
 //! status, or does what its code does instead; Showdown writes `-fail` for one only where
 //! something said it failed: healing at full HP, a status that can't start
@@ -29,6 +31,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
+use crate::conditions::metronome;
 use crate::conditions::{ChoiceLock, Flinch, Volatile};
 use crate::drag;
 use crate::effects;
@@ -77,6 +80,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
     let usable = moves::usable(battle, id)?;
+    // It counts as not working until it reaches a target, as Showdown's
+    // `moveThisTurnResult`.
+    battle.state.pokemon_mut(user).set_move_worked(false);
     let name = Effect::Move(id).name();
     let aim = targets::aim(
         battle,
@@ -131,6 +137,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
+    // Showdown's `TryMove`: only Metronome's condition is ported.
+    metronome::try_move(battle, user, &usable);
+
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
     let accuracy = |battle: &Battle<'_>, target| RollId {
@@ -140,6 +149,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         question: Question::Accuracy,
     };
     let reached = hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?;
+    // Showdown's result is finer for a status move that fails once it reaches its target,
+    // but only Metronome asks yet, and its count only matters for an attack.
+    battle
+        .state
+        .pokemon_mut(user)
+        .set_move_worked(!reached.is_empty());
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
             apply(battle, &usable, user, target, occurrence)?;

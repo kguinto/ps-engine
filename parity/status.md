@@ -6,15 +6,15 @@
 
 | | |
 |---|---|
-| Scenarios matched | 207 of 1556 |
-| Battle engine scenarios matched | 116 of 195 |
+| Scenarios matched | 215 of 1556 |
+| Battle engine scenarios matched | 119 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 45 of 106 |
+| &emsp;in `attack/` | 48 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 91 of 1361 |
+| Effect scenarios matched | 96 of 1361 |
 | &emsp;in `ability/` | 24 of 427 |
-| &emsp;in `item/` | 29 of 152 |
+| &emsp;in `item/` | 34 of 152 |
 | &emsp;in `move/` | 31 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
@@ -30,7 +30,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | Battle engine methods run in full | 331 of 331 | 207 of 331 |
 | Battle engine blocks not run | 0 | 323 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 39 of 665 |
+| Effects tested in full | 665 of 665 | 40 of 665 |
 
 ## What stopped the random battles
 
@@ -75,6 +75,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Poison Point | 7 |
 | unported: ability: Sap Sipper | 7 |
 | unported: ability: Scrappy | 7 |
+| unported: ability: Sniper | 7 |
 | unported: ability: Stance Change | 7 |
 | unported: ability: Telepathy | 7 |
 | unported: ability: Unburden | 7 |
@@ -82,10 +83,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Flame Body | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
+| unported: ability: Insomnia | 6 |
 | unported: ability: Lightning Rod | 6 |
 | unported: ability: Magic Bounce | 6 |
 | unported: ability: Own Tempo | 6 |
-| unported: ability: Sniper | 6 |
 | unported: ability: Soundproof | 6 |
 | unported: ability: Storm Drain | 6 |
 | unported: ability: Symbiosis | 6 |
@@ -96,7 +97,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Corrosion | 5 |
 | unported: ability: Damp | 5 |
 | unported: ability: Disguise | 5 |
-| unported: ability: Insomnia | 5 |
 | unported: ability: Moody | 5 |
 | unported: ability: Protean | 5 |
 | unported: ability: Sand Rush | 5 |
@@ -121,6 +121,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Punk Rock | 4 |
 | unported: ability: Rock Head | 4 |
 | unported: ability: Sharpness | 4 |
+| unported: ability: Slow Start | 4 |
 | unported: ability: Snow Cloak | 4 |
 | unported: ability: Solid Rock | 4 |
 | unported: ability: Vital Spirit | 4 |
@@ -149,12 +150,12 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Mummy | 3 |
 | unported: ability: Opportunist | 3 |
 | unported: ability: Pure Power | 3 |
+| unported: ability: Receiver | 3 |
 | unported: ability: Reckless | 3 |
 | unported: ability: Refrigerate | 3 |
 | unported: ability: Rivalry | 3 |
 | unported: ability: Sand Spit | 3 |
 | unported: ability: Skill Link | 3 |
-| unported: ability: Slow Start | 3 |
 | unported: ability: Stamina | 3 |
 | unported: ability: Sticky Hold | 3 |
 | unported: ability: Strong Jaw | 3 |
@@ -167,7 +168,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Fairy Feather | 3 |
 | unported: item: Garchompite Z | 3 |
 | unported: item: Grassy Seed | 3 |
-| unported: item: Metronome | 3 |
 | unported: item: Muscle Band | 3 |
 | unported: item: Oran Berry | 3 |
 | unported: item: Sceptilite | 3 |
@@ -188,7 +188,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Mega Launcher | 2 |
 | unported: ability: Overcoat | 2 |
 | unported: ability: Pixilate | 2 |
-| unported: ability: Receiver | 2 |
 | unported: ability: Ripen | 2 |
 | unported: ability: Run Away | 2 |
 | unported: ability: Screen Cleaner | 2 |
@@ -198,14 +197,15 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Transistor | 2 |
 | unported: ability: Unaware | 2 |
 | unported: ability: Volt Absorb | 2 |
+| unported: item: Adrenaline Orb | 2 |
+| unported: item: Blazikenite | 2 |
 | unported: item: Chesnaughtite | 2 |
 | unported: item: Chesto Berry | 2 |
 | unported: item: Chimechite | 2 |
-| unported: item: Choice Band | 2 |
-| unported: item: Choice Specs | 2 |
 | unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
 | unported: item: Garchompite | 2 |
+| unported: item: Hard Stone | 2 |
 | unported: item: Iron Ball | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Magnet | 2 |
@@ -226,6 +226,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Berserk | 1 |
 | unported: ability: Bulletproof | 1 |
 | unported: ability: Color Change | 1 |
+| unported: ability: Contrary | 1 |
 | unported: ability: Costar | 1 |
 | unported: ability: Curious Medicine | 1 |
 | unported: ability: Earth Eater | 1 |
@@ -245,16 +246,13 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Thermal Exchange | 1 |
 | unported: ability: Wandering Spirit | 1 |
 | unported: ability: White Smoke | 1 |
-| unported: item: Adrenaline Orb | 1 |
 | unported: item: Banettite | 1 |
 | unported: item: Black Glasses | 1 |
-| unported: item: Blazikenite | 1 |
 | unported: item: Charizardite Y | 1 |
 | unported: item: Crabominite | 1 |
 | unported: item: Expert Belt | 1 |
 | unported: item: Feraligite | 1 |
 | unported: item: Froslassite | 1 |
-| unported: item: Hard Stone | 1 |
 | unported: item: Latiosite | 1 |
 | unported: item: Leppa Berry | 1 |
 | unported: item: Mawilite | 1 |
@@ -267,7 +265,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Rawst Berry | 1 |
 | unported: item: Sharp Beak | 1 |
 | unported: item: Shed Shell | 1 |
-| unported: item: Silk Scarf | 1 |
 | unported: item: Staraptite | 1 |
 | unported: item: Toxic Orb | 1 |
 | unported: item: Tyranitarite | 1 |
@@ -533,7 +530,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/overgrow-boosts-special | unported: move: Super Fang |
 | ability/own-tempo-blocks-confusion | unported: ability: Own Tempo |
 | ability/own-tempo-cures-confusion | unported: ability: Own Tempo |
-| ability/parental-bond-hits-twice | unported: item: Kangaskhanite |
+| ability/parental-bond-hits-twice | unported: ability: Parental Bond |
 | ability/pickpocket-steals-item | unported: ability: Pickpocket |
 | ability/pickpocket-takes-life-orb | unported: ability: Pickpocket |
 | ability/pickup-needs-empty-hands | unported: ability: Pickup |
@@ -723,7 +720,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/crit-ignores-defense-boost | match |
 | attack/damage-rounded-to-zero-deals-one | unported: move: Feint |
 | attack/damage-with-stat-stages | match |
-| attack/damp-and-metronome | unported: item: Metronome |
+| attack/damp-and-metronome | unported: ability: Damp |
 | attack/draco-meteor-at-the-lowest-stage | unported: move: Rest |
 | attack/dragon-darts-hits-each-foe-once | unported: move: Dragon Darts |
 | attack/drain-heals-user | match |
@@ -741,7 +738,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/giga-drain-at-full-hp | match |
 | attack/helping-hand | match |
 | attack/hits-five-times | match |
-| attack/huge-power-and-choice-band | unported: item: Choice Band |
+| attack/huge-power-and-choice-band | match |
 | attack/icy-wind-knocks-out-its-target | match |
 | attack/insomnia-and-safeguard | unported: ability: Insomnia |
 | attack/kings-rock-in-wonder-room | unported: move: Wonder Room |
@@ -780,7 +777,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/sheer-cold-less-accurate-for-other-types | match |
 | attack/sheer-force-and-kings-rock | match |
 | attack/sitrus-berry-between-hits | match |
-| attack/solar-power-and-choice-specs | unported: item: Choice Specs |
+| attack/solar-power-and-choice-specs | match |
 | attack/solar-power-and-thick-fat | match |
 | attack/special-attack | match |
 | attack/spread-hits-both-foes | unported: ability: Unnerve |
@@ -799,7 +796,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/technician-and-fairy-aura | match |
 | attack/technician-and-grassy-terrain | unported: Grassy Terrain's healing |
 | attack/technician-and-normal-gem | match |
-| attack/technician-and-silk-scarf | unported: item: Silk Scarf |
+| attack/technician-and-silk-scarf | match |
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
@@ -831,7 +828,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
 | condition/burn-from-flame-body | unported: ability: Flame Body |
 | condition/choice-lock-after-magic-room | unported: move: Magic Room |
-| condition/choice-lock-ends-before-moving | unported: item: Choice Band |
+| condition/choice-lock-ends-before-moving | unported: move: Knock Off |
 | condition/choice-lock-ends-when-item-is-lost | unported: move: Knock Off |
 | condition/choice-lock-not-from-magic-bounce | unported: ability: Magic Bounce |
 | condition/commanded-boosts-dondozo | unported: ability: Commander |
@@ -913,12 +910,12 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | item/chilan-berry-behind-substitute | unported: ability: Infiltrator |
 | item/chilan-berry-halves-hyper-voice-through-substitute | unported: move: Substitute |
 | item/chilan-berry-halves-normal | match |
-| item/choice-band-boosts-and-locks | unported: item: Choice Band |
-| item/choice-band-from-trick-unlocks | unported: item: Choice Band |
+| item/choice-band-boosts-and-locks | match |
+| item/choice-band-from-trick-unlocks | unported: move: Trick |
 | item/choice-scarf-boosts-and-locks | match |
-| item/choice-scarf-from-trick-unlocks | unported: item: Choice Band |
-| item/choice-specs-boosts-and-locks | unported: item: Choice Specs |
-| item/choice-specs-from-trick-unlocks | unported: item: Choice Specs |
+| item/choice-scarf-from-trick-unlocks | unported: move: Trick |
+| item/choice-specs-boosts-and-locks | match |
+| item/choice-specs-from-trick-unlocks | unported: move: Trick |
 | item/chople-berry-behind-substitute | unported: ability: Infiltrator |
 | item/chople-berry-halves-fighting | match |
 | item/coba-berry-behind-substitute | unported: ability: Infiltrator |
@@ -968,11 +965,11 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | item/mental-herb-gone-when-fling-is-disabled | unported: item: Mental Herb |
 | item/meowsticite-stays-after-mega | unported: item: Meowsticite |
 | item/metal-coat-boosts-steel | unported: item: Metal Coat |
-| item/metronome-grows-with-repeats | unported: item: Metronome |
-| item/metronome-starts-again | unported: item: Metronome |
-| item/metronome-stops-when-lost | unported: item: Metronome |
-| item/metronome-with-copycat | unported: item: Metronome |
-| item/metronome-with-fly | unported: item: Metronome |
+| item/metronome-grows-with-repeats | match |
+| item/metronome-starts-again | match |
+| item/metronome-stops-when-lost | unported: move: Knock Off |
+| item/metronome-with-copycat | unported: move: Copycat |
+| item/metronome-with-fly | unported: move: Fly |
 | item/miracle-seed-boosts-grass | unported: item: Miracle Seed |
 | item/mirror-herb-copies-a-boost-on-mega-evolving | unported: ability: Static |
 | item/mirror-herb-copies-a-boost-on-switching-in | unported: item: Mirror Herb |
@@ -1019,7 +1016,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | item/shell-bell-heals-from-damage | unported: move: Substitute |
 | item/shuca-berry-behind-substitute | unported: ability: Infiltrator |
 | item/shuca-berry-halves-ground | match |
-| item/silk-scarf-boosts-normal | unported: item: Silk Scarf |
+| item/silk-scarf-boosts-normal | match |
 | item/silver-powder-boosts-bug | unported: item: Silver Powder |
 | item/sitrus-berry-given-by-trick | unported: move: Belly Drum |
 | item/sitrus-berry-waits-for-heal-block | unported: move: Psychic Noise |
@@ -1092,7 +1089,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | mega-stone/heatranite-cannot-be-knocked-off | unported: ability: Flash Fire |
 | mega-stone/heracronite-cannot-be-knocked-off | unported: ability: Swarm |
 | mega-stone/houndoominite-cannot-be-knocked-off | unported: item: Houndoominite |
-| mega-stone/kangaskhanite-cannot-be-knocked-off | unported: item: Kangaskhanite |
+| mega-stone/kangaskhanite-cannot-be-knocked-off | unported: ability: Static |
 | mega-stone/latiasite-cannot-be-knocked-off | unported: item: Latiasite |
 | mega-stone/latiosite-cannot-be-knocked-off | unported: item: Latiosite |
 | mega-stone/lopunnite-cannot-be-knocked-off | unported: ability: Cute Charm |
@@ -1211,7 +1208,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/copycat-cannot-copy-detect | unported: move: Copycat |
 | move/copycat-uses-last-move | unported: move: Copycat |
 | move/copycat-with-nothing-to-copy | unported: move: Copycat |
-| move/corrosive-gas-destroys-items | unported: item: Metronome |
+| move/corrosive-gas-destroys-items | unported: move: Corrosive Gas |
 | move/counter-after-losing-no-health | unported: item: Focus Band |
 | move/counter-called-by-sleep-talk-fails | unported: move: Sleep Talk |
 | move/counter-fails-against-special-attack | unported: move: Counter |
@@ -1489,7 +1486,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/pollen-puff-blocked-by-heal-block | unported: move: Pollen Puff |
 | move/pollen-puff-damages-foe | unported: move: Pollen Puff |
 | move/pollen-puff-heals-partner | unported: move: Pollen Puff |
-| move/poltergeist-uses-targets-item | unported: item: Metronome |
+| move/poltergeist-uses-targets-item | unported: move: Poltergeist |
 | move/power-split-averages-attacks | unported: move: Power Split |
 | move/power-swap-swaps-attack-boosts | unported: move: Power Swap |
 | move/power-trick-passed-by-baton-pass | unported: move: Power Trick |
@@ -1659,15 +1656,15 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/swallow-heals-half-with-two-stockpiles | unported: move: Stockpile |
 | move/swallow-heals-more-with-more-stockpiles | unported: move: Stockpile |
 | move/swallow-heals-with-stockpile | unported: move: Stockpile |
-| move/switcheroo-blocked-by-sticky-hold | unported: item: Metronome |
+| move/switcheroo-blocked-by-sticky-hold | unported: ability: Sticky Hold |
 | move/switcheroo-cannot-give-away-mega-stone | unported: item: Lopunnite |
 | move/switcheroo-cannot-give-mega-stone-to-its-owner | unported: item: Manectite |
 | move/switcheroo-cannot-receive-own-mega-stone | unported: item: Lopunnite |
-| move/switcheroo-cannot-take-mega-stone | unported: item: Metronome |
+| move/switcheroo-cannot-take-mega-stone | unported: item: Manectite |
 | move/switcheroo-fails-without-items | unported: move: Switcheroo |
-| move/switcheroo-gives-item | unported: item: Metronome |
-| move/switcheroo-swaps-items | unported: item: Metronome |
-| move/switcheroo-takes-item | unported: item: Metronome |
+| move/switcheroo-gives-item | unported: move: Switcheroo |
+| move/switcheroo-swaps-items | unported: move: Switcheroo |
+| move/switcheroo-takes-item | unported: move: Switcheroo |
 | move/synthesis-heals-half | unported: move: Synthesis |
 | move/synthesis-heals-less-in-rain | unported: move: Super Fang |
 | move/synthesis-heals-less-in-sandstorm | unported: move: Super Fang |
@@ -1715,19 +1712,19 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/tri-attack-burns | unported: move: Tri Attack |
 | move/tri-attack-freezes | unported: move: Tri Attack |
 | move/tri-attack-paralyzes | unported: move: Tri Attack |
-| move/trick-blocked-by-sticky-hold | unported: item: Metronome |
+| move/trick-blocked-by-sticky-hold | unported: ability: Sticky Hold |
 | move/trick-cannot-give-away-mega-stone | unported: item: Gardevoirite |
 | move/trick-cannot-give-mega-stone-to-its-owner | unported: item: Metagrossite |
 | move/trick-cannot-receive-own-mega-stone | unported: item: Gardevoirite |
-| move/trick-cannot-take-mega-stone | unported: item: Metronome |
+| move/trick-cannot-take-mega-stone | unported: item: Metagrossite |
 | move/trick-fails-without-items | unported: move: Trick |
-| move/trick-gives-item | unported: item: Metronome |
+| move/trick-gives-item | unported: move: Trick |
 | move/trick-or-treat-adds-ghost-type | unported: move: Trick-or-Treat |
 | move/trick-or-treat-changes-curse | unported: move: Trick-or-Treat |
 | move/trick-room-reverses-order | match |
 | move/trick-room-used-again-ends-it | match |
-| move/trick-swaps-items | unported: item: Metronome |
-| move/trick-takes-item | unported: item: Metronome |
+| move/trick-swaps-items | unported: move: Trick |
+| move/trick-takes-item | unported: move: Trick |
 | move/u-turn-in-singles | match |
 | move/u-turn-knocks-out-its-target-then-both-are-replaced | match |
 | move/u-turn-switches-its-user-out-partway-through-the-turn | match |
