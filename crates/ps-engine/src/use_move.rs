@@ -4,17 +4,17 @@
 //! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
 //! (`moves/chillyreception.rs`). Sleep, a flinch, Throat Chop, a foe's Imprison,
 //! confusion or paralysis may stop the move (`move_checks.rs`). PP is taken, or the move
-//! can't be used if there's none left. The log says the move was used. Metronome's
-//! condition counts it (Showdown's `TryMove`). The move's own checks that it can be used come next, as Rest's
-//! and Protect's (`move_checks.rs`). Then the steps that decide which targets it reaches
-//! run (`hit_steps.rs`); the move counts as having worked if it reaches one
-//! (`move_result.rs`). Then
-//! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
-//! status, or does what its code does instead; Showdown writes `-fail` for one only where
-//! something said it failed: healing at full HP, a status that can't start
-//! (`set_status.rs`), forcing a switch with no one to bring in, or its code. A move such as
-//! Roar marks its target to be forced out (`drag.rs`). Stats that can't go any further
-//! say so on their own lines. Last, effects that act after any move do.
+//! can't be used if there's none left. The log says the move was used. Damp may stop it,
+//! and if not, Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`).
+//! The move's own checks that it can be used come next, as Rest's and Protect's
+//! (`move_checks.rs`). Then the steps that decide which targets it reaches run
+//! (`hit_steps.rs`); the move counts as having worked if it reaches one
+//! (`move_result.rs`). Then an attack hits them (`attack.rs`). A status move changes
+//! stats, heals, gives a status, or does what its code does instead; Showdown writes
+//! `-fail` for one only where something said it failed: healing at full HP, a status that
+//! can't start (`set_status.rs`), forcing a switch with no one to bring in, or its code.
+//! A move such as Roar marks its target to be forced out (`drag.rs`). Stats that can't go
+//! any further say so on their own lines. Last, effects that act after any move do.
 //!
 //! An attack such as Explosion makes its user faint just after the log says it was used,
 //! before anything is hit.
@@ -125,19 +125,18 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.add_move_line(args);
     say_drawn(battle, &aim);
     pressure(battle, &usable, user, &aim.targets);
-    // Explosion and the like make their user faint before anything is hit, even if
-    // there's nobody to hit, so long as there's somebody to aim at.
-    if aim.shown.is_some() {
+    // With somebody to aim at, even if there's nobody to hit, Damp may stop the move, and
+    // Explosion and the like make their user faint before anything is hit.
+    let goes_on = aim.shown.is_none() || move_result::try_move(battle, user, &usable)?;
+    if goes_on && aim.shown.is_some() {
         battle.self_destruct(&usable, user);
     }
-    if aim.targets.is_empty() {
+    if goes_on && aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-    } else {
-        move_result::try_move(battle, user, &usable);
     }
-    // A move with no target ends here, as does one that fails its own check.
-    if aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user) {
+    // A move with no target ends here, as does one that's stopped or fails its own check.
+    if !goes_on || aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user) {
         effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
