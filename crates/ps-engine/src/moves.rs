@@ -57,6 +57,7 @@ pub(crate) mod substitute;
 mod superfang;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
+mod terrain;
 pub(crate) mod throatchop;
 mod thunder;
 pub(crate) mod torment;
@@ -191,6 +192,10 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "torment" => torment::HOOKS,
         "toxicspikes" => toxicspikes::HOOKS,
         "trickroom" => trickroom::HOOKS,
+        "electricterrain" => terrain::ELECTRIC,
+        "grassyterrain" => terrain::GRASSY,
+        "mistyterrain" => terrain::MISTY,
+        "psychicterrain" => terrain::PSYCHIC,
         "wonderroom" => wonderroom::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
@@ -301,7 +306,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (attack
             && (crate::targets::spread(data.target) || data.target == MoveTarget::RandomNormal));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
-    // `volatileStatus`, `sideCondition`, `pseudoWeather` or `weather` asks.
+    // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
     // A status move can give paralysis, a burn or sleep; poison and freeze aren't ported.
     let more = data.status.is_some_and(|status| {
         attack || !matches!(status, StatusId::Par | StatusId::Brn | StatusId::Slp)
@@ -310,7 +315,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
         || (data.pseudo_weather.is_some() && hooks.is_none())
-        || data.terrain.is_some()
+        || (data.terrain.is_some() && hooks.is_none())
         || (data.weather.is_some() && hooks.is_none())
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
             && !(attack && side_effects_ported(data))

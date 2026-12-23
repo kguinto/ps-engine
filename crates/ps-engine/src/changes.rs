@@ -459,7 +459,7 @@ impl Battle<'_> {
         }
     }
 
-    /// Sets the terrain, as Showdown's `setTerrain` for terrain from an ability.
+    /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move.
     pub(crate) fn set_terrain(&mut self, terrain: Terrain, source: PokemonId, effect: Effect) {
         if self.state.field.terrain_is(terrain) {
             return;

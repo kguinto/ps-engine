@@ -39,7 +39,7 @@ mod slot;
 mod stall;
 mod status;
 mod status_operations;
-mod terrain;
+pub(crate) mod terrain;
 pub(crate) mod toxic;
 mod volatile;
 mod weather;

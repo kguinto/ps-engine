@@ -21,6 +21,14 @@ pub const KINDS: [(&str, &str); 4] = [
     ("condition", "Conditions"),
 ];
 
+/// What the table's columns mean, for the status page and the PR comment. Quiet is the one
+/// that needs saying: the other two are what they sound like.
+pub const EXPLANATION: &str = "Of the effects that Showdown has code for: **Ported:** the \
+    engine does it. **Unported:** a battle that reaches it stops with an error. **Quiet:** \
+    Showdown has code for it, but that code can't do anything yet in the battles the engine \
+    plays, so a battle carries on. Each quiet effect is listed with its reason in `QUIET` in \
+    `crates/ps-engine/src/effects.rs`, and is ported or checked again as the engine plays more.";
+
 /// How many effects of a kind are ported, quiet and unported.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -99,10 +107,7 @@ fn rows(counts: &BTreeMap<String, Ported>) -> Vec<(String, Ported)> {
 /// The status page's section: a row for all effects, then one for each kind.
 #[must_use]
 pub fn to_markdown(counts: &BTreeMap<String, Ported>) -> String {
-    let mut page = "\n## Effects ported\n\nOf the effects that Showdown has code for, those the \
-                    engine does, those that need nothing yet in the battles it can play \
-                    (quiet), and those that stop a battle that reaches them.\n\n"
-        .to_owned();
+    let mut page = format!("\n## Effects ported\n\n{EXPLANATION}\n\n");
     if counts.is_empty() {
         return page + "Not counted.\n";
     }
