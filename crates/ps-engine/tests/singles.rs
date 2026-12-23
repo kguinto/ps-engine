@@ -156,7 +156,8 @@ fn a_move_at_one_pokemon_goes_at_the_foe_with_or_without_a_target() {
             &state,
             &choices(first_move(Some(target))),
             Rolls::likeliest(),
-        );
+        )
+        .map_err(|stopped| stopped.error);
         assert!(
             matches!(result, Err(StepError::InvalidChoice(_))),
             "{target}: {result:?}"

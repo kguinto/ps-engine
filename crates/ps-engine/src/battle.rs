@@ -4,7 +4,8 @@
 //!
 //! A step changes its own copy of the state, so the caller's is never touched. Once the
 //! step is done, [`Battle::finish`] hands back the new state with everything else the
-//! step produced.
+//! step produced. A step that stops with an error hands back, with [`Battle::stop`], what
+//! it produced up to there, but not its half-changed state.
 //!
 //! Moments are counted whenever they come up, tied or not, so that a tie early in a turn
 //! doesn't change the names of later ones (see `rolls.rs`). Showdown counts them in the
@@ -19,7 +20,7 @@ use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
 use crate::{
     Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef,
-    Position, Question, RollId, Rolls, StepOutput, Tag, patch_data,
+    Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag, patch_data,
 };
 
 /// A battle partway through a step.
@@ -209,6 +210,18 @@ impl<'a> Battle<'a> {
             rolls: thrown.records,
             consumed: thrown.consumed,
             unused: thrown.unused,
+            trace,
+        }
+    }
+
+    /// Everything the step produced before it stopped, with why.
+    pub(crate) fn stop(mut self, error: StepError) -> StoppedStep {
+        self.trace_rolls();
+        let trace = std::mem::take(&mut self.recorder).finish();
+        StoppedStep {
+            error,
+            log: self.log,
+            rolls: self.dice.finish().records,
             trace,
         }
     }

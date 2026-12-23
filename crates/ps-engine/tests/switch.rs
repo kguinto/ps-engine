@@ -192,7 +192,7 @@ fn switches_that_cant_be_made_are_refused_as_invalid() {
             p1: Some(slots(p1)),
             p2: Some(slots(&[FIRST_MOVE, FIRST_MOVE])),
         };
-        match step(&state, &choices, Rolls::likeliest()) {
+        match step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error) {
             Err(StepError::InvalidChoice(why)) => why,
             other => panic!("expected it to be refused, got {other:?}"),
         }
