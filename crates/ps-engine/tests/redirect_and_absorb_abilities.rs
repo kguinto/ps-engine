@@ -233,10 +233,13 @@ fn hustle_raises_attack_and_lowers_physical_accuracy() {
 #[test]
 fn hustle_changes_attack_before_other_effects_chain_theirs() {
     // Thick Fat halves the Attack of a Fire move. Showdown applies Hustle's ×1.5 to the
-    // stat straight away, then the chain, so the two round separately.
+    // stat straight away, then the chain: Attack 101 becomes 151, then 75. Chaining both
+    // would give ×0.75 and 76.
+    let mut sylveon = set("sylveon", "hustle", &["firepunch"]);
+    sylveon.stat_points.atk = 16;
     let state = started(
-        [set("kangaskhan", "hustle", &["firepunch"]), plot("snorlax")],
-        [set("snorlax", "thickfat", &["nastyplot"]), plot("snorlax")],
+        [sylveon, plot("snorlax")],
+        [set("snorlax", "thickfat", &["nastyplot"]), plot("garchomp")],
     );
     let output = turn(&state, 0);
     let steps = output
@@ -252,11 +255,53 @@ fn hustle_changes_attack_before_other_effects_chain_theirs() {
         .find(|step| step.name == "attack-stat")
         .unwrap()
         .to;
+    assert_eq!(stat, 101);
     let attack = steps.iter().find(|step| step.name == "attack").unwrap();
-    // Showdown's `modify`: rounded to the nearest, halves down.
-    let modify = |value: u32, by: u32| (value * by + 2047) / 4096;
-    assert_eq!(attack.to, modify(modify(stat, 6144), 2048));
-    assert_eq!(attack.effects[0], ability("hustle"));
+    assert_eq!(attack.to, 75);
+    assert_eq!(attack.effects, [ability("hustle"), ability("thickfat")]);
+}
+
+#[test]
+fn lightning_rod_draws_a_move_aimed_at_a_partner_that_fainted() {
+    // Raichu goes first, then Machamp knocks out Aggron, and Snorlax's Thunderbolt,
+    // aimed at Aggron, is drawn to Raichu instead of failing.
+    let state = started(
+        [
+            set("snorlax", "honeygather", &["thunderbolt"]),
+            plot("aggron"),
+        ],
+        [
+            set("machamp", "honeygather", &["closecombat"]),
+            set("raichu", "lightningrod", &["nastyplot"]),
+        ],
+    );
+    let slot = |target| SlotChoice::Move {
+        index: 0,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(Some(Position::P1B)),
+            slot(None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            slot(Some(Position::P1B)),
+            slot(None),
+        ])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let aggron = PokemonId {
+        side: SideId::P1,
+        index: 1,
+    };
+    assert_eq!(output.state.pokemon(aggron).hp(), 0);
+    let activate = lines(&output, LineKind::Activate);
+    assert_eq!(activate.len(), 1);
+    assert_eq!(activate[0][1], Arg::Effect(ability("lightningrod")));
+    assert!(matches!(&activate[0][0], Arg::Pokemon(p) if p.looks_like == P2B));
+    // Nasty Plot's two, and one more from Lightning Rod.
+    assert_eq!(output.state.pokemon(P2B).boosts().get(BoostStat::Spa), 3);
 }
 
 #[test]

@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 232 of 1556 |
-| Battle engine scenarios matched | 128 of 195 |
+| Scenarios matched | 246 of 1556 |
+| Battle engine scenarios matched | 135 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 57 of 106 |
+| &emsp;in `attack/` | 64 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 104 of 1361 |
-| &emsp;in `ability/` | 31 of 427 |
+| Effect scenarios matched | 111 of 1361 |
+| &emsp;in `ability/` | 34 of 427 |
 | &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 37 of 634 |
+| &emsp;in `move/` | 41 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 209 of 331 |
-| Battle engine blocks not run | 0 | 306 |
-| Outcomes of the battle engine's rolls | 63 of 63 | 52 of 63 |
-| Effects tested in full | 665 of 665 | 44 of 665 |
+| Battle engine methods run in full | 331 of 331 | 211 of 331 |
+| Battle engine blocks not run | 0 | 295 |
+| Outcomes of the battle engine's rolls | 63 of 63 | 53 of 63 |
+| Effects tested in full | 665 of 665 | 49 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 105 | 13 | 689 | 807 |
+| Effects with code | 110 | 13 | 684 | 807 |
 | &emsp;Abilities | 53 | 6 | 256 | 315 |
 | &emsp;Items | 32 | 7 | 139 | 178 |
-| &emsp;Moves | 11 | 0 | 269 | 280 |
+| &emsp;Moves | 16 | 0 | 264 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
 
 ## What stopped the scenarios
@@ -49,25 +49,26 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | | Scenarios |
 |---|---|
 | unported: ability: Infiltrator | 24 |
-| unported: move: Super Fang | 19 |
 | unported: item: Metronome | 18 |
 | unported: ability: Static | 16 |
 | unported: ability: Commander | 15 |
 | unported: item: Leftovers | 13 |
 | unported: move: Substitute | 13 |
+| unported: move: Sandstorm | 11 |
 | unported: ability: Disguise | 10 |
 | unported: ability: Magic Bounce | 10 |
+| unported: move: Protect | 10 |
+| unported: move: Rain Dance | 10 |
+| unported: move: Sunny Day | 10 |
 | unported: ability: Limber | 9 |
 | unported: ability: Magic Guard | 9 |
 | unported: ability: Mold Breaker | 9 |
 | unported: ability: Stance Change | 9 |
-| unported: move: Protect | 9 |
 | unported: move: Will-O-Wisp | 9 |
 | unported: ability: Torrent | 8 |
 | unported: item: Iron Ball | 8 |
 | unported: move: Facade | 8 |
 | unported: move: Future Sight | 8 |
-| unported: move: Sandstorm | 8 |
 | unported: move: Solar Beam | 8 |
 | unported: move: Taunt | 8 |
 | unported: ability: Flash Fire | 7 |
@@ -77,6 +78,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Endure | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Gravity | 7 |
+| unported: move: Snowscape | 7 |
 | unported: move: Stockpile | 7 |
 | unported: ability: Effect Spore | 6 |
 | unported: ability: Flame Body | 6 |
@@ -88,11 +90,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Light Screen | 6 |
 | unported: move: Mean Look | 6 |
 | unported: move: Misty Terrain | 6 |
-| unported: move: Rain Dance | 6 |
 | unported: move: Reflect | 6 |
 | unported: move: Shell Side Arm | 6 |
 | unported: move: Stealth Rock | 6 |
-| unported: move: Sunny Day | 6 |
 | unported: ability: Cute Charm | 5 |
 | unported: ability: Insomnia | 5 |
 | unported: ability: Klutz | 5 |
@@ -115,7 +115,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Safeguard | 5 |
 | unported: move: Spiky Shield | 5 |
 | unported: move: Terrain Pulse | 5 |
-| unported: move: Thunder | 5 |
 | unported: move: Toxic Spikes | 5 |
 | unported: move: Weather Ball | 5 |
 | unported: move: Wonder Room | 5 |
@@ -145,19 +144,18 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Magnet Rise | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
-| unported: move: Pollen Puff | 4 |
 | unported: move: Psychic Terrain | 4 |
 | unported: move: Raging Bull | 4 |
 | unported: move: Shed Tail | 4 |
 | unported: move: Simple Beam | 4 |
 | unported: move: Sleep Powder | 4 |
 | unported: move: Sleep Talk | 4 |
-| unported: move: Snowscape | 4 |
 | unported: move: Throat Chop | 4 |
 | unported: move: Toxic | 4 |
 | unported: move: Transform | 4 |
-| unported: move: Tri Attack | 4 |
 | unported: move: Triple Axel | 4 |
+| unported: status: brn | 4 |
+| unported: status: frz | 4 |
 | unported: Curse from a Ghost type | 3 |
 | unported: Cursed Body disabling a move | 3 |
 | unported: ability: Anticipation | 3 |
@@ -220,9 +218,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Smack Down | 3 |
 | unported: move: Solar Blade | 3 |
 | unported: move: Stone Axe | 3 |
+| unported: move: Strength Sap | 3 |
 | unported: move: Wish | 3 |
 | unported: move: Yawn | 3 |
-| unported: status: frz | 3 |
 | unported: Struggle | 2 |
 | unported: a side effect's confusion | 2 |
 | unported: ability: Anger Point | 2 |
@@ -323,6 +321,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Power Trick | 2 |
 | unported: move: Psych Up | 2 |
 | unported: move: Psychic Fangs | 2 |
+| unported: move: Psychic Noise | 2 |
 | unported: move: Quick Guard | 2 |
 | unported: move: Rage Powder | 2 |
 | unported: move: Recycle | 2 |
@@ -333,10 +332,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Sparkling Aria | 2 |
 | unported: move: Spikes | 2 |
 | unported: move: Spirit Shackle | 2 |
-| unported: move: Steel Beam | 2 |
 | unported: move: Steel Roller | 2 |
 | unported: move: Stomping Tantrum | 2 |
-| unported: move: Strength Sap | 2 |
 | unported: move: Stuff Cheeks | 2 |
 | unported: move: Sucker Punch | 2 |
 | unported: move: Swagger | 2 |
@@ -487,7 +484,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Expanding Force | 1 |
 | unported: move: Explosion | 1 |
 | unported: move: Fairy Lock | 1 |
-| unported: move: Feint | 1 |
 | unported: move: Fell Stinger | 1 |
 | unported: move: Fickle Beam | 1 |
 | unported: move: Flail | 1 |
@@ -520,7 +516,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Power Split | 1 |
 | unported: move: Power Swap | 1 |
 | unported: move: Power Trip | 1 |
-| unported: move: Psychic Noise | 1 |
 | unported: move: Rage Fist | 1 |
 | unported: move: Reversal | 1 |
 | unported: move: Roost | 1 |
@@ -549,7 +544,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Whirlpool | 1 |
 | unported: move: Wide Guard | 1 |
 | unported: move: Worry Seed | 1 |
-| unported: status: brn | 1 |
 | unported: status: tox | 1 |
 
 ## What stopped the random battles
@@ -821,8 +815,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/berserk-two-hits | unported: ability: Berserk |
 | ability/big-pecks-blocks-screech | unported: ability: Big Pecks |
 | ability/big-pecks-blocks-silently | unported: ability: Big Pecks |
-| ability/blaze-boosts-physical | unported: move: Super Fang |
-| ability/blaze-boosts-special | unported: move: Super Fang |
+| ability/blaze-boosts-physical | unported: status: brn |
+| ability/blaze-boosts-special | unported: status: brn |
 | ability/bulletproof-blocks-shadow-ball | unported: ability: Bulletproof |
 | ability/cheek-pouch-heals-after-berry | unported: ability: Cheek Pouch |
 | ability/chlorophyll-doubles-speed-in-sun | unported: move: Sunny Day |
@@ -1048,8 +1042,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/opportunist-copies-switch-in-boost | unported: ability: Opportunist |
 | ability/overcoat-blocks-powder | unported: ability: Overcoat |
 | ability/overcoat-on-grass-type | unported: ability: Overcoat |
-| ability/overgrow-boosts-physical | unported: move: Super Fang |
-| ability/overgrow-boosts-special | unported: move: Super Fang |
+| ability/overgrow-boosts-physical | match |
+| ability/overgrow-boosts-special | match |
 | ability/own-tempo-blocks-confusion | unported: ability: Own Tempo |
 | ability/own-tempo-cures-confusion | unported: ability: Own Tempo |
 | ability/parental-bond-hits-twice | unported: item: Kangaskhanite |
@@ -1092,7 +1086,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/regenerator-at-full-hp | unported: ability: Regenerator |
 | ability/regenerator-switch-out | unported: ability: Regenerator |
 | ability/ripen-doubles-resist-berry | unported: move: Avalanche |
-| ability/ripen-doubles-sitrus-berry | unported: move: Super Fang |
+| ability/ripen-doubles-sitrus-berry | match |
 | ability/ripen-mentions-leftovers | unported: item: Leftovers |
 | ability/rivalry-depends-on-gender | unported: ability: Rivalry |
 | ability/rock-head-no-recoil | match |
@@ -1229,18 +1223,18 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/base-power-halved-to-zero-deals-no-damage | unported: move: Endure |
 | attack/blaze-and-thick-fat | match |
 | attack/bright-powder-and-gravity | unported: move: Gravity |
-| attack/bright-powder-and-wide-lens | unported: move: Thunder |
+| attack/bright-powder-and-wide-lens | match |
 | attack/burn-halves-attack | unported: status: brn |
 | attack/charcoal-and-helping-hand | match |
 | attack/charge-and-electric-terrain | match |
 | attack/charge-beam-raises-special-attack-only-sometimes | match |
 | attack/comeuppance-fails-without-damage-taken | unported: move: Comeuppance |
-| attack/compound-eyes-and-bright-powder | unported: move: Thunder |
+| attack/compound-eyes-and-bright-powder | match |
 | attack/compound-eyes-and-gravity | unported: move: Gravity |
-| attack/compound-eyes-and-sand-veil | unported: move: Thunder |
+| attack/compound-eyes-and-sand-veil | match |
 | attack/crit-ignores-attackers-lowered-attack | match |
 | attack/crit-ignores-defense-boost | match |
-| attack/damage-rounded-to-zero-deals-one | unported: move: Feint |
+| attack/damage-rounded-to-zero-deals-one | match |
 | attack/damage-with-stat-stages | match |
 | attack/damp-and-metronome | unported: item: Metronome |
 | attack/draco-meteor-at-the-lowest-stage | unported: move: Rest |
@@ -1270,7 +1264,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/life-orb-and-passho-berry | match |
 | attack/lowers-own-stats | unported: ability: Flash Fire |
 | attack/meteor-mash-raises-attack-only-sometimes | match |
-| attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: move: Pollen Puff |
+| attack/move-aimed-at-a-fainted-partner-does-not-retarget | match |
 | attack/move-retargets-when-its-target-faints | match |
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | match |
@@ -1307,7 +1301,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/spread-hits-partner | match |
 | attack/spread-one-misses | match |
 | attack/stab-and-super-effective | unported: ability: Flame Body |
-| attack/steel-beam-costs-half-its-users-hp | unported: move: Steel Beam |
+| attack/steel-beam-costs-half-its-users-hp | match |
 | attack/steel-wing-raises-defense-only-sometimes | match |
 | attack/storm-drain-and-counter | unported: move: Counter |
 | attack/sturdy-and-endure | unported: move: Endure |
@@ -1322,7 +1316,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
-| attack/tri-attack-usually-does-nothing-more | unported: move: Tri Attack |
+| attack/tri-attack-usually-does-nothing-more | match |
 | attack/triple-axel-accuracy-with-lowered-accuracy | unported: move: Triple Axel |
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: move: Triple Axel |
 | attack/triple-axel-accuracy-with-stages | unported: move: Triple Axel |
@@ -1971,15 +1965,15 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/misty-terrain-stops-yawn-taking-effect | unported: move: Misty Terrain |
 | move/misty-terrain-weakens-dragon-moves | unported: move: Misty Terrain |
 | move/moonlight-heals-half | unported: move: Moonlight |
-| move/moonlight-heals-less-in-rain | unported: move: Super Fang |
-| move/moonlight-heals-less-in-sandstorm | unported: move: Super Fang |
-| move/moonlight-heals-less-in-snow | unported: move: Super Fang |
-| move/moonlight-heals-more-in-sun | unported: move: Super Fang |
+| move/moonlight-heals-less-in-rain | unported: move: Rain Dance |
+| move/moonlight-heals-less-in-sandstorm | unported: move: Sandstorm |
+| move/moonlight-heals-less-in-snow | unported: move: Snowscape |
+| move/moonlight-heals-more-in-sun | unported: move: Sunny Day |
 | move/morning-sun-heals-half | unported: move: Morning Sun |
-| move/morning-sun-heals-less-in-rain | unported: move: Super Fang |
-| move/morning-sun-heals-less-in-sandstorm | unported: move: Super Fang |
-| move/morning-sun-heals-less-in-snow | unported: move: Super Fang |
-| move/morning-sun-heals-more-in-sun | unported: move: Super Fang |
+| move/morning-sun-heals-less-in-rain | unported: move: Rain Dance |
+| move/morning-sun-heals-less-in-sandstorm | unported: move: Sandstorm |
+| move/morning-sun-heals-less-in-snow | unported: move: Snowscape |
+| move/morning-sun-heals-more-in-sun | unported: move: Sunny Day |
 | move/mortal-spin-clears-side-through-substitute | unported: move: Leech Seed |
 | move/mortal-spin-clears-users-side | unported: move: Leech Seed |
 | move/no-retreat-raises-stats-and-traps | unported: move: No Retreat |
@@ -2005,9 +1999,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/pluck-cannot-take-item | unported: item: Leftovers |
 | move/pluck-eats-berry | unported: move: Pluck |
 | move/pluck-eats-leppa-berry | unported: item: Leppa Berry |
-| move/pollen-puff-blocked-by-heal-block | unported: move: Pollen Puff |
-| move/pollen-puff-damages-foe | unported: move: Pollen Puff |
-| move/pollen-puff-heals-partner | unported: move: Pollen Puff |
+| move/pollen-puff-blocked-by-heal-block | unported: move: Psychic Noise |
+| move/pollen-puff-damages-foe | match |
+| move/pollen-puff-heals-partner | match |
 | move/poltergeist-uses-targets-item | unported: item: Metronome |
 | move/power-split-averages-attacks | unported: move: Power Split |
 | move/power-swap-swaps-attack-boosts | unported: move: Power Swap |
@@ -2137,7 +2131,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/spite-drains-pp | match |
 | move/spite-has-no-effect-on-struggle | unported: move: Taunt |
 | move/stealth-rock-hurts-by-type | unported: move: Stealth Rock |
-| move/steel-beam-costs-hp | unported: move: Steel Beam |
+| move/steel-beam-costs-hp | unported: move: Protect |
 | move/steel-beam-with-parental-bond | unported: item: Kangaskhanite |
 | move/steel-roller-ends-terrain-through-substitute | unported: move: Steel Roller |
 | move/steel-roller-needs-terrain | unported: move: Steel Roller |
@@ -2150,7 +2144,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/stone-axe-with-sheer-force | unported: move: Stone Axe |
 | move/stored-power-stronger-with-boosts | unported: move: Stored Power |
 | move/strength-sap-at-full-hp | unported: move: Strength Sap |
-| move/strength-sap-fails-at-lowest-attack | unported: move: Super Fang |
+| move/strength-sap-fails-at-lowest-attack | unported: move: Strength Sap |
 | move/strength-sap-heals-by-attack | unported: move: Strength Sap |
 | move/struggle-recoil-after-rocky-helmet-knocks-out-its-user | unported: item: Rocky Helmet |
 | move/struggle-recoils-when-disguise-takes-the-hit | unported: ability: Disguise |
@@ -2172,7 +2166,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/sucker-punch-fails-if-target-moved | unported: move: Sucker Punch |
 | move/sucker-punch-hits-attacking-target | unported: move: Sucker Punch |
 | move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: move: Sunny Day |
-| move/super-fang-halves-hp | unported: move: Super Fang |
+| move/super-fang-halves-hp | match |
 | move/supercell-slam-crashes | unported: move: Supercell Slam |
 | move/swallow-at-full-hp | unported: move: Stockpile |
 | move/swallow-heals-half-with-two-stockpiles | unported: move: Stockpile |
@@ -2188,10 +2182,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/switcheroo-swaps-items | unported: item: Metronome |
 | move/switcheroo-takes-item | unported: item: Metronome |
 | move/synthesis-heals-half | unported: move: Synthesis |
-| move/synthesis-heals-less-in-rain | unported: move: Super Fang |
-| move/synthesis-heals-less-in-sandstorm | unported: move: Super Fang |
-| move/synthesis-heals-less-in-snow | unported: move: Super Fang |
-| move/synthesis-heals-more-in-sun | unported: move: Super Fang |
+| move/synthesis-heals-less-in-rain | unported: move: Rain Dance |
+| move/synthesis-heals-less-in-sandstorm | unported: move: Sandstorm |
+| move/synthesis-heals-less-in-snow | unported: move: Snowscape |
+| move/synthesis-heals-more-in-sun | unported: move: Sunny Day |
 | move/syrup-bomb-ends-when-user-leaves | unported: move: Syrup Bomb |
 | move/syrup-bomb-lowers-speed-each-turn | unported: move: Syrup Bomb |
 | move/tailwind-doubles-speed | match |
@@ -2212,8 +2206,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/thief-steals-item | unported: item: Metal Coat |
 | move/throat-chop-stops-called-move | unported: move: Throat Chop |
 | move/throat-chop-stops-sound-moves | unported: move: Throat Chop |
-| move/thunder-in-rain | unported: move: Thunder |
-| move/thunder-in-sun | unported: move: Thunder |
+| move/thunder-in-rain | unported: move: Rain Dance |
+| move/thunder-in-sun | unported: move: Sunny Day |
 | move/thunder-wave-fails-on-a-burned-pokemon | unported: move: Will-O-Wisp |
 | move/tidy-up-clears-field | unported: move: Stealth Rock |
 | move/tidy-up-with-nothing-to-clear | unported: move: Tidy Up |
@@ -2231,9 +2225,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/transform-copies-target | unported: move: Transform |
 | move/transform-fails-on-illusion | unported: ability: Illusion |
 | move/transform-fails-on-transformed-target | unported: move: Transform |
-| move/tri-attack-burns | unported: move: Tri Attack |
-| move/tri-attack-freezes | unported: move: Tri Attack |
-| move/tri-attack-paralyzes | unported: move: Tri Attack |
+| move/tri-attack-burns | unported: status: brn |
+| move/tri-attack-freezes | unported: status: frz |
+| move/tri-attack-paralyzes | match |
 | move/trick-blocked-by-sticky-hold | unported: item: Metronome |
 | move/trick-cannot-give-away-mega-stone | unported: item: Gardevoirite |
 | move/trick-cannot-give-mega-stone-to-its-owner | unported: item: Metagrossite |
