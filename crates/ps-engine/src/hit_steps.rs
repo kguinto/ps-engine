@@ -330,8 +330,8 @@ fn try_hit_effects(
     Ok(true)
 }
 
-/// What the target's and the user's effects make of a move's accuracy together, as
-/// Showdown's `ModifyAccuracy` event.
+/// What the target's and the user's effects and Gravity make of a move's accuracy
+/// together, as Showdown's `ModifyAccuracy` event.
 fn modified(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -347,8 +347,45 @@ fn modified(
         hook.map(|hook| (hook.priority, hook.run))
     });
     let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
-    Ok(gathered
+    let by_effects = gathered
         .into_iter()
-        .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
-        .fold(Modifier::ONE, Modifier::chain))
+        .filter_map(|handler| {
+            (handler.hook)(battle, handler.holder, usable).map(|m| (handler.priority, m))
+        })
+        .collect();
+    Ok(chain_with_gravity(
+        by_effects,
+        moves::gravity::accuracy(battle),
+    ))
+}
+
+/// Chains the Pokémon's effects' multipliers, in order with their priorities, and
+/// Gravity's, if it's there. Gravity, a condition on the field, has priority 0 and sorts
+/// as if it had a Speed of 0: after the Pokémon's effects at 0 or above, before those
+/// below, such as Compound Eyes's at -1 and Wide Lens's at -2. Each chain is rounded, so
+/// the order can matter.
+fn chain_with_gravity(by_effects: Vec<(i8, Modifier)>, gravity: Option<Modifier>) -> Modifier {
+    let (first, after): (Vec<_>, Vec<_>) = by_effects
+        .into_iter()
+        .partition(|(priority, _)| *priority >= 0);
+    let chain = |from, list: Vec<(i8, Modifier)>| {
+        list.into_iter().map(|(_, m)| m).fold(from, Modifier::chain)
+    };
+    let modifier = chain(Modifier::ONE, first);
+    let modifier = gravity.map_or(modifier, |gravity| modifier.chain(gravity));
+    chain(modifier, after)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gravity_chains_before_effects_at_negative_priority() {
+        // Compound Eyes (-1) and Wide Lens (-2) under Gravity: Showdown's order gives
+        // 9780; Gravity last would give 9781.
+        let effects = vec![(-1, Modifier::of(5325)), (-2, Modifier::of(4505))];
+        let chained = chain_with_gravity(effects, Some(Modifier::of(6840)));
+        assert_eq!(chained, Modifier::of(9780));
+    }
 }

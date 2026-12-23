@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     ConditionHooks, ConditionKind, ConditionResidual, Conditions, EffectState, terrain, weather,
 };
-use crate::moves::trickroom;
+use crate::moves::{gravity, trickroom, wonderroom};
 use crate::{ConditionId, Effect, MoveId};
 
 /// The conditions on the whole field.
@@ -161,14 +161,20 @@ impl ConditionKind for Terrain {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
 pub enum PseudoWeather {
+    /// Gravity.
+    Gravity,
     /// Trick Room.
     TrickRoom,
+    /// Wonder Room.
+    WonderRoom,
 }
 
 impl PseudoWeather {
     pub(super) const fn hooks(self) -> &'static ConditionHooks {
         match self {
+            Self::Gravity => &gravity::CONDITION,
             Self::TrickRoom => &trickroom::CONDITION,
+            Self::WonderRoom => &wonderroom::CONDITION,
         }
     }
 }
@@ -176,7 +182,9 @@ impl PseudoWeather {
 impl ConditionKind for PseudoWeather {
     fn id(&self) -> &'static str {
         match self {
+            Self::Gravity => "gravity",
             Self::TrickRoom => "trickroom",
+            Self::WonderRoom => "wonderroom",
         }
     }
 
@@ -222,8 +230,14 @@ mod tests {
             assert_eq!(json["id"], terrain.id());
             let _ = terrain.move_id();
         }
-        let json = serde_json::to_value(PseudoWeather::TrickRoom).unwrap();
-        assert_eq!(json["id"], PseudoWeather::TrickRoom.id());
-        PseudoWeather::TrickRoom.effect();
+        for pseudo_weather in [
+            PseudoWeather::Gravity,
+            PseudoWeather::TrickRoom,
+            PseudoWeather::WonderRoom,
+        ] {
+            let json = serde_json::to_value(pseudo_weather).unwrap();
+            assert_eq!(json["id"], pseudo_weather.id());
+            pseudo_weather.effect();
+        }
     }
 }

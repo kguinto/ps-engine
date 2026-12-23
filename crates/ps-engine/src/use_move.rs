@@ -125,6 +125,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         Arg::Effect(Effect::Move(id)),
         shown,
     ];
+    // Wonder Room's `onModifyMove` hints before the move is shown.
+    moves::wonderroom::hint(battle, &usable);
     battle.add_move_line(args);
     say_drawn(battle, &aim);
     pressure(battle, &usable, user, &aim.targets);

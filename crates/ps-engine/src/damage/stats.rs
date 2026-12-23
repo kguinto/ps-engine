@@ -11,6 +11,19 @@
 //! Effects that change the same stat go by priority, then their holders' recorded
 //! speed, then conditions, abilities and items. `damage.rs` uses these, and the trace
 //! shows them as the `attack-stat`, `attack`, `defence-stat` and `defence` steps.
+//!
+//! A physical move uses Attack against Defense and a special one Special Attack against
+//! Special Defense, unless its data names others, as Body Press's attacks with Defense
+//! and Psyshock's hits Defense. Wonder Room swaps Defense and Special Defense
+//! (`moves/wonderroom.rs`) in two places, as Showdown does:
+//!
+//! - every Pokémon's values of the two, though not their stages, as Showdown's
+//!   `calculateStat` does, which confusion's hit on its holder uses too;
+//! - a move that attacks with a defending stat attacks with the other, stages and all,
+//!   as Showdown's `getDamage` does.
+//!
+//! So Body Press, under Wonder Room, attacks with Special Defense's stage and, by the
+//! first swap, Defense's value again. That's intended: it's what Showdown does.
 
 use ps_data::{MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
@@ -20,29 +33,53 @@ use crate::battle::Battle;
 use crate::conditions::FlashFire;
 use crate::effects::{self, ModifyStat};
 use crate::modifier::Modifier;
+use crate::moves::wonderroom;
 use crate::speed::staged;
 use crate::{AbilityId, BoostStat, ConditionId, Effect, PokemonId, TypeName};
 
-/// Which stat a move attacks with and which it hits, before effects.
-fn stats(hit: &Hit<'_>) -> (StatIdExceptHp, StatIdExceptHp) {
+/// The stat a hit attacks with, by its data, before Wonder Room.
+fn listed_attacking(hit: &Hit<'_>) -> StatIdExceptHp {
     let data = hit.usable.data;
-    let physical = data.category == MoveCategory::Physical;
-    let attack = data.override_offensive_stat.unwrap_or(if physical {
-        StatIdExceptHp::Atk
-    } else {
-        StatIdExceptHp::Spa
-    });
-    let defense = data.override_defensive_stat.unwrap_or(if physical {
-        StatIdExceptHp::Def
-    } else {
-        StatIdExceptHp::Spd
-    });
-    (attack, defense)
+    data.override_offensive_stat
+        .unwrap_or(if data.category == MoveCategory::Physical {
+            StatIdExceptHp::Atk
+        } else {
+            StatIdExceptHp::Spa
+        })
 }
 
-/// A Pokémon's stat at a stage, as Showdown's `calculateStat`.
+/// The stat a hit attacks with. Under Wonder Room, a move that attacks with a defending
+/// stat attacks with the other.
+fn attacking(battle: &Battle<'_>, hit: &Hit<'_>) -> StatIdExceptHp {
+    let stat = listed_attacking(hit);
+    if hit.usable.data.override_offensive_stat.is_some() && wonderroom::on(battle) {
+        wonderroom::swapped(stat)
+    } else {
+        stat
+    }
+}
+
+/// The stat a hit's target defends with.
+fn defending(hit: &Hit<'_>) -> StatIdExceptHp {
+    let data = hit.usable.data;
+    data.override_defensive_stat
+        .unwrap_or(if data.category == MoveCategory::Physical {
+            StatIdExceptHp::Def
+        } else {
+            StatIdExceptHp::Spd
+        })
+}
+
+/// A Pokémon's stat at a stage, as Showdown's `calculateStat`, which confusion's hit on
+/// its holder uses too. Wonder Room swaps the defending stats' values, though not their
+/// stages.
 pub(crate) fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, stage: i8) -> u32 {
     let table = battle.state.pokemon(id).stats();
+    let stat = if wonderroom::on(battle) {
+        wonderroom::swapped(stat)
+    } else {
+        stat
+    };
     let value = match stat {
         StatIdExceptHp::Atk => table.atk,
         StatIdExceptHp::Def => table.def,
@@ -54,6 +91,7 @@ pub(crate) fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, 
     u32::try_from(staged).expect("stats aren't negative")
 }
 
+/// The stage that goes with a stat.
 const fn boost_stat(stat: StatIdExceptHp) -> BoostStat {
     match stat {
         StatIdExceptHp::Atk => BoostStat::Atk,
@@ -78,7 +116,7 @@ pub(super) fn attack_stat(
         Some(OverrideOffensivePokemon::Target) => hit.target,
         _ => hit.user,
     };
-    let (stat, _) = stats(hit);
+    let stat = attacking(battle, hit);
     let mut stage = battle
         .state
         .pokemon(attacker)
@@ -200,7 +238,7 @@ pub(super) fn defense_stat(
     crit: bool,
     steps: &mut Steps,
 ) -> u32 {
-    let (_, stat) = stats(hit);
+    let stat = defending(hit);
     let target = battle.state.pokemon(hit.target);
     let mut stage = target.boosts().get(boost_stat(stat));
     if hit.usable.data.ignore_defensive == Some(true) || (crit && stage > 0) {
