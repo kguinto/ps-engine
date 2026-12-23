@@ -25,6 +25,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 };
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, _, target| {
         let pokemon = battle.state.pokemon(target);

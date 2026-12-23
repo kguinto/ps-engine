@@ -2,16 +2,17 @@
 //! the moves the engine can use (`moves.rs`).
 //!
 //! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
-//! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
-//! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
-//! taken, or the move can't be used if there's none left. The log says the move was
-//! used. Metronome's condition counts it (Showdown's `TryMove`). Then the steps that
-//! decide which targets it reaches run (`hit_steps.rs`); the move counts as having
-//! worked if it reaches one (`move_result.rs`). Then
+//! (`moves/chillyreception.rs`). Sleep, a flinch, a foe's Imprison, confusion or
+//! paralysis may stop the move (`move_checks.rs`). PP is taken, or the move can't be used
+//! if there's none left. The log says the move was used. Metronome's condition counts it
+//! (Showdown's `TryMove`). The move's own checks that it can be used come next, as Rest's
+//! and Protect's (`move_checks.rs`). Then the steps that decide which targets it reaches
+//! run (`hit_steps.rs`); the move counts as having worked if it reaches one
+//! (`move_result.rs`). Then
 //! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
 //! status, or does what its code does instead; Showdown writes `-fail` for one only where
 //! something said it failed: healing at full HP, a status that can't start
-//! (`changes.rs`), forcing a switch with no one to bring in, or its code. A move such as
+//! (`set_status.rs`), forcing a switch with no one to bring in, or its code. A move such as
 //! Roar marks its target to be forced out (`drag.rs`). Stats that can't go any further
 //! say so on their own lines. Last, effects that act after any move do.
 //!
@@ -31,14 +32,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
-use crate::conditions::{ChoiceLock, Flinch, Volatile};
+use crate::conditions::{ChoiceLock, Volatile};
 use crate::drag;
 use crate::effects;
 use crate::hit_steps;
+use crate::move_checks;
 use crate::move_result;
 use crate::moves::{self, Usable};
-use crate::paralysis;
 use crate::recharge;
+use crate::set_status::Outcome;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
@@ -91,12 +93,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     )?;
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
-    // A flinch, then a foe's Imprison, then paralysis may stop the move, by Showdown's
-    // priorities in `BeforeMove`.
-    if flinched(battle, user)
-        || moves::imprison::stops_move(battle, user, id)?
-        || paralysis::stops_move(battle, user, position)?
-    {
+    if move_checks::stopped_before(battle, user, position, id)? {
         // Showdown's `MoveAborted`.
         moves::charge::move_aborted(battle, user, id);
         return Ok(());
@@ -134,12 +131,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+    } else {
+        move_result::try_move(battle, user, &usable);
+    }
+    // A move with no target ends here, as does one that fails its own check.
+    if aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user) {
         effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
     }
-
-    move_result::try_move(battle, user, &usable);
 
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
@@ -149,7 +149,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::Accuracy,
     };
-    let reached = if prepared(battle, &usable, user, occurrence)? {
+    let reached = if move_checks::prepared(battle, &usable, user, occurrence)? {
         hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
     } else {
         Vec::new()
@@ -197,26 +197,6 @@ fn status_move(
     apply(battle, usable, user, target, occurrence)
 }
 
-/// A flinch stops a move before PP is taken, and before effects that act after a move,
-/// saying so: Showdown's `BeforeMove` for it. Says whether it did.
-fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
-    if battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .get::<Flinch>()
-        .is_none()
-    {
-        return false;
-    }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Text("flinch".into()),
-    ];
-    battle.add(LineKind::Cant, args);
-    true
-}
-
 /// What the user's conditions do after its move, to run with the other effects that act
 /// then: Charge ending after an Electric move.
 fn own_after_move(
@@ -225,25 +205,6 @@ fn own_after_move(
     id: MoveId,
 ) -> Option<(PokemonId, Effect, effects::Hook)> {
     moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
-}
-
-/// Whether the move can go ahead, by its own check (`moves::prepare_hit`), as Showdown's
-/// `PrepareHit`: if not, it fails, with `-fail` and `[still]`.
-fn prepared(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    occurrence: u8,
-) -> Result<bool, StepError> {
-    let Some(prepare) = moves::prepare_hit(usable.id) else {
-        return Ok(true);
-    };
-    if prepare(battle, user, usable.id, occurrence)? {
-        return Ok(true);
-    }
-    battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-    battle.attr_last_move(Tag::Still, None);
-    Ok(false)
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
@@ -379,13 +340,10 @@ fn apply(
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
     }
-    // Flower Veil stopping the status isn't ported.
-    if let Some(status) = usable.data.status {
-        effects::stops_status(battle, target, status, user)?;
-    }
-    // A status that can't start stops the rest of what the move does.
+    // A status that can't start stops the rest of what the move does, saying nothing
+    // more.
     if let Some(status) = usable.data.status
-        && !battle.set_status_by_move(target, status, user)?
+        && battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started
     {
         return Ok(());
     }

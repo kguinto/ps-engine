@@ -236,7 +236,7 @@ fn flower_veil_blocks_drops_to_grass_types_beside_it() {
 }
 
 #[test]
-fn flower_veil_stopping_a_status_is_not_supported_yet() {
+fn flower_veil_keeps_a_status_off_a_grass_type_beside_it() {
     let state = started(
         [
             set("kangaskhan", "honeygather", &["thunderwave"]),
@@ -247,10 +247,12 @@ fn flower_veil_stopping_a_status_is_not_supported_yet() {
             set("florges", "flowerveil", &["nastyplot"]),
         ],
     );
-    assert_eq!(
-        turn(&state, true).unwrap_err(),
-        StepError::Unported("ability: Flower Veil stopping a status".into())
-    );
+    let output = turn(&state, true).unwrap();
+    assert_eq!(output.state.pokemon(TARGET).status(), None);
+    // Thunder Wave has no side effects, so Flower Veil says so, and the move doesn't
+    // say it failed as well.
+    assert_eq!(lines(&output, LineKind::Block).len(), 1);
+    assert!(lines(&output, LineKind::Fail).is_empty());
 }
 
 #[test]

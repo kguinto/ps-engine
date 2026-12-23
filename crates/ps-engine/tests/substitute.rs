@@ -128,7 +128,7 @@ fn behind_substitute() -> (BattleState, u16) {
             snorlax(&["nastyplot"]),
         ],
         vec![
-            snorlax(&["bodyslam", "thunderwave", "nastyplot"]),
+            snorlax(&["bodyslam", "thunderwave", "nastyplot", "bulletseed"]),
             snorlax(&["nastyplot"]),
         ],
     );
@@ -168,4 +168,47 @@ fn a_status_move_fails_at_a_substitute() {
         2,
         "Substitute again, and Thunder Wave"
     );
+}
+
+#[test]
+fn a_multi_hit_move_that_breaks_the_substitute_hits_its_holder_with_the_rest() {
+    let (state, max) = behind_substitute();
+    let hits = ("t2:p2a:bulletseed:hits", RollValue::Number(5));
+    let output = turn(&state, 0, 3, &[hits]);
+    let lines = lines(&output);
+    let broke = lines
+        .iter()
+        .position(|line| line.kind == LineKind::VolatileEnd)
+        .expect("the substitute breaks");
+    // The hits after it reach Pikachu itself.
+    assert!(
+        lines[broke..]
+            .iter()
+            .any(|line| line.kind == LineKind::Damage)
+    );
+    assert!(output.state.pokemon(P1A).hp() < max - max / 4);
+}
+
+#[test]
+fn an_attacks_own_stat_change_happens_behind_a_substitute() {
+    let state = started(
+        vec![
+            set("pikachu", "honeygather", &["substitute"]),
+            snorlax(&["nastyplot"]),
+        ],
+        vec![
+            snorlax(&["nastyplot", "flamecharge"]),
+            snorlax(&["nastyplot"]),
+        ],
+    );
+    let up = turn(&state, 0, 0, &[]);
+    let p2a = PokemonId {
+        side: SideId::P2,
+        index: 0,
+    };
+    let hit = turn(&up.state, 0, 1, &[]);
+    assert!(
+        kinds(&hit).contains(&LineKind::Activate) || kinds(&hit).contains(&LineKind::VolatileEnd)
+    );
+    assert_eq!(hit.state.pokemon(p2a).boosts().spe, 1);
 }

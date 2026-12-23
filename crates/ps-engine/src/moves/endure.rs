@@ -31,6 +31,7 @@ pub(crate) fn effect() -> Effect {
 }
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         battle.start_volatile(user, Volatile::Endure(Endure {}), Some(1));

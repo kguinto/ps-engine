@@ -9,6 +9,7 @@ mod drizzle;
 mod drought;
 mod electricsurge;
 mod fairyaura;
+mod flamebody;
 mod flowerveil;
 mod friendguard;
 mod furcoat;
@@ -19,6 +20,7 @@ mod hugepower;
 mod hustle;
 mod hypercutter;
 mod innerfocus;
+mod insomnia;
 mod intimidate;
 mod keeneye;
 mod lightningrod;
@@ -47,6 +49,7 @@ mod stall;
 mod stormdrain;
 mod sturdy;
 mod suctioncups;
+mod sweetveil;
 mod swiftswim;
 mod technician;
 mod thickfat;
@@ -55,8 +58,6 @@ mod unnerve;
 mod voltabsorb;
 
 pub(crate) use sheerforce::drops_side_effects;
-
-pub(crate) use flowerveil::stops_status;
 
 use super::Hooks;
 use crate::battle::Battle;
@@ -79,6 +80,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
+        "flamebody" => flamebody::HOOKS,
         "flowerveil" => flowerveil::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,
@@ -89,6 +91,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hustle" => hustle::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
+        "insomnia" => insomnia::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
@@ -117,6 +120,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "stormdrain" => stormdrain::HOOKS,
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
+        "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "technician" => technician::HOOKS,
         "thickfat" => thickfat::HOOKS,
