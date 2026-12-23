@@ -23,6 +23,7 @@
 //! and Tri Attack's are. Anything else stops the battle with an error naming it when it's used.
 
 mod batonpass;
+pub(crate) mod bellydrum;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod curse;
@@ -30,6 +31,7 @@ pub(crate) mod dragoncheer;
 pub(crate) mod endure;
 pub(crate) mod gravity;
 mod growth;
+mod haze;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
@@ -151,6 +153,7 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "batonpass" => batonpass::HOOKS,
+        "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
@@ -158,6 +161,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "growth" => growth::HOOKS,
+        "haze" => haze::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
