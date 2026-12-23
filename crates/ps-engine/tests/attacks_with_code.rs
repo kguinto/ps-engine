@@ -97,7 +97,7 @@ fn play(
         chosen: &chosen,
         rest: Rest::Likeliest,
     };
-    step(state, &choices, rolls)
+    step(state, &choices, rolls).map_err(|stopped| stopped.error)
 }
 
 /// The lines of a kind, as everyone sees them.

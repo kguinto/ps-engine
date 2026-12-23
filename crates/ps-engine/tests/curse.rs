@@ -128,6 +128,6 @@ fn a_ghost_types_curse_isnt_supported() {
         ])),
         p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
     };
-    let result = step(&state, &choices, Rolls::likeliest());
+    let result = step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error);
     assert!(matches!(result, Err(StepError::Unported(_))));
 }

@@ -106,6 +106,12 @@ impl Repo {
         self.root.join("parity/exercised.json")
     }
 
+    /// Which of Showdown's code the scenarios that the engine matches run.
+    #[must_use]
+    pub fn verified(&self) -> PathBuf {
+        self.root.join("parity/verified.json")
+    }
+
     /// Showdown's code that isn't counted.
     pub(crate) fn excluded(&self) -> PathBuf {
         self.root.join("parity/coverage-excluded.toml")

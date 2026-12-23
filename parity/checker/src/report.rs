@@ -5,13 +5,24 @@
 //! scenario step by step. Both are in the repo, so a change
 //! shows what it affected. A scenario that matched has to keep matching, and the
 //! number of random battles that match can't go down.
+//!
+//! Both this page and the comment on a pull request count scenarios overall, then
+//! separately for the battle engine and for effects, folder by folder
+//! ([`scenario_kinds`]). That's worked out from the paths each time, so `status.json`
+//! doesn't store it, and one written before the counts were split reads the same.
+//!
+//! Both also have how many effects the engine has ported, by kind (`ported.rs`), and which
+//! unported effects stop the most scenarios (`blockers.rs`).
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 
+use crate::blockers;
 use crate::check::Outcome;
+use crate::ported::{self, Ported};
+use crate::scenario_kinds;
 use crate::verdict::{Kind, Verdict};
 
 /// How every scenario went. Kept in the repo, so that a change shows what it affected.
@@ -22,6 +33,10 @@ pub struct Status {
     pub scenarios: BTreeMap<String, String>,
     /// The random battles, taken together.
     pub random: Random,
+    /// How many effects with code the engine has ported, by kind (`ported.rs`). Empty in a
+    /// status from before they were counted.
+    #[serde(default)]
+    pub ported: BTreeMap<String, Ported>,
 }
 
 /// How the random battles went.
@@ -77,6 +92,14 @@ impl Random {
 }
 
 impl Status {
+    /// The scenarios that match, by path.
+    pub fn matching(&self) -> impl Iterator<Item = &str> {
+        let scenarios = self.scenarios.iter();
+        scenarios
+            .filter(|(_, v)| is_match(v))
+            .map(|(path, _)| path.as_str())
+    }
+
     /// Scenarios that matched before and don't now, and whether fewer random battles
     /// match. A scenario that's gone isn't included.
     #[must_use]
@@ -109,10 +132,13 @@ impl Status {
     /// of that line, so change both together.
     #[must_use]
     pub fn comparison(&self, before: &Self) -> String {
-        let scenarios = |status: &Self| {
-            let matched = status.scenarios.values().filter(|v| is_match(v)).count();
-            format!("{matched} of {}", status.scenarios.len())
-        };
+        let mut scenario_rows = String::new();
+        for ((label, after), (_, before)) in
+            self.scenario_rows().into_iter().zip(before.scenario_rows())
+        {
+            writeln!(scenario_rows, "| {label} | {before} | {after} |")
+                .expect("writing to a string");
+        }
         let battles = |random: &Random| format!("{} of {}", random.matched, random.battles);
         let average = |random: &Random| format!("{}.{}%", random.average / 10, random.average % 10);
         let mut page = format!(
@@ -123,17 +149,17 @@ impl Status {
 
 | | Before | After |
 |---|---|---|
-| Scenarios matched | {} | {} |
-| Random battles matched | {} | {} |
+{scenario_rows}| Random battles matched | {} | {} |
 | Average share of a random battle matched | {} | {} |
 ",
-            scenarios(before),
-            scenarios(self),
             battles(&before.random),
             battles(&self.random),
             average(&before.random),
             average(&self.random),
         );
+        page += "\n#### Effects ported\n\n| | Before | After |\n|---|---|---|\n";
+        page += &ported::comparison(&self.ported, &before.ported);
+        page += &blockers::comparison(&self.scenarios, &before.scenarios);
         let matched =
             |status: &Self, path: &str| status.scenarios.get(path).is_some_and(|v| is_match(v));
         let names = |paths: Vec<&String>| {
@@ -172,11 +198,20 @@ impl Status {
         page
     }
 
-    /// The status page.
+    /// The rows that count scenarios, overall, by kind and by folder.
+    fn scenario_rows(&self) -> Vec<(String, scenario_kinds::Count)> {
+        scenario_kinds::rows(&self.scenarios, is_match)
+    }
+
+    /// The status page, with `code`, the section on what of Showdown's code the scenarios
+    /// run and verify, after its summary.
     #[must_use]
-    pub fn to_markdown(&self) -> String {
+    pub fn to_markdown(&self, code: &str) -> String {
         let total = self.scenarios.len();
-        let matched = self.scenarios.values().filter(|v| is_match(v)).count();
+        let mut scenario_rows = String::new();
+        for (label, count) in self.scenario_rows() {
+            writeln!(scenario_rows, "| {label} | {count} |").expect("writing to a string");
+        }
         let Random {
             battles,
             matched: won,
@@ -193,13 +228,14 @@ impl Status {
 
 | | |
 |---|---|
-| Scenarios matched | {matched} of {total} |
-| Random battles matched | {won} of {battles} |
+{scenario_rows}| Random battles matched | {won} of {battles} |
 | Average share of a random battle matched | {}.{}% |
-",
+{code}",
             average / 10,
             average % 10,
         );
+        page += &ported::to_markdown(&self.ported);
+        page += &blockers::to_markdown(&self.scenarios);
         if !stopped_by.is_empty() {
             page += "\n## What stopped the random battles\n\n| | Battles |\n|---|---|\n";
             let mut reasons: Vec<_> = stopped_by.iter().collect();
@@ -233,6 +269,7 @@ mod tests {
             steps: 0,
             step: None,
             engine_log: None,
+            engine_partway: false,
         }
     }
 
@@ -244,6 +281,7 @@ mod tests {
                 matched,
                 ..Random::default()
             },
+            ported: BTreeMap::new(),
         }
     }
 
@@ -275,11 +313,19 @@ mod tests {
     #[test]
     fn a_comparison_shows_both_sides_and_what_changed() {
         let mut before = status(MATCH, 1);
-        before.scenarios.insert("b".to_owned(), MATCH.to_owned());
-        before.scenarios.insert("gone".to_owned(), MATCH.to_owned());
+        before
+            .scenarios
+            .insert("turn/b".to_owned(), MATCH.to_owned());
+        before
+            .scenarios
+            .insert("ability/gone".to_owned(), MATCH.to_owned());
         let mut after = status("unported: Protect", 3);
-        after.scenarios.insert("b".to_owned(), MATCH.to_owned());
-        after.scenarios.insert("c".to_owned(), MATCH.to_owned());
+        after
+            .scenarios
+            .insert("turn/b".to_owned(), MATCH.to_owned());
+        after
+            .scenarios
+            .insert("ability/c".to_owned(), MATCH.to_owned());
         after.random.average = 205;
         after.random.stopped_by = BTreeMap::from([
             ("unported: Protect".to_owned(), 5),
@@ -290,9 +336,22 @@ mod tests {
             page.contains("| Scenarios matched | 3 of 3 | 2 of 3 |"),
             "{page}"
         );
+        assert!(page.contains("| Battle engine scenarios matched | 1 of 1 | 1 of 1 |"));
+        assert!(page.contains("| &emsp;in `turn/` | 1 of 1 | 1 of 1 |"));
+        assert!(page.contains("| Effect scenarios matched | 1 of 1 | 1 of 1 |"));
+        assert!(page.contains("| &emsp;in `move/` | 0 of 0 | 0 of 0 |"));
         assert!(page.contains("| Random battles matched | 1 of 10 | 3 of 10 |"));
         assert!(page.contains("| 0.0% | 20.5% |"));
-        assert!(page.contains("**Now matching:** `c`"));
+        // Ported effects weren't counted before; what stops scenarios is from the verdicts.
+        after.ported = crate::ported::now();
+        let page = after.comparison(&before);
+        assert!(page.contains("#### Effects ported"));
+        assert!(
+            page.contains("| Effects with code | not measured | "),
+            "{page}"
+        );
+        assert!(page.contains("| unported: Protect | 0 | 1 |"));
+        assert!(page.contains("**Now matching:** `ability/c`"));
         // A scenario that's gone isn't counted as no longer matching.
         assert!(page.contains("**No longer matching:** `a`\n"));
         assert!(page.contains("What stops the most random battles: unported: Protect (5)"));
@@ -318,10 +377,15 @@ mod tests {
             ("mismatch".to_owned(), 2),
             ("unported: Protect".to_owned(), 7),
         ]);
-        let page = status.to_markdown();
+        let page = status.to_markdown("\n## Showdown's code\n");
         assert!(page.contains("| Scenarios matched | 0 of 1 |"), "{page}");
+        // `a` is in no folder, so it's only in the total.
+        assert!(page.contains("| Battle engine scenarios matched | 0 of 0 |"));
         assert!(page.contains("| Random battles matched | 1 of 10 |"));
-        assert!(page.contains("matched | 12.3% |"));
+        assert!(page.contains("matched | 12.3% |\n\n## Showdown's code\n\n## Effects ported"));
+        let at = |text: &str| page.find(text).unwrap_or_else(|| panic!("{text}"));
+        assert!(at("## Effects ported") < at("## What stopped the scenarios"));
+        assert!(at("| unported: battle start | 1 |") < at("## What stopped the random battles"));
         // The link goes where the workflow publishes.
         let workflow = include_str!("../../../.github/workflows/parity-site.yml");
         let project = SITE
@@ -332,5 +396,22 @@ mod tests {
         assert!(workflow.contains(&format!("PROJECT: {project} ")));
         // The commonest reason first.
         assert!(page.contains("| unported: Protect | 7 |\n| mismatch | 2 |"));
+    }
+
+    #[test]
+    fn a_status_from_before_the_kinds_reads_the_same() {
+        // `status.json` as written before scenarios were counted by kind.
+        let old = r#"{
+  "scenarios": { "start/a": "match", "move/b": "unported: move: Protect" },
+  "random": { "battles": 2, "matched": 0, "average": 50, "stopped_by": { "mismatch": 2 } }
+}"#;
+        let before: Status = serde_json::from_str(old).unwrap();
+        let page = before.comparison(&before);
+        assert!(
+            page.contains("| Scenarios matched | 1 of 2 | 1 of 2 |"),
+            "{page}"
+        );
+        assert!(page.contains("| Battle engine scenarios matched | 1 of 1 | 1 of 1 |"));
+        assert!(page.contains("| &emsp;in `move/` | 0 of 1 | 0 of 1 |"));
     }
 }

@@ -4,13 +4,16 @@
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
-//! hit (Helping Hand's) comes first, with Psychic Terrain's. Then the target's types
-//! can make it immune, then a Dark type is immune to a move made faster by Prankster,
-//! and then accuracy is rolled for each target, unless the move can't miss. A one-hit
-//! knockout move's own immunity comes just before its accuracy, and a move's own code
-//! can change its accuracy, as Thunder's does in rain and sun. A miss is written as
-//! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line. Last, a
-//! move such as Feint would end its targets' protection, which nothing ported starts.
+//! hit (Helping Hand's) comes first, then the targets' effects' (Sturdy's), then Psychic
+//! Terrain's. Then the target's types can make it immune, then a Dark type is immune to
+//! a move made faster by Prankster, and then accuracy is rolled for each target, unless
+//! the move can't miss. A move's own code can change its accuracy first, as Thunder's
+//! does in rain and sun, then effects change it, such as Compound Eyes, Wide
+//! Lens and Bright Powder, then stat stages, which Keen Eye's holder's moves ignore for
+//! evasion. A one-hit knockout move's own immunity comes just before
+//! its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon also gets
+//! `[miss]` on its `move` line. Last, a move such as Feint would end its targets'
+//! protection, which nothing ported starts.
 
 use std::borrow::Cow;
 
@@ -18,13 +21,16 @@ use ps_data::{Accuracy, MoveCategory, Ohko};
 
 use crate::Handler;
 use crate::battle::Battle;
+use crate::conditions::Terrain;
+use crate::effects;
 use crate::grounded::Grounded;
+use crate::modifier::Modifier;
 use crate::moves::{self, Usable};
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, Effect, LineKind, MoveId, MoveTarget, PokemonId,
-    RollId, StepError, Tag, TypeName,
+    AbilityId, Arg, BoostStat, Effect, LineKind, MoveTarget, PokemonId, RollId, StepError, Tag,
+    TypeName,
 };
 
 /// The targets the move reaches, in order, writing why it didn't reach the others.
@@ -53,10 +59,18 @@ pub(crate) fn reached(
         battle.attr_last_move(Tag::Still, None);
         return Ok(Vec::new());
     }
+    // The targets' effects can stop the move too, each saying why, as Sturdy does for a
+    // one-hit knockout move.
+    let mut tried = Vec::new();
+    for &target in targets {
+        if try_hit_effects(battle, usable, user, target)? {
+            tried.push(target);
+        }
+    }
+    let targets = &tried[..];
     // Psychic Terrain stops a move with raised priority aimed at a foe, unless the foe
     // isn't grounded, which isn't ported.
-    let psychic = MoveId::new("psychicterrain").expect("a move");
-    if battle.state.terrain().is_some_and(|t| t.id == psychic)
+    if battle.state.field().terrain_is(Terrain::PsychicTerrain)
         && moves::priority(&battle.state, user, usable.data) > 0
         && targets.iter().any(|target| user.side != target.side)
     {
@@ -66,7 +80,7 @@ pub(crate) fn reached(
     }
     let mut left = Vec::new();
     for &target in targets {
-        if immunity(battle, usable, target) {
+        if immunity(battle, usable, user, target) {
             left.push(target);
         }
     }
@@ -122,8 +136,8 @@ fn break_protection(battle: &Battle<'_>, targets: &[PokemonId]) -> Result<(), St
     for &target in targets {
         let volatiles = battle.state.pokemon(target).volatiles();
         let side = battle.state.side(target.side);
-        if volatiles.keys().any(|id| OWN.contains(&id.as_str()))
-            || SIDE.iter().any(|id| side.has_condition(id))
+        if OWN.iter().any(|id| volatiles.contains(id))
+            || SIDE.iter().any(|id| side.conditions().contains(id))
         {
             return Err(StepError::Unported(Cow::Borrowed("breaking protection")));
         }
@@ -132,9 +146,10 @@ fn break_protection(battle: &Battle<'_>, targets: &[PokemonId]) -> Result<(), St
 }
 
 /// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
-/// says so if not. Status moves ignore types unless their data says otherwise. A Ground
-/// move affects only Pokémon on the ground.
-fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool {
+/// says so if not. Status moves ignore types unless their data says otherwise, and
+/// Scrappy's holder's Normal and Fighting moves ignore them. A Ground move affects only
+/// Pokémon on the ground.
+fn immunity(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, target: PokemonId) -> bool {
     let data = usable.data;
     if data
         .ignore_immunity
@@ -155,7 +170,11 @@ fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool
         }
     } else {
         let types = battle.state.pokemon(target).types();
-        if !type_chart::immune(battle.patch, data.r#type, types) {
+        // Scrappy makes its holder's Normal and Fighting moves ignore immunity.
+        let scrappy = AbilityId::new("scrappy").expect("an ability");
+        let ignored = battle.state.pokemon(user).ability() == scrappy
+            && matches!(data.r#type, TypeName::Normal | TypeName::Fighting);
+        if ignored || !type_chart::immune(battle.patch, data.r#type, types) {
             return true;
         }
     }
@@ -217,9 +236,11 @@ fn ohko_affects(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> 
 }
 
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
-/// `hitStepAccuracy`. Its user's accuracy and its target's evasion change it by stage.
-/// A one-hit knockout move ignores them: it hits 30 times in 100, or Sheer Cold 20 for a
-/// user that isn't an Ice type. No Guard still makes any move hit.
+/// `hitStepAccuracy`. Effects change it first, such as the user's Wide Lens and the
+/// target's Bright Powder (`ModifyAccuracy`), then its user's accuracy and its target's
+/// evasion change it by stage, which Keen Eye's holder ignores. A one-hit knockout move ignores them: it hits 30 times in
+/// 100, or Sheer Cold 20 for a user that isn't an Ice type. No Guard still makes any
+/// move hit.
 fn accuracy(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -251,19 +272,14 @@ fn accuracy(
             30
         }));
     }
-    let sandstorm = ConditionId::new("sandstorm").expect("a condition");
-    if has(target, "sandveil") && battle.state.weather().is_some_and(|w| w.id == sandstorm) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "ability: Sand Veil's evasion in a sandstorm",
-        )));
-    }
     // No Guard makes moves by or at its holder always hit.
     if has(user, "noguard") || has(target, "noguard") {
         return Ok(None);
     }
-    let mut accuracy = u32::from(accuracy);
+    let mut accuracy = modified(battle, usable, user, target)?.apply(u32::from(accuracy));
     let mut net = i32::from(battle.state.pokemon(user).boosts().get(BoostStat::Accuracy));
-    if usable.data.ignore_evasion != Some(true) {
+    // Keen Eye makes its holder's moves ignore evasion, as Showdown's `onModifyMove`.
+    if usable.data.ignore_evasion != Some(true) && !has(user, "keeneye") {
         net -= i32::from(
             battle
                 .state
@@ -282,4 +298,46 @@ fn accuracy(
         accuracy = accuracy * 3 / (3 + stage);
     }
     Ok(Some(accuracy))
+}
+
+/// Whether the target's effects let a move go on to hit it: Showdown's `onTryHit` on
+/// the target, by priority.
+fn try_hit_effects(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<bool, StepError> {
+    for (effect, hooks) in effects::of(battle, target) {
+        if let Some(try_hit) = hooks.try_hit {
+            battle.trace_handler(effect, Holding::Pokemon(target), Handler::TryHit);
+            if !try_hit(battle, target, usable, user)? {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
+/// What the target's and the user's effects make of a move's accuracy together, as
+/// Showdown's `ModifyAccuracy` event.
+fn modified(
+    battle: &Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<Modifier, StepError> {
+    let gathered = effects::gather(battle, &[target, user], |holder, hooks| {
+        let hook = if holder == target {
+            hooks.modify_accuracy
+        } else {
+            hooks.source_modify_accuracy
+        };
+        hook.map(|hook| (hook.priority, hook.run))
+    });
+    let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
+    Ok(gathered
+        .into_iter()
+        .filter_map(|handler| (handler.hook)(battle, handler.holder, usable))
+        .fold(Modifier::ONE, Modifier::chain))
 }

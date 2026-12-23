@@ -1,7 +1,6 @@
 //! Which code of effects, and of Showdown's battle engine, the scenarios run, from
-//! `parity/exercised.json`, and how that compares with an earlier version of the file. Also
-//! what isn't counted, from `parity/coverage-excluded.toml`, and effects' names, for the
-//! site's pages (`pages/`).
+//! `parity/exercised.json`, and how that compares with an earlier version of the file.
+//! `coverage.rs` puts it together with the rest of what the site's pages show.
 //!
 //! `parity/harness/src/coverage.ts` writes the file. It says what the scenarios reach, not
 //! whether the engine gets it right: the engine isn't involved. Random battles are counted
@@ -16,11 +15,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 pub use parity_files::Answer;
-use parity_files::{Exclusion, Repo, exclusions};
 use serde::{Deserialize, Serialize};
-
-use crate::disk::read_json;
-use crate::report::{Random, Status};
 
 /// What the scenarios test.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -125,6 +120,10 @@ pub struct EngineClass {
     /// For its other methods, the code of each block that no scenario runs.
     #[serde(default)]
     pub missed: BTreeMap<String, Vec<String>>,
+    /// Where each block in `missed` is, by method, as `start-end` in characters from the
+    /// start of the method, in the same order. Only `verified.json` has them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub spans: BTreeMap<String, Vec<String>>,
 }
 
 impl EngineClass {
@@ -145,6 +144,8 @@ pub struct Effect {
     /// The scenarios it ran in, by name.
     pub scenarios: Vec<String>,
     /// How many random battles it also ran in, up to [`Exercised::random_counted_to`]. They don't count as testing it.
+    /// `verified.json` leaves it out.
+    #[serde(default)]
     pub random: usize,
     /// Its functions that no scenario runs.
     #[serde(default)]
@@ -196,31 +197,6 @@ impl Effect {
     }
 }
 
-/// What the scenarios test, with what isn't counted. The site's data has it as
-/// `coverage.json`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Coverage {
-    /// What the scenarios test.
-    pub exercised: Exercised,
-    /// What isn't counted.
-    pub excluded: Vec<Exclusion>,
-    /// What people call the effects, from ps-data. A condition only has an id.
-    pub names: BTreeMap<String, Name>,
-    /// How the random battles went when `parity/status.json` was last written.
-    pub random: Random,
-}
-
-/// What people call an effect.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Name {
-    /// Such as `Leftovers`.
-    pub name: String,
-    /// What it does, in a sentence.
-    pub about: String,
-}
-
 /// The effects whose code ran in one battle.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EffectsIn<'a> {
@@ -228,55 +204,6 @@ pub struct EffectsIn<'a> {
     pub subjects: Vec<&'a str>,
     /// The rest, which are only there.
     pub others: Vec<&'a str>,
-}
-
-impl Coverage {
-    /// Reads the repo's files.
-    ///
-    /// # Errors
-    ///
-    /// If one can't be read.
-    pub fn read(repo: &Repo) -> Result<Self, String> {
-        let excluded = exclusions(repo)?;
-        let exercised: Exercised = read_json(&repo.exercised())?;
-        let status: Status = read_json(&repo.status())?;
-        let names = exercised
-            .effects
-            .keys()
-            .filter_map(|effect| Some((effect.clone(), name(effect)?)))
-            .collect();
-        Ok(Self {
-            exercised,
-            excluded,
-            names,
-            random: status.random,
-        })
-    }
-
-    /// What people call an effect, or its id.
-    #[must_use]
-    pub fn name<'a>(&'a self, effect: &'a str) -> &'a str {
-        self.names.get(effect).map_or_else(
-            || effect.split_once(':').map_or(effect, |(_, id)| id),
-            |name| &name.name,
-        )
-    }
-}
-
-/// An effect's name in the newest patch.
-fn name(effect: &str) -> Option<Name> {
-    let (kind, id) = effect.split_once(':')?;
-    let patch = ps_data::latest();
-    let (name, about) = match kind {
-        "ability" => patch.abilities.get(id).map(|a| (&a.name, &a.short_desc)),
-        "item" => patch.items.get(id).map(|i| (&i.name, &i.short_desc)),
-        "move" => patch.moves.get(id).map(|m| (&m.name, &m.short_desc)),
-        _ => None,
-    }?;
-    Some(Name {
-        name: name.clone(),
-        about: about.clone(),
-    })
 }
 
 impl Exercised {
@@ -442,118 +369,16 @@ impl Exercised {
                 before.in_a_scenario() && !now.in_a_scenario()
             });
         }
-        page += "\nThis is what Showdown ran, not what the engine gets right. Effects verified \
-                 against the engine aren't counted yet.\n";
+        page += "\nThis is what Showdown ran, not what the engine gets right: that's what's \
+                 verified.\n";
         page
     }
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
-    use std::path::Path;
-
-    use parity_files::{Block, ExcludedOutcome, ExclusionKind};
-
+mod tests {
     use super::*;
-
-    /// An ability that ran, with a block missed, an item that never ran, a class of the battle
-    /// engine with a method not run and a block missed, and exclusions of both.
-    pub(crate) fn coverage() -> Coverage {
-        let drizzle = Effect {
-            subject_of: vec!["turn/rain".to_owned()],
-            scenarios: vec!["gone/x".to_owned(), "turn/rain".to_owned()],
-            random: 20,
-            missed: BTreeMap::from([("onEnd".to_owned(), vec!["return;".to_owned()])]),
-            ..Effect::default()
-        };
-        let unused = Effect {
-            not_run: vec!["onTakeItem".to_owned()],
-            ..Effect::default()
-        };
-        let pokemon = EngineClass {
-            methods: 97,
-            not_run: vec!["getNature".to_owned()],
-            missed: BTreeMap::from([("heal".to_owned(), vec!["return <b>;".to_owned()])]),
-        };
-        Coverage {
-            exercised: Exercised {
-                showdown: "abc1234".to_owned(),
-                random_battles: 1000,
-                random_counted_to: 20,
-                effects: BTreeMap::from([
-                    ("ability:drizzle".to_owned(), drizzle),
-                    ("item:unused".to_owned(), unused),
-                ]),
-                engine: BTreeMap::from([("pokemon".to_owned(), pokemon)]),
-                outcomes: BTreeMap::new(),
-            },
-            excluded: vec![
-                Exclusion {
-                    kind: ExclusionKind::NotInChampions,
-                    reason: "nothing has it".to_owned(),
-                    effects: vec!["ability:airlock".to_owned()],
-                    blocks: vec![],
-                    needs: vec![],
-                    outcomes: vec![],
-                },
-                Exclusion {
-                    kind: ExclusionKind::NotInChampions,
-                    reason: "no Z-Moves".to_owned(),
-                    effects: vec![],
-                    outcomes: vec![ExcludedOutcome {
-                        effect: "engine".to_owned(),
-                        question: "crit".to_owned(),
-                        answer: Answer::Yes(true),
-                    }],
-                    blocks: vec![
-                        Block {
-                            effect: "move:taunt".to_owned(),
-                            callback: "onHit".to_owned(),
-                            code: Some("throw;".to_owned()),
-                        },
-                        Block {
-                            effect: "move:curse".to_owned(),
-                            callback: "onEnd".to_owned(),
-                            code: None,
-                        },
-                        Block {
-                            effect: "engine:pokemon".to_owned(),
-                            callback: "getNature".to_owned(),
-                            code: Some("x;".to_owned()),
-                        },
-                    ],
-                    needs: vec![],
-                },
-                Exclusion {
-                    kind: ExclusionKind::LeftOut,
-                    reason: "the turn limit, in `tie`".to_owned(),
-                    effects: vec![],
-                    outcomes: vec![],
-                    blocks: ["a;", "b;"]
-                        .map(|code| Block {
-                            effect: "engine:battle".to_owned(),
-                            callback: "tie".to_owned(),
-                            code: Some(code.to_owned()),
-                        })
-                        .to_vec(),
-                    needs: vec![],
-                },
-            ],
-            names: BTreeMap::from([(
-                "ability:drizzle".to_owned(),
-                Name {
-                    name: "Drizzle".to_owned(),
-                    about: "Sets rain".to_owned(),
-                },
-            )]),
-            random: Random {
-                battles: 10,
-                matched: 3,
-                average: 0,
-                stopped_by: BTreeMap::from([("unported: rain".to_owned(), 7)]),
-            },
-        }
-    }
+    use crate::coverage::tests::coverage;
 
     fn exercised(effects: &[(&str, usize, usize)]) -> Exercised {
         let effect = |&(name, scenarios, random): &(&str, usize, usize)| {
@@ -653,19 +478,5 @@ pub(crate) mod tests {
         assert!(page.contains("rolls a scenario gives | couldn't be read | 1 of 2 |"));
         assert!(page.contains("rolls given | couldn't be read | 0 of 0 |"));
         assert!(!page.contains("not measured") && !page.contains("**"));
-    }
-
-    #[test]
-    fn the_files_in_the_repo_can_be_read() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let coverage = Coverage::read(&Repo::at(&root)).unwrap();
-        assert!(!coverage.excluded.is_empty());
-        assert_eq!(coverage.name("item:leftovers"), "Leftovers");
-        assert_eq!(coverage.name("condition:brn"), "brn");
-        let exercised = coverage.exercised;
-        // Leftovers is what this scenario is for, so if it didn't run, something is wrong.
-        let effects = exercised.effects_in("turn/leftovers-fastest-first");
-        assert!(effects.subjects.contains(&"item:leftovers"));
-        assert!(!effects.others.contains(&"item:leftovers"));
     }
 }

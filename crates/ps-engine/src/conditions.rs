@@ -1,0 +1,301 @@
+//! Conditions: effects that sit on the field, a side, a slot or a Pokémon for a while,
+//! such as rain, Trick Room, Tailwind, Revival Blessing's mark on its user's slot or
+//! Helping Hand's on a Pokémon, and a Pokémon's status.
+//!
+//! Each kind of condition is an enum with a variant per condition, named in Rust case
+//! after Showdown's id (`TrickRoom` for `trickroom`), and saved under that id. A variant
+//! holds the condition's own state, if it has any. Around it, an [`EffectState`] keeps
+//! the two things Showdown keeps on every effect's state and the engine needs for all of
+//! them: how many turns it has left, and when its state was made ([`StartOrder`]).
+//!
+//! A holder keeps its conditions of one kind in a [`Conditions`], in the order they
+//! started. That's the order Showdown's objects keep them in, and so the order it finds
+//! their handlers in, which matters wherever it sorts handlers without breaking ties, or
+//! shuffles tied ones with the caller's numbers. A map sorted by name would lose it.
+//!
+//! The kinds are in files of their own: the field's (`field.rs`), a side's (`side.rs`), a
+//! slot's (`slot.rs`), a Pokémon's (`volatile.rs`) and statuses (`status.rs`). What each
+//! condition does is in the file of the move or effect that makes it, or in a file of its
+//! own here if several make it, such as `weather.rs` or `choicelock.rs`. Only the
+//! operations in `lifecycle.rs` change conditions: what's here can be read anywhere but
+//! changed only there, so every change is numbered, checked and traced in one place.
+//!
+//! A status is one per Pokémon and has no duration, so it isn't kept in an
+//! [`EffectState`]: the Pokémon keeps its status, and its status's number apart, because
+//! Showdown's number outlives the status when a Pokémon faints (`numbering.rs`).
+
+mod choicelock;
+mod field;
+mod flinch;
+mod gem;
+mod lifecycle;
+mod side;
+mod slot;
+mod status;
+mod terrain;
+mod volatile;
+mod weather;
+
+use serde::{Deserialize, Serialize};
+
+pub(crate) use field::counts_down;
+pub use field::{Field, PseudoWeather, Terrain, Weather};
+pub(crate) use lifecycle::At;
+pub use side::{SideCondition, Tailwind};
+pub use slot::{RevivalBlessing, SlotCondition};
+pub use status::{Paralysis, Status};
+pub use volatile::{
+    Charge, ChillyReception, ChoiceLock, DragonCheer, Flinch, Gem, HelpingHand, Imprison,
+    MustRecharge, Volatile,
+};
+
+use crate::battle::Battle;
+use crate::trace::Holding;
+use crate::{Effect, StepError};
+
+/// When an effect's state was made, among all effects' states in the battle: Showdown's
+/// `effectOrder`. A lower number started earlier.
+///
+/// Showdown numbers the state of a condition on a side or a slot, and of a Pokémon's
+/// status, volatile conditions, ability and item while it's on the field. It doesn't
+/// number weather, terrain or other conditions on the whole field, nor the empty state
+/// of an item a Pokémon doesn't have, which all have 0. The first number it hands out is
+/// 0 too. Showdown uses the numbers to order some effects that are otherwise tied, such
+/// as entry hazards as a Pokémon comes in, and Lightning Rod's redirection.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+#[serde(transparent)]
+pub struct StartOrder(u32);
+
+impl StartOrder {
+    /// Not numbered: Showdown's 0.
+    pub const NONE: Self = Self(0);
+
+    /// The number.
+    #[must_use]
+    pub const fn number(self) -> u32 {
+        self.0
+    }
+
+    pub(crate) const fn new(number: u32) -> Self {
+        Self(number)
+    }
+}
+
+/// A condition, with what Showdown keeps on every effect's state: its `effectState`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectState<C> {
+    #[serde(flatten)]
+    condition: C,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    duration: Option<u8>,
+    order: StartOrder,
+}
+
+impl<C> EffectState<C> {
+    /// The condition, with its own state.
+    #[must_use]
+    pub const fn condition(&self) -> &C {
+        &self.condition
+    }
+
+    /// The turns it has left, counting this one, or `None` if it lasts until something
+    /// ends it.
+    #[must_use]
+    pub const fn duration(&self) -> Option<u8> {
+        self.duration
+    }
+
+    /// When its state was made.
+    #[must_use]
+    pub const fn order(&self) -> StartOrder {
+        self.order
+    }
+}
+
+/// What every kind of condition says about each of its conditions.
+pub trait ConditionKind {
+    /// Showdown's id for it, such as `trickroom`.
+    fn id(&self) -> &'static str;
+
+    /// The effect, as the log names it.
+    fn effect(&self) -> Effect;
+}
+
+/// A condition's own state type, and how to find it among its kind's.
+pub trait ConditionState: Sized {
+    /// The kind it's one of.
+    type Kind;
+
+    /// The state, if the condition is this one.
+    fn of(condition: &Self::Kind) -> Option<&Self>;
+}
+
+/// One holder's conditions of one kind, in the order they started. There's at most one
+/// of each.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
+pub struct Conditions<C>(Vec<EffectState<C>>);
+
+impl<C> Default for Conditions<C> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<C> Conditions<C> {
+    /// None.
+    pub(crate) const fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    /// The conditions, in the order they started.
+    pub fn iter(&self) -> impl Iterator<Item = &EffectState<C>> {
+        self.0.iter()
+    }
+
+    /// Whether there are none.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// How many there are.
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// The state of a condition, by its state's type, if it's there.
+    #[must_use]
+    pub fn get<T: ConditionState<Kind = C>>(&self) -> Option<&T> {
+        self.0.iter().find_map(|state| T::of(&state.condition))
+    }
+
+    /// A condition with what's kept on every state, by its state's type, if it's there.
+    #[must_use]
+    pub fn entry<T: ConditionState<Kind = C>>(&self) -> Option<&EffectState<C>> {
+        self.0
+            .iter()
+            .find(|state| T::of(&state.condition).is_some())
+    }
+}
+
+impl<C: ConditionKind> Conditions<C> {
+    /// A condition, by Showdown's id for it, if it's there.
+    #[must_use]
+    pub fn find(&self, id: &str) -> Option<&EffectState<C>> {
+        self.0.iter().find(|state| state.condition.id() == id)
+    }
+
+    /// Whether a condition is there, by Showdown's id for it.
+    #[must_use]
+    pub fn contains(&self, id: &str) -> bool {
+        self.find(id).is_some()
+    }
+
+    fn find_mut(&mut self, id: &str) -> Option<&mut EffectState<C>> {
+        self.0.iter_mut().find(|state| state.condition.id() == id)
+    }
+
+    /// Adds a condition after the others. The caller has checked it isn't there.
+    fn push(&mut self, state: EffectState<C>) {
+        debug_assert!(!self.contains(state.condition.id()), "it isn't there yet");
+        self.0.push(state);
+    }
+
+    /// Takes a condition away, keeping the others in order.
+    fn remove(&mut self, id: &str) -> Option<EffectState<C>> {
+        let place = self.0.iter().position(|state| state.condition.id() == id)?;
+        Some(self.0.remove(place))
+    }
+}
+
+impl<'de, C: ConditionKind + Deserialize<'de>> Deserialize<'de> for Conditions<C> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let states = Vec::<EffectState<C>>::deserialize(deserializer)?;
+        for (i, state) in states.iter().enumerate() {
+            let id = state.condition.id();
+            if states[..i].iter().any(|other| other.condition.id() == id) {
+                return Err(serde::de::Error::custom(format!("{id} is there twice")));
+            }
+        }
+        Ok(Self(states))
+    }
+}
+
+/// What a condition does, as far as the engine has it.
+pub(crate) struct ConditionHooks {
+    /// Whether it may last a set number of turns: Showdown's `duration` or
+    /// `durationCallback`. Starting one that may not with a number of turns is a bug, and
+    /// the start operation stops it (`lifecycle.rs`).
+    pub lasts: bool,
+    /// When it acts at the end of the turn: Showdown's `onResidual`, `onSideResidual` or
+    /// `onFieldResidual`. One that lasts a number of turns counts down then.
+    pub residual: Option<ConditionResidual>,
+    /// What it does when it ends, once it's gone: Showdown's `onEnd`, `onSideEnd` or
+    /// `onFieldEnd`.
+    pub end: Option<EndHandler>,
+}
+
+/// What a condition does when it ends, called with what it was on and its effect.
+pub(crate) type EndHandler = fn(&mut Battle<'_>, Holding, Effect);
+
+/// A condition's handler, called with what it's on.
+pub(crate) type ConditionHandler = fn(&mut Battle<'_>, Holding) -> Result<(), StepError>;
+
+/// When a condition acts at the end of the turn, and what it does.
+#[derive(Clone, Copy)]
+pub(crate) struct ConditionResidual {
+    /// Showdown's order for it, or `None` for its default, which comes last.
+    pub order: Option<u8>,
+    /// Showdown's sub-order: its own, or the default for its kind (3 on a slot, 4 on a
+    /// side, 5 on the field).
+    pub sub_order: u8,
+    /// What it does, once it has counted down, if it's still there; `None` if it only
+    /// counts down.
+    pub run: Option<ConditionHandler>,
+    /// Stops the battle before it counts down, for what it would do then that isn't
+    /// ported, if anything: the error, or `None` to go on.
+    pub unported: Option<fn(&Battle<'_>) -> Option<StepError>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conditions_keep_the_order_they_started_in() {
+        let state = |condition, order| EffectState {
+            condition,
+            duration: None,
+            order: StartOrder(order),
+        };
+        let mut field = Conditions::<PseudoWeather>::default();
+        field.push(state(PseudoWeather::TrickRoom, 0));
+        assert_eq!(field.len(), 1);
+        assert!(field.contains("trickroom"));
+        assert!(field.remove("trickroom").is_some());
+        assert!(field.is_empty());
+        assert!(field.remove("trickroom").is_none());
+    }
+
+    #[test]
+    fn conditions_are_saved_in_order_by_showdowns_id() {
+        let mut side = Conditions::<SideCondition>::default();
+        side.push(EffectState {
+            condition: SideCondition::Tailwind(Tailwind {}),
+            duration: Some(3),
+            order: StartOrder(9),
+        });
+        let json = serde_json::to_string(&side).unwrap();
+        assert_eq!(json, r#"[{"id":"tailwind","duration":3,"order":9}]"#);
+        assert_eq!(
+            serde_json::from_str::<Conditions<SideCondition>>(&json).unwrap(),
+            side
+        );
+        let twice = r#"[{"id":"tailwind","order":1},{"id":"tailwind","order":2}]"#;
+        assert!(serde_json::from_str::<Conditions<SideCondition>>(twice).is_err());
+    }
+}

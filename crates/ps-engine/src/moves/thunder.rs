@@ -7,15 +7,14 @@
 use ps_data::Accuracy;
 
 use super::AttackHooks;
-use crate::ConditionId;
+use crate::conditions::Weather;
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     accuracy: Some(|battle, _, _| {
-        let weather = battle.state.weather()?.id;
-        let is = |id| ConditionId::new(id) == Some(weather);
-        if is("raindance") {
+        let field = battle.state.field();
+        if field.weather_is(Weather::RainDance) {
             Some(Accuracy::AlwaysHits)
-        } else if is("sunnyday") {
+        } else if field.weather_is(Weather::SunnyDay) {
             Some(Accuracy::Percent(50))
         } else {
             None

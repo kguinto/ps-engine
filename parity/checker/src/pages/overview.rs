@@ -7,10 +7,13 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use ps_engine::Porting;
+
 use super::battles::table;
 use super::levels;
 use super::{Contents, Entry, Main};
-use crate::exercised::{Coverage, Effect, Exercised};
+use crate::coverage::Coverage;
+use crate::exercised::{Effect, Exercised};
 use crate::frame::{Page, Section, escape};
 use crate::verdict::{Kind, Verdict};
 
@@ -103,6 +106,32 @@ fn progress(coverage: &Coverage) -> String {
     let exercised = &coverage.exercised;
     let effects = &exercised.effects;
     let not_counted = "<td class=\"r mute\"><span title=\"not counted yet\">–</span></td>";
+    let verified = &coverage.verified;
+    let (effects_verified, methods_verified) = if verified.is_measured() {
+        (
+            format!(
+                "<td class=\"r\"><a href=\"effects.html?is=verified\">{}</a></td>",
+                verified.effects_verified().len()
+            ),
+            format!("<td class=\"r\">{}</td>", verified.methods_verified()),
+        )
+    } else {
+        (not_counted.to_owned(), not_counted.to_owned())
+    };
+    let effects_ported = if coverage.ported.is_empty() {
+        not_counted.to_owned()
+    } else {
+        let ported = effects.keys().filter(|name| {
+            matches!(
+                coverage.ported.get(name.as_str()),
+                Some(Porting::Ported | Porting::Quiet)
+            )
+        });
+        format!(
+            "<td class=\"r\"><a href=\"effects.html?is=ported\">{}</a></td>",
+            ported.count()
+        )
+    };
     let tested = effects
         .values()
         .filter(|e| !e.subject_of.is_empty())
@@ -113,7 +142,7 @@ fn progress(coverage: &Coverage) -> String {
          <th class=\"r\">Verified</th><th class=\"r\">Code missed</th>\
          <th class=\"r\">Roll answers missing</th></tr><tr><td><a href=\"effects.html\">Effects</a>\
          </td><td class=\"r\">{}</td><td class=\"r\"><a href=\"effects.html?is=tested\">{tested}\
-         </a></td>{not_counted}{not_counted}<td class=\"r\"><a href=\"effects.html\">{}</a>\
+         </a></td>{effects_ported}{effects_verified}<td class=\"r\"><a href=\"effects.html\">{}</a>\
          </td><td class=\"r\">{}</td></tr>",
         plural(effects.len(), "effect", "effects"),
         plural(exercised.effect_blocks_missed(), "block", "blocks"),
@@ -124,7 +153,7 @@ fn progress(coverage: &Coverage) -> String {
         let _ = write!(
             out,
             "<tr><td><a href=\"engine.html\">Battle engine</a></td><td class=\"r\">{}</td>\
-             <td class=\"r\">{} run</td>{not_counted}{not_counted}<td class=\"r\">\
+             <td class=\"r\">{} run</td>{not_counted}{methods_verified}<td class=\"r\">\
              <a href=\"engine.html#missed\">{}</a></td><td class=\"r\">\
              <a href=\"engine.html#rolls\">{}</a></td></tr>",
             plural(methods, "method", "methods"),
@@ -133,7 +162,9 @@ fn progress(coverage: &Coverage) -> String {
             exercised.engine_outcomes_missing()
         );
     }
-    out + "</table></div><p class=\"mute\">Ported and Verified aren't counted yet.</p>"
+    out + "</table></div><p class=\"mute\">Ported counts effects that need nothing yet in the \
+           battles the engine can play; it isn't counted for the battle engine's methods. \
+           Verified is what the scenarios the engine matches test.</p>"
 }
 
 /// What stops the most battles, scenarios and random ones.
@@ -336,7 +367,7 @@ fn effects_changed(contents: &Contents<'_>, now: &Coverage, before: &Coverage) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exercised::tests::coverage;
+    use crate::coverage::tests::coverage;
     use crate::pages::tests::entry;
     use crate::verdict::tests::{failed, line_differs, unported};
 
@@ -371,13 +402,15 @@ mod tests {
             main: None,
         });
         let not_counted = "<td class=\"r mute\"><span title=\"not counted yet\">–</span></td>";
-        assert!(page.contains(&format!(
+        assert!(page.contains(
             "<td class=\"r\">2 effects</td><td class=\"r\"><a href=\"effects.html?is=tested\">1\
-             </a></td>{not_counted}{not_counted}<td class=\"r\"><a href=\"effects.html\">\
-             2 blocks</a></td><td class=\"r\">0</td>"
-        )));
+             </a></td><td class=\"r\"><a href=\"effects.html?is=ported\">2</a></td>\
+             <td class=\"r\"><a href=\"effects.html?is=verified\">0</a>\
+             </td><td class=\"r\"><a href=\"effects.html\">2 blocks</a></td><td class=\"r\">0</td>"
+        ));
         assert!(page.contains(&format!(
-            "<td class=\"r\">97 methods</td><td class=\"r\">96 run</td>{not_counted}{not_counted}\
+            "<td class=\"r\">97 methods</td><td class=\"r\">96 run</td>{not_counted}\
+             <td class=\"r\">95</td>\
              <td class=\"r\"><a href=\"engine.html#missed\">2 blocks</a></td>"
         )));
         assert!(page.contains("<th>Of 97 battle engine methods</th>"));

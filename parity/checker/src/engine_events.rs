@@ -2,7 +2,9 @@
 //! (`trace.rs`).
 //!
 //! The engine gives back a trace with every step: which effects' handlers ran, what
-//! changed and each roll, each placed by how many entries of its log came before it.
+//! changed, each roll, each order it put actions or handlers in and each tie it met, each
+//! placed by how many entries of its log came before it. A step that stops with an error
+//! gives back the trace as far as it got, which is read the same way.
 //! This names effects as coverage does (`ability:intimidate`), Pokémon by where they
 //! were (`p1a`), and places each event by the lines of the engine's log in Showdown's
 //! form, where a split entry is three lines, so that it lines up with the engine's log
@@ -10,8 +12,8 @@
 //! things at different places.
 
 use ps_engine::{
-    Change, DamageCalculation, Effect, Holder, LogEntry, Remaining, RollId, RollRecord, RollValue,
-    StepOutput, TraceEvent,
+    Change, ConditionChange, DamageCalculation, Effect, Holder, LogEntry, RollId, RollRecord,
+    RollValue, TraceEvent,
 };
 use serde::{Deserialize, Serialize};
 
@@ -32,6 +34,31 @@ pub enum EngineEvent {
         holder: Option<String>,
         /// Showdown's name for the handler, such as `onStart`.
         handler: String,
+        /// The moment it ran at, as roll names write it, such as `after-p1a`. Empty in a
+        /// view made before handlers had one.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        moment: String,
+    },
+    /// Actions or handlers put in order.
+    Order {
+        /// Where in the engine's log.
+        at: usize,
+        /// The name of the roll that settles a tie in it.
+        name: RollId,
+        /// What was put in order, first to last.
+        entries: Vec<OrderEntry>,
+    },
+    /// A tie the engine met.
+    Tie {
+        /// Where in the engine's log.
+        at: usize,
+        /// The roll's name, or the name it would have had.
+        name: RollId,
+        /// Each group of tied positions.
+        tied: Vec<Vec<String>>,
+        /// Whether the engine rolled for it, rather than leaving it since the order
+        /// couldn't change anything.
+        rolled: bool,
     },
     /// Something changed.
     Change {
@@ -63,6 +90,31 @@ pub enum EngineEvent {
     },
 }
 
+/// One thing in an order, with what put it there. A part the sort doesn't use is left
+/// out.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OrderEntry {
+    /// Where it is, such as `p1a`.
+    pub who: String,
+    /// The move, as Showdown's order shows it, such as `nastyplot`, or the effect, as
+    /// coverage names it, such as `ability:speedboost`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub what: Option<String>,
+    /// Its priority.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priority: Option<i8>,
+    /// The fraction added to its priority, in tenths.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fraction: Option<i8>,
+    /// The Speed it went by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<i32>,
+    /// Its sub-order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sub_order: Option<u8>,
+}
+
 /// Where a roll's result came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -83,19 +135,22 @@ impl EngineEvent {
             Self::Handler { at, .. }
             | Self::Change { at, .. }
             | Self::Damage { at, .. }
-            | Self::Roll { at, .. } => *at,
+            | Self::Roll { at, .. }
+            | Self::Order { at, .. }
+            | Self::Tie { at, .. } => *at,
         }
     }
 }
 
-/// A step's trace in the viewer's terms.
+/// A step's trace in the viewer's terms, from what the step gave back: its log, rolls
+/// and trace, whether it finished ([`StepOutput`](ps_engine::StepOutput)) or stopped
+/// partway ([`StoppedStep`](ps_engine::StoppedStep)).
 #[must_use]
-pub fn events(output: &StepOutput) -> Vec<EngineEvent> {
-    let lines = lines_before(&output.log);
-    output
-        .trace
+pub fn events(log: &[LogEntry], rolls: &[RollRecord], trace: &[TraceEvent]) -> Vec<EngineEvent> {
+    let lines = lines_before(log);
+    trace
         .iter()
-        .filter_map(|event| event_of(event, &lines, &output.rolls))
+        .filter_map(|event| event_of(event, &lines, rolls))
         .collect()
 }
 
@@ -126,11 +181,32 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
             effect,
             holder,
             handler,
+            moment,
         } => EngineEvent::Handler {
             at: place(at),
             effect: effect_name(*effect),
             holder: holder_name(holder),
             handler: handler.showdown_name().to_owned(),
+            moment: moment.to_string(),
+        },
+        TraceEvent::Order { at, name, entries } => EngineEvent::Order {
+            at: place(at),
+            name: *name,
+            entries: entries.iter().map(order_entry).collect(),
+        },
+        TraceEvent::Tie {
+            at,
+            name,
+            tied,
+            rolled,
+        } => EngineEvent::Tie {
+            at: place(at),
+            name: *name,
+            tied: tied
+                .iter()
+                .map(|group| group.iter().map(ToString::to_string).collect())
+                .collect(),
+            rolled: *rolled,
         },
         TraceEvent::Change { at, change } => EngineEvent::Change {
             at: place(at),
@@ -167,6 +243,20 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
         // than stopping the view.
         _ => return None,
     })
+}
+
+fn order_entry(entry: &ps_engine::OrderEntry) -> OrderEntry {
+    OrderEntry {
+        who: entry.position.to_string(),
+        what: entry.what.map(|what| match what {
+            Effect::Move(id) => id.to_string(),
+            other => effect_name(other),
+        }),
+        priority: entry.priority,
+        fraction: entry.fraction,
+        speed: entry.speed,
+        sub_order: entry.sub_order,
+    }
 }
 
 /// A damage calculation in the terms of Showdown's trace. An effect on a step is the
@@ -241,6 +331,7 @@ fn holder_name(holder: &Holder) -> Option<String> {
             |position| position.to_string(),
         )),
         Holder::Side(side) => Some(side.to_string()),
+        Holder::Slot(position) => Some(position.to_string()),
         Holder::Field => None,
     }
 }
@@ -272,15 +363,21 @@ fn change_text(change: &Change) -> String {
         Change::Dragged { out, came_in } => {
             format!("{} dragged out for {}", who(out), who(came_in))
         }
-        Change::Condition { on, name, left } => {
+        Change::Condition {
+            on,
+            effect,
+            what,
+            left,
+            ..
+        } => {
             let on = holder_name(on).unwrap_or_else(|| "field".to_owned());
-            let left = match left {
-                Remaining::Turns(1) => "1 turn left".to_owned(),
-                Remaining::Turns(turns) => format!("{turns} turns left"),
-                Remaining::UntilEnded => "until it's ended".to_owned(),
-                Remaining::Ended => "ended".to_owned(),
+            let left = match (what, left) {
+                (ConditionChange::Ended, _) => "ended".to_owned(),
+                (_, Some(1)) => "1 turn left".to_owned(),
+                (_, Some(turns)) => format!("{turns} turns left"),
+                (_, None) => "until it's ended".to_owned(),
             };
-            format!("{name} on {on}: {left}")
+            format!("{} on {on}: {left}", effect.name())
         }
         _ => "a change the viewer doesn't know yet".to_owned(),
     }

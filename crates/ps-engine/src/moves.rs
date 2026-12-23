@@ -7,7 +7,9 @@
 //! aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
 //! aimed at the whole field or their own side, as Trick Room and Tailwind are, and their
-//! code does what their data's condition or switching asks, as Revival Blessing's does.
+//! code does what their data's condition, weather or switching asks, as Revival
+//! Blessing's and Chilly Reception's do. A ported move can also act before any move is
+//! used in the turn (`priority_charge.rs`), and say something as its user goes to use it.
 //! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
 //! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
 //! user's stats, switching the user out, as U-turn does, forcing the target out,
@@ -18,19 +20,22 @@
 //! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Thunder's and Tri
 //! Attack's are. Anything else stops the battle with an error naming it when it's used.
 
+pub(crate) mod charge;
+pub(crate) mod chillyreception;
 mod curse;
-mod helpinghand;
+pub(crate) mod dragoncheer;
+pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 mod partingshot;
 mod pollenpuff;
-mod revivalblessing;
+pub(crate) mod revivalblessing;
 mod spite;
 mod steelbeam;
 mod superfang;
-mod tailwind;
+pub(crate) mod tailwind;
 mod thunder;
 mod triattack;
-mod trickroom;
+pub(crate) mod trickroom;
 
 use std::borrow::Cow;
 
@@ -116,7 +121,10 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
+        "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "dragoncheer" => dragoncheer::HOOKS,
+        "chillyreception" => chillyreception::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "partingshot" => partingshot::HOOKS,
@@ -138,6 +146,29 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "triattack" => triattack::HOOKS,
         _ => return None,
     })
+}
+
+/// Whether the engine has a move that Showdown has code for (`porting.rs`).
+pub(crate) fn is_ported(id: MoveId) -> bool {
+    hooks(id).is_some() || attack_hooks(id).is_some()
+}
+
+/// What a move does before any move is used in the turn, called with its user.
+pub(crate) type Charge = fn(&mut Battle<'_>, PokemonId);
+
+/// What a ported move does before any move is used in the turn, as Showdown's
+/// `priorityChargeCallback` (`priority_charge.rs`), called with its user.
+pub(crate) fn charge(id: MoveId) -> Option<Charge> {
+    match id.as_str() {
+        "chillyreception" => Some(chillyreception::charge),
+        _ => None,
+    }
+}
+
+/// Writes what a ported move's condition on its user says as it's about to use a move,
+/// as Showdown's `onBeforeMove` for it: Chilly Reception's joke.
+pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+    chillyreception::before_move(battle, user, id);
 }
 
 /// A move the engine can use: its data, and what it does beyond that.
@@ -175,7 +206,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         && matches!(data.target, MoveTarget::All | MoveTarget::AllySide));
     let aimed = aimed || (attack && crate::targets::spread(data.target));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
-    // `volatileStatus`, `sideCondition` or `pseudoWeather` asks.
+    // `volatileStatus`, `sideCondition`, `pseudoWeather` or `weather` asks.
     // Paralysis is the only status ported.
     let more = data
         .status
@@ -185,7 +216,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.slot_condition.is_some() && hooks.is_none())
         || (data.pseudo_weather.is_some() && hooks.is_none())
         || data.terrain.is_some()
-        || data.weather.is_some()
+        || (data.weather.is_some() && hooks.is_none())
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
             && !(attack && side_effects_ported(data)))
         || (data.self_boost.is_some() && !attack)

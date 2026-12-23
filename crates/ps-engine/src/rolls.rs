@@ -410,37 +410,51 @@ impl Question {
 impl fmt::Display for RollId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "t{}:", self.turn)?;
-        match self.moment {
-            Moment::Start => f.write_str("start")?,
-            Moment::SwitchIn => f.write_str("switch-in")?,
-            Moment::After(position) => write!(f, "after-{position}")?,
-            Moment::EndStep(step) => write!(f, "end-{step}")?,
-            Moment::End => f.write_str("end")?,
-            Moment::Effect(EffectMoment { user, effect, .. }) => write!(f, "{user}:{effect}")?,
-        }
-        if self.occurrence != 1 {
-            write!(f, "#{}", self.occurrence)?;
-        }
-        if let Moment::Effect(EffectMoment {
-            target, hit, stage, ..
-        }) = self.moment
-        {
-            match target {
-                None => {}
-                Some(RollTarget::User) => f.write_str(":self")?,
-                Some(RollTarget::Position(position)) => write!(f, ":{position}")?,
-            }
-            if let Some(hit) = hit {
-                write!(f, ":hit{hit}")?;
-            }
-            match stage {
-                None => {}
-                Some(Stage::AfterHits) => f.write_str(":after-hits")?,
-                Some(Stage::AfterMove) => f.write_str(":after-move")?,
-            }
-        }
+        write_moment(f, self.moment, self.occurrence)?;
         write!(f, ":{}", self.question.as_str())
     }
+}
+
+/// A moment as it's written in a roll's name, such as `after-p1a` or
+/// `p1a:tackle:p2a:hit1`.
+impl fmt::Display for Moment {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write_moment(f, *self, 1)
+    }
+}
+
+/// A moment, with which time it has come up when that isn't the first.
+fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> fmt::Result {
+    match moment {
+        Moment::Start => f.write_str("start")?,
+        Moment::SwitchIn => f.write_str("switch-in")?,
+        Moment::After(position) => write!(f, "after-{position}")?,
+        Moment::EndStep(step) => write!(f, "end-{step}")?,
+        Moment::End => f.write_str("end")?,
+        Moment::Effect(EffectMoment { user, effect, .. }) => write!(f, "{user}:{effect}")?,
+    }
+    if occurrence != 1 {
+        write!(f, "#{occurrence}")?;
+    }
+    if let Moment::Effect(EffectMoment {
+        target, hit, stage, ..
+    }) = moment
+    {
+        match target {
+            None => {}
+            Some(RollTarget::User) => f.write_str(":self")?,
+            Some(RollTarget::Position(position)) => write!(f, ":{position}")?,
+        }
+        if let Some(hit) = hit {
+            write!(f, ":hit{hit}")?;
+        }
+        match stage {
+            None => {}
+            Some(Stage::AfterHits) => f.write_str(":after-hits")?,
+            Some(Stage::AfterMove) => f.write_str(":after-move")?,
+        }
+    }
+    Ok(())
 }
 
 /// Text that isn't a roll's name.

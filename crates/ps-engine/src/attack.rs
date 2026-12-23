@@ -3,27 +3,32 @@
 //!
 //! A multi-hit move rolls how many times it hits (`t1:p1a:bulletseed:hits`): 2 to 5,
 //! likelier 2 or 3, as Showdown samples them. Each hit goes through every target in
-//! steps: the damage to each is worked out (`damage.rs`), then dealt, writing a
-//! `-damage` line even when it's 0, as Showdown does, with a draining move healing its
-//! user after each. An attack with no power against a target, as Pollen Puff against an
-//! ally, does no damage to it and writes no line. Then the attack's own code for hitting
-//! runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come changes to the
-//! user's stats and side effects (`side_effects.rs`), with a move such as U-turn marking
-//! its user to switch out before them (`self_switch.rs`), then a move such as Dragon
-//! Tail marks its targets to be forced out (`drag.rs`), then the targets' effects that
-//! react to being hurt (Showdown's `DamagingHit`), such as Rough Skin. Showdown then
-//! checks for effects waiting to act (`Update`); of those, only Sitrus Berry could act,
-//! so the battle stops where it would. After the last hit, a multi-hit move says how
-//! many times it hit, a move with recoil hurts its user by a share of all the damage,
-//! Steel Beam by half its maximum HP if it did any damage, a one-hit knockout move that
+//! steps: the user's effects act as it's about to hit each target, as a gem is used up
+//! (Showdown's `TryPrimaryHit`), the damage to each is worked out (`damage.rs`), then
+//! dealt, writing a `-damage` line even when it's 0, as Showdown does, with a draining
+//! move healing its user after each by a share of the HP it took. An attack with no power against a target, as Pollen Puff against an ally, does no damage to it and writes no line. Then the attack's own code for hitting runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come changes to the user's stats and side effects
+//! (`side_effects.rs`), with a move such as U-turn marking its user to switch out before
+//! them (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
+//! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
+//! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
+//! (`Update`), such as a Sitrus Berry to eat, named for the hit
+//! (`t1:p1a:bulletseed:hit2:effect-order`), and once more after the last hit
+//! (`…:after-hits:effect-order`). After the last hit, a multi-hit move says how many times it hit, a move with
+//! recoil hurts its user by a share of all the damage, Steel Beam by half its maximum HP
+//! if it did any damage, a one-hit knockout move that
 //! knocked its target out says so (`-ohko`), and a spread move says which positions it
-//! hit. Last, a move such as Scale Shot changes its user's stats.
+//! hit. Then a move such as Scale Shot changes its user's stats. Last, the user's effects
+//! that act once it has attacked do, such as Life Orb (Showdown's
+//! `AfterMoveSecondarySelf`).
+//!
+//! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
+//! the HP the hits took, which is no more than their targets had.
 //!
 //! Hits stop early once every target is out of HP, or once the user is if it has one
 //! target. Pokémon knocked out faint after the last hit, before the hit count and
 //! recoil (`faint.rs`).
 
-use ps_data::{MultiHit, SelfSwitch};
+use ps_data::{MoveFlag, MultiHit, SelfSwitch};
 
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
@@ -33,8 +38,8 @@ use crate::moves::{self, AttackHooks, Usable};
 use crate::side_effects;
 use crate::trace::Holding;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, ItemId, LineKind, Moment, MoveId,
-    PokemonId, Position, Question, RollId, RollTarget, RollValue, StepError, Tag,
+    AbilityId, Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, LineKind, Moment,
+    MoveId, PokemonId, Position, Question, RollId, RollTarget, RollValue, Stage, StepError, Tag,
 };
 
 /// An attack on the targets it reached.
@@ -45,6 +50,8 @@ pub(crate) struct Attack<'a> {
     pub position: Position,
     /// Whom it reached, in order.
     pub targets: Vec<PokemonId>,
+    /// The last of the Pokémon it was aimed at, whether it reached them or not.
+    pub aimed_at: PokemonId,
     /// Whether it was aimed at more than one Pokémon, which weakens it.
     pub spread: bool,
     /// Which use of the move this is in the turn.
@@ -75,16 +82,17 @@ pub(crate) fn moment(
     }
 }
 
-/// The attack's hits on its targets.
+/// The attack's hits on its targets, then what its user's effects do once it's done.
 ///
 /// # Errors
 ///
 /// If a roll can't be made, or a hit needs something that isn't ported.
 pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), StepError> {
     let data = attack.usable.data;
+    let mut total = 0;
     if !attack.targets.is_empty() {
-        let hits = hits(battle, attack)?;
-        let mut total = 0;
+        let bond = parental_bond(battle, attack);
+        let hits = if bond { 2 } else { hits(battle, attack)? };
         let mut done: u8 = 0;
         for hit in 1..=hits {
             // Hits stop once every target is out of HP, or once the user is, if it has
@@ -96,8 +104,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             {
                 break;
             }
-            let number = data.multihit.is_some().then_some(hit);
-            total += hit_once(battle, attack, number)?;
+            let number = (data.multihit.is_some() || bond).then_some(hit);
+            total += hit_once(battle, attack, number, bond && hit > 1)?;
             done += 1;
             if battle.state.pokemon(attack.user).hp() == 0 && attack.targets.len() == 1 {
                 break;
@@ -105,7 +113,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         }
         // The hits' knockouts are told now, before the hit count and recoil.
         battle.resolve_hit_faints(attack.user);
-        if data.multihit.is_some() {
+        // Parental Bond says so only if it hit twice.
+        if data.multihit.is_some() || (bond && done > 1) {
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(attack.targets[0])),
                 Arg::Number(i32::from(done)),
@@ -128,7 +137,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
             battle.add(LineKind::Ohko, Vec::new());
         }
-        update(battle)?;
+        battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
     }
     if attack.spread {
         let hit: Vec<String> = attack
@@ -149,9 +158,39 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             Some(attack.user),
             Effect::Move(attack.usable.id),
             true,
-        );
+        )?;
+    }
+    // Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
+    // skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't
+    // hurt then, and for Future Sight's hit, which isn't ported.
+    if !attack.targets.is_empty()
+        && !effects::drops_side_effects(battle, attack.user, attack.usable.data)
+    {
+        let used = effects::Used {
+            usable: attack.usable,
+            target: attack.aimed_at,
+            total_damage: total,
+        };
+        effects::after_move_secondary_self(battle, attack.user, &used);
     }
     Ok(())
+}
+
+/// Whether Parental Bond makes the attack hit twice, as Showdown's `onPrepareHit` for
+/// it.
+fn parental_bond(battle: &Battle<'_>, attack: &Attack<'_>) -> bool {
+    let data = attack.usable.data;
+    let parental_bond = AbilityId::new("parentalbond").expect("an ability");
+    let flags = [
+        MoveFlag::Noparentalbond,
+        MoveFlag::Charge,
+        MoveFlag::Futuremove,
+    ];
+    battle.state.pokemon(attack.user).ability() == parental_bond
+        && data.multihit.is_none()
+        && !attack.spread
+        && data.ohko.is_none()
+        && !flags.iter().any(|flag| data.flags.contains(flag))
 }
 
 /// How many times the attack hits. Showdown samples 2 to 5 hits from a list in which
@@ -190,6 +229,7 @@ fn hit_once(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
     number: Option<u8>,
+    bond_again: bool,
 ) -> Result<u32, StepError> {
     let effect = Effect::Move(attack.usable.id).name();
     let hits: Vec<Hit<'_>> = attack
@@ -200,27 +240,36 @@ fn hit_once(
             user: attack.user,
             target,
             spread: attack.spread,
+            bond_again,
             moment: moment(battle, attack.position, effect, attack.user, target, number),
             occurrence: attack.occurrence,
         })
         .collect();
+    for hit in &hits {
+        try_primary_hit(battle, hit);
+    }
     let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
     // `None` for no damage at all, from an attack with no power against the target.
-    let mut dealt = Vec::with_capacity(hits.len());
+    let mut amounts = Vec::with_capacity(hits.len());
     for hit in &hits {
         let powerless = hooks
             .powerless
             .is_some_and(|powerless| powerless(battle, attack.user, hit.target));
-        dealt.push(if powerless {
+        amounts.push(if powerless {
             None
         } else {
             Some(damage::damage(battle, hit)?)
         });
     }
     let data = attack.usable.data;
-    for (hit, &amount) in hits.iter().zip(&dealt) {
-        let Some(amount) = amount else { continue };
-        battle.damage(hit.target, amount, None);
+    let mut dealt = Vec::with_capacity(hits.len());
+    for (hit, &amount) in hits.iter().zip(&amounts) {
+        let Some(amount) = amount else {
+            dealt.push(None);
+            continue;
+        };
+        let amount = battle.damage(hit.target, amount, None);
+        dealt.push(Some(amount));
         if let Some((numerator, denominator)) = data.drain
             && amount > 0
         {
@@ -275,7 +324,7 @@ fn hit_once(
             }
         }
     }
-    update(battle)?;
+    battle.check_waiting_in_move(attack, number, None)?;
     Ok(dealt.iter().flatten().sum())
 }
 
@@ -288,6 +337,21 @@ pub(crate) fn half_hp_recoil(battle: &mut Battle<'_>, user: PokemonId, id: MoveI
         .expect("every move ported with this recoil has its id among the conditions");
     let cause = Effect::Condition(cause);
     battle.damage(user, max.div_ceil(2), Some((cause, user)));
+}
+
+/// What the user's effects do as it's about to hit a target, before the damage is
+/// worked out: Showdown's `TryPrimaryHit`, as a gem is used up. Substitute, which
+/// answers it as the target's, isn't ported.
+fn try_primary_hit(battle: &mut Battle<'_>, hit: &Hit<'_>) {
+    for (effect, hooks) in effects::of(battle, hit.user) {
+        if let Some(hook) = hooks.source_try_primary_hit
+            && effects::still_has(battle, hit.user, effect)
+        {
+            let holder = Holding::Pokemon(hit.user);
+            battle.trace_handler(effect, holder, Handler::SourceTryPrimaryHit);
+            hook(battle, hit.user, hit);
+        }
+    }
 }
 
 /// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,
@@ -312,22 +376,28 @@ fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, target: PokemonI
     battle.add_with_hp(user, LineKind::Heal, args);
 }
 
-/// Showdown's check for effects waiting to act after a hit (`Update`). Of the effects the
-/// engine allows, only Sitrus Berry acts then, once its holder is down to half its HP
-/// but not out of it.
-/// An effect ported later with an `onUpdate` (see `effects-with-code.txt` for those
-/// Showdown has code for) has to be added here.
-fn update(battle: &Battle<'_>) -> Result<(), StepError> {
-    let sitrus = ItemId::new("sitrusberry").expect("an item");
-    for (_, id) in battle.state.active() {
-        let pokemon = battle.state.pokemon(id);
-        // A Pokémon out of HP can't eat it, even before it faints.
-        if pokemon.item() == Some(sitrus)
-            && pokemon.hp() > 0
-            && pokemon.hp() <= pokemon.stats().hp / 2
-        {
-            return Err(StepError::Unported("item: Sitrus Berry".into()));
-        }
+impl Battle<'_> {
+    /// Showdown's check for effects waiting to act (`Update`) during an attack: after
+    /// each hit, named for that hit of a multi-hit move, and once more after the last,
+    /// named `after-hits`.
+    fn check_waiting_in_move(
+        &mut self,
+        attack: &Attack<'_>,
+        hit: Option<u8>,
+        stage: Option<Stage>,
+    ) -> Result<(), StepError> {
+        let name = RollId {
+            turn: self.state.turn(),
+            moment: Moment::Effect(EffectMoment {
+                user: attack.position,
+                effect: Effect::Move(attack.usable.id).name(),
+                target: None,
+                hit,
+                stage,
+            }),
+            occurrence: attack.occurrence,
+            question: Question::EffectOrder,
+        };
+        effects::update(self, name)
     }
-    Ok(())
 }
