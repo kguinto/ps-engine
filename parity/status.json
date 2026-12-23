@@ -550,7 +550,6 @@
     "choice/switch-choices-that-are-refused": "match",
     "choice/switch-while-trapped-is-refused": "match",
     "choice/team-choices-that-are-refused": "match",
-    "choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request": "unported: a choice refused with a new request",
     "condition/bad-poison-grows-until-switching": "unported: move: Toxic",
     "condition/burn-from-flame-body": "match",
     "condition/choice-lock-after-magic-room": "unported: move: Magic Room",

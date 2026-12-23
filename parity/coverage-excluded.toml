@@ -1341,6 +1341,13 @@ blocks = [
   { effect = "engine:side", callback = "choose", code = '''{ return this.emitChoiceError(`Can't undo: A trapping/disabling effect would cause undo to leak information`); }''' },
 ]
 
+[[excluded]]
+kind = "left-out"
+reason = "it refuses `testfight`, the Fight button's test of whether the last active Pokémon may be locked into a move, with no error, only a new request showing what's disabled. The engine takes a turn's choices at once, and leaves how they're collected to the harness or app around it, so the maintainer chose to leave `testfight` out (#200, #249), though a battle can reach it. Its refusal when the Fight button is known to be safe is still run"
+blocks = [
+  { effect = "engine:side", callback = "chooseMove", code = 'this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…' },
+]
+
 # Found for #58: the rest of the battle engine's code that no Champions battle reaches.
 
 [[excluded]]
