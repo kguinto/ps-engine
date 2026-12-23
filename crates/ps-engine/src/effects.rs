@@ -12,8 +12,11 @@
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
 //! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
 //! out (`onDragOut`), as a move is about to hit it (`onTryHit`) and as it's about to
-//! lose HP (`onDamage`). Some act only in a calculation, such as Choice Scarf on Speed or
-//! Prankster on priority, and have no moments: their files say where the calculation is.
+//! lose HP (`onDamage`). After a move, a condition on its user can act among them too,
+//! as Charge ends (`onAfterMove`, Showdown's sub-order 2 for a condition, before
+//! abilities and items). Some act only in a calculation, such as Choice Scarf on Speed
+//! or Prankster on priority, and have no moments: their files say where the calculation
+//! is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -424,8 +427,11 @@ impl Battle<'_> {
     }
 }
 
-/// Runs one hook of everyone on the field, by priority, then recorded speed, abilities
-/// before items, with ties settled by the roll `name`.
+/// Runs one hook of everyone on the field, by priority, then recorded speed, then
+/// sub-order, with ties settled by the roll `name`. `own` is a handler of a condition on
+/// one Pokémon that joins them, such as Charge's `onAfterMove` on the user: it has
+/// Showdown's sub-order for a condition, 2, before abilities (7) and items (8), and is
+/// traced under its own handler's name, `onAfterMove`.
 fn run_on_field(
     battle: &mut Battle<'_>,
     name: RollId,
@@ -483,7 +489,12 @@ fn run_on_field(
         let (_, _, holder, effect, hook) = waiting[i];
         let condition = own.is_some_and(|(by, of, _)| by == holder && of == effect);
         if condition || still_has(battle, holder, effect) {
-            battle.trace_handler(effect, Holding::Pokemon(holder), handler);
+            let traced = if condition {
+                Handler::AfterMove
+            } else {
+                handler
+            };
+            battle.trace_handler(effect, Holding::Pokemon(holder), traced);
             (hook.run)(battle, holder)?;
         }
     }

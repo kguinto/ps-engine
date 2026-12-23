@@ -3,10 +3,10 @@
 //!
 //! Every effect that answers is gathered, the user's abilities and items, anyone's
 //! (Fairy Aura), a gem's condition, Helping Hand, Charge and the terrain, and they go by
-//! priority, then their holders' recorded speed. Each multiplier is chained in turn, and a hook is given the chain so far, which
-//! Technician reads, as Showdown's `this.event.modifier`. The result is applied once,
-//! and the power is at least 1. `damage.rs` uses it, and the trace shows it as the
-//! `base-power` step.
+//! priority, then their holders' recorded speed. Each multiplier is chained in turn, and
+//! a hook is given the chain so far, which Technician reads, as Showdown's
+//! `this.event.modifier`. The result is applied once, and the power is at least 1.
+//! `damage.rs` uses it, and the trace shows it as the `base-power` step.
 
 use super::Hit;
 use super::steps::{Steps, changed};
