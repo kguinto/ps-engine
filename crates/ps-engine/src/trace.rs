@@ -231,6 +231,8 @@ pub enum Handler {
     TryHit,
     /// A move hit: `onHit`.
     Hit,
+    /// The effect's holder is about to take damage: `onDamage`.
+    Damage,
     /// An attack hurt the effect's holder: `onDamagingHit`.
     DamagingHit,
     /// A check for effects waiting to act, after each action: `onUpdate`.
@@ -254,6 +256,7 @@ impl Handler {
             Self::SideResidual => "onSideResidual",
             Self::TryHit => "onTryHit",
             Self::Hit => "onHit",
+            Self::Damage => "onDamage",
             Self::DamagingHit => "onDamagingHit",
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
@@ -356,6 +359,9 @@ pub enum ConditionChange {
     Started,
     /// It counted down a turn, and is still there.
     CountedDown,
+    /// It started again while it was there, which changed its state, as Showdown's
+    /// `onRestart`.
+    Restarted,
     /// It ended, or was taken away.
     Ended,
 }

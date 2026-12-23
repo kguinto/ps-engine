@@ -6,17 +6,17 @@
 
 | | |
 |---|---|
-| Scenarios matched | 161 of 1556 |
-| Battle engine scenarios matched | 100 of 195 |
+| Scenarios matched | 168 of 1556 |
+| Battle engine scenarios matched | 101 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 28 of 47 |
-| &emsp;in `attack/` | 31 of 106 |
+| &emsp;in `attack/` | 32 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 61 of 1361 |
+| Effect scenarios matched | 67 of 1361 |
 | &emsp;in `ability/` | 19 of 427 |
 | &emsp;in `item/` | 4 of 152 |
-| &emsp;in `move/` | 31 of 634 |
-| &emsp;in `condition/` | 7 of 63 |
+| &emsp;in `move/` | 36 of 634 |
+| &emsp;in `condition/` | 8 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
@@ -578,7 +578,7 @@
 | ability/receiver-cannot-take-some-abilities | unported: ability: Receiver |
 | ability/receiver-copies-psychic-surge-at-end-of-turn | unported: ability: Receiver |
 | ability/receiver-takes-ally-ability | unported: ability: Receiver |
-| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: move: Protect |
+| ability/receiver-takes-terrain-ability-after-last-foe-faints | unported: ability: Receiver |
 | ability/reckless-boosts-recoil-moves | unported: ability: Reckless |
 | ability/refrigerate-makes-normal-moves-ice | unported: ability: Refrigerate |
 | ability/regenerator-at-full-hp | unported: ability: Regenerator |
@@ -718,7 +718,7 @@
 | attack/accuracy-miss | match |
 | attack/accuracy-raised-by-stages | unported: ability: Guts |
 | attack/ancient-power-raises-every-stat-only-sometimes | match |
-| attack/base-power-halved-to-zero-deals-no-damage | unported: move: Endure |
+| attack/base-power-halved-to-zero-deals-no-damage | unported: move: Misty Terrain |
 | attack/blaze-and-thick-fat | unported: ability: Huge Power |
 | attack/bright-powder-and-gravity | unported: item: Bright Powder |
 | attack/bright-powder-and-wide-lens | unported: item: Wide Lens |
@@ -776,7 +776,7 @@
 | attack/phantom-force-breaks-protect | unported: ability: Guts |
 | attack/poison-fang-badly-poisons-only-sometimes | unported: status: tox |
 | attack/priority-beats-speed | unported: ability: Flash Fire |
-| attack/protect-on-psychic-terrain | unported: move: Protect |
+| attack/protect-on-psychic-terrain | match |
 | attack/recoil-hurts-user | unported: ability: Flame Body |
 | attack/resist-berry | unported: item: Occa Berry |
 | attack/resisted-hit | match |
@@ -890,7 +890,7 @@
 | condition/snow-from-snow-warning | match |
 | condition/snow-lasts-eight-turns-with-icy-rock | unported: move: Snowscape |
 | condition/snow-protects-ice-types | unported: move: Snowscape |
-| condition/stall-protect-in-a-row | unported: move: Protect |
+| condition/stall-protect-in-a-row | match |
 | condition/sun-changes-fire-and-water | unported: move: Sunny Day |
 | condition/sun-ends-after-five-turns | unported: move: Sunny Day |
 | condition/sun-from-drought | match |
@@ -1176,7 +1176,7 @@
 | move/baneful-bunker-stops-outrage | unported: move: Outrage |
 | move/baneful-bunker-turns-away-dragon-darts | unported: move: Baneful Bunker |
 | move/barb-barrage-stronger-on-poisoned | unported: move: Barb Barrage |
-| move/baton-pass-after-protect | unported: move: Protect |
+| move/baton-pass-after-protect | unported: move: Baton Pass |
 | move/baton-pass-fails-with-no-one-left | unported: move: Baton Pass |
 | move/baton-pass-leaves-trapping-behind | unported: move: Mean Look |
 | move/baton-pass-passes-boosts | unported: move: Baton Pass |
@@ -1300,9 +1300,9 @@
 | move/encore-repeats-last-move | unported: move: Encore |
 | move/endeavor-cuts-to-same-hp | unported: move: Endeavor |
 | move/endeavor-fails-on-lower-hp | unported: move: Endeavor |
-| move/endure-does-not-stop-poison | unported: move: Endure |
-| move/endure-repeated-fails | unported: move: Endure |
-| move/endure-survives-with-one-hp | unported: move: Endure |
+| move/endure-does-not-stop-poison | unported: move: Toxic |
+| move/endure-repeated-fails | match |
+| move/endure-survives-with-one-hp | match |
 | move/entrainment-cannot-replace-disguise | unported: ability: Limber |
 | move/entrainment-gives-intimidate | unported: move: Entrainment |
 | move/entrainment-gives-user-ability | unported: ability: Limber |
@@ -1507,12 +1507,12 @@
 | move/power-trick-swaps-attack-and-defense | unported: move: Power Trick |
 | move/power-trip-stronger-with-boosts | unported: move: Power Trip |
 | move/prankster-thunder-wave-fails-on-dark-type | match |
-| move/protect-blocks-attacks | unported: move: Protect |
+| move/protect-blocks-attacks | match |
 | move/protect-blocks-surf-before-water-absorb | unported: ability: Water Absorb |
-| move/protect-does-not-block-some-moves | unported: move: Protect |
-| move/protect-ends-raging-fury-used-twice | unported: move: Protect |
-| move/protect-repeated-fails | unported: move: Protect |
-| move/protect-sends-dragon-darts-to-partner | unported: move: Protect |
+| move/protect-does-not-block-some-moves | match |
+| move/protect-ends-raging-fury-used-twice | unported: move: Raging Fury |
+| move/protect-repeated-fails | match |
+| move/protect-sends-dragon-darts-to-partner | unported: move: Dragon Darts |
 | move/psych-up-copies-dragon-cheer | unported: move: Dragon Cheer |
 | move/psych-up-copies-stat-changes | unported: move: Focus Energy |
 | move/psychic-fangs-removes-aurora-veil | unported: move: Psychic Fangs |
@@ -1652,7 +1652,7 @@
 | move/substitute-blocks-will-o-wisp | unported: move: Substitute |
 | move/substitute-broken-by-one-hit-knockout | unported: move: Substitute |
 | move/substitute-does-not-stop-sound | unported: ability: Infiltrator |
-| move/substitute-fails-with-little-health | unported: move: Endure |
+| move/substitute-fails-with-little-health | unported: move: Substitute |
 | move/substitute-frees-user-from-wrap | unported: move: Substitute |
 | move/substitute-left-by-shed-tail | unported: move: Shed Tail |
 | move/substitute-recoil-and-drain | unported: move: Substitute |

@@ -138,6 +138,15 @@ impl<'a> Battle<'a> {
         line.args.push(Arg::Tag(tag, value.map(Box::new)));
     }
 
+    /// Whether anyone still has to act this turn, as Showdown's `willAct`: a Pokémon that
+    /// has fainted still counts, as its action stays in Showdown's queue, but one dragged
+    /// out doesn't.
+    pub(crate) fn will_act(&self) -> bool {
+        self.pending
+            .iter()
+            .any(|&pokemon| self.state.position(pokemon).is_some())
+    }
+
     /// Whether a Pokémon's move this turn is still to come, as Showdown's `willMove`.
     pub(crate) fn will_move(&self, pokemon: PokemonId) -> bool {
         self.state.pokemon(pokemon).hp() > 0 && self.pending.contains(&pokemon)

@@ -5,7 +5,8 @@
 //! likelier 2 or 3, as Showdown samples them. Each hit goes through every target in
 //! steps: the damage to each is worked out (`damage.rs`), then dealt, writing a
 //! `-damage` line even when it's 0, as Showdown does, with a draining move healing its
-//! user after each. Then come changes to the user's stats and side effects
+//! user after each. A target that used Endure this turn is left 1 HP by a hit that would
+//! knock it out. Then come changes to the user's stats and side effects
 //! (`side_effects.rs`), with a move such as U-turn marking its user to switch out before
 //! them (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
 //! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
@@ -23,6 +24,7 @@
 use ps_data::{MultiHit, SelfSwitch};
 
 use crate::battle::Battle;
+use crate::conditions::Endure;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::effects;
@@ -202,6 +204,7 @@ fn hit_once(
     }
     let data = attack.usable.data;
     for (hit, &amount) in hits.iter().zip(&dealt) {
+        let amount = endured(battle, hit.target, amount);
         battle.damage(hit.target, amount, None);
         if let Some((numerator, denominator)) = data.drain
             && amount > 0
@@ -247,6 +250,30 @@ fn hit_once(
     }
     update(battle)?;
     Ok(dealt.iter().sum())
+}
+
+/// The damage a hit does once Endure has had its say, as its `onDamage`: if the
+/// target used it this turn and the hit would take all its HP, it says so and leaves it
+/// 1 HP.
+fn endured(battle: &mut Battle<'_>, target: PokemonId, amount: u32) -> u32 {
+    let hp = u32::from(battle.state.pokemon(target).hp());
+    let endure = battle
+        .state
+        .pokemon(target)
+        .volatiles()
+        .get::<Endure>()
+        .is_some();
+    if !endure || amount < hp || hp == 0 {
+        return amount;
+    }
+    let effect = moves::endure::effect();
+    battle.trace_handler(effect, Holding::Pokemon(target), Handler::Damage);
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(target)),
+        Arg::Effect(effect),
+    ];
+    battle.add(LineKind::Activate, args);
+    hp - 1
 }
 
 /// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,

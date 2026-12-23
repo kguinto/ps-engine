@@ -85,6 +85,11 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
                 LineKind::FieldStart | LineKind::FieldEnd | LineKind::SideStart | LineKind::SideEnd,
                 Effect::Move(_),
             ) => text::full_effect(*effect)?,
+            // Endure's condition names its move with its kind as it starts, though
+            // Protect's and Helping Hand's don't: `-singleturn|p1a: Pikachu|move: Endure`.
+            (LineKind::SingleTurn, Effect::Move(id)) if id.as_str() == "endure" => {
+                text::full_effect(*effect)?
+            }
             _ => text::effect(*effect)?,
         },
         Arg::Hp(hp) => match half {

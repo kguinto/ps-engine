@@ -12,6 +12,9 @@
 //! condition's hooks say which may (`ConditionHooks::lasts`), and starting one with a
 //! number of turns otherwise is a bug, stopped here.
 //!
+//! A condition started again while it's there may change its state, as Showdown's
+//! `onRestart` does; that's done here too.
+//!
 //! The end of the turn counts conditions down here (`end_of_turn.rs` gathers them): one
 //! that runs out is taken away, then its end handler runs. A Pokémon leaving the field
 //! loses its conditions with no handler (`Pokemon::leave_field`), as Showdown's
@@ -144,6 +147,27 @@ impl Battle<'_> {
         let state = self.new_state(condition, duration, hooks, on_field);
         self.state.pokemon_mut(pokemon).volatiles_mut().push(state);
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
+    }
+
+    /// Changes the state and the turns left of a condition on a Pokémon that's there,
+    /// keeping when it started, as a condition's `onRestart` does in Showdown when it's
+    /// started again, such as the Protect counter's.
+    pub(crate) fn restart_volatile(
+        &mut self,
+        pokemon: PokemonId,
+        condition: Volatile,
+        duration: Option<u8>,
+    ) {
+        let id = condition.id();
+        assert!(
+            duration.is_none() || condition.hooks().lasts,
+            "{id} doesn't last a number of turns"
+        );
+        let volatiles = self.state.pokemon_mut(pokemon).volatiles_mut();
+        let state = volatiles.find_mut(id).expect("it's there");
+        state.condition = condition;
+        state.duration = duration;
+        self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Restarted);
     }
 
     /// Takes a condition away without its end handler, if it's there, as when using Trick

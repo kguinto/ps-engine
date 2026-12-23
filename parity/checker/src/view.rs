@@ -659,7 +659,13 @@ pub(crate) mod tests {
             Row::Line { text, .. } => Some(text.as_str()),
             _ => None,
         });
-        assert!(before.unwrap().starts_with("|move|"), "{before:?}");
+        // Showdown says how effective the move is as it works out the damage, so that line
+        // can come between too.
+        let before = before.unwrap();
+        assert!(
+            before.starts_with("|move|") || before.starts_with("|-supereffective|"),
+            "{before:?}"
+        );
         let Row::Damage { trace } = &rows[at] else {
             unreachable!()
         };
@@ -696,10 +702,10 @@ pub(crate) mod tests {
         assert_eq!(view.steps[0].engine, EngineStep::Played);
         assert_eq!(view.steps[1].engine, EngineStep::Played);
         assert_eq!(view.steps[2].engine, EngineStep::Stopped { log: None });
-        assert_eq!(view.verdict, unported("move: Protect"));
+        assert_eq!(view.verdict, unported("move: Raging Fury"));
         assert_eq!(
             view.steps[2].engine.describe(&view.verdict),
-            "stopped here: unported: move: Protect"
+            "stopped here: unported: move: Raging Fury"
         );
         let (scenario, recording, trace) = traced();
         let outcome = Outcome {

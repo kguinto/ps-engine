@@ -30,6 +30,7 @@ mod flinch;
 mod lifecycle;
 mod side;
 mod slot;
+mod stall;
 mod status;
 mod terrain;
 mod volatile;
@@ -42,9 +43,11 @@ pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
 pub use side::{SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
+pub(crate) use stall::works as stall_works;
 pub use status::{Paralysis, Status};
 pub use volatile::{
-    ChillyReception, ChoiceLock, Flinch, HelpingHand, Imprison, MustRecharge, Volatile,
+    ChillyReception, ChoiceLock, Endure, Flinch, HelpingHand, Imprison, MustRecharge, Protect,
+    Stall, Volatile,
 };
 
 use crate::battle::Battle;
