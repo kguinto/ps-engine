@@ -219,7 +219,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
             p1: Some(nasty_plot(mega)),
             p2: Some(nasty_plot([false, false])),
         };
-        step(&state, &choices, Rolls::likeliest())
+        step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error)
     };
     assert!(matches!(
         try_p1([true, true]),
@@ -236,7 +236,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
         p2: Some(nasty_plot([true, false])),
     };
     assert!(matches!(
-        step(&state, &choices, Rolls::likeliest()),
+        step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error),
         Err(StepError::InvalidChoice(_))
     ));
 
@@ -252,7 +252,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
             p2: Some(nasty_plot([false, false])),
         };
         assert!(matches!(
-            step(&turn.state, &choices, Rolls::likeliest()),
+            step(&turn.state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error),
             Err(StepError::InvalidChoice(_))
         ));
     }

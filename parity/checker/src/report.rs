@@ -255,6 +255,7 @@ mod tests {
             steps: 0,
             step: None,
             engine_log: None,
+            engine_partway: false,
         }
     }
 

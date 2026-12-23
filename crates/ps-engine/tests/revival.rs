@@ -178,7 +178,8 @@ fn only_a_fainted_pokemon_can_be_revived() {
                 p2: None,
             },
             Rolls::likeliest(),
-        );
+        )
+        .map_err(|stopped| stopped.error);
         assert!(
             matches!(refused, Err(StepError::InvalidChoice(_))),
             "{choice:?}"
