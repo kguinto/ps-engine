@@ -219,17 +219,24 @@ impl Battle<'_> {
     /// one, and otherwise says the user's move failed. A Pokémon whose type can't have
     /// the status is immune.
     ///
+    /// Safeguard on its side stops a status from someone else, saying so
+    /// (`moves/safeguard.rs`).
+    ///
     /// The line that starts the status is the same for every status but sleep and
     /// freeze, which moves can't give yet (`moves.rs`).
+    ///
+    /// # Errors
+    ///
+    /// If something unported would decide it, as Infiltrator against Safeguard.
     pub(crate) fn set_status_by_move(
         &mut self,
         target: PokemonId,
         status: StatusId,
         user: PokemonId,
-    ) -> bool {
+    ) -> Result<bool, StepError> {
         let pokemon = self.state.pokemon(target);
         if pokemon.hp() == 0 || self.state.position(target).is_none() {
-            return false;
+            return Ok(false);
         }
         let text = |status| Arg::Text(status_condition(status).as_str().into());
         if let Some(now) = pokemon.status() {
@@ -240,19 +247,29 @@ impl Battle<'_> {
                 self.add(LineKind::Fail, vec![Arg::Pokemon(self.pokemon_ref(user))]);
                 self.attr_last_move(Tag::Still, None);
             }
-            return false;
+            return Ok(false);
         }
         if type_chart::immune_to_status(status, pokemon.types()) {
             self.add(
                 LineKind::Immune,
                 vec![Arg::Pokemon(self.pokemon_ref(target))],
             );
-            return false;
+            return Ok(false);
+        }
+        // Safeguard on its side stops a status from someone else, and says so.
+        if crate::moves::safeguard::stops(self, target, user)? {
+            let safeguard = Effect::Move(MoveId::new("safeguard").expect("a move"));
+            let args = vec![
+                Arg::Pokemon(self.pokemon_ref(target)),
+                Arg::Effect(safeguard),
+            ];
+            self.add(LineKind::Activate, args);
+            return Ok(false);
         }
         self.set_status(target, status);
         let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text(status)];
         self.add(LineKind::Status, args);
-        true
+        Ok(true)
     }
 
     /// Gives a Pokémon a status from a move's side effect, as Showdown's `trySetStatus`

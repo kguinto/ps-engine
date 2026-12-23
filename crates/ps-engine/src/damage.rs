@@ -17,8 +17,9 @@
 //! gem's condition, and the abilities and items ported with a hook for it
 //! (`effects.rs`): the user's, the target's for the attacking and defending stats and the
 //! final modifiers (such as a berry that halves a hit), and anyone's for the power and
-//! the final modifiers (Friend Guard). A battle stops before any other effect with code
-//! can be in play, so nothing else has to be asked.
+//! the final modifiers (Friend Guard), then a screen on the target's side (Reflect or
+//! Light Screen) last among the final modifiers. A battle stops before any other effect
+//! with code can be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
@@ -41,6 +42,7 @@ use std::borrow::Cow;
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
 mod base_power;
+mod screens;
 mod steps;
 
 use crate::battle::Battle;
@@ -456,7 +458,7 @@ fn modify(
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));
         damage = burned;
     }
-    let (modifier, effects) = final_modifier(battle, hit, steps)?;
+    let (modifier, effects) = final_modifier(battle, hit, steps, crit)?;
     let after_final = modifier.apply(damage);
     calculation.push(changed("final", damage, after_final, modifier, effects));
     damage = after_final;
@@ -473,10 +475,12 @@ fn modify(
 /// hit's type effectiveness in steps. They're put in order as `effects::sort_gathered`
 /// says, which stops the battle at a tie among three or more, as Life Orb, Solid Rock and
 /// Friend Guard on equally fast holders would make.
+/// A screen on the target's side comes last: Showdown sorts it with a Speed of 0.
 fn final_modifier(
     battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     effectiveness: i8,
+    crit: bool,
 ) -> Result<(Modifier, Vec<Effect>), StepError> {
     let holders: Vec<PokemonId> = battle
         .state
@@ -507,6 +511,10 @@ fn final_modifier(
             modifier = modifier.chain(change);
             changed.push(handler.effect);
         }
+    }
+    if let Some((change, screen)) = screens::screen(battle, hit, crit)? {
+        modifier = modifier.chain(change);
+        changed.push(screen);
     }
     Ok((modifier, changed))
 }

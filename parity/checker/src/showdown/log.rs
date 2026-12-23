@@ -90,6 +90,13 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         }
         Arg::Side(side) => side.to_string(),
         Arg::Effect(effect) => match (kind, effect) {
+            // Safeguard and Reflect name their moves without the kind as they start and
+            // end, though Light Screen and Tailwind don't: `-sidestart|p2: Blue|Reflect`.
+            (LineKind::SideStart | LineKind::SideEnd, Effect::Move(id))
+                if ["safeguard", "reflect"].contains(&id.as_str()) =>
+            {
+                text::effect(*effect)?
+            }
             (
                 LineKind::FieldStart | LineKind::FieldEnd | LineKind::SideStart | LineKind::SideEnd,
                 Effect::Move(_),

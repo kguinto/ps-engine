@@ -31,11 +31,15 @@ mod growth;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
+pub(crate) mod lightscreen;
 mod partingshot;
 mod pollenpuff;
 pub(crate) mod protect;
+pub(crate) mod reflect;
 pub(crate) mod revivalblessing;
+pub(crate) mod safeguard;
 mod shedtail;
+mod side_condition;
 mod spite;
 mod steelbeam;
 mod superfang;
@@ -138,9 +142,12 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
+        "lightscreen" => lightscreen::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "protect" => protect::HOOKS,
+        "reflect" => reflect::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
+        "safeguard" => safeguard::HOOKS,
         "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
         "tailwind" => tailwind::HOOKS,

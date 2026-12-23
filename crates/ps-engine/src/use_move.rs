@@ -361,7 +361,7 @@ fn apply(
     }
     // A status that can't start stops the rest of what the move does.
     if let Some(status) = usable.data.status
-        && !battle.set_status_by_move(target, status, user)
+        && !battle.set_status_by_move(target, status, user)?
     {
         return Ok(());
     }

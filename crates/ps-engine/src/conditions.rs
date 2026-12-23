@@ -42,7 +42,7 @@ use serde::{Deserialize, Serialize};
 pub(crate) use field::counts_down;
 pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
-pub use side::{SideCondition, Tailwind};
+pub use side::{LightScreen, Reflect, Safeguard, SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
 pub(crate) use stall::works as stall_works;
 pub use status::{Paralysis, Status};
