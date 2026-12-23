@@ -1,0 +1,72 @@
+//! Torment: its target can't use the same move twice in a row.
+//!
+//! Using it starts a condition on the target, `-start|p1a: Snorlax|Torment`, and fails if
+//! it's already there. Effects that keep conditions off, such as Aroma Veil, are asked
+//! first (`status_guards.rs`). It lasts while its holder is on the field, and Baton Pass
+//! leaves it behind (Showdown's `noCopy`).
+//!
+//! As each turn starts, its holder's last move is disabled, unless that was Struggle
+//! (`next_turn.rs`), as Showdown's `onDisableMove`; with nothing left, its holder
+//! Struggles (`moves/struggle.rs`). It has no `onBeforeMove`, so a move chosen before it
+//! started is used even if it was the last one.
+
+use super::MoveHooks;
+use crate::battle::Battle;
+use crate::conditions::{ConditionHooks, Torment, Volatile};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+
+fn id() -> MoveId {
+    MoveId::new("torment").expect("Torment is a move")
+}
+
+pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
+    try_hit: None,
+    hit: |battle, user, target| {
+        let pokemon = battle.state.pokemon(target);
+        // Showdown's `addVolatile` fails on a Pokémon that has it already.
+        if pokemon.hp() == 0 || has(battle, target) {
+            return Ok(false);
+        }
+        if battle
+            .volatile_refused(target, "torment", user, Effect::Move(id()))?
+            .is_some()
+        {
+            return Ok(true);
+        }
+        battle.start_volatile(target, Volatile::Torment(Torment {}), None);
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(target)),
+            Arg::MoveCondition(id()),
+        ];
+        battle.add(LineKind::VolatileStart, args);
+        Ok(true)
+    },
+};
+
+/// What the condition does beyond disabling moves: it lasts while its holder is on the
+/// field. Nothing ported ends it any other way, so its `onEnd` line is never written.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: None,
+    end: None,
+    no_copy: true,
+    drag_out: None,
+};
+
+fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+    battle
+        .state
+        .pokemon(pokemon)
+        .volatiles()
+        .get::<Torment>()
+        .is_some()
+}
+
+/// Whether a Pokémon's Torment disables one of its moves as the turn starts: its last
+/// move, unless that was Struggle.
+pub(crate) fn disables(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> bool {
+    has(battle, pokemon)
+        && battle.state.pokemon(pokemon).last_move() == Some(id)
+        && !super::struggle::is(id)
+}

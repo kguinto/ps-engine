@@ -109,11 +109,24 @@ fn grassy_terrain_heals_those_on_the_ground_by_a_sixteenth() {
         ],
         vec![
             snorlax(&["bodyslam"]),
-            set("pikachu", "honeygather", &["nastyplot"]),
+            set("pikachu", "honeygather", &["bodyslam"]),
         ],
     );
-    // Body Slam hurts p1a, then Grassy Terrain goes up and heals it at the end of the turn.
-    let output = turn(&state, 0, 0, Some(Position::P1A));
+    // Body Slam hurts p1a and Dragonite, then Grassy Terrain goes up and heals p1a at the
+    // end of the turn.
+    let slot = |index, target| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![slot(0, None), slot(0, None)])),
+        p2: Some(SideChoice::Slots(vec![
+            slot(0, Some(Position::P1A)),
+            slot(0, Some(Position::P1B)),
+        ])),
+    };
+    let output = step(&state, &choices, Rolls::likeliest()).unwrap();
     let heal = lines(&output)
         .into_iter()
         .find(|line| line.kind == LineKind::Heal)
@@ -124,11 +137,11 @@ fn grassy_terrain_heals_those_on_the_ground_by_a_sixteenth() {
         .iter()
         .filter(|line| line.kind == LineKind::Heal)
         .count();
-    // Only p1a was hurt, and Dragonite flies anyway.
+    // Dragonite was hurt too, but it flies, so only p1a was healed.
     assert_eq!(healed, 1);
-    assert_eq!(output.state.pokemon(P1B).hp(), state.pokemon(P1B).hp());
+    assert!(output.state.pokemon(P1B).hp() < state.pokemon(P1B).hp());
     // Grassy Terrain again fails.
-    let again = turn(&output.state, 0, 0, Some(Position::P1A));
+    let again = step(&output.state, &choices, Rolls::likeliest()).unwrap();
     assert!(kinds(&again).contains(&LineKind::Fail));
 }
 

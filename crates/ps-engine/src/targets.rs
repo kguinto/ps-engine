@@ -149,6 +149,34 @@ pub(crate) fn aim(
         });
     }
     let name = roll(battle, Question::Target);
+    // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
+    // whatever was chosen.
+    let target = if kind == MoveTarget::RandomNormal {
+        random_target(battle, user, kind, name)?
+    } else {
+        match aimed(battle, user, id, kind, position, chosen, name)? {
+            Ok(target) => target,
+            Err(aim) => return Ok(aim),
+        }
+    };
+    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
+    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
+    let mut aim = land(battle, target);
+    aim.drawn_by = drawn_by;
+    Ok(aim)
+}
+
+/// Whom a move aimed at one chosen Pokémon is aimed at: `Ok` with the target, before any
+/// ability draws it, or `Err` with the whole aim when that's settled already.
+fn aimed(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    kind: MoveTarget,
+    position: Position,
+    chosen: Option<Position>,
+    name: RollId,
+) -> Result<Result<Option<PokemonId>, Aim>, StepError> {
     let aimed = match chosen {
         Some(at) if moves::valid_target(kind, position, at) => battle.state.at(at),
         Some(_) => None,
@@ -157,31 +185,28 @@ pub(crate) fn aim(
         None if battle.state.game_type() == GameType::Doubles => {
             return Err(StepError::Unported(Cow::Borrowed("a move aimed at random")));
         }
-        None => return random_target(battle, user, kind, name).map(|target| land(battle, target)),
+        None => {
+            return random_target(battle, user, kind, name).map(|target| Err(land(battle, target)));
+        }
     };
-    let target = match aimed {
-        Some(target) if !battle.fainted(target) => Some(target),
+    Ok(match aimed {
+        Some(target) if !battle.fainted(target) => Ok(Some(target)),
         // A partner that has fainted stays the target, so the move fails, unless
         // Lightning Rod or Storm Drain draws it.
         Some(target) if target.side == user.side => {
             if let Some((holder, ability)) = drawn(battle, user, id, kind, target) {
                 let mut aim = Aim::at(holder);
                 aim.drawn_by = Some((holder, ability));
-                return Ok(aim);
+                return Ok(Err(aim));
             }
-            return Ok(if kind == MoveTarget::AdjacentAllyOrSelf {
+            Err(if kind == MoveTarget::AdjacentAllyOrSelf {
                 Aim::at(user)
             } else {
                 Aim::nobody(Some(target))
-            });
+            })
         }
-        _ => random_target(battle, user, kind, name)?,
-    };
-    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
-    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
-    let mut aim = land(battle, target);
-    aim.drawn_by = drawn_by;
-    Ok(aim)
+        _ => Ok(random_target(battle, user, kind, name)?),
+    })
 }
 
 /// The Pokémon whose ability draws a move aimed at one Pokémon to itself, and the

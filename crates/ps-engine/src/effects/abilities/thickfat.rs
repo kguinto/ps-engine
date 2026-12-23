@@ -24,5 +24,5 @@ pub(super) const HOOKS: Hooks = Hooks {
 };
 
 fn weaken(_: &Battle<'_>, _: PokemonId, hit: &Hit<'_>) -> Option<Modifier> {
-    matches!(hit.kind(), TypeName::Fire | TypeName::Ice).then_some(Modifier::HALF)
+    matches!(hit.kind(), Some(TypeName::Fire | TypeName::Ice)).then_some(Modifier::HALF)
 }

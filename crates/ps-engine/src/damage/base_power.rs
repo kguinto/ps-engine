@@ -68,7 +68,7 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
             by: By::Fixed(Modifier::ONE_AND_A_HALF),
         });
     }
-    if user.volatiles().get::<Charge>().is_some() && hit.kind() == TypeName::Electric {
+    if user.volatiles().get::<Charge>().is_some() && hit.kind() == Some(TypeName::Electric) {
         changes.push(PowerChange {
             priority: 9,
             speed: user.recorded_speed(),
@@ -152,11 +152,12 @@ fn terrain_power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<(MoveId, Modifier
     let weakened = ["earthquake", "bulldoze"]
         .iter()
         .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
-    if (is("grassyterrain") && weakened || is("mistyterrain") && hit.kind() == TypeName::Dragon)
+    if (is("grassyterrain") && weakened
+        || is("mistyterrain") && hit.kind() == Some(TypeName::Dragon))
         && on_ground(hit.target)
     {
         Some((terrain, Modifier::HALF))
-    } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
+    } else if boosted.is_some() && boosted == hit.kind() && on_ground(hit.user) {
         Some((terrain, Modifier::TERRAIN))
     } else {
         None

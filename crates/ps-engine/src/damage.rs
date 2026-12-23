@@ -93,9 +93,9 @@ impl Hit<'_> {
         }
     }
 
-    /// The move's type.
-    pub(crate) fn kind(&self) -> TypeName {
-        self.usable.data.r#type
+    /// The move's type, or `None` if it has none, as Struggle.
+    pub(crate) const fn kind(&self) -> Option<TypeName> {
+        self.usable.kind
     }
 }
 
@@ -238,7 +238,7 @@ fn modify(
     damage = rolled;
 
     let user = battle.state.pokemon(hit.user);
-    if user.types().contains(&kind) {
+    if kind.is_some_and(|kind| user.types().contains(&kind)) {
         let stab = Modifier::ONE_AND_A_HALF.apply(damage);
         calculation.push(Step::new("stab", Some(damage), stab).by(Modifier::ONE_AND_A_HALF));
         damage = stab;
@@ -247,7 +247,10 @@ fn modify(
     }
 
     let target_types = battle.state.pokemon(hit.target).types().to_vec();
-    let steps = type_chart::effectiveness(battle.patch, kind, &target_types).clamp(-6, 6);
+    // Every type takes a typeless move normally.
+    let steps = kind.map_or(0, |kind| {
+        type_chart::effectiveness(battle.patch, kind, &target_types).clamp(-6, 6)
+    });
     let target = Arg::Pokemon(battle.pokemon_ref(hit.target));
     let before = damage;
     if steps > 0 {
@@ -297,9 +300,9 @@ fn weather(battle: &Battle<'_>, hit: &Hit<'_>) -> (Modifier, Option<ConditionId>
         Weather::SunnyDay => (TypeName::Fire, TypeName::Water),
         Weather::Sandstorm | Weather::Snowscape => return (Modifier::ONE, None),
     };
-    if hit.kind() == stronger {
+    if hit.kind() == Some(stronger) {
         (Modifier::ONE_AND_A_HALF, Some(weather.condition()))
-    } else if hit.kind() == weaker {
+    } else if hit.kind() == Some(weaker) {
         (Modifier::HALF, Some(weather.condition()))
     } else {
         (Modifier::ONE, None)

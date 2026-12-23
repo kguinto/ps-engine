@@ -4,12 +4,14 @@
 //! is 7, Trick Room's 1), and ends when it runs out: `-fieldend`, then Showdown runs
 //! `TerrainChange` on everyone on the field, which nothing ported reacts to but which is
 //! a moment for rolls. What they do to moves and statuses is where those are worked out
-//! (`damage.rs`, `hit_steps.rs`, `changes.rs`).
+//! (`damage/base_power.rs`, `hit_steps.rs`, `changes.rs`).
 //!
 //! Grassy Terrain heals everyone on the ground at the end of the turn, earlier, in step 5
 //! with sub-order 2, by their recorded speed (`end_of_turn.rs`): a sixteenth of their
 //! maximum HP, rounded down and at least 1, saying `-heal|…|[from] Grassy Terrain`, and
-//! nothing for one at full HP.
+//! nothing for one at full HP. Showdown also leaves out a Pokémon that's semi-invulnerable,
+//! for the healing and for Dragon moves' halving; nothing ported makes one, so whoever ports
+//! Fly or Dig has to add that.
 
 use super::field::counts_down;
 use super::{ConditionHooks, ConditionKind, Terrain};

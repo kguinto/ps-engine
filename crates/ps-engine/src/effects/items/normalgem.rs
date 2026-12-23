@@ -23,7 +23,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 fn use_gem(battle: &mut Battle<'_>, holder: PokemonId, hit: &Hit<'_>) {
     if hit.target == holder
         || hit.usable.data.category == MoveCategory::Status
-        || hit.kind() != TypeName::Normal
+        || hit.kind() != Some(TypeName::Normal)
         || !battle.use_gem(holder, hit.usable.id)
     {
         return;

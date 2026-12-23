@@ -12,8 +12,9 @@
 //! which only an attack can follow, and attacks aren't supported yet. A foe's Imprison
 //! disables the moves its user knows, out of sight (`moves/imprison.rs`). A Pokémon's
 //! own effects can disable moves, as Assault Vest disables status moves, and so can
-//! Throat Chop's condition on it, which disables sound moves. Gravity disables moves
-//! that need to be in the air (`moves/gravity.rs`). Other
+//! Disable, Taunt and Torment on it (`moves/disable.rs`, `moves/taunt.rs`,
+//! `moves/torment.rs`), and Throat Chop's condition on it, which disables sound moves.
+//! Gravity disables moves that need to be in the air (`moves/gravity.rs`). Other
 //! abilities, items and moves that disable moves aren't ported, so a battle has stopped
 //! before one can come in or be used. Who is trapped is worked out too (`trapping.rs`).
 //!
@@ -74,19 +75,22 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
         }
         let last_resort_disables = battle.state.patch() >= LAST_RESORT_DISABLES;
         let imprisoned = imprison::blocked(battle, id);
-        // The Pokémon's own effects that disable moves, such as Assault Vest.
-        // And its Throat Chop condition, which disables its sound moves.
+        // The Pokémon's own effects that disable moves, such as Assault Vest, and its
+        // conditions that do: Disable, Taunt, Torment and Throat Chop.
         let disabled_by_effects: Vec<_> = battle
             .state
             .pokemon(id)
             .moves()
             .iter()
             .map(|slot| {
-                throatchop::blocks(battle, id, slot.id)
-                    || effects::of(battle, id)
-                        .into_iter()
-                        .filter_map(|(_, hooks)| hooks.disable_move)
-                        .any(|disables| disables(battle, id, slot.id))
+                effects::of(battle, id)
+                    .into_iter()
+                    .filter_map(|(_, hooks)| hooks.disable_move)
+                    .any(|disables| disables(battle, id, slot.id))
+                    || throatchop::blocks(battle, id, slot.id)
+                    || crate::moves::disable::disables(battle, id, slot.id)
+                    || crate::moves::taunt::disables(battle, id, slot.id)
+                    || crate::moves::torment::disables(battle, id, slot.id)
             })
             .collect();
         let locked = choice_lock(battle, id);

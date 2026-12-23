@@ -70,7 +70,5 @@ pub(crate) fn took(
     user: PokemonId,
     target: PokemonId,
 ) -> bool {
-    target != user
-        && usable.data.r#type == TypeName::Fire
-        && battle.has_ability(target, "flashfire")
+    target != user && usable.kind == Some(TypeName::Fire) && battle.has_ability(target, "flashfire")
 }
