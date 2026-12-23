@@ -17,7 +17,8 @@
 //! recoil hurts its user by a share of all the damage, Steel Beam by half its maximum HP
 //! if it did any damage, a one-hit knockout move that
 //! knocked its target out says so (`-ohko`), and a spread move says which positions it
-//! hit. Then a move such as Scale Shot changes its user's stats. Last, the user's effects
+//! hit. An attack that reached none of its targets fails, which costs Steel Beam's user
+//! half its HP. Then a move such as Scale Shot changes its user's stats. Last, the user's effects
 //! that act once it has attacked do, such as Life Orb (Showdown's
 //! `AfterMoveSecondarySelf`).
 //!
@@ -147,6 +148,14 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             .map(|at| at.to_string())
             .collect();
         battle.attr_last_move(Tag::Spread, Some(Arg::Text(hit.join(",").into())));
+    }
+    // An attack that reached none of its targets failed: Showdown's `MoveFail`.
+    if let Some(move_fail) = attack.usable.attack.and_then(|hooks| hooks.move_fail)
+        && attack.targets.is_empty()
+    {
+        let effect = Effect::Move(attack.usable.id);
+        battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::MoveFail);
+        move_fail(battle, attack.user);
     }
     if let Some(own) = &data.self_boost
         && !attack.targets.is_empty()

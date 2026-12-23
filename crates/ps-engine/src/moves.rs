@@ -26,12 +26,14 @@ pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod curse;
 pub(crate) mod dragoncheer;
+pub(crate) mod endure;
 mod growth;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 mod partingshot;
 mod pollenpuff;
+pub(crate) mod protect;
 pub(crate) mod revivalblessing;
 mod shedtail;
 mod spite;
@@ -130,12 +132,14 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
+        "endure" => endure::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "growth" => growth::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
         "partingshot" => partingshot::HOOKS,
+        "protect" => protect::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
         "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
@@ -178,6 +182,20 @@ pub(crate) fn charge(id: MoveId) -> Option<Charge> {
 /// as Showdown's `onBeforeMove` for it: Chilly Reception's joke.
 pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     chillyreception::before_move(battle, user, id);
+}
+
+/// Whether a ported move can go ahead once its targets are known, as Showdown's
+/// `onPrepareHit`, called with its user, its id and which use of it this is in the
+/// turn. If not, it fails.
+pub(crate) type PrepareHit = fn(&mut Battle<'_>, PokemonId, MoveId, u8) -> Result<bool, StepError>;
+
+/// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
+/// and Endure's, against the counter (`conditions/stall.rs`).
+pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
+    match id.as_str() {
+        "endure" | "protect" => Some(crate::conditions::stall_works),
+        _ => None,
+    }
 }
 
 /// A move the engine can use: its data, and what it does beyond that.
@@ -240,7 +258,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             && !((attack || hooks.is_some())
                 && data.self_switch == Some(ps_data::SelfSwitch::Yes))
             && !passes_on(data, hooks.is_some()))
-        || data.stalling_move.is_some()
+        // A ported move of the Protect family checks the counter's odds itself.
+        || (data.stalling_move.is_some() && hooks.is_none())
         || data.calls_move.is_some()
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
         // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).

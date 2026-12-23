@@ -52,7 +52,7 @@
           },
           "moves": [
             "flareblitz",
-            "protect",
+            "ragingfury",
             "extremespeed",
             "crunch"
           ]
@@ -103,7 +103,7 @@
           },
           "moves": [
             "flareblitz",
-            "protect",
+            "ragingfury",
             "extremespeed",
             "crunch"
           ]
@@ -118,7 +118,7 @@
     },
     {
       "p1": "move 3, move 3 1",
-      "p2": "move 1, move 2"
+      "p2": "move 2, move 2"
     }
   ]
 }
