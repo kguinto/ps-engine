@@ -6,14 +6,14 @@
 
 | | |
 |---|---|
-| Scenarios matched | 218 of 1556 |
-| Battle engine scenarios matched | 122 of 195 |
+| Scenarios matched | 220 of 1556 |
+| Battle engine scenarios matched | 123 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 51 of 106 |
+| &emsp;in `attack/` | 52 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 96 of 1361 |
-| &emsp;in `ability/` | 28 of 427 |
+| Effect scenarios matched | 97 of 1361 |
+| &emsp;in `ability/` | 29 of 427 |
 | &emsp;in `item/` | 29 of 152 |
 | &emsp;in `move/` | 32 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 208 of 331 |
-| Battle engine blocks not run | 0 | 311 |
+| Battle engine methods run in full | 331 of 331 | 209 of 331 |
+| Battle engine blocks not run | 0 | 308 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 43 of 665 |
+| Effects tested in full | 665 of 665 | 44 of 665 |
 
 ## What stopped the random battles
 
@@ -45,22 +45,23 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Keen Eye | 15 |
 | unported: ability: Compound Eyes | 14 |
 | unported: ability: Moxie | 14 |
+| unported: ability: Gluttony | 12 |
 | unported: ability: Pickup | 12 |
 | unported: ability: Static | 12 |
 | unported: item: Mystic Water | 12 |
 | unported: ability: Flash Fire | 11 |
-| unported: ability: Gluttony | 11 |
 | unported: ability: Steadfast | 11 |
 | unported: ability: Sweet Veil | 11 |
 | unported: ability: Synchronize | 11 |
 | unported: ability: Justified | 10 |
 | unported: ability: Weak Armor | 10 |
+| unported: item: Rocky Helmet | 10 |
 | unported: ability: Battle Bond | 9 |
 | unported: ability: Defiant | 9 |
 | unported: ability: Iron Fist | 9 |
 | unported: ability: Mold Breaker | 9 |
 | unported: ability: Swarm | 9 |
-| unported: item: Rocky Helmet | 9 |
+| unported: item: Light Clay | 9 |
 | unported: ability: Commander | 8 |
 | unported: ability: Pickpocket | 8 |
 | unported: ability: Plus | 8 |
@@ -68,8 +69,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Poison Touch | 8 |
 | unported: ability: Regenerator | 8 |
 | unported: ability: Unburden | 8 |
-| unported: item: Light Clay | 8 |
 | unported: item: Poison Barb | 8 |
+| unported: item: Twisted Spoon | 8 |
 | unported: ability: Cute Charm | 7 |
 | unported: ability: Oblivious | 7 |
 | unported: ability: Own Tempo | 7 |
@@ -79,25 +80,24 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Telepathy | 7 |
 | unported: item: Big Root | 7 |
 | unported: item: Lum Berry | 7 |
-| unported: item: Twisted Spoon | 7 |
 | unported: ability: Competitive | 6 |
 | unported: ability: Damp | 6 |
+| unported: ability: Disguise | 6 |
 | unported: ability: Flame Body | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
-| unported: ability: Lightning Rod | 6 |
+| unported: ability: Insomnia | 6 |
 | unported: ability: Magic Bounce | 6 |
 | unported: ability: Sand Rush | 6 |
 | unported: ability: Sniper | 6 |
 | unported: ability: Soundproof | 6 |
-| unported: ability: Storm Drain | 6 |
 | unported: item: Black Belt | 6 |
 | unported: item: Focus Band | 6 |
+| unported: item: Grassy Seed | 6 |
 | unported: item: Magnet | 6 |
 | unported: item: Persim Berry | 6 |
+| unported: ability: Adaptability | 5 |
 | unported: ability: Corrosion | 5 |
-| unported: ability: Disguise | 5 |
-| unported: ability: Insomnia | 5 |
 | unported: ability: Moody | 5 |
 | unported: ability: Protean | 5 |
 | unported: ability: Shed Skin | 5 |
@@ -110,15 +110,13 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Binding Band | 5 |
 | unported: item: Eject Button | 5 |
 | unported: item: Flame Orb | 5 |
-| unported: item: Grassy Seed | 5 |
 | unported: item: Oran Berry | 5 |
 | unported: item: Spell Tag | 5 |
-| unported: ability: Adaptability | 4 |
+| unported: item: Tatsugirinite | 5 |
 | unported: ability: Flower Veil | 4 |
 | unported: ability: Forecast | 4 |
 | unported: ability: Gale Wings | 4 |
 | unported: ability: Harvest | 4 |
-| unported: ability: Hustle | 4 |
 | unported: ability: Hydration | 4 |
 | unported: ability: Illusion | 4 |
 | unported: ability: Imposter | 4 |
@@ -134,6 +132,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Gengarite | 4 |
 | unported: item: Leek | 4 |
 | unported: item: Light Ball | 4 |
+| unported: item: Mirror Herb | 4 |
 | unported: item: Steelixite | 4 |
 | unported: item: Victreebelite | 4 |
 | unported: item: Weakness Policy | 4 |
@@ -174,7 +173,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Metal Coat | 3 |
 | unported: item: Metronome | 3 |
 | unported: item: Miracle Seed | 3 |
-| unported: item: Mirror Herb | 3 |
 | unported: item: Muscle Band | 3 |
 | unported: item: Pecha Berry | 3 |
 | unported: item: Red Card | 3 |
@@ -205,7 +203,6 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: ability: Super Luck | 2 |
 | unported: ability: Transistor | 2 |
 | unported: ability: Unaware | 2 |
-| unported: ability: Volt Absorb | 2 |
 | unported: item: Adrenaline Orb | 2 |
 | unported: item: Aerodactylite | 2 |
 | unported: item: Chesnaughtite | 2 |
@@ -213,12 +210,15 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Chimechite | 2 |
 | unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
+| unported: item: Feraligite | 2 |
 | unported: item: Garchompite | 2 |
+| unported: item: Hard Stone | 2 |
 | unported: item: Houndoominite | 2 |
 | unported: item: Iron Ball | 2 |
 | unported: item: Kangaskhanite | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Malamarite | 2 |
+| unported: item: Manectite | 2 |
 | unported: item: Metagrossite | 2 |
 | unported: item: Psychic Seed | 2 |
 | unported: item: Rawst Berry | 2 |
@@ -260,10 +260,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | unported: item: Dragoninite | 1 |
 | unported: item: Electric Seed | 1 |
 | unported: item: Expert Belt | 1 |
-| unported: item: Feraligite | 1 |
 | unported: item: Froslassite | 1 |
 | unported: item: Glalitite | 1 |
-| unported: item: Hard Stone | 1 |
 | unported: item: Latiosite | 1 |
 | unported: item: Mawilite | 1 |
 | unported: item: Mental Herb | 1 |
@@ -415,7 +413,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/hospitality-heals-partner | unported: ability: Hospitality |
 | ability/huge-power-doubles-attack | match |
 | ability/hunger-switch-changes-form | unported: ability: Hunger Switch |
-| ability/hustle-stronger-but-less-accurate | unported: ability: Hustle |
+| ability/hustle-stronger-but-less-accurate | unported: move: Facade |
 | ability/hydration-cures-status-in-rain | unported: ability: Hydration |
 | ability/hyper-cutter-blocks-side-effect-silently | match |
 | ability/hyper-cutter-keeps-attack | match |
@@ -461,11 +459,11 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/libero-changes-type-once | unported: ability: Libero |
 | ability/libero-waits-for-called-move | unported: ability: Libero |
 | ability/light-metal-halves-weight | unported: move: Low Kick |
-| ability/lightning-rod-draws-ally-move | unported: ability: Lightning Rod |
-| ability/lightning-rod-draws-electric-move | unported: ability: Lightning Rod |
+| ability/lightning-rod-draws-ally-move | unported: ability: Static |
+| ability/lightning-rod-draws-electric-move | unported: ability: Static |
 | ability/lightning-rod-draws-electrified-dragon-darts | unported: item: Iron Ball |
 | ability/lightning-rod-draws-electrified-outrage | unported: item: Iron Ball |
-| ability/lightning-rod-immune-at-highest-boost | unported: ability: Lightning Rod |
+| ability/lightning-rod-immune-at-highest-boost | unported: ability: Static |
 | ability/limber-blocks-paralysis | unported: ability: Limber |
 | ability/limber-cures-paralysis | unported: ability: Limber |
 | ability/liquid-ooze-hurts-drainers | unported: ability: Liquid Ooze |
@@ -623,7 +621,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/solid-rock-weakens-super-effective | unported: move: Stomping Tantrum |
 | ability/soundproof-blocks-heal-bell | unported: ability: Soundproof |
 | ability/soundproof-blocks-sound-moves | unported: ability: Soundproof |
-| ability/special-order-raises-special-attack | unported: ability: Storm Drain |
+| ability/special-order-raises-special-attack | unported: item: Tatsugirinite |
 | ability/speed-boost-raises-speed | match |
 | ability/spicy-spray-burns-attacker | unported: item: Scovillainite |
 | ability/spicy-spray-misses-future-sight-user-that-left | unported: item: Scovillainite |
@@ -642,9 +640,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/stench-can-flinch | unported: ability: Stench |
 | ability/sticky-hold-blocks-knock-off | unported: ability: Sticky Hold |
 | ability/sticky-hold-lost-when-fainting | unported: ability: Sticky Hold |
-| ability/storm-drain-draws-random-target-move | unported: ability: Storm Drain |
-| ability/storm-drain-draws-water-move | unported: ability: Storm Drain |
-| ability/storm-drain-immune-at-highest-boost | unported: ability: Storm Drain |
+| ability/storm-drain-draws-random-target-move | unported: ability: Liquid Voice |
+| ability/storm-drain-draws-water-move | unported: move: Facade |
+| ability/storm-drain-immune-at-highest-boost | match |
 | ability/strong-jaw-boosts-bites | unported: ability: Strong Jaw |
 | ability/sturdy-survives | match |
 | ability/suction-cups-stops-dragging | match |
@@ -693,7 +691,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/unseen-fist-through-protect | unported: ability: Iron Fist |
 | ability/vital-spirit-blocks-sleep | unported: ability: Vital Spirit |
 | ability/vital-spirit-wakes-up | unported: ability: Vital Spirit |
-| ability/volt-absorb-heals | unported: ability: Volt Absorb |
+| ability/volt-absorb-heals | unported: ability: Static |
 | ability/wandering-spirit-swaps | unported: ability: Wandering Spirit |
 | ability/water-absorb-heals | unported: ability: Water Absorb |
 | ability/water-bubble-cures-burn-when-gained | unported: ability: Water Bubble |
@@ -793,7 +791,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/stab-and-super-effective | unported: ability: Flame Body |
 | attack/steel-beam-costs-half-its-users-hp | unported: move: Steel Beam |
 | attack/steel-wing-raises-defense-only-sometimes | match |
-| attack/storm-drain-and-counter | unported: ability: Storm Drain |
+| attack/storm-drain-and-counter | unported: move: Counter |
 | attack/sturdy-and-endure | unported: move: Endure |
 | attack/sturdy-and-focus-sash | match |
 | attack/sturdy-and-rock-head | match |
@@ -811,7 +809,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/triple-axel-accuracy-with-lowered-evasion | unported: ability: Flower Veil |
 | attack/triple-axel-accuracy-with-stages | unported: move: Triple Axel |
 | attack/triple-axel-stops-on-miss | unported: move: Triple Axel |
-| attack/volt-absorb-and-lightning-rod | unported: ability: Volt Absorb |
+| attack/volt-absorb-and-lightning-rod | match |
 | attack/will-o-wisp-on-a-fire-type | unported: move: Will-O-Wisp |
 | choice/both-mega-evolving-is-refused | match |
 | choice/choices-after-the-battle-is-over-are-refused | match |

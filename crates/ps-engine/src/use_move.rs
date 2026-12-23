@@ -123,6 +123,13 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         shown,
     ];
     battle.add_move_line(args);
+    if let Some((holder, ability)) = aim.drawn_by {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(holder)),
+            Arg::Effect(Effect::Ability(ability)),
+        ];
+        battle.add(LineKind::Activate, args);
+    }
     pressure(battle, &usable, user, &aim.targets);
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
