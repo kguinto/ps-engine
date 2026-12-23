@@ -73,12 +73,18 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
     Ok(())
 }
 
-/// The move's side effects on its target, each with its chance.
+/// The move's side effects on its target, each with its chance. When a substitute took
+/// the hit, each still rolls, but only changes to the user's stats come of it, as
+/// Showdown's `secondaries` does with no target.
 ///
 /// # Errors
 ///
 /// If a roll can't be made, or a side effect would start something that isn't ported.
-pub(crate) fn secondaries(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
+pub(crate) fn secondaries(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    behind_substitute: bool,
+) -> Result<(), StepError> {
     let data = hit.usable.data;
     let own: Vec<&SecondaryEffect> = if effects::drops_side_effects(battle, hit.user, data) {
         Vec::new()
@@ -96,8 +102,9 @@ pub(crate) fn secondaries(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), 
         .filter_map(|add| add(battle, hit.user, hit.usable, &own))
         .collect();
     let mut effects: Vec<&SecondaryEffect> = own.into_iter().chain(&added).collect();
+    // Behind a substitute, Showdown asks no one about the side effects: it has no target.
     let shield_dust = AbilityId::new("shielddust").expect("an ability");
-    if battle.state.pokemon(hit.target).ability() == shield_dust {
+    if !behind_substitute && battle.state.pokemon(hit.target).ability() == shield_dust {
         effects.retain(|effect| effect.self_.is_some());
     }
     for effect in effects {
@@ -118,7 +125,11 @@ pub(crate) fn secondaries(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), 
         };
         let chance = u32::from(effect.chance.unwrap_or(100));
         if battle.dice.chance(name, chance, 100)? {
-            apply(battle, hit, effect)?;
+            if behind_substitute {
+                own_boosts(battle, hit, effect)?;
+            } else {
+                apply(battle, hit, effect)?;
+            }
         }
     }
     Ok(())
@@ -163,12 +174,23 @@ fn apply(
         None => {}
     }
     // Code of the side effect's own, as Tri Attack's, comes after what its data does.
-    // ps-data leaves the code out, so the move's hooks say it's there.
+    // ps-data leaves the code out, so the move's hooks say it's there. Behind a
+    // substitute it doesn't run, so Tri Attack picks no status.
     if let Some(code) = hit.usable.attack.and_then(|hooks| hooks.side_effect) {
         let effect = Effect::Move(hit.usable.id);
         battle.trace_handler(effect, Holding::Pokemon(hit.user), Handler::Hit);
         code(battle, hit)?;
     }
+    own_boosts(battle, hit, effect)
+}
+
+/// What a side effect does to its user's stats, which it does even when a substitute
+/// took the hit, as Flame Charge's Speed.
+fn own_boosts(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    effect: &SecondaryEffect,
+) -> Result<(), StepError> {
     if let Some(HitEffect {
         boosts: Some(boosts),
         ..

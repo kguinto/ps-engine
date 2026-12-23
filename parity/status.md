@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 325 of 1556 |
-| Battle engine scenarios matched | 160 of 195 |
+| Scenarios matched | 338 of 1556 |
+| Battle engine scenarios matched | 161 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 31 of 47 |
-| &emsp;in `attack/` | 88 of 106 |
+| &emsp;in `attack/` | 89 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 165 of 1361 |
-| &emsp;in `ability/` | 45 of 427 |
-| &emsp;in `item/` | 36 of 152 |
-| &emsp;in `move/` | 74 of 634 |
+| Effect scenarios matched | 177 of 1361 |
+| &emsp;in `ability/` | 46 of 427 |
+| &emsp;in `item/` | 38 of 152 |
+| &emsp;in `move/` | 83 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -28,9 +28,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 221 of 331 |
-| Battle engine blocks not run | 0 | 259 |
+| Battle engine blocks not run | 0 | 253 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 66 of 665 |
+| Effects tested in full | 665 of 665 | 68 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 135 | 14 | 658 | 807 |
+| Effects with code | 136 | 14 | 657 | 807 |
 | &emsp;Abilities | 56 | 6 | 253 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
-| &emsp;Moves | 29 | 0 | 251 | 280 |
+| &emsp;Moves | 30 | 0 | 250 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
 
 ## What stopped the scenarios
@@ -50,7 +50,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 |---|---|
 | unported: ability: Infiltrator | 24 |
 | unported: ability: Static | 17 |
-| unported: move: Substitute | 16 |
 | unported: ability: Commander | 15 |
 | unported: item: Leftovers | 13 |
 | unported: move: Sandstorm | 11 |
@@ -91,6 +90,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Shell Side Arm | 6 |
 | unported: move: Stealth Rock | 6 |
 | unported: ability: Cute Charm | 5 |
+| unported: ability: Imposter | 5 |
 | unported: ability: Klutz | 5 |
 | unported: ability: Opportunist | 5 |
 | unported: ability: Soundproof | 5 |
@@ -118,7 +118,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Emergency Exit | 4 |
 | unported: ability: Forewarn | 4 |
 | unported: ability: Illuminate | 4 |
-| unported: ability: Imposter | 4 |
 | unported: ability: Moody | 4 |
 | unported: ability: Natural Cure | 4 |
 | unported: ability: Oblivious | 4 |
@@ -246,6 +245,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Stakeout | 2 |
 | unported: ability: Stalwart | 2 |
 | unported: ability: Stench | 2 |
+| unported: ability: Supersweet Syrup | 2 |
 | unported: ability: Supreme Overlord | 2 |
 | unported: ability: Surge Surfer | 2 |
 | unported: ability: Tough Claws | 2 |
@@ -371,7 +371,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Steely Spirit | 1 |
 | unported: ability: Strong Jaw | 1 |
 | unported: ability: Super Luck | 1 |
-| unported: ability: Supersweet Syrup | 1 |
 | unported: ability: Tangled Feet | 1 |
 | unported: ability: Telepathy | 1 |
 | unported: ability: Toxic Boost | 1 |
@@ -522,6 +521,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Water Spout | 1 |
 | unported: move: Whirlpool | 1 |
 | unported: move: Wide Guard | 1 |
+| unported: move: Wrap | 1 |
 
 ## What stopped the random battles
 
@@ -921,7 +921,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/insomnia-blocks-sleep | match |
 | ability/insomnia-wakes-up | unported: move: Skill Swap |
 | ability/intimidate-given-by-skill-swap | unported: move: Skill Swap |
-| ability/intimidate-substitute | unported: move: Substitute |
+| ability/intimidate-substitute | match |
 | ability/iron-fist-boosts-punches | unported: ability: Iron Fist |
 | ability/justified-dark-hit | unported: ability: Justified |
 | ability/keen-eye-blocks-silently | match |
@@ -1129,7 +1129,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/suction-cups-stops-dragging | match |
 | ability/super-luck-raises-critical-chance | unported: ability: Super Luck |
 | ability/supersweet-syrup-once | unported: ability: Supersweet Syrup |
-| ability/supersweet-syrup-substitute | unported: move: Substitute |
+| ability/supersweet-syrup-substitute | unported: ability: Supersweet Syrup |
 | ability/supreme-overlord-after-a-loss | unported: ability: Supreme Overlord |
 | ability/supreme-overlord-ends-with-gastro-acid | unported: ability: Supreme Overlord |
 | ability/surge-surfer-doubles-speed | unported: ability: Surge Surfer |
@@ -1240,7 +1240,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: ability: Symbiosis |
 | attack/neutral-hit | match |
 | attack/normal-gem-and-helping-hand | match |
-| attack/normal-gem-and-substitute | unported: move: Substitute |
+| attack/normal-gem-and-substitute | match |
 | attack/parental-bond-and-shield-dust | match |
 | attack/parental-bond-with-a-multi-hit-move | match |
 | attack/payapa-berry-and-light-screen | match |
@@ -1393,7 +1393,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/cheri-berry-cures-paralysis | unported: item: Cheri Berry |
 | item/chesto-berry-cures-sleep | unported: item: Chesto Berry |
 | item/chilan-berry-behind-substitute | unported: ability: Infiltrator |
-| item/chilan-berry-halves-hyper-voice-through-substitute | unported: move: Substitute |
+| item/chilan-berry-halves-hyper-voice-through-substitute | match |
 | item/chilan-berry-halves-normal | match |
 | item/choice-band-boosts-and-locks | match |
 | item/choice-band-from-trick-unlocks | unported: move: Trick |
@@ -1498,7 +1498,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/scope-lens-makes-critical-hits-likelier | match |
 | item/sharp-beak-boosts-flying | unported: item: Sharp Beak |
 | item/shed-shell-allows-switching | unported: item: Shed Shell |
-| item/shell-bell-heals-from-damage | unported: move: Substitute |
+| item/shell-bell-heals-from-damage | match |
 | item/shuca-berry-behind-substitute | unported: ability: Infiltrator |
 | item/shuca-berry-halves-ground | match |
 | item/silk-scarf-boosts-normal | match |
@@ -2049,9 +2049,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/salt-cure-hurts-each-turn | unported: move: Salt Cure |
 | move/sandstorm-speeds-up-sand-rush | unported: ability: Sand Rush |
 | move/shed-tail-fails-at-low-hp | match |
-| move/shed-tail-fails-behind-substitute | unported: move: Substitute |
+| move/shed-tail-fails-behind-substitute | match |
 | move/shed-tail-fails-with-no-one-left | match |
-| move/shed-tail-leaves-substitute | unported: move: Substitute |
+| move/shed-tail-leaves-substitute | match |
 | move/shed-tail-passes-only-the-substitute | unported: move: Focus Energy |
 | move/shell-side-arm-on-ally | unported: move: Shell Side Arm |
 | move/shell-side-arm-on-substitute | unported: move: Shell Side Arm |
@@ -2120,18 +2120,18 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/struggle-when-no-move-left | unported: move: Taunt |
 | move/stuff-cheeks-eats-berry | unported: move: Stuff Cheeks |
 | move/stuff-cheeks-with-defense-maxed | unported: move: Stuff Cheeks |
-| move/substitute-blocks-will-o-wisp | unported: move: Substitute |
-| move/substitute-broken-by-one-hit-knockout | unported: move: Substitute |
+| move/substitute-blocks-will-o-wisp | match |
+| move/substitute-broken-by-one-hit-knockout | match |
 | move/substitute-does-not-stop-sound | unported: ability: Infiltrator |
-| move/substitute-fails-with-little-health | unported: move: Substitute |
-| move/substitute-frees-user-from-wrap | unported: move: Substitute |
-| move/substitute-left-by-shed-tail | unported: move: Substitute |
-| move/substitute-recoil-and-drain | unported: move: Substitute |
-| move/substitute-stops-imposter | unported: move: Substitute |
-| move/substitute-stops-intimidate | unported: move: Substitute |
+| move/substitute-fails-with-little-health | match |
+| move/substitute-frees-user-from-wrap | unported: move: Wrap |
+| move/substitute-left-by-shed-tail | match |
+| move/substitute-recoil-and-drain | match |
+| move/substitute-stops-imposter | unported: ability: Imposter |
+| move/substitute-stops-intimidate | match |
 | move/substitute-stops-knock-off-taking-item | unported: item: Leftovers |
 | move/substitute-stops-transform | unported: move: Transform |
-| move/substitute-takes-damage | unported: move: Substitute |
+| move/substitute-takes-damage | match |
 | move/sucker-punch-fails-if-target-moved | unported: move: Sucker Punch |
 | move/sucker-punch-hits-attacking-target | unported: move: Sucker Punch |
 | move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: move: Sunny Day |

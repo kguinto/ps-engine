@@ -159,7 +159,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
-            apply(battle, &usable, user, target, occurrence)?;
+            status_move(battle, &usable, user, target, occurrence)?;
             battle.resolve_hit_faints(user);
         }
     } else {
@@ -180,6 +180,23 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
+}
+
+/// What a status move does to the target it reached. It fails at a substitute that it
+/// doesn't get past (`moves/substitute.rs`).
+fn status_move(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+    occurrence: u8,
+) -> Result<(), StepError> {
+    if moves::substitute::hits_substitute(battle, usable, user, target) {
+        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+        battle.attr_last_move(Tag::Still, None);
+        return Ok(());
+    }
+    apply(battle, usable, user, target, occurrence)
 }
 
 /// What the user's conditions do after its move, to run with the other effects that act

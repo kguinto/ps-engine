@@ -55,7 +55,7 @@ pub(crate) use stall::works as stall_works;
 pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
     Charge, ChillyReception, ChoiceLock, Confusion, DragonCheer, Endure, Flinch, Gem, HelpingHand,
-    Imprison, Ingrain, Metronome, MustRecharge, Protect, Stall, Volatile,
+    Imprison, Ingrain, Metronome, MustRecharge, Protect, Stall, Substitute, Volatile,
 };
 
 use crate::battle::Battle;

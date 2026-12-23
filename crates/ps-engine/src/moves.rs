@@ -45,6 +45,7 @@ mod shedtail;
 mod side_condition;
 mod spite;
 mod steelbeam;
+pub(crate) mod substitute;
 mod superfang;
 pub(crate) mod tailwind;
 mod thunder;
@@ -162,6 +163,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "safeguard" => safeguard::HOOKS,
         "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
+        "substitute" => substitute::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
         "wonderroom" => wonderroom::HOOKS,
