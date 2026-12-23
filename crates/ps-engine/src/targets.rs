@@ -244,7 +244,10 @@ fn drawn(
         }
         let pokemon = battle.state.pokemon(holder);
         let ability = pokemon.ability();
-        let draws = effects::ability(ability).and_then(|hooks| hooks.redirect);
+        // Mold Breaker's move isn't drawn by an ability it ignores.
+        let draws = effects::ability(ability)
+            .filter(|_| !battle.ability_ignored(holder))
+            .and_then(|hooks| hooks.redirect);
         if draws == Some(data.r#type) {
             let order = pokemon.ability_order().number();
             holders.push((-pokemon.recorded_speed(), order, at, holder, ability));

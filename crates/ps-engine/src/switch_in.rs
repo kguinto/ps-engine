@@ -101,7 +101,10 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
         let ability = Effect::Ability(pokemon.ability());
         let item = pokemon.item().map(Effect::Item);
         let hooks = [
-            Some((ability, effects::ability(pokemon.ability()))),
+            // A breakable ability does nothing under a move that ignores it, as when Mold
+            // Breaker's Roar drags its holder in.
+            Some((ability, effects::ability(pokemon.ability())))
+                .filter(|_| !battle.ability_ignored(holder)),
             item.map(|item| (item, pokemon.item().and_then(effects::item))),
         ];
         for (effect, hooks) in hooks.into_iter().flatten() {

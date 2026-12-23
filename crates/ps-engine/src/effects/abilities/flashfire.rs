@@ -18,7 +18,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, FlashFire, Volatile};
 use crate::effects::Hooks;
 use crate::moves::Usable;
-use crate::{AbilityId, Arg, LineKind, PokemonId, TypeName};
+use crate::{Arg, LineKind, PokemonId, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_hit: Some(|battle, holder, usable, user| {
@@ -70,8 +70,5 @@ pub(crate) fn took(
     user: PokemonId,
     target: PokemonId,
 ) -> bool {
-    let flash_fire = AbilityId::new("flashfire").expect("an ability");
-    target != user
-        && usable.kind == Some(TypeName::Fire)
-        && battle.state.pokemon(target).ability() == flash_fire
+    target != user && usable.kind == Some(TypeName::Fire) && battle.has_ability(target, "flashfire")
 }

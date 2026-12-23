@@ -161,6 +161,8 @@ pub(crate) fn play_moves(
         }
         use_move::run(battle, action)?;
         drag::run(battle)?;
+        // Showdown clears the active move once Pokémon it forced out are dragged out.
+        battle.clear_active_move();
         if battle.after_action()? || self_switch::stop(battle, &actions)? {
             return Ok(());
         }
