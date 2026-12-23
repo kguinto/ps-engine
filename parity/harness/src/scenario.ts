@@ -53,11 +53,9 @@ export type OneSidedChoice = { p1: string; p2?: never } | { p2: string; p1?: nev
 export interface Refusal {
   side: 'p1' | 'p2';
   choice: string;
-  /** Showdown's own split: `invalid` can never work, `unavailable` can't right now. A third,
-   * `updated`, is refused with no error, only a new request, as `testfight` is. */
-  kind: 'invalid' | 'unavailable' | 'updated';
-  /** What Showdown told the player, or nothing for `updated`. Not compared: it's only for
-   * players. */
+  /** Showdown's own split: `invalid` can never work, `unavailable` can't right now. */
+  kind: 'invalid' | 'unavailable';
+  /** What Showdown told the player. Not compared: it's only for players. */
   error: string;
   /** What the player is asked afterwards, which can show what the refusal revealed. */
   request: unknown;

@@ -17,10 +17,11 @@
 // A scenario can list choices that Showdown refuses before a step's real ones. Each is tried
 // and has to be refused: the recording keeps what Showdown said, whether the choice was
 // invalid or unavailable, and the request afterwards. Showdown says which kind in the error it
-// sends the player, so that's where it's read from. A choice refused with no error, only a new
-// request, as `testfight` is when a Pokémon may be locked into a move, is a third kind,
-// `updated`. And once the battle is over, one last step can have refused choices and nothing
-// else. Refused choices only come before both sides choose: taking a choice back, or choosing
+// sends the player, so that's where it's read from. Showdown can also refuse with no error,
+// only a new request, as it does `testfight` when a Pokémon may be locked into a move; that's
+// left to whatever collects the players' choices (#249), so recording such a refusal fails.
+// And once the battle is over, one last step can have refused choices and nothing else.
+// Refused choices only come before both sides choose: taking a choice back, or choosing
 // again after one, is left to whatever collects the players' choices, not the engine (#200).
 //
 // The tracer (trace.ts) builds on this: playback's hooks let it wrap more of the battle
@@ -215,25 +216,16 @@ export class Session {
     this.#teams = this.battle.sides.map(side => [...side.pokemon]);
     this.setup = snapshot(this.battle, this.#teams);
     // Showdown sends a refused choice's error to its player, saying which kind it is. An
-    // unavailable choice's error is followed by an updated request; a request marked as
-    // updated with no error before it is the third kind.
+    // unavailable choice's error is followed by an updated request.
     const send = this.battle.send.bind(this.battle);
 
     this.battle.send = (type, data) => {
       if (type === 'sideupdate' && this.#refusing) {
         const text = String(data);
         const kind = /\|error\|\[(\w+) choice\]/.exec(text)?.[1]?.toLowerCase();
-        const request = text.indexOf('\n|request|');
 
         if (kind === 'invalid' || kind === 'unavailable') {
           this.#lastRefusal = kind;
-        } else if (
-          this.#lastRefusal === null &&
-          request >= 0 &&
-          (JSON.parse(text.slice(request + '\n|request|'.length)) as { update?: boolean } | null)
-            ?.update === true
-        ) {
-          this.#lastRefusal = 'updated';
         }
       }
 
@@ -280,15 +272,13 @@ export class Session {
 
     const kind = this.#lastRefusal;
 
-    // Showdown says which kind in its error's text or its request, so if that changes, stop
-    // rather than guess.
+    // Showdown says which kind in its error's text, so if that changes, or it refuses with
+    // no error at all, stop rather than guess.
     if (kind === null) {
       throw new UnplayableChoices(`Showdown refused ${side}'s "${choice}" without saying how`);
     }
 
-    // With no error sent, what Showdown keeps as the error is a note to itself.
-    const error =
-      kind === 'updated' ? '' : (this.battle.sides[side === 'p1' ? 0 : 1]?.choice.error ?? '');
+    const error = this.battle.sides[side === 'p1' ? 0 : 1]?.choice.error ?? '';
     this.#refused.push({
       side,
       choice,

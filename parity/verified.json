@@ -1037,8 +1037,7 @@
    "chooseMove": [
     "?.targetLoc",
     "{ lockedMoveTargetLoc = pokemon.volatiles[lockedMoveID].targetLoc; }",
-    "{ if (this.battle.gen <= 4) this.send(\"-activate\", pokemon, \"move: Struggle\"); if (pokemon.maybeLocked) this.choice.cant…",
-    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…"
+    "{ if (this.battle.gen <= 4) this.send(\"-activate\", pokemon, \"move: Struggle\"); if (pokemon.maybeLocked) this.choice.cant…"
    ],
    "chooseSwitch": [
     "{ this.choice.cantUndo = true; }"
@@ -1057,8 +1056,7 @@
    "chooseMove": [
     "4723-4734",
     "4736-4818",
-    "5442-5746",
-    "5926-6181"
+    "5442-5746"
    ],
    "chooseSwitch": [
     "3318-3364"

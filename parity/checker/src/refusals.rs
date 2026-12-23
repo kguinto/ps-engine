@@ -14,11 +14,6 @@
 //! showed. The next refusal, and the step itself, are played from that state, as Showdown
 //! keeps what it showed for the rest of the decision. After each refusal, the refused
 //! side's request on the engine is compared with Showdown's.
-//!
-//! One refusal can't be put to the engine, so a step stops as unported there: a choice
-//! Showdown refuses by sending a new request rather than an error, as it does with
-//! `testfight` while a Pokémon may be locked into a move. The engine's choices have no
-//! `testfight`.
 
 use ps_engine::{BattleState, Phase, Rest, Rolls, SideId, StepError};
 
@@ -42,9 +37,6 @@ pub(crate) fn try_refusals(
     let mut state = state.clone();
     for (at, refusal) in expected.refused.iter().enumerate() {
         let number = at + 1;
-        if let Some(what) = unported(refusal) {
-            return Err(Verdict::Unported(what.to_owned()));
-        }
         let engine = match read_choices(&tried(&expected.choices, refusal), &state) {
             Err(_) => RefusalKind::Invalid,
             Ok(choices) => {
@@ -98,15 +90,6 @@ pub(crate) fn try_refusals(
         }
     }
     Ok(state)
-}
-
-/// What stops a refusal being put to the engine, if anything.
-fn unported(refusal: &Refusal) -> Option<&'static str> {
-    if refusal.kind == RefusalKind::Updated {
-        Some("a choice refused with a new request")
-    } else {
-        None
-    }
 }
 
 /// The choices to give the engine for a refusal: the refused one, and the other side's from
@@ -219,29 +202,6 @@ mod tests {
         let part = Part::RefusalRequest(1, "/maxChosenTeamSize".to_owned());
         assert_eq!(difference.place, Place::Step { index: 1, part });
         assert_eq!(difference.showdown, Value::Text("3".to_owned()));
-    }
-
-    /// A refusal the engine can't be asked about stops the step as unported, but only once
-    /// those before it have been tried.
-    #[test]
-    fn a_refusal_the_engine_cant_take_is_unported() {
-        let state = at_team_preview();
-        let updated = refusal(SideId::P1, "testfight, move 1", RefusalKind::Updated);
-        let mut step = refused_before(RefusalKind::Invalid);
-        step.refused.push(updated.clone());
-        assert_eq!(
-            try_refusals(1, &state, &step, &[], &mut |_| {}),
-            Err(Verdict::Unported(
-                "a choice refused with a new request".to_owned()
-            ))
-        );
-        // One before it that differs is found first.
-        let mut step = refused_before(RefusalKind::Unavailable);
-        step.refused.push(updated);
-        assert!(matches!(
-            try_refusals(1, &state, &step, &[], &mut |_| {}),
-            Err(Verdict::Mismatch(_))
-        ));
     }
 
     /// The engine is never given a side's choice as missing just because the other side's was
