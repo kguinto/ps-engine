@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 
 use ps_data::Patch;
 
+use crate::broken_abilities::ActiveMove;
 use crate::dice::Dice;
 use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
@@ -50,6 +51,9 @@ pub(crate) struct Battle<'a> {
     pub switching_out: Option<(PokemonId, MoveId)>,
     /// What the engine has done so far, for the step's trace.
     pub recorder: Recorder,
+    /// The move being used, whose user's Mold Breaker may make others' abilities do
+    /// nothing (`broken_abilities.rs`).
+    pub active_move: Option<ActiveMove>,
 }
 
 impl<'a> Battle<'a> {
@@ -79,6 +83,7 @@ impl<'a> Battle<'a> {
             forced_out: Vec::new(),
             switching_out: None,
             recorder: Recorder::new(trace),
+            active_move: None,
         }
     }
 

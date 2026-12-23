@@ -8,7 +8,7 @@
 
 use crate::battle::Battle;
 use crate::moves::ingrain;
-use crate::{AbilityId, PokemonId, TypeName};
+use crate::{PokemonId, TypeName};
 
 /// How a Pokémon is kept off the ground, if it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,7 +29,7 @@ impl Battle<'_> {
             Grounded::Yes
         } else if pokemon.types().contains(&TypeName::Flying) {
             Grounded::Flying
-        } else if pokemon.ability() == AbilityId::new("levitate").expect("an ability") {
+        } else if self.has_ability(id, "levitate") {
             Grounded::Levitate
         } else {
             Grounded::Yes

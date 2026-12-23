@@ -1,0 +1,80 @@
+//! Abilities a move ignores: Mold Breaker's, Teravolt's and Turboblaze's effect on the
+//! move their holder uses, as Showdown's `move.ignoreAbility` and `suppressingAbility`.
+//!
+//! While such a move is being used, every other Pokémon's ability that Showdown marks
+//! `breakable` does nothing: Sturdy, Levitate, Clear Body, Lightning Rod and the rest.
+//! Its user's own ability still acts, and so does an ability that isn't breakable, such
+//! as Rough Skin. Showdown sets the move as active when it's used and clears it at the
+//! end of the move's action, after Pokémon it forced out have been dragged out, so a
+//! Pokémon dragged in by it comes in under it too. Only while its user is on the field.
+//!
+//! The engine keeps the move as [`ActiveMove`] on the battle, set in `use_move.rs` just
+//! before the move is aimed and cleared in `turn.rs` after the drag. Effects that come
+//! through `effects::of` are left out there, and the checks of a breakable ability made
+//! in place, such as Levitate's, ask [`Battle::has_ability`]. Mycelium Might would do
+//! the same for status moves; nothing else in Champions sets `ignoreAbility`.
+
+use ps_data::AbilityFlag;
+
+use crate::battle::Battle;
+use crate::{AbilityId, PokemonId};
+
+/// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
+/// `activePokemon`.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ActiveMove {
+    /// Who uses it.
+    pub user: PokemonId,
+    /// Whether it ignores others' breakable abilities: Showdown's `ignoreAbility`.
+    pub ignores_abilities: bool,
+}
+
+/// The abilities whose holder's moves ignore others' breakable abilities.
+const BREAKERS: [&str; 3] = ["moldbreaker", "teravolt", "turboblaze"];
+
+impl Battle<'_> {
+    /// Starts a move being used by `user`, which ignores others' breakable abilities if
+    /// its user has Mold Breaker, Teravolt or Turboblaze.
+    pub(crate) fn start_active_move(&mut self, user: PokemonId) {
+        let ability = self.state.pokemon(user).ability();
+        let ignores_abilities = BREAKERS
+            .iter()
+            .any(|id| ability == AbilityId::new(id).expect("an ability"));
+        self.active_move = Some(ActiveMove {
+            user,
+            ignores_abilities,
+        });
+    }
+
+    /// Ends the move being used, as Showdown's `clearActiveMove`.
+    pub(crate) fn clear_active_move(&mut self) {
+        self.active_move = None;
+    }
+
+    /// Whether a move being used now ignores this Pokémon's ability, whatever it is:
+    /// Showdown's `suppressingAbility`, which Fairy Aura asks directly.
+    pub(crate) fn suppressing_ability(&self, holder: PokemonId) -> bool {
+        self.active_move.is_some_and(|active| {
+            active.ignores_abilities
+                && active.user != holder
+                && self.state.position(active.user).is_some()
+        })
+    }
+
+    /// Whether this Pokémon's ability does nothing now: it's breakable and a move being
+    /// used ignores it.
+    pub(crate) fn ability_ignored(&self, holder: PokemonId) -> bool {
+        let ability = self.state.pokemon(holder).ability();
+        self.suppressing_ability(holder)
+            && self.patch.abilities[ability.as_str()]
+                .flags
+                .contains(&AbilityFlag::Breakable)
+    }
+
+    /// Whether a Pokémon has an ability and it acts now: for checks of an ability made in
+    /// place rather than through its hooks.
+    pub(crate) fn has_ability(&self, holder: PokemonId, id: &str) -> bool {
+        self.state.pokemon(holder).ability() == AbilityId::new(id).expect("an ability")
+            && !self.ability_ignored(holder)
+    }
+}
