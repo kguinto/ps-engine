@@ -234,7 +234,7 @@ fn accuracy_takes_a_number_and_can_miss() {
 fn what_isnt_supported_is_named() {
     let state = started(
         [
-            set("snorlax", 0, &["dragondarts", "bellydrum"]),
+            set("snorlax", 0, &["dragondarts", "focusenergy"]),
             set("garchomp", 0, &["nastyplot"]),
         ],
         [
@@ -256,7 +256,7 @@ fn what_isnt_supported_is_named() {
         not_supported(&with((0, Some(Position::P2A)))),
         "move: Dragon Darts"
     );
-    assert_eq!(not_supported(&with((1, None))), "move: Belly Drum");
+    assert_eq!(not_supported(&with((1, None))), "move: Focus Energy");
     // A move that needs a target has to be given one.
     let error = step(&state, &with((0, None)), Rolls::likeliest())
         .unwrap_err()

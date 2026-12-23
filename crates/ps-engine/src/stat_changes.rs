@@ -16,6 +16,8 @@
 //! gets a line, unless the change came with something else, such as a move's side effect
 //! or Intimidate: Showdown's `isSecondary`. Whether anything changed is given back, which
 //! Parting Shot needs.
+//! Belly Drum's change says `-setboost` instead, with the stage the stat ends at
+//! (`moves/bellydrum.rs`).
 
 use std::borrow::Cow;
 
@@ -112,6 +114,16 @@ impl Battle<'_> {
             if change != 0 {
                 success = true;
                 match effect {
+                    // Showdown names the stage the stat ends at, whatever the change.
+                    Effect::Move(_) if crate::moves::bellydrum::sets_boost(effect) => {
+                        let args = vec![
+                            Arg::Pokemon(self.pokemon_ref(target)),
+                            Arg::Stat(stat),
+                            Arg::Number(i32::from(after)),
+                            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+                        ];
+                        self.add(LineKind::SetBoost, args);
+                    }
                     Effect::Move(_) => self.add(kind, line(self)),
                     Effect::Item(_) => {
                         let mut args = line(self);
