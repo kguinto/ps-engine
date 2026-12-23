@@ -1,5 +1,5 @@
 //! Reflect and Light Screen in the damage calculation: the last of the final modifiers
-//! (`damage.rs`), as Showdown sorts a side condition's `onAnyModifyDamage` with a Speed
+//! (`final_modifiers.rs`), as Showdown sorts a side condition's `onAnyModifyDamage` with a Speed
 //! of 0, after every Pokémon's effects.
 
 use std::borrow::Cow;

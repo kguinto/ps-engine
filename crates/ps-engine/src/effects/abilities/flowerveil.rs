@@ -5,27 +5,24 @@
 //! that Pokémon causes, and says so, with `-block`, unless the change comes from a move
 //! with side effects. Showdown's `onAllyTryBoost`, which runs for the holder too.
 //!
-//! It also keeps statuses and Yawn off those Pokémon. Neither is ported: a status that
-//! it would stop stops the battle instead ([`stops_status`]), and Yawn isn't ported.
-
-use std::borrow::Cow;
+//! It also keeps a status that someone else gives, other than by Yawn, and Yawn's
+//! drowsiness off those Pokémon, quietly (Showdown's `onAllySetStatus` and
+//! `onAllyTryAddVolatile`, `status_guards.rs`). It says so with `-block` for Yawn, and
+//! for a status from a move with no side effects. Synchronize, which it would also name,
+//! isn't ported.
 
 use crate::battle::Battle;
 use crate::effects::{Hooks, TryBoost};
-use crate::type_chart;
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StatusId, StepError, Tag, TypeName};
+use crate::set_status::plain_move;
+use crate::status_guards::{Attempt, Guard, Refusal, Starting};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     ally_try_boost: Some(TryBoost {
         priority: 0,
         run: |battle, holder, attempt| {
             let target = attempt.target;
-            let grass = battle
-                .state
-                .pokemon(target)
-                .types()
-                .contains(&TypeName::Grass);
-            if attempt.source == Some(target) || !grass {
+            if attempt.source == Some(target) || !grass(battle, target) {
                 return Ok(());
             }
             let before = attempt.changes.len();
@@ -33,49 +30,56 @@ pub(super) const HOOKS: Hooks = Hooks {
             if attempt.changes.len() == before || attempt.by_move_with_side_effects(battle) {
                 return Ok(());
             }
-            let flower_veil = AbilityId::new("flowerveil").expect("an ability");
             let of = Arg::Pokemon(battle.pokemon_ref(holder));
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(target)),
-                Arg::Effect(Effect::Ability(flower_veil)),
+                Arg::Effect(flower_veil()),
                 Arg::Tag(Tag::Of, Some(Box::new(of))),
             ];
             battle.add(LineKind::Block, args);
             Ok(())
         },
     }),
+    ally_stop_starting: Some(Guard { refuses, refuse }),
     ..Hooks::NONE
 };
 
-/// Checks whether a status that someone else gives a Grass type would get as far as a
-/// Flower Veil on its side, which would stop it: Showdown's `SetStatus` event comes after
-/// the checks that it has no status and its types allow this one.
-///
-/// # Errors
-///
-/// If it would, as that isn't ported.
-pub(crate) fn stops_status(
-    battle: &Battle<'_>,
-    target: PokemonId,
-    status: StatusId,
-    source: PokemonId,
-) -> Result<(), StepError> {
-    let flower_veil = AbilityId::new("flowerveil").expect("an ability");
-    let pokemon = battle.state.pokemon(target);
-    let grass = pokemon.types().contains(&TypeName::Grass)
-        && pokemon.hp() > 0
-        && pokemon.status().is_none()
-        && !type_chart::immune_to_status(status, pokemon.types());
-    let veiled = battle.state.active().into_iter().any(|(_, id)| {
-        id.side == target.side
-            && !battle.fainted(id)
-            && battle.state.pokemon(id).ability() == flower_veil
-    });
-    // Showdown lets Yawn's sleep through, which needs checking once Yawn is ported.
-    if grass && veiled && source != target {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "ability: Flower Veil stopping a status",
-        )));
+fn flower_veil() -> Effect {
+    Effect::Ability(AbilityId::new("flowerveil").expect("an ability"))
+}
+
+fn grass(battle: &Battle<'_>, target: PokemonId) -> bool {
+    battle
+        .state
+        .pokemon(target)
+        .types()
+        .contains(&TypeName::Grass)
+}
+
+/// Whether it keeps something off a Grass type on its side: a status someone else gives,
+/// unless it comes from Yawn, or Yawn's drowsiness.
+fn refuses(battle: &Battle<'_>, _: PokemonId, attempt: &Attempt) -> bool {
+    grass(battle, attempt.target)
+        && match attempt.what {
+            Starting::Status(_) => attempt.source != attempt.target && !attempt.by_yawn(),
+            Starting::Volatile(id) => id == "yawn",
+        }
+}
+
+/// Refuses quietly, saying so for Yawn, or for a status from a move with no side effects.
+fn refuse(battle: &mut Battle<'_>, holder: PokemonId, attempt: &Attempt) -> Refusal {
+    let say = match attempt.what {
+        Starting::Status(_) => plain_move(battle, attempt.effect),
+        Starting::Volatile(_) => true,
+    };
+    if say {
+        let of = Arg::Pokemon(battle.pokemon_ref(holder));
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(attempt.target)),
+            Arg::Effect(flower_veil()),
+            Arg::Tag(Tag::Of, Some(Box::new(of))),
+        ];
+        battle.add(LineKind::Block, args);
     }
-    Ok(())
+    Refusal::Quiet
 }

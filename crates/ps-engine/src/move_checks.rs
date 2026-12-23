@@ -1,0 +1,102 @@
+//! The checks that can stop a move as its user goes to use it: Showdown's `BeforeMove`
+//! event for the user's conditions, then, once the log says the move was used, the
+//! move's own `onTry` and `PrepareHit` (`use_move.rs` runs them in that order).
+//!
+//! In `BeforeMove`, by Showdown's priorities: sleep (`conditions/sleep.rs`, 10), a
+//! flinch (8), Throat Chop (`moves/throatchop.rs`, 6), a foe's Imprison
+//! (`moves/imprison.rs`, 4), confusion (`conditions/confusion.rs`, 3), then paralysis
+//! (`paralysis.rs`, 1). The first that stops the move ends the event, as
+//! Showdown's `runEvent` stops at the first `false`. A move stopped there takes no PP.
+
+use crate::battle::Battle;
+use crate::conditions::{Flinch, confusion, sleep};
+use crate::moves::{self, Usable};
+use crate::paralysis;
+use crate::status_guards::Refusal;
+use crate::trace::Holding;
+use crate::{Arg, Effect, Handler, LineKind, MoveId, PokemonId, Position, StepError, Tag};
+
+/// Whether something stops a Pokémon's move before it's used, saying so: Showdown's
+/// `BeforeMove` for the user's conditions and a foe's Imprison.
+///
+/// # Errors
+///
+/// If a roll can't be made.
+pub(crate) fn stopped_before(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    position: Position,
+    id: MoveId,
+) -> Result<bool, StepError> {
+    Ok(sleep::stops_move(battle, user)
+        || flinched(battle, user)
+        || moves::throatchop::stops_move(battle, user, id)
+        || moves::imprison::stops_move(battle, user, id)?
+        || confusion::stops_move(battle, user, position)?
+        || paralysis::stops_move(battle, user, position)?)
+}
+
+/// Whether a move passes its own check that it can be used at all, as Showdown's `onTry`
+/// for it, such as Rest's. One that fails loudly says `-fail`.
+pub(crate) fn passes_own_check(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) -> bool {
+    let Some(try_use) = usable.hooks.and_then(|hooks| hooks.try_use) else {
+        return true;
+    };
+    battle.trace_handler(
+        Effect::Move(usable.id),
+        Holding::Pokemon(user),
+        Handler::Try,
+    );
+    match try_use(battle, user) {
+        None => true,
+        Some(Refusal::Quiet) => false,
+        Some(Refusal::Loud) => {
+            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+            battle.attr_last_move(Tag::Still, None);
+            false
+        }
+    }
+}
+
+/// A flinch stops a move before PP is taken, and before effects that act after a move,
+/// saying so: Showdown's `BeforeMove` for it. Says whether it did.
+fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
+    if battle
+        .state
+        .pokemon(user)
+        .volatiles()
+        .get::<Flinch>()
+        .is_none()
+    {
+        return false;
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Text("flinch".into()),
+    ];
+    battle.add(LineKind::Cant, args);
+    true
+}
+
+/// Whether the move can go ahead, by its own check (`moves::prepare_hit`), as Showdown's
+/// `PrepareHit`: if not, it fails, with `-fail` and `[still]`.
+///
+/// # Errors
+///
+/// If the move's check can't be made.
+pub(crate) fn prepared(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    occurrence: u8,
+) -> Result<bool, StepError> {
+    let Some(prepare) = moves::prepare_hit(usable.id) else {
+        return Ok(true);
+    };
+    if prepare(battle, user, usable.id, occurrence)? {
+        return Ok(true);
+    }
+    battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+    battle.attr_last_move(Tag::Still, None);
+    Ok(false)
+}

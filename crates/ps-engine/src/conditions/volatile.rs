@@ -10,12 +10,15 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
-use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem, stall};
+use super::{
+    ConditionHooks, ConditionKind, ConditionState, choicelock, confusion, flinch, gem, metronome,
+    stall,
+};
 use crate::moves::{
     charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
-    throatchop,
+    substitute, throatchop,
 };
-use crate::{ConditionId, Effect, MoveId, recharge};
+use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,8 +32,12 @@ pub enum Volatile {
     DragonCheer(DragonCheer),
     /// A Choice item's lock into the move its holder used.
     ChoiceLock(ChoiceLock),
+    /// It's confused, and may hurt itself instead of moving.
+    Confusion(Confusion),
     /// It used Endure, and can't be knocked out by a move this turn.
     Endure(Endure),
+    /// Flash Fire's boost, after a Fire move hit its holder.
+    FlashFire(FlashFire),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
     /// It used up a gem, which makes its attacks stronger this turn.
@@ -39,6 +46,8 @@ pub enum Volatile {
     HelpingHand(HelpingHand),
     /// It used Imprison, which stops its foes using the moves it knows.
     Imprison(Imprison),
+    /// Its Metronome item's count of the times it used the same move in a row.
+    Metronome(Metronome),
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
@@ -48,6 +57,8 @@ pub enum Volatile {
     Protect(Protect),
     /// It used Protect or Endure, and using one again soon may not work.
     Stall(Stall),
+    /// Its substitute, which takes hits meant for it.
+    Substitute(Substitute),
     /// It was hit by Throat Chop, and can't use sound moves.
     ThroatChop(ThroatChop),
 }
@@ -58,16 +69,20 @@ impl Volatile {
             Self::Charge(_) => &charge::CONDITION,
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
+            Self::Confusion(_) => &confusion::HOOKS,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
+            Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
+            Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
+            Self::Substitute(_) => &substitute::CONDITION,
             Self::ThroatChop(_) => &throatchop::CONDITION,
         }
     }
@@ -79,23 +94,31 @@ impl ConditionKind for Volatile {
             Self::Charge(_) => "charge",
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
+            Self::Confusion(_) => "confusion",
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
+            Self::FlashFire(_) => "flashfire",
             Self::Flinch(_) => "flinch",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
+            Self::Metronome(_) => "metronome",
             Self::Ingrain(_) => "ingrain",
             Self::MustRecharge(_) => "mustrecharge",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
+            Self::Substitute(_) => "substitute",
             Self::ThroatChop(_) => "throatchop",
         }
     }
 
     fn effect(&self) -> Effect {
         match self {
+            Self::FlashFire(_) => {
+                Effect::Ability(AbilityId::new(self.id()).expect("an ability's condition's id"))
+            }
             Self::ChoiceLock(_)
+            | Self::Confusion(_)
             | Self::Flinch(_)
             | Self::Gem(_)
             | Self::MustRecharge(_)
@@ -110,9 +133,12 @@ impl ConditionKind for Volatile {
             | Self::Imprison(_)
             | Self::Ingrain(_)
             | Self::Protect(_)
+            | Self::Substitute(_)
             | Self::ThroatChop(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
+            // Showdown's `metronome` condition is the item's, not the move's.
+            Self::Metronome(_) => Effect::Item(metronome::item()),
         }
     }
 }
@@ -124,6 +150,14 @@ pub struct ChoiceLock {
     /// The move.
     #[serde(rename = "move")]
     pub move_id: MoveId,
+}
+
+/// Confusion's state: Showdown's `time`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Confusion {
+    /// How many more times its holder will try to move before it's over, counting the
+    /// one it ends on.
+    pub time: u8,
 }
 
 /// Charge's state: it has none of its own.
@@ -166,6 +200,10 @@ pub struct ThroatChop {}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flinch {}
 
+/// Flash Fire's boost's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FlashFire {}
+
 /// A gem's boost's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Gem {}
@@ -180,9 +218,27 @@ pub struct HelpingHand {}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Imprison {}
 
+/// Metronome's count, which Showdown keeps in the condition's `effectState`: the move its
+/// holder last tried to use, and how many times in a row it has used it after the first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Metronome {
+    /// The move it last tried to use, or `None` before any: Showdown's `lastMove`.
+    pub last_move: Option<MoveId>,
+    /// How many times in a row it has used that move after the first:
+    /// Showdown's `numConsecutive`.
+    pub num_consecutive: u8,
+}
 /// Ingrain's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingrain {}
+
+/// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Substitute {
+    /// What it can still take.
+    pub hp: u16,
+}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -232,12 +288,34 @@ impl ConditionState for ChoiceLock {
     }
 }
 
+impl ConditionState for Confusion {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Confusion(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Flinch {
     type Kind = Volatile;
 
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::Flinch(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for FlashFire {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::FlashFire(state) => Some(state),
             _ => None,
         }
     }
@@ -276,12 +354,34 @@ impl ConditionState for Imprison {
     }
 }
 
+impl ConditionState for Substitute {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Substitute(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Ingrain {
     type Kind = Volatile;
 
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::Ingrain(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Metronome {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Metronome(state) => Some(state),
             _ => None,
         }
     }
@@ -354,15 +454,18 @@ mod tests {
             Volatile::DragonCheer(DragonCheer { dragon: true }),
             Volatile::ChillyReception(ChillyReception {}),
             Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
+            Volatile::Confusion(Confusion { time: 3 }),
             Volatile::Flinch(Flinch {}),
             Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),
+            Volatile::Metronome(Metronome::default()),
             Volatile::Ingrain(Ingrain {}),
             Volatile::MustRecharge(MustRecharge {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),
+            Volatile::Substitute(Substitute { hp: 58 }),
             Volatile::ThroatChop(ThroatChop {}),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
@@ -373,5 +476,12 @@ mod tests {
         let json =
             serde_json::to_value(Volatile::ChoiceLock(ChoiceLock { move_id: lock })).unwrap();
         assert_eq!(json["move"], "closecombat");
+        let counted = Metronome {
+            last_move: Some(lock),
+            num_consecutive: 2,
+        };
+        let json = serde_json::to_value(Volatile::Metronome(counted)).unwrap();
+        assert_eq!(json["lastMove"], "closecombat");
+        assert_eq!(json["numConsecutive"], 2);
     }
 }

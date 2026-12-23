@@ -12,7 +12,8 @@
 //!   (`next_turn.rs`), as Showdown's `onDisableMove`;
 //! - a sound move its holder chose before it started is stopped as it's about to be
 //!   used: `cant|p2a: Noivern|move: Throat Chop`. No PP is taken. Showdown's
-//!   `onBeforeMove`, at priority 6, after flinching (8) and before a foe's Imprison (4).
+//!   `onBeforeMove`, at priority 6, after flinching (8) and before a foe's Imprison (4)
+//!   (`move_checks.rs`).
 //!
 //! Its `onModifyMove` stops a sound move another move calls, such as Sleep Talk's; no
 //! move that calls another is ported, so it isn't either. Baton Pass passes the

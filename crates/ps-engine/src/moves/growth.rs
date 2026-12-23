@@ -15,6 +15,7 @@ use crate::StepError;
 use crate::conditions::Weather;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, _, _| {
         if battle.state.field().weather_is(Weather::SunnyDay) {
