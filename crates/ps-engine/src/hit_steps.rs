@@ -352,7 +352,8 @@ fn modified(
 ///
 /// # Errors
 ///
-/// If the roll can't be made, or the move's accuracy isn't 90.
+/// If the roll can't be made, the move's accuracy isn't 90, or an effect such as Wide
+/// Lens would change it.
 pub(crate) fn hits_again(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -374,6 +375,13 @@ pub(crate) fn hits_again(
     let has_noguard = |id: PokemonId| battle.state.pokemon(id).ability() == noguard;
     if has_noguard(user) || has_noguard(target) {
         return Ok(true);
+    }
+    // Showdown multiplies effects such as Wide Lens into its floating-point accuracy for
+    // a later hit, which the engine doesn't do.
+    if modified(battle, usable, user, target)? != Modifier::ONE {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "an effect changing the accuracy of a later hit",
+        )));
     }
     let (numerator, denominator) = staged_accuracy(
         u32::from(accuracy),
