@@ -11,6 +11,7 @@ use crate::{Arg, Effect, LineKind, MoveId};
 const TAKES: u8 = 4;
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, _, target| {
         let pokemon = battle.state.pokemon_mut(target);

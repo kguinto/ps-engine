@@ -256,6 +256,19 @@ pub enum Handler {
     /// The stats of the effect's holder or an ally are about to change:
     /// `onAllyTryBoost`.
     AllyTryBoost,
+    /// A status is about to start on the effect's holder: `onSetStatus`.
+    SetStatus,
+    /// A status is about to start on the effect's holder or its ally: `onAllySetStatus`.
+    AllySetStatus,
+    /// A condition is about to start on the effect's holder: `onTryAddVolatile`.
+    TryAddVolatile,
+    /// A condition is about to start on the effect's holder or its ally:
+    /// `onAllyTryAddVolatile`.
+    AllyTryAddVolatile,
+    /// The effect's holder is about to use a move: `onBeforeMove`.
+    BeforeMove,
+    /// A move checks whether it can be used at all: `onTry`.
+    Try,
 }
 
 impl Handler {
@@ -282,6 +295,12 @@ impl Handler {
             Self::DragOut => "onDragOut",
             Self::Weather => "onWeather",
             Self::AllyTryBoost => "onAllyTryBoost",
+            Self::SetStatus => "onSetStatus",
+            Self::AllySetStatus => "onAllySetStatus",
+            Self::TryAddVolatile => "onTryAddVolatile",
+            Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
+            Self::BeforeMove => "onBeforeMove",
+            Self::Try => "onTry",
         }
     }
 }
@@ -328,6 +347,13 @@ pub enum Change {
         /// The status.
         status: StatusId,
     },
+    /// A Pokémon's status was cured or taken away.
+    StatusCured {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The status it had.
+        status: StatusId,
+    },
     /// A Pokémon fainted, and left the field.
     Fainted {
         /// Who, as it was before it left.
@@ -356,8 +382,8 @@ pub enum Change {
         /// The item.
         item: ItemId,
     },
-    /// A condition started, counted down or ended: on the field, a side, a slot or a
-    /// Pokémon.
+    /// A condition started, changed, counted down or ended: on the field, a side, a slot
+    /// or a Pokémon, or a Pokémon's status changed its state.
     Condition {
         /// What it's on.
         on: Holder,
@@ -380,6 +406,14 @@ pub enum ConditionChange {
     Started,
     /// It counted down a turn, and is still there.
     CountedDown,
+    /// Its own state changed, as when sleep, confusion or Metronome counts.
+    Changed,
+    /// It started again while it was there, which changed its state, as Showdown's
+    /// `onRestart`.
+    Restarted,
+    /// It was passed on by Baton Pass or Shed Tail to the Pokémon coming in, which now
+    /// has a copy.
+    Copied,
     /// It ended, or was taken away.
     Ended,
 }

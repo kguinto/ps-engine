@@ -359,6 +359,9 @@ fn change_text(change: &Change) -> String {
         }
         Change::ItemUsedUp { pokemon, item } => format!("{} used up {item}", who(pokemon)),
         Change::Status { pokemon, status } => format!("{} status {status:?}", who(pokemon)),
+        Change::StatusCured { pokemon, status } => {
+            format!("{} status {status:?} cured", who(pokemon))
+        }
         Change::Fainted { pokemon } => format!("{} fainted", who(pokemon)),
         Change::Dragged { out, came_in } => {
             format!("{} dragged out for {}", who(out), who(came_in))
@@ -373,11 +376,19 @@ fn change_text(change: &Change) -> String {
             let on = holder_name(on).unwrap_or_else(|| "field".to_owned());
             let left = match (what, left) {
                 (ConditionChange::Ended, _) => "ended".to_owned(),
+                (ConditionChange::Changed, _) => "changed".to_owned(),
                 (_, Some(1)) => "1 turn left".to_owned(),
                 (_, Some(turns)) => format!("{turns} turns left"),
                 (_, None) => "until it's ended".to_owned(),
             };
-            format!("{} on {on}: {left}", effect.name())
+            // Baton Pass's copy says so, as the one it came from ends without a change, and
+            // a condition started again says its state changed.
+            let passed = match what {
+                ConditionChange::Copied => "passed on, ",
+                ConditionChange::Restarted => "started again, ",
+                _ => "",
+            };
+            format!("{} on {on}: {passed}{left}", effect.name())
         }
         _ => "a change the viewer doesn't know yet".to_owned(),
     }

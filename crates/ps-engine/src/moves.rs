@@ -3,12 +3,14 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, paralysing, as Thunder Wave does, and forcing the target out, as Roar does,
-//! aimed at one Pokémon. A move with code of its own (`effects_with_code.rs`) is used
+//! user, paralysing, burning or putting to sleep, as Thunder Wave, Will-O-Wisp and Spore
+//! do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
+//! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
 //! aimed at the whole field or their own side, as Trick Room and Tailwind are, and their
 //! code does what their data's condition, weather or switching asks, as Revival
-//! Blessing's and Chilly Reception's do. A ported move can also act before any move is
+//! Blessing's and Chilly Reception's do, and Baton Pass's and Shed Tail's switches pass
+//! things on to the Pokémon that comes in (`self_switch.rs`). A ported move can also act before any move is
 //! used in the turn (`priority_charge.rs`), and say something as its user goes to use it.
 //! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
 //! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
@@ -20,30 +22,44 @@
 //! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Thunder's and Tri
 //! Attack's are. Anything else stops the battle with an error naming it when it's used.
 
+mod batonpass;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod curse;
 pub(crate) mod dragoncheer;
+pub(crate) mod endure;
+mod growth;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
+pub(crate) mod ingrain;
+pub(crate) mod lightscreen;
 mod partingshot;
 mod pollenpuff;
+pub(crate) mod protect;
+pub(crate) mod reflect;
+mod rest;
 pub(crate) mod revivalblessing;
+pub(crate) mod safeguard;
+mod shedtail;
+mod side_condition;
 mod spite;
 mod steelbeam;
+pub(crate) mod substitute;
 mod superfang;
 pub(crate) mod tailwind;
 mod thunder;
 mod triattack;
 pub(crate) mod trickroom;
 mod tripleaxel;
+mod yawn;
 
 use std::borrow::Cow;
 
-use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
+use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MultiHit, SecondaryEffect};
 
 use crate::battle::Battle;
 use crate::damage::Hit;
+use crate::status_guards::Refusal;
 use crate::{
     BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StatusId, StepError,
     TypeName,
@@ -52,6 +68,10 @@ use crate::{
 /// What a ported move does beyond its data, each called with its user and target.
 #[derive(Clone, Copy)]
 pub(crate) struct MoveHooks {
+    /// Whether it can be used at all, as Showdown's `onTry`, called with its user once
+    /// the log says it was used: `None` if it can, or how it failed, having said why.
+    /// Failing loudly writes `-fail` and marks the move `[still]`.
+    pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
     /// Whether it can hit, as Showdown's `onTryHit`. If not, the move fails.
     pub try_hit: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
@@ -126,17 +146,29 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
+        "batonpass" => batonpass::HOOKS,
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
+        "endure" => endure::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
+        "growth" => growth::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
+        "ingrain" => ingrain::HOOKS,
+        "lightscreen" => lightscreen::HOOKS,
         "partingshot" => partingshot::HOOKS,
+        "protect" => protect::HOOKS,
+        "reflect" => reflect::HOOKS,
+        "rest" => rest::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
+        "safeguard" => safeguard::HOOKS,
+        "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
+        "substitute" => substitute::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
+        "yawn" => yawn::HOOKS,
         _ => return None,
     })
 }
@@ -177,6 +209,20 @@ pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) 
     chillyreception::before_move(battle, user, id);
 }
 
+/// Whether a ported move can go ahead once its targets are known, as Showdown's
+/// `onPrepareHit`, called with its user, its id and which use of it this is in the
+/// turn. If not, it fails.
+pub(crate) type PrepareHit = fn(&mut Battle<'_>, PokemonId, MoveId, u8) -> Result<bool, StepError>;
+
+/// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
+/// and Endure's, against the counter (`conditions/stall.rs`).
+pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
+    match id.as_str() {
+        "endure" | "protect" => Some(crate::conditions::stall_works),
+        _ => None,
+    }
+}
+
 /// A move the engine can use: its data, and what it does beyond that.
 pub(crate) struct Usable {
     pub id: MoveId,
@@ -213,10 +259,10 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     let aimed = aimed || (attack && crate::targets::spread(data.target));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather` or `weather` asks.
-    // Paralysis is the only status ported.
-    let more = data
-        .status
-        .is_some_and(|status| attack || status != StatusId::Par)
+    // A status move can give paralysis, a burn or sleep; poison and freeze aren't ported.
+    let more = data.status.is_some_and(|status| {
+        attack || !matches!(status, StatusId::Par | StatusId::Brn | StatusId::Slp)
+    })
         || (data.volatile_status.is_some() && hooks.is_none())
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
@@ -224,18 +270,22 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || data.terrain.is_some()
         || (data.weather.is_some() && hooks.is_none())
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
-            && !(attack && side_effects_ported(data)))
+            && !(attack && side_effects_ported(data))
+            && !passes_on(data, hooks.is_some()))
         || (data.self_boost.is_some() && !attack)
         // A status move that makes its user faint if it hits, such as Memento, is ported.
         // So is an attack that makes its user faint whatever happens, such as Explosion.
         || (data.selfdestruct.is_some()
             && (attack != (data.selfdestruct == Some(ps_data::SelfDestruct::Always))))
         // U-turn and the like are ported, and a ported move's hooks do the switching;
-        // the rest do more than switch their user out.
+        // the rest do more than switch their user out, unless they're Baton Pass and
+        // Shed Tail, whose hooks and the switch do the rest.
         || (data.self_switch.is_some()
             && !((attack || hooks.is_some())
-                && data.self_switch == Some(ps_data::SelfSwitch::Yes)))
-        || data.stalling_move.is_some()
+                && data.self_switch == Some(ps_data::SelfSwitch::Yes))
+            && !passes_on(data, hooks.is_some()))
+        // A ported move of the Protect family checks the counter's odds itself.
+        || (data.stalling_move.is_some() && hooks.is_none())
         || data.calls_move.is_some()
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
         // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).
@@ -249,9 +299,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         // An attack's stat changes come from its side effects, which aren't ported.
         || (attack && (data.boosts.is_some() || data.heal.is_some()))
         // Damage that doesn't depend on stats is only for attacks.
-        || (!attack && data.damage.is_some())
-        // Powder moves don't affect Grass types, which isn't ported.
-        || data.flags.contains(&MoveFlag::Powder);
+        || (!attack && data.damage.is_some());
     if !aimed || more {
         return Err(unported());
     }
@@ -261,6 +309,17 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         hooks,
         attack: attack_hooks,
     })
+}
+
+/// Whether a move is Baton Pass or Shed Tail, ported: its switch passes things on to
+/// the Pokémon that comes in (`conditions/lifecycle.rs`), and its `self` effect has
+/// only code, Showdown's `skipPursuit`, which the switch does (`self_switch.rs`).
+fn passes_on(data: &Move, hooked: bool) -> bool {
+    hooked
+        && matches!(
+            data.self_switch,
+            Some(ps_data::SelfSwitch::CopyVolatile | ps_data::SelfSwitch::ShedTail)
+        )
 }
 
 /// A move's priority when this Pokémon uses it: Prankster raises a status move's by 1.

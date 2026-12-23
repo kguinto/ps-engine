@@ -30,6 +30,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
     end: None,
+    no_copy: true,
+    drag_out: None,
 };
 
 fn imprison() -> MoveId {
@@ -37,6 +39,7 @@ fn imprison() -> MoveId {
 }
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
         if battle

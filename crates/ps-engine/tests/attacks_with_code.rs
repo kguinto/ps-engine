@@ -237,11 +237,11 @@ fn tri_attack_picks_a_status_when_its_chance_comes_up() {
         .unwrap();
     assert_eq!(picked.options.len(), 3);
 
-    // Burn and freeze aren't ported.
-    for other in [StatusId::Brn, StatusId::Frz] {
-        let result = play(&state, AT_P2A, &[effect.clone(), status(other)]);
-        assert!(matches!(result, Err(StepError::Unported(_))), "{other:?}");
-    }
+    let turn = play(&state, AT_P2A, &[effect.clone(), status(StatusId::Brn)]).unwrap();
+    assert_eq!(turn.state.pokemon(P2A).status(), Some(StatusId::Brn));
+    // Freeze isn't ported.
+    let result = play(&state, AT_P2A, &[effect.clone(), status(StatusId::Frz)]);
+    assert!(matches!(result, Err(StepError::Unported(_))));
 
     // Usually its chance doesn't come up, and nothing is picked.
     let turn = play(&state, AT_P2A, &[]).unwrap();
@@ -356,4 +356,45 @@ fn triple_axel_checks_accuracy_before_each_later_hit_and_stops_at_a_miss() {
     let first = state.pokemon(P2A).hp() - one.state.pokemon(P2A).hp();
     let total = state.pokemon(P2A).hp() - all.state.pokemon(P2A).hp();
     assert!(total > first * 4, "{first} then {total}");
+}
+
+#[test]
+fn population_bomb_checks_accuracy_before_each_later_hit() {
+    let state = started(
+        vec![set("maushold", &["populationbomb"]), snorlax()],
+        vec![snorlax(), snorlax()],
+    );
+    let count = |turn: &StepOutput| lines(turn, LineKind::HitCount)[0].args[1].clone();
+    let all = play(&state, AT_P2A, &[]).unwrap();
+    assert_eq!(count(&all), Arg::Number(10));
+    let rolls = names(&all);
+    assert!(rolls.contains(&"t1:p1a:populationbomb:p2a:hit10:accuracy".to_owned()));
+    let miss = (
+        "t1:p1a:populationbomb:p2a:hit5:accuracy",
+        RollValue::Happens(false),
+    );
+    let four = play(&state, AT_P2A, &[miss]).unwrap();
+    assert_eq!(count(&four), Arg::Number(4));
+    assert!(lines(&four, LineKind::Miss).is_empty());
+}
+
+#[test]
+fn keen_eye_ignores_evasion_for_later_hits_too() {
+    // Snorlax's evasion is raised by Double Team before Triple Axel; Keen Eye ignores it,
+    // so each later hit's accuracy stays at 90.
+    let odds = |ability: &str| {
+        let state = started(
+            vec![with_ability("weavile", ability, &["tripleaxel"]), snorlax()],
+            vec![set("snorlax", &["doubleteam"]), snorlax()],
+        );
+        let turn = play(&state, AT_P2A, &[]).unwrap();
+        let second = play(&turn.state, AT_P2A, &[]).unwrap();
+        second
+            .rolls
+            .iter()
+            .find(|roll| roll.id.to_string() == "t2:p1a:tripleaxel:p2a:hit2:accuracy")
+            .map(|roll| roll.options[0].odds.numerator)
+    };
+    assert_eq!(odds("keeneye"), Some(90));
+    assert_eq!(odds("honeygather"), Some(68));
 }

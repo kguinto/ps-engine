@@ -27,8 +27,8 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder, amount, cause| {
             let pokemon = battle.state.pokemon(holder);
             let (hp, max) = (pokemon.hp(), pokemon.stats().hp);
-            // Only a move's hit: `cause` is `None` for one.
-            if cause.is_some() || hp != max || amount < u32::from(hp) {
+            // Only a move's hit, or a confused Pokémon hurting itself.
+            if !crate::changes::by_move(cause) || hp != max || amount < u32::from(hp) {
                 return Some(amount);
             }
             let args = vec![

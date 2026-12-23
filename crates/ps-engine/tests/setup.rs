@@ -336,7 +336,7 @@ fn the_second_step_sends_out_the_leads_and_asks_for_moves() {
 #[test]
 fn an_unported_ability_stops_the_battle_when_it_comes_in() {
     let mut team = vec![garchomp(), garchomp()];
-    team[1] = set("arcanine", "flashfire", "jolly", &["protect"]);
+    team[1] = set("raichu", "static", "jolly", &["protect"]);
     let state = BattleState::new(&spec(team)).unwrap();
     let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
     let teams = |p1| Choices {
@@ -347,7 +347,7 @@ fn an_unported_ability_stops_the_battle_when_it_comes_in() {
     let team_of_one = BattleState::new(&spec(vec![
         garchomp(),
         garchomp(),
-        set("arcanine", "flashfire", "jolly", &["protect"]),
+        set("raichu", "static", "jolly", &["protect"]),
     ]))
     .unwrap();
     let one = step(&team_of_one, &Choices::none(), Rolls::likeliest()).unwrap();
@@ -355,7 +355,7 @@ fn an_unported_ability_stops_the_battle_when_it_comes_in() {
     assert_eq!(
         step(&preview.state, &teams(vec![0, 1]), Rolls::likeliest())
             .map_err(|stopped| stopped.error),
-        Err(StepError::Unported("ability: Flash Fire".into()))
+        Err(StepError::Unported("ability: Static".into()))
     );
 }
 
