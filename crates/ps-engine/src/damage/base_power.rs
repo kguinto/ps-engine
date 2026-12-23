@@ -11,6 +11,7 @@
 use super::Hit;
 use super::steps::{Steps, changed};
 use crate::battle::Battle;
+use crate::conditions::HelpingHand;
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::modifier::Modifier;
@@ -48,10 +49,9 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
         }
     }
     let user = battle.state.pokemon(hit.user);
-    let helping_hand = crate::EffectName::new("helpinghand").expect("an effect");
     // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice
     // in a turn, which takes Instruct or Dancer; neither is ported.
-    if user.volatiles().contains_key(&helping_hand) {
+    if user.volatiles().get::<HelpingHand>().is_some() {
         changes.push(PowerChange {
             priority: 10,
             speed: user.recorded_speed(),
@@ -114,7 +114,7 @@ type BasePowerRun = fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> Option<Mod
 /// Terrain strengthen moves of their type by a user on the ground, and Grassy Terrain
 /// weakens Earthquake and Bulldoze on a target on the ground.
 fn terrain_power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<(MoveId, Modifier)> {
-    let terrain = battle.state.terrain()?.id;
+    let terrain = battle.state.field().terrain()?.condition().move_id();
     let on_ground = |id| battle.grounded(id) == Grounded::Yes;
     let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
     let boosted = if is("electricterrain") {

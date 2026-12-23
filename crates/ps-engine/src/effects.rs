@@ -10,9 +10,9 @@
 //! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
 //! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
-//! it (`onDamagingHit`) and before its stats change (`onTryBoost`). Some act only in a
-//! calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
-//! moments: their files say where the calculation is.
+//! it (`onDamagingHit`), before its stats change (`onTryBoost`) and before a move forces
+//! it out (`onDragOut`). Some act only in a calculation, such as Choice Scarf on Speed or
+//! Prankster on priority, and have no moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -30,13 +30,13 @@ pub(crate) use abilities::drops_side_effects;
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
+use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
 use crate::trace::Holding;
-use crate::{
-    AbilityId, ConditionId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError,
-};
+use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -77,14 +77,18 @@ pub(crate) struct Hooks {
     pub any_base_power: Option<BasePower>,
     /// The weather makes everyone on the field react to it at the end of the turn:
     /// Showdown's `onWeather`, called with the holder and the weather
-    /// (`field_countdown.rs`).
-    pub weather: Option<Weather>,
+    /// (`conditions/weather.rs`).
+    pub weather: Option<WeatherHook>,
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
     /// holder and the hit.
     pub damaging_hit: Option<DamagingHit>,
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
+    /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
+    /// its holder may be forced out. Every effect in Champions with one has the same
+    /// priority, and only one of them, an ability, can be on a Pokémon at once.
+    pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
 }
 
 /// What an effect does to a change to its holder's stats before it's made, and its
@@ -97,7 +101,7 @@ pub(crate) struct TryBoost {
 }
 
 /// How an effect reacts to the weather, called with its holder and the weather.
-pub(crate) type Weather = fn(&mut Battle<'_>, PokemonId, ConditionId) -> Result<(), StepError>;
+pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<(), StepError>;
 
 /// What an effect does once an attack has hurt its holder, called with the holder and
 /// the hit.
@@ -152,6 +156,7 @@ impl Hooks {
         weather: None,
         damaging_hit: None,
         try_boost: None,
+        drag_out: None,
     };
 }
 
@@ -193,6 +198,15 @@ pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepEr
     run_on_field(battle, name, Handler::Update, |hooks| hooks.update)
 }
 
+/// Showdown's sub-order for an ability's or an item's handler, which puts abilities
+/// before items when all else is the same.
+pub(crate) const fn sub_order(effect: Effect) -> u8 {
+    match effect {
+        Effect::Item(_) => 8,
+        _ => 7,
+    }
+}
+
 impl Battle<'_> {
     /// Showdown's check for effects waiting to act (`Update`), made after each action
     /// and at set points in a turn: a moment, counted whether or not anything acts, then
@@ -218,23 +232,29 @@ fn run_on_field(
         }
         for (effect, hooks) in of(battle, holder) {
             if let Some(hook) = which(&hooks) {
-                let kind = u8::from(matches!(effect, Effect::Item(_)));
                 let speed = battle.state.pokemon(holder).recorded_speed();
-                waiting.push((
-                    (-hook.priority, -speed, kind),
-                    position,
-                    holder,
-                    effect,
-                    hook,
-                ));
+                let precedence = Precedence::speed(speed)
+                    .priority(hook.priority)
+                    .sub_order(sub_order(effect));
+                waiting.push((precedence, position, holder, effect, hook));
             }
         }
+    }
+    waiting.sort_by_key(|w| (w.0, w.1));
+    let ranked: Vec<Ranked> = waiting
+        .iter()
+        .map(|w| Ranked::new(w.0, w.1).of(w.3))
+        .collect();
+    // Showdown runs `Update` on everyone on the field, sorted by recorded speed, so it
+    // meets a tie between them even where nothing that acts is tied, and nothing is
+    // rolled.
+    if handler == Handler::Update && !speed::has_tie(&ranked) {
+        battle.trace_field_ties(name);
     }
     if waiting.is_empty() {
         return Ok(());
     }
-    waiting.sort_by_key(|w| (w.0, w.1));
-    let order = battle.speed_sort(waiting.iter().map(|w| (w.0, w.1)).collect(), name)?;
+    let order = battle.speed_sort(ranked, name)?;
     // A holder with two effects is in the order twice: each time, its next one acts.
     let mut done = vec![false; waiting.len()];
     for position in order {

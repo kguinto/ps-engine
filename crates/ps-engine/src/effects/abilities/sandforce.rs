@@ -1,16 +1,16 @@
 //! Sand Force: raises the power of its holder's Rock, Ground and Steel moves by 30% in a
-//! sandstorm, and keeps the sandstorm from hurting it (`field_countdown.rs`).
+//! sandstorm, and keeps the sandstorm from hurting it (`conditions/weather.rs`).
 
+use crate::TypeName;
+use crate::conditions::Weather;
 use crate::effects::{BasePower, Hooks};
 use crate::modifier::Modifier;
-use crate::{ConditionId, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {
         priority: 21,
         run: |battle, _, hit, _| {
-            let sandstorm = ConditionId::new("sandstorm").expect("a condition");
-            let sand = battle.state.weather().is_some_and(|w| w.id == sandstorm);
+            let sand = battle.state.field().weather_is(Weather::Sandstorm);
             let kind = matches!(
                 hit.kind(),
                 TypeName::Rock | TypeName::Ground | TypeName::Steel

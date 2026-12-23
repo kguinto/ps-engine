@@ -24,8 +24,9 @@
 //! there's none to show.
 //!
 //! A step the engine finished also has the engine's own trace ([`EngineEvent`]): which of
-//! its effects' handlers ran, what changed, and its rolls, each placed before the line of
-//! its log that followed. Pages and the terminal show it beside Showdown's trace;
+//! its effects' handlers ran, what changed, its rolls, and the orders and ties it met, each
+//! placed before the line of its log that followed. A page hides its orders and ties with
+//! Showdown's. Pages and the terminal show it beside Showdown's trace;
 //! `view/engine_side.rs` places it, and finds where a damage calculation first differs. A
 //! view without one, such as one where the engine stopped at the first step, is written as
 //! before it had them.
@@ -39,7 +40,7 @@ mod step_html;
 pub mod summary;
 pub mod text;
 
-pub use engine_side::{engine_event, engine_event_kind, step_in_words};
+pub use engine_side::{engine_event, engine_event_filter, engine_event_kind, step_in_words};
 pub use setup::{PokemonSetup, Setup, SetupField};
 
 use ps_engine::{Pick, RollId, RollValue};

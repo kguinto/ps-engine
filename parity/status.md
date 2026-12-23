@@ -6,7 +6,18 @@
 
 | | |
 |---|---|
-| Scenarios matched | 161 of 1553 |
+| Scenarios matched | 171 of 1556 |
+| Battle engine scenarios matched | 107 of 195 |
+| &emsp;in `start/` | 24 of 24 |
+| &emsp;in `turn/` | 30 of 47 |
+| &emsp;in `attack/` | 36 of 106 |
+| &emsp;in `choice/` | 17 of 18 |
+| Effect scenarios matched | 64 of 1361 |
+| &emsp;in `ability/` | 22 of 427 |
+| &emsp;in `item/` | 4 of 152 |
+| &emsp;in `move/` | 31 of 634 |
+| &emsp;in `condition/` | 7 of 63 |
+| &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
 
@@ -43,13 +54,13 @@
 | unported: ability: Justified | 8 |
 | unported: ability: Poison Touch | 8 |
 | unported: ability: Swarm | 8 |
+| unported: item: Mystic Water | 8 |
 | unported: ability: Plus | 7 |
 | unported: ability: Regenerator | 7 |
 | unported: ability: Sap Sipper | 7 |
 | unported: ability: Scrappy | 7 |
 | unported: ability: Stance Change | 7 |
 | unported: ability: Telepathy | 7 |
-| unported: item: Mystic Water | 7 |
 | unported: ability: Competitive | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
@@ -132,7 +143,6 @@
 | unported: ability: Stamina | 3 |
 | unported: ability: Sticky Hold | 3 |
 | unported: ability: Strong Jaw | 3 |
-| unported: ability: Suction Cups | 3 |
 | unported: ability: Surge Surfer | 3 |
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Vital Spirit | 3 |
@@ -168,7 +178,6 @@
 | unported: ability: Dragon's Maw | 2 |
 | unported: ability: Emergency Exit | 2 |
 | unported: ability: Fluffy | 2 |
-| unported: ability: Guard Dog | 2 |
 | unported: ability: Liquid Ooze | 2 |
 | unported: ability: Magic Guard | 2 |
 | unported: ability: Mega Launcher | 2 |
@@ -200,9 +209,11 @@
 | unported: item: Kebia Berry | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Magnet | 2 |
+| unported: item: Malamarite | 2 |
 | unported: item: Metagrossite | 2 |
 | unported: item: Miracle Seed | 2 |
 | unported: item: Mirror Herb | 2 |
+| unported: item: Normal Gem | 2 |
 | unported: item: Occa Berry | 2 |
 | unported: item: Psychic Seed | 2 |
 | unported: item: Red Card | 2 |
@@ -258,12 +269,12 @@
 | unported: item: Mental Herb | 1 |
 | unported: item: Misty Seed | 1 |
 | unported: item: Never-Melt Ice | 1 |
-| unported: item: Normal Gem | 1 |
 | unported: item: Passho Berry | 1 |
 | unported: item: Pecha Berry | 1 |
 | unported: item: Pinsirite | 1 |
 | unported: item: Rawst Berry | 1 |
 | unported: item: Salamencite | 1 |
+| unported: item: Sharp Beak | 1 |
 | unported: item: Shed Shell | 1 |
 | unported: item: Silk Scarf | 1 |
 | unported: item: Staraptite | 1 |
@@ -399,8 +410,8 @@
 | ability/gooey-slows-attacker | unported: ability: Gooey |
 | ability/grass-pelt-in-grassy-terrain | unported: ability: Grass Pelt |
 | ability/grassy-surge-starts-terrain | match |
-| ability/guard-dog-raises-attack-on-intimidate | unported: ability: Guard Dog |
-| ability/guard-dog-stops-roar | unported: ability: Guard Dog |
+| ability/guard-dog-raises-attack-on-intimidate | match |
+| ability/guard-dog-stops-roar | match |
 | ability/guard-dog-taken-by-wandering-spirit-stops-dragon-tail | unported: ability: Wandering Spirit |
 | ability/guts-boosts-when-burned | unported: move: Will-O-Wisp |
 | ability/harvest-can-fail-without-sun | unported: ability: Harvest |
@@ -646,7 +657,7 @@
 | ability/storm-drain-immune-at-highest-boost | unported: ability: Storm Drain |
 | ability/strong-jaw-boosts-bites | unported: ability: Strong Jaw |
 | ability/sturdy-survives | unported: ability: Sturdy |
-| ability/suction-cups-stops-dragging | unported: ability: Suction Cups |
+| ability/suction-cups-stops-dragging | match |
 | ability/super-luck-raises-critical-chance | unported: ability: Super Luck |
 | ability/supersweet-syrup-once | unported: ability: Supersweet Syrup |
 | ability/supersweet-syrup-substitute | unported: move: Substitute |
@@ -754,7 +765,7 @@
 | attack/lowers-own-stats | unported: ability: Flash Fire |
 | attack/meteor-mash-raises-attack-only-sometimes | match |
 | attack/move-aimed-at-a-fainted-partner-does-not-retarget | unported: move: Pollen Puff |
-| attack/move-retargets-when-its-target-faints | unported: a move whose target has gone |
+| attack/move-retargets-when-its-target-faints | match |
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | match |
 | attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: ability: Symbiosis |
@@ -786,7 +797,7 @@
 | attack/solar-power-and-thick-fat | match |
 | attack/special-attack | match |
 | attack/spread-hits-both-foes | unported: ability: Unnerve |
-| attack/spread-hits-only-the-partner-after-both-foes-faint | unported: a spread move with no foe left |
+| attack/spread-hits-only-the-partner-after-both-foes-faint | match |
 | attack/spread-hits-partner | match |
 | attack/spread-one-misses | match |
 | attack/stab-and-super-effective | unported: ability: Flame Body |
@@ -1195,8 +1206,11 @@
 | move/charge-from-electromorphosis | unported: ability: Electromorphosis |
 | move/charge-kept-until-electric-move | unported: move: Charge |
 | move/charge-lost-when-electric-move-is-stopped | unported: move: Charge |
-| move/chilly-reception-encored-into-another | unported: move: Chilly Reception |
-| move/chilly-reception-snow-and-switch | unported: move: Chilly Reception |
+| move/chilly-reception-encored-into-another | unported: move: Encore |
+| move/chilly-reception-fails-in-snow-with-no-one-left | match |
+| move/chilly-reception-snow-and-switch | match |
+| move/chilly-reception-twice-in-a-turn | match |
+| move/chilly-reception-with-no-one-to-bring-in-stays-in | match |
 | move/clangorous-soul-fails-at-max-stats | unported: move: Clangorous Soul |
 | move/clangorous-soul-raises-all-stats | unported: move: Clangorous Soul |
 | move/clear-smog-resets-stat-changes | unported: move: Clear Smog |
@@ -1806,7 +1820,7 @@
 | turn/leftovers-fastest-first | unported: item: Leftovers |
 | turn/mean-look-and-whirlpool | unported: move: Mean Look |
 | turn/mega-evolution-speed-counts-this-turn | match |
-| turn/mega-evolved-pokemon-faints | unported: a move whose target has gone |
+| turn/mega-evolved-pokemon-faints | match |
 | turn/order-all-tied | match |
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |

@@ -10,6 +10,7 @@ mod electricsurge;
 mod fairyaura;
 mod furcoat;
 mod grassysurge;
+mod guarddog;
 mod guts;
 mod hugepower;
 mod hypercutter;
@@ -28,6 +29,7 @@ mod snowwarning;
 mod solarpower;
 mod speedboost;
 mod stall;
+mod suctioncups;
 mod swiftswim;
 mod technician;
 mod thickfat;
@@ -37,9 +39,10 @@ pub(crate) use sheerforce::drops_side_effects;
 
 use super::Hooks;
 use crate::battle::Battle;
+use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
-use crate::{ConditionId, PokemonId, TypeName};
+use crate::{PokemonId, TypeName};
 
 /// What an ability does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
@@ -54,6 +57,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "fairyaura" => fairyaura::HOOKS,
         "furcoat" => furcoat::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
+        "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
         "hugepower" => hugepower::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
@@ -72,6 +76,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "solarpower" => solarpower::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
+        "suctioncups" => suctioncups::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "technician" => technician::HOOKS,
         "thickfat" => thickfat::HOOKS,
@@ -101,6 +106,5 @@ const PINCH_PRIORITY: i8 = 5;
 /// Whether it's sunny, for Chlorophyll and Solar Power. Showdown asks the holder's
 /// `effectiveWeather`, which only Utility Umbrella changes, and that isn't in Champions.
 fn sunny(battle: &Battle<'_>) -> bool {
-    let sun = ConditionId::new("sunnyday").expect("a condition");
-    battle.state.weather().is_some_and(|w| w.id == sun)
+    battle.state.field().weather_is(Weather::SunnyDay)
 }

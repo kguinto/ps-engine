@@ -3,18 +3,21 @@
 //! It holds only facts. What the players are asked is worked out from them each time
 //! (`ask.rs`), so the two can't disagree. Among them is what refused choices have shown
 //! each player in the current decision (`reveal.rs`), which changes what they're asked.
-
-use std::collections::BTreeMap;
+//!
+//! Conditions on the field, a side or a slot are kept as `conditions.rs` describes. The
+//! battle also keeps the next number for an effect's state (`StartOrder`), which only
+//! goes up.
 
 use ps_data::Patch;
 use serde::{Deserialize, Serialize};
 
+use crate::conditions::{Conditions, Field, SideCondition, SlotCondition, StartOrder};
 use crate::reveal::Revealed;
 use crate::spec::SpecError;
 use crate::use_move::MoveAction;
 use crate::{
-    BattleSpec, ConditionId, EffectName, GameType, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId,
-    Position, RegulationId, Requests, RollId, SideId, Slot, ask,
+    BattleSpec, EffectName, GameType, MoveId, PatchId, PlayerSpec, Pokemon, PokemonId, Position,
+    RegulationId, Requests, RollId, SideId, Slot, ask,
 };
 
 /// The most Pokémon a side has on the field at once: two, in doubles.
@@ -30,12 +33,11 @@ pub struct BattleState {
     game_type: GameType,
     pub(crate) progress: Progress,
     pub(crate) turn: u16,
-    pub(crate) weather: Option<Lasting<ConditionId>>,
-    pub(crate) terrain: Option<Lasting<MoveId>>,
-    /// Effects on the whole field other than weather and terrain, such as Trick Room,
-    /// named by the move that makes them, with the turns each has left.
-    pub(crate) field: BTreeMap<MoveId, u8>,
+    pub(crate) field: Field,
     pub(crate) sides: [Side; 2],
+    /// The number the next effect's state to be numbered gets: Showdown's
+    /// `battle.effectOrder`.
+    start_order: u32,
     /// What names this turn's rolls so far, kept while the turn waits for replacements.
     pub(crate) counts: TurnCounts,
     /// The rest of the turn, kept while it waits for a Pokémon to replace one that left
@@ -85,15 +87,6 @@ pub(crate) enum Progress {
     Ended(BattleResult),
 }
 
-/// An effect on the field and how many turns it has left, counting this one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Lasting<T> {
-    /// The effect.
-    pub id: T,
-    /// Turns left.
-    pub turns: u8,
-}
-
 /// What a battle is waiting for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -133,13 +126,12 @@ impl BattleState {
             game_type: spec.game_type,
             progress: Progress::NotStarted,
             turn: 0,
-            weather: None,
-            terrain: None,
-            field: BTreeMap::new(),
+            field: Field::default(),
             sides: [
-                Side::new(SideId::P1, p1, &patch)?,
-                Side::new(SideId::P2, p2, &patch)?,
+                Side::new(SideId::P1, p1, &patch, spec.game_type)?,
+                Side::new(SideId::P2, p2, &patch, spec.game_type)?,
             ],
+            start_order: 0,
             counts: TurnCounts::default(),
             rest_of_turn: None,
         })
@@ -192,24 +184,24 @@ impl BattleState {
         self.turn
     }
 
-    /// The weather, if any.
+    /// The conditions on the whole field: the weather, the terrain and others such as
+    /// Trick Room.
     #[must_use]
-    pub const fn weather(&self) -> Option<Lasting<ConditionId>> {
-        self.weather
-    }
-
-    /// The terrain, if any, named by the move that makes it.
-    #[must_use]
-    pub const fn terrain(&self) -> Option<Lasting<MoveId>> {
-        self.terrain
-    }
-
-    /// Effects on the whole field other than weather and terrain, such as Trick Room,
-    /// named by the move that makes them, with the turns each has left, counting this
-    /// one.
-    #[must_use]
-    pub const fn field(&self) -> &BTreeMap<MoveId, u8> {
+    pub const fn field(&self) -> &Field {
         &self.field
+    }
+
+    /// Hands out the next number for an effect's state, as Showdown's `initEffectState`
+    /// does, if Showdown numbers it; otherwise it's [`StartOrder::NONE`] and the count
+    /// doesn't move. Showdown numbers a state that has an id and something it's on, if
+    /// that's a side, or a Pokémon on the field.
+    pub(crate) const fn take_start_order(&mut self, numbered: bool) -> StartOrder {
+        if !numbered {
+            return StartOrder::NONE;
+        }
+        let order = StartOrder::new(self.start_order);
+        self.start_order += 1;
+        order
     }
 
     /// The position whose Pokémon used Revival Blessing, while its player is choosing
@@ -220,11 +212,6 @@ impl BattleState {
             .as_ref()
             .filter(|rest| rest.source == crate::self_switch::revival_blessing())
             .map(|rest| rest.after)
-    }
-
-    /// Whether an effect on the whole field is there, such as Trick Room.
-    pub(crate) fn has_field(&self, id: &str) -> bool {
-        self.field.keys().any(|key| key.as_str() == id)
     }
 
     /// One side of the battle.
@@ -339,15 +326,20 @@ pub struct Side {
     name: String,
     pokemon: Vec<Pokemon>,
     pub(crate) lineup: Vec<u8>,
-    /// Effects on the side, such as Tailwind, named by the move that makes them, with
-    /// the turns each has left.
-    pub(crate) conditions: BTreeMap<MoveId, u8>,
+    pub(crate) conditions: Conditions<SideCondition>,
+    /// The conditions on each of its slots on the field, from the left.
+    pub(crate) slots: Vec<Conditions<SlotCondition>>,
     /// What refused choices have shown its player in the current decision.
     pub(crate) revealed: Revealed,
 }
 
 impl Side {
-    fn new(side: SideId, player: &PlayerSpec, patch: &Patch) -> Result<Self, SpecError> {
+    fn new(
+        side: SideId,
+        player: &PlayerSpec,
+        patch: &Patch,
+        game_type: GameType,
+    ) -> Result<Self, SpecError> {
         let count = player.team.len();
         if !(1..=6).contains(&count) {
             return Err(SpecError::TeamSize {
@@ -368,21 +360,24 @@ impl Side {
             name: player.name.clone(),
             lineup: (0..).take(count).collect(),
             pokemon,
-            conditions: BTreeMap::new(),
+            conditions: Conditions::default(),
+            slots: vec![Conditions::default(); game_type.active_per_side()],
             revealed: Revealed::default(),
         })
     }
 
-    /// Effects on the side, such as Tailwind, named by the move that makes them, with
-    /// the turns each has left, counting this one.
+    /// The conditions on the side, such as Tailwind, in the order they started.
     #[must_use]
-    pub const fn conditions(&self) -> &BTreeMap<MoveId, u8> {
+    pub const fn conditions(&self) -> &Conditions<SideCondition> {
         &self.conditions
     }
 
-    /// Whether an effect is on the side, such as Tailwind.
-    pub(crate) fn has_condition(&self, id: &str) -> bool {
-        self.conditions.keys().any(|key| key.as_str() == id)
+    /// The conditions on one of its slots, such as Revival Blessing's mark, in the order
+    /// they started. A slot it doesn't have, such as the second in singles, has none.
+    #[must_use]
+    pub fn slot_conditions(&self, slot: Slot) -> &Conditions<SlotCondition> {
+        static NONE: Conditions<SlotCondition> = Conditions::new();
+        self.slots.get(slot.index()).unwrap_or(&NONE)
     }
 
     /// The player's name.
