@@ -43,8 +43,10 @@ mod base_power;
 mod steps;
 
 use crate::battle::Battle;
+use crate::conditions::FlashFire;
 use crate::conditions::{DragonCheer, Weather};
 use crate::effects;
+use crate::effects::ModifyStat;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::speed::staged;
@@ -229,7 +231,8 @@ const fn boost_stat(stat: StatIdExceptHp) -> BoostStat {
 }
 
 /// The attacking stat. Foul Play uses its target's. A critical hit ignores a lowered
-/// stage. Then the user's effects change it, by the stat used.
+/// stage. Then the user's effects change it, by the stat used, with Flash Fire's condition
+/// on the user for a Fire move, and the target's, such as Thick Fat.
 fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps) -> u32 {
     let data = hit.usable.data;
     let attacker = match data.override_offensive_pokemon {
@@ -266,7 +269,19 @@ fn attack_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Steps
             (hit.target, |hooks| hooks.source_modify_spa),
         ]
     };
-    let (modifier, effects) = modifier(battle, hit, &asked);
+    // Flash Fire's condition on the user raises the stat for a Fire move.
+    let conditions: Vec<_> = battle
+        .state
+        .pokemon(hit.user)
+        .volatiles()
+        .get::<FlashFire>()
+        .map(|_| {
+            let effect = Effect::Ability(AbilityId::new("flashfire").expect("an ability"));
+            (hit.user, effect, FLASH_FIRE)
+        })
+        .into_iter()
+        .collect();
+    let (modifier, effects) = modifier(battle, hit, &asked, &conditions);
     let attack = modifier.apply(value);
     steps.push(changed("attack", value, attack, modifier, effects));
     attack
@@ -278,11 +293,28 @@ type Asked = (
     fn(&effects::Hooks) -> Option<effects::ModifyStat>,
 );
 
+/// Flash Fire's condition: half again to a Fire move's attacking stat, at priority 5.
+const FLASH_FIRE: ModifyStat = ModifyStat {
+    priority: 5,
+    run: |_, _, hit| (hit.kind() == TypeName::Fire).then_some(Modifier::ONE_AND_A_HALF),
+};
+
 /// What Pokémon's effects that change a stat make of it together, and the effects that
-/// changed it. They go in order of priority, then by their holders' recorded speed,
-/// then abilities before items.
-fn modifier(battle: &Battle<'_>, hit: &Hit<'_>, asked: &[Asked]) -> (Modifier, Vec<Effect>) {
+/// changed it, with any of their conditions that change it too. They go in order of
+/// priority, then by their holders' recorded speed, then conditions, abilities and items.
+fn modifier(
+    battle: &Battle<'_>,
+    hit: &Hit<'_>,
+    asked: &[Asked],
+    conditions: &[(PokemonId, Effect, ModifyStat)],
+) -> (Modifier, Vec<Effect>) {
     let mut hooks = Vec::new();
+    // A holder's conditions go before its ability and item at the same priority and
+    // speed (Showdown's sub-order 2 for a condition), so they're gathered first.
+    for &(holder, effect, hook) in conditions {
+        let speed = battle.state.pokemon(holder).recorded_speed();
+        hooks.push((hook.priority, speed, holder, effect, hook));
+    }
     for &(holder, which) in asked {
         let speed = battle.state.pokemon(holder).recorded_speed();
         for (effect, hooks_of) in effects::of(battle, holder) {
@@ -346,7 +378,7 @@ fn defense_stat(battle: &Battle<'_>, hit: &Hit<'_>, crit: bool, steps: &mut Step
         _ => None,
     };
     if let Some(asked) = asked {
-        let (modifier, changed) = modifier(battle, hit, &asked);
+        let (modifier, changed) = modifier(battle, hit, &asked, &[]);
         defense = modifier.apply(defense);
         if !changed.is_empty() {
             effects.extend(changed);

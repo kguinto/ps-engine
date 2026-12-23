@@ -30,6 +30,7 @@
 mod abilities;
 mod items;
 
+pub(crate) use abilities::FLASH_FIRE_CONDITION;
 pub(crate) use abilities::drops_side_effects;
 pub(crate) use abilities::stops_status;
 pub(crate) use items::halves_a_hit;

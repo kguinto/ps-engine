@@ -9,6 +9,7 @@ mod drizzle;
 mod drought;
 mod electricsurge;
 mod fairyaura;
+mod flashfire;
 mod flowerveil;
 mod friendguard;
 mod furcoat;
@@ -50,6 +51,7 @@ mod thickfat;
 mod trace;
 mod unnerve;
 
+pub(crate) use flashfire::CONDITION as FLASH_FIRE_CONDITION;
 pub(crate) use sheerforce::drops_side_effects;
 
 pub(crate) use flowerveil::stops_status;
@@ -74,6 +76,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
+        "flashfire" => flashfire::HOOKS,
         "flowerveil" => flowerveil::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,

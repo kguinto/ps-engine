@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem};
 use crate::moves::{charge, chillyreception, dragoncheer, helpinghand, imprison};
-use crate::{ConditionId, Effect, MoveId, recharge};
+use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +26,8 @@ pub enum Volatile {
     DragonCheer(DragonCheer),
     /// A Choice item's lock into the move its holder used.
     ChoiceLock(ChoiceLock),
+    /// Flash Fire's boost, after a Fire move hit its holder.
+    FlashFire(FlashFire),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
     /// It used up a gem, which makes its attacks stronger this turn.
@@ -45,6 +47,7 @@ impl Volatile {
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
+            Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
@@ -61,6 +64,7 @@ impl ConditionKind for Volatile {
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
             Self::DragonCheer(_) => "dragoncheer",
+            Self::FlashFire(_) => "flashfire",
             Self::Flinch(_) => "flinch",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
@@ -71,6 +75,9 @@ impl ConditionKind for Volatile {
 
     fn effect(&self) -> Effect {
         match self {
+            Self::FlashFire(_) => {
+                Effect::Ability(AbilityId::new(self.id()).expect("an ability's condition's id"))
+            }
             Self::ChoiceLock(_) | Self::Flinch(_) | Self::Gem(_) | Self::MustRecharge(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
@@ -113,6 +120,10 @@ pub struct ChillyReception {}
 /// Flinching's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flinch {}
+
+/// Flash Fire's boost's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FlashFire {}
 
 /// A gem's boost's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -182,6 +193,17 @@ impl ConditionState for Flinch {
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::Flinch(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for FlashFire {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::FlashFire(state) => Some(state),
             _ => None,
         }
     }
