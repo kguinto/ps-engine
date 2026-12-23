@@ -3,7 +3,7 @@
 //! move's own `onTry` and `PrepareHit` (`use_move.rs` runs them in that order).
 //!
 //! In `BeforeMove`, by Showdown's priorities: sleep (`conditions/sleep.rs`), a flinch,
-//! a foe's Imprison (`moves/imprison.rs`), confusion (`conditions/confusion.rs`), then
+//! Gravity (`moves/gravity.rs`), a foe's Imprison (`moves/imprison.rs`), confusion (`conditions/confusion.rs`), then
 //! paralysis (`paralysis.rs`). The first that stops the move ends the event, as
 //! Showdown's `runEvent` stops at the first `false`. A move stopped there takes no PP.
 
@@ -29,6 +29,7 @@ pub(crate) fn stopped_before(
 ) -> Result<bool, StepError> {
     Ok(sleep::stops_move(battle, user)
         || flinched(battle, user)
+        || moves::gravity::stops_move(battle, user, id)
         || moves::imprison::stops_move(battle, user, id)?
         || confusion::stops_move(battle, user, position)?
         || paralysis::stops_move(battle, user, position)?)
