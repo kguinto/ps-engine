@@ -9,7 +9,8 @@
 //! again for whether it can affect the target (`hit_immunity.rs`), as Showdown's damage
 //! calculation does: every target passed before the first hit, but one can have become
 //! immune since, as when Symbiosis gives it an Air Balloon, which
-//! leaves it out of the rest of the hit. A hit that affects none of its targets fails (`-fail`), and nothing else happens in it.
+//! leaves it out of the rest of the hit. A hit that affects none of its targets fails
+//! (`-fail`), and nothing else happens in it.
 //! Otherwise the damage to each target is worked out (`damage.rs`), then dealt, writing
 //! a `-damage` line even when it's 0, as Showdown does, with a draining move healing its
 //! user after each by a share of the HP it took (`drain_and_recoil.rs`). An attack with
