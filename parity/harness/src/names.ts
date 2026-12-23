@@ -362,6 +362,7 @@ export class Names {
           name = this.#now('effect-order');
         } else if (event === 'AfterUseItem' && isPokemon(target) && (target as Pokemon).isActive) {
           // Named after the item that was used and its user, as Showdown passes the item.
+          // Counted here, whether or not anything handles the event, as the engine counts.
           name = this.#afterUseItem((target as Pokemon).getSlot(), effectId(value));
         } else if (event === 'ModifyDamage' && use && isPokemon(source)) {
           const hit = use.stage?.startsWith('hit') ? use.stage : null;

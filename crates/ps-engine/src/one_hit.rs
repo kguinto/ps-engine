@@ -8,20 +8,19 @@
 //! side effects still take their rolls. Then, target by target, the move is checked
 //! again for whether it can affect the target (`hit_immunity.rs`), as Showdown's damage
 //! calculation does: every target passed before the first hit, but one can have become
-//! immune since, as when Symbiosis gives it an Air Balloon, which
-//! leaves it out of the rest of the hit. A hit that affects none of its targets fails
-//! (`-fail`), and nothing else happens in it.
-//! Otherwise the damage to each target is worked out (`damage.rs`), then dealt, writing
-//! a `-damage` line even when it's 0, as Showdown does, with a draining move healing its
-//! user after each by a share of the HP it took (`drain_and_recoil.rs`). An attack with
-//! no power against a target, as Pollen Puff against an ally, does no damage to it and
-//! writes no line. Then the attack's own code for hitting runs, as Pollen Puff's healing
-//! (`moves.rs`'s `AttackHooks`). Then come changes to the user's stats and side effects
-//! (`side_effects.rs`), with a move such as U-turn marking its user to switch out before
-//! them (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be
-//! forced out (`drag.rs`), then the targets' effects that react to being hurt
-//! (Showdown's `DamagingHit`), such as Rough Skin and Air Balloon, and last the check
-//! for effects waiting to act.
+//! immune since, as when Symbiosis gives it an Air Balloon, which leaves it out of the
+//! rest of the hit. A hit that affects none of its targets fails (`-fail`), and nothing
+//! else happens in it. Otherwise the damage to each target is worked out (`damage.rs`),
+//! then dealt, writing a `-damage` line even when it's 0, as Showdown does, with a
+//! draining move healing its user after each by a share of the HP it took
+//! (`drain_and_recoil.rs`). An attack with no power against a target, as Pollen Puff
+//! against an ally, does no damage to it and writes no line. Then the attack's own code
+//! for hitting runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come
+//! changes to the user's stats and side effects (`side_effects.rs`), with a move such as
+//! U-turn marking its user to switch out before them (`self_switch.rs`), then a move
+//! such as Dragon Tail marks its targets to be forced out (`drag.rs`), then the targets'
+//! effects that react to being hurt (Showdown's `DamagingHit`), such as Rough Skin and
+//! Air Balloon, and last the check for effects waiting to act.
 
 use std::borrow::Cow;
 
