@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 207 of 1556 |
+| Scenarios matched | 213 of 1556 |
 | Battle engine scenarios matched | 116 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
 | &emsp;in `attack/` | 45 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 91 of 1361 |
+| Effect scenarios matched | 97 of 1361 |
 | &emsp;in `ability/` | 24 of 427 |
 | &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 31 of 634 |
+| &emsp;in `move/` | 37 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 207 of 331 |
-| Battle engine blocks not run | 0 | 323 |
+| Battle engine methods run in full | 331 of 331 | 210 of 331 |
+| Battle engine blocks not run | 0 | 319 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 39 of 665 |
+| Effects tested in full | 665 of 665 | 41 of 665 |
 
 ## What stopped the random battles
 
@@ -1166,9 +1166,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/baneful-bunker-turns-away-dragon-darts | unported: move: Baneful Bunker |
 | move/barb-barrage-stronger-on-poisoned | unported: move: Barb Barrage |
 | move/baton-pass-after-protect | unported: move: Protect |
-| move/baton-pass-fails-with-no-one-left | unported: move: Baton Pass |
+| move/baton-pass-fails-with-no-one-left | match |
 | move/baton-pass-leaves-trapping-behind | unported: move: Mean Look |
-| move/baton-pass-passes-boosts | unported: move: Baton Pass |
+| move/baton-pass-passes-boosts | match |
 | move/beak-blast-burns-on-contact | unported: move: Beak Blast |
 | move/beat-up-hits-once-per-healthy-ally | unported: move: Beat Up |
 | move/belch-needs-eaten-berry | unported: move: Belch |
@@ -1345,7 +1345,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/grass-knot-on-light-targets | unported: move: Grass Knot |
 | move/grassy-glide-first-in-grassy-terrain | unported: move: Grassy Glide |
 | move/grassy-glide-no-priority-in-the-air | unported: item: Air Balloon |
-| move/grassy-terrain-from-grassy-surge | unported: move: Growth |
+| move/grassy-terrain-from-grassy-surge | match |
 | move/grassy-terrain-heals-and-ends | unported: move: Grassy Terrain |
 | move/grassy-terrain-weakens-earthquake | unported: move: Grassy Terrain |
 | move/grav-apple-stronger-in-gravity | unported: move: Grav Apple |
@@ -1354,7 +1354,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/gravity-grounds-everyone | unported: move: Gravity |
 | move/gravity-stops-called-move | unported: move: Gravity |
 | move/gravity-stops-chosen-jump | unported: move: Gravity |
-| move/growth-doubles-in-sun | unported: move: Growth |
+| move/growth-doubles-in-sun | unported: move: Sunny Day |
 | move/guard-split-averages-defenses | unported: move: Guard Split |
 | move/guard-swap-swaps-defense-boosts | unported: move: Guard Swap |
 | move/gyro-ball-stronger-when-slower | unported: move: Gyro Ball |
@@ -1391,8 +1391,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/ice-spinner-ends-terrain-through-substitute | unported: move: Ice Spinner |
 | move/imprison-blocks-shared-moves | match |
 | move/infernal-parade-stronger-on-status | unported: move: Infernal Parade |
-| move/ingrain-grounds-a-flying-type | unported: move: Ingrain |
-| move/ingrain-heals-and-holds-ground | unported: move: Ingrain |
+| move/ingrain-grounds-a-flying-type | match |
+| move/ingrain-heals-and-holds-ground | match |
 | move/instruct-before-target-moves | unported: move: Instruct |
 | move/instruct-cannot-repeat-recharge-move | unported: move: Instruct |
 | move/instruct-repeats-move | unported: move: Instruct |
@@ -1566,10 +1566,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/safeguard-stops-synchronize | unported: ability: Synchronize |
 | move/salt-cure-hurts-each-turn | unported: move: Salt Cure |
 | move/sandstorm-speeds-up-sand-rush | unported: ability: Sand Rush |
-| move/shed-tail-fails-at-low-hp | unported: move: Shed Tail |
+| move/shed-tail-fails-at-low-hp | unported: move: Super Fang |
 | move/shed-tail-fails-behind-substitute | unported: move: Substitute |
-| move/shed-tail-fails-with-no-one-left | unported: move: Shed Tail |
-| move/shed-tail-leaves-substitute | unported: move: Shed Tail |
+| move/shed-tail-fails-with-no-one-left | match |
+| move/shed-tail-leaves-substitute | unported: move: Substitute |
 | move/shed-tail-passes-only-the-substitute | unported: move: Focus Energy |
 | move/shell-side-arm-on-ally | unported: move: Shell Side Arm |
 | move/shell-side-arm-on-substitute | unported: move: Shell Side Arm |
@@ -1643,7 +1643,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/substitute-does-not-stop-sound | unported: ability: Infiltrator |
 | move/substitute-fails-with-little-health | unported: move: Endure |
 | move/substitute-frees-user-from-wrap | unported: move: Substitute |
-| move/substitute-left-by-shed-tail | unported: move: Shed Tail |
+| move/substitute-left-by-shed-tail | unported: move: Substitute |
 | move/substitute-recoil-and-drain | unported: move: Substitute |
 | move/substitute-stops-imposter | unported: move: Substitute |
 | move/substitute-stops-intimidate | unported: move: Substitute |

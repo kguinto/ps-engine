@@ -1,6 +1,6 @@
-//! Baton Pass, Shed Tail and Ingrain: passing stat stages and conditions on to the
-//! Pokémon that comes in, Shed Tail's checks, and Ingrain's healing, trap and hold on the
-//! ground.
+//! Baton Pass, Shed Tail, Ingrain and Growth: passing stat stages and conditions on to
+//! the Pokémon that comes in, Shed Tail's checks, Ingrain's healing, trap and hold on the
+//! ground, and Growth stopping in harsh sunlight.
 //!
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
@@ -177,7 +177,7 @@ fn shed_tail_fails_with_no_one_to_bring_in_and_stops_for_its_substitute() {
         p1: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
         p2: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
     };
-    let stopped = step(&state, &choices, Rolls::likeliest());
+    let stopped = step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error);
     assert!(
         matches!(stopped, Err(StepError::Unported(ref what)) if what == "move: Substitute"),
         "{stopped:?}"
@@ -209,7 +209,8 @@ fn ingrain_heals_traps_and_holds_its_user_against_roar() {
         ])),
         p2: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
     };
-    let refused = step(&rooted.state, &switching, Rolls::likeliest());
+    let refused =
+        step(&rooted.state, &switching, Rolls::likeliest()).map_err(|stopped| stopped.error);
     assert!(
         matches!(
             refused,
@@ -257,4 +258,74 @@ fn ingrain_heals_a_sixteenth_at_the_end_of_the_turn_and_grounds_a_flying_type() 
     assert_eq!(heals.len(), 1);
     let charizard = output.state.pokemon(red(0));
     assert!(charizard.hp() < charizard.stats().hp);
+}
+
+/// The state with one Pokémon's HP set, through its saved form: nothing in a battle
+/// sets HP to an exact number.
+fn with_hp(state: &BattleState, pokemon: PokemonId, hp: u16) -> BattleState {
+    let mut saved = serde_json::to_value(state).unwrap();
+    let side = usize::from(pokemon.side != SideId::P1);
+    saved["sides"][side]["pokemon"][usize::from(pokemon.index)]["hp"] = hp.into();
+    serde_json::from_value(saved).unwrap()
+}
+
+#[test]
+fn shed_tail_fails_weak_at_half_its_hp_rounded_up_or_less() {
+    let state = started(
+        vec![
+            set("sceptile", &["shedtail"]),
+            set("snorlax", &["nastyplot"]),
+            set("gyarados", &["nastyplot"]),
+        ],
+        foes(),
+    );
+    let max = state.pokemon(red(0)).stats().hp;
+    assert_eq!(max % 2, 1, "an odd maximum, so rounding up matters");
+    let half = max.div_ceil(2);
+    let output = turn(&with_hp(&state, red(0), half), 0, None);
+    let fail = lines(&output, LineKind::Fail);
+    assert_eq!(fail.len(), 1);
+    assert_eq!(fail[0].args.len(), 3, "the move and `[weak]`");
+    assert_eq!(output.state.pokemon(red(0)).hp(), half, "nothing paid");
+
+    // One more HP and it goes on, to the substitute, which isn't ported.
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
+        p2: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
+    };
+    let stopped = step(
+        &with_hp(&state, red(0), half + 1),
+        &choices,
+        Rolls::likeliest(),
+    )
+    .map_err(|stopped| stopped.error);
+    assert!(
+        matches!(stopped, Err(StepError::Unported(ref what)) if what == "move: Substitute"),
+        "{stopped:?}"
+    );
+}
+
+#[test]
+fn growth_raises_by_one_but_stops_as_unported_in_harsh_sunlight() {
+    let team = || vec![set("venusaur", &["growth"]), set("snorlax", &["nastyplot"])];
+    let plain = turn(&started(team(), foes()), 0, None);
+    assert_eq!(plain.state.pokemon(red(0)).boosts().atk, 1);
+    assert_eq!(plain.state.pokemon(red(0)).boosts().spa, 1);
+
+    let mut torkoal = set("torkoal", &["nastyplot"]);
+    torkoal.ability = AbilityId::new("drought").unwrap();
+    let sunny = started(team(), vec![torkoal, set("machamp", &["nastyplot"])]);
+    let stopped = step(
+        &sunny,
+        &Choices {
+            p1: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
+            p2: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
+        },
+        Rolls::likeliest(),
+    )
+    .map_err(|stopped| stopped.error);
+    assert!(
+        matches!(stopped, Err(StepError::Unported(ref what)) if what == "Growth in harsh sunlight"),
+        "{stopped:?}"
+    );
 }

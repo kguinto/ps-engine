@@ -47,6 +47,21 @@ enum Ending {
 const TURNS: u8 = 5;
 const LONGER_TURNS: u8 = 8;
 
+/// What heals a Pokémon, as a heal's line names it.
+#[derive(Clone, Copy)]
+pub(crate) enum HealedBy {
+    /// A move, ability or item: `[from] item: Sitrus Berry`.
+    Effect(Effect),
+    /// A move's condition, which Showdown names as the move alone: `[from] Ingrain`.
+    MoveCondition(MoveId),
+}
+
+impl From<Effect> for HealedBy {
+    fn from(effect: Effect) -> Self {
+        Self::Effect(effect)
+    }
+}
+
 impl Battle<'_> {
     /// The foes of a Pokémon that are on the field and haven't fainted, from the left.
     pub(crate) fn foes(&self, pokemon: PokemonId) -> Vec<PokemonId> {
@@ -118,15 +133,15 @@ impl Battle<'_> {
     }
 
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
-    /// the HP it gave. `cause` is the effect that heals and who it's from: the line
-    /// names the effect, and who it's from if that's someone else. Nothing is healed at
-    /// full HP or with none left. Showdown rounds a share down, but heals at least 1 for
-    /// a share that isn't 0; the caller does that.
+    /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
+    /// who it's from if that's someone else. Nothing is healed at full HP or with none
+    /// left. Showdown rounds a share down, but heals at least 1 for a share that isn't 0;
+    /// the caller does that.
     pub(crate) fn heal(
         &mut self,
         target: PokemonId,
         amount: u32,
-        cause: (Effect, PokemonId),
+        cause: (impl Into<HealedBy>, PokemonId),
     ) -> u32 {
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
@@ -138,11 +153,15 @@ impl Battle<'_> {
             target,
             u16::try_from(healed).expect("it's at most the maximum"),
         );
-        let (effect, source) = cause;
+        let (by, source) = cause;
+        let from = match by.into() {
+            HealedBy::Effect(effect) => Arg::Effect(effect),
+            HealedBy::MoveCondition(id) => Arg::MoveCondition(id),
+        };
         let mut args = vec![
             Arg::Pokemon(self.pokemon_ref(target)),
             Arg::Hp(self.hp_info(target)),
-            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+            Arg::Tag(Tag::From, Some(Box::new(from))),
         ];
         if source != target {
             let of = Arg::Pokemon(self.pokemon_ref(source));
@@ -150,30 +169,6 @@ impl Battle<'_> {
         }
         self.add_with_hp(target, LineKind::Heal, args);
         healed - hp
-    }
-
-    /// Heals a Pokémon by a move's condition on it, such as Ingrain, as Showdown's `heal`
-    /// for an effect that isn't a move: by `amount`, but at least 1, and not past its
-    /// maximum. Nothing happens to one at full HP, out of HP or off the field. Writes the
-    /// `-heal` line, `[from]` the condition. Nothing can stop or change it: no effect that
-    /// would (`TryHeal`) is ported.
-    pub(crate) fn heal_by_condition(&mut self, target: PokemonId, amount: u32, condition: MoveId) {
-        let pokemon = self.state.pokemon(target);
-        let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
-        if hp == 0 || hp >= max || self.state.position(target).is_none() {
-            return;
-        }
-        let healed = (hp + amount.max(1)).min(max);
-        self.set_hp(
-            target,
-            u16::try_from(healed).expect("it's at most the maximum"),
-        );
-        let args = vec![
-            Arg::Pokemon(self.pokemon_ref(target)),
-            Arg::Hp(self.hp_info(target)),
-            Arg::Tag(Tag::From, Some(Box::new(Arg::MoveCondition(condition)))),
-        ];
-        self.add_with_hp(target, LineKind::Heal, args);
     }
 
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
