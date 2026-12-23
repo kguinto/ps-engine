@@ -3,11 +3,13 @@
 mod blaze;
 mod chlorophyll;
 mod clearbody;
+mod compoundeyes;
 mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
 mod fairyaura;
+mod flowerveil;
 mod friendguard;
 mod furcoat;
 mod grassysurge;
@@ -18,6 +20,7 @@ mod hustle;
 mod hypercutter;
 mod innerfocus;
 mod intimidate;
+mod keeneye;
 mod lightningrod;
 mod marvelscale;
 mod mirrorarmor;
@@ -31,9 +34,11 @@ mod rockhead;
 mod roughskin;
 mod sandforce;
 mod sandstream;
+mod sandveil;
 mod scrappy;
 mod shadowtag;
 mod sheerforce;
+mod snowcloak;
 mod snowwarning;
 mod solarpower;
 mod solidrock;
@@ -51,6 +56,8 @@ mod voltabsorb;
 
 pub(crate) use sheerforce::drops_side_effects;
 
+pub(crate) use flowerveil::stops_status;
+
 use super::Hooks;
 use crate::battle::Battle;
 use crate::conditions::Weather;
@@ -58,7 +65,7 @@ use crate::damage::Hit;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::stat_changes::Attempt;
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, Tag, TypeName};
+use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, Tag, TypeName};
 
 /// What an ability does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
@@ -66,11 +73,13 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "blaze" => blaze::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
+        "compoundeyes" => compoundeyes::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
+        "flowerveil" => flowerveil::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
@@ -81,6 +90,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hypercutter" => hypercutter::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
@@ -94,9 +104,11 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
         "sandstream" => sandstream::HOOKS,
+        "sandveil" => sandveil::HOOKS,
         "scrappy" => scrappy::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
+        "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "solarpower" => solarpower::HOOKS,
         "solidrock" => solidrock::HOOKS,
@@ -172,20 +184,20 @@ fn absorb(
     user: PokemonId,
     kind: TypeName,
     id: &str,
-    act: fn(&mut Battle<'_>, PokemonId, PokemonId, Effect) -> bool,
-) -> bool {
+    act: fn(&mut Battle<'_>, PokemonId, PokemonId, Effect) -> Result<bool, StepError>,
+) -> Result<bool, StepError> {
     if holder == user || usable.data.r#type != kind {
-        return true;
+        return Ok(true);
     }
     let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
-    if !act(battle, holder, user, ability) {
+    if !act(battle, holder, user, ability)? {
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(holder)),
             Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(ability)))),
         ];
         battle.add(LineKind::Immune, args);
     }
-    false
+    Ok(false)
 }
 
 /// Lightning Rod's and Storm Drain's way of absorbing a move: raising Special Attack by
@@ -195,6 +207,6 @@ fn raise_special_attack(
     holder: PokemonId,
     user: PokemonId,
     ability: Effect,
-) -> bool {
+) -> Result<bool, StepError> {
     battle.boost(holder, &[(BoostStat::Spa, 1)], Some(user), ability, false)
 }

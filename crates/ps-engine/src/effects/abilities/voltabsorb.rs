@@ -9,7 +9,7 @@ use crate::effects::Hooks;
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_hit: Some(|battle, holder, usable, user| {
-        Ok(super::absorb(
+        super::absorb(
             battle,
             holder,
             usable,
@@ -18,9 +18,9 @@ pub(super) const HOOKS: Hooks = Hooks {
             "voltabsorb",
             |battle, holder, user, ability| {
                 let max = u32::from(battle.state.pokemon(holder).stats().hp);
-                battle.heal(holder, (max / 4).max(1), (ability, user)) > 0
+                Ok(battle.heal(holder, (max / 4).max(1), (ability, user)) > 0)
             },
-        ))
+        )
     }),
     ..Hooks::NONE
 };

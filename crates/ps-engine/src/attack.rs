@@ -152,7 +152,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             Some(attack.user),
             Effect::Move(attack.usable.id),
             true,
-        );
+        )?;
     }
     // Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
     // skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't

@@ -6,8 +6,9 @@
 //! hit (Helping Hand's) comes first, then Psychic Terrain's, then the targets' effects'
 //! (Sturdy's, Volt Absorb's), by Showdown's priorities for `onTryHit`. Then the target's types can make it immune, then a Dark type is immune to
 //! a move made faster by Prankster, and then accuracy is rolled for each target, unless
-//! the move can't miss. Effects change the accuracy first, such as Wide Lens and Bright
-//! Powder, then stat stages. A one-hit knockout move's own immunity comes just before
+//! the move can't miss. Effects change the accuracy first, such as Compound Eyes, Wide
+//! Lens and Bright Powder, then stat stages, which Keen Eye's holder's moves ignore for
+//! evasion. A one-hit knockout move's own immunity comes just before
 //! its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon also gets
 //! `[miss]` on its `move` line.
 
@@ -17,7 +18,7 @@ use ps_data::{Accuracy, MoveCategory, Ohko};
 
 use crate::Handler;
 use crate::battle::Battle;
-use crate::conditions::{Terrain, Weather};
+use crate::conditions::Terrain;
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::modifier::Modifier;
@@ -206,7 +207,7 @@ fn ohko_affects(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> 
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
 /// `hitStepAccuracy`. Effects change it first, such as the user's Wide Lens and the
 /// target's Bright Powder (`ModifyAccuracy`), then its user's accuracy and its target's
-/// evasion change it by stage. A one-hit knockout move ignores them: it hits 30 times in
+/// evasion change it by stage, which Keen Eye's holder ignores. A one-hit knockout move ignores them: it hits 30 times in
 /// 100, or Sheer Cold 20 for a user that isn't an Ice type. No Guard still makes any
 /// move hit.
 fn accuracy(
@@ -235,18 +236,14 @@ fn accuracy(
             30
         }));
     }
-    if has(target, "sandveil") && battle.state.field().weather_is(Weather::Sandstorm) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "ability: Sand Veil's evasion in a sandstorm",
-        )));
-    }
     // No Guard makes moves by or at its holder always hit.
     if has(user, "noguard") || has(target, "noguard") {
         return Ok(None);
     }
     let mut accuracy = modified(battle, usable, user, target)?.apply(u32::from(accuracy));
     let mut net = i32::from(battle.state.pokemon(user).boosts().get(BoostStat::Accuracy));
-    if usable.data.ignore_evasion != Some(true) {
+    // Keen Eye makes its holder's moves ignore evasion, as Showdown's `onModifyMove`.
+    if usable.data.ignore_evasion != Some(true) && !has(user, "keeneye") {
         net -= i32::from(
             battle
                 .state

@@ -302,7 +302,7 @@ fn apply(
     let id = usable.id;
     let boosts = moves::boosts(usable.data);
     if !boosts.is_empty() {
-        battle.boost(target, &boosts, Some(user), Effect::Move(id), false);
+        battle.boost(target, &boosts, Some(user), Effect::Move(id), false)?;
     }
     if let Some((numerator, denominator)) = usable.data.heal {
         let pokemon = battle.state.pokemon(target);
@@ -325,6 +325,10 @@ fn apply(
             Arg::Hp(battle.hp_info(target)),
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
+    }
+    // Flower Veil stopping the status isn't ported.
+    if let Some(status) = usable.data.status {
+        effects::stops_status(battle, target, status, user)?;
     }
     // A status that can't start stops the rest of what the move does.
     if let Some(status) = usable.data.status

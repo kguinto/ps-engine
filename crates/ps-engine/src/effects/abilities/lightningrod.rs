@@ -11,7 +11,7 @@ use crate::effects::Hooks;
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_hit: Some(|battle, holder, usable, user| {
-        Ok(super::absorb(
+        super::absorb(
             battle,
             holder,
             usable,
@@ -19,7 +19,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             TypeName::Electric,
             "lightningrod",
             super::raise_special_attack,
-        ))
+        )
     }),
     redirect: Some(TypeName::Electric),
     ..Hooks::NONE
