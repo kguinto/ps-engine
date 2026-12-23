@@ -7,26 +7,26 @@
 //! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
 //! [`step_with`] can leave out.
 //!
-//! **A battle can be started, and turns played in which every Pokémon uses a status
-//! move, an attack or a switch, until one side has no Pokémon left.** Setting one up
-//! checks that everything in it exists in the patch and works out stats and PP. The
-//! first step writes the log's header and team preview, and the second takes both
-//! teams, sends out the leads and asks for the first moves. Battles are singles or
-//! doubles ([`GameType`]). Each step after that plays a turn: the switches, then Mega
-//! Evolutions, then the moves in order of priority and Speed, then the end of the turn.
-//! If Pokémon fainted and their sides have others to bring in, the step ends there, and
-//! the next takes who replaces them. Attacks deal damage as Showdown works it out, with
-//! critical hits, type effectiveness and accuracy, hit one Pokémon or all those next to
-//! their user, once or several times, and their side effects can change stats, make the
-//! target flinch or confused, or burn, paralyse or badly poison it. U-turn, Volt Switch, Flip Turn, Parting Shot and Chilly
+//! **A battle can be started, and turns played in which every Pokémon uses a status move,
+//! an attack or a switch, until one side has no Pokémon left.** Setting one up checks that
+//! everything in it exists in the patch and works out stats and PP. The first step writes
+//! the log's header and team preview, and the second takes both teams, sends out the leads
+//! and asks for the first moves. Battles are singles or doubles ([`GameType`]). Each step
+//! after that plays a turn: the switches, then Mega Evolutions, then the moves in order of
+//! priority and Speed, then the end of the turn. If Pokémon fainted and their sides have
+//! others to bring in, the step ends there, and the next takes who replaces them. Attacks
+//! deal damage as Showdown works it out, with critical hits, type effectiveness and
+//! accuracy, hit one Pokémon or all those next to their user, once or several times, and
+//! their side effects can change stats, make the target flinch or confused, or burn,
+//! paralyse or badly poison it. U-turn, Volt Switch, Flip Turn, Parting Shot and Chilly
 //! Reception switch their user out: the step ends there, and the next takes who comes in
-//! and plays the rest of the turn. Moves such as Roar and Dragon Tail drag in a Pokémon
-//! at random. The status conditions are burn, paralysis, toxic poison and sleep, from
-//! moves such as Will-O-Wisp, Thunder Wave, Spore and Rest, and abilities such as Flame
-//! Body. Baton Pass and the other moves that switch their user out and do more, poison
-//! and freeze aren't supported yet, and few abilities, items and moves are ported. A battle stops with
-//! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability
-//! or item, when a Pokémon holding it comes in. A step that stops gives back, in a
+//! and plays the rest of the turn. Moves such as Roar and Dragon Tail drag in a Pokémon at
+//! random. The status conditions are burn, paralysis, toxic poison and sleep, from moves
+//! such as Will-O-Wisp, Thunder Wave, Spore and Rest, and abilities such as Flame Body.
+//! Baton Pass and the other moves that switch their user out and do more, poison and freeze
+//! aren't supported yet, and few abilities, items and moves are ported. A battle stops with
+//! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability or
+//! item, when a Pokémon holding it comes in. A step that stops gives back, in a
 //! [`StoppedStep`], its log, rolls and trace as far as it got.
 //!
 //! ```

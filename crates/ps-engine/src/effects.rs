@@ -5,16 +5,16 @@
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
 //! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
-//! (`onUpdate`), at the end of the turn (`onResidual`), as the weather makes everyone
-//! react to it (`onWeather`), as its holder or anyone attacks (`onBasePower`,
-//! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
-//! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
-//! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
-//! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
-//! out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to
-//! lose HP (`onDamage`), and before a status or condition starts on it or an ally
-//! (`onSetStatus`, `onTryAddVolatile` and their `Ally` forms). Some act only in a calculation, such as Choice Scarf on Speed or
-//! Prankster on priority, and have no moments: their files say where the calculation is.
+//! (`onUpdate`), at the end of the turn (`onResidual`), as the weather makes everyone react
+//! to it (`onWeather`), as its holder or anyone attacks (`onBasePower`, `onAnyBasePower`),
+//! as its holder attacks or is attacked (`onModifyAtk`, `onModifySpA`, and
+//! `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's stat), as its Defense is
+//! used in an attack (`onModifyDef`), once an attack has hurt it (`onDamagingHit`), before
+//! its stats change (`onTryBoost`), before a move forces it out (`onDragOut`), as a move is
+//! about to hit it (`onTryHit`), as it's about to lose HP (`onDamage`), and before a status
+//! or condition starts on it or an ally (`onSetStatus`, `onTryAddVolatile` and their `Ally`
+//! forms). Some act only in a calculation, such as Choice Scarf on Speed or Prankster on
+//! priority, and have no moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon

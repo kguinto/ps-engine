@@ -3,13 +3,13 @@
 //!
 //! Showdown asks, in order: the abilities and items of the Pokémon it would start on
 //! (`onSetStatus`, `onTryAddVolatile`) and of that Pokémon and its allies
-//! (`onAllySetStatus`, `onAllyTryAddVolatile`), by their holders' recorded speed; then
-//! the terrain; then the conditions on its side, such as Safeguard. Sides and the field
-//! have no speed, so they come after every Pokémon. A terrain's sub-order is 0, as
-//! Showdown gives none to effects of its kind, so it comes before a side's condition,
-//! whose sub-order is 4. The first that refuses stops the rest. Of those the engine has: Insomnia
-//! and Sweet Veil (`effects/abilities/`), Safeguard (`moves/safeguard.rs`), and Electric
-//! and Misty Terrain, here, as Showdown keeps them in their moves' data.
+//! (`onAllySetStatus`, `onAllyTryAddVolatile`), by their holders' recorded speed; then the
+//! terrain; then the conditions on its side, such as Safeguard. Sides and the field have no
+//! speed, so they come after every Pokémon. A terrain's sub-order is 0, as Showdown gives
+//! none to effects of its kind, so it comes before a side's condition, whose sub-order is
+//! 4. The first that refuses stops the rest. Of those the engine has: Insomnia and Sweet
+//! Veil (`effects/abilities/`), Safeguard (`moves/safeguard.rs`), and Electric and Misty
+//! Terrain, here, as Showdown keeps them in their moves' data.
 //!
 //! Two abilities that would refuse, on holders tied in speed, are shuffled by Showdown
 //! with a number it doesn't name, so the engine stops there rather than guess which

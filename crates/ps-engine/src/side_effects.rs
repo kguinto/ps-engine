@@ -31,9 +31,9 @@ use crate::damage::Hit;
 use crate::effects;
 use crate::moves;
 use crate::recharge;
+use crate::type_chart;
 use crate::{
     AbilityId, BoostStat, Direction, Effect, Moment, Question, RollId, RollTarget, StepError,
-    TypeName,
 };
 
 /// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
@@ -191,17 +191,13 @@ fn boost(battle: &mut Battle<'_>, hit: &Hit<'_>, own: bool, table: &BoostsTable)
 /// has a status can't get another.
 fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
     let target = battle.state.pokemon(hit.target);
-    let has = |kind| target.types().contains(&kind);
-    let immune = match status {
-        StatusId::Brn => has(TypeName::Fire),
-        StatusId::Par => has(TypeName::Electric),
-        StatusId::Frz => has(TypeName::Ice) || battle.state.field().weather_is(Weather::SunnyDay),
-        StatusId::Psn | StatusId::Tox => {
-            let immunity = AbilityId::new("immunity").expect("an ability");
-            has(TypeName::Poison) || has(TypeName::Steel) || target.ability() == immunity
-        }
-        StatusId::Slp => false,
-    };
+    let immunity = AbilityId::new("immunity").expect("an ability");
+    let immune = type_chart::immune_to_status(status, target.types())
+        || match status {
+            StatusId::Frz => battle.state.field().weather_is(Weather::SunnyDay),
+            StatusId::Psn | StatusId::Tox => target.ability() == immunity,
+            _ => false,
+        };
     target.hp() > 0 && target.status().is_none() && !immune
 }
 
