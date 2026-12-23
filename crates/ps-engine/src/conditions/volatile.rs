@@ -16,7 +16,7 @@ use super::{
 };
 use crate::moves::{
     charge, chillyreception, disable, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
-    substitute, taunt, torment,
+    substitute, taunt, throatchop, torment,
 };
 use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
@@ -65,6 +65,8 @@ pub enum Volatile {
     Taunt(Taunt),
     /// Torment, which stops its holder using the same move twice in a row.
     Torment(Torment),
+    /// It was hit by Throat Chop, and can't use sound moves.
+    ThroatChop(ThroatChop),
 }
 
 impl Volatile {
@@ -90,6 +92,7 @@ impl Volatile {
             Self::Substitute(_) => &substitute::CONDITION,
             Self::Taunt(_) => &taunt::CONDITION,
             Self::Torment(_) => &torment::CONDITION,
+            Self::ThroatChop(_) => &throatchop::CONDITION,
         }
     }
 }
@@ -117,6 +120,7 @@ impl ConditionKind for Volatile {
             Self::Substitute(_) => "substitute",
             Self::Taunt(_) => "taunt",
             Self::Torment(_) => "torment",
+            Self::ThroatChop(_) => "throatchop",
         }
     }
 
@@ -144,6 +148,7 @@ impl ConditionKind for Volatile {
             | Self::Protect(_)
             | Self::Substitute(_)
             | Self::Taunt(_)
+            | Self::ThroatChop(_)
             | Self::Torment(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
@@ -201,6 +206,10 @@ pub struct Stall {
     /// 3 after one use, tripled with each use after, up to 729.
     pub counter: u16,
 }
+
+/// Throat Chop's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThroatChop {}
 
 /// Flinching's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -476,6 +485,17 @@ impl ConditionState for Taunt {
     }
 }
 
+impl ConditionState for ThroatChop {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::ThroatChop(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Torment {
     type Kind = Volatile;
 
@@ -513,6 +533,7 @@ mod tests {
             Volatile::Substitute(Substitute { hp: 58 }),
             Volatile::Disable(Disable { move_id: lock }),
             Volatile::Taunt(Taunt {}),
+            Volatile::ThroatChop(ThroatChop {}),
             Volatile::Torment(Torment {}),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();

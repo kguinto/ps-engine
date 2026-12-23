@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 367 of 1555 |
+| Scenarios matched | 369 of 1555 |
 | Battle engine scenarios matched | 172 of 194 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 36 of 47 |
 | &emsp;in `attack/` | 95 of 106 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 195 of 1361 |
-| &emsp;in `ability/` | 53 of 427 |
+| Effect scenarios matched | 197 of 1361 |
+| &emsp;in `ability/` | 54 of 427 |
 | &emsp;in `item/` | 39 of 152 |
-| &emsp;in `move/` | 93 of 634 |
+| &emsp;in `move/` | 94 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -30,7 +30,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | Battle engine methods run in full | 331 of 331 | 227 of 331 |
 | Battle engine blocks not run | 0 | 232 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 76 of 665 |
+| Effects tested in full | 665 of 665 | 77 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 145 | 14 | 648 | 807 |
+| Effects with code | 146 | 14 | 647 | 807 |
 | &emsp;Abilities | 60 | 6 | 249 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
-| &emsp;Moves | 35 | 0 | 245 | 280 |
+| &emsp;Moves | 36 | 0 | 244 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
 
 ## What stopped the scenarios
@@ -64,6 +64,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Iron Ball | 8 |
 | unported: move: Facade | 8 |
 | unported: move: Future Sight | 8 |
+| unported: move: Sleep Talk | 8 |
 | unported: move: Solar Beam | 8 |
 | unported: ability: Symbiosis | 7 |
 | unported: item: Leppa Berry | 7 |
@@ -71,7 +72,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Copycat | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Misty Terrain | 7 |
-| unported: move: Sleep Talk | 7 |
 | unported: move: Snowscape | 7 |
 | unported: move: Stockpile | 7 |
 | unported: move: Toxic | 7 |
@@ -139,7 +139,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Skill Swap | 4 |
 | unported: move: Sparkling Aria | 4 |
 | unported: move: Switcheroo | 4 |
-| unported: move: Throat Chop | 4 |
 | unported: move: Transform | 4 |
 | unported: status: frz | 4 |
 | unported: Curse from a Ghost type | 3 |
@@ -267,6 +266,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Weakness Policy | 2 |
 | unported: move: Avalanche | 2 |
 | unported: move: Axe Kick | 2 |
+| unported: move: Bounce | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
 | unported: move: Confuse Ray | 2 |
@@ -447,7 +447,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Beat Up | 1 |
 | unported: move: Belch | 1 |
 | unported: move: Blizzard | 1 |
-| unported: move: Bounce | 1 |
 | unported: move: Bug Bite | 1 |
 | unported: move: Burning Jealousy | 1 |
 | unported: move: Clear Smog | 1 |
@@ -1024,7 +1023,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/poison-touch-does-not-always-poison | unported: ability: Poison Touch |
 | ability/poison-touch-poisons | unported: ability: Poison Touch |
 | ability/prankster-status-moves-first | unported: move: Confuse Ray |
-| ability/pressure-uses-more-pp | unported: move: Throat Chop |
+| ability/pressure-uses-more-pp | match |
 | ability/protean-changes-type-once | unported: ability: Protean |
 | ability/protean-waits-for-called-move | unported: ability: Protean |
 | ability/psychic-surge-starts-terrain | match |
@@ -1278,7 +1277,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/technician-and-grassy-terrain | unported: Grassy Terrain's healing |
 | attack/technician-and-normal-gem | match |
 | attack/technician-and-silk-scarf | match |
-| attack/throat-chop-and-gravity | unported: move: Throat Chop |
+| attack/throat-chop-and-gravity | unported: move: Bounce |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | match |
@@ -2168,8 +2167,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/terrain-pulse-without-terrain | unported: move: Terrain Pulse |
 | move/thief-gets-nothing | unported: item: Houndoominite |
 | move/thief-steals-item | unported: item: Metal Coat |
-| move/throat-chop-stops-called-move | unported: move: Throat Chop |
-| move/throat-chop-stops-sound-moves | unported: move: Throat Chop |
+| move/throat-chop-stops-called-move | unported: move: Sleep Talk |
+| move/throat-chop-stops-sound-moves | match |
 | move/thunder-in-rain | unported: move: Rain Dance |
 | move/thunder-in-sun | unported: move: Sunny Day |
 | move/thunder-wave-fails-on-a-burned-pokemon | match |

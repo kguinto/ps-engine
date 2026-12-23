@@ -6,8 +6,7 @@
 //! `-immune` lines all come before its accuracy rolls. A status move's own check that it
 //! can hit, as Helping Hand's and Disable's, isn't one of these steps: Showdown runs it
 //! as the move hits, after accuracy (`use_move.rs`). Target by target, Psychic Terrain
-//! stops a
-//! move with raised priority at a grounded foe, then Protect stops a move with its
+//! stops a move with raised priority at a grounded foe, then Protect stops a move with its
 //! flag, each saying so with `-activate`, then the targets' effects can stop it
 //! (Sturdy's, Volt Absorb's), as Showdown's `TryHit` handlers at priorities 4, 3 and 0.
 //! Then the target's types can make it immune, then a Grass type is immune to a powder

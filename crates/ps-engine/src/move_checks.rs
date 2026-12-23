@@ -2,10 +2,12 @@
 //! event for the user's conditions, then, once the log says the move was used, the
 //! move's own `onTry` and `PrepareHit` (`use_move.rs` runs them in that order).
 //!
-//! In `BeforeMove`, by Showdown's priorities: sleep (`conditions/sleep.rs`), a flinch,
-//! Disable (`moves/disable.rs`), Gravity (`moves/gravity.rs`), Taunt (`moves/taunt.rs`), a
-//! foe's Imprison (`moves/imprison.rs`), confusion (`conditions/confusion.rs`), then
-//! paralysis (`paralysis.rs`). The first that stops the move ends the event, as
+//! In `BeforeMove`, by Showdown's priorities: sleep (`conditions/sleep.rs`, 10), a
+//! flinch (8), Disable (`moves/disable.rs`, 7), Throat Chop (`moves/throatchop.rs`, 6),
+//! Gravity (`moves/gravity.rs`, 6, after Throat Chop as a field condition sorts with a
+//! Speed of 0), Taunt (`moves/taunt.rs`, 5), a foe's Imprison (`moves/imprison.rs`, 4),
+//! confusion (`conditions/confusion.rs`, 3), then paralysis (`paralysis.rs`, 1). The
+//! first that stops the move ends the event, as
 //! Showdown's `runEvent` stops at the first `false`. A move stopped there takes no PP.
 
 use crate::battle::Battle;
@@ -31,6 +33,7 @@ pub(crate) fn stopped_before(
     Ok(sleep::stops_move(battle, user)
         || flinched(battle, user)
         || moves::disable::stops_move(battle, user, id)
+        || moves::throatchop::stops_move(battle, user, id)
         || moves::gravity::stops_move(battle, user, id)
         || moves::taunt::stops_move(battle, user, id)
         || moves::imprison::stops_move(battle, user, id)?

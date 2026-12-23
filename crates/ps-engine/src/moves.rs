@@ -21,8 +21,8 @@
 //! at random, as Struggle is, which a Pokémon uses when it has no other move it can
 //! (`moves/struggle.rs`). Attacks with code of their own
 //! are used if it's ported too, with hooks for the points of an attack it acts at
-//! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Thunder's and Tri
-//! Attack's are. Anything else stops the battle with an error naming it when it's used.
+//! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's, Thunder's
+//! and Tri Attack's are. Anything else stops the battle with an error naming it when it's used.
 
 mod batonpass;
 pub(crate) mod charge;
@@ -53,6 +53,7 @@ pub(crate) mod substitute;
 mod superfang;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
+pub(crate) mod throatchop;
 mod thunder;
 pub(crate) mod torment;
 mod triattack;
@@ -193,6 +194,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "steelbeam" => steelbeam::HOOKS,
         "struggle" => struggle::HOOKS,
         "superfang" => superfang::HOOKS,
+        "throatchop" => throatchop::HOOKS,
         "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,
