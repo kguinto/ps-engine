@@ -14,9 +14,10 @@
 //! again: it fails too, unless it could have been aimed at its user, which it then is.
 //! A failing move's `move` line still names whom it was aimed at, as Showdown's does.
 //!
-//! In singles a move aimed at one Pokémon can be chosen without a target. Showdown's
-//! `getRandomTarget` then aims it at the user if it can be, at nobody if it's aimed only
-//! at an ally, and otherwise at the foe.
+//! In singles a spread move names the foe without a roll, and a move aimed at one
+//! Pokémon can be chosen without a target. Showdown's `getRandomTarget` then aims it at
+//! the user if it can be, at nobody if it's aimed only at an ally, and otherwise at the
+//! foe.
 //!
 //! In doubles, Lightning Rod and Storm Drain draw a move of their type aimed at one
 //! Pokémon to their holder, if it could have been aimed there, saying so after the
@@ -112,8 +113,13 @@ pub(crate) fn aim(
     };
     if spread(kind) {
         let foes = battle.foes(user);
-        let name = roll(battle, Question::ShownTarget);
-        let shown = match pick(battle, name, &foes)? {
+        // In singles, Showdown names the foe without a roll.
+        let picked = if battle.state.game_type() == GameType::Singles {
+            None
+        } else {
+            pick(battle, roll(battle, Question::ShownTarget), &foes)?
+        };
+        let shown = match picked {
             Some(foe) => foe,
             None => on_the_left(battle, user)?,
         };

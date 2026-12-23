@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 342 of 1555 |
-| Battle engine scenarios matched | 163 of 194 |
+| Scenarios matched | 346 of 1555 |
+| Battle engine scenarios matched | 167 of 194 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 31 of 47 |
-| &emsp;in `attack/` | 91 of 106 |
+| &emsp;in `attack/` | 95 of 106 |
 | &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 179 of 1361 |
 | &emsp;in `ability/` | 48 of 427 |
@@ -28,9 +28,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 221 of 331 |
-| Battle engine blocks not run | 0 | 252 |
+| Battle engine blocks not run | 0 | 248 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 69 of 665 |
+| Effects tested in full | 665 of 665 | 70 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 137 | 14 | 656 | 807 |
+| Effects with code | 138 | 14 | 655 | 807 |
 | &emsp;Abilities | 57 | 6 | 252 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
-| &emsp;Moves | 30 | 0 | 250 | 280 |
+| &emsp;Moves | 31 | 0 | 249 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
 
 ## What stopped the scenarios
@@ -144,7 +144,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Switcheroo | 4 |
 | unported: move: Throat Chop | 4 |
 | unported: move: Transform | 4 |
-| unported: move: Triple Axel | 4 |
 | unported: status: frz | 4 |
 | unported: Curse from a Ghost type | 3 |
 | unported: Cursed Body disabling a move | 3 |
@@ -465,7 +464,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Entrainment | 1 |
 | unported: move: Eruption | 1 |
 | unported: move: Expanding Force | 1 |
-| unported: move: Explosion | 1 |
 | unported: move: Fairy Lock | 1 |
 | unported: move: Fell Stinger | 1 |
 | unported: move: Fickle Beam | 1 |
@@ -511,6 +509,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Sticky Web | 1 |
 | unported: move: Stored Power | 1 |
 | unported: move: Supercell Slam | 1 |
+| unported: move: Sweet Scent | 1 |
 | unported: move: Synthesis | 1 |
 | unported: move: Teatime | 1 |
 | unported: move: Temper Flare | 1 |
@@ -1229,7 +1228,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/insomnia-and-safeguard | match |
 | attack/kings-rock-in-wonder-room | match |
 | attack/last-pokemon-knocked-out-ends-the-battle | match |
-| attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: move: Explosion |
+| attack/last-pokemon-of-both-sides-knocked-out-by-explosion | match |
 | attack/life-orb | match |
 | attack/life-orb-and-passho-berry | match |
 | attack/lowers-own-stats | match |
@@ -1287,10 +1286,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | match |
-| attack/triple-axel-accuracy-with-lowered-accuracy | unported: move: Triple Axel |
-| attack/triple-axel-accuracy-with-lowered-evasion | unported: move: Triple Axel |
-| attack/triple-axel-accuracy-with-stages | unported: move: Triple Axel |
-| attack/triple-axel-stops-on-miss | unported: move: Triple Axel |
+| attack/triple-axel-accuracy-with-lowered-accuracy | match |
+| attack/triple-axel-accuracy-with-lowered-evasion | unported: move: Sweet Scent |
+| attack/triple-axel-accuracy-with-stages | match |
+| attack/triple-axel-stops-on-miss | match |
 | attack/volt-absorb-and-lightning-rod | match |
 | attack/will-o-wisp-on-a-fire-type | match |
 | choice/both-mega-evolving-is-refused | match |
