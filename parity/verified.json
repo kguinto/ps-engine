@@ -1035,8 +1035,7 @@
    ],
    "chooseMove": [
     "?.targetLoc",
-    "{ lockedMoveTargetLoc = pokemon.volatiles[lockedMoveID].targetLoc; }",
-    "this.updateRequestForPokemon(pokemon, (req) => this.updateDisabledRequest(pokemon, req)); this.emitRequest(this.activeRe…"
+    "{ lockedMoveTargetLoc = pokemon.volatiles[lockedMoveID].targetLoc; }"
    ],
    "chooseSwitch": [
     "{ this.choice.cantUndo = true; }"
@@ -1054,8 +1053,7 @@
    ],
    "chooseMove": [
     "4723-4734",
-    "4736-4818",
-    "5926-6181"
+    "4736-4818"
    ],
    "chooseSwitch": [
     "3318-3364"
