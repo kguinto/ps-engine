@@ -5,7 +5,9 @@
 //! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
 //! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
 //! taken, or the move can't be used if there's none left. The log says the move was
-//! used. Then the steps that decide which targets it reaches run (`hit_steps.rs`), and
+//! used. Metronome's condition counts it (Showdown's `TryMove`). Then the steps that
+//! decide which targets it reaches run (`hit_steps.rs`); the move counts as having
+//! worked if it reaches one (`move_result.rs`). Then
 //! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
 //! status, or does what its code does instead; Showdown writes `-fail` for one only where
 //! something said it failed: healing at full HP, a status that can't start
@@ -33,6 +35,7 @@ use crate::conditions::{ChoiceLock, Flinch, Volatile};
 use crate::drag;
 use crate::effects;
 use crate::hit_steps;
+use crate::move_result;
 use crate::moves::{self, Usable};
 use crate::paralysis;
 use crate::recharge;
@@ -77,6 +80,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
     let usable = moves::usable(battle, id)?;
+    move_result::begin(battle, user);
     let name = Effect::Move(id).name();
     let aim = targets::aim(
         battle,
@@ -135,6 +139,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
+    move_result::try_move(battle, user, &usable);
+
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
     let accuracy = |battle: &Battle<'_>, target| RollId {
@@ -148,6 +154,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     } else {
         Vec::new()
     };
+    move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
             apply(battle, &usable, user, target, occurrence)?;

@@ -29,6 +29,7 @@ mod field;
 mod flinch;
 mod gem;
 mod lifecycle;
+pub(crate) mod metronome;
 mod side;
 mod slot;
 mod stall;
@@ -48,7 +49,7 @@ pub(crate) use stall::works as stall_works;
 pub use status::{Paralysis, Status};
 pub use volatile::{
     Charge, ChillyReception, ChoiceLock, DragonCheer, Endure, Flinch, Gem, HelpingHand, Imprison,
-    Ingrain, MustRecharge, Protect, Stall, Volatile,
+    Ingrain, Metronome, MustRecharge, Protect, Stall, Volatile,
 };
 
 use crate::battle::Battle;

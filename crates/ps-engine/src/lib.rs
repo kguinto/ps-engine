@@ -102,6 +102,7 @@ mod id;
 mod log;
 mod mega;
 mod modifier;
+mod move_result;
 mod moves;
 mod next_turn;
 mod numbering;
@@ -141,9 +142,9 @@ pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
     Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, DragonCheer,
-    EffectState, Field, Flinch, Gem, HelpingHand, Imprison, Ingrain, LightScreen, MustRecharge,
-    Paralysis, PseudoWeather, Reflect, RevivalBlessing, Safeguard, SideCondition, SlotCondition,
-    StartOrder, Status, Tailwind, Terrain, Volatile, Weather,
+    EffectState, Field, Flinch, Gem, HelpingHand, Imprison, Ingrain, LightScreen, Metronome,
+    MustRecharge, Paralysis, PseudoWeather, Reflect, RevivalBlessing, Safeguard, SideCondition,
+    SlotCondition, StartOrder, Status, Tailwind, Terrain, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,

@@ -319,6 +319,9 @@ pub(crate) struct Gathered<T> {
     pub holder: PokemonId,
     pub effect: Effect,
     pub priority: i8,
+    /// Showdown's sub-order for its kind: 2 for a condition on a Pokémon, 7 for an
+    /// ability and 8 for an item.
+    pub sub_order: u8,
     pub hook: T,
 }
 
@@ -336,6 +339,7 @@ pub(crate) fn gather<T>(
                     holder,
                     effect,
                     priority,
+                    sub_order: sub_order(effect),
                     hook,
                 });
             }
@@ -345,10 +349,10 @@ pub(crate) fn gather<T>(
 }
 
 /// Puts gathered handlers in Showdown's order: by priority, then their holders' recorded
-/// speed, then abilities before items. Showdown breaks what's still tied at random. Each
-/// handler that can be gathered so far only gives a multiplier, besides what a berry
-/// says as it's eaten, so the order of two can't change anything: multipliers are
-/// chained by rounding their product once. Three or more could round differently, so a
+/// speed, then their kinds: conditions, then abilities, then items. Showdown breaks
+/// what's still tied at random. Each handler that can be gathered so far only gives a
+/// multiplier, besides what a berry says as it's eaten, so the order of two can't change
+/// anything: multipliers are chained by rounding their product once. Three or more could round differently, so a
 /// tie among them stops the battle, naming `what`.
 ///
 /// # Errors
@@ -361,8 +365,7 @@ pub(crate) fn sort_gathered<T>(
 ) -> Result<Vec<Gathered<T>>, StepError> {
     let key = |g: &Gathered<T>| {
         let speed = battle.state.pokemon(g.holder).recorded_speed();
-        let kind = u8::from(matches!(g.effect, Effect::Item(_)));
-        (-i32::from(g.priority), -speed, kind)
+        (-i32::from(g.priority), -speed, g.sub_order)
     };
     gathered.sort_by_key(key);
     if gathered.len() > 2 && gathered.windows(2).any(|w| key(&w[0]) == key(&w[1])) {
@@ -526,7 +529,7 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 13] = [
+const QUIET: [&str; 14] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
@@ -535,11 +538,12 @@ const QUIET: [&str; 13] = [
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
-    "abomasite",  // a Mega Stone: only stops it being taken, and nothing takes items yet
-    "aggronite",  // a Mega Stone: only stops it being taken, and nothing takes items yet
-    "damprock",   // no code: rain checks for it
-    "heatrock",   // no code: sun checks for it
-    "icyrock",    // no code: snow checks for it
+    "abomasite", // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "aggronite", // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "damprock",  // no code: rain checks for it
+    "heatrock",  // no code: sun checks for it
+    "kangaskhanite", // a Mega Stone: only stops it being taken, and nothing takes items yet
+    "icyrock",   // no code: snow checks for it
     "smoothrock", // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
 ];

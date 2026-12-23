@@ -388,6 +388,8 @@ pub enum ConditionChange {
     Copied,
     /// It ended, or was taken away.
     Ended,
+    /// Its own state changed, as Metronome's count does.
+    Changed,
 }
 
 /// Where a step's trace is kept while it runs.

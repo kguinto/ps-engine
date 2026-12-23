@@ -10,7 +10,9 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
-use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem, stall};
+use super::{
+    ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem, metronome, stall,
+};
 use crate::moves::{
     charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
 };
@@ -38,6 +40,8 @@ pub enum Volatile {
     HelpingHand(HelpingHand),
     /// It used Imprison, which stops its foes using the moves it knows.
     Imprison(Imprison),
+    /// Its Metronome item's count of the times it used the same move in a row.
+    Metronome(Metronome),
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
@@ -61,6 +65,7 @@ impl Volatile {
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
+            Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
@@ -81,6 +86,7 @@ impl ConditionKind for Volatile {
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
+            Self::Metronome(_) => "metronome",
             Self::Ingrain(_) => "ingrain",
             Self::MustRecharge(_) => "mustrecharge",
             Self::Protect(_) => "protect",
@@ -107,6 +113,8 @@ impl ConditionKind for Volatile {
             | Self::Protect(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
+            // Showdown's `metronome` condition is the item's, not the move's.
+            Self::Metronome(_) => Effect::Item(metronome::item()),
         }
     }
 }
@@ -170,6 +178,17 @@ pub struct HelpingHand {}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Imprison {}
 
+/// Metronome's count, which Showdown keeps in the condition's `effectState`: the move its
+/// holder last tried to use, and how many times in a row it has used it after the first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Metronome {
+    /// The move it last tried to use, or `None` before any: Showdown's `lastMove`.
+    pub last_move: Option<MoveId>,
+    /// How many times in a row it has used that move after the first:
+    /// Showdown's `numConsecutive`.
+    pub num_consecutive: u8,
+}
 /// Ingrain's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingrain {}
@@ -277,6 +296,17 @@ impl ConditionState for Ingrain {
     }
 }
 
+impl ConditionState for Metronome {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Metronome(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for MustRecharge {
     type Kind = Volatile;
 
@@ -337,6 +367,7 @@ mod tests {
             Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),
+            Volatile::Metronome(Metronome::default()),
             Volatile::Ingrain(Ingrain {}),
             Volatile::MustRecharge(MustRecharge {}),
             Volatile::Endure(Endure {}),
@@ -351,5 +382,12 @@ mod tests {
         let json =
             serde_json::to_value(Volatile::ChoiceLock(ChoiceLock { move_id: lock })).unwrap();
         assert_eq!(json["move"], "closecombat");
+        let counted = Metronome {
+            last_move: Some(lock),
+            num_consecutive: 2,
+        };
+        let json = serde_json::to_value(Volatile::Metronome(counted)).unwrap();
+        assert_eq!(json["lastMove"], "closecombat");
+        assert_eq!(json["numConsecutive"], 2);
     }
 }

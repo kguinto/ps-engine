@@ -6,15 +6,15 @@
 
 | | |
 |---|---|
-| Scenarios matched | 275 of 1556 |
-| Battle engine scenarios matched | 140 of 195 |
+| Scenarios matched | 285 of 1556 |
+| Battle engine scenarios matched | 144 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 69 of 106 |
+| &emsp;in `attack/` | 73 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 135 of 1361 |
-| &emsp;in `ability/` | 34 of 427 |
-| &emsp;in `item/` | 29 of 152 |
+| Effect scenarios matched | 141 of 1361 |
+| &emsp;in `ability/` | 35 of 427 |
+| &emsp;in `item/` | 34 of 152 |
 | &emsp;in `move/` | 64 of 634 |
 | &emsp;in `condition/` | 8 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
@@ -30,7 +30,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | Battle engine methods run in full | 331 of 331 | 218 of 331 |
 | Battle engine blocks not run | 0 | 286 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 53 of 63 |
-| Effects tested in full | 665 of 665 | 56 of 665 |
+| Effects tested in full | 665 of 665 | 58 of 665 |
 
 ## Effects ported
 
@@ -38,9 +38,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 120 | 13 | 674 | 807 |
+| Effects with code | 124 | 14 | 669 | 807 |
 | &emsp;Abilities | 53 | 6 | 256 | 315 |
-| &emsp;Items | 33 | 7 | 138 | 178 |
+| &emsp;Items | 37 | 8 | 133 | 178 |
 | &emsp;Moves | 25 | 0 | 255 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
 
@@ -49,8 +49,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | | Scenarios |
 |---|---|
 | unported: ability: Infiltrator | 24 |
-| unported: item: Metronome | 18 |
-| unported: ability: Static | 16 |
+| unported: ability: Static | 17 |
 | unported: move: Substitute | 16 |
 | unported: ability: Commander | 15 |
 | unported: item: Leftovers | 13 |
@@ -74,16 +73,17 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Symbiosis | 7 |
 | unported: item: Leppa Berry | 7 |
 | unported: move: Belly Drum | 7 |
+| unported: move: Copycat | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Gravity | 7 |
 | unported: move: Misty Terrain | 7 |
 | unported: move: Snowscape | 7 |
 | unported: move: Stockpile | 7 |
+| unported: move: Trick | 7 |
 | unported: ability: Effect Spore | 6 |
 | unported: ability: Flame Body | 6 |
 | unported: ability: Synchronize | 6 |
 | unported: move: Aurora Veil | 6 |
-| unported: move: Copycat | 6 |
 | unported: move: Dragon Darts | 6 |
 | unported: move: Encore | 6 |
 | unported: move: Instruct | 6 |
@@ -99,7 +99,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Soundproof | 5 |
 | unported: ability: Steadfast | 5 |
 | unported: ability: Swarm | 5 |
-| unported: item: Choice Band | 5 |
 | unported: item: Floettite | 5 |
 | unported: item: Gengarite | 5 |
 | unported: item: Mental Herb | 5 |
@@ -129,17 +128,19 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Poison Point | 4 |
 | unported: ability: Receiver | 4 |
 | unported: ability: Sand Rush | 4 |
+| unported: ability: Sticky Hold | 4 |
 | unported: ability: Unburden | 4 |
 | unported: ability: Water Bubble | 4 |
 | unported: item: Air Balloon | 4 |
-| unported: item: Choice Specs | 4 |
-| unported: item: Kangaskhanite | 4 |
+| unported: item: Victreebelite | 4 |
 | unported: move: Acupressure | 4 |
 | unported: move: Baneful Bunker | 4 |
 | unported: move: Counter | 4 |
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
 | unported: move: Electric Terrain | 4 |
+| unported: move: Fly | 4 |
+| unported: move: Knock Off | 4 |
 | unported: move: Magnet Rise | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
@@ -147,6 +148,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Simple Beam | 4 |
 | unported: move: Sleep Powder | 4 |
 | unported: move: Sleep Talk | 4 |
+| unported: move: Switcheroo | 4 |
 | unported: move: Throat Chop | 4 |
 | unported: move: Transform | 4 |
 | unported: move: Triple Axel | 4 |
@@ -159,6 +161,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Battle Bond | 3 |
 | unported: ability: Berserk | 3 |
 | unported: ability: Cud Chew | 3 |
+| unported: ability: Damp | 3 |
 | unported: ability: Harvest | 3 |
 | unported: ability: Healer | 3 |
 | unported: ability: Hunger Switch | 3 |
@@ -184,11 +187,11 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Lum Berry | 3 |
 | unported: item: Meganiumite | 3 |
 | unported: item: Meowsticite | 3 |
+| unported: item: Metagrossite | 3 |
 | unported: item: Metal Coat | 3 |
 | unported: item: Oran Berry | 3 |
 | unported: item: Pinsirite | 3 |
 | unported: item: Scovillainite | 3 |
-| unported: item: Victreebelite | 3 |
 | unported: move: After You | 3 |
 | unported: move: Attract | 3 |
 | unported: move: Block | 3 |
@@ -198,7 +201,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Dire Claw | 3 |
 | unported: move: Eerie Spell | 3 |
 | unported: move: Fake Out | 3 |
-| unported: move: Fly | 3 |
 | unported: move: Focus Punch | 3 |
 | unported: move: Follow Me | 3 |
 | unported: move: Forest's Curse | 3 |
@@ -224,7 +226,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Color Change | 2 |
 | unported: ability: Contrary | 2 |
 | unported: ability: Costar | 2 |
-| unported: ability: Damp | 2 |
 | unported: ability: Download | 2 |
 | unported: ability: Electromorphosis | 2 |
 | unported: ability: Forecast | 2 |
@@ -254,7 +255,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Stakeout | 2 |
 | unported: ability: Stalwart | 2 |
 | unported: ability: Stench | 2 |
-| unported: ability: Sticky Hold | 2 |
 | unported: ability: Supreme Overlord | 2 |
 | unported: ability: Surge Surfer | 2 |
 | unported: ability: Tough Claws | 2 |
@@ -271,11 +271,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Houndoominite | 2 |
 | unported: item: Light Ball | 2 |
 | unported: item: Lopunnite | 2 |
-| unported: item: Metagrossite | 2 |
+| unported: item: Manectite | 2 |
 | unported: item: Pecha Berry | 2 |
 | unported: item: Red Card | 2 |
 | unported: item: Rocky Helmet | 2 |
-| unported: item: Silk Scarf | 2 |
 | unported: item: Tatsugirinite | 2 |
 | unported: item: Weakness Policy | 2 |
 | unported: move: Avalanche | 2 |
@@ -287,6 +286,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Court Change | 2 |
 | unported: move: Crush Grip | 2 |
 | unported: move: Detect | 2 |
+| unported: move: Doodle | 2 |
 | unported: move: Electrify | 2 |
 | unported: move: Electro Shot | 2 |
 | unported: move: Endeavor | 2 |
@@ -301,7 +301,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Hurricane | 2 |
 | unported: move: Hypnosis | 2 |
 | unported: move: Ice Spinner | 2 |
-| unported: move: Knock Off | 2 |
 | unported: move: Lock-On | 2 |
 | unported: move: Metal Burst | 2 |
 | unported: move: No Retreat | 2 |
@@ -421,7 +420,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Lucarionite | 1 |
 | unported: item: Lucarionite Z | 1 |
 | unported: item: Magnet | 1 |
-| unported: item: Manectite | 1 |
 | unported: item: Mawilite | 1 |
 | unported: item: Miracle Seed | 1 |
 | unported: item: Misty Seed | 1 |
@@ -466,8 +464,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Burning Jealousy | 1 |
 | unported: move: Clear Smog | 1 |
 | unported: move: Conversion | 1 |
+| unported: move: Corrosive Gas | 1 |
 | unported: move: Defog | 1 |
-| unported: move: Doodle | 1 |
 | unported: move: Double Shock | 1 |
 | unported: move: Dragon Energy | 1 |
 | unported: move: Electro Ball | 1 |
@@ -505,6 +503,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Pain Split | 1 |
 | unported: move: Pluck | 1 |
 | unported: move: Poison Powder | 1 |
+| unported: move: Poltergeist | 1 |
 | unported: move: Power Split | 1 |
 | unported: move: Power Swap | 1 |
 | unported: move: Power Trip | 1 |
@@ -522,13 +521,11 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Sticky Web | 1 |
 | unported: move: Stored Power | 1 |
 | unported: move: Supercell Slam | 1 |
-| unported: move: Switcheroo | 1 |
 | unported: move: Synthesis | 1 |
 | unported: move: Teatime | 1 |
 | unported: move: Temper Flare | 1 |
 | unported: move: Tidy Up | 1 |
 | unported: move: Torment | 1 |
-| unported: move: Trick | 1 |
 | unported: move: Uproar | 1 |
 | unported: move: Venoshock | 1 |
 | unported: move: Water Shuriken | 1 |
@@ -542,13 +539,13 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Battles |
 |---|---|
-| unported: ability: Frisk | 17 |
+| unported: ability: Frisk | 18 |
 | unported: ability: Limber | 17 |
 | unported: ability: Torrent | 17 |
 | unported: ability: Ice Body | 16 |
 | unported: ability: Aroma Veil | 15 |
 | unported: ability: Infiltrator | 15 |
-| unported: ability: Moxie | 14 |
+| unported: ability: Moxie | 15 |
 | unported: ability: Pickup | 13 |
 | unported: ability: Gluttony | 12 |
 | unported: ability: Static | 12 |
@@ -579,22 +576,22 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Poison Barb | 8 |
 | unported: item: Twisted Spoon | 8 |
 | unported: ability: Cute Charm | 7 |
+| unported: ability: Disguise | 7 |
+| unported: ability: Insomnia | 7 |
 | unported: ability: Oblivious | 7 |
 | unported: ability: Own Tempo | 7 |
+| unported: ability: Sniper | 7 |
 | unported: ability: Symbiosis | 7 |
 | unported: ability: Telepathy | 7 |
 | unported: item: Big Root | 7 |
 | unported: item: Persim Berry | 7 |
 | unported: ability: Competitive | 6 |
 | unported: ability: Damp | 6 |
-| unported: ability: Disguise | 6 |
 | unported: ability: Flame Body | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
-| unported: ability: Insomnia | 6 |
 | unported: ability: Magic Bounce | 6 |
 | unported: ability: Sand Rush | 6 |
-| unported: ability: Sniper | 6 |
 | unported: ability: Soundproof | 6 |
 | unported: item: Aspear Berry | 6 |
 | unported: item: Binding Band | 6 |
@@ -604,7 +601,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Meowsticite | 6 |
 | unported: item: Oran Berry | 6 |
 | unported: ability: Adaptability | 5 |
+| unported: ability: Anger Point | 5 |
 | unported: ability: Corrosion | 5 |
+| unported: ability: Illusion | 5 |
 | unported: ability: Moody | 5 |
 | unported: ability: Protean | 5 |
 | unported: ability: Sharpness | 5 |
@@ -620,26 +619,26 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Leppa Berry | 5 |
 | unported: item: Spell Tag | 5 |
 | unported: item: Tatsugirinite | 5 |
-| unported: ability: Anger Point | 4 |
 | unported: ability: Forecast | 4 |
 | unported: ability: Gale Wings | 4 |
 | unported: ability: Harvest | 4 |
 | unported: ability: Heavy Metal | 4 |
 | unported: ability: Hydration | 4 |
-| unported: ability: Illusion | 4 |
 | unported: ability: Imposter | 4 |
 | unported: ability: Klutz | 4 |
 | unported: ability: Leaf Guard | 4 |
 | unported: ability: Multiscale | 4 |
 | unported: ability: Natural Cure | 4 |
 | unported: ability: Punk Rock | 4 |
+| unported: ability: Slow Start | 4 |
 | unported: ability: Sticky Hold | 4 |
+| unported: ability: Strong Jaw | 4 |
 | unported: ability: Vital Spirit | 4 |
 | unported: ability: Water Absorb | 4 |
 | unported: item: Cheri Berry | 4 |
-| unported: item: Choice Band | 4 |
 | unported: item: Fairy Feather | 4 |
 | unported: item: Gengarite | 4 |
+| unported: item: Hard Stone | 4 |
 | unported: item: Light Ball | 4 |
 | unported: item: Miracle Seed | 4 |
 | unported: item: Mirror Herb | 4 |
@@ -663,25 +662,22 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Mummy | 3 |
 | unported: ability: Opportunist | 3 |
 | unported: ability: Pure Power | 3 |
+| unported: ability: Receiver | 3 |
 | unported: ability: Reckless | 3 |
 | unported: ability: Refrigerate | 3 |
 | unported: ability: Rivalry | 3 |
 | unported: ability: Sand Spit | 3 |
 | unported: ability: Skill Link | 3 |
-| unported: ability: Slow Start | 3 |
 | unported: ability: Stamina | 3 |
-| unported: ability: Strong Jaw | 3 |
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Toxic Boost | 3 |
+| unported: item: Adrenaline Orb | 3 |
 | unported: item: Air Balloon | 3 |
 | unported: item: Cameruptite | 3 |
-| unported: item: Choice Specs | 3 |
 | unported: item: Electric Seed | 3 |
 | unported: item: Garchompite Z | 3 |
-| unported: item: Hard Stone | 3 |
 | unported: item: Houndoominite | 3 |
 | unported: item: Metal Coat | 3 |
-| unported: item: Metronome | 3 |
 | unported: item: Muscle Band | 3 |
 | unported: item: Psychic Seed | 3 |
 | unported: item: Red Card | 3 |
@@ -692,6 +688,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Zoom Lens | 3 |
 | unported: ability: Aftermath | 2 |
 | unported: ability: Bulletproof | 2 |
+| unported: ability: Contrary | 2 |
 | unported: ability: Download | 2 |
 | unported: ability: Dragon's Maw | 2 |
 | unported: ability: Fluffy | 2 |
@@ -703,7 +700,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Mega Launcher | 2 |
 | unported: ability: Overcoat | 2 |
 | unported: ability: Pixilate | 2 |
-| unported: ability: Receiver | 2 |
 | unported: ability: Run Away | 2 |
 | unported: ability: Screen Cleaner | 2 |
 | unported: ability: Shell Armor | 2 |
@@ -712,9 +708,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Super Luck | 2 |
 | unported: ability: Transistor | 2 |
 | unported: ability: Unaware | 2 |
-| unported: item: Adrenaline Orb | 2 |
 | unported: item: Aerodactylite | 2 |
 | unported: item: Black Glasses | 2 |
+| unported: item: Blazikenite | 2 |
 | unported: item: Chesnaughtite | 2 |
 | unported: item: Chesto Berry | 2 |
 | unported: item: Chimechite | 2 |
@@ -724,7 +720,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Feraligite | 2 |
 | unported: item: Garchompite | 2 |
 | unported: item: Iron Ball | 2 |
-| unported: item: Kangaskhanite | 2 |
 | unported: item: Leftovers | 2 |
 | unported: item: Malamarite | 2 |
 | unported: item: Manectite | 2 |
@@ -733,7 +728,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Rawst Berry | 2 |
 | unported: item: Salamencite | 2 |
 | unported: item: Sharpedonite | 2 |
-| unported: item: Silk Scarf | 2 |
 | unported: item: Soft Sand | 2 |
 | unported: item: Tyranitarite | 2 |
 | unported: item: Venusaurite | 2 |
@@ -742,7 +736,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Armor Tail | 1 |
 | unported: ability: Berserk | 1 |
 | unported: ability: Color Change | 1 |
-| unported: ability: Contrary | 1 |
 | unported: ability: Costar | 1 |
 | unported: ability: Curious Medicine | 1 |
 | unported: ability: Earth Eater | 1 |
@@ -762,7 +755,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Wandering Spirit | 1 |
 | unported: ability: White Smoke | 1 |
 | unported: item: Banettite | 1 |
-| unported: item: Blazikenite | 1 |
 | unported: item: Charizardite Y | 1 |
 | unported: item: Crabominite | 1 |
 | unported: item: Dragoninite | 1 |
@@ -936,7 +928,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/infiltrator-ignores-reflect | unported: ability: Infiltrator |
 | ability/infiltrator-passes-substitute | unported: ability: Infiltrator |
 | ability/innards-out-hurts-attacker | unported: item: Victreebelite |
-| ability/innards-out-misses-future-sight-user-that-left | unported: item: Choice Specs |
+| ability/innards-out-misses-future-sight-user-that-left | unported: item: Victreebelite |
 | ability/innards-out-two-hits | unported: item: Victreebelite |
 | ability/inner-focus-blocks-intimidate | match |
 | ability/inner-focus-stops-flinching | unported: move: Fake Out |
@@ -1037,7 +1029,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/overgrow-boosts-special | match |
 | ability/own-tempo-blocks-confusion | unported: ability: Own Tempo |
 | ability/own-tempo-cures-confusion | unported: ability: Own Tempo |
-| ability/parental-bond-hits-twice | unported: item: Kangaskhanite |
+| ability/parental-bond-hits-twice | match |
 | ability/pickpocket-steals-item | unported: ability: Pickpocket |
 | ability/pickpocket-takes-life-orb | unported: ability: Pickpocket |
 | ability/pickup-needs-empty-hands | unported: ability: Pickup |
@@ -1227,7 +1219,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/crit-ignores-defense-boost | match |
 | attack/damage-rounded-to-zero-deals-one | match |
 | attack/damage-with-stat-stages | match |
-| attack/damp-and-metronome | unported: item: Metronome |
+| attack/damp-and-metronome | unported: ability: Damp |
 | attack/draco-meteor-at-the-lowest-stage | unported: move: Rest |
 | attack/dragon-darts-hits-each-foe-once | unported: move: Dragon Darts |
 | attack/drain-heals-user | match |
@@ -1245,7 +1237,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/giga-drain-at-full-hp | match |
 | attack/helping-hand | match |
 | attack/hits-five-times | match |
-| attack/huge-power-and-choice-band | unported: item: Choice Band |
+| attack/huge-power-and-choice-band | match |
 | attack/icy-wind-knocks-out-its-target | match |
 | attack/insomnia-and-safeguard | unported: ability: Insomnia |
 | attack/kings-rock-in-wonder-room | unported: move: Wonder Room |
@@ -1264,7 +1256,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/normal-gem-and-helping-hand | match |
 | attack/normal-gem-and-substitute | unported: move: Substitute |
 | attack/parental-bond-and-shield-dust | match |
-| attack/parental-bond-with-a-multi-hit-move | unported: item: Kangaskhanite |
+| attack/parental-bond-with-a-multi-hit-move | match |
 | attack/payapa-berry-and-light-screen | match |
 | attack/phantom-force-breaks-protect | unported: move: Phantom Force |
 | attack/poison-fang-badly-poisons-only-sometimes | unported: status: tox |
@@ -1284,7 +1276,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/sheer-cold-less-accurate-for-other-types | match |
 | attack/sheer-force-and-kings-rock | match |
 | attack/sitrus-berry-between-hits | match |
-| attack/solar-power-and-choice-specs | unported: item: Choice Specs |
+| attack/solar-power-and-choice-specs | match |
 | attack/solar-power-and-thick-fat | match |
 | attack/special-attack | match |
 | attack/spread-hits-both-foes | match |
@@ -1303,7 +1295,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/technician-and-fairy-aura | match |
 | attack/technician-and-grassy-terrain | unported: Grassy Terrain's healing |
 | attack/technician-and-normal-gem | match |
-| attack/technician-and-silk-scarf | unported: item: Silk Scarf |
+| attack/technician-and-silk-scarf | match |
 | attack/throat-chop-and-gravity | unported: move: Throat Chop |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
@@ -1335,7 +1327,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
 | condition/burn-from-flame-body | unported: ability: Flame Body |
 | condition/choice-lock-after-magic-room | unported: move: Magic Room |
-| condition/choice-lock-ends-before-moving | unported: item: Choice Band |
+| condition/choice-lock-ends-before-moving | unported: move: Knock Off |
 | condition/choice-lock-ends-when-item-is-lost | unported: move: Knock Off |
 | condition/choice-lock-not-from-magic-bounce | unported: ability: Magic Bounce |
 | condition/commanded-boosts-dondozo | unported: ability: Commander |
@@ -1417,12 +1409,12 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/chilan-berry-behind-substitute | unported: ability: Infiltrator |
 | item/chilan-berry-halves-hyper-voice-through-substitute | unported: move: Substitute |
 | item/chilan-berry-halves-normal | match |
-| item/choice-band-boosts-and-locks | unported: item: Choice Band |
-| item/choice-band-from-trick-unlocks | unported: item: Choice Band |
+| item/choice-band-boosts-and-locks | match |
+| item/choice-band-from-trick-unlocks | unported: move: Trick |
 | item/choice-scarf-boosts-and-locks | match |
-| item/choice-scarf-from-trick-unlocks | unported: item: Choice Band |
-| item/choice-specs-boosts-and-locks | unported: item: Choice Specs |
-| item/choice-specs-from-trick-unlocks | unported: item: Choice Specs |
+| item/choice-scarf-from-trick-unlocks | unported: move: Trick |
+| item/choice-specs-boosts-and-locks | match |
+| item/choice-specs-from-trick-unlocks | unported: move: Trick |
 | item/chople-berry-behind-substitute | unported: ability: Infiltrator |
 | item/chople-berry-halves-fighting | match |
 | item/coba-berry-behind-substitute | unported: ability: Infiltrator |
@@ -1472,11 +1464,11 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/mental-herb-gone-when-fling-is-disabled | unported: item: Mental Herb |
 | item/meowsticite-stays-after-mega | unported: item: Meowsticite |
 | item/metal-coat-boosts-steel | unported: item: Metal Coat |
-| item/metronome-grows-with-repeats | unported: item: Metronome |
-| item/metronome-starts-again | unported: item: Metronome |
-| item/metronome-stops-when-lost | unported: item: Metronome |
-| item/metronome-with-copycat | unported: item: Metronome |
-| item/metronome-with-fly | unported: item: Metronome |
+| item/metronome-grows-with-repeats | match |
+| item/metronome-starts-again | match |
+| item/metronome-stops-when-lost | unported: move: Knock Off |
+| item/metronome-with-copycat | unported: move: Copycat |
+| item/metronome-with-fly | unported: move: Fly |
 | item/miracle-seed-boosts-grass | unported: item: Miracle Seed |
 | item/mirror-herb-copies-a-boost-on-mega-evolving | unported: ability: Static |
 | item/mirror-herb-copies-a-boost-on-switching-in | unported: item: Mirror Herb |
@@ -1523,7 +1515,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | item/shell-bell-heals-from-damage | unported: move: Substitute |
 | item/shuca-berry-behind-substitute | unported: ability: Infiltrator |
 | item/shuca-berry-halves-ground | match |
-| item/silk-scarf-boosts-normal | unported: item: Silk Scarf |
+| item/silk-scarf-boosts-normal | match |
 | item/silver-powder-boosts-bug | unported: item: Silver Powder |
 | item/sitrus-berry-given-by-trick | unported: move: Belly Drum |
 | item/sitrus-berry-waits-for-heal-block | unported: move: Psychic Noise |
@@ -1596,7 +1588,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | mega-stone/heatranite-cannot-be-knocked-off | unported: ability: Flash Fire |
 | mega-stone/heracronite-cannot-be-knocked-off | unported: ability: Swarm |
 | mega-stone/houndoominite-cannot-be-knocked-off | unported: item: Houndoominite |
-| mega-stone/kangaskhanite-cannot-be-knocked-off | unported: item: Kangaskhanite |
+| mega-stone/kangaskhanite-cannot-be-knocked-off | unported: ability: Static |
 | mega-stone/latiasite-cannot-be-knocked-off | unported: item: Latiasite |
 | mega-stone/latiosite-cannot-be-knocked-off | unported: item: Latiosite |
 | mega-stone/lopunnite-cannot-be-knocked-off | unported: ability: Cute Charm |
@@ -1715,7 +1707,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/copycat-cannot-copy-detect | unported: move: Copycat |
 | move/copycat-uses-last-move | unported: move: Copycat |
 | move/copycat-with-nothing-to-copy | unported: move: Copycat |
-| move/corrosive-gas-destroys-items | unported: item: Metronome |
+| move/corrosive-gas-destroys-items | unported: move: Corrosive Gas |
 | move/counter-after-losing-no-health | unported: item: Focus Band |
 | move/counter-called-by-sleep-talk-fails | unported: move: Sleep Talk |
 | move/counter-fails-against-special-attack | unported: move: Counter |
@@ -1993,7 +1985,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/pollen-puff-blocked-by-heal-block | unported: move: Psychic Noise |
 | move/pollen-puff-damages-foe | match |
 | move/pollen-puff-heals-partner | match |
-| move/poltergeist-uses-targets-item | unported: item: Metronome |
+| move/poltergeist-uses-targets-item | unported: move: Poltergeist |
 | move/power-split-averages-attacks | unported: move: Power Split |
 | move/power-swap-swaps-attack-boosts | unported: move: Power Swap |
 | move/power-trick-passed-by-baton-pass | unported: move: Power Trick |
@@ -2123,7 +2115,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/spite-has-no-effect-on-struggle | unported: move: Taunt |
 | move/stealth-rock-hurts-by-type | unported: move: Stealth Rock |
 | move/steel-beam-costs-hp | match |
-| move/steel-beam-with-parental-bond | unported: item: Kangaskhanite |
+| move/steel-beam-with-parental-bond | unported: move: Doodle |
 | move/steel-roller-ends-terrain-through-substitute | unported: move: Steel Roller |
 | move/steel-roller-needs-terrain | unported: move: Steel Roller |
 | move/sticky-web-lowers-speed | unported: move: Sticky Web |
@@ -2163,15 +2155,15 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/swallow-heals-half-with-two-stockpiles | unported: move: Stockpile |
 | move/swallow-heals-more-with-more-stockpiles | unported: move: Stockpile |
 | move/swallow-heals-with-stockpile | unported: move: Stockpile |
-| move/switcheroo-blocked-by-sticky-hold | unported: item: Metronome |
+| move/switcheroo-blocked-by-sticky-hold | unported: ability: Sticky Hold |
 | move/switcheroo-cannot-give-away-mega-stone | unported: item: Lopunnite |
 | move/switcheroo-cannot-give-mega-stone-to-its-owner | unported: item: Manectite |
 | move/switcheroo-cannot-receive-own-mega-stone | unported: item: Lopunnite |
-| move/switcheroo-cannot-take-mega-stone | unported: item: Metronome |
+| move/switcheroo-cannot-take-mega-stone | unported: item: Manectite |
 | move/switcheroo-fails-without-items | unported: move: Switcheroo |
-| move/switcheroo-gives-item | unported: item: Metronome |
-| move/switcheroo-swaps-items | unported: item: Metronome |
-| move/switcheroo-takes-item | unported: item: Metronome |
+| move/switcheroo-gives-item | unported: move: Switcheroo |
+| move/switcheroo-swaps-items | unported: move: Switcheroo |
+| move/switcheroo-takes-item | unported: move: Switcheroo |
 | move/synthesis-heals-half | unported: move: Synthesis |
 | move/synthesis-heals-less-in-rain | unported: move: Rain Dance |
 | move/synthesis-heals-less-in-sandstorm | unported: move: Sandstorm |
@@ -2219,19 +2211,19 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/tri-attack-burns | unported: status: brn |
 | move/tri-attack-freezes | unported: status: frz |
 | move/tri-attack-paralyzes | match |
-| move/trick-blocked-by-sticky-hold | unported: item: Metronome |
+| move/trick-blocked-by-sticky-hold | unported: ability: Sticky Hold |
 | move/trick-cannot-give-away-mega-stone | unported: item: Gardevoirite |
 | move/trick-cannot-give-mega-stone-to-its-owner | unported: item: Metagrossite |
 | move/trick-cannot-receive-own-mega-stone | unported: item: Gardevoirite |
-| move/trick-cannot-take-mega-stone | unported: item: Metronome |
+| move/trick-cannot-take-mega-stone | unported: item: Metagrossite |
 | move/trick-fails-without-items | unported: move: Trick |
-| move/trick-gives-item | unported: item: Metronome |
+| move/trick-gives-item | unported: move: Trick |
 | move/trick-or-treat-adds-ghost-type | unported: move: Trick-or-Treat |
 | move/trick-or-treat-changes-curse | unported: move: Trick-or-Treat |
 | move/trick-room-reverses-order | match |
 | move/trick-room-used-again-ends-it | match |
-| move/trick-swaps-items | unported: item: Metronome |
-| move/trick-takes-item | unported: item: Metronome |
+| move/trick-swaps-items | unported: move: Trick |
+| move/trick-takes-item | unported: move: Trick |
 | move/u-turn-in-singles | match |
 | move/u-turn-knocks-out-its-target-then-both-are-replaced | match |
 | move/u-turn-switches-its-user-out-partway-through-the-turn | match |
