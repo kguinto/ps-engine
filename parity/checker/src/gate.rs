@@ -84,11 +84,13 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
         reports,
     } = mode
     {
-        let lost = write_reports(&found, (&exercised, &verified), base, reports, say)?;
-        problems.extend(
-            lost.iter()
-                .map(|lost| format!("this used to be verified: {lost}")),
-        );
+        problems.extend(write_reports(
+            &found,
+            (&exercised, &verified),
+            base,
+            reports,
+            say,
+        )?);
     }
 
     for worse in status.worse_than(&before) {
@@ -464,7 +466,8 @@ mod tests {
         );
         let why = repo.compare().1.unwrap_err();
         assert!(
-            why.contains("this used to be verified: effect item:x"),
+            why.contains("this used to be verified: effect item:x")
+                && !why.contains("verified: this used"),
             "{why}"
         );
         let comparison = repo.read("reports/comparison.md");
