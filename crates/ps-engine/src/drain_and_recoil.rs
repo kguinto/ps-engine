@@ -1,5 +1,5 @@
 //! What an attack's damage costs or gives its user: recoil, Steel Beam's half of its
-//! HP, and draining.
+//! HP, Struggle's quarter (`moves/struggle.rs`), and draining.
 //!
 //! Showdown's `applyRecoilDamage` takes the HP: for a move with recoil, a share of the
 //! damage, rounded to the nearest, halves up, and at least 1, `[from] Recoil`; for Steel
@@ -20,7 +20,9 @@ pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable, 
         return;
     }
     let data = usable.data;
-    if data.mind_blown_recoil == Some(true) {
+    if data.struggle_recoil == Some(true) {
+        crate::moves::struggle::recoil(battle, user);
+    } else if data.mind_blown_recoil == Some(true) {
         half_hp_recoil(battle, user, usable.id);
     } else if let Some((numerator, denominator)) = data.recoil {
         let amount = ((dealt * numerator * 2 + denominator) / (denominator * 2)).max(1);
