@@ -5,17 +5,19 @@
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first. Then, target by target, Psychic Terrain stops a
-//! move with raised priority at a grounded foe, then Protect stops a move with its flag,
-//! each saying so with `-activate`, then the targets' effects can stop it (Sturdy's, Volt Absorb's), as
-//! Showdown's `TryHit` handlers at priorities 4, 3 and 0. Then the target's types can
-//! make it immune, then a Grass type is immune to a powder move such as Spore, and a Dark
-//! type to a move made faster by Prankster (`hit_immunity.rs`), and then accuracy is rolled for each target, unless the move can't miss. A move's own code
-//! can change its accuracy first, as Thunder's does in rain and sun, then effects change
-//! it, such as Compound Eyes, Wide Lens and Bright Powder, then stat stages, which Keen
-//! Eye's holder's moves ignore for evasion. A one-hit knockout move's own immunity comes
-//! just before its accuracy. A miss is written as `-miss`; a move aimed at one Pokémon
-//! also gets `[miss]` on its `move` line. Last, a move such as Feint ends its targets'
-//! Protect.
+//! move with raised priority at a grounded foe, then Protect stops a move with its
+//! flag, each saying so with `-activate`, then the targets' effects can stop it
+//! (Sturdy's, Volt Absorb's), as Showdown's `TryHit` handlers at priorities 4, 3 and 0.
+//! Then the target's types can make it immune, then a Grass type is immune to a powder
+//! move such as Spore, and a Dark type to a move made faster by Prankster
+//! (`hit_immunity.rs`), and then accuracy is rolled for each target, unless the move
+//! can't miss, as it can't once a target's Flash Fire has taken it. A move's own code
+//! can change its accuracy first, as Thunder's does in rain and sun, then effects
+//! change it, such as Compound Eyes, Wide Lens and Bright Powder, then stat stages,
+//! which Keen Eye's holder's moves ignore for evasion. A one-hit knockout move's own
+//! immunity comes just before its accuracy. A miss is written as `-miss`; a move aimed
+//! at one Pokémon also gets `[miss]` on its `move` line. Last, a move such as Feint
+//! ends its targets' Protect.
 
 use std::borrow::Cow;
 
@@ -64,6 +66,8 @@ pub(crate) fn reached(
     // Showdown's `TryHit` event, target by target: Psychic Terrain at priority 4, then
     // Protect at 3, then the targets' effects, as Sturdy does for a one-hit knockout move.
     let mut tried = Vec::new();
+    // Once Flash Fire takes the move, it can't miss any other target.
+    let mut sure = false;
     for &target in targets {
         if psychic_terrain_stops(battle, usable, user, target)
             || protect_stops(battle, usable, user, target)?
@@ -72,6 +76,8 @@ pub(crate) fn reached(
         }
         if try_hit_effects(battle, usable, user, target)? {
             tried.push(target);
+        } else {
+            sure |= effects::flash_fire_took(battle, usable, user, target);
         }
     }
     let targets = &tried[..];
@@ -94,7 +100,12 @@ pub(crate) fn reached(
         if !hit_immunity::ohko_affects(battle, usable, target) {
             continue;
         }
-        let Some(accuracy) = accuracy(battle, usable, user, target)? else {
+        let accuracy = if sure {
+            None
+        } else {
+            accuracy(battle, usable, user, target)?
+        };
+        let Some(accuracy) = accuracy else {
             reached.push(target);
             continue;
         };

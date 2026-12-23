@@ -34,6 +34,7 @@ mod abilities;
 mod items;
 
 pub(crate) use abilities::drops_side_effects;
+pub(crate) use abilities::{FLASH_FIRE_CONDITION, flash_fire_took};
 pub(crate) use items::halves_a_hit;
 
 use std::borrow::Cow;

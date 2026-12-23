@@ -6,14 +6,14 @@
 
 | | |
 |---|---|
-| Scenarios matched | 330 of 1556 |
-| Battle engine scenarios matched | 158 of 195 |
+| Scenarios matched | 334 of 1556 |
+| Battle engine scenarios matched | 160 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 31 of 47 |
-| &emsp;in `attack/` | 86 of 106 |
+| &emsp;in `attack/` | 88 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 172 of 1361 |
-| &emsp;in `ability/` | 45 of 427 |
+| Effect scenarios matched | 174 of 1361 |
+| &emsp;in `ability/` | 47 of 427 |
 | &emsp;in `item/` | 38 of 152 |
 | &emsp;in `move/` | 79 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
@@ -30,7 +30,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | Battle engine methods run in full | 331 of 331 | 220 of 331 |
 | Battle engine blocks not run | 0 | 258 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 65 of 665 |
+| Effects tested in full | 665 of 665 | 66 of 665 |
 
 ## Effects ported
 
@@ -38,8 +38,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 134 | 14 | 659 | 807 |
-| &emsp;Abilities | 56 | 6 | 253 | 315 |
+| Effects with code | 135 | 14 | 658 | 807 |
+| &emsp;Abilities | 57 | 6 | 252 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
 | &emsp;Moves | 28 | 0 | 252 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
@@ -67,7 +67,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Future Sight | 8 |
 | unported: move: Solar Beam | 8 |
 | unported: move: Taunt | 8 |
-| unported: ability: Flash Fire | 7 |
 | unported: ability: Symbiosis | 7 |
 | unported: item: Leppa Berry | 7 |
 | unported: move: Belly Drum | 7 |
@@ -261,6 +260,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Eject Button | 2 |
 | unported: item: Flame Orb | 2 |
 | unported: item: Gardevoirite | 2 |
+| unported: item: Heatranite | 2 |
 | unported: item: Houndoominite | 2 |
 | unported: item: Light Ball | 2 |
 | unported: item: Lopunnite | 2 |
@@ -386,6 +386,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Binding Band | 1 |
 | unported: item: Black Glasses | 1 |
 | unported: item: Blazikenite | 1 |
+| unported: item: Chandelurite | 1 |
 | unported: item: Charizardite X | 1 |
 | unported: item: Charizardite Y | 1 |
 | unported: item: Cheri Berry | 1 |
@@ -539,9 +540,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Pickup | 13 |
 | unported: ability: Static | 13 |
 | unported: ability: Gluttony | 12 |
+| unported: ability: Justified | 12 |
 | unported: item: Mystic Water | 12 |
-| unported: ability: Flash Fire | 11 |
-| unported: ability: Justified | 11 |
 | unported: ability: Steadfast | 11 |
 | unported: ability: Synchronize | 11 |
 | unported: ability: Iron Fist | 10 |
@@ -552,6 +552,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Mold Breaker | 9 |
 | unported: ability: Pickpocket | 9 |
 | unported: ability: Swarm | 9 |
+| unported: item: Poison Barb | 9 |
 | unported: ability: Commander | 8 |
 | unported: ability: Plus | 8 |
 | unported: ability: Poison Point | 8 |
@@ -561,9 +562,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Stance Change | 8 |
 | unported: ability: Unburden | 8 |
 | unported: item: Focus Band | 8 |
+| unported: item: Leek | 8 |
 | unported: item: Lum Berry | 8 |
 | unported: item: Persim Berry | 8 |
-| unported: item: Poison Barb | 8 |
 | unported: item: Twisted Spoon | 8 |
 | unported: ability: Competitive | 7 |
 | unported: ability: Cute Charm | 7 |
@@ -587,7 +588,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Black Belt | 6 |
 | unported: item: Flame Orb | 6 |
 | unported: item: Grassy Seed | 6 |
-| unported: item: Leek | 6 |
 | unported: item: Magnet | 6 |
 | unported: item: Meowsticite | 6 |
 | unported: ability: Adaptability | 5 |
@@ -598,6 +598,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Protean | 5 |
 | unported: ability: Sharpness | 5 |
 | unported: ability: Shed Skin | 5 |
+| unported: ability: Slow Start | 5 |
 | unported: ability: Strong Jaw | 5 |
 | unported: ability: Surge Surfer | 5 |
 | unported: ability: Tough Claws | 5 |
@@ -606,6 +607,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Cheri Berry | 5 |
 | unported: item: Froslassite | 5 |
 | unported: item: Leppa Berry | 5 |
+| unported: item: Muscle Band | 5 |
 | unported: item: Spell Tag | 5 |
 | unported: item: Tatsugirinite | 5 |
 | unported: item: Toxic Orb | 5 |
@@ -621,17 +623,16 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Multiscale | 4 |
 | unported: ability: Natural Cure | 4 |
 | unported: ability: Punk Rock | 4 |
-| unported: ability: Slow Start | 4 |
 | unported: ability: Sticky Hold | 4 |
 | unported: ability: Vital Spirit | 4 |
 | unported: ability: Water Absorb | 4 |
+| unported: item: Dragon Fang | 4 |
 | unported: item: Fairy Feather | 4 |
 | unported: item: Gengarite | 4 |
 | unported: item: Hard Stone | 4 |
 | unported: item: Light Ball | 4 |
 | unported: item: Miracle Seed | 4 |
 | unported: item: Mirror Herb | 4 |
-| unported: item: Muscle Band | 4 |
 | unported: item: Pecha Berry | 4 |
 | unported: item: Shed Shell | 4 |
 | unported: item: Steelixite | 4 |
@@ -670,6 +671,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Leftovers | 3 |
 | unported: item: Metal Coat | 3 |
 | unported: item: Misty Seed | 3 |
+| unported: item: Never-Melt Ice | 3 |
 | unported: item: Psychic Seed | 3 |
 | unported: item: Rawst Berry | 3 |
 | unported: item: Red Card | 3 |
@@ -705,7 +707,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Chesnaughtite | 2 |
 | unported: item: Chesto Berry | 2 |
 | unported: item: Chimechite | 2 |
-| unported: item: Dragon Fang | 2 |
 | unported: item: Eelektrossite | 2 |
 | unported: item: Expert Belt | 2 |
 | unported: item: Feraligite | 2 |
@@ -714,7 +715,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Malamarite | 2 |
 | unported: item: Manectite | 2 |
 | unported: item: Metagrossite | 2 |
-| unported: item: Never-Melt Ice | 2 |
 | unported: item: Salamencite | 2 |
 | unported: item: Sharpedonite | 2 |
 | unported: item: Soft Sand | 2 |
@@ -734,6 +734,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Liquid Voice | 1 |
 | unported: ability: Magma Armor | 1 |
 | unported: ability: Minus | 1 |
+| unported: ability: Purifying Salt | 1 |
 | unported: ability: Quick Feet | 1 |
 | unported: ability: Rain Dish | 1 |
 | unported: ability: Slush Rush | 1 |
@@ -743,6 +744,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Wandering Spirit | 1 |
 | unported: ability: White Smoke | 1 |
 | unported: item: Banettite | 1 |
+| unported: item: Chandelurite | 1 |
 | unported: item: Charizardite Y | 1 |
 | unported: item: Crabominite | 1 |
 | unported: item: Dragoninite | 1 |
@@ -858,8 +860,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/fire-mane-boosts-fire-moves | unported: item: Pyroarite |
 | ability/flame-body-burns | unported: move: Brick Break |
 | ability/flame-body-does-not-always-burn | unported: move: Brick Break |
-| ability/flash-fire-boosts-physical | unported: ability: Flash Fire |
-| ability/flash-fire-boosts-special | unported: ability: Flash Fire |
+| ability/flash-fire-boosts-physical | match |
+| ability/flash-fire-boosts-special | match |
 | ability/flower-veil-allows-rest | match |
 | ability/flower-veil-blocks-side-effect-silently | unported: ability: Static |
 | ability/flower-veil-blocks-stat-drop | match |
@@ -1181,7 +1183,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/water-bubble-doubles-water-moves | unported: ability: Water Bubble |
 | ability/water-bubble-halves-fire | unported: ability: Water Bubble |
 | ability/water-bubble-prevents-burns | unported: ability: Water Bubble |
-| ability/water-compaction-water-hit | unported: ability: Flash Fire |
+| ability/water-compaction-water-hit | unported: item: Heatranite |
 | ability/water-veil-blocks-burn | unported: ability: Water Veil |
 | ability/water-veil-cures-burn | unported: ability: Water Veil |
 | ability/weak-armor-physical-hit | unported: ability: Weak Armor |
@@ -1233,7 +1235,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: move: Explosion |
 | attack/life-orb | match |
 | attack/life-orb-and-passho-berry | match |
-| attack/lowers-own-stats | unported: ability: Flash Fire |
+| attack/lowers-own-stats | match |
 | attack/meteor-mash-raises-attack-only-sometimes | match |
 | attack/move-aimed-at-a-fainted-partner-does-not-retarget | match |
 | attack/move-retargets-when-its-target-faints | match |
@@ -1248,7 +1250,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/payapa-berry-and-light-screen | match |
 | attack/phantom-force-breaks-protect | unported: move: Phantom Force |
 | attack/poison-fang-badly-poisons-only-sometimes | match |
-| attack/priority-beats-speed | unported: ability: Flash Fire |
+| attack/priority-beats-speed | match |
 | attack/protect-on-psychic-terrain | match |
 | attack/recoil-hurts-user | match |
 | attack/resist-berry | match |
@@ -1543,7 +1545,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | mega-stone/blastoisinite-cannot-be-knocked-off | unported: ability: Torrent |
 | mega-stone/blazikenite-cannot-be-knocked-off | unported: item: Blazikenite |
 | mega-stone/cameruptite-cannot-be-knocked-off | unported: ability: Magma Armor |
-| mega-stone/chandelurite-cannot-be-knocked-off | unported: ability: Flash Fire |
+| mega-stone/chandelurite-cannot-be-knocked-off | unported: item: Chandelurite |
 | mega-stone/charizarditex-cannot-be-knocked-off | unported: item: Charizardite X |
 | mega-stone/charizarditey-cannot-be-knocked-off | unported: item: Charizardite Y |
 | mega-stone/chesnaughtite-cannot-be-knocked-off | unported: item: Chesnaughtite |
@@ -1573,7 +1575,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | mega-stone/greninjite-cannot-be-knocked-off | unported: ability: Torrent |
 | mega-stone/gyaradosite-cannot-be-knocked-off | unported: item: Gyaradosite |
 | mega-stone/hawluchanite-cannot-be-knocked-off | unported: ability: Limber |
-| mega-stone/heatranite-cannot-be-knocked-off | unported: ability: Flash Fire |
+| mega-stone/heatranite-cannot-be-knocked-off | unported: item: Heatranite |
 | mega-stone/heracronite-cannot-be-knocked-off | unported: ability: Swarm |
 | mega-stone/houndoominite-cannot-be-knocked-off | unported: item: Houndoominite |
 | mega-stone/kangaskhanite-cannot-be-knocked-off | unported: ability: Static |

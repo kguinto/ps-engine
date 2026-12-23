@@ -18,7 +18,7 @@ use crate::moves::{
     charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
     substitute,
 };
-use crate::{ConditionId, Effect, MoveId, recharge};
+use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +36,8 @@ pub enum Volatile {
     Confusion(Confusion),
     /// It used Endure, and can't be knocked out by a move this turn.
     Endure(Endure),
+    /// Flash Fire's boost, after a Fire move hit its holder.
+    FlashFire(FlashFire),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
     /// It used up a gem, which makes its attacks stronger this turn.
@@ -68,6 +70,7 @@ impl Volatile {
             Self::Confusion(_) => &confusion::HOOKS,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
+            Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
@@ -91,6 +94,7 @@ impl ConditionKind for Volatile {
             Self::Confusion(_) => "confusion",
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
+            Self::FlashFire(_) => "flashfire",
             Self::Flinch(_) => "flinch",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
@@ -106,6 +110,9 @@ impl ConditionKind for Volatile {
 
     fn effect(&self) -> Effect {
         match self {
+            Self::FlashFire(_) => {
+                Effect::Ability(AbilityId::new(self.id()).expect("an ability's condition's id"))
+            }
             Self::ChoiceLock(_)
             | Self::Confusion(_)
             | Self::Flinch(_)
@@ -183,6 +190,10 @@ pub struct Stall {
 /// Flinching's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flinch {}
+
+/// Flash Fire's boost's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FlashFire {}
 
 /// A gem's boost's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -285,6 +296,17 @@ impl ConditionState for Flinch {
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::Flinch(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for FlashFire {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::FlashFire(state) => Some(state),
             _ => None,
         }
     }
