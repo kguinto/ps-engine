@@ -27,6 +27,7 @@ mod keeneye;
 mod lightningrod;
 mod marvelscale;
 mod mirrorarmor;
+mod moldbreaker;
 mod overgrow;
 mod parentalbond;
 mod prankster;
@@ -53,8 +54,10 @@ mod suctioncups;
 mod sweetveil;
 mod swiftswim;
 mod technician;
+mod teravolt;
 mod thickfat;
 mod trace;
+mod turboblaze;
 mod unnerve;
 mod voltabsorb;
 
@@ -100,6 +103,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "lightningrod" => lightningrod::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
+        "moldbreaker" => moldbreaker::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
         "prankster" => prankster::HOOKS,
@@ -126,8 +130,10 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "technician" => technician::HOOKS,
+        "teravolt" => teravolt::HOOKS,
         "thickfat" => thickfat::HOOKS,
         "trace" => trace::HOOKS,
+        "turboblaze" => turboblaze::HOOKS,
         "unnerve" => unnerve::HOOKS,
         "voltabsorb" => voltabsorb::HOOKS,
         _ => return None,
