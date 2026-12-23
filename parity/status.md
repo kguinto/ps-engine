@@ -38,8 +38,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 90 | 14 | 703 | 807 |
-| &emsp;Abilities | 40 | 7 | 268 | 315 |
+| Effects with code | 94 | 14 | 699 | 807 |
+| &emsp;Abilities | 44 | 7 | 264 | 315 |
 | &emsp;Items | 32 | 7 | 139 | 178 |
 | &emsp;Moves | 9 | 0 | 271 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
@@ -49,11 +49,11 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | | Scenarios |
 |---|---|
 | unported: ability: Infiltrator | 24 |
+| unported: move: Super Fang | 19 |
 | unported: item: Metronome | 18 |
-| unported: move: Super Fang | 18 |
 | unported: ability: Commander | 15 |
+| unported: item: Leftovers | 13 |
 | unported: move: Substitute | 13 |
-| unported: item: Leftovers | 12 |
 | unported: ability: Static | 11 |
 | unported: ability: Disguise | 10 |
 | unported: ability: Flower Veil | 10 |
@@ -72,6 +72,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Will-O-Wisp | 8 |
 | unported: ability: Flash Fire | 7 |
 | unported: ability: Symbiosis | 7 |
+| unported: item: Leppa Berry | 7 |
 | unported: move: Belly Drum | 7 |
 | unported: move: Dragon Cheer | 7 |
 | unported: move: Endure | 7 |
@@ -79,12 +80,12 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Stockpile | 7 |
 | unported: ability: Effect Spore | 6 |
 | unported: ability: Flame Body | 6 |
-| unported: item: Leppa Berry | 6 |
 | unported: move: Copycat | 6 |
 | unported: move: Encore | 6 |
 | unported: move: Focus Energy | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
+| unported: move: Light Screen | 6 |
 | unported: move: Mean Look | 6 |
 | unported: move: Misty Terrain | 6 |
 | unported: move: Reflect | 6 |
@@ -96,7 +97,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Insomnia | 5 |
 | unported: ability: Klutz | 5 |
 | unported: ability: Opportunist | 5 |
-| unported: ability: Ripen | 5 |
 | unported: ability: Snow Cloak | 5 |
 | unported: ability: Soundproof | 5 |
 | unported: ability: Steadfast | 5 |
@@ -113,9 +113,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Dig | 5 |
 | unported: move: Disable | 5 |
 | unported: move: Dragon Darts | 5 |
+| unported: move: Facade | 5 |
 | unported: move: Fling | 5 |
 | unported: move: Gravity | 5 |
-| unported: move: Light Screen | 5 |
 | unported: move: Rain Dance | 5 |
 | unported: move: Safeguard | 5 |
 | unported: move: Spiky Shield | 5 |
@@ -145,7 +145,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
 | unported: move: Electric Terrain | 4 |
-| unported: move: Facade | 4 |
 | unported: move: Magnet Rise | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
@@ -241,7 +240,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Download | 2 |
 | unported: ability: Electromorphosis | 2 |
 | unported: ability: Forecast | 2 |
-| unported: ability: Friend Guard | 2 |
 | unported: ability: Good as Gold | 2 |
 | unported: ability: Gooey | 2 |
 | unported: ability: Heatproof | 2 |
@@ -264,7 +262,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Run Away | 2 |
 | unported: ability: Sap Sipper | 2 |
 | unported: ability: Shed Skin | 2 |
-| unported: ability: Solid Rock | 2 |
 | unported: ability: Stakeout | 2 |
 | unported: ability: Stalwart | 2 |
 | unported: ability: Stench | 2 |
@@ -293,6 +290,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Rocky Helmet | 2 |
 | unported: item: Silk Scarf | 2 |
 | unported: item: Weakness Policy | 2 |
+| unported: move: Avalanche | 2 |
 | unported: move: Axe Kick | 2 |
 | unported: move: Baton Pass | 2 |
 | unported: move: Brick Break | 2 |
@@ -340,6 +338,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Spirit Shackle | 2 |
 | unported: move: Steel Beam | 2 |
 | unported: move: Steel Roller | 2 |
+| unported: move: Stomping Tantrum | 2 |
 | unported: move: Strength Sap | 2 |
 | unported: move: Stuff Cheeks | 2 |
 | unported: move: Sucker Punch | 2 |
@@ -379,7 +378,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Merciless | 1 |
 | unported: ability: Moxie | 1 |
 | unported: ability: Multiscale | 1 |
-| unported: ability: Parental Bond | 1 |
 | unported: ability: Plus | 1 |
 | unported: ability: Poison Heal | 1 |
 | unported: ability: Quick Feet | 1 |
@@ -473,7 +471,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Alluring Voice | 1 |
 | unported: move: Aqua Ring | 1 |
 | unported: move: Assurance | 1 |
-| unported: move: Avalanche | 1 |
 | unported: move: Barb Barrage | 1 |
 | unported: move: Beak Blast | 1 |
 | unported: move: Beat Up | 1 |
@@ -541,7 +538,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Spit Up | 1 |
 | unported: move: Spore | 1 |
 | unported: move: Sticky Web | 1 |
-| unported: move: Stomping Tantrum | 1 |
 | unported: move: Stored Power | 1 |
 | unported: move: Supercell Slam | 1 |
 | unported: move: Switcheroo | 1 |
