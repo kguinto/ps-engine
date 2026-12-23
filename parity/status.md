@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 94 | 14 | 699 | 807 |
+| Effects with code | 96 | 14 | 697 | 807 |
 | &emsp;Abilities | 44 | 7 | 264 | 315 |
 | &emsp;Items | 32 | 7 | 139 | 178 |
-| &emsp;Moves | 9 | 0 | 271 | 280 |
+| &emsp;Moves | 11 | 0 | 269 | 280 |
 | &emsp;Conditions | 9 | 0 | 25 | 34 |
 
 ## What stopped the scenarios
@@ -74,15 +74,14 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Symbiosis | 7 |
 | unported: item: Leppa Berry | 7 |
 | unported: move: Belly Drum | 7 |
-| unported: move: Dragon Cheer | 7 |
 | unported: move: Endure | 7 |
+| unported: move: Focus Energy | 7 |
 | unported: move: Sandstorm | 7 |
 | unported: move: Stockpile | 7 |
 | unported: ability: Effect Spore | 6 |
 | unported: ability: Flame Body | 6 |
 | unported: move: Copycat | 6 |
 | unported: move: Encore | 6 |
-| unported: move: Focus Energy | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
 | unported: move: Light Screen | 6 |
@@ -109,7 +108,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Mirror Herb | 5 |
 | unported: move: Ally Switch | 5 |
 | unported: move: Aurora Veil | 5 |
-| unported: move: Charge | 5 |
 | unported: move: Dig | 5 |
 | unported: move: Disable | 5 |
 | unported: move: Dragon Darts | 5 |
@@ -236,6 +234,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Big Pecks | 2 |
 | unported: ability: Color Change | 2 |
 | unported: ability: Contrary | 2 |
+| unported: ability: Costar | 2 |
 | unported: ability: Damp | 2 |
 | unported: ability: Download | 2 |
 | unported: ability: Electromorphosis | 2 |
@@ -314,6 +313,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Heat Crash | 2 |
 | unported: move: Heavy Slam | 2 |
 | unported: move: Hurricane | 2 |
+| unported: move: Hypnosis | 2 |
 | unported: move: Ice Spinner | 2 |
 | unported: move: Ingrain | 2 |
 | unported: move: Knock Off | 2 |
@@ -324,6 +324,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Perish Song | 2 |
 | unported: move: Phantom Force | 2 |
 | unported: move: Power Trick | 2 |
+| unported: move: Psych Up | 2 |
 | unported: move: Psychic Fangs | 2 |
 | unported: move: Quash | 2 |
 | unported: move: Quick Guard | 2 |
@@ -357,7 +358,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Cheek Pouch | 1 |
 | unported: ability: Competitive | 1 |
 | unported: ability: Corrosion | 1 |
-| unported: ability: Costar | 1 |
 | unported: ability: Curious Medicine | 1 |
 | unported: ability: Defiant | 1 |
 | unported: ability: Dragon's Maw | 1 |
@@ -506,7 +506,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Heal Bell | 1 |
 | unported: move: Hex | 1 |
 | unported: move: High Jump Kick | 1 |
-| unported: move: Hypnosis | 1 |
 | unported: move: Infernal Parade | 1 |
 | unported: move: Lash Out | 1 |
 | unported: move: Last Resort | 1 |
