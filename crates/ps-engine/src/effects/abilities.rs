@@ -155,7 +155,7 @@ fn pinch(
     let pokemon = battle.state.pokemon(holder);
     // Showdown: hp <= maxhp / 3, in floating point.
     let low = u32::from(pokemon.hp()) * 3 <= u32::from(pokemon.stats().hp);
-    (hit.kind() == kind && low).then_some(Modifier::ONE_AND_A_HALF)
+    (hit.kind() == Some(kind) && low).then_some(Modifier::ONE_AND_A_HALF)
 }
 
 /// Showdown's priority for Blaze and Overgrow.
@@ -202,7 +202,7 @@ fn absorb(
     id: &str,
     act: fn(&mut Battle<'_>, PokemonId, PokemonId, Effect) -> Result<bool, StepError>,
 ) -> Result<bool, StepError> {
-    if holder == user || usable.data.r#type != kind {
+    if holder == user || usable.kind != Some(kind) {
         return Ok(true);
     }
     let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));

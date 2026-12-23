@@ -6,8 +6,12 @@
 //! side's lineup. In singles a target can be given or left out, as Showdown asks for one
 //! only when a side has two places on the field. A side can also leave every choice to
 //! Showdown's automatic choice, which takes each Pokémon's first move that it can use.
-//! Struggle isn't supported yet, nor an automatic choice in doubles of a move that needs
-//! a target, which Showdown aims at random.
+//! An automatic choice in doubles of a move that needs a target, which Showdown aims at
+//! random, isn't supported yet.
+//!
+//! A Pokémon offered only Struggle can choose only it, as its first move with no target.
+//! One whose moves are all disabled, though some are hidden from its player, chooses a
+//! move as usual, and uses Struggle whichever it chose (`moves/struggle.rs`).
 //!
 //! A move can be chosen with Mega Evolution (`mega.rs`). It's refused as invalid if the
 //! Pokémon can't Mega Evolve, or if another Pokémon on its side chose to in the same
@@ -28,6 +32,7 @@
 
 use std::borrow::Cow;
 
+use crate::ask;
 use crate::battle::Battle;
 use crate::moves;
 use crate::pokemon::Trapped;
@@ -223,8 +228,16 @@ fn read_slot(
             .get(index)
             .is_some_and(|slot| !slot.disabled && slot.pp > 0)
     };
-    if !(0..pokemon.moves().len()).any(usable) {
-        return Err(StepError::Unported(Cow::Borrowed("Struggle")));
+    let struggle = struggle(user);
+    if ask::offers_only_struggle(&battle.state, position, user) {
+        return read_struggle(battle, position, user, choice);
+    }
+    // With every move disabled out of sight, whatever move it chooses is Struggle, once
+    // the choice has been checked against the moves it was shown, as Showdown's
+    // `chooseMove` does, with no Mega Evolution.
+    let none_usable = !(0..pokemon.moves().len()).any(usable);
+    if none_usable && choice == SlotChoice::Default {
+        return Ok(struggle);
     }
     let (index, target, mega) = match choice {
         SlotChoice::Move {
@@ -272,6 +285,9 @@ fn read_slot(
         }
         target => target,
     };
+    if none_usable {
+        return Ok(struggle);
+    }
     if !usable(index) {
         let why = format!("{position}: {} is disabled", slot.id);
         return Err(reveal::refuse_disabled(
@@ -290,6 +306,41 @@ fn read_slot(
         target,
         mega,
     })
+}
+
+/// Using Struggle.
+fn struggle(user: PokemonId) -> MoveAction {
+    MoveAction {
+        user,
+        id: Chosen::Move(moves::struggle::id()),
+        target: None,
+        mega: false,
+    }
+}
+
+/// The choice of a Pokémon offered only Struggle, as its first move with no target.
+/// Showdown takes it before looking at Mega Evolution, so a choice to Mega Evolve too is
+/// taken, and the Mega Evolution left out.
+fn read_struggle(
+    battle: &Battle<'_>,
+    position: Position,
+    user: PokemonId,
+    choice: SlotChoice,
+) -> Result<MoveAction, StepError> {
+    let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
+    match choice {
+        SlotChoice::Move { index, .. } if index > 0 => Err(invalid(format!(
+            "{} doesn't have a move {}",
+            battle.state.pokemon(user).name(),
+            index + 1
+        ))),
+        SlotChoice::Move {
+            target: Some(_), ..
+        } => Err(invalid("struggle can't be given a target".to_owned())),
+        SlotChoice::Move { .. } | SlotChoice::Default => Ok(struggle(user)),
+        SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
+        SlotChoice::Pass => Err(invalid("it can't pass while it can act".to_owned())),
+    }
 }
 
 /// The choice of a Pokémon that has to recharge, whose only option is Recharge, as its
