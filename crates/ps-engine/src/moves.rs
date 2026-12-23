@@ -19,8 +19,8 @@
 //! status, or make the target flinch or confused, and one-hit knockout moves such as
 //! Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). Attacks with code of their own
 //! are used if it's ported too, with hooks for the points of an attack it acts at
-//! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Thunder's and Tri
-//! Attack's are. Anything else stops the battle with an error naming it when it's used.
+//! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's, Thunder's
+//! and Tri Attack's are. Anything else stops the battle with an error naming it when it's used.
 
 mod batonpass;
 pub(crate) mod charge;
@@ -49,6 +49,7 @@ pub(crate) mod substitute;
 mod superfang;
 pub(crate) mod tailwind;
 mod terrain;
+pub(crate) mod throatchop;
 mod thunder;
 mod triattack;
 pub(crate) mod trickroom;
@@ -188,6 +189,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "pollenpuff" => pollenpuff::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "superfang" => superfang::HOOKS,
+        "throatchop" => throatchop::HOOKS,
         "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,

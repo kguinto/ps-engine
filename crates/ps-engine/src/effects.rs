@@ -313,11 +313,14 @@ impl Hooks {
     };
 }
 
-/// The ported effects of a Pokémon, its ability's first, with each one's hooks.
+/// The ported effects of a Pokémon, its ability's first, with each one's hooks. Its
+/// ability is left out while a move being used ignores it, as Mold Breaker's does
+/// (`broken_abilities.rs`).
 pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)> {
     let pokemon = battle.state.pokemon(holder);
-    let ability =
-        ability(pokemon.ability()).map(|hooks| (Effect::Ability(pokemon.ability()), hooks));
+    let ability = ability(pokemon.ability())
+        .filter(|_| !battle.ability_ignored(holder))
+        .map(|hooks| (Effect::Ability(pokemon.ability()), hooks));
     let item = pokemon
         .item()
         .and_then(|id| item(id).map(|hooks| (Effect::Item(id), hooks)));

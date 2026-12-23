@@ -2,10 +2,10 @@
 //! the moves the engine can use (`moves.rs`).
 //!
 //! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
-//! (`moves/chillyreception.rs`). Sleep, a flinch, a foe's Imprison, confusion or
-//! paralysis may stop the move (`move_checks.rs`). PP is taken, or the move can't be used
-//! if there's none left. The log says the move was used. Metronome's condition counts it
-//! (Showdown's `TryMove`). The move's own checks that it can be used come next, as Rest's
+//! (`moves/chillyreception.rs`). Sleep, a flinch, Throat Chop, a foe's Imprison,
+//! confusion or paralysis may stop the move (`move_checks.rs`). PP is taken, or the move
+//! can't be used if there's none left. The log says the move was used. Metronome's
+//! condition counts it (Showdown's `TryMove`). The move's own checks that it can be used come next, as Rest's
 //! and Protect's (`move_checks.rs`). Then the steps that decide which targets it reaches
 //! run (`hit_steps.rs`); the move counts as having worked if it reaches one
 //! (`move_result.rs`). Then
@@ -86,6 +86,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     let usable = moves::usable(battle, id)?;
     move_result::begin(battle, user);
+    // Showdown's active move, which Mold Breaker makes ignore others' abilities until
+    // the action ends (`turn.rs` clears it).
+    battle.start_active_move(user);
     let name = Effect::Move(id).name();
     let aim = targets::aim(
         battle,
