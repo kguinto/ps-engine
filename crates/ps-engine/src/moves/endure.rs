@@ -21,6 +21,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: None,
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
 
 /// The move, as the log names it.

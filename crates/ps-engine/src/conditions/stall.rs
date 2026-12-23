@@ -18,6 +18,8 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: None,
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
 
 /// How many turns it lasts, this one included.

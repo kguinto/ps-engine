@@ -377,7 +377,14 @@ fn change_text(change: &Change) -> String {
                 (_, Some(turns)) => format!("{turns} turns left"),
                 (_, None) => "until it's ended".to_owned(),
             };
-            format!("{} on {on}: {left}", effect.name())
+            // Baton Pass's copy says so, as the one it came from ends without a change, and
+            // a condition started again says its state changed.
+            let passed = match what {
+                ConditionChange::Copied => "passed on, ",
+                ConditionChange::Restarted => "started again, ",
+                _ => "",
+            };
+            format!("{} on {on}: {passed}{left}", effect.name())
         }
         _ => "a change the viewer doesn't know yet".to_owned(),
     }

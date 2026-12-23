@@ -49,6 +49,21 @@ enum Ending {
 const TURNS: u8 = 5;
 const LONGER_TURNS: u8 = 8;
 
+/// What heals a Pokémon, as a heal's line names it.
+#[derive(Clone, Copy)]
+pub(crate) enum HealedBy {
+    /// A move, ability or item: `[from] item: Sitrus Berry`.
+    Effect(Effect),
+    /// A move's condition, which Showdown names as the move alone: `[from] Ingrain`.
+    MoveCondition(MoveId),
+}
+
+impl From<Effect> for HealedBy {
+    fn from(effect: Effect) -> Self {
+        Self::Effect(effect)
+    }
+}
+
 impl Battle<'_> {
     /// The foes of a Pokémon that are on the field and haven't fainted, from the left.
     pub(crate) fn foes(&self, pokemon: PokemonId) -> Vec<PokemonId> {
@@ -140,21 +155,22 @@ impl Battle<'_> {
     }
 
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
-    /// the HP it gave. `cause` is the effect that heals and who it's from: the line
-    /// names the effect, and who it's from if that's someone else. Nothing is healed at
-    /// full HP or with none left. Showdown rounds a share down, but heals at least 1 for
-    /// a share that isn't 0; the caller does that.
+    /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
+    /// who it's from if that's someone else. Nothing is healed at full HP or with none
+    /// left. Showdown rounds a share down, but heals at least 1 for a share that isn't 0;
+    /// the caller does that.
     pub(crate) fn heal(
         &mut self,
         target: PokemonId,
         amount: u32,
-        cause: (Effect, PokemonId),
+        cause: (impl Into<HealedBy>, PokemonId),
     ) -> u32 {
+        let (by, source) = (cause.0.into(), cause.1);
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
         // Ripen doubles what a berry heals, as Showdown's `TryHeal` event.
         let ripen = AbilityId::new("ripen").expect("an ability");
-        let berry = matches!(cause.0, Effect::Item(item)
+        let berry = matches!(by, HealedBy::Effect(Effect::Item(item))
             if self.patch.items[item.as_str()].is_berry == Some(true));
         let amount = if berry && pokemon.ability() == ripen {
             Modifier::DOUBLE.apply(amount)
@@ -169,11 +185,14 @@ impl Battle<'_> {
             target,
             u16::try_from(healed).expect("it's at most the maximum"),
         );
-        let (effect, source) = cause;
+        let from = match by {
+            HealedBy::Effect(effect) => Arg::Effect(effect),
+            HealedBy::MoveCondition(id) => Arg::MoveCondition(id),
+        };
         let mut args = vec![
             Arg::Pokemon(self.pokemon_ref(target)),
             Arg::Hp(self.hp_info(target)),
-            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+            Arg::Tag(Tag::From, Some(Box::new(from))),
         ];
         if source != target {
             let of = Arg::Pokemon(self.pokemon_ref(source));

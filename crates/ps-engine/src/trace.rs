@@ -383,6 +383,9 @@ pub enum ConditionChange {
     /// It started again while it was there, which changed its state, as Showdown's
     /// `onRestart`.
     Restarted,
+    /// It was passed on by Baton Pass or Shed Tail to the Pokémon coming in, which now
+    /// has a copy.
+    Copied,
     /// It ended, or was taken away.
     Ended,
 }
