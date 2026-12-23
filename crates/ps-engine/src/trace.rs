@@ -223,6 +223,8 @@ pub enum Handler {
     AnySwitchIn,
     /// Anyone used a move: `onAnyAfterMove`.
     AnyAfterMove,
+    /// The effect's holder used a move: `onAfterMove`.
+    AfterMove,
     /// The end of the turn: `onResidual`.
     Residual,
     /// The end of the turn, for an effect on the field: `onFieldResidual`.
@@ -259,6 +261,7 @@ impl Handler {
             Self::Start => "onStart",
             Self::AnySwitchIn => "onAnySwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",
+            Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",
             Self::SideResidual => "onSideResidual",
