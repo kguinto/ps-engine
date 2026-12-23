@@ -23,7 +23,7 @@
 //! and plays the rest of the turn. Moves such as Roar and Dragon Tail drag in a Pokémon at
 //! random. The status conditions are burn, paralysis, toxic poison and sleep, from moves
 //! such as Will-O-Wisp, Thunder Wave, Spore and Rest, and abilities such as Flame Body.
-//! Baton Pass and the other moves that switch their user out and do more, poison and freeze
+//! Baton Pass passes stat stages and conditions to the Pokémon coming in. Poison and freeze
 //! aren't supported yet, and few abilities, items and moves are ported. A battle stops with
 //! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability or
 //! item, when a Pokémon holding it comes in. A step that stops gives back, in a

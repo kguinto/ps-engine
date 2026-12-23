@@ -465,7 +465,7 @@ impl Pokemon {
         self.hp = hp;
     }
 
-    /// Its status, which only `conditions/lifecycle.rs` can change.
+    /// Its status, which only `conditions/status_operations.rs` can change.
     pub(crate) const fn status_mut(&mut self) -> &mut Option<Status> {
         &mut self.status
     }

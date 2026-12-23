@@ -4,7 +4,7 @@
 //! holder loses that many sixteenths of its maximum HP (a sixteenth being at least 1).
 //! The log names the damage as poison's: `-damage|p2a: Snorlax|206/235 tox|[from] psn`.
 //! The stage starts at 0, and goes back to 0 when its holder comes in again
-//! (`conditions/lifecycle.rs`). Poison and Steel types can't be poisoned
+//! (`conditions/status_operations.rs`). Poison and Steel types can't be poisoned
 //! (`type_chart.rs`), nor a Pokémon with Immunity (`side_effects.rs`).
 
 use crate::battle::Battle;
