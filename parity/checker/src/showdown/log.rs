@@ -67,8 +67,11 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
                 | LineKind::Block
                 | LineKind::Fail
         ) && i == 1;
-        // Charge's condition names its move without the kind: `-start|p1a: Jolteon|Charge`.
-        let plain = matches!(arg, Arg::Effect(Effect::Move(id)) if id.as_str() == "charge");
+        // Charge's and Throat Chop's conditions name their moves without the kind as they
+        // start and end, `-start|p1a: Jolteon|Charge`, though Throat Chop's `cant` has it.
+        let plain = matches!(line.kind, LineKind::VolatileStart | LineKind::VolatileEnd)
+            && matches!(arg, Arg::Effect(Effect::Move(id))
+                if ["charge", "throatchop"].contains(&id.as_str()));
         match arg {
             Arg::Effect(effect) if full && !plain => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),

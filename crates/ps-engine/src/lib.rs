@@ -143,7 +143,7 @@ pub use conditions::{
     Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, DragonCheer,
     EffectState, Field, Flinch, Gem, HelpingHand, Imprison, Ingrain, LightScreen, MustRecharge,
     Paralysis, PseudoWeather, Reflect, RevivalBlessing, Safeguard, SideCondition, SlotCondition,
-    StartOrder, Status, Tailwind, Terrain, Volatile, Weather,
+    StartOrder, Status, Tailwind, Terrain, ThroatChop, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,

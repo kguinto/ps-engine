@@ -1,7 +1,7 @@
 //! Attacks with code of their own: Steel Beam's cost to its user, Pollen Puff healing an
 //! ally, Super Fang halving its target's HP, Thunder's accuracy in rain and sun and Tri
-//! Attack's random status, and Feint, whose breaking of protection is in Showdown's
-//! battle engine.
+//! Attack's random status, Throat Chop stopping sound moves, and Feint, whose breaking
+//! of protection is in Showdown's battle engine.
 //!
 //! These check the engine's own rules and the names of its rolls. Whether it attacks
 //! as Showdown does is checked against recordings of Showdown, in `parity/`.
@@ -12,7 +12,7 @@ use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, ConditionId, Effect, GameType, Gender, Line,
     LineKind, LogEntry, MoveId, NatureId, Pick, PlayerSpec, PokemonId, PokemonSet, Position,
     RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId,
-    StatsTable, StatusId, StepError, StepOutput, Tag, step,
+    StatsTable, StatusId, StepError, StepOutput, Tag, ThroatChop, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -308,4 +308,49 @@ fn super_fang_doesnt_affect_a_ghost_type() {
     assert_eq!(turn.state.pokemon(P2A).hp(), state.pokemon(P2A).hp());
     assert_eq!(lines(&turn, LineKind::Immune).len(), 1);
     assert!(!names(&turn).iter().any(|name| name.contains(":superfang:")));
+}
+
+#[test]
+fn throat_chop_stops_and_disables_sound_moves_until_the_end_of_the_next_turn() {
+    let state = started(
+        vec![set("weavile", &["throatchop"]), snorlax()],
+        vec![set("noivern", &["hypervoice", "dragonpulse"]), snorlax()],
+    );
+    // Noivern chose Hyper Voice before it was hit: it's stopped, without taking PP.
+    let turn = play(&state, AT_P2A, &[]).unwrap();
+    let cant = lines(&turn, LineKind::Cant);
+    assert_eq!(cant.len(), 1);
+    assert!(matches!(&cant[0].args[0], Arg::Pokemon(p) if p.id == P2A));
+    let noivern = turn.state.pokemon(P2A);
+    assert_eq!(noivern.moves()[0].pp, noivern.moves()[0].max_pp);
+    let chop = noivern.volatiles().entry::<ThroatChop>().unwrap();
+    assert_eq!(chop.duration(), Some(1));
+    // Hyper Voice is disabled for the next turn, in sight; Dragon Pulse isn't.
+    assert!(noivern.moves()[0].disabled && !noivern.moves()[0].hidden);
+    assert!(!noivern.moves()[1].disabled);
+
+    let move_at = |index, target| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            move_at(0, Some(Position::P2A)),
+            move_at(0, None),
+        ])),
+        p2: Some(SideChoice::Slots(vec![
+            move_at(1, Some(Position::P1B)),
+            move_at(0, None),
+        ])),
+    };
+    let next = step(&turn.state, &choices, Rolls::likeliest()).unwrap();
+    // Hit again, it doesn't start again, and it ends as planned, saying so.
+    assert!(lines(&next, LineKind::VolatileStart).is_empty());
+    let end = lines(&next, LineKind::VolatileEnd);
+    assert_eq!(end.len(), 1);
+    assert!(matches!(&end[0].args[0], Arg::Pokemon(p) if p.id == P2A));
+    let noivern = next.state.pokemon(P2A);
+    assert!(noivern.volatiles().get::<ThroatChop>().is_none());
+    assert!(!noivern.moves()[0].disabled);
 }

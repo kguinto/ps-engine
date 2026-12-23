@@ -269,7 +269,7 @@
     "ability/poison-touch-does-not-always-poison": "unported: ability: Poison Touch",
     "ability/poison-touch-poisons": "unported: ability: Poison Touch",
     "ability/prankster-status-moves-first": "unported: move: Confuse Ray",
-    "ability/pressure-uses-more-pp": "unported: move: Throat Chop",
+    "ability/pressure-uses-more-pp": "match",
     "ability/protean-changes-type-once": "unported: ability: Protean",
     "ability/protean-waits-for-called-move": "unported: ability: Protean",
     "ability/psychic-surge-starts-terrain": "match",
@@ -523,7 +523,7 @@
     "attack/technician-and-grassy-terrain": "unported: Grassy Terrain's healing",
     "attack/technician-and-normal-gem": "match",
     "attack/technician-and-silk-scarf": "unported: item: Silk Scarf",
-    "attack/throat-chop-and-gravity": "unported: move: Throat Chop",
+    "attack/throat-chop-and-gravity": "unported: move: Gravity",
     "attack/thunder-wave-does-not-affect-electric-or-ground-types": "match",
     "attack/thunder-wave-on-a-paralysed-pokemon": "match",
     "attack/tri-attack-usually-does-nothing-more": "match",
@@ -1414,8 +1414,8 @@
     "move/terrain-pulse-without-terrain": "unported: move: Terrain Pulse",
     "move/thief-gets-nothing": "unported: item: Houndoominite",
     "move/thief-steals-item": "unported: item: Metal Coat",
-    "move/throat-chop-stops-called-move": "unported: move: Throat Chop",
-    "move/throat-chop-stops-sound-moves": "unported: move: Throat Chop",
+    "move/throat-chop-stops-called-move": "unported: move: Sleep Powder",
+    "move/throat-chop-stops-sound-moves": "match",
     "move/thunder-in-rain": "unported: move: Rain Dance",
     "move/thunder-in-sun": "unported: move: Sunny Day",
     "move/thunder-wave-fails-on-a-burned-pokemon": "unported: move: Will-O-Wisp",
@@ -1815,9 +1815,9 @@
       "unported": 138
     },
     "move": {
-      "ported": 25,
+      "ported": 26,
       "quiet": 0,
-      "unported": 255
+      "unported": 254
     }
   }
 }

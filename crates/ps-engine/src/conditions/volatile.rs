@@ -13,6 +13,7 @@ use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem, stall};
 use crate::moves::{
     charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
+    throatchop,
 };
 use crate::{ConditionId, Effect, MoveId, recharge};
 
@@ -47,6 +48,8 @@ pub enum Volatile {
     Protect(Protect),
     /// It used Protect or Endure, and using one again soon may not work.
     Stall(Stall),
+    /// It was hit by Throat Chop, and can't use sound moves.
+    ThroatChop(ThroatChop),
 }
 
 impl Volatile {
@@ -65,6 +68,7 @@ impl Volatile {
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
+            Self::ThroatChop(_) => &throatchop::CONDITION,
         }
     }
 }
@@ -85,6 +89,7 @@ impl ConditionKind for Volatile {
             Self::MustRecharge(_) => "mustrecharge",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
+            Self::ThroatChop(_) => "throatchop",
         }
     }
 
@@ -104,7 +109,8 @@ impl ConditionKind for Volatile {
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
-            | Self::Protect(_) => {
+            | Self::Protect(_)
+            | Self::ThroatChop(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
         }
@@ -151,6 +157,10 @@ pub struct Stall {
     /// 3 after one use, tripled with each use after, up to 729.
     pub counter: u16,
 }
+
+/// Throat Chop's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThroatChop {}
 
 /// Flinching's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -321,6 +331,17 @@ impl ConditionState for Stall {
     }
 }
 
+impl ConditionState for ThroatChop {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::ThroatChop(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -342,6 +363,7 @@ mod tests {
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),
+            Volatile::ThroatChop(ThroatChop {}),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());

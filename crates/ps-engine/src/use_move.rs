@@ -2,8 +2,9 @@
 //! the moves the engine can use (`moves.rs`).
 //!
 //! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
-//! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
-//! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
+//! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, Throat Chop stops a
+//! sound move (`moves/throatchop.rs`), a foe's Imprison may stop the move
+//! (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
 //! taken, or the move can't be used if there's none left. The log says the move was
 //! used. Then the steps that decide which targets it reaches run (`hit_steps.rs`), and
 //! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
@@ -87,9 +88,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     )?;
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
-    // A flinch, then a foe's Imprison, then paralysis may stop the move, by Showdown's
-    // priorities in `BeforeMove`.
+    // A flinch, then Throat Chop, then a foe's Imprison, then paralysis may stop the
+    // move, by Showdown's priorities in `BeforeMove`.
     if flinched(battle, user)
+        || moves::throatchop::stops_move(battle, user, id)
         || moves::imprison::stops_move(battle, user, id)?
         || paralysis::stops_move(battle, user, position)?
     {
