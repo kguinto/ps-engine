@@ -11,6 +11,7 @@
  "ability/hyper-cutter-blocks-side-effect-silently",
  "ability/hyper-cutter-keeps-attack",
  "ability/inner-focus-blocks-intimidate",
+ "ability/intimidate-substitute",
  "ability/marvel-scale-raises-defense-when-paralysed",
  "ability/mirror-armor-does-not-return-twice",
  "ability/psychic-surge-starts-terrain",
@@ -54,6 +55,7 @@
  "attack/multi-hit-move-knocks-out-with-its-first-hit",
  "attack/neutral-hit",
  "attack/normal-gem-and-helping-hand",
+ "attack/normal-gem-and-substitute",
  "attack/resist-berry",
  "attack/resisted-hit",
  "attack/rough-skin-on-contact",
@@ -106,6 +108,7 @@
  "item/bright-powder-makes-moves-miss",
  "item/charcoal-boosts-fire",
  "item/charti-berry-halves-rock",
+ "item/chilan-berry-halves-hyper-voice-through-substitute",
  "item/chilan-berry-halves-normal",
  "item/choice-scarf-boosts-and-locks",
  "item/chople-berry-halves-fighting",
@@ -125,6 +128,7 @@
  "item/rindo-berry-halves-grass",
  "item/roseli-berry-halves-fairy",
  "item/scope-lens-makes-critical-hits-likelier",
+ "item/shell-bell-heals-from-damage",
  "item/shuca-berry-halves-ground",
  "item/tanga-berry-halves-bug",
  "item/wacan-berry-halves-electric",
@@ -152,6 +156,10 @@
  "move/roar-cancels-the-move-of-the-pokemon-it-drags-out",
  "move/roar-fails-with-no-one-left",
  "move/spite-drains-pp",
+ "move/substitute-broken-by-one-hit-knockout",
+ "move/substitute-recoil-and-drain",
+ "move/substitute-stops-intimidate",
+ "move/substitute-takes-damage",
  "move/tailwind-doubles-speed",
  "move/trick-room-reverses-order",
  "move/trick-room-used-again-ends-it",
@@ -232,7 +240,7 @@
   "ability:hypercutter": {"scenarios":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"],"subject_of":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"]},
   "ability:immunity": {"scenarios":["attack/accuracy-miss","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/drain-heals-user","attack/flinch-slower-target","attack/helping-hand","attack/hits-five-times","attack/life-orb","attack/neutral-hit","attack/resist-berry","attack/resisted-hit","attack/rough-skin-on-contact","attack/secondary-lowers-stat","attack/special-attack","attack/spread-hits-both-foes","attack/spread-hits-partner","attack/spread-one-misses","attack/targets-partner","start/bring-four-of-six","start/no-entry-effects","start/stat-points-and-natures","turn/agility-changes-order","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/speed-changed-mid-turn","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"missed":{"onUpdate":["{ this.add(\"-activate\", pokemon, \"ability: Immunity\"); pokemon.cureStatus(); }"]},"not_run":["onSetStatus"]},
   "ability:innerfocus": {"scenarios":["ability/inner-focus-blocks-intimidate","move/helping-hand-has-no-target-in-singles"],"not_run":["onTryAddVolatile"],"subject_of":["ability/inner-focus-blocks-intimidate"]},
-  "ability:intimidate": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/scrappy-blocks-intimidate","ability/trace-copies-a-replacement","attack/crit-ignores-attackers-lowered-attack","move/dragon-tail-brings-in-intimidate-at-once","move/volt-switch-brings-in-intimidate-before-the-turn-goes-on","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-on-a-pokemon-at-minus-six","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied","turn/replacements-count-earlier-switch-ins","turn/two-replacements-come-in-together","turn/white-herb-after-intimidate"],"missed":{"onStart":["{ this.add(\"-immune\", target); }"]},"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/trace-copies-a-replacement","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"]},
+  "ability:intimidate": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","ability/scrappy-blocks-intimidate","ability/trace-copies-a-replacement","attack/crit-ignores-attackers-lowered-attack","move/dragon-tail-brings-in-intimidate-at-once","move/substitute-stops-intimidate","move/volt-switch-brings-in-intimidate-before-the-turn-goes-on","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-on-a-pokemon-at-minus-six","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied","turn/replacements-count-earlier-switch-ins","turn/two-replacements-come-in-together","turn/white-herb-after-intimidate"],"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","ability/trace-copies-a-replacement","move/substitute-stops-intimidate","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"]},
   "ability:marvelscale": {"scenarios":["ability/marvel-scale-raises-defense-when-paralysed","attack/sitrus-berry-between-hits","turn/recover-heals-and-fails"],"subject_of":["ability/marvel-scale-raises-defense-when-paralysed"]},
   "ability:mirrorarmor": {"scenarios":["ability/mirror-armor-does-not-return-twice","move/parting-shot-switches-against-mirror-armor"],"subject_of":["ability/mirror-armor-does-not-return-twice"]},
   "ability:noguard": {"scenarios":["attack/crit-ignores-attackers-lowered-attack","attack/foul-play-uses-the-targets-attack","attack/last-pokemon-knocked-out-ends-the-battle","attack/move-retargets-when-its-target-faints","choice/choices-after-the-battle-is-over-are-refused","start/default-choices"]},
@@ -262,7 +270,7 @@
   "item:brightpowder": {"scenarios":["item/bright-powder-makes-moves-miss"],"subject_of":["item/bright-powder-makes-moves-miss"]},
   "item:charcoal": {"scenarios":["attack/charcoal-and-helping-hand","item/charcoal-boosts-fire"],"subject_of":["attack/charcoal-and-helping-hand","item/charcoal-boosts-fire"]},
   "item:chartiberry": {"scenarios":["item/charti-berry-halves-rock"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/charti-berry-halves-rock"]},
-  "item:chilanberry": {"scenarios":["item/chilan-berry-halves-normal"],"missed":{"onSourceModifyDamage":["|| move.flags[\"bypasssub\"]","|| move.infiltrates && this.gen >= 6"]},"subject_of":["item/chilan-berry-halves-normal"]},
+  "item:chilanberry": {"scenarios":["item/chilan-berry-halves-hyper-voice-through-substitute","item/chilan-berry-halves-normal"],"missed":{"onSourceModifyDamage":["|| move.infiltrates && this.gen >= 6"]},"subject_of":["item/chilan-berry-halves-hyper-voice-through-substitute","item/chilan-berry-halves-normal"]},
   "item:choicescarf": {"scenarios":["choice/default-skips-moves-the-request-shows-disabled","item/choice-scarf-boosts-and-locks","turn/chlorophyll-and-choice-scarf","turn/choice-scarf-and-tailwind","turn/swift-swim-and-tailwind"],"missed":{"onStart":["{ this.debug(\"removing choicelock\"); }"]},"subject_of":["item/choice-scarf-boosts-and-locks","turn/chlorophyll-and-choice-scarf","turn/choice-scarf-and-tailwind"]},
   "item:chopleberry": {"scenarios":["item/chople-berry-halves-fighting"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/chople-berry-halves-fighting"]},
   "item:cobaberry": {"scenarios":["item/coba-berry-halves-flying"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/coba-berry-halves-flying"]},
@@ -273,7 +281,7 @@
   "item:kebiaberry": {"scenarios":["item/kebia-berry-halves-poison"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/kebia-berry-halves-poison"]},
   "item:kingsrock": {"scenarios":["attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"]},
   "item:lifeorb": {"scenarios":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"],"subject_of":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"]},
-  "item:normalgem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["attack/normal-gem-and-helping-hand","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"]},
+  "item:normalgem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"]},
   "item:occaberry": {"scenarios":["attack/resist-berry"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["attack/resist-berry"]},
   "item:passhoberry": {"scenarios":["attack/life-orb-and-passho-berry","item/passho-berry-halves-water","item/passho-berry-ignores-normal-hits"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["attack/life-orb-and-passho-berry","item/passho-berry-halves-water","item/passho-berry-ignores-normal-hits"]},
   "item:payapaberry": {"scenarios":["item/payapa-berry-halves-psychic"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/payapa-berry-halves-psychic"]},
@@ -281,6 +289,7 @@
   "item:rindoberry": {"scenarios":["item/rindo-berry-halves-grass"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/rindo-berry-halves-grass"]},
   "item:roseliberry": {"scenarios":["item/roseli-berry-halves-fairy"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/roseli-berry-halves-fairy"]},
   "item:scopelens": {"scenarios":["item/scope-lens-makes-critical-hits-likelier"],"subject_of":["item/scope-lens-makes-critical-hits-likelier"]},
+  "item:shellbell": {"scenarios":["item/shell-bell-heals-from-damage"],"subject_of":["item/shell-bell-heals-from-damage"]},
   "item:shucaberry": {"scenarios":["item/shuca-berry-halves-ground"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/shuca-berry-halves-ground"]},
   "item:sitrusberry": {"scenarios":["attack/sitrus-berry-between-hits","start/intimidate-speed-tie"],"missed":{"onTryEatItem":["return false;"]},"subject_of":["attack/sitrus-berry-between-hits"]},
   "item:tangaberry": {"scenarios":["item/tanga-berry-halves-bug"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/tanga-berry-halves-bug"]},
@@ -298,11 +307,12 @@
   "move:psychicterrain": {"scenarios":["ability/psychic-surge-starts-terrain","move/psychic-terrain-from-psychic-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied"],"missed":{"condition.onTryHit":["|| effect.target === \"self\"","if (target.isSemiInvulnerable() || target.isAlly(source)","return; if (!target.isGrounded()) { const baseMove = this.dex.moves.get(effect.id); if (baseMove.priority > 0) { this.hi…"],"condition.onFieldStart":["else { this.add(\"-fieldstart\", \"move: Psychic Terrain\"); }"]},"not_run":["condition.onBasePower"],"subject_of":["move/psychic-terrain-from-psychic-surge"]},
   "move:revivalblessing": {"scenarios":["choice/revival-blessing-choices","move/revival-blessing-fails-with-no-fainted","move/revival-blessing-revives-ally-still-on-field"],"subject_of":["move/revival-blessing-fails-with-no-fainted","move/revival-blessing-revives-ally-still-on-field"]},
   "move:spite": {"scenarios":["move/spite-drains-pp","turn/chosen-move-runs-out-of-pp"],"missed":{"onHit":["return false; (2)"]},"subject_of":["move/spite-drains-pp"]},
+  "move:substitute": {"scenarios":["ability/intimidate-substitute","attack/normal-gem-and-substitute","item/chilan-berry-halves-hyper-voice-through-substitute","item/shell-bell-heals-from-damage","move/substitute-broken-by-one-hit-knockout","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"],"missed":{"onTryHit":["{ this.add(\"-fail\", source, \"move: Substitute\", \"[weak]\"); return this.NOT_FAIL; }"],"condition.onStart":["{ this.add(\"-start\", target, \"Substitute\", \"[from] move: Shed Tail\"); }","{ this.add(\"-end\", target, target.volatiles[\"partiallytrapped\"].sourceEffect, \"[partiallytrapped]\", \"[silent]\"); delete …"]},"subject_of":["attack/normal-gem-and-substitute","move/substitute-broken-by-one-hit-knockout","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"]},
   "move:tailwind": {"scenarios":["attack/blaze-and-thick-fat","move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"],"subject_of":["move/tailwind-doubles-speed","turn/choice-scarf-and-tailwind","turn/paralysis-and-tailwind","turn/swift-swim-and-tailwind","turn/trick-room-and-tailwind"]},
   "move:trickroom": {"scenarios":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"],"subject_of":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"]},
   "condition:choicelock": {"scenarios":["choice/default-skips-moves-the-request-shows-disabled","item/choice-scarf-boosts-and-locks","turn/chlorophyll-and-choice-scarf","turn/choice-scarf-and-tailwind","turn/swift-swim-and-tailwind"],"missed":{"onStart":["return false;"],"onBeforeMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","&& move.id !== \"struggle\"","{ this.addMove(\"move\", pokemon, move.name); this.attrLastMove(\"[still]\"); this.debug(\"Disabled by Choice item lock\"); th…"],"onDisableMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","{ return; }"]},"subject_of":["item/choice-scarf-boosts-and-locks"]},
   "condition:flinch": {"scenarios":["attack/flinch-slower-target","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/flinch-slower-target"]},
-  "condition:gem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["item/normal-gem-boosts-one-attack"]},
+  "condition:gem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["item/normal-gem-boosts-one-attack"]},
   "condition:mustrecharge": {"scenarios":["choice/move-named-while-recharging-needs-a-target","condition/must-recharge-after-hyper-beam","turn/recharge-and-paralysis"],"subject_of":["condition/must-recharge-after-hyper-beam","turn/recharge-and-paralysis"]},
   "condition:par": {"scenarios":["ability/marvel-scale-raises-defense-when-paralysed","attack/fur-coat-in-snow","attack/move-retargets-when-its-target-faints","attack/thunder-wave-on-a-paralysed-pokemon","condition/paralysis-slows-and-stops","turn/chlorophyll-and-paralysis","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"missed":{"onStart":["{ this.add(\"-status\", target, \"par\", \"[from] ability: \" + sourceEffect.name, `[of] ${source}`); }"]},"subject_of":["condition/paralysis-slows-and-stops","turn/chlorophyll-and-paralysis","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"outcomes":{"stopped":{"seen":[false,true]}}},
   "condition:raindance": {"scenarios":["ability/drizzle-starts-rain","ability/trace-copies-drizzle","condition/rain-from-drizzle","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/swift-swim-and-tailwind"],"missed":{"durationCallback":["{ return 8; }"],"onFieldStart":["else { this.add(\"-weather\", \"RainDance\"); }"]},"not_run":["onWeatherModifyDamage","onFieldEnd"],"subject_of":["condition/rain-from-drizzle"]},
@@ -320,7 +330,6 @@
    "skillSwap",
    "swapPosition",
    "getAtSlot",
-   "directDamage",
    "validTarget",
    "sendUpdates",
    "getOverflowedTurnCount"
@@ -345,7 +354,6 @@
     "&& eventid !== \"FieldEnd\""
    ],
    "runEvent": [
-    "target = this;",
     "{ if (Array.isArray(target)) throw new Error(\"\"); handlers.unshift(this.resolvePriority({ effect: sourceEffect, callback…",
     "&& !(targetRelayVars[handler.index] === 0 && eventid === \"DamagingHit\")",
     "continue;",
@@ -396,11 +404,14 @@
     "|| isSelf"
    ],
    "spreadDamage": [
-    "{ retVals[i] = 0; continue; }",
     "{ retVals[i] = false; continue; }",
     "? \"psn\"",
     "case \"partiallytrapped\": this.add(\"-damage\", target, target.getHealth, \"[from] \" + target.volatiles[\"partiallytrapped\"].…",
     "case \"confused\": this.add(\"-damage\", target, target.getHealth, \"[from] confusion\"); break;"
+   ],
+   "directDamage": [
+    "return 0;",
+    "case \"strugglerecoil\": this.add(\"-damage\", target, target.getHealth, \"[from] recoil\"); break;"
    ],
    "heal": [
     "damage = 1;",
@@ -408,8 +419,7 @@
     "return false;",
     "case \"leechseed\":",
     "case \"rest\": this.add(\"-heal\", target, target.getHealth, \"[silent]\"); break;",
-    "case \"wish\": break;",
-    "{ this.add(\"-heal\", target, target.getHealth, `[from] ${effect.fullname}`, `[of] ${source}`); }"
+    "case \"wish\": break;"
    ],
    "validTargetLoc": [
     "case \"randomNormal\":",
@@ -464,7 +474,6 @@
     "1843-1868"
    ],
    "runEvent": [
-    "394-408",
     "770-1059",
     "2061-2132",
     "2134-2143",
@@ -515,11 +524,14 @@
     "2264-2273"
    ],
    "spreadDamage": [
-    "521-572",
     "601-656",
     "1847-1854",
     "1909-2101",
     "2219-2329"
+   ],
+   "directDamage": [
+    "212-221",
+    "1462-1571"
    ],
    "heal": [
     "288-299",
@@ -527,8 +539,7 @@
     "457-470",
     "653-670",
     "677-769",
-    "898-925",
-    "1218-1331"
+    "898-925"
    ],
    "validTargetLoc": [
     "674-694",
@@ -658,18 +669,14 @@
     "? 1"
    ],
    "spreadMoveHit": [
-    "{ damage[i] = true; targets[i] = null; }",
-    "targets[i] = false;",
     "targets[i] = false; (2)",
     "targets[i] = false; (3)",
     "{ for (const t of damagedTargets) { this.battle.singleEvent(\"AfterHit\", moveData, {}, t, pokemon, move); } }"
    ],
    "getSpreadDamage": [
-    "continue;",
     "{ if (damage[i] === false && !isSecondary && !isSelf) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[sti…"
    ],
    "runMoveEffects": [
-    "continue;",
     "&& d !== 0",
     "{ if (d !== null) { this.battle.add(\"-fail\", source); this.battle.attrLastMove(\"[still]\"); } this.battle.debug(\"heal int…",
     "{ hitResult = this.battle.field.setTerrain(moveData.terrain, source, move); didSomething = this.combineResults(didSometh…",
@@ -796,18 +803,14 @@
     "5055-5058"
    ],
    "spreadMoveHit": [
-    "1496-1564",
-    "1686-1705",
     "1887-1906",
     "2061-2080",
     "3335-3483"
    ],
    "getSpreadDamage": [
-    "150-159",
     "346-624"
    ],
    "runMoveEffects": [
-    "216-225",
     "1104-1114",
     "1116-1474",
     "2993-3159",

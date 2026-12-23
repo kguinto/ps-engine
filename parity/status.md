@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 215 of 1556 |
-| Battle engine scenarios matched | 119 of 195 |
+| Scenarios matched | 223 of 1556 |
+| Battle engine scenarios matched | 120 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 30 of 47 |
-| &emsp;in `attack/` | 48 of 106 |
+| &emsp;in `attack/` | 49 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 96 of 1361 |
-| &emsp;in `ability/` | 28 of 427 |
-| &emsp;in `item/` | 29 of 152 |
-| &emsp;in `move/` | 32 of 634 |
+| Effect scenarios matched | 103 of 1361 |
+| &emsp;in `ability/` | 29 of 427 |
+| &emsp;in `item/` | 31 of 152 |
+| &emsp;in `move/` | 36 of 634 |
 | &emsp;in `condition/` | 7 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -28,9 +28,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 208 of 331 |
-| Battle engine blocks not run | 0 | 317 |
+| Battle engine blocks not run | 0 | 311 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 51 of 63 |
-| Effects tested in full | 665 of 665 | 41 of 665 |
+| Effects tested in full | 665 of 665 | 43 of 665 |
 
 ## What stopped the random battles
 
@@ -444,7 +444,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/insomnia-blocks-sleep | unported: ability: Insomnia |
 | ability/insomnia-wakes-up | unported: ability: Insomnia |
 | ability/intimidate-given-by-skill-swap | unported: move: Skill Swap |
-| ability/intimidate-substitute | unported: move: Substitute |
+| ability/intimidate-substitute | match |
 | ability/iron-fist-boosts-punches | unported: ability: Iron Fist |
 | ability/justified-dark-hit | unported: ability: Justified |
 | ability/keen-eye-blocks-silently | unported: ability: Keen Eye |
@@ -652,7 +652,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | ability/suction-cups-stops-dragging | match |
 | ability/super-luck-raises-critical-chance | unported: ability: Super Luck |
 | ability/supersweet-syrup-once | unported: ability: Supersweet Syrup |
-| ability/supersweet-syrup-substitute | unported: move: Substitute |
+| ability/supersweet-syrup-substitute | unported: ability: Supersweet Syrup |
 | ability/supreme-overlord-after-a-loss | unported: ability: Supreme Overlord |
 | ability/supreme-overlord-ends-with-gastro-acid | unported: ability: Supreme Overlord |
 | ability/surge-surfer-doubles-speed | unported: ability: Surge Surfer |
@@ -763,7 +763,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: ability: Symbiosis |
 | attack/neutral-hit | match |
 | attack/normal-gem-and-helping-hand | match |
-| attack/normal-gem-and-substitute | unported: move: Substitute |
+| attack/normal-gem-and-substitute | match |
 | attack/parental-bond-and-shield-dust | unported: ability: Parental Bond |
 | attack/parental-bond-with-a-multi-hit-move | unported: item: Kangaskhanite |
 | attack/payapa-berry-and-light-screen | unported: move: Light Screen |
@@ -916,7 +916,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | item/cheri-berry-cures-paralysis | unported: item: Cheri Berry |
 | item/chesto-berry-cures-sleep | unported: item: Chesto Berry |
 | item/chilan-berry-behind-substitute | unported: ability: Infiltrator |
-| item/chilan-berry-halves-hyper-voice-through-substitute | unported: move: Substitute |
+| item/chilan-berry-halves-hyper-voice-through-substitute | match |
 | item/chilan-berry-halves-normal | match |
 | item/choice-band-boosts-and-locks | unported: item: Choice Band |
 | item/choice-band-from-trick-unlocks | unported: item: Choice Band |
@@ -1021,7 +1021,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | item/scope-lens-makes-critical-hits-likelier | match |
 | item/sharp-beak-boosts-flying | unported: item: Sharp Beak |
 | item/shed-shell-allows-switching | unported: item: Shed Shell |
-| item/shell-bell-heals-from-damage | unported: move: Substitute |
+| item/shell-bell-heals-from-damage | match |
 | item/shuca-berry-behind-substitute | unported: ability: Infiltrator |
 | item/shuca-berry-halves-ground | match |
 | item/silk-scarf-boosts-normal | unported: item: Silk Scarf |
@@ -1572,7 +1572,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/salt-cure-hurts-each-turn | unported: move: Salt Cure |
 | move/sandstorm-speeds-up-sand-rush | unported: ability: Sand Rush |
 | move/shed-tail-fails-at-low-hp | unported: move: Shed Tail |
-| move/shed-tail-fails-behind-substitute | unported: move: Substitute |
+| move/shed-tail-fails-behind-substitute | unported: move: Shed Tail |
 | move/shed-tail-fails-with-no-one-left | unported: move: Shed Tail |
 | move/shed-tail-leaves-substitute | unported: move: Shed Tail |
 | move/shed-tail-passes-only-the-substitute | unported: move: Focus Energy |
@@ -1643,18 +1643,18 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | move/struggle-when-no-move-left | unported: move: Taunt |
 | move/stuff-cheeks-eats-berry | unported: move: Stuff Cheeks |
 | move/stuff-cheeks-with-defense-maxed | unported: move: Stuff Cheeks |
-| move/substitute-blocks-will-o-wisp | unported: move: Substitute |
-| move/substitute-broken-by-one-hit-knockout | unported: move: Substitute |
+| move/substitute-blocks-will-o-wisp | unported: move: Will-O-Wisp |
+| move/substitute-broken-by-one-hit-knockout | match |
 | move/substitute-does-not-stop-sound | unported: ability: Infiltrator |
 | move/substitute-fails-with-little-health | unported: move: Endure |
-| move/substitute-frees-user-from-wrap | unported: move: Substitute |
+| move/substitute-frees-user-from-wrap | unported: move: Wrap |
 | move/substitute-left-by-shed-tail | unported: move: Shed Tail |
-| move/substitute-recoil-and-drain | unported: move: Substitute |
-| move/substitute-stops-imposter | unported: move: Substitute |
-| move/substitute-stops-intimidate | unported: move: Substitute |
+| move/substitute-recoil-and-drain | match |
+| move/substitute-stops-imposter | unported: ability: Imposter |
+| move/substitute-stops-intimidate | match |
 | move/substitute-stops-knock-off-taking-item | unported: item: Leftovers |
 | move/substitute-stops-transform | unported: move: Transform |
-| move/substitute-takes-damage | unported: move: Substitute |
+| move/substitute-takes-damage | match |
 | move/sucker-punch-fails-if-target-moved | unported: move: Sucker Punch |
 | move/sucker-punch-hits-attacking-target | unported: move: Sucker Punch |
 | move/sunny-day-speeds-up-chlorophyll-in-the-same-turn | unported: move: Sunny Day |

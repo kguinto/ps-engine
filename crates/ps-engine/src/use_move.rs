@@ -143,7 +143,13 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let reached = hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?;
     if usable.data.category == MoveCategory::Status {
         if let Some(&target) = reached.first() {
-            apply(battle, &usable, user, target, occurrence)?;
+            // A status move fails at a substitute that it doesn't get past.
+            if moves::substitute::hits_substitute(battle, &usable, user, target) {
+                battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+                battle.attr_last_move(Tag::Still, None);
+            } else {
+                apply(battle, &usable, user, target, occurrence)?;
+            }
             battle.resolve_hit_faints(user);
         }
     } else {

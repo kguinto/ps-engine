@@ -146,6 +146,28 @@ impl Battle<'_> {
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
     }
 
+    /// Changes the state and the turns left of a condition on a Pokémon that's there,
+    /// keeping when it started, as a condition's `onRestart` does in Showdown when it's
+    /// started again, or as its handlers change its `effectState`, such as a
+    /// substitute's HP.
+    pub(crate) fn restart_volatile(
+        &mut self,
+        pokemon: PokemonId,
+        condition: Volatile,
+        duration: Option<u8>,
+    ) {
+        let id = condition.id();
+        assert!(
+            duration.is_none() || condition.hooks().lasts,
+            "{id} doesn't last a number of turns"
+        );
+        let volatiles = self.state.pokemon_mut(pokemon).volatiles_mut();
+        let state = volatiles.find_mut(id).expect("it's there");
+        state.condition = condition;
+        state.duration = duration;
+        self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Restarted);
+    }
+
     /// Takes a condition away without its end handler, if it's there, as when using Trick
     /// Room again ends it, or a Pokémon recharges. The caller writes any line.
     pub(crate) fn remove_condition(&mut self, at: At) {

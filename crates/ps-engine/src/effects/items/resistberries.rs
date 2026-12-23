@@ -4,8 +4,8 @@
 //! after it's eaten, and halves the damage. They work the same way, so they share this
 //! file.
 //!
-//! None is eaten for a hit on a substitute, unless the move goes through it; Substitute
-//! isn't ported, so that can't happen yet.
+//! None is eaten for a hit on its holder's substitute, unless the move goes through it
+//! (`moves/substitute.rs`).
 
 use crate::battle::Battle;
 use crate::damage::Hit;
@@ -59,7 +59,9 @@ fn weaken(
 ) -> Option<Modifier> {
     let berry = battle.state.pokemon(holder).item()?;
     let &(_, kind) = BERRIES.iter().find(|(id, _)| *id == berry.as_str())?;
-    let weakens = hit.kind() == kind && (kind == TypeName::Normal || effectiveness > 0);
+    // A hit on its holder's substitute doesn't eat it.
+    let behind = crate::moves::substitute::hits_substitute(battle, hit.usable, hit.user, holder);
+    let weakens = !behind && hit.kind() == kind && (kind == TypeName::Normal || effectiveness > 0);
     if !weakens || !battle.eat_item(holder) {
         return None;
     }

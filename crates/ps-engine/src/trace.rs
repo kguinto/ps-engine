@@ -370,6 +370,9 @@ pub enum ConditionChange {
     Started,
     /// It counted down a turn, and is still there.
     CountedDown,
+    /// It started again while it was there, which changed its state, as Showdown's
+    /// `onRestart`, or its state changed otherwise.
+    Restarted,
     /// It ended, or was taken away.
     Ended,
 }

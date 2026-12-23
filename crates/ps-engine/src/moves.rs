@@ -24,6 +24,7 @@ pub(crate) mod imprison;
 mod partingshot;
 pub(crate) mod revivalblessing;
 mod spite;
+pub(crate) mod substitute;
 pub(crate) mod tailwind;
 pub(crate) mod trickroom;
 
@@ -73,6 +74,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "partingshot" => partingshot::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
         "spite" => spite::HOOKS,
+        "substitute" => substitute::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
         _ => return None,

@@ -3,22 +3,25 @@
 //!
 //! A multi-hit move rolls how many times it hits (`t1:p1a:bulletseed:hits`): 2 to 5,
 //! likelier 2 or 3, as Showdown samples them. Each hit goes through every target in
-//! steps: the user's effects act as it's about to hit each target, as a gem is used up
-//! (Showdown's `TryPrimaryHit`), the damage to each is worked out (`damage.rs`), then
-//! dealt, writing a `-damage` line even when it's 0, as Showdown does, with a draining
-//! move healing its user after each by a share of the HP it took. Then come changes to the user's stats and side effects
-//! (`side_effects.rs`), with a move such as U-turn marking its user to switch out before
-//! them (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
+//! steps: the user's effects act as it's about to hit each target, as a gem is used up,
+//! then a target's substitute takes the hit instead, if the move doesn't get past it
+//! (Showdown's `TryPrimaryHit`, `moves/substitute.rs`), which leaves that target out of
+//! the rest of the hit but its side effects' rolls. The damage to each other target is
+//! worked out (`damage.rs`), then dealt, writing a `-damage` line even when it's 0, as
+//! Showdown does, with a draining move healing its user after each by a share of the HP
+//! it took. Then come changes to the user's stats and side effects (`side_effects.rs`),
+//! with a move such as U-turn marking its user to switch out before them
+//! (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
 //! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
 //! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
 //! (`Update`), such as a Sitrus Berry to eat, named for the hit
 //! (`t1:p1a:bulletseed:hit2:effect-order`), and once more after the last hit
-//! (`…:after-hits:effect-order`). After the last hit, a multi-hit move says how many times it hit, a move with
-//! recoil hurts its user by a share of all the damage, a one-hit knockout move that
-//! knocked its target out says so (`-ohko`), and a spread move says which positions it
-//! hit. Then a move such as Scale Shot changes its user's stats. Last, the user's effects
-//! that act once it has attacked do, such as Life Orb (Showdown's
-//! `AfterMoveSecondarySelf`).
+//! (`…:after-hits:effect-order`). After the last hit, a multi-hit move says how many
+//! times it hit, a move with recoil hurts its user by a share of all the damage, a
+//! one-hit knockout move that knocked its target out says so (`-ohko`), and a spread
+//! move says which positions it hit. Then a move such as Scale Shot changes its user's
+//! stats. Last, the user's effects that act once it has attacked do, such as Life Orb
+//! (Showdown's `AfterMoveSecondarySelf`).
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had.
@@ -33,7 +36,7 @@ use crate::battle::Battle;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::effects;
-use crate::moves::{self, Usable};
+use crate::moves::{self, Usable, substitute};
 use crate::side_effects;
 use crate::trace::Holding;
 use crate::{
@@ -118,13 +121,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             ];
             battle.add(LineKind::HitCount, args);
         }
-        if let Some((numerator, denominator)) = data.recoil
-            && total > 0
-        {
-            let amount = ((total * numerator * 2 + denominator) / (denominator * 2)).max(1);
-            let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
-            battle.damage(attack.user, amount, Some((recoil, attack.user)));
-        }
+        recoil(battle, attack, total);
         // A one-hit knockout move says so once its target has fainted.
         if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
             battle.add(LineKind::Ohko, Vec::new());
@@ -218,9 +215,19 @@ fn hit_once(
             occurrence: attack.occurrence,
         })
         .collect();
+    // Showdown's `TryPrimaryHit`, target by target: the user's effects, then the
+    // target's substitute, which takes the hit instead.
+    let mut behind = Vec::with_capacity(hits.len());
     for hit in &hits {
         try_primary_hit(battle, hit);
+        behind.push(hit_substitute(battle, attack, hit)?);
     }
+    let all = hits;
+    let hits: Vec<Hit<'_>> = all
+        .iter()
+        .zip(&behind)
+        .filter_map(|(hit, &behind)| (!behind).then_some(Hit { ..*hit }))
+        .collect();
     let mut amounts = Vec::with_capacity(hits.len());
     for hit in &hits {
         amounts.push(damage::damage(battle, hit)?);
@@ -242,10 +249,11 @@ fn hit_once(
     if data.self_switch == Some(SelfSwitch::Yes) {
         battle.switch_out(attack.user, attack.usable.id);
     }
-    // The user's stat changes come once per hit, whatever the number of targets.
-    side_effects::self_drops(battle, &hits[0])?;
-    for hit in &hits {
-        side_effects::secondaries(battle, hit)?;
+    // The user's stat changes come once per hit, whatever the number of targets, even if
+    // a substitute took it.
+    side_effects::self_drops(battle, &all[0])?;
+    for (hit, &behind) in all.iter().zip(&behind) {
+        side_effects::secondaries(battle, hit, behind)?;
     }
     if data.force_switch == Some(true) {
         for hit in &hits {
@@ -276,9 +284,49 @@ fn hit_once(
     Ok(dealt.iter().sum())
 }
 
+/// Whether the target's substitute takes the hit, and if so, what comes of it: the
+/// damage is worked out as usual and taken from the substitute
+/// (`moves/substitute.rs`), then the attack's recoil comes from what it took at once,
+/// and draining heals by it, rounded up, as the substitute's `onTryPrimaryHit`.
+fn hit_substitute(
+    battle: &mut Battle<'_>,
+    attack: &Attack<'_>,
+    hit: &Hit<'_>,
+) -> Result<bool, StepError> {
+    if !substitute::hits_substitute(battle, attack.usable, attack.user, hit.target) {
+        return Ok(false);
+    }
+    let data = attack.usable.data;
+    let damage = damage::damage(battle, hit)?;
+    let taken = substitute::take(battle, hit.target, damage, data.ohko.is_some());
+    recoil(battle, attack, taken);
+    if let Some((numerator, denominator)) = data.drain
+        && taken > 0
+    {
+        drain(
+            battle,
+            attack.user,
+            (taken * numerator).div_ceil(denominator),
+            hit.target,
+        );
+    }
+    Ok(true)
+}
+
+/// The recoil of an attack that did `dealt` damage: a share of it, rounded to the
+/// nearest, halves up, and at least 1.
+fn recoil(battle: &mut Battle<'_>, attack: &Attack<'_>, dealt: u32) {
+    if let Some((numerator, denominator)) = attack.usable.data.recoil
+        && dealt > 0
+    {
+        let amount = ((dealt * numerator * 2 + denominator) / (denominator * 2)).max(1);
+        let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
+        battle.damage(attack.user, amount, Some((recoil, attack.user)));
+    }
+}
+
 /// What the user's effects do as it's about to hit a target, before the damage is
-/// worked out: Showdown's `TryPrimaryHit`, as a gem is used up. Substitute, which
-/// answers it as the target's, isn't ported.
+/// worked out: Showdown's `TryPrimaryHit`, as a gem is used up.
 fn try_primary_hit(battle: &mut Battle<'_>, hit: &Hit<'_>) {
     for (effect, hooks) in effects::of(battle, hit.user) {
         if let Some(hook) = hooks.source_try_primary_hit

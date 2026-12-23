@@ -116,6 +116,8 @@ pub enum Tag {
     Eat,
     /// A berry that weakened a hit.
     Weaken,
+    /// Not enough HP for it, as for a substitute.
+    Weak,
     /// Caused by being tired after Outrage or similar.
     Fatigue,
     /// Who made the Wish.

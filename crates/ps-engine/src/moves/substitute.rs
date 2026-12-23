@@ -1,0 +1,134 @@
+//! Substitute: its user gives a quarter of its maximum HP to make a substitute, which
+//! takes the hits meant for it.
+//!
+//! It fails if its user has a substitute already (`-fail|p2a: Snorlax|move: Substitute`)
+//! or has no more than a quarter of its HP left (`…|[weak]`), saying so with no
+//! `[still]`, as its `onTryHit` returns `NOT_FAIL`. Otherwise it starts a condition on
+//! its user, with a quarter of its maximum HP rounded down as the substitute's own HP,
+//! saying `-start|p2a: Snorlax|Substitute`, then takes that much from its user with no
+//! cause, as Showdown's `directDamage`, which nothing can change.
+//!
+//! The condition answers Showdown's `TryPrimaryHit` for a move from someone else that
+//! doesn't get past it (one without the `bypasssub` flag, such as a sound move, from a
+//! user without Infiltrator): `hits_substitute` says which. A status move fails at it
+//! (`use_move.rs`). An attack's damage is worked out as usual and taken from the
+//! substitute instead, at most what it has left (`attack.rs`): the substitute says
+//! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
+//! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
+//! at once, and draining heals by it, rounded up. The target is then left out of the
+//! rest of the hit: no damage line, side effects or anything that reacts to damage.
+//! The condition lasts until it's broken or its holder leaves the field.
+//!
+//! Showdown's condition also ends a partial trap as it starts, and moves such as Knock
+//! Off and abilities such as Disguise react to it; none of those are ported.
+
+use ps_data::MoveFlag;
+
+use super::MoveHooks;
+use crate::battle::Battle;
+use crate::conditions::{At, ConditionHooks, Substitute, Volatile};
+use crate::moves::Usable;
+use crate::{AbilityId, Arg, Effect, LineKind, MoveId, PokemonId, Tag};
+
+/// What the condition does beyond taking hits: it lasts until it's broken.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: None,
+    end: None,
+};
+
+fn effect() -> Effect {
+    Effect::Move(MoveId::new("substitute").expect("Substitute is a move"))
+}
+
+pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_hit: None,
+    hit: |battle, user, _| {
+        let pokemon = battle.state.pokemon(user);
+        let max = pokemon.stats().hp;
+        let has = pokemon.volatiles().get::<Substitute>().is_some();
+        // Showdown compares with a quarter exactly, not rounded.
+        if has || u32::from(pokemon.hp()) * 4 <= u32::from(max) || max == 1 {
+            let mut args = vec![
+                Arg::Pokemon(battle.pokemon_ref(user)),
+                Arg::Effect(effect()),
+            ];
+            if !has {
+                args.push(Arg::Tag(Tag::Weak, None));
+            }
+            battle.add(LineKind::Fail, args);
+            return Ok(true);
+        }
+        let quarter = max / 4;
+        battle.start_volatile(user, Volatile::Substitute(Substitute { hp: quarter }), None);
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(user)),
+            Arg::Effect(effect()),
+        ];
+        battle.add(LineKind::VolatileStart, args);
+        let hp = battle
+            .state
+            .pokemon(user)
+            .hp()
+            .saturating_sub(quarter.max(1));
+        battle.set_hp(user, hp);
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(user)),
+            Arg::Hp(battle.hp_info(user)),
+        ];
+        battle.add_with_hp(user, LineKind::Damage, args);
+        Ok(true)
+    },
+};
+
+/// Whether a move from `user` would hit `target`'s substitute rather than `target`: the
+/// target has one, the move is someone else's, it doesn't have the `bypasssub` flag, and
+/// its user hasn't Infiltrator.
+pub(crate) fn hits_substitute(
+    battle: &Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> bool {
+    let infiltrator = AbilityId::new("infiltrator").expect("an ability");
+    target != user
+        && battle
+            .state
+            .pokemon(target)
+            .volatiles()
+            .get::<Substitute>()
+            .is_some()
+        && !usable.data.flags.contains(&MoveFlag::Bypasssub)
+        && battle.state.pokemon(user).ability() != infiltrator
+}
+
+/// Takes damage from the target's substitute rather than the target, and says what came
+/// of it, as the condition's `onTryPrimaryHit`. Returns what the substitute took.
+pub(crate) fn take(battle: &mut Battle<'_>, target: PokemonId, damage: u32, ohko: bool) -> u32 {
+    let Some(&Substitute { hp }) = battle.state.pokemon(target).volatiles().get::<Substitute>()
+    else {
+        return 0;
+    };
+    let taken = damage.min(u32::from(hp));
+    let left = u16::try_from(u32::from(hp) - taken).expect("it's at most what it had");
+    if left == 0 {
+        if ohko {
+            battle.add(LineKind::Ohko, Vec::new());
+        }
+        battle.remove_condition(At::Volatile(target, "substitute"));
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(target)),
+            Arg::Effect(effect()),
+        ];
+        battle.add(LineKind::VolatileEnd, args);
+    } else {
+        battle.restart_volatile(target, Volatile::Substitute(Substitute { hp: left }), None);
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(target)),
+            Arg::Effect(effect()),
+            Arg::Tag(Tag::Damage, None),
+        ];
+        battle.add(LineKind::Activate, args);
+    }
+    taken
+}

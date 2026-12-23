@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(doc)]
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch, gem};
-use crate::moves::{chillyreception, helpinghand, imprison};
+use crate::moves::{chillyreception, helpinghand, imprison, substitute};
 use crate::{ConditionId, Effect, MoveId, recharge};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
@@ -32,6 +32,8 @@ pub enum Volatile {
     Imprison(Imprison),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
+    /// Its substitute, which takes hits meant for it.
+    Substitute(Substitute),
 }
 
 impl Volatile {
@@ -44,6 +46,7 @@ impl Volatile {
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
+            Self::Substitute(_) => &substitute::CONDITION,
         }
     }
 }
@@ -58,6 +61,7 @@ impl ConditionKind for Volatile {
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
             Self::MustRecharge(_) => "mustrecharge",
+            Self::Substitute(_) => "substitute",
         }
     }
 
@@ -66,7 +70,10 @@ impl ConditionKind for Volatile {
             Self::ChoiceLock(_) | Self::Flinch(_) | Self::Gem(_) | Self::MustRecharge(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
-            Self::ChillyReception(_) | Self::HelpingHand(_) | Self::Imprison(_) => {
+            Self::ChillyReception(_)
+            | Self::HelpingHand(_)
+            | Self::Imprison(_)
+            | Self::Substitute(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
         }
@@ -103,6 +110,13 @@ pub struct HelpingHand {}
 /// Imprison's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Imprison {}
+
+/// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Substitute {
+    /// What it can still take.
+    pub hp: u16,
+}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,6 +188,17 @@ impl ConditionState for Imprison {
     }
 }
 
+impl ConditionState for Substitute {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Substitute(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for MustRecharge {
     type Kind = Volatile;
 
@@ -200,6 +225,7 @@ mod tests {
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),
             Volatile::MustRecharge(MustRecharge {}),
+            Volatile::Substitute(Substitute { hp: 58 }),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());
