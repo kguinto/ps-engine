@@ -5,14 +5,12 @@
 //! counts down with its sub-order 1.
 
 use super::MoveHooks;
-use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Reflect, SideCondition};
-use crate::{ItemId, PokemonId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
-        let turns = screen_turns(battle, user);
+        let turns = super::side_condition::screen_turns(battle, user);
         let screen = SideCondition::Reflect(Reflect {});
         Ok(battle.start_side_condition_saying(user.side, screen, turns))
     },
@@ -27,16 +25,5 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         run: None,
         unported: None,
     }),
-    end: Some(super::tailwind::end),
+    end: Some(super::side_condition::end),
 };
-
-/// How many turns a screen started by this user lasts, as its `durationCallback`: 5, or
-/// 8 if it holds Light Clay.
-pub(super) fn screen_turns(battle: &Battle<'_>, user: PokemonId) -> u8 {
-    let clay = ItemId::new("lightclay").expect("an item");
-    if battle.state.pokemon(user).item() == Some(clay) {
-        8
-    } else {
-        5
-    }
-}

@@ -35,7 +35,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         run: None,
         unported: None,
     }),
-    end: Some(super::tailwind::end),
+    end: Some(super::side_condition::end),
 };
 
 /// Whether Safeguard on the target's side stops a status from `source`, as its

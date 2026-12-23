@@ -40,18 +40,19 @@ use std::borrow::Cow;
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
 mod base_power;
+mod screens;
 mod steps;
 
 use crate::battle::Battle;
-use crate::conditions::{LightScreen, Reflect, Weather};
+use crate::conditions::Weather;
 use crate::effects;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::speed::staged;
 use crate::type_chart;
 use crate::{
-    AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, GameType,
-    LineKind, MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind,
+    PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
 use base_power::base_power;
 use steps::{Step, Steps, changed};
@@ -462,47 +463,11 @@ fn final_modifier(
             changed.push(handler.effect);
         }
     }
-    if let Some((change, screen)) = screen(battle, hit, crit)? {
+    if let Some((change, screen)) = screens::screen(battle, hit, crit)? {
         modifier = modifier.chain(change);
         changed.push(screen);
     }
     Ok((modifier, changed))
-}
-
-/// What a screen on the target's side does to a hit from someone else, as Reflect's and
-/// Light Screen's `onAnyModifyDamage`: Reflect against a physical attack, Light Screen
-/// against a special one, unless it's a critical hit. It's ×2732/4096 in doubles and
-/// half in singles.
-///
-/// # Errors
-///
-/// If the user's Infiltrator would get through it, which isn't ported.
-fn screen(
-    battle: &Battle<'_>,
-    hit: &Hit<'_>,
-    crit: bool,
-) -> Result<Option<(Modifier, Effect)>, StepError> {
-    let side = battle.state.side(hit.target.side).conditions();
-    let screen = match hit.usable.data.category {
-        MoveCategory::Physical => side.get::<Reflect>().map(|_| "reflect"),
-        MoveCategory::Special => side.get::<LightScreen>().map(|_| "lightscreen"),
-        MoveCategory::Status => None,
-    };
-    let Some(screen) = screen.filter(|_| hit.user != hit.target && !crit) else {
-        return Ok(None);
-    };
-    let infiltrator = AbilityId::new("infiltrator").expect("an ability");
-    if battle.state.pokemon(hit.user).ability() == infiltrator {
-        return Err(unported("ability: Infiltrator through a screen"));
-    }
-    let change = match battle.state.game_type() {
-        GameType::Doubles => Modifier::of(2732),
-        GameType::Singles => Modifier::HALF,
-    };
-    Ok(Some((
-        change,
-        Effect::Move(MoveId::new(screen).expect("a move")),
-    )))
 }
 
 /// The weather's change to damage, by the target's weather, and the weather if it

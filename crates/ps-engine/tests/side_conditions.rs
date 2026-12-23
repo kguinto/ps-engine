@@ -208,3 +208,35 @@ fn reflect_weakens_physical_hits_but_not_critical_ones_and_ends() {
         .unwrap();
     assert_eq!(end.args[1], effect("reflect"));
 }
+
+#[test]
+fn safeguard_stops_a_partners_status_too() {
+    // p1b uses Thunder Wave on p1a the turn after Safeguard went up.
+    let state = started(
+        vec![
+            snorlax(&["safeguard", "nastyplot"]),
+            snorlax(&["nastyplot", "thunderwave"]),
+        ],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    let first = turn(&state, [0, 0, 0, 0], &[]);
+    let slot = |index, target| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(1, None),
+            slot(1, Some(Position::P1A)),
+        ])),
+        p2: Some(SideChoice::Slots(vec![slot(0, None), slot(0, None)])),
+    };
+    let second = step(&first.state, &choices, Rolls::likeliest()).unwrap();
+    assert_eq!(second.state.pokemon(P1A).status(), None);
+    let activate = lines(&second)
+        .into_iter()
+        .find(|line| line.kind == LineKind::Activate)
+        .unwrap();
+    assert_eq!(activate.args[1], effect("safeguard"));
+}

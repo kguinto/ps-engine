@@ -26,6 +26,7 @@ mod partingshot;
 pub(crate) mod reflect;
 pub(crate) mod revivalblessing;
 pub(crate) mod safeguard;
+mod side_condition;
 mod spite;
 pub(crate) mod tailwind;
 pub(crate) mod trickroom;

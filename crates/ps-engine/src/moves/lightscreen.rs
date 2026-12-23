@@ -13,7 +13,7 @@ use crate::conditions::{ConditionHooks, ConditionResidual, LightScreen, SideCond
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
-        let turns = super::reflect::screen_turns(battle, user);
+        let turns = super::side_condition::screen_turns(battle, user);
         let screen = SideCondition::LightScreen(LightScreen {});
         Ok(battle.start_side_condition_saying(user.side, screen, turns))
     },
@@ -28,5 +28,5 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         run: None,
         unported: None,
     }),
-    end: Some(super::tailwind::end),
+    end: Some(super::side_condition::end),
 };
