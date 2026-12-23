@@ -2,12 +2,13 @@
 //! engine's log on the other. `view/html.rs` puts the steps in a battle's page.
 //!
 //! The engine's side is the same as Showdown's for a step it played the same, and empty for one
-//! it didn't finish. For the step where it first differed, `view/log_diff.rs` lines the two up,
-//! and lines far from any difference can be folded.
+//! it didn't try. For the step where it first differed, or stopped partway through,
+//! `view/log_diff.rs` lines the two up, and lines far from any difference can be folded.
 //!
 //! What led to a line comes just above it: Showdown's trace on its side, then the engine's on
 //! the other. The engine's is placed by its own log, so it stays with its own lines where the
-//! two logs differ.
+//! two logs differ. In a step the engine stopped partway through, what it did after its last
+//! line comes right after that line, where it stopped.
 
 use std::fmt::Write;
 
@@ -73,6 +74,21 @@ pub(super) fn step_html(
             }
         }
     };
+    // Where the engine stopped, in a step it stopped partway through: what it did after
+    // its last line goes right after that line.
+    let stopped_after = match (&step.engine, &sides.engine) {
+        (EngineStep::Stopped { partway: true, .. }, Some(engine)) => match engine.len() {
+            0 => {
+                lead_up(out, None, &mut Vec::new());
+                None
+            }
+            len => sides
+                .pairs
+                .iter()
+                .position(|pair| pair.engine == Some(len - 1)),
+        },
+        _ => None,
+    };
     for row in &step.rows {
         match row {
             Row::Line { number, .. } => {
@@ -80,6 +96,9 @@ pub(super) fn step_html(
                 for (at, pair) in pairs.by_ref() {
                     lead_up(out, Some(pair), &mut waiting);
                     sides.row(out, index, at, differs);
+                    if stopped_after == Some(at) {
+                        lead_up(out, None, &mut Vec::new());
+                    }
                     if pair.showdown == Some(number - 1) {
                         break;
                     }
@@ -90,6 +109,9 @@ pub(super) fn step_html(
                 for (at, pair) in pairs.by_ref() {
                     lead_up(out, Some(pair), &mut waiting);
                     sides.row(out, index, at, differs);
+                    if stopped_after == Some(at) {
+                        lead_up(out, None, &mut Vec::new());
+                    }
                 }
                 lead_up(out, None, &mut waiting);
                 showdown_row(out, row);

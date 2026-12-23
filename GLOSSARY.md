@@ -29,7 +29,7 @@ _Avoid_: error, crash
 What the harness writes down when it plays a recording again on Showdown, for the viewer: where each number was drawn, which effects did something, and calculations step by step. Never compared with anything.
 
 **Engine trace**:
-What the engine did during a step, which every step gives back unless the caller turns it off: each effect's **handler** that ran, each change made through the engine's operations, each **roll**, and each damage calculation step by step, placed in the step's log. Shown beside **Showdown's trace**, never compared with it.
+What the engine did during a step, which every step gives back unless the caller turns it off, as far as it got if the step stopped with an error: each effect's **handler** that ran, each change made through the engine's operations, each **roll**, and each damage calculation step by step, placed in the step's log. Shown beside **Showdown's trace**, never compared with it.
 
 **Handler**:
 One of an effect's functions for a moment, such as Intimidate's `onStart`.

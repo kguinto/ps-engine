@@ -432,6 +432,19 @@ mod tests {
     }
 
     #[test]
+    fn a_step_stopped_partway_has_the_engines_trace_where_it_stopped() {
+        let mut view = view();
+        view.steps[1] = crate::view::engine_side::tests::stopped_at_intimidate();
+        let stopped = view.steps[1].engine_log().unwrap().len();
+        let page = html(&view, &Around::default());
+        assert!(page.contains("stopped partway, with its log and trace up to there"));
+        let place = |text: &str| page.find(text).unwrap_or_else(|| panic!("{text}"));
+        let handler = place("ability:intimidate (p1b) onStart");
+        assert!(place(&format!("id=\"{}\"", line_id(1, stopped))) < handler);
+        assert!(handler < place(&format!("id=\"{}\"", line_id(1, stopped + 1))));
+    }
+
+    #[test]
     fn the_page_has_every_turn_in_words_and_in_full() {
         let view = view();
         let around = Around {
@@ -470,7 +483,10 @@ mod tests {
         for step in &mut view.steps {
             step.engine = EngineStep::NotReached;
         }
-        view.steps[0].engine = EngineStep::Stopped { log: None };
+        view.steps[0].engine = EngineStep::Stopped {
+            log: None,
+            partway: false,
+        };
         view.verdict = line_differs(0, 1, "a", "b");
         let page = html(&view, &Around::default());
         assert!(page.contains("<a href=\"#s0-l1\">Go to the first difference</a>"));
@@ -486,7 +502,10 @@ mod tests {
         for step in &mut view.steps {
             step.engine = EngineStep::Played;
         }
-        view.steps[last].engine = EngineStep::Stopped { log: None };
+        view.steps[last].engine = EngineStep::Stopped {
+            log: None,
+            partway: false,
+        };
         view.verdict = line_differs(last, line, "a", "b");
         let page = html(&view, &Around::default());
         let id = line_id(last, line);
@@ -521,6 +540,7 @@ mod tests {
             steps: last,
             step: Some(last),
             engine_log: Some(played.log),
+            engine_partway: false,
         };
         let about = About {
             name: "example",
@@ -552,7 +572,10 @@ mod tests {
             })
             .collect();
         change(&mut log);
-        view.steps[last].engine = EngineStep::Stopped { log: Some(log) };
+        view.steps[last].engine = EngineStep::Stopped {
+            log: Some(log),
+            partway: false,
+        };
         view.verdict = line_differs(last, 2, "a", "b");
         (view, last)
     }

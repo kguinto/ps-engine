@@ -88,7 +88,7 @@ fn attack_with(state: &BattleState, rolls: Rolls<'_>) -> Result<StepOutput, Step
         ])),
         p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
     };
-    step(state, &choices, rolls)
+    step(state, &choices, rolls).map_err(|stopped| stopped.error)
 }
 
 /// The same, with these rolls chosen by name and the rest the likeliest.
