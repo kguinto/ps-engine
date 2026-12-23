@@ -43,7 +43,7 @@ mod base_power;
 mod steps;
 
 use crate::battle::Battle;
-use crate::conditions::Weather;
+use crate::conditions::{DragonCheer, Weather};
 use crate::effects;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
@@ -51,7 +51,7 @@ use crate::speed::staged;
 use crate::type_chart;
 use crate::{
     AbilityId, Arg, BoostStat, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind,
-    PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
 use base_power::base_power;
 use steps::{Step, Steps, changed};
@@ -163,6 +163,16 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
             }
             ratio = next;
         }
+    }
+    // Dragon Cheer's condition adds its own: 2 for a Dragon type when it started, else 1.
+    if let Some(cheer) = battle
+        .state
+        .pokemon(hit.user)
+        .volatiles()
+        .get::<DragonCheer>()
+    {
+        ratio += if cheer.dragon { 2 } else { 1 };
+        effects.push(Effect::Move(MoveId::new("dragoncheer").expect("a move")));
     }
     let stage = ratio.min(4);
     steps.push(Step::new("crit-stage", Some(u32::from(base)), u32::from(stage)).with(effects));

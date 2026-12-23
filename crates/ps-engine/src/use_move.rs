@@ -93,6 +93,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         || moves::imprison::stops_move(battle, user, id)?
         || paralysis::stops_move(battle, user, position)?
     {
+        // Showdown's `MoveAborted`.
+        moves::charge::move_aborted(battle, user, id);
         return Ok(());
     }
 
@@ -134,7 +136,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        effects::after_move(battle, after)?;
+        effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
     }
@@ -168,7 +170,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         attack::run(battle, &attack)?;
     }
 
-    effects::after_move(battle, after)?;
+    effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
 }
@@ -191,6 +193,16 @@ fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
     ];
     battle.add(LineKind::Cant, args);
     true
+}
+
+/// What the user's conditions do after its move, to run with the other effects that act
+/// then: Charge ending after an Electric move.
+fn own_after_move(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+) -> Option<(PokemonId, Effect, effects::Hook)> {
+    moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`

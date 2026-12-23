@@ -17,8 +17,10 @@
 //! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
 //! Anything else stops the battle with an error naming it when it's used.
 
+pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod curse;
+pub(crate) mod dragoncheer;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 mod partingshot;
@@ -66,7 +68,9 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
+        "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "dragoncheer" => dragoncheer::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
@@ -77,6 +81,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "trickroom" => trickroom::HOOKS,
         _ => return None,
     })
+}
+
+/// Whether the engine has a move that Showdown has code for (`porting.rs`).
+pub(crate) fn is_ported(id: MoveId) -> bool {
+    hooks(id).is_some()
 }
 
 /// What a move does before any move is used in the turn, called with its user.

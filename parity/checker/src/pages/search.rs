@@ -28,7 +28,7 @@ pub(super) fn script(contents: &Contents<'_>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exercised::tests::coverage;
+    use crate::coverage::tests::coverage;
     use crate::pages::tests::entry;
     use crate::verdict::Verdict;
 

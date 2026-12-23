@@ -108,6 +108,7 @@ mod numbering;
 mod paralysis;
 mod patch_data;
 mod pokemon;
+mod porting;
 mod position;
 mod priority_charge;
 mod recharge;
@@ -139,15 +140,17 @@ mod use_move;
 pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
-    ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, EffectState, Field,
-    Flinch, Gem, HelpingHand, Imprison, MustRecharge, Paralysis, PseudoWeather, RevivalBlessing,
-    SideCondition, SlotCondition, StartOrder, Status, Tailwind, Terrain, Volatile, Weather,
+    Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, DragonCheer,
+    EffectState, Field, Flinch, Gem, HelpingHand, Imprison, MustRecharge, Paralysis, PseudoWeather,
+    RevivalBlessing, SideCondition, SlotCondition, StartOrder, Status, Tailwind, Terrain, Volatile,
+    Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
 };
 pub use log::{Arg, HpInfo, Line, LineKind, LogEntry, PokemonRef, Tag};
 pub use pokemon::{MoveSlot, Pokemon};
+pub use porting::{Porting, effects_with_code};
 pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
 pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
 pub use request::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};

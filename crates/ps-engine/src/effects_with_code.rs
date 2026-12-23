@@ -35,7 +35,7 @@ impl Effect {
 }
 
 /// The list's effects, without its comments.
-fn listed() -> &'static [&'static str] {
+pub(crate) fn listed() -> &'static [&'static str] {
     static LISTED: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
     LISTED.get_or_init(|| {
         LIST.lines()
