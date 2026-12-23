@@ -45,30 +45,52 @@ pub fn to_markdown(scenarios: &BTreeMap<String, String>) -> String {
     page
 }
 
-/// The comment's section: the reasons that stop the most scenarios now, with how many each
-/// stopped before.
+/// The comment's section: the reasons that stop the most scenarios now, and those that
+/// stopped the most before, with how many each stops before and after. So a change that
+/// clears one of the top reasons shows it going to 0.
 #[must_use]
 pub fn comparison(now: &BTreeMap<String, String>, before: &BTreeMap<String, String>) -> String {
-    let ranked = ranking(now);
-    if ranked.is_empty() {
+    let (ranked, earlier) = (ranking(now), ranking(before));
+    let top = |ranked: &[(String, usize)]| -> Vec<String> {
+        ranked
+            .iter()
+            .take(IN_THE_COMMENT)
+            .map(|(r, _)| r.clone())
+            .collect()
+    };
+    let mut shown = top(&ranked);
+    for reason in top(&earlier) {
+        if !shown.contains(&reason) {
+            shown.push(reason);
+        }
+    }
+    if shown.is_empty() {
         return String::new();
     }
-    let then: BTreeMap<_, _> = ranking(before).into_iter().collect();
+    let (after, then): (BTreeMap<_, _>, BTreeMap<_, _>) = (
+        ranked.iter().cloned().collect(),
+        earlier.into_iter().collect(),
+    );
+    let count = |counts: &BTreeMap<String, usize>, reason: &String| {
+        counts.get(reason).copied().unwrap_or(0)
+    };
+    shown.sort_by_key(|reason| {
+        let key = (count(&after, reason), count(&then, reason));
+        (std::cmp::Reverse(key), reason.clone())
+    });
     let mut out =
         "\n#### What stops the most scenarios\n\n| | Before | After |\n|---|---|---|\n".to_owned();
-    for (reason, count) in ranked.iter().take(IN_THE_COMMENT) {
+    for reason in &shown {
         let _ = writeln!(
             out,
-            "| {reason} | {} | {count} |",
-            then.get(reason).copied().unwrap_or(0)
+            "| {reason} | {} | {} |",
+            count(&then, reason),
+            count(&after, reason)
         );
     }
-    if ranked.len() > IN_THE_COMMENT {
-        let _ = writeln!(
-            out,
-            "\n{} more in `parity/status.md`.",
-            ranked.len() - IN_THE_COMMENT
-        );
+    let more = ranked.iter().filter(|(r, _)| !shown.contains(r)).count();
+    if more > 0 {
+        let _ = writeln!(out, "\n{more} more in `parity/status.md`.");
     }
     out
 }
@@ -112,7 +134,13 @@ mod tests {
         );
         assert!(comment.contains("| unported: item: Leftovers | 0 | 1 |"));
         assert!(!comment.contains("more in"));
-        assert!(comparison(&scenarios(&["match"]), &before).is_empty());
+        // One that no longer stops anything shows going to 0.
+        let cleared = comparison(&scenarios(&["match"]), &before);
+        assert!(
+            cleared.contains("| unported: move: Protect | 1 | 0 |"),
+            "{cleared}"
+        );
+        assert!(comparison(&scenarios(&["match"]), &BTreeMap::new()).is_empty());
     }
 
     #[test]

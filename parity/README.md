@@ -183,7 +183,8 @@ Both also count the effects that Showdown has code for (`crates/ps-engine/effect
 by kind, as the engine has them: ported, quiet (nothing to do yet in the battles it can play)
 or unported. `status.json` keeps those counts. Then they rank the `unported: …` reasons by how
 many scenarios stop at each, which shows what one port would let the most scenarios go
-further. The page has every reason, and the comment the top 10.
+further. The page has every reason. The comment has the top 10 now and the top 10 before, so
+a reason that a change clears shows going to 0.
 
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
