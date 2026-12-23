@@ -191,3 +191,17 @@ fn a_move_at_an_ally_has_nobody_to_go_at() {
     assert_eq!(lines[used].args[3], Arg::Tag(Tag::NoTarget, None));
     assert_eq!(lines[used + 1].kind, LineKind::Fail);
 }
+
+#[test]
+fn a_spread_move_names_the_foe_without_a_roll() {
+    let state = started(&["earthquake"]);
+    let output = step(&state, &choices(first_move(None)), Rolls::likeliest()).unwrap();
+    assert!(
+        !output
+            .rolls
+            .iter()
+            .any(|roll| roll.id.to_string().ends_with(":shown-target"))
+    );
+    let moves = texts(&output.log, LineKind::Move);
+    assert!(!moves.is_empty());
+}
