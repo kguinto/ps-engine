@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
-use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, flinch};
+use super::{ConditionHooks, ConditionKind, ConditionState, choicelock, confusion, flinch};
 use crate::moves::{chillyreception, helpinghand, imprison};
 use crate::{ConditionId, Effect, MoveId, recharge};
 
@@ -22,6 +22,8 @@ pub enum Volatile {
     ChillyReception(ChillyReception),
     /// A Choice item's lock into the move its holder used.
     ChoiceLock(ChoiceLock),
+    /// It's confused, and may hurt itself instead of moving.
+    Confusion(Confusion),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
     /// Its ally's Helping Hand, which makes its move stronger this turn.
@@ -37,6 +39,7 @@ impl Volatile {
         match self {
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
+            Self::Confusion(_) => &confusion::HOOKS,
             Self::Flinch(_) => &flinch::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
@@ -50,6 +53,7 @@ impl ConditionKind for Volatile {
         match self {
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
+            Self::Confusion(_) => "confusion",
             Self::Flinch(_) => "flinch",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
@@ -59,7 +63,7 @@ impl ConditionKind for Volatile {
 
     fn effect(&self) -> Effect {
         match self {
-            Self::ChoiceLock(_) | Self::Flinch(_) | Self::MustRecharge(_) => {
+            Self::ChoiceLock(_) | Self::Confusion(_) | Self::Flinch(_) | Self::MustRecharge(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
             Self::ChillyReception(_) | Self::HelpingHand(_) | Self::Imprison(_) => {
@@ -76,6 +80,14 @@ pub struct ChoiceLock {
     /// The move.
     #[serde(rename = "move")]
     pub move_id: MoveId,
+}
+
+/// Confusion's state: Showdown's `time`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Confusion {
+    /// How many more times its holder will try to move before it's over, counting the
+    /// one it ends on.
+    pub time: u8,
 }
 
 /// Chilly Reception's mark's state: it has none of its own.
@@ -117,6 +129,17 @@ impl ConditionState for ChoiceLock {
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::ChoiceLock(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Confusion {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Confusion(state) => Some(state),
             _ => None,
         }
     }
@@ -176,6 +199,7 @@ mod tests {
         for volatile in [
             Volatile::ChillyReception(ChillyReception {}),
             Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
+            Volatile::Confusion(Confusion { time: 3 }),
             Volatile::Flinch(Flinch {}),
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),

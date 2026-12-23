@@ -493,19 +493,19 @@ fn a_side_effect_can_paralyse() {
 
 #[test]
 fn a_status_from_a_side_effect_isnt_supported_yet() {
-    let burn = [("t1:p1a:flamethrower:p2a:brn", RollValue::Happens(true))];
+    let poison = [("t1:p1a:sludgebomb:p2a:psn", RollValue::Happens(true))];
     let state = started(
-        &["flamethrower"],
+        &["sludgebomb"],
         set("snorlax", "honeygather", &["nastyplot"]),
     );
-    let error = attack(&state, &burn).unwrap_err();
-    assert_eq!(error, StepError::Unported("status: brn".into()));
-    // A Fire type can't be burned, so nothing stops.
+    let error = attack(&state, &poison).unwrap_err();
+    assert_eq!(error, StepError::Unported("status: psn".into()));
+    // A Steel type can't be poisoned, so nothing stops.
     let state = started(
-        &["flamethrower"],
-        set("arcanine", "honeygather", &["nastyplot"]),
+        &["sludgebomb"],
+        set("metagross", "honeygather", &["nastyplot"]),
     );
-    assert!(attack(&state, &burn).is_ok());
+    assert!(attack(&state, &poison).is_ok());
 }
 
 #[test]

@@ -6,9 +6,11 @@ mod cursedbody;
 mod drizzle;
 mod drought;
 mod electricsurge;
+mod flamebody;
 mod grassysurge;
 mod guarddog;
 mod hypercutter;
+mod insomnia;
 mod intimidate;
 mod marvelscale;
 mod mirrorarmor;
@@ -22,6 +24,7 @@ mod snowwarning;
 mod speedboost;
 mod stall;
 mod suctioncups;
+mod sweetveil;
 mod swiftswim;
 mod trace;
 
@@ -40,9 +43,11 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "flamebody" => flamebody::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
+        "insomnia" => insomnia::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
@@ -56,6 +61,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "speedboost" => speedboost::HOOKS,
         "stall" => stall::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
+        "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "trace" => trace::HOOKS,
         _ => return None,

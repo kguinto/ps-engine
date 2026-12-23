@@ -239,6 +239,19 @@ pub enum Handler {
     TryBoost,
     /// A move is about to force the effect's holder out: `onDragOut`.
     DragOut,
+    /// A status is about to start on the effect's holder: `onSetStatus`.
+    SetStatus,
+    /// A status is about to start on the effect's holder or its ally: `onAllySetStatus`.
+    AllySetStatus,
+    /// A condition is about to start on the effect's holder: `onTryAddVolatile`.
+    TryAddVolatile,
+    /// A condition is about to start on the effect's holder or its ally:
+    /// `onAllyTryAddVolatile`.
+    AllyTryAddVolatile,
+    /// The effect's holder is about to use a move: `onBeforeMove`.
+    BeforeMove,
+    /// A move checks whether it can be used at all: `onTry`.
+    Try,
 }
 
 impl Handler {
@@ -258,6 +271,12 @@ impl Handler {
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
             Self::DragOut => "onDragOut",
+            Self::SetStatus => "onSetStatus",
+            Self::AllySetStatus => "onAllySetStatus",
+            Self::TryAddVolatile => "onTryAddVolatile",
+            Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
+            Self::BeforeMove => "onBeforeMove",
+            Self::Try => "onTry",
         }
     }
 }
@@ -304,6 +323,13 @@ pub enum Change {
         /// The status.
         status: StatusId,
     },
+    /// A Pokémon's status was cured or taken away.
+    StatusCured {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The status it had.
+        status: StatusId,
+    },
     /// A Pokémon fainted, and left the field.
     Fainted {
         /// Who, as it was before it left.
@@ -332,8 +358,8 @@ pub enum Change {
         /// The item.
         item: ItemId,
     },
-    /// A condition started, counted down or ended: on the field, a side, a slot or a
-    /// Pokémon.
+    /// A condition started, changed, counted down or ended: on the field, a side, a slot
+    /// or a Pokémon, or a Pokémon's status changed its state.
     Condition {
         /// What it's on.
         on: Holder,
@@ -356,6 +382,8 @@ pub enum ConditionChange {
     Started,
     /// It counted down a turn, and is still there.
     CountedDown,
+    /// Its own state changed, as when sleep or confusion counts down a move.
+    Changed,
     /// It ended, or was taken away.
     Ended,
 }

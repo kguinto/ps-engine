@@ -4,14 +4,15 @@
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A move's own check that it can
 //! hit (Helping Hand's) comes first, with Psychic Terrain's. Then the target's types
-//! can make it immune, then a Dark type is immune to a move made faster by Prankster,
+//! can make it immune, then a Grass type is immune to a powder move such as Spore, and a
+//! Dark type to a move made faster by Prankster,
 //! and then accuracy is rolled for each target, unless the move can't miss. A one-hit
 //! knockout move's own immunity comes just before its accuracy. A miss is written as
 //! `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move` line.
 
 use std::borrow::Cow;
 
-use ps_data::{Accuracy, MoveCategory, Ohko};
+use ps_data::{Accuracy, MoveCategory, MoveFlag, Ohko};
 
 use crate::Handler;
 use crate::battle::Battle;
@@ -131,8 +132,9 @@ fn immunity(battle: &mut Battle<'_>, usable: &Usable, target: PokemonId) -> bool
     false
 }
 
-/// Whether a move made faster by Prankster can affect its target, and says so if not:
-/// a Dark-type foe is immune, as Showdown's `hitStepTryImmunity`. Showdown adds a hint
+/// Whether a powder move, or one made faster by Prankster, can affect its target, and
+/// says so if not, as Showdown's `hitStepTryImmunity`: a Grass type is immune to powder,
+/// and a Dark-type foe to Prankster. Showdown adds a hint
 /// first, unless the move's status is one the target's types couldn't have anyway.
 fn prankster_affects(
     battle: &mut Battle<'_>,
@@ -140,6 +142,20 @@ fn prankster_affects(
     user: PokemonId,
     target: PokemonId,
 ) -> bool {
+    // A powder move doesn't affect a Grass type. Overcoat and Safety Goggles would stop
+    // it too, but neither is ported.
+    if usable.data.flags.contains(&MoveFlag::Powder)
+        && target != user
+        && battle
+            .state
+            .pokemon(target)
+            .types()
+            .contains(&TypeName::Grass)
+    {
+        let args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
+        battle.add(LineKind::Immune, args);
+        return false;
+    }
     let prankster = AbilityId::new("prankster").expect("an ability");
     let boosted = usable.data.category == MoveCategory::Status
         && battle.state.pokemon(user).ability() == prankster;

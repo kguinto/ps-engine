@@ -18,6 +18,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 };
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     // Nothing can come in partway through a turn yet, so only moving counts.
     try_hit: Some(|battle, _, target| battle.will_move(target)),
     hit: |battle, user, target| {

@@ -9,11 +9,11 @@
 //! `t1:p1a:ancientpower:self:all-up`, `t1:p1a:flamethrower:p2a:brn`, or
 //! `…:effect` for anything else, such as Close Combat lowering two stats.
 //!
-//! A side effect can lower or raise stats, give a status, make the target flinch or
-//! confuse it. Of the statuses only paralysis is ported, and confusion isn't, so if
-//! another would start, the battle stops. A status can't start on a Pokémon whose type is
-//! immune to it, or freeze one in the sun, or poison one with Immunity, and that's
-//! checked first.
+//! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
+//! target flinch or confuse it (`conditions/confusion.rs`). Poison and freeze aren't
+//! ported, so if one would start, the battle stops. A status can't start on a Pokémon
+//! whose type is immune to it, or freeze one in the sun, or poison one with Immunity, and
+//! that's checked first.
 //! Shield Dust keeps only the side effects on the user.
 
 use std::borrow::Cow;
@@ -22,7 +22,7 @@ use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
 use crate::battle::Battle;
 use crate::conditions::Weather;
-use crate::conditions::{Flinch, Volatile};
+use crate::conditions::{Flinch, Volatile, confusion};
 use crate::damage::Hit;
 use crate::moves;
 use crate::recharge;
@@ -113,16 +113,11 @@ fn apply(
     if let Some(boosts) = &effect.boosts {
         boost(battle, hit, false, boosts);
     }
+    let cause = Effect::Move(hit.usable.id);
     if let Some(status) = effect.status
         && can_have(battle, hit, status)
     {
-        if status != StatusId::Par {
-            return Err(StepError::Unported(Cow::Owned(format!(
-                "status: {}",
-                status_name(status)
-            ))));
-        }
-        battle.set_status_by_side_effect(hit.target, status);
+        battle.try_set_status(hit.target, status, hit.user, cause)?;
     }
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
@@ -136,6 +131,9 @@ fn apply(
             {
                 battle.start_volatile(hit.target, Volatile::Flinch(Flinch {}), Some(1));
             }
+        }
+        Some("confusion") => {
+            confusion::try_start(battle, hit.target, hit.user, cause)?;
         }
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(
@@ -185,17 +183,6 @@ fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
         StatusId::Slp => false,
     };
     target.hp() > 0 && target.status().is_none() && !immune
-}
-
-const fn status_name(status: StatusId) -> &'static str {
-    match status {
-        StatusId::Brn => "brn",
-        StatusId::Frz => "frz",
-        StatusId::Par => "par",
-        StatusId::Psn => "psn",
-        StatusId::Slp => "slp",
-        StatusId::Tox => "tox",
-    }
 }
 
 /// What a side effect's roll decides, by what the effect does.

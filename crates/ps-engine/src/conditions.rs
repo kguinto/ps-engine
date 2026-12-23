@@ -24,14 +24,18 @@
 //! [`EffectState`]: the Pokémon keeps its status, and its status's number apart, because
 //! Showdown's number outlives the status when a Pokémon faints (`numbering.rs`).
 
+pub(crate) mod burn;
 mod choicelock;
+pub(crate) mod confusion;
 mod field;
 mod flinch;
 mod lifecycle;
 mod side;
+pub(crate) mod sleep;
 mod slot;
 mod status;
 mod terrain;
+pub(crate) mod toxic;
 mod volatile;
 mod weather;
 
@@ -40,11 +44,11 @@ use serde::{Deserialize, Serialize};
 pub(crate) use field::counts_down;
 pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
-pub use side::{SideCondition, Tailwind};
+pub use side::{Safeguard, SideCondition, Tailwind};
 pub use slot::{RevivalBlessing, SlotCondition};
-pub use status::{Paralysis, Status};
+pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
-    ChillyReception, ChoiceLock, Flinch, HelpingHand, Imprison, MustRecharge, Volatile,
+    ChillyReception, ChoiceLock, Confusion, Flinch, HelpingHand, Imprison, MustRecharge, Volatile,
 };
 
 use crate::battle::Battle;

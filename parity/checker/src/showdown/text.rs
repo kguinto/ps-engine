@@ -74,6 +74,9 @@ fn condition(id: ConditionId) -> Result<&'static str, String> {
         "sandstorm" => "Sandstorm",
         "snowscape" => "Snowscape",
         "recoil" => "Recoil",
+        "brn" => "brn",
+        "psn" => "psn",
+        "confusion" => "confusion",
         other => return Err(format!("how Showdown names the condition {other}")),
     })
 }

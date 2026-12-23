@@ -43,7 +43,7 @@ use crate::{
 use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
-const LEVEL: u32 = 50;
+pub(crate) const LEVEL: u32 = 50;
 
 /// One hit of an attack on one target.
 pub(crate) struct Hit<'a> {
@@ -218,7 +218,7 @@ fn stats(hit: &Hit<'_>) -> (StatIdExceptHp, StatIdExceptHp) {
 }
 
 /// A Pokémon's stat at a stage, as Showdown's `calculateStat`.
-fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, stage: i8) -> u32 {
+pub(crate) fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, stage: i8) -> u32 {
     let table = battle.state.pokemon(id).stats();
     let value = match stat {
         StatIdExceptHp::Atk => table.atk,

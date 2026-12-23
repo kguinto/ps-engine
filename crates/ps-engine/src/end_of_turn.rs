@@ -3,8 +3,9 @@
 //!
 //! Showdown gathers every effect that acts then, and runs them in steps by their
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
-//! engine has these: the weather (step 1), Tailwind on each side (step 26), Trick Room
-//! then the terrain (step 27), Speed Boost (step 28), White Herb (step 29), and
+//! engine has these: the weather (step 1), toxic poison (step 9), burn (step 10),
+//! Tailwind and Safeguard on each side (step 26), Trick Room then the terrain (step 27),
+//! Speed Boost (step 28), White Herb (step 29), and
 //! conditions on a Pokémon that last a set number of turns, such as Helping Hand's,
 //! which have no step and come last. Weather, Tailwind, Trick Room, terrain and those
 //! conditions count down first, and end instead of acting when they run out. Tailwind on
@@ -128,6 +129,18 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
     for (position, holder) in battle.state.active() {
         if battle.state.pokemon(holder).hp() == 0 {
             continue;
+        }
+        let pokemon = battle.state.pokemon(holder);
+        let status = pokemon
+            .status_condition()
+            .and_then(|status| Some((status.effect(), status.residual()?)));
+        if let Some((effect, residual)) = status {
+            waiting.push(Waiting::Effect {
+                holder,
+                position,
+                effect,
+                residual,
+            });
         }
         for (effect, hooks) in effects::of(battle, holder) {
             if let Some(residual) = hooks.residual {

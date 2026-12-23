@@ -2,14 +2,16 @@
 //! the moves the engine can use (`moves.rs`).
 //!
 //! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
-//! (`moves/chillyreception.rs`). A Pokémon that flinched can't move, a foe's Imprison may
-//! stop the move (`moves/imprison.rs`), and so may paralysis (`paralysis.rs`). PP is
-//! taken, or the move can't be used if there's none left. The log says the move was
-//! used. Then the steps that decide which targets it reaches run (`hit_steps.rs`), and
+//! (`moves/chillyreception.rs`). Sleep may stop the move (`conditions/sleep.rs`), a
+//! Pokémon that flinched can't move, a foe's Imprison may stop the move
+//! (`moves/imprison.rs`), and so may confusion (`conditions/confusion.rs`) and paralysis
+//! (`paralysis.rs`). PP is taken, or the move can't be used if there's none left. The log
+//! says the move was used. A move's own check that it can be used at all comes next, as
+//! Rest's. Then the steps that decide which targets it reaches run (`hit_steps.rs`), and
 //! an attack hits them (`attack.rs`). A status move changes stats, heals, gives a
 //! status, or does what its code does instead; Showdown writes `-fail` for one only where
 //! something said it failed: healing at full HP, a status that can't start
-//! (`changes.rs`), forcing a switch with no one to bring in, or its code. A move such as
+//! (`set_status.rs`), forcing a switch with no one to bring in, or its code. A move such as
 //! Roar marks its target to be forced out (`drag.rs`). Stats that can't go any further
 //! say so on their own lines. Last, effects that act after any move do.
 //!
@@ -29,13 +31,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
-use crate::conditions::{ChoiceLock, Flinch, Volatile};
+use crate::conditions::{ChoiceLock, Flinch, Volatile, confusion, sleep};
 use crate::drag;
 use crate::effects;
 use crate::hit_steps;
 use crate::moves::{self, Usable};
 use crate::paralysis;
 use crate::recharge;
+use crate::set_status::Outcome;
+use crate::status_guards::Refusal;
 use crate::targets;
 use crate::trace::Holding;
 use crate::{
@@ -87,10 +91,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     )?;
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
-    // A flinch, then a foe's Imprison, then paralysis may stop the move, by Showdown's
-    // priorities in `BeforeMove`.
-    if flinched(battle, user)
+    // Sleep, a flinch, a foe's Imprison, confusion, then paralysis may stop the move, by
+    // Showdown's priorities in `BeforeMove`.
+    if sleep::stops_move(battle, user)
+        || flinched(battle, user)
         || moves::imprison::stops_move(battle, user, id)?
+        || confusion::stops_move(battle, user, position)?
         || paralysis::stops_move(battle, user, position)?
     {
         return Ok(());
@@ -131,6 +137,13 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
+    // The move's own check that it can be used at all.
+    if !passes_own_check(battle, &usable, user) {
+        effects::after_move(battle, after)?;
+        battle.resolve_move_faints();
+        return Ok(());
+    }
+
     // Showdown decides a move is a spread move before any target is checked.
     let spread = aim.targets.len() > 1;
     let accuracy = |battle: &Battle<'_>, target| RollId {
@@ -160,6 +173,24 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     effects::after_move(battle, after)?;
     battle.resolve_move_faints();
     Ok(())
+}
+
+/// Whether a move passes its own check that it can be used at all, as Showdown's `onTry`
+/// for it, such as Rest's. One that fails loudly says `-fail`.
+fn passes_own_check(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) -> bool {
+    let Some(try_use) = usable.hooks.and_then(|hooks| hooks.try_use) else {
+        return true;
+    };
+    battle.trace_handler(Effect::Move(usable.id), Holding::Pokemon(user), Handler::Try);
+    match try_use(battle, user) {
+        None => true,
+        Some(Refusal::Quiet) => false,
+        Some(Refusal::Loud) => {
+            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+            battle.attr_last_move(Tag::Still, None);
+            false
+        }
+    }
 }
 
 /// A flinch stops a move before PP is taken, and before effects that act after a move,
@@ -264,9 +295,10 @@ fn apply(
         ];
         battle.add_with_hp(target, LineKind::Heal, line);
     }
-    // A status that can't start stops the rest of what the move does.
+    // A status that can't start stops the rest of what the move does, saying nothing
+    // more.
     if let Some(status) = usable.data.status
-        && !battle.set_status_by_move(target, status, user)
+        && battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started
     {
         return Ok(());
     }

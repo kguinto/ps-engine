@@ -12,6 +12,7 @@ use super::MoveHooks;
 use crate::{AbilityId, BoostStat, Effect, MoveId};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
     try_hit: None,
     hit: |battle, user, target| {
         let id = MoveId::new("partingshot").expect("Parting Shot is a move");

@@ -357,6 +357,9 @@ fn change_text(change: &Change) -> String {
         }
         Change::ItemUsedUp { pokemon, item } => format!("{} used up {item}", who(pokemon)),
         Change::Status { pokemon, status } => format!("{} status {status:?}", who(pokemon)),
+        Change::StatusCured { pokemon, status } => {
+            format!("{} status {status:?} cured", who(pokemon))
+        }
         Change::Fainted { pokemon } => format!("{} fainted", who(pokemon)),
         Change::Dragged { out, came_in } => {
             format!("{} dragged out for {}", who(out), who(came_in))
@@ -371,6 +374,7 @@ fn change_text(change: &Change) -> String {
             let on = holder_name(on).unwrap_or_else(|| "field".to_owned());
             let left = match (what, left) {
                 (ConditionChange::Ended, _) => "ended".to_owned(),
+                (ConditionChange::Changed, _) => "its state changed".to_owned(),
                 (_, Some(1)) => "1 turn left".to_owned(),
                 (_, Some(turns)) => format!("{turns} turns left"),
                 (_, None) => "until it's ended".to_owned(),

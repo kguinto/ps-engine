@@ -1,5 +1,5 @@
-//! The operations that start, count down and end conditions on the field, a side, a slot
-//! or a Pokémon: the only code that changes them.
+//! The operations that start, change, count down and end conditions on the field, a
+//! side, a slot or a Pokémon, and a Pokémon's status: the only code that changes them.
 //!
 //! Each one numbers what it starts as Showdown does (`initEffectState`): a condition on
 //! a side or a slot, and one on a Pokémon while it's on the field, takes the battle's
@@ -19,7 +19,7 @@
 
 use super::{
     ConditionHooks, ConditionKind, ConditionResidual, Conditions, EffectState, PseudoWeather,
-    SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather,
+    SideCondition, SlotCondition, StartOrder, Status, Terrain, Toxic, Volatile, Weather,
 };
 use crate::battle::Battle;
 use crate::trace::{ConditionChange, Holding};
@@ -144,6 +144,79 @@ impl Battle<'_> {
         let state = self.new_state(condition, duration, hooks, on_field);
         self.state.pokemon_mut(pokemon).volatiles_mut().push(state);
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
+    }
+
+    /// Changes the state of a condition on a Pokémon, if it's there, as Confusion counts
+    /// the moves it has left.
+    pub(crate) fn update_volatile(
+        &mut self,
+        pokemon: PokemonId,
+        id: &'static str,
+        change: impl FnOnce(&mut Volatile),
+    ) {
+        let Some(state) = self.state.pokemon_mut(pokemon).volatiles_mut().find_mut(id) else {
+            return;
+        };
+        let before = state.condition.clone();
+        change(&mut state.condition);
+        if state.condition != before {
+            self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
+        }
+    }
+
+    /// Gives a Pokémon a status, in place of any it has, numbered if it's on the field.
+    /// The caller has checked that it can have it, and runs its start handler.
+    pub(crate) fn start_status(&mut self, pokemon: PokemonId, status: Status) {
+        self.number_status(pokemon);
+        *self.state.pokemon_mut(pokemon).status_mut() = Some(status);
+        self.trace_change(|battle| Change::Status {
+            pokemon: battle.pokemon_ref(pokemon),
+            status: status.status_id(),
+        });
+    }
+
+    /// Changes the state of a Pokémon's status, if it has one, as sleep counts down.
+    pub(crate) fn update_status(&mut self, pokemon: PokemonId, change: impl FnOnce(&mut Status)) {
+        let holder = self.state.pokemon_mut(pokemon);
+        let order = holder.status_order();
+        let Some(status) = holder.status_mut().as_mut() else {
+            return;
+        };
+        let before = *status;
+        change(status);
+        let after = *status;
+        if after == before {
+            return;
+        }
+        self.trace_change(|battle| Change::Condition {
+            on: battle.holder(Holding::Pokemon(pokemon)),
+            effect: after.effect(),
+            what: ConditionChange::Changed,
+            left: None,
+            order,
+        });
+    }
+
+    /// Toxic poison counts from the start again as its holder comes in: Showdown's
+    /// `onSwitchIn` for it, which says nothing, so its place among what acts then can't
+    /// matter.
+    pub(crate) fn restart_toxic(&mut self, pokemon: PokemonId) {
+        self.update_status(pokemon, |status| {
+            if let Status::Toxic(toxic) = status {
+                *toxic = Toxic { stage: 0 };
+            }
+        });
+    }
+
+    /// Takes away a Pokémon's status, with no line: the caller writes any.
+    pub(crate) fn clear_status(&mut self, pokemon: PokemonId) {
+        let Some(status) = self.state.pokemon_mut(pokemon).status_mut().take() else {
+            return;
+        };
+        self.trace_change(|battle| Change::StatusCured {
+            pokemon: battle.pokemon_ref(pokemon),
+            status: status.status_id(),
+        });
     }
 
     /// Takes a condition away without its end handler, if it's there, as when using Trick
