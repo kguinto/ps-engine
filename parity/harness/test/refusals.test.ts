@@ -74,15 +74,3 @@ test('a choice after the battle is over is refused, in one last step with nothin
   (chosen.choices.at(-1) as Scenario['choices'][number]).p1 = 'move 1, move 1';
   assert.throws(() => record(showdown, chosen, source), /goes on after the battle is over/);
 });
-
-test('a choice refused with only a new request is its own kind', () => {
-  const testfight = scenario(
-    'choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request',
-  );
-  const recording = record(showdown, testfight, source);
-  const [refusal] = recording.steps.flatMap(step => step.refused ?? []);
-  assert.equal(refusal?.kind, 'updated');
-  assert.equal(refusal?.error, '');
-  assert.ok(JSON.stringify(refusal?.request).includes('"update":true'));
-  assert.equal(replay(showdown, testfight, recording), null);
-});

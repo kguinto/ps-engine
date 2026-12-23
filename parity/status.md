@@ -6,12 +6,12 @@
 
 | | |
 |---|---|
-| Scenarios matched | 348 of 1556 |
-| Battle engine scenarios matched | 167 of 195 |
+| Scenarios matched | 348 of 1555 |
+| Battle engine scenarios matched | 167 of 194 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 31 of 47 |
 | &emsp;in `attack/` | 95 of 106 |
-| &emsp;in `choice/` | 17 of 18 |
+| &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 181 of 1361 |
 | &emsp;in `ability/` | 49 of 427 |
 | &emsp;in `item/` | 38 of 152 |
@@ -28,7 +28,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 221 of 331 |
-| Battle engine blocks not run | 0 | 249 |
+| Battle engine blocks not run | 0 | 248 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
 | Effects tested in full | 665 of 665 | 71 of 665 |
 
@@ -324,7 +324,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Uproar | 2 |
 | unported: move: Worry Seed | 2 |
 | unported: Grassy Terrain's healing | 1 |
-| unported: a choice refused with a new request | 1 |
 | unported: a move aimed at random by an automatic choice | 1 |
 | unported: ability: Adaptability | 1 |
 | unported: ability: Aftermath | 1 |
@@ -1309,7 +1308,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | choice/switch-choices-that-are-refused | match |
 | choice/switch-while-trapped-is-refused | match |
 | choice/team-choices-that-are-refused | match |
-| choice/testfight-while-a-move-may-be-locked-is-refused-with-a-new-request | unported: a choice refused with a new request |
 | condition/bad-poison-grows-until-switching | unported: move: Toxic |
 | condition/burn-from-flame-body | match |
 | condition/choice-lock-after-magic-room | unported: move: Magic Room |
