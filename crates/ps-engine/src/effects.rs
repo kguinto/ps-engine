@@ -10,8 +10,9 @@
 //! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
 //! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
-//! it (`onDamagingHit`), before its stats change (`onTryBoost`) and before a move forces
-//! it out (`onDragOut`). Some act only in a calculation, such as Choice Scarf on Speed or
+//! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
+//! out (`onDragOut`), as a move is about to hit it (`onTryHit`) and as it's about to
+//! lose HP (`onDamage`). Some act only in a calculation, such as Choice Scarf on Speed or
 //! Prankster on priority, and have no moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
@@ -122,6 +123,10 @@ pub(crate) struct Hooks {
     /// its holder may be forced out. Every effect in Champions with one has the same
     /// priority, and only one of them, an ability, can be on a Pokémon at once.
     pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
+    /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
+    /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
+    /// the move goes on to hit, having written why not.
+    pub try_hit: Option<TryHit>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -162,9 +167,10 @@ pub(crate) type SourceTryPrimaryHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>);
 pub(crate) struct Damage {
     /// Showdown's `onDamagePriority`.
     pub priority: i8,
-    /// The damage it lets through, given the damage and what deals it: `None` for an
-    /// attack.
-    pub run: fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> u32,
+    /// The damage it lets through, given the damage and what deals it (`None` for an
+    /// attack), or `None` to let none through and say nothing, as Rock Head does for
+    /// recoil.
+    pub run: fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Option<u32>,
 }
 
 /// What an effect does once its holder has used an attack, and its priority: higher goes
@@ -196,6 +202,11 @@ pub(crate) struct TryBoost {
 
 /// How an effect reacts to the weather, called with its holder and the weather.
 pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<(), StepError>;
+
+/// Whether a move goes on to hit an effect's holder, called with the holder, the move
+/// and its user.
+pub(crate) type TryHit =
+    fn(&mut Battle<'_>, PokemonId, &Usable, PokemonId) -> Result<bool, StepError>;
 
 /// What an effect does once an attack has hurt its holder, called with the holder and
 /// the hit.
@@ -262,6 +273,7 @@ impl Hooks {
         added_secondary: None,
         disable_move: None,
         drag_out: None,
+        try_hit: None,
     };
 }
 

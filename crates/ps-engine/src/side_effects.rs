@@ -144,13 +144,15 @@ fn apply(
     }
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
-            // It lasts until the end of the turn.
-            if battle
-                .state
-                .pokemon(hit.target)
-                .volatiles()
-                .get::<Flinch>()
-                .is_none()
+            // Inner Focus stops it, silently. It lasts until the end of the turn.
+            let inner_focus = AbilityId::new("innerfocus").expect("an ability");
+            if battle.state.pokemon(hit.target).ability() != inner_focus
+                && battle
+                    .state
+                    .pokemon(hit.target)
+                    .volatiles()
+                    .get::<Flinch>()
+                    .is_none()
             {
                 battle.start_volatile(hit.target, Volatile::Flinch(Flinch {}), Some(1));
             }
