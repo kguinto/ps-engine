@@ -33,7 +33,6 @@ pub(super) const HOOKS: Hooks = Hooks {
 };
 
 /// Uses the item if any of its holder's stats are lowered, setting them back to 0.
-#[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
 fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let lowered: Vec<_> = battle
         .state
@@ -52,7 +51,7 @@ fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
             Arg::Tag(Tag::Silent, None),
         ];
         battle.add(LineKind::ClearNegativeBoost, line);
-        battle.use_up_item(holder);
+        battle.use_up_item(holder)?;
     }
     Ok(())
 }

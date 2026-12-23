@@ -105,6 +105,8 @@
  "attack/muddy-water-lowers-accuracy-only-sometimes",
  "attack/multi-hit-move-knocks-out-with-its-first-hit",
  "attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon",
+ "attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once",
+ "attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice",
  "attack/neutral-hit",
  "attack/normal-gem-and-helping-hand",
  "attack/normal-gem-and-substitute",
@@ -436,13 +438,13 @@
   "ability:suctioncups": {"scenarios":["ability/suction-cups-stops-dragging"],"subject_of":["ability/suction-cups-stops-dragging"]},
   "ability:sweetveil": {"scenarios":["ability/sweet-veil-blocks-rest","attack/sweet-veil-and-electric-terrain"],"not_run":["onAllyTryAddVolatile"],"subject_of":["ability/sweet-veil-blocks-rest","attack/sweet-veil-and-electric-terrain"]},
   "ability:swiftswim": {"scenarios":["turn/swift-swim-and-tailwind"],"subject_of":["turn/swift-swim-and-tailwind"]},
-  "ability:symbiosis": {"scenarios":["ability/symbiosis-passes-choice-scarf","attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon"],"missed":{"onAllyAfterUseItem":["return;","return; (2)","{ source.item = myItem.id; return; }"]},"subject_of":["ability/symbiosis-passes-choice-scarf","attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon"]},
+  "ability:symbiosis": {"scenarios":["ability/symbiosis-passes-choice-scarf","attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice"],"missed":{"onAllyAfterUseItem":["return;","{ source.item = myItem.id; return; }"]},"subject_of":["ability/symbiosis-passes-choice-scarf","attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice"]},
   "ability:technician": {"scenarios":["attack/technician-and-fairy-aura","attack/technician-and-normal-gem","attack/technician-and-silk-scarf"],"subject_of":["attack/technician-and-fairy-aura","attack/technician-and-normal-gem","attack/technician-and-silk-scarf"]},
   "ability:thickfat": {"scenarios":["ability/thick-fat-halves-fire-and-ice","attack/blaze-and-thick-fat","attack/solar-power-and-thick-fat"],"subject_of":["ability/thick-fat-halves-fire-and-ice","attack/blaze-and-thick-fat","attack/solar-power-and-thick-fat"]},
   "ability:trace": {"scenarios":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"missed":{"onUpdate":["return;"]},"subject_of":["ability/trace-copies-a-replacement","ability/trace-copies-drizzle","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"],"outcomes":{"target":{"seen":["a"],"missing":["b"]}}},
   "ability:unnerve": {"scenarios":["attack/ripen-and-unnerve","attack/spread-hits-both-foes"],"not_run":["onEnd"],"subject_of":["attack/ripen-and-unnerve"]},
   "ability:voltabsorb": {"scenarios":["attack/volt-absorb-and-lightning-rod"],"subject_of":["attack/volt-absorb-and-lightning-rod"]},
-  "item:airballoon": {"scenarios":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","item/air-balloon-pops-behind-substitute","item/air-balloon-pops-when-hit"],"subject_of":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","item/air-balloon-pops-behind-substitute","item/air-balloon-pops-when-hit"]},
+  "item:airballoon": {"scenarios":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice","item/air-balloon-pops-behind-substitute","item/air-balloon-pops-when-hit"],"subject_of":["attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice","item/air-balloon-pops-behind-substitute","item/air-balloon-pops-when-hit"]},
   "item:assaultvest": {"scenarios":["attack/sandstorm-and-assault-vest","item/assault-vest-leaves-only-struggle","item/assault-vest-weakens-special","turn/assault-vest-and-taunt"],"subject_of":["attack/sandstorm-and-assault-vest","item/assault-vest-leaves-only-struggle","item/assault-vest-weakens-special","turn/assault-vest-and-taunt"]},
   "item:babiriberry": {"scenarios":["item/babiri-berry-halves-steel"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/babiri-berry-halves-steel"]},
   "item:brightpowder": {"scenarios":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss"],"subject_of":["attack/bright-powder-and-gravity","attack/bright-powder-and-wide-lens","attack/compound-eyes-and-bright-powder","item/bright-powder-makes-moves-miss"]},
@@ -473,7 +475,7 @@
   "item:shellbell": {"scenarios":["attack/damage-rounded-to-zero-deals-one","item/shell-bell-heals-from-damage"],"subject_of":["attack/damage-rounded-to-zero-deals-one","item/shell-bell-heals-from-damage"]},
   "item:shucaberry": {"scenarios":["item/shuca-berry-halves-ground"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/shuca-berry-halves-ground"]},
   "item:silkscarf": {"scenarios":["attack/technician-and-silk-scarf","item/silk-scarf-boosts-normal"],"subject_of":["attack/technician-and-silk-scarf","item/silk-scarf-boosts-normal"]},
-  "item:sitrusberry": {"scenarios":["ability/ripen-doubles-sitrus-berry","ability/symbiosis-passes-choice-scarf","attack/effects-use-old-speed","attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","attack/ripen-and-unnerve","attack/sitrus-berry-between-hits","start/intimidate-speed-tie"],"missed":{"onTryEatItem":["return false;"]},"subject_of":["attack/sitrus-berry-between-hits"]},
+  "item:sitrusberry": {"scenarios":["ability/ripen-doubles-sitrus-berry","ability/symbiosis-passes-choice-scarf","attack/effects-use-old-speed","attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once","attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice","attack/ripen-and-unnerve","attack/sitrus-berry-between-hits","start/intimidate-speed-tie"],"missed":{"onTryEatItem":["return false;"]},"subject_of":["attack/sitrus-berry-between-hits"]},
   "item:tangaberry": {"scenarios":["item/tanga-berry-halves-bug"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/tanga-berry-halves-bug"]},
   "item:wacanberry": {"scenarios":["item/wacan-berry-halves-electric"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/wacan-berry-halves-electric"]},
   "item:whiteherb": {"scenarios":["item/white-herb-after-own-attack","start/intimidate-speed-tie","turn/white-herb-after-intimidate"],"not_run":["fling.effect","onAnyAfterMega","onResidual"],"subject_of":["item/white-herb-after-own-attack","turn/white-herb-after-intimidate"]},
@@ -1153,7 +1155,6 @@
     "{ this.battle.boost(item.boosts, this, source, item); }"
    ],
    "takeItem": [
-    "return;",
     "return false; (2)"
    ],
    "setItem": [
@@ -1288,7 +1289,6 @@
     "947-1016"
    ],
    "takeItem": [
-    "166-173",
     "589-610"
    ],
    "setItem": [

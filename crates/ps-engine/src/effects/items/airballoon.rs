@@ -21,10 +21,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     damaging_hit: Some(DamagingHit {
         order: None,
-        run: |battle, holder, _| {
-            pop(battle, holder);
-            Ok(())
-        },
+        run: |battle, holder, _| pop(battle, holder),
     }),
     after_sub_damage: Some(pop),
     ..Hooks::NONE
@@ -43,6 +40,6 @@ fn announce(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError>
     Ok(())
 }
 
-fn pop(battle: &mut Battle<'_>, holder: PokemonId) {
-    battle.pop_item(holder);
+fn pop(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
+    battle.pop_item(holder)
 }

@@ -225,7 +225,7 @@ pub(crate) fn hit(
                 Holding::Pokemon(hit.target),
                 Handler::AfterSubDamage,
             );
-            react(battle, hit.target);
+            react(battle, hit.target)?;
         }
     }
     Ok(true)

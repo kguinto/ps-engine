@@ -71,7 +71,10 @@ fn weaken(
     if !weakens || !battle.eat_item(holder) {
         return None;
     }
-    battle.use_up_item(holder);
+    // The calculation this is in can't return an error.
+    if let Err(error) = battle.use_up_item(holder) {
+        battle.stop_later(error);
+    }
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(holder)),
         Arg::Effect(Effect::Item(berry)),

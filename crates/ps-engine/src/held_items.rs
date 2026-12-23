@@ -8,10 +8,17 @@
 //! used. Either way Showdown then runs `AfterUseItem` on the holder and its allies on the
 //! field, where Symbiosis gives its holder's item to the ally that lost one
 //! ([`Battle::give_item`]). Showdown sorts that event's handlers by speed and breaks ties
-//! at random. Of the ported effects only Symbiosis has one, and two holders of it side
-//! by side with the same speed stop the battle, as their order would take a roll. Items
-//! are used up inside calculations that can't return an error, so that stop comes at the
-//! next check for waiting effects ([`Battle::stop_later`]).
+//! at random, which the engine names after the item and its user
+//! (`t3:p2a:airballoon:after-use-item:effect-order`). Of the ported effects only
+//! Symbiosis has one. The order of two holders of it side by side matters: if the ally's
+//! goes first, the user's own then takes the item it was just given and gives it back
+//! to itself, starting it again (an Air Balloon announces itself twice).
+//!
+//! These operations return errors, from that roll or a given item's start. Some items
+//! are used up inside calculations that can't return one (Focus Sash in the damage step,
+//! resist berries among its modifiers, gems in its base power); their callers hand the
+//! error to [`Battle::stop_later`], which stops the step at the next check for waiting
+//! effects.
 //!
 //! Showdown asks effects whether an item may be taken (`TakeItem`) and given, and runs
 //! the taken item's `End`. Of the ported effects only Mega Stones answer, and none has
@@ -20,13 +27,15 @@
 //! Choice item's start also ends its holder's choice lock, which a Pokémon that has just
 //! used its item can't have.
 
-use std::borrow::Cow;
-
 use crate::Handler;
 use crate::battle::Battle;
 use crate::effects;
+use crate::speed::{Precedence, Ranked};
 use crate::trace::Holding;
-use crate::{AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, StepError, Tag};
+use crate::{
+    AbilityId, Arg, Change, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId,
+    Question, Stage, StepError, Tag,
+};
 
 /// How an item is used up, for its `-enditem` line.
 #[derive(Clone, Copy)]
@@ -121,9 +130,15 @@ impl Battle<'_> {
     /// Takes a Pokémon's item away once it's been used, after [`Battle::use_item`] and
     /// the item's own effect, then tells its allies' effects (Showdown's
     /// `AfterUseItem`), as Symbiosis gives its holder's item.
-    pub(crate) fn use_up_item(&mut self, holder: PokemonId) {
+    ///
+    /// # Errors
+    ///
+    /// If a roll for the order of those effects can't be made, or the item given needs
+    /// something unported as it starts. Where an error can't be returned, as in a damage
+    /// calculation, the caller hands it to [`Battle::stop_later`].
+    pub(crate) fn use_up_item(&mut self, holder: PokemonId) -> Result<(), StepError> {
         let Some(item) = self.state.pokemon(holder).item() else {
-            return;
+            return Ok(());
         };
         self.state.pokemon_mut(holder).use_up_item();
         self.forget_item_order(holder);
@@ -131,15 +146,19 @@ impl Battle<'_> {
             pokemon: battle.pokemon_ref(holder),
             item,
         });
-        self.after_use_item(holder);
+        self.after_use_item(holder, item)
     }
 
     /// Pops a Pokémon's Air Balloon, writing `-enditem`, then tells its allies' effects
     /// as [`Battle::use_up_item`] does. Unlike an item used up, Showdown doesn't keep it
     /// as the last item its holder used.
-    pub(crate) fn pop_item(&mut self, holder: PokemonId) {
+    ///
+    /// # Errors
+    ///
+    /// As [`Battle::use_up_item`].
+    pub(crate) fn pop_item(&mut self, holder: PokemonId) -> Result<(), StepError> {
         let Some(item) = self.state.pokemon(holder).item() else {
-            return;
+            return Ok(());
         };
         let args = vec![
             Arg::Pokemon(self.pokemon_ref(holder)),
@@ -152,46 +171,74 @@ impl Battle<'_> {
             pokemon: battle.pokemon_ref(holder),
             item,
         });
-        self.after_use_item(holder);
+        self.after_use_item(holder, item)
     }
 
-    /// Showdown's `AfterUseItem`: the effects of a Pokémon that has just lost its item,
-    /// and of its allies on the field, that act on it, faster holders first. Showdown
-    /// runs it only while the Pokémon is on the field.
-    fn after_use_item(&mut self, user: PokemonId) {
-        if self.state.position(user).is_none() {
-            return;
-        }
+    /// Showdown's `AfterUseItem`: the effects of a Pokémon that has just lost `item`, and
+    /// of its allies on the field, that act on it. They go by recorded speed, then
+    /// abilities before items, with ties settled by the roll
+    /// `…:<position>:<item>:after-use-item:effect-order`, counted each time this comes
+    /// up. Showdown runs it only while the Pokémon is on the field.
+    fn after_use_item(&mut self, user: PokemonId, item: ItemId) -> Result<(), StepError> {
+        let Some(at) = self.state.position(user) else {
+            return Ok(());
+        };
+        let moment = Moment::Effect(EffectMoment {
+            user: at,
+            effect: Effect::Item(item).name(),
+            target: None,
+            hit: None,
+            stage: Some(Stage::AfterUseItem),
+        });
+        let name = self.count_at(moment, Question::EffectOrder);
         let mut found: Vec<_> = self
             .state
             .active()
             .into_iter()
-            .map(|(_, id)| id)
-            .filter(|id| id.side == user.side && self.state.pokemon(*id).hp() > 0)
-            .flat_map(|holder| {
+            .filter(|(_, id)| id.side == user.side && self.state.pokemon(*id).hp() > 0)
+            .flat_map(|(position, holder)| {
                 effects::of(self, holder)
                     .into_iter()
                     .filter_map(move |(effect, hooks)| {
-                        hooks.ally_after_use_item.map(|hook| (holder, effect, hook))
+                        hooks
+                            .ally_after_use_item
+                            .map(|hook| (position, holder, effect, hook))
                     })
             })
             .collect();
-        found.sort_by_key(|(holder, ..)| -self.state.pokemon(*holder).recorded_speed());
-        if let [first, second, ..] = found.as_slice()
-            && self.state.pokemon(first.0).recorded_speed()
-                == self.state.pokemon(second.0).recorded_speed()
-        {
-            self.stop_later(StepError::Unported(Cow::Borrowed(
-                "a speed tie between effects that act after an item is used",
-            )));
-            return;
+        if found.is_empty() {
+            return Ok(());
         }
-        for (holder, effect, hook) in found {
+        found.sort_by_key(|(position, holder, effect, _)| {
+            (self.precedence_of(*holder, *effect), *position)
+        });
+        let ranked: Vec<Ranked> = found
+            .iter()
+            .map(|&(position, holder, effect, _)| {
+                Ranked::new(self.precedence_of(holder, effect), position).of(effect)
+            })
+            .collect();
+        let order = self.speed_sort(ranked, name)?;
+        // A holder with two such effects is in the order twice: each time, its next one
+        // acts.
+        let mut done = vec![false; found.len()];
+        for position in order {
+            let next = (0..found.len()).find(|&i| !done[i] && found[i].0 == position);
+            let Some(i) = next else { continue };
+            done[i] = true;
+            let (_, holder, effect, hook) = found[i];
             if effects::still_has(self, holder, effect) {
                 self.trace_handler(effect, Holding::Pokemon(holder), Handler::AllyAfterUseItem);
-                hook(self, holder, user);
+                hook(self, holder, user)?;
             }
         }
+        Ok(())
+    }
+
+    /// Where a holder's effect goes in [`Battle::after_use_item`]'s order.
+    fn precedence_of(&self, holder: PokemonId, effect: Effect) -> Precedence {
+        let speed = self.state.pokemon(holder).recorded_speed();
+        Precedence::speed(speed).sub_order(effects::sub_order(effect))
     }
 
     /// Gives a Pokémon's item to another, as Symbiosis does with Showdown's `takeItem` and
@@ -199,13 +246,22 @@ impl Battle<'_> {
     /// would if its holder came in. It isn't given if a Mega Stone either Pokémon could
     /// Mega Evolve with (`onTakeItem`), or if the Pokémon getting it has no HP or isn't
     /// on the field. In the last two cases Showdown has already taken the item, so the
-    /// giver keeps it with its state emptied.
-    pub(crate) fn give_item(&mut self, giver: PokemonId, receiver: PokemonId) -> bool {
+    /// giver keeps it with its state emptied. A Pokémon can give its item to itself,
+    /// which empties its state and starts it again.
+    ///
+    /// # Errors
+    ///
+    /// If the item needs something unported as it starts.
+    pub(crate) fn give_item(
+        &mut self,
+        giver: PokemonId,
+        receiver: PokemonId,
+    ) -> Result<bool, StepError> {
         let Some(item) = self.state.pokemon(giver).item() else {
-            return false;
+            return Ok(false);
         };
         if self.mega_stone_of(item, giver) {
-            return false;
+            return Ok(false);
         }
         self.forget_item_order(giver);
         let getting = self.state.pokemon(receiver);
@@ -213,7 +269,7 @@ impl Battle<'_> {
             || getting.hp() == 0
             || self.state.position(receiver).is_none()
         {
-            return false;
+            return Ok(false);
         }
         self.state.pokemon_mut(giver).lose_item();
         self.state.pokemon_mut(receiver).set_item(item);
@@ -226,11 +282,9 @@ impl Battle<'_> {
         if let Some(start) = effects::item(item).and_then(|hooks| hooks.switch_in) {
             let effect = Effect::Item(item);
             self.trace_handler(effect, Holding::Pokemon(receiver), Handler::Start);
-            if let Err(error) = (start.run)(self, receiver) {
-                self.stop_later(error);
-            }
+            (start.run)(self, receiver)?;
         }
-        true
+        Ok(true)
     }
 
     /// Whether an item is a Mega Stone for a Pokémon's species, which Showdown won't let

@@ -161,10 +161,10 @@ pub(crate) struct Hooks {
     /// Its holder or an ally has just lost its item, used up or popped: Showdown's
     /// `onAllyAfterUseItem` (`held_items.rs`). Called with the holder and the Pokémon
     /// that lost its item.
-    pub ally_after_use_item: Option<fn(&mut Battle<'_>, PokemonId, PokemonId)>,
+    pub ally_after_use_item: Option<AfterUseItem>,
     /// A move hit its holder's substitute: Showdown's `onAfterSubDamage`
     /// (`moves/substitute.rs`).
-    pub after_sub_damage: Option<fn(&mut Battle<'_>, PokemonId)>,
+    pub after_sub_damage: Option<AfterSubDamage>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -238,6 +238,14 @@ pub(crate) struct TryBoost {
     pub priority: i8,
     pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>,
 }
+
+/// What an effect does once its holder or an ally has lost its item, called with the
+/// holder and the Pokémon that lost it.
+pub(crate) type AfterUseItem = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
+
+/// What an effect does once a move has hit its holder's substitute, called with the
+/// holder.
+pub(crate) type AfterSubDamage = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
 
 /// How an effect reacts to the weather, called with its holder and the weather.
 pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<(), StepError>;

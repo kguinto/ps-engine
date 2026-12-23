@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 379 of 1555 |
-| Battle engine scenarios matched | 175 of 194 |
+| Scenarios matched | 381 of 1557 |
+| Battle engine scenarios matched | 177 of 196 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 36 of 47 |
-| &emsp;in `attack/` | 98 of 106 |
+| &emsp;in `attack/` | 100 of 108 |
 | &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 204 of 1361 |
 | &emsp;in `ability/` | 55 of 427 |
@@ -28,7 +28,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 229 of 331 |
-| Battle engine blocks not run | 0 | 226 |
+| Battle engine blocks not run | 0 | 225 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
 | Effects tested in full | 665 of 665 | 80 of 665 |
 
@@ -1227,6 +1227,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | match |
 | attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | match |
+| attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once | match |
+| attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice | match |
 | attack/neutral-hit | match |
 | attack/normal-gem-and-helping-hand | match |
 | attack/normal-gem-and-substitute | match |

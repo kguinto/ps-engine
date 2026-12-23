@@ -479,6 +479,8 @@
     "attack/muddy-water-lowers-accuracy-only-sometimes": "match",
     "attack/multi-hit-move-knocks-out-with-its-first-hit": "match",
     "attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon": "match",
+    "attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once": "match",
+    "attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice": "match",
     "attack/neutral-hit": "match",
     "attack/normal-gem-and-helping-hand": "match",
     "attack/normal-gem-and-substitute": "match",

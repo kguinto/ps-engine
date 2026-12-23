@@ -6,29 +6,33 @@
 //! `switchFlag`), and nothing if the item can't be given (see [`Battle::give_item`]).
 //!
 //! Showdown runs it for its holder's own item too, as an `Ally` handler covers its
-//! holder, but its holder has no item left to give then.
+//! holder. Its holder usually has no item left to give then, but if an ally's Symbiosis
+//! has just given it one, it takes that item and gives it back to itself: the item
+//! starts again (an Air Balloon announces itself again) and it says so, with
+//! `[of]` naming itself. Which of the two goes first is settled by speed, and a tie by
+//! a roll (`held_items.rs`).
 
 use crate::battle::Battle;
 use crate::effects::Hooks;
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StepError, Tag};
 
 pub(super) const HOOKS: Hooks = Hooks {
     ally_after_use_item: Some(give),
     ..Hooks::NONE
 };
 
-fn give(battle: &mut Battle<'_>, holder: PokemonId, ally: PokemonId) {
+fn give(battle: &mut Battle<'_>, holder: PokemonId, ally: PokemonId) -> Result<(), StepError> {
     let switching = battle
         .switching_out
         .is_some_and(|(pokemon, _)| pokemon == ally);
-    if switching || holder == ally {
-        return;
+    if switching {
+        return Ok(());
     }
     let Some(item) = battle.state.pokemon(holder).item() else {
-        return;
+        return Ok(());
     };
-    if !battle.give_item(holder, ally) {
-        return;
+    if !battle.give_item(holder, ally)? {
+        return Ok(());
     }
     let symbiosis = AbilityId::new("symbiosis").expect("an ability");
     let args = vec![
@@ -41,4 +45,5 @@ fn give(battle: &mut Battle<'_>, holder: PokemonId, ally: PokemonId) {
         ),
     ];
     battle.add(LineKind::Activate, args);
+    Ok(())
 }
