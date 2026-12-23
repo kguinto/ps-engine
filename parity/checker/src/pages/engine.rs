@@ -14,7 +14,8 @@ use super::effects::missed_code;
 use super::levels::{self, Total};
 use super::not_counted::{self, Part};
 use super::outcomes;
-use crate::exercised::{Coverage, EngineClass};
+use crate::coverage::Coverage;
+use crate::exercised::EngineClass;
 use crate::frame::{Page, Section, escape};
 
 /// What each of the classes does, as `parity/harness/src/engine-code.ts` names them. A class
@@ -225,8 +226,8 @@ fn class_missed(name: &str, class: &EngineClass) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::coverage::tests::coverage;
     use crate::exercised::Exercised;
-    use crate::exercised::tests::coverage;
 
     fn page_of(coverage: Option<&Coverage>) -> String {
         page(&Contents {

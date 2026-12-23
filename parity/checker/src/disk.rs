@@ -69,3 +69,16 @@ pub fn write_file(path: &Path, text: &str) -> Result<(), String> {
         .and_then(|()| fs::write(path, text))
         .map_err(|e| format!("{}: {e}", path.display()))
 }
+
+/// Reads a JSON file, or gives an empty value if there isn't one.
+///
+/// # Errors
+///
+/// If it's there but can't be read.
+pub fn read_or_empty<T: Default + serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
+    if path.exists() {
+        read_json(path)
+    } else {
+        Ok(T::default())
+    }
+}

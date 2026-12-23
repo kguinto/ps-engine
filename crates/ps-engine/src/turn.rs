@@ -19,6 +19,8 @@
 //! priority and Speed are tied, and the tie is settled again at each sort, by the roll
 //! for that moment: `t3:start:move-order` before the first move, and
 //! `t3:after-p1a:move-order` after the move, or Mega Evolution, of whoever is in `p1a`.
+//! A Pokémon that has fainted doesn't move, and its skipped move isn't followed by a sort:
+//! the next goes by the order already made.
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
 //! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is cancelled.
@@ -124,14 +126,26 @@ pub(crate) fn play_moves(
     mut actions: Vec<(MoveAction, i8)>,
 ) -> Result<(), StepError> {
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
+    // The order left after a fainted Pokémon's move was skipped: Showdown doesn't sort
+    // its queue again after an action that didn't run.
+    let mut kept: Option<Vec<Position>> = None;
     loop {
         // Showdown cancels the move of a Pokémon dragged out before it moved.
         actions.retain(|(action, _)| battle.state.position(action.user).is_some());
         if actions.is_empty() {
             break;
         }
-        battle.update_speed();
-        let order = order(battle, &actions)?;
+        let has_action = |at: &Position| {
+            actions
+                .iter()
+                .any(|(action, _)| battle.state.position(action.user) == Some(*at))
+        };
+        let order = if let Some(left) = kept.take() {
+            left.into_iter().filter(|at| has_action(at)).collect()
+        } else {
+            battle.update_speed();
+            order(battle, &actions)?
+        };
         let next = actions
             .iter()
             .position(|(action, _)| battle.state.position(action.user) == Some(order[0]))
@@ -142,6 +156,7 @@ pub(crate) fn play_moves(
         // A Pokémon that has fainted doesn't act, and Showdown skips everything that
         // follows an action.
         if battle.state.pokemon(action.user).hp() == 0 {
+            kept = Some(order[1..].to_vec());
             continue;
         }
         use_move::run(battle, action)?;

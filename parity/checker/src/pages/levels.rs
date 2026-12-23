@@ -3,15 +3,18 @@
 //! The battle engine's page has a strip of its own levels, counted in methods, drawn by
 //! [`strip`] too.
 //!
-//! Nothing says yet which effects the engine supports, so Ported is shown as not counted, rather
-//! than as none. Verified comes from `parity/verified.json` (`verified.rs`), and is not counted
-//! either in data from before that was written.
+//! Ported is what the engine says of each effect (`ps_engine::effects_with_code`): an effect
+//! that needs nothing yet in the battles it can play (quiet) counts as ported. Verified comes
+//! from `parity/verified.json` (`verified.rs`). In data from before either was counted, it's
+//! shown as not counted, rather than as none.
 
 use std::fmt::Write;
 
-use crate::exercised::{Coverage, Effect};
+use crate::exercised::Effect;
 use crate::frame::escape;
-use crate::verified::Verified;
+use ps_engine::Porting;
+
+use crate::coverage::Coverage;
 
 /// How far an effect has got.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,28 +46,34 @@ impl Level {
         match self {
             Self::Listed => "has code in Showdown",
             Self::HasScenario => "one is written to test it",
-            Self::Ported => "the engine supports it",
+            Self::Ported => "the engine has it",
             Self::Verified => "scenarios the engine matches test all of it",
         }
     }
 
     /// Whether an effect has got there, or `None` if that isn't counted yet.
-    pub(super) fn reached(self, verified: &Verified, name: &str, effect: &Effect) -> Option<bool> {
+    pub(super) fn reached(self, coverage: &Coverage, name: &str, effect: &Effect) -> Option<bool> {
+        let verified = &coverage.verified;
         match self {
             Self::Listed => Some(true),
             Self::HasScenario => Some(!effect.subject_of.is_empty()),
-            Self::Ported => None,
+            Self::Ported => (!coverage.ported.is_empty()).then(|| {
+                matches!(
+                    coverage.ported.get(name),
+                    Some(Porting::Ported | Porting::Quiet)
+                )
+            }),
             Self::Verified => verified.is_measured().then(|| verified.effect(name)),
         }
     }
 
     /// The list, showing only effects that have got there.
-    fn address(self) -> Option<&'static str> {
+    fn address(self) -> &'static str {
         match self {
-            Self::Listed => Some("effects.html"),
-            Self::HasScenario => Some("effects.html?is=tested"),
-            Self::Verified => Some("effects.html?is=verified"),
-            Self::Ported => None,
+            Self::Listed => "effects.html",
+            Self::HasScenario => "effects.html?is=tested",
+            Self::Ported => "effects.html?is=ported",
+            Self::Verified => "effects.html?is=verified",
         }
     }
 }
@@ -121,10 +130,10 @@ pub(super) fn totals(coverage: &Coverage) -> String {
             // An effect that isn't counted makes the whole level uncounted.
             let reached: Option<Vec<bool>> = effects
                 .iter()
-                .map(|(name, e)| level.reached(&coverage.verified, name, e))
+                .map(|(name, e)| level.reached(coverage, name, e))
                 .collect();
             // A level that isn't counted has nothing to show.
-            let address = reached.as_ref().and(level.address());
+            let address = reached.as_ref().map(|_| level.address());
             Total {
                 name: level.name(),
                 count: reached.map(|reached| reached.iter().filter(|on| **on).count()),
@@ -138,20 +147,25 @@ pub(super) fn totals(coverage: &Coverage) -> String {
 }
 
 /// How far one effect has got, for its own page.
-pub(super) fn of_one(verified: &Verified, name: &str, effect: &Effect) -> String {
+pub(super) fn of_one(coverage: &Coverage, name: &str, effect: &Effect) -> String {
     let mut out = "<ol class=\"levels\">".to_owned();
-    let tested_by_a_match = verified
+    let tested_by_a_match = coverage
+        .verified
         .effects
         .get(name)
         .is_some_and(|e| !e.subject_of.is_empty());
     for level in Level::ALL {
-        let on = level.reached(verified, name, effect);
+        let on = level.reached(coverage, name, effect);
         let what = match (level, on) {
             (_, None) => "not counted yet",
             (Level::HasScenario, Some(false)) if effect.in_a_scenario() => {
                 "it runs in one, but none tests it"
             }
             (Level::HasScenario, Some(false)) => "it runs in none",
+            (Level::Ported, Some(true)) if coverage.ported.get(name) == Some(&Porting::Quiet) => {
+                "it needs nothing yet in the battles the engine can play"
+            }
+            (Level::Ported, Some(false)) => "a battle that reaches it stops",
             (Level::Verified, Some(false)) if tested_by_a_match => {
                 "a scenario the engine matches tests it, but they miss some of it"
             }
@@ -176,8 +190,8 @@ pub(super) fn of_one(verified: &Verified, name: &str, effect: &Effect) -> String
 }
 
 /// Whether an effect has got to a level, as a cell of the list.
-pub(super) fn cell(level: Level, verified: &Verified, name: &str, effect: &Effect) -> String {
-    let words = match (level, level.reached(verified, name, effect)) {
+pub(super) fn cell(level: Level, coverage: &Coverage, name: &str, effect: &Effect) -> String {
+    let words = match (level, level.reached(coverage, name, effect)) {
         (Level::HasScenario, Some(true)) if effect.missed_anything() => {
             let what = if effect.blocks_missed() > 0 {
                 "code missed"
@@ -185,6 +199,9 @@ pub(super) fn cell(level: Level, verified: &Verified, name: &str, effect: &Effec
                 "outcomes missed"
             };
             return format!("<td><span class=\"status partly\">{what}</span></td>");
+        }
+        (Level::Ported, Some(true)) if coverage.ported.get(name) == Some(&Porting::Quiet) => {
+            return "<td><span class=\"status all\">quiet</span></td>".to_owned();
         }
         (_, Some(true)) => {
             return "<td><span class=\"status all\"><span class=\"unseen\">yes</span></span></td>"
@@ -200,7 +217,7 @@ pub(super) fn cell(level: Level, verified: &Verified, name: &str, effect: &Effec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exercised::tests::coverage;
+    use crate::coverage::tests::coverage;
 
     #[test]
     fn totals_say_what_is_not_counted_rather_than_none() {
@@ -208,21 +225,24 @@ mod tests {
         assert!(totals.contains("Listed</a></b><strong>2</strong>"));
         assert!(totals.contains("width:50.0%\"></span><b><a href=\"effects.html?is=tested\">"));
         assert!(totals.contains("Has a scenario</a></b><strong>1</strong>"));
-        assert!(totals.contains("<b>Ported</b><strong>–</strong>not counted yet"));
+        assert!(totals.contains("Ported</a></b><strong>2</strong>"));
         assert!(totals.contains("Verified</a></b><strong>0</strong>"));
         let mut old = coverage();
-        old.verified = Verified::default();
-        assert!(super::totals(&old).contains("<b>Verified</b><strong>–</strong>not counted yet"));
+        old.verified = crate::verified::Verified::default();
+        old.ported.clear();
+        let totals = super::totals(&old);
+        assert!(totals.contains("<b>Verified</b><strong>–</strong>not counted yet"));
+        assert!(totals.contains("<b>Ported</b><strong>–</strong>not counted yet"));
     }
 
     #[test]
     fn an_effect_page_says_why_it_is_not_verified() {
-        let coverage = coverage();
-        let mut verified = coverage.verified.clone();
-        let drizzle = &coverage.exercised.effects["ability:drizzle"];
+        let mut verified = coverage();
+        let drizzle = &verified.exercised.effects["ability:drizzle"].clone();
         assert!(of_one(&verified, "ability:drizzle", drizzle).contains("they miss some of it"));
         let mut partly = verified.clone();
         verified
+            .verified
             .effects
             .get_mut("ability:drizzle")
             .unwrap()
@@ -231,8 +251,23 @@ mod tests {
         assert!(of_one(&verified, "ability:drizzle", drizzle).contains("✓ Verified"));
         let cell = cell(Level::Verified, &verified, "ability:drizzle", drizzle);
         assert!(cell.contains("status all"));
-        partly.effects.clear();
+        partly.verified.effects.clear();
         assert!(of_one(&partly, "ability:drizzle", drizzle).contains("matches no scenario"));
+    }
+
+    #[test]
+    fn ported_counts_quiet_effects_too() {
+        let coverage = coverage();
+        let unused = &coverage.exercised.effects["item:unused"];
+        assert!(cell(Level::Ported, &coverage, "item:unused", unused).contains("quiet"));
+        assert!(of_one(&coverage, "item:unused", unused).contains("needs nothing yet"));
+        let mut unported = coverage.clone();
+        unported
+            .ported
+            .insert("item:unused".to_owned(), Porting::Unported);
+        assert!(
+            of_one(&unported, "item:unused", unused).contains("a battle that reaches it stops")
+        );
     }
 
     #[test]
@@ -241,7 +276,7 @@ mod tests {
             scenarios: vec!["turn/a".to_owned()],
             ..Effect::default()
         };
-        let none = Verified::default();
+        let none = Coverage::default();
         let cell = |effect: &Effect| cell(Level::HasScenario, &none, "item:a", effect);
         let of_one = |effect: &Effect| of_one(&none, "item:a", effect);
         assert!(cell(&effect).contains("only runs in one"));

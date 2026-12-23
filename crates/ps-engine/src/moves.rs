@@ -8,31 +8,53 @@
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
 //! aimed at the whole field or their own side, as Trick Room and Tailwind are, and their
 //! code does what their data's condition, weather or switching asks, as Revival
-//! Blessing's and Chilly Reception's do. A ported move can also act before any move is
+//! Blessing's and Chilly Reception's do, and Baton Pass's and Shed Tail's switches pass
+//! things on to the Pokémon that comes in (`self_switch.rs`). A ported move can also act before any move is
 //! used in the turn (`priority_charge.rs`), and say something as its user goes to use it.
 //! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
 //! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
-//! user's stats, switching the user out, as U-turn does, forcing the target out, and side
-//! effects that change stats, give a status, or make the target flinch or confused, and
-//! one-hit knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`).
-//! Anything else stops the battle with an error naming it when it's used.
+//! user's stats, switching the user out, as U-turn does, forcing the target out,
+//! breaking protection, as Feint does, and side effects that change stats, give a
+//! status, or make the target flinch or confused, and one-hit knockout moves such as
+//! Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). Attacks with code of their own
+//! are used if it's ported too, with hooks for the points of an attack it acts at
+//! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Thunder's and Tri
+//! Attack's are. Anything else stops the battle with an error naming it when it's used.
 
+mod batonpass;
+pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod curse;
+pub(crate) mod dragoncheer;
+pub(crate) mod endure;
+mod growth;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
+pub(crate) mod ingrain;
+pub(crate) mod lightscreen;
 mod partingshot;
+mod pollenpuff;
+pub(crate) mod protect;
+pub(crate) mod reflect;
 pub(crate) mod revivalblessing;
+pub(crate) mod safeguard;
+mod shedtail;
+mod side_condition;
 mod spite;
+mod steelbeam;
 pub(crate) mod substitute;
+mod superfang;
 pub(crate) mod tailwind;
+mod thunder;
+mod triattack;
 pub(crate) mod trickroom;
 
 use std::borrow::Cow;
 
-use ps_data::{BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
+use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MoveFlag, MultiHit, SecondaryEffect};
 
 use crate::battle::Battle;
+use crate::damage::Hit;
 use crate::{
     BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StatusId, StepError,
     TypeName,
@@ -46,6 +68,50 @@ pub(crate) struct MoveHooks {
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
     /// says whether it did anything.
     pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>,
+}
+
+/// What an attack does to a target on hitting it, given its user and the target.
+pub(crate) type OnHit = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
+
+/// An attack's accuracy against a target, given its user and the target, if it changes.
+pub(crate) type AccuracyFor = fn(&Battle<'_>, PokemonId, PokemonId) -> Option<Accuracy>;
+
+/// What an attack's side effect does to the target of a hit.
+pub(crate) type OnSideEffect = fn(&mut Battle<'_>, &Hit<'_>) -> Result<(), StepError>;
+
+/// What a ported attack does beyond its data. Each is optional.
+#[derive(Clone, Copy)]
+pub(crate) struct AttackHooks {
+    /// Whether it has no power against a target, given its user and the target, as
+    /// Pollen Puff's `onTryHit` makes it against an ally. It then does no damage, and
+    /// rolls nothing for damage, as Showdown's `getDamage` with no power.
+    pub powerless: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
+    /// Its accuracy against a target, given its user and the target, if not its data's,
+    /// as Thunder's `onModifyMove` makes it in rain or sun.
+    pub accuracy: Option<AccuracyFor>,
+    /// The damage it does to a target, given its user and the target, worked out its
+    /// own way, as Showdown's `damageCallback`. Nothing is rolled for it.
+    pub damage: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> u32>,
+    /// What it does to a target on hitting it, after any damage, as Showdown's `onHit`.
+    pub hit: Option<OnHit>,
+    /// What its side effect's code does once the side effect's chance comes up, as the
+    /// side effect's `onHit`. ps-data has the side effect, but not its code.
+    pub side_effect: Option<OnSideEffect>,
+    /// What it does to its user when it reaches none of its targets, as Showdown's
+    /// `onMoveFail`.
+    pub move_fail: Option<fn(&mut Battle<'_>, PokemonId)>,
+}
+
+impl AttackHooks {
+    /// No hooks, to fill in the rest of a move's.
+    pub const NONE: Self = Self {
+        powerless: None,
+        accuracy: None,
+        damage: None,
+        hit: None,
+        side_effect: None,
+        move_fail: None,
+    };
 }
 
 /// Moves whose data lists the stats they change in an order other than ps-data's.
@@ -67,18 +133,46 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
+        "batonpass" => batonpass::HOOKS,
+        "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "dragoncheer" => dragoncheer::HOOKS,
+        "endure" => endure::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
+        "growth" => growth::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
+        "ingrain" => ingrain::HOOKS,
+        "lightscreen" => lightscreen::HOOKS,
         "partingshot" => partingshot::HOOKS,
+        "protect" => protect::HOOKS,
+        "reflect" => reflect::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
+        "safeguard" => safeguard::HOOKS,
+        "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
         "substitute" => substitute::HOOKS,
         "tailwind" => tailwind::HOOKS,
         "trickroom" => trickroom::HOOKS,
         _ => return None,
     })
+}
+
+/// What a ported attack does beyond its data, or `None` if it has no code in Showdown.
+fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
+    Some(match id.as_str() {
+        "pollenpuff" => pollenpuff::HOOKS,
+        "steelbeam" => steelbeam::HOOKS,
+        "superfang" => superfang::HOOKS,
+        "thunder" => thunder::HOOKS,
+        "triattack" => triattack::HOOKS,
+        _ => return None,
+    })
+}
+
+/// Whether the engine has a move that Showdown has code for (`porting.rs`).
+pub(crate) fn is_ported(id: MoveId) -> bool {
+    hooks(id).is_some() || attack_hooks(id).is_some()
 }
 
 /// What a move does before any move is used in the turn, called with its user.
@@ -99,11 +193,27 @@ pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) 
     chillyreception::before_move(battle, user, id);
 }
 
+/// Whether a ported move can go ahead once its targets are known, as Showdown's
+/// `onPrepareHit`, called with its user, its id and which use of it this is in the
+/// turn. If not, it fails.
+pub(crate) type PrepareHit = fn(&mut Battle<'_>, PokemonId, MoveId, u8) -> Result<bool, StepError>;
+
+/// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
+/// and Endure's, against the counter (`conditions/stall.rs`).
+pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
+    match id.as_str() {
+        "endure" | "protect" => Some(crate::conditions::stall_works),
+        _ => None,
+    }
+}
+
 /// A move the engine can use: its data, and what it does beyond that.
 pub(crate) struct Usable {
     pub id: MoveId,
     pub data: &'static Move,
     pub hooks: Option<MoveHooks>,
+    /// What an attack does beyond its data.
+    pub attack: Option<AttackHooks>,
 }
 
 /// The move, if the engine can use it.
@@ -116,7 +226,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     let unported = || StepError::Unported(Cow::Owned(format!("move: {}", data.name)));
     let attack = data.category != MoveCategory::Status;
     let hooks = hooks(id);
-    if hooks.is_none() && Effect::Move(id).has_code() {
+    let attack_hooks = attack_hooks(id).filter(|_| attack);
+    if hooks.is_none() && attack_hooks.is_none() && Effect::Move(id).has_code() {
         return Err(unported());
     }
     let aimed = matches!(
@@ -143,22 +254,28 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || data.terrain.is_some()
         || (data.weather.is_some() && hooks.is_none())
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
-            && !(attack && side_effects_ported(data)))
+            && !(attack && side_effects_ported(data))
+            && !passes_on(data, hooks.is_some()))
         || (data.self_boost.is_some() && !attack)
         // A status move that makes its user faint if it hits, such as Memento, is ported.
         || (data.selfdestruct.is_some()
             && (attack || data.selfdestruct != Some(ps_data::SelfDestruct::IfHit)))
         // U-turn and the like are ported, and a ported move's hooks do the switching;
-        // the rest do more than switch their user out.
+        // the rest do more than switch their user out, unless they're Baton Pass and
+        // Shed Tail, whose hooks and the switch do the rest.
         || (data.self_switch.is_some()
             && !((attack || hooks.is_some())
-                && data.self_switch == Some(ps_data::SelfSwitch::Yes)))
-        || data.stalling_move.is_some()
+                && data.self_switch == Some(ps_data::SelfSwitch::Yes))
+            && !passes_on(data, hooks.is_some()))
+        // A ported move of the Protect family checks the counter's odds itself.
+        || (data.stalling_move.is_some() && hooks.is_none())
         || data.calls_move.is_some()
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
-        || data.breaks_protect.is_some()
+        // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).
+        || (data.breaks_protect.is_some() && !attack)
         || data.has_crash_damage.is_some()
-        || data.mind_blown_recoil.is_some()
+        // Recoil of half the user's HP is ported for attacks, as Steel Beam's.
+        || (data.mind_blown_recoil.is_some() && !attack)
         || data.struggle_recoil.is_some()
         || data.sleep_usable.is_some()
         || data.thaws_target.is_some()
@@ -171,7 +288,23 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     if !aimed || more {
         return Err(unported());
     }
-    Ok(Usable { id, data, hooks })
+    Ok(Usable {
+        id,
+        data,
+        hooks,
+        attack: attack_hooks,
+    })
+}
+
+/// Whether a move is Baton Pass or Shed Tail, ported: its switch passes things on to
+/// the Pokémon that comes in (`conditions/lifecycle.rs`), and its `self` effect has
+/// only code, Showdown's `skipPursuit`, which the switch does (`self_switch.rs`).
+fn passes_on(data: &Move, hooked: bool) -> bool {
+    hooked
+        && matches!(
+            data.self_switch,
+            Some(ps_data::SelfSwitch::CopyVolatile | ps_data::SelfSwitch::ShedTail)
+        )
 }
 
 /// A move's priority when this Pokémon uses it: Prankster raises a status move's by 1.
@@ -193,7 +326,8 @@ fn multihit_ported(data: &Move) -> bool {
 
 /// Whether the engine can do what an attack's side effects and stat changes to its user
 /// do: change stats, give a status, or make its target flinch or confused. Code in
-/// them, or anything else, isn't ported.
+/// them, or anything else, isn't ported, except where the attack's hooks do what it
+/// does, as Tri Attack's (`AttackHooks::side_effect`).
 fn side_effects_ported(data: &Move) -> bool {
     let secondaries = data
         .secondaries

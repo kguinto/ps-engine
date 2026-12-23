@@ -25,9 +25,11 @@ use std::fs;
 use std::path::Path;
 
 use crate::battle_files::BattleFiles;
-use crate::disk::{read_json, write_file};
+use crate::ci_reports;
+use crate::disk::{read_or_empty, write_file};
 use crate::exercised::Exercised;
-use crate::job_summary::{self, Differing};
+use crate::job_summary::Differing;
+use crate::ported;
 use crate::report::{Random, Status};
 use crate::scenario_kinds;
 use crate::verdict::Verdict;
@@ -53,12 +55,12 @@ pub enum Mode<'a> {
 }
 
 /// What was found, before deciding anything.
-struct Found {
-    status: Status,
+pub(crate) struct Found {
+    pub(crate) status: Status,
     /// What's wrong with the files themselves.
-    problems: Vec<String>,
-    mismatches: Vec<Differing>,
-    random_mismatches: Vec<Differing>,
+    pub(crate) problems: Vec<String>,
+    pub(crate) mismatches: Vec<Differing>,
+    pub(crate) random_mismatches: Vec<Differing>,
 }
 
 /// Checks everything, giving `say` the text to print as it goes.
@@ -84,7 +86,7 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
         reports,
     } = mode
     {
-        problems.extend(write_reports(
+        problems.extend(ci_reports::write(
             &found,
             (&exercised, &verified),
             base,
@@ -189,71 +191,15 @@ fn check_all(
     };
 
     Ok(Found {
-        status: Status { scenarios, random },
+        status: Status {
+            scenarios,
+            random,
+            ported: ported::now(),
+        },
         problems,
         mismatches,
         random_mismatches,
     })
-}
-
-/// Writes CI's reports, comparing with the files in `base`, and gives what was verified
-/// there and no longer is, or that that can't be told.
-fn write_reports(
-    found: &Found,
-    (exercised, verified): (&Exercised, &Verified),
-    base: &Path,
-    reports: &Path,
-    say: &mut dyn FnMut(&str),
-) -> Result<Vec<String>, String> {
-    let base_status: Status = read_or_empty(&base.join("status.json"))?;
-    // It's written by the base's code, which may write it in another form. That's not a
-    // reason to fail, but the comment says so, in case the file is damaged.
-    let base_exercised: Option<Exercised> = read_or_empty(&base.join("exercised.json"))
-        .map_err(|why| {
-            say(&format!(
-                "what the scenarios tested before can't be read: {why}\n"
-            ));
-        })
-        .ok();
-    // Unlike the others, one that can't be read fails, since nothing lost could be found.
-    // One that isn't there, as before it was written, has nothing to lose.
-    let base_verified: Result<Verified, String> = read_or_empty(&base.join("verified.json"));
-    // Its numbers are of the effects and methods of its time.
-    let earlier = base_verified.as_ref().ok().zip(base_exercised.as_ref());
-    let comparison = format!(
-        "{}\n{}\n{}",
-        found.status.comparison(&base_status),
-        exercised.comparison(base_exercised.as_ref()),
-        verified.comparison(exercised, earlier)
-    );
-    write_file(&reports.join("comparison.md"), &comparison)?;
-    let random = job_summary::one_of_each_kind(&found.random_mismatches);
-    let names: Vec<_> = random.iter().map(|m| m.name.as_str()).collect();
-    write_file(&reports.join("random.txt"), &names.join("\n"))?;
-    let total = found.mismatches.len() + found.random_mismatches.len();
-    let shown: Vec<_> = found.mismatches.iter().chain(random).collect();
-    if let Some(text) = job_summary::summary(&shown, total) {
-        write_file(&reports.join("mismatches.md"), &text)?;
-    }
-    Ok(match base_verified {
-        Ok(before) => verified
-            .lost_since(&before)
-            .iter()
-            .map(|lost| format!("this used to be verified: {lost}"))
-            .collect(),
-        Err(why) => vec![format!(
-            "what was verified before can't be read, so nothing lost can be found: {why}"
-        )],
-    })
-}
-
-/// Reads a JSON file, or gives an empty value if there isn't one.
-fn read_or_empty<T: Default + serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
-    if path.exists() {
-        read_json(path)
-    } else {
-        Ok(T::default())
-    }
 }
 
 #[cfg(test)]
@@ -311,7 +257,7 @@ mod tests {
         /// Saves a status where the example matched, so now it no longer does.
         fn matched_before(&self) {
             let status = self.read("parity/status.json");
-            let matched = status.replace("unported: move: Protect", "match");
+            let matched = status.replace("unported: move: Raging Fury", "match");
             assert_ne!(status, matched);
             self.write("parity/status.json", &matched);
         }
@@ -355,7 +301,7 @@ mod tests {
         let why = repo.compare().1.unwrap_err();
         assert_eq!(
             why,
-            "this used to match: turn/example: unported: move: Protect"
+            "this used to match: turn/example: unported: move: Raging Fury"
         );
         assert!(repo.read("reports/comparison.md").contains("| 0 of 1 |"));
         assert_eq!(repo.read("reports/random.txt"), "");

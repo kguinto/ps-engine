@@ -18,16 +18,23 @@
 //! `getRandomTarget` then aims it at the user if it can be, at nobody if it's aimed only
 //! at an ally, and otherwise at the foe.
 //!
+//! In doubles, Lightning Rod and Storm Drain draw a move of their type aimed at one
+//! Pokémon to their holder, if it could have been aimed there, saying so after the
+//! `move` line, which names their holder (`drawn`).
+//!
 //! Champions' `commanding` volatile also steers targets in Showdown, but nothing ported
 //! starts it.
 
 use std::borrow::Cow;
 
+use ps_data::MoveFlag;
+
 use crate::battle::Battle;
+use crate::effects;
 use crate::moves;
 use crate::{
-    EffectMoment, GameType, Moment, MoveId, MoveTarget, Pick, PokemonId, Position, Question,
-    RollId, RollValue, Slot, StepError,
+    AbilityId, EffectMoment, GameType, Moment, MoveId, MoveTarget, Pick, PokemonId, Position,
+    Question, RollId, RollValue, Slot, StepError,
 };
 
 /// Who a move is aimed at.
@@ -36,6 +43,9 @@ pub(crate) struct Aim {
     pub shown: Option<PokemonId>,
     /// Whom it tries to hit, in order. With nobody, the move fails.
     pub targets: Vec<PokemonId>,
+    /// The Pokémon whose ability drew the move to it from the target it was aimed at, as
+    /// Lightning Rod does, which says so once the `move` line is written.
+    pub drawn_by: Option<(PokemonId, AbilityId)>,
 }
 
 impl Aim {
@@ -44,6 +54,7 @@ impl Aim {
         Self {
             shown: Some(target),
             targets: vec![target],
+            drawn_by: None,
         }
     }
 
@@ -52,6 +63,7 @@ impl Aim {
         Self {
             shown,
             targets: Vec::new(),
+            drawn_by: None,
         }
     }
 }
@@ -127,6 +139,7 @@ pub(crate) fn aim(
         return Ok(Aim {
             shown: Some(shown),
             targets,
+            drawn_by: None,
         });
     }
     let name = roll(battle, Question::Target);
@@ -142,8 +155,14 @@ pub(crate) fn aim(
     };
     let target = match aimed {
         Some(target) if !battle.fainted(target) => Some(target),
-        // A partner that has fainted stays the target, so the move fails.
+        // A partner that has fainted stays the target, so the move fails, unless
+        // Lightning Rod or Storm Drain draws it.
         Some(target) if target.side == user.side => {
+            if let Some((holder, ability)) = drawn(battle, user, id, kind, target) {
+                let mut aim = Aim::at(holder);
+                aim.drawn_by = Some((holder, ability));
+                return Ok(aim);
+            }
             return Ok(if kind == MoveTarget::AdjacentAllyOrSelf {
                 Aim::at(user)
             } else {
@@ -152,7 +171,59 @@ pub(crate) fn aim(
         }
         _ => random_target(battle, user, kind, name)?,
     };
-    Ok(land(battle, target))
+    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
+    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
+    let mut aim = land(battle, target);
+    aim.drawn_by = drawn_by;
+    Ok(aim)
+}
+
+/// The Pokémon whose ability draws a move aimed at one Pokémon to itself, and the
+/// ability, if one does, as Showdown's `RedirectTarget` event in doubles: Lightning Rod
+/// and Storm Drain, for a move of their type that could have been aimed at their holder.
+/// They're asked fastest first, then by when their abilities started, and the first
+/// that can draws it, with no roll (Showdown's `compareRedirectOrder`). A holder that's
+/// already the target keeps it, without saying so. A move that keeps its target whatever
+/// happens, or a Pledge move, isn't drawn.
+fn drawn(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    kind: MoveTarget,
+    target: PokemonId,
+) -> Option<(PokemonId, AbilityId)> {
+    let data = battle.patch.moves[id.as_str()];
+    if battle.state.game_type() != GameType::Doubles
+        || data.tracks_target == Some(true)
+        || data.flags.contains(&MoveFlag::Pledgecombo)
+    {
+        return None;
+    }
+    // Showdown treats a move aimed at a random foe, or at a foe, as aimed at anyone
+    // next to its user.
+    let as_if = match kind {
+        MoveTarget::RandomNormal | MoveTarget::AdjacentFoe => MoveTarget::Normal,
+        other => other,
+    };
+    let user_at = battle.state.position(user)?;
+    let mut holders: Vec<(i32, u32, Position, PokemonId, AbilityId)> = Vec::new();
+    for (at, holder) in battle.state.active() {
+        if battle.fainted(holder) {
+            continue;
+        }
+        let pokemon = battle.state.pokemon(holder);
+        let ability = pokemon.ability();
+        let draws = effects::ability(ability).and_then(|hooks| hooks.redirect);
+        if draws == Some(data.r#type) {
+            let order = pokemon.ability_order().number();
+            holders.push((-pokemon.recorded_speed(), order, at, holder, ability));
+        }
+    }
+    holders.sort_by_key(|&(speed, order, ..)| (speed, order));
+    let (_, _, _, holder, ability) = holders
+        .into_iter()
+        .find(|&(_, _, at, ..)| moves::valid_target(as_if, user_at, at))?;
+    (holder != target).then_some((holder, ability))
 }
 
 /// Who a move aimed at one Pokémon hits: nobody if it's aimed at nobody, or at a

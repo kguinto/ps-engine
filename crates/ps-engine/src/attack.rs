@@ -9,19 +9,24 @@
 //! the rest of the hit but its side effects' rolls. The damage to each other target is
 //! worked out (`damage.rs`), then dealt, writing a `-damage` line even when it's 0, as
 //! Showdown does, with a draining move healing its user after each by a share of the HP
-//! it took. Then come changes to the user's stats and side effects (`side_effects.rs`),
-//! with a move such as U-turn marking its user to switch out before them
-//! (`self_switch.rs`), then a move such as Dragon Tail marks its targets to be forced
+//! it took (`drain_and_recoil.rs`). An attack with no power against a target, as Pollen
+//! Puff against an ally, does no damage to it and writes no line. Then the attack's own
+//! code for hitting runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then
+//! come changes to the user's stats and side effects (`side_effects.rs`), with a move
+//! such as U-turn marking its user to switch out before them (`self_switch.rs`), then a
+//! move such as Dragon Tail marks its targets to be forced
 //! out (`drag.rs`), then the targets' effects that react to being hurt (Showdown's
 //! `DamagingHit`), such as Rough Skin. Showdown then checks for effects waiting to act
 //! (`Update`), such as a Sitrus Berry to eat, named for the hit
 //! (`t1:p1a:bulletseed:hit2:effect-order`), and once more after the last hit
 //! (`…:after-hits:effect-order`). After the last hit, a multi-hit move says how many
-//! times it hit, a move with recoil hurts its user by a share of all the damage, a
-//! one-hit knockout move that knocked its target out says so (`-ohko`), and a spread
-//! move says which positions it hit. Then a move such as Scale Shot changes its user's
-//! stats. Last, the user's effects that act once it has attacked do, such as Life Orb
-//! (Showdown's `AfterMoveSecondarySelf`).
+//! times it hit, a move with recoil hurts its user by a share of all the damage, Steel
+//! Beam by half its maximum HP if it did any damage, a one-hit knockout move that
+//! knocked its target out says so (`-ohko`), and a spread move says which positions it
+//! hit. An attack that reached none of its targets fails, which costs Steel Beam's user
+//! half its HP. Then a move such as Scale Shot changes its user's stats. Last, the
+//! user's effects that act once it has attacked do, such as Life Orb (Showdown's
+//! `AfterMoveSecondarySelf`).
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had.
@@ -30,17 +35,18 @@
 //! target. Pokémon knocked out faint after the last hit, before the hit count and
 //! recoil (`faint.rs`).
 
-use ps_data::{MultiHit, SelfSwitch};
+use ps_data::{MoveFlag, MultiHit, SelfSwitch};
 
 use crate::battle::Battle;
 use crate::damage::{self, Hit};
 use crate::drag;
+use crate::drain_and_recoil;
 use crate::effects;
-use crate::moves::{self, Usable, substitute};
+use crate::moves::{self, AttackHooks, Usable, substitute};
 use crate::side_effects;
 use crate::trace::Holding;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
+    AbilityId, Arg, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
     Position, Question, RollId, RollTarget, RollValue, Stage, StepError, Tag,
 };
 
@@ -93,7 +99,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     let data = attack.usable.data;
     let mut total = 0;
     if !attack.targets.is_empty() {
-        let hits = hits(battle, attack)?;
+        let bond = parental_bond(battle, attack);
+        let hits = if bond { 2 } else { hits(battle, attack)? };
         let mut done: u8 = 0;
         for hit in 1..=hits {
             // Hits stop once every target is out of HP, or once the user is, if it has
@@ -105,8 +112,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             {
                 break;
             }
-            let number = data.multihit.is_some().then_some(hit);
-            total += hit_once(battle, attack, number)?;
+            let number = (data.multihit.is_some() || bond).then_some(hit);
+            total += hit_once(battle, attack, number, bond && hit > 1)?;
             done += 1;
             if battle.state.pokemon(attack.user).hp() == 0 && attack.targets.len() == 1 {
                 break;
@@ -114,14 +121,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         }
         // The hits' knockouts are told now, before the hit count and recoil.
         battle.resolve_hit_faints(attack.user);
-        if data.multihit.is_some() {
+        // Parental Bond says so only if it hit twice.
+        if data.multihit.is_some() || (bond && done > 1) {
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(attack.targets[0])),
                 Arg::Number(i32::from(done)),
             ];
             battle.add(LineKind::HitCount, args);
         }
-        recoil(battle, attack, total);
+        // Showdown takes it only when the hits did damage (`totalDamage`): a hit that did
+        // none costs nothing, and isn't a failed move either.
+        drain_and_recoil::recoil(battle, attack.user, attack.usable, total);
         // A one-hit knockout move says so once its target has fainted.
         if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
             battle.add(LineKind::Ohko, Vec::new());
@@ -137,6 +147,14 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             .collect();
         battle.attr_last_move(Tag::Spread, Some(Arg::Text(hit.join(",").into())));
     }
+    // An attack that reached none of its targets failed: Showdown's `MoveFail`.
+    if let Some(move_fail) = attack.usable.attack.and_then(|hooks| hooks.move_fail)
+        && attack.targets.is_empty()
+    {
+        let effect = Effect::Move(attack.usable.id);
+        battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::MoveFail);
+        move_fail(battle, attack.user);
+    }
     if let Some(own) = &data.self_boost
         && !attack.targets.is_empty()
     {
@@ -147,7 +165,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             Some(attack.user),
             Effect::Move(attack.usable.id),
             true,
-        );
+        )?;
     }
     // Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
     // skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't
@@ -163,6 +181,23 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         effects::after_move_secondary_self(battle, attack.user, &used);
     }
     Ok(())
+}
+
+/// Whether Parental Bond makes the attack hit twice, as Showdown's `onPrepareHit` for
+/// it.
+fn parental_bond(battle: &Battle<'_>, attack: &Attack<'_>) -> bool {
+    let data = attack.usable.data;
+    let parental_bond = AbilityId::new("parentalbond").expect("an ability");
+    let flags = [
+        MoveFlag::Noparentalbond,
+        MoveFlag::Charge,
+        MoveFlag::Futuremove,
+    ];
+    battle.state.pokemon(attack.user).ability() == parental_bond
+        && data.multihit.is_none()
+        && !attack.spread
+        && data.ohko.is_none()
+        && !flags.iter().any(|flag| data.flags.contains(flag))
 }
 
 /// How many times the attack hits. Showdown samples 2 to 5 hits from a list in which
@@ -201,6 +236,7 @@ fn hit_once(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
     number: Option<u8>,
+    bond_again: bool,
 ) -> Result<u32, StepError> {
     let effect = Effect::Move(attack.usable.id).name();
     let hits: Vec<Hit<'_>> = attack
@@ -211,6 +247,7 @@ fn hit_once(
             user: attack.user,
             target,
             spread: attack.spread,
+            bond_again,
             moment: moment(battle, attack.position, effect, attack.user, target, number),
             occurrence: attack.occurrence,
         })
@@ -220,7 +257,7 @@ fn hit_once(
     let mut behind = Vec::with_capacity(hits.len());
     for hit in &hits {
         try_primary_hit(battle, hit);
-        behind.push(hit_substitute(battle, attack, hit)?);
+        behind.push(substitute::hit(battle, attack, hit)?);
     }
     let all = hits;
     let hits: Vec<Hit<'_>> = all
@@ -228,21 +265,41 @@ fn hit_once(
         .zip(&behind)
         .filter_map(|(hit, &behind)| (!behind).then_some(Hit { ..*hit }))
         .collect();
+    let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
+    // `None` for no damage at all, from an attack with no power against the target.
     let mut amounts = Vec::with_capacity(hits.len());
     for hit in &hits {
-        amounts.push(damage::damage(battle, hit)?);
+        let powerless = hooks
+            .powerless
+            .is_some_and(|powerless| powerless(battle, attack.user, hit.target));
+        amounts.push(if powerless {
+            None
+        } else {
+            Some(damage::damage(battle, hit)?)
+        });
     }
     let data = attack.usable.data;
     let mut dealt = Vec::with_capacity(hits.len());
     for (hit, &amount) in hits.iter().zip(&amounts) {
+        let Some(amount) = amount else {
+            dealt.push(None);
+            continue;
+        };
         let amount = battle.damage(hit.target, amount, None);
-        dealt.push(amount);
+        dealt.push(Some(amount));
         if let Some((numerator, denominator)) = data.drain
             && amount > 0
         {
             // Showdown rounds to the nearest, halves up.
             let healed = (amount * numerator * 2 + denominator) / (denominator * 2);
-            drain(battle, attack.user, healed, hit.target);
+            drain_and_recoil::drain(battle, attack.user, healed, hit.target);
+        }
+    }
+    if let Some(hit_hook) = hooks.hit {
+        for hit in &hits {
+            let effect = Effect::Move(attack.usable.id);
+            battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::Hit);
+            hit_hook(battle, attack.user, hit.target)?;
         }
     }
     // U-turn marks its user to switch out, as Showdown's `runMoveEffects` does.
@@ -269,7 +326,12 @@ fn hit_once(
     // Rough Skin rolls nothing, Cursed Body's roll is made either way, even if Rough Skin
     // has knocked the attacker out, and Cursed Body stops the battle if it disables.
     // Porting Disable, or another effect with an order, has to sort them as Showdown.
-    for hit in &hits {
+    // Only a hit that did damage, even 0, counts.
+    let damaged = hits
+        .iter()
+        .zip(&dealt)
+        .filter(|(_, amount)| amount.is_some());
+    for (hit, _) in damaged {
         for (effect, hooks) in effects::of(battle, hit.target) {
             if let Some(react) = hooks.damaging_hit
                 && effects::still_has(battle, hit.target, effect)
@@ -281,48 +343,7 @@ fn hit_once(
         }
     }
     battle.check_waiting_in_move(attack, number, None)?;
-    Ok(dealt.iter().sum())
-}
-
-/// Whether the target's substitute takes the hit, and if so, what comes of it: the
-/// damage is worked out as usual and taken from the substitute
-/// (`moves/substitute.rs`), then the attack's recoil comes from what it took at once,
-/// and draining heals by it, rounded up, as the substitute's `onTryPrimaryHit`.
-fn hit_substitute(
-    battle: &mut Battle<'_>,
-    attack: &Attack<'_>,
-    hit: &Hit<'_>,
-) -> Result<bool, StepError> {
-    if !substitute::hits_substitute(battle, attack.usable, attack.user, hit.target) {
-        return Ok(false);
-    }
-    let data = attack.usable.data;
-    let damage = damage::damage(battle, hit)?;
-    let taken = substitute::take(battle, hit.target, damage, data.ohko.is_some());
-    recoil(battle, attack, taken);
-    if let Some((numerator, denominator)) = data.drain
-        && taken > 0
-    {
-        drain(
-            battle,
-            attack.user,
-            (taken * numerator).div_ceil(denominator),
-            hit.target,
-        );
-    }
-    Ok(true)
-}
-
-/// The recoil of an attack that did `dealt` damage: a share of it, rounded to the
-/// nearest, halves up, and at least 1.
-fn recoil(battle: &mut Battle<'_>, attack: &Attack<'_>, dealt: u32) {
-    if let Some((numerator, denominator)) = attack.usable.data.recoil
-        && dealt > 0
-    {
-        let amount = ((dealt * numerator * 2 + denominator) / (denominator * 2)).max(1);
-        let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
-        battle.damage(attack.user, amount, Some((recoil, attack.user)));
-    }
+    Ok(dealt.iter().flatten().sum())
 }
 
 /// What the user's effects do as it's about to hit a target, before the damage is
@@ -337,28 +358,6 @@ fn try_primary_hit(battle: &mut Battle<'_>, hit: &Hit<'_>) {
             hook(battle, hit.user, hit);
         }
     }
-}
-
-/// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,
-/// unless the share is 0, and not at full HP.
-fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, target: PokemonId) {
-    let pokemon = battle.state.pokemon(user);
-    let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
-    if amount == 0 || hp == 0 || hp >= max {
-        return;
-    }
-    let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
-    battle.set_hp(user, healed);
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Hp(battle.hp_info(user)),
-        Arg::Tag(Tag::From, Some(Box::new(Arg::Text("drain".into())))),
-        Arg::Tag(
-            Tag::Of,
-            Some(Box::new(Arg::Pokemon(battle.pokemon_ref(target)))),
-        ),
-    ];
-    battle.add_with_hp(user, LineKind::Heal, args);
 }
 
 impl Battle<'_> {

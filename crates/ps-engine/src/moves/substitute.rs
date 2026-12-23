@@ -12,7 +12,7 @@
 //! doesn't get past it (one without the `bypasssub` flag, such as a sound move, from a
 //! user without Infiltrator): `hits_substitute` says which. A status move fails at it
 //! (`use_move.rs`). An attack's damage is worked out as usual and taken from the
-//! substitute instead, at most what it has left (`attack.rs`): the substitute says
+//! substitute instead, at most what it has left (`hit`): the substitute says
 //! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
 //! at once, and draining heals by it, rounded up. The target is then left out of the
@@ -25,16 +25,21 @@
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
+use crate::attack::Attack;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Substitute, Volatile};
+use crate::damage::{self, Hit};
+use crate::drain_and_recoil;
 use crate::moves::Usable;
-use crate::{AbilityId, Arg, Effect, LineKind, MoveId, PokemonId, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag};
 
 /// What the condition does beyond taking hits: it lasts until it's broken.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
     end: None,
+    no_copy: false,
+    drag_out: None,
 };
 
 fn effect() -> Effect {
@@ -59,27 +64,54 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             battle.add(LineKind::Fail, args);
             return Ok(true);
         }
-        let quarter = max / 4;
-        battle.start_volatile(user, Volatile::Substitute(Substitute { hp: quarter }), None);
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Effect(effect()),
-        ];
-        battle.add(LineKind::VolatileStart, args);
-        let hp = battle
-            .state
-            .pokemon(user)
-            .hp()
-            .saturating_sub(quarter.max(1));
-        battle.set_hp(user, hp);
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Hp(battle.hp_info(user)),
-        ];
-        battle.add_with_hp(user, LineKind::Damage, args);
+        start(battle, user, false);
+        direct_damage(battle, user, u32::from(max / 4));
         Ok(true)
     },
 };
+
+/// Starts a substitute on a Pokémon, with a quarter of its maximum HP rounded down as
+/// its own, saying so: `-start|p2a: Snorlax|Substitute`, with `[from] move: Shed Tail`
+/// if Shed Tail made it.
+pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId, by_shed_tail: bool) {
+    let quarter = battle.state.pokemon(user).stats().hp / 4;
+    battle.start_volatile(user, Volatile::Substitute(Substitute { hp: quarter }), None);
+    let mut args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Effect(effect()),
+    ];
+    if by_shed_tail {
+        let shed_tail = MoveId::new("shedtail").expect("Shed Tail is a move");
+        args.push(Arg::Tag(
+            Tag::From,
+            Some(Box::new(Arg::Effect(Effect::Move(shed_tail)))),
+        ));
+    }
+    battle.add(LineKind::VolatileStart, args);
+}
+
+/// Takes HP from a substitute's maker with no cause, at least 1, as Showdown's
+/// `directDamage`, which nothing can change.
+pub(crate) fn direct_damage(battle: &mut Battle<'_>, user: PokemonId, amount: u32) {
+    let amount = u16::try_from(amount.max(1)).unwrap_or(u16::MAX);
+    let hp = battle.state.pokemon(user).hp().saturating_sub(amount);
+    battle.set_hp(user, hp);
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Hp(battle.hp_info(user)),
+    ];
+    battle.add_with_hp(user, LineKind::Damage, args);
+}
+
+/// Whether a Pokémon has a substitute.
+pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+    battle
+        .state
+        .pokemon(pokemon)
+        .volatiles()
+        .get::<Substitute>()
+        .is_some()
+}
 
 /// Whether a move from `user` would hit `target`'s substitute rather than `target`: the
 /// target has one, the move is someone else's, it doesn't have the `bypasssub` flag, and
@@ -91,7 +123,14 @@ pub(crate) fn hits_substitute(
     target: PokemonId,
 ) -> bool {
     let infiltrator = AbilityId::new("infiltrator").expect("an ability");
+    // Pollen Puff aimed at an ally gets past it: its `onTryHit` sets `move.infiltrates`
+    // as it takes away the move's power (`moves/pollenpuff.rs`).
+    let infiltrates = usable
+        .attack
+        .and_then(|hooks| hooks.powerless)
+        .is_some_and(|powerless| powerless(battle, user, target));
     target != user
+        && !infiltrates
         && battle
             .state
             .pokemon(target)
@@ -122,7 +161,7 @@ pub(crate) fn take(battle: &mut Battle<'_>, target: PokemonId, damage: u32, ohko
         ];
         battle.add(LineKind::VolatileEnd, args);
     } else {
-        battle.restart_volatile(target, Volatile::Substitute(Substitute { hp: left }), None);
+        battle.change_volatile(target, Volatile::Substitute(Substitute { hp: left }));
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(target)),
             Arg::Effect(effect()),
@@ -131,4 +170,33 @@ pub(crate) fn take(battle: &mut Battle<'_>, target: PokemonId, damage: u32, ohko
         battle.add(LineKind::Activate, args);
     }
     taken
+}
+
+/// Whether the target's substitute takes a hit, and if so, what comes of it, as the
+/// condition's `onTryPrimaryHit`: the damage is worked out as usual and taken from the
+/// substitute, then the attack's recoil comes from what it took at once, and draining
+/// heals by it, rounded up.
+///
+/// # Errors
+///
+/// If a roll for the damage can't be made, or the damage needs something unported.
+pub(crate) fn hit(
+    battle: &mut Battle<'_>,
+    attack: &Attack<'_>,
+    hit: &Hit<'_>,
+) -> Result<bool, StepError> {
+    if !hits_substitute(battle, attack.usable, attack.user, hit.target) {
+        return Ok(false);
+    }
+    let data = attack.usable.data;
+    let damage = damage::damage(battle, hit)?;
+    let taken = take(battle, hit.target, damage, data.ohko.is_some());
+    drain_and_recoil::recoil(battle, attack.user, attack.usable, taken);
+    if let Some((numerator, denominator)) = data.drain
+        && taken > 0
+    {
+        let healed = (taken * numerator).div_ceil(denominator);
+        drain_and_recoil::drain(battle, attack.user, healed, hit.target);
+    }
+    Ok(true)
 }

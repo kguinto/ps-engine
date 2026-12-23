@@ -27,7 +27,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                     let args = vec![Arg::Pokemon(battle.pokemon_ref(foe))];
                     battle.add(LineKind::Immune, args);
                 } else {
-                    battle.boost(foe, &[(BoostStat::Atk, -1)], Some(holder), intimidate, true);
+                    battle.boost(foe, &[(BoostStat::Atk, -1)], Some(holder), intimidate, true)?;
                 }
             }
             Ok(())

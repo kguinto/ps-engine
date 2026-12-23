@@ -21,8 +21,14 @@
 //!
 //! Parting Shot marks its user from its code, only if it lowered a stat
 //! (`moves/partingshot.rs`), and Chilly Reception after setting the snow
-//! (`moves/chillyreception.rs`). Baton Pass and Shed Tail also switch their users out,
-//! but do more, so they aren't ported (`moves.rs`).
+//! (`moves/chillyreception.rs`).
+//!
+//! Baton Pass and Shed Tail mark their users too (`moves/batonpass.rs`,
+//! `moves/shedtail.rs`). Their `self` effect sets Showdown's `skipPursuit`, so Pursuit
+//! gets no chance and there's no check for waiting effects before the request. The
+//! Pokémon chosen gets what they pass on as it comes in (`send_out.rs`).
+
+use ps_data::SelfSwitch;
 
 use crate::battle::Battle;
 use crate::state::{Progress, RestOfTurn};
@@ -44,6 +50,15 @@ impl Battle<'_> {
         if self.state.pokemon(user).hp() > 0 {
             self.switching_out = Some((user, revival_blessing()));
         }
+    }
+}
+
+/// What a move that switches its user out passes on to the Pokémon that comes in, if
+/// anything: Baton Pass's stat stages and conditions, or Shed Tail's substitute.
+pub(crate) fn passes(battle: &Battle<'_>, source: MoveId) -> Option<SelfSwitch> {
+    match battle.patch.moves[source.as_str()].self_switch {
+        Some(passed @ (SelfSwitch::CopyVolatile | SelfSwitch::ShedTail)) => Some(passed),
+        _ => None,
     }
 }
 
@@ -69,8 +84,8 @@ pub(crate) fn stop(
         return Ok(false);
     }
     // Pursuit's chance, then the check for waiting effects after it. Showdown skips it
-    // for Revival Blessing, whose user doesn't leave.
-    if !reviving {
+    // for Revival Blessing, whose user doesn't leave, and for Baton Pass and Shed Tail.
+    if !reviving && passes(battle, source).is_none() {
         battle.check_waiting()?;
     }
     let mut slots = [[false; 2]; 2];

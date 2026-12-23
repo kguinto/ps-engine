@@ -223,6 +223,8 @@ pub enum Handler {
     AnySwitchIn,
     /// Anyone used a move: `onAnyAfterMove`.
     AnyAfterMove,
+    /// The effect's holder used a move: `onAfterMove`.
+    AfterMove,
     /// The end of the turn: `onResidual`.
     Residual,
     /// The end of the turn, for an effect on the field: `onFieldResidual`.
@@ -235,6 +237,8 @@ pub enum Handler {
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
     DamagingHit,
+    /// A move reached none of its targets: `onMoveFail`.
+    MoveFail,
     /// A check for effects waiting to act, after each action: `onUpdate`.
     Update,
     /// The effect's holder is about to have its stats changed: `onTryBoost`.
@@ -249,6 +253,9 @@ pub enum Handler {
     DragOut,
     /// The weather makes the effect's holder react to it: `onWeather`.
     Weather,
+    /// The stats of the effect's holder or an ally are about to change:
+    /// `onAllyTryBoost`.
+    AllyTryBoost,
 }
 
 impl Handler {
@@ -259,12 +266,14 @@ impl Handler {
             Self::Start => "onStart",
             Self::AnySwitchIn => "onAnySwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",
+            Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",
             Self::SideResidual => "onSideResidual",
             Self::TryHit => "onTryHit",
             Self::Hit => "onHit",
             Self::DamagingHit => "onDamagingHit",
+            Self::MoveFail => "onMoveFail",
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
             Self::Damage => "onDamage",
@@ -272,6 +281,7 @@ impl Handler {
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",
             Self::DragOut => "onDragOut",
             Self::Weather => "onWeather",
+            Self::AllyTryBoost => "onAllyTryBoost",
         }
     }
 }
@@ -371,10 +381,15 @@ pub enum ConditionChange {
     /// It counted down a turn, and is still there.
     CountedDown,
     /// It started again while it was there, which changed its state, as Showdown's
-    /// `onRestart`, or its state changed otherwise.
+    /// `onRestart`.
     Restarted,
+    /// It was passed on by Baton Pass or Shed Tail to the Pokémon coming in, which now
+    /// has a copy.
+    Copied,
     /// It ended, or was taken away.
     Ended,
+    /// Its own state changed, as Metronome's count does.
+    Changed,
 }
 
 /// Where a step's trace is kept while it runs.

@@ -92,6 +92,7 @@ mod conditions;
 mod damage;
 mod dice;
 mod drag;
+mod drain_and_recoil;
 mod effects;
 mod effects_with_code;
 mod end_of_turn;
@@ -102,12 +103,14 @@ mod id;
 mod log;
 mod mega;
 mod modifier;
+mod move_result;
 mod moves;
 mod next_turn;
 mod numbering;
 mod paralysis;
 mod patch_data;
 mod pokemon;
+mod porting;
 mod position;
 mod priority_charge;
 mod recharge;
@@ -139,16 +142,17 @@ mod use_move;
 pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
-    ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, EffectState, Field,
-    Flinch, Gem, HelpingHand, Imprison, MustRecharge, Paralysis, PseudoWeather, RevivalBlessing,
-    SideCondition, SlotCondition, StartOrder, Status, Substitute, Tailwind, Terrain, Volatile,
-    Weather,
+    Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, DragonCheer,
+    EffectState, Field, Flinch, Gem, HelpingHand, Imprison, Ingrain, LightScreen, Metronome,
+    MustRecharge, Paralysis, PseudoWeather, Reflect, RevivalBlessing, Safeguard, SideCondition,
+    SlotCondition, StartOrder, Status, Substitute, Tailwind, Terrain, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
 };
 pub use log::{Arg, HpInfo, Line, LineKind, LogEntry, PokemonRef, Tag};
 pub use pokemon::{MoveSlot, Pokemon};
+pub use porting::{Porting, effects_with_code};
 pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
 pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
 pub use request::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};

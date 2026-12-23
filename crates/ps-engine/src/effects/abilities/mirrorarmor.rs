@@ -19,10 +19,10 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder, attempt| {
             let mirror_armor = Effect::Ability(AbilityId::new("mirrorarmor").expect("an ability"));
             let Some(source) = attempt.source else {
-                return;
+                return Ok(());
             };
             if source == holder || attempt.effect == mirror_armor {
-                return;
+                return Ok(());
             }
             let changes = std::mem::take(&mut attempt.changes);
             for (stat, change) in changes {
@@ -36,9 +36,10 @@ pub(super) const HOOKS: Hooks = Hooks {
                         Arg::Effect(mirror_armor),
                     ];
                     battle.add(LineKind::Ability, args);
-                    battle.boost(source, &[(stat, change)], Some(holder), mirror_armor, true);
+                    battle.boost(source, &[(stat, change)], Some(holder), mirror_armor, true)?;
                 }
             }
+            Ok(())
         },
     }),
     ..Hooks::NONE

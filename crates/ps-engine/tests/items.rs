@@ -485,3 +485,144 @@ fn with_sheer_force_life_orb_doesnt_hurt_and_kings_rock_still_adds_a_flinch() {
         .collect();
     assert_eq!(names, ["t1:p1a:crunch:p2a:flinch"]);
 }
+
+#[test]
+fn metronome_strengthens_a_move_used_again_and_again_up_to_double() {
+    let mut state = started(
+        set("raichu", Some("metronome"), &["quickattack"]),
+        set("snorlax", None, &["nastyplot"]),
+    );
+    let metronome = item("metronome");
+    let mut boosts = Vec::new();
+    for _ in 0..7 {
+        let output = attack(&state, &[]);
+        let last = calculation_step(&output, "final");
+        let changed = last.effects.contains(&metronome);
+        boosts.push(last.modifier.filter(|_| changed));
+        state = output.state;
+    }
+    assert_eq!(
+        boosts,
+        [
+            None,
+            Some(4915),
+            Some(5734),
+            Some(6553),
+            Some(7372),
+            Some(8192),
+            Some(8192)
+        ]
+    );
+}
+
+#[test]
+fn metronome_starts_counting_again_after_a_miss() {
+    let state = started(
+        set("raichu", Some("metronome"), &["quickattack"]),
+        set("snorlax", None, &["nastyplot"]),
+    );
+    let first = attack(&state, &[]);
+    let name = "t2:p1a:quickattack:p2a:accuracy";
+    let missed = attack(&first.state, &[(name, RollValue::Happens(false))]);
+    let again = attack(&missed.state, &[]);
+    // Quick Attack didn't work last turn, so the count is back to 0.
+    assert!(
+        !calculation_step(&again, "final")
+            .effects
+            .contains(&item("metronome"))
+    );
+    let next = attack(&again.state, &[]);
+    assert_eq!(calculation_step(&next, "final").modifier, Some(4915));
+}
+
+#[test]
+fn choice_band_and_specs_raise_a_stat_by_half_and_lock_their_holder() {
+    let snorlax = || set("snorlax", None, &["nastyplot"]);
+    let band = attack(
+        &started(
+            set("kangaskhan", Some("choiceband"), &["quickattack", "crunch"]),
+            snorlax(),
+        ),
+        &[],
+    );
+    let attack_step = calculation_step(&band, "attack");
+    assert_eq!(attack_step.modifier, Some(6144));
+    assert_eq!(attack_step.effects, [item("choiceband")]);
+    let moves = band.state.pokemon(ATTACKER).moves();
+    assert!(
+        !moves[0].disabled && moves[1].disabled,
+        "locked into Quick Attack"
+    );
+
+    let specs = attack(
+        &started(
+            set("arcanine", Some("choicespecs"), &["flamethrower"]),
+            snorlax(),
+        ),
+        &[],
+    );
+    let attack_step = calculation_step(&specs, "attack");
+    assert_eq!(attack_step.modifier, Some(6144));
+    assert_eq!(attack_step.effects, [item("choicespecs")]);
+}
+
+#[test]
+fn silk_scarf_strengthens_normal_moves() {
+    let output = attack(
+        &started(
+            set("kangaskhan", Some("silkscarf"), &["quickattack"]),
+            set("snorlax", None, &["nastyplot"]),
+        ),
+        &[],
+    );
+    let power = calculation_step(&output, "base-power");
+    assert_eq!(power.modifier, Some(4915));
+    assert_eq!(power.effects, [item("silkscarf")]);
+}
+
+#[test]
+fn metronome_starts_counting_again_after_protect_blocks_the_move() {
+    let mut state = started(
+        set("raichu", Some("metronome"), &["quickattack"]),
+        set("snorlax", None, &["nastyplot", "protect"]),
+    );
+    let metronome = item("metronome");
+    let slot = |index, target| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    // Snorlax uses Nasty Plot, Nasty Plot, Protect, then Nasty Plot.
+    let mut outputs = Vec::new();
+    for snorlax_move in [0, 0, 1, 0] {
+        let choices = Choices {
+            p1: Some(SideChoice::Slots(vec![
+                slot(0, Some(Position::P2A)),
+                slot(0, None),
+            ])),
+            p2: Some(SideChoice::Slots(vec![
+                slot(snorlax_move, None),
+                slot(0, None),
+            ])),
+        };
+        let output = step(&state, &choices, Rolls::likeliest()).unwrap();
+        state = output.state.clone();
+        outputs.push(output);
+    }
+    let boosted = |output: &StepOutput| {
+        output.trace.iter().any(|event| {
+            matches!(event, TraceEvent::Damage { calculation, .. }
+                if calculation.steps.iter().any(|step| step.name == "final" && step.effects.contains(&metronome)))
+        })
+    };
+    assert!(boosted(&outputs[1]), "the second Quick Attack is boosted");
+    assert!(
+        !outputs[2]
+            .trace
+            .iter()
+            .any(|event| matches!(event, TraceEvent::Damage { .. })),
+        "Protect blocks the third"
+    );
+    // Quick Attack didn't work last turn, as Showdown's `null`, so the count is back to 0.
+    assert!(!boosted(&outputs[3]));
+}
