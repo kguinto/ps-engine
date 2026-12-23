@@ -10,9 +10,15 @@
 //! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
 //! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
-//! it (`onDamagingHit`), before its stats change (`onTryBoost`) and before a move forces
-//! it out (`onDragOut`). Some act only in a calculation, such as Choice Scarf on Speed or
-//! Prankster on priority, and have no moments: their files say where the calculation is.
+//! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
+//! out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to lose
+//! HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or on
+//! anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), and as anyone
+//! uses a move it could draw to its holder (`onAnyRedirectTarget`). After a move, a
+//! condition on its user can act among them too, as Charge ends (`onAfterMove`,
+//! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
+//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
+//! moments: their files say where the calculation is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -26,6 +32,8 @@ mod abilities;
 mod items;
 
 pub(crate) use abilities::drops_side_effects;
+pub(crate) use abilities::stops_status;
+pub(crate) use items::halves_a_hit;
 
 use std::borrow::Cow;
 
@@ -36,10 +44,13 @@ use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
+use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
 use crate::trace::Holding;
-use crate::{AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError};
+use crate::{
+    AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError, TypeName,
+};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -103,6 +114,9 @@ pub(crate) struct Hooks {
     /// Its holder is attacked: Showdown's `onSourceModifyDamage`, the final change to
     /// damage.
     pub source_modify_damage: Option<ModifyDamage>,
+    /// Anyone is attacked: Showdown's `onAnyModifyDamage`, the final change to damage,
+    /// as Friend Guard has.
+    pub any_modify_damage: Option<ModifyDamage>,
     /// Its holder is about to hit a target with an attack, before the damage is worked
     /// out: Showdown's `onSourceTryPrimaryHit`.
     pub source_try_primary_hit: Option<SourceTryPrimaryHit>,
@@ -119,9 +133,21 @@ pub(crate) struct Hooks {
     /// Showdown's `onDisableMove`. Says whether it disables this one (`next_turn.rs`).
     pub disable_move: Option<fn(&Battle<'_>, PokemonId, MoveId) -> bool>,
     /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
-    /// its holder may be forced out. Every effect in Champions with one has the same
-    /// priority, and only one of them, an ability, can be on a Pokémon at once.
+    /// its holder may be forced out. Every ability and item in Champions with one has
+    /// the same priority, 1, and only one of them, an ability, can be on a Pokémon at
+    /// once. Conditions with one come after (`drag.rs`).
     pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
+    /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
+    /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
+    /// the move goes on to hit, having written why not.
+    pub try_hit: Option<TryHit>,
+    /// The stats of its holder or a Pokémon beside it are about to change: Showdown's
+    /// `onAllyTryBoost`. Called with the holder; the attempt names whose stats change.
+    pub ally_try_boost: Option<TryBoost>,
+    /// Anyone uses a move of this type aimed at one Pokémon: Showdown's
+    /// `onAnyRedirectTarget`, which draws the move to its holder if it could have been
+    /// aimed there (`targets.rs`), as Lightning Rod does.
+    pub redirect: Option<TypeName>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -137,7 +163,8 @@ pub(crate) struct ModifyAccuracy {
 /// can do something else as it does, as a berry is eaten, so it can change the battle.
 #[derive(Clone, Copy)]
 pub(crate) struct ModifyDamage {
-    /// Showdown's `onModifyDamagePriority` or `onSourceModifyDamagePriority`.
+    /// Showdown's `onModifyDamagePriority`, `onSourceModifyDamagePriority` or
+    /// `onAnyModifyDamagePriority`.
     pub priority: i8,
     /// The multiplier, if it changes anything, given the hit and its type effectiveness
     /// in steps: 1 for super effective, -1 for resisted.
@@ -162,9 +189,10 @@ pub(crate) type SourceTryPrimaryHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>);
 pub(crate) struct Damage {
     /// Showdown's `onDamagePriority`.
     pub priority: i8,
-    /// The damage it lets through, given the damage and what deals it: `None` for an
-    /// attack.
-    pub run: fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> u32,
+    /// The damage it lets through, given the damage and what deals it (`None` for an
+    /// attack), or `None` to let none through and say nothing, as Rock Head does for
+    /// recoil.
+    pub run: fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Option<u32>,
 }
 
 /// What an effect does once its holder has used an attack, and its priority: higher goes
@@ -191,11 +219,16 @@ pub(crate) struct Used<'a> {
 pub(crate) struct TryBoost {
     /// Showdown's `onTryBoostPriority`.
     pub priority: i8,
-    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt),
+    pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>,
 }
 
 /// How an effect reacts to the weather, called with its holder and the weather.
 pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<(), StepError>;
+
+/// Whether a move goes on to hit an effect's holder, called with the holder, the move
+/// and its user.
+pub(crate) type TryHit =
+    fn(&mut Battle<'_>, PokemonId, &Usable, PokemonId) -> Result<bool, StepError>;
 
 /// What an effect does once an attack has hurt its holder, called with the holder and
 /// the hit.
@@ -256,12 +289,16 @@ impl Hooks {
         source_modify_accuracy: None,
         modify_damage: None,
         source_modify_damage: None,
+        any_modify_damage: None,
         source_try_primary_hit: None,
         damage: None,
         after_move_secondary_self: None,
         added_secondary: None,
         disable_move: None,
         drag_out: None,
+        try_hit: None,
+        ally_try_boost: None,
+        redirect: None,
     };
 }
 
@@ -373,11 +410,16 @@ pub(crate) fn after_move_secondary_self(
     }
 }
 
-/// Runs the effects that act after anyone's move: Showdown's `AfterMove` event. They go
-/// by priority, then recorded speed, abilities before items, with ties settled by the
-/// roll `name`.
-pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
-    run_on_field(battle, name, Handler::AnyAfterMove, |hooks| {
+/// Runs the effects that act after a move: Showdown's `AfterMove` event, on the user's
+/// conditions (`own`, such as Charge's) and anyone's effects that act after any move.
+/// They go by priority, then recorded speed, a condition before abilities before items,
+/// with ties settled by the roll `name`.
+pub(crate) fn after_move(
+    battle: &mut Battle<'_>,
+    name: RollId,
+    own: Option<(PokemonId, Effect, Hook)>,
+) -> Result<(), StepError> {
+    run_on_field(battle, name, Handler::AnyAfterMove, own, |hooks| {
         hooks.any_after_move
     })
 }
@@ -385,7 +427,7 @@ pub(crate) fn after_move(battle: &mut Battle<'_>, name: RollId) -> Result<(), St
 /// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
 /// field after each action. They go as in [`after_move`].
 pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
-    run_on_field(battle, name, Handler::Update, |hooks| hooks.update)
+    run_on_field(battle, name, Handler::Update, None, |hooks| hooks.update)
 }
 
 /// Showdown's sub-order for an ability's or an item's handler, which puts abilities
@@ -407,15 +449,30 @@ impl Battle<'_> {
     }
 }
 
-/// Runs one hook of everyone on the field, by priority, then recorded speed, abilities
-/// before items, with ties settled by the roll `name`.
+/// Runs one hook of everyone on the field, by priority, then recorded speed, then
+/// sub-order, with ties settled by the roll `name`. `own` is a handler of a condition on
+/// one Pokémon that joins them, such as Charge's `onAfterMove` on the user: it has
+/// Showdown's sub-order for a condition, 2, before abilities (7) and items (8), and is
+/// traced under its own handler's name, `onAfterMove`.
 fn run_on_field(
     battle: &mut Battle<'_>,
     name: RollId,
     handler: Handler,
+    own: Option<(PokemonId, Effect, Hook)>,
     which: fn(&Hooks) -> Option<Hook>,
 ) -> Result<(), StepError> {
     let mut waiting = Vec::new();
+    // A condition's handler, which Showdown gives the sub-order 2. It checks for itself
+    // that its condition is still there.
+    if let Some((holder, effect, hook)) = own
+        && let Some(position) = battle.state.position(holder)
+    {
+        let speed = battle.state.pokemon(holder).recorded_speed();
+        let precedence = Precedence::speed(speed)
+            .priority(hook.priority)
+            .sub_order(2);
+        waiting.push((precedence, position, holder, effect, hook));
+    }
     for (position, holder) in battle.state.active() {
         if battle.fainted(holder) {
             continue;
@@ -452,8 +509,14 @@ fn run_on_field(
         let Some(i) = next else { continue };
         done[i] = true;
         let (_, _, holder, effect, hook) = waiting[i];
-        if still_has(battle, holder, effect) {
-            battle.trace_handler(effect, Holding::Pokemon(holder), handler);
+        let condition = own.is_some_and(|(by, of, _)| by == holder && of == effect);
+        if condition || still_has(battle, holder, effect) {
+            let traced = if condition {
+                Handler::AfterMove
+            } else {
+                handler
+            };
+            battle.trace_handler(effect, Holding::Pokemon(holder), traced);
             (hook.run)(battle, holder)?;
         }
     }
@@ -463,14 +526,13 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 14] = [
+const QUIET: [&str; 13] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it
     "immunity",   // only cures or prevents poison, which side effects check for (side_effects.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
-    "sandveil", // only changes accuracy, and stops sandstorm's damage (use_move.rs, end_of_turn.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "abomasite",  // a Mega Stone: only stops it being taken, and nothing takes items yet
@@ -490,6 +552,26 @@ pub(crate) fn ability(id: AbilityId) -> Option<Hooks> {
 /// What an item does, or `None` if it isn't ported.
 pub(crate) fn item(id: ItemId) -> Option<Hooks> {
     items::hooks(id.as_str()).or_else(|| quiet(Effect::Item(id), id.as_str()))
+}
+
+/// How far the engine has an ability with code in Showdown (`porting.rs`).
+pub(crate) fn ability_porting(id: AbilityId) -> Porting {
+    porting(abilities::hooks(id.as_str()).is_some(), id.as_str())
+}
+
+/// How far the engine has an item with code in Showdown (`porting.rs`).
+pub(crate) fn item_porting(id: ItemId) -> Porting {
+    porting(items::hooks(id.as_str()).is_some(), id.as_str())
+}
+
+fn porting(ported: bool, id: &str) -> Porting {
+    if ported {
+        Porting::Ported
+    } else if QUIET.contains(&id) {
+        Porting::Quiet
+    } else {
+        Porting::Unported
+    }
 }
 
 /// Nothing, for an effect with nothing to do yet, or `None` if it needs porting.

@@ -238,7 +238,7 @@ fn blocks_html(blocks: &[&Block]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exercised::tests::coverage;
+    use crate::coverage::tests::coverage;
 
     #[test]
     fn each_page_has_its_own_part_of_an_entry() {

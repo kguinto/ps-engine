@@ -4,7 +4,9 @@
 //! log.
 //! It comes with every step, in [`StepOutput::trace`](crate::StepOutput::trace), for
 //! finding out why the engine differs from Showdown, or for showing how a result came
-//! about. It's on by default; a
+//! about. A step that stops with an error gives it back as far as it got, in
+//! [`StoppedStep::trace`](crate::StoppedStep::trace), with the log and rolls it points
+//! into. It's on by default; a
 //! caller that doesn't want it turns it off with
 //! [`StepOptions::trace`](crate::StepOptions::trace), and then it costs nothing but a
 //! check at each place an event would be recorded. It isn't part of the battle's state,
@@ -221,6 +223,8 @@ pub enum Handler {
     AnySwitchIn,
     /// Anyone used a move: `onAnyAfterMove`.
     AnyAfterMove,
+    /// The effect's holder used a move: `onAfterMove`.
+    AfterMove,
     /// The end of the turn: `onResidual`.
     Residual,
     /// The end of the turn, for an effect on the field: `onFieldResidual`.
@@ -233,6 +237,8 @@ pub enum Handler {
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
     DamagingHit,
+    /// A move reached none of its targets: `onMoveFail`.
+    MoveFail,
     /// A check for effects waiting to act, after each action: `onUpdate`.
     Update,
     /// The effect's holder is about to have its stats changed: `onTryBoost`.
@@ -247,6 +253,9 @@ pub enum Handler {
     DragOut,
     /// The weather makes the effect's holder react to it: `onWeather`.
     Weather,
+    /// The stats of the effect's holder or an ally are about to change:
+    /// `onAllyTryBoost`.
+    AllyTryBoost,
 }
 
 impl Handler {
@@ -257,12 +266,14 @@ impl Handler {
             Self::Start => "onStart",
             Self::AnySwitchIn => "onAnySwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",
+            Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",
             Self::SideResidual => "onSideResidual",
             Self::TryHit => "onTryHit",
             Self::Hit => "onHit",
             Self::DamagingHit => "onDamagingHit",
+            Self::MoveFail => "onMoveFail",
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
             Self::Damage => "onDamage",
@@ -270,6 +281,7 @@ impl Handler {
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",
             Self::DragOut => "onDragOut",
             Self::Weather => "onWeather",
+            Self::AllyTryBoost => "onAllyTryBoost",
         }
     }
 }
@@ -368,6 +380,9 @@ pub enum ConditionChange {
     Started,
     /// It counted down a turn, and is still there.
     CountedDown,
+    /// It was passed on by Baton Pass or Shed Tail to the Pokémon coming in, which now
+    /// has a copy.
+    Copied,
     /// It ended, or was taken away.
     Ended,
 }

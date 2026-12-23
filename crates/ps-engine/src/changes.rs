@@ -5,10 +5,11 @@
 //! write the log lines, as Showdown's `damage`, `heal`, `setStatus`, `useItem`,
 //! `setAbility`, `setWeather` and `setTerrain` do. Stats are changed in
 //! `stat_changes.rs`, where effects such as Clear Body are asked first. Showdown also asks
-//! other effects whether each of these changes may happen, and tells them afterwards. No
-//! effect the engine has ported answers either, and a battle stops before one that isn't
-//! ported can come in (`effects.rs`), so there's nothing to ask yet. Electric Terrain
-//! does answer whether a status may start, but only to stop sleep.
+//! other effects whether each of these changes may happen, and tells them afterwards.
+//! Of the effects the engine has ported, Sturdy, Rock Head and Focus Sash answer for
+//! damage, and Unnerve for eating a berry; a battle stops before one that isn't ported
+//! can come in (`effects.rs`). Electric Terrain does answer whether a status may start,
+//! but only to stop sleep.
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
@@ -26,6 +27,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Status, Terrain, Weather};
 use crate::effects;
 use crate::id::status_condition;
+use crate::modifier::Modifier;
 use crate::trace::Holding;
 use crate::type_chart;
 use crate::{
@@ -47,6 +49,21 @@ enum Ending {
 const TURNS: u8 = 5;
 const LONGER_TURNS: u8 = 8;
 
+/// What heals a Pokémon, as a heal's line names it.
+#[derive(Clone, Copy)]
+pub(crate) enum HealedBy {
+    /// A move, ability or item: `[from] item: Sitrus Berry`.
+    Effect(Effect),
+    /// A move's condition, which Showdown names as the move alone: `[from] Ingrain`.
+    MoveCondition(MoveId),
+}
+
+impl From<Effect> for HealedBy {
+    fn from(effect: Effect) -> Self {
+        Self::Effect(effect)
+    }
+}
+
 impl Battle<'_> {
     /// The foes of a Pokémon that are on the field and haven't fainted, from the left.
     pub(crate) fn foes(&self, pokemon: PokemonId) -> Vec<PokemonId> {
@@ -61,9 +78,9 @@ impl Battle<'_> {
     /// Takes HP from a Pokémon, as Showdown's `damage`, writes the `-damage` line, and
     /// returns the HP it took. `cause` is what caused it and who, if it wasn't a move:
     /// `[from] Recoil`, or `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came
-    /// from someone else or from an ability. The Pokémon's effects can change it first,
-    /// as Focus Sash leaves 1 HP (`onDamage`). A Pokémon it takes the last of the HP of
-    /// is queued to faint (`faint.rs`).
+    /// from someone else or from an ability. The Pokémon's effects can change it first
+    /// (`onDamage`): Sturdy and Focus Sash leave 1 HP, and Rock Head stops recoil, with
+    /// no line. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
     pub(crate) fn damage(
         &mut self,
         target: PokemonId,
@@ -75,7 +92,10 @@ impl Battle<'_> {
         if self.state.pokemon(target).hp() == 0 {
             return 0;
         }
-        let amount = self.damage_event(target, amount, cause.map(|(effect, _)| effect));
+        let Some(amount) = self.damage_event(target, amount, cause.map(|(effect, _)| effect))
+        else {
+            return 0;
+        };
         let pokemon = self.state.pokemon(target);
         let dealt = amount.min(u32::from(pokemon.hp()));
         let hp = u16::try_from(u32::from(pokemon.hp()) - dealt).expect("it's less than it had");
@@ -99,8 +119,14 @@ impl Battle<'_> {
     }
 
     /// The damage a Pokémon's effects let through, as Showdown's `Damage` event, by
-    /// priority. Damage that isn't 0 is at least 1 before and after.
-    fn damage_event(&mut self, target: PokemonId, amount: u32, cause: Option<Effect>) -> u32 {
+    /// priority, or `None` if one lets none through. Damage that isn't 0 is at least 1
+    /// before and after.
+    fn damage_event(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        cause: Option<Effect>,
+    ) -> Option<u32> {
         let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
         let mut amount = at_least_one(amount);
         let mut hooks: Vec<_> = effects::of(self, target)
@@ -111,25 +137,35 @@ impl Battle<'_> {
         for (effect, hook) in hooks {
             if effects::still_has(self, target, effect) {
                 self.trace_handler(effect, Holding::Pokemon(target), Handler::Damage);
-                amount = (hook.run)(self, target, amount, cause);
+                amount = (hook.run)(self, target, amount, cause)?;
             }
         }
-        at_least_one(amount)
+        Some(at_least_one(amount))
     }
 
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
-    /// the HP it gave. `cause` is the effect that heals and who it's from: the line
-    /// names the effect, and who it's from if that's someone else. Nothing is healed at
-    /// full HP or with none left. Showdown rounds a share down, but heals at least 1 for
-    /// a share that isn't 0; the caller does that.
+    /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
+    /// who it's from if that's someone else. Nothing is healed at full HP or with none
+    /// left. Showdown rounds a share down, but heals at least 1 for a share that isn't 0;
+    /// the caller does that.
     pub(crate) fn heal(
         &mut self,
         target: PokemonId,
         amount: u32,
-        cause: (Effect, PokemonId),
+        cause: (impl Into<HealedBy>, PokemonId),
     ) -> u32 {
+        let (by, source) = (cause.0.into(), cause.1);
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
+        // Ripen doubles what a berry heals, as Showdown's `TryHeal` event.
+        let ripen = AbilityId::new("ripen").expect("an ability");
+        let berry = matches!(by, HealedBy::Effect(Effect::Item(item))
+            if self.patch.items[item.as_str()].is_berry == Some(true));
+        let amount = if berry && pokemon.ability() == ripen {
+            Modifier::DOUBLE.apply(amount)
+        } else {
+            amount
+        };
         if amount == 0 || hp == 0 || hp >= max || self.state.position(target).is_none() {
             return 0;
         }
@@ -138,11 +174,14 @@ impl Battle<'_> {
             target,
             u16::try_from(healed).expect("it's at most the maximum"),
         );
-        let (effect, source) = cause;
+        let from = match by {
+            HealedBy::Effect(effect) => Arg::Effect(effect),
+            HealedBy::MoveCondition(id) => Arg::MoveCondition(id),
+        };
         let mut args = vec![
             Arg::Pokemon(self.pokemon_ref(target)),
             Arg::Hp(self.hp_info(target)),
-            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+            Arg::Tag(Tag::From, Some(Box::new(from))),
         ];
         if source != target {
             let of = Arg::Pokemon(self.pokemon_ref(source));
@@ -254,14 +293,46 @@ impl Battle<'_> {
     }
 
     /// Starts eating a Pokémon's berry, as Showdown's `eatItem`, and says whether it can.
-    /// The berry's own effect comes next, then [`Battle::use_up_item`].
+    /// It can't while a foe on the field has Unnerve and it has started, which says
+    /// nothing (Showdown's `onFoeTryEatItem`). Ripen says it's about to be eaten. The berry's own effect comes next, then
+    /// [`Battle::use_up_item`].
     pub(crate) fn eat_item(&mut self, holder: PokemonId) -> bool {
-        self.end_item(holder, Ending::Eaten)
+        let pokemon = self.state.pokemon(holder);
+        let Some(item) = pokemon.item() else {
+            return false;
+        };
+        if pokemon.hp() == 0 || self.state.position(holder).is_none() {
+            return false;
+        }
+        let unnerve = AbilityId::new("unnerve").expect("an ability");
+        let unnerved = self.foes(holder).into_iter().any(|foe| {
+            let foe = self.state.pokemon(foe);
+            foe.ability() == unnerve && foe.ability_state.seeking
+        });
+        if unnerved {
+            return false;
+        }
+        // Ripen says so as its holder is about to eat (`onTryEatItem`), and notes a berry
+        // that halves a hit, to halve it again (`onEatItem`).
+        let ripen = AbilityId::new("ripen").expect("an ability");
+        let ripened = self.state.pokemon(holder).ability() == ripen;
+        if ripened {
+            let args = vec![
+                Arg::Pokemon(self.pokemon_ref(holder)),
+                Arg::Effect(Effect::Ability(ripen)),
+            ];
+            self.add(LineKind::Activate, args);
+        }
+        let eaten = self.end_item(holder, Ending::Eaten);
+        if eaten && ripened {
+            self.state.pokemon_mut(holder).ability_state.berry_weaken = effects::halves_a_hit(item);
+        }
+        eaten
     }
 
     /// Writes the `-enditem` line for an item about to be used up, if it can be. Showdown
-    /// asks effects first (`UseItem`, and `TryEatItem` for a berry); none that answer
-    /// are ported.
+    /// asks effects first (`UseItem`, and `TryEatItem` for a berry); of those ported,
+    /// only Unnerve and Ripen answer, in [`Battle::eat_item`].
     fn end_item(&mut self, holder: PokemonId, ending: Ending) -> bool {
         let pokemon = self.state.pokemon(holder);
         let Some(item) = pokemon.item() else {

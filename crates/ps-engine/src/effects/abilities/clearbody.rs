@@ -13,12 +13,12 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |battle, holder, attempt| {
             if attempt.source == Some(holder) {
-                return;
+                return Ok(());
             }
             let before = attempt.changes.len();
             attempt.changes.retain(|&(_, change)| change >= 0);
             if attempt.changes.len() == before || attempt.by_move_with_side_effects(battle) {
-                return;
+                return Ok(());
             }
             let clear_body = AbilityId::new("clearbody").expect("an ability");
             let from = Arg::Effect(Effect::Ability(clear_body));
@@ -30,6 +30,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                 Arg::Tag(Tag::Of, Some(Box::new(of))),
             ];
             battle.add(LineKind::Fail, args);
+            Ok(())
         },
     }),
     ..Hooks::NONE

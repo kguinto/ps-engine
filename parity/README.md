@@ -179,6 +179,13 @@ folders `start`, `turn`, `attack` and `choice`) and for effects (`ability`, `ite
 `move`, `condition` and `mega-stone`), folder by folder. A folder has to be listed in
 `parity/checker/src/scenario_kinds.rs`, or the check fails.
 
+Both also count the effects that Showdown has code for (`crates/ps-engine/effects-with-code.txt`)
+by kind, as the engine has them: ported, quiet (nothing to do yet in the battles it can play)
+or unported. `status.json` keeps those counts. Then they rank the `unported: …` reasons by how
+many scenarios stop at each, which shows what one port would let the most scenarios go
+further. The page has every reason. The comment has the top 10 now and the top 10 before, so
+a reason that a change clears shows going to 0.
+
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
 push. The same table is in the parity job's summary, followed by what differs from
@@ -381,7 +388,8 @@ The pages are in four sections:
   engine no scenario tests. A pull request's shows what it changes instead, including how
   many blocks of the battle engine no scenario runs, if that changes.
 - **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
-  each has got. Ported isn't counted yet. Each effect has a page, with the scenarios
+  each has got. An effect that needs nothing yet in the battles the engine can play (quiet)
+  counts as ported. Each effect has a page, with the scenarios
   written to test it, the others that run it, and the code none of them runs. The list ends
   with what of the effects isn't counted.
 - **Battle engine**: the same for Showdown's battle engine, counted in methods: a row for each
@@ -424,10 +432,14 @@ then lays it all out (`checker/src/view.rs`).
 
 Each step says what the engine did with it: played it, stopped there, or never reached it.
 If the engine went wrong before the battle, it reached none, and the reason is at the top.
-The engine's side is empty for a step it didn't finish, which is every step until it can play
-one. For the step where it first differs, the two logs are lined up, with what differs marked.
+The engine's side is empty for a step it never tried, or stopped at before doing anything,
+such as at a choice it doesn't support. For the step where it first differs, the two logs are
+lined up, with what differs marked. A step it stopped partway through, at something it doesn't
+support yet or another error, has its log as far as it got, so the rest of Showdown's shows as
+missing on its side.
 
-For a step it finished, the engine's side also has its own trace, which every step gives back:
+For a step it tried, the engine's side also has its own trace, which every step gives back,
+even one that stops with an error, as far as it got:
 which of its effects' handlers ran and at which moment, such as
 `ability:intimidate (p1a) onStart at switch-in`, what changed through its operations, such as
 `p2a atk 0 → -1`, each roll, with its name and whether its result was drawn, given by name or
@@ -442,8 +454,10 @@ different things the first can be found, not only the line that came out wrong. 
 shown, never compared: the two record different things at different places. A page hides the
 engine's orders with Showdown's move order, and its ties with Showdown's ties and targets. A
 tie of Showdown's with no tie of the engine's near it is one the engine doesn't know of, such
-as the checks for waiting effects during a move, which it doesn't make. The checker puts
-it in the viewer's terms in `checker/src/engine_events.rs`.
+as the checks for waiting effects during a move, which it doesn't make. In a step the engine
+stopped partway through, what it did after its last line comes right after that line, where it
+stopped, which is often the place most worth looking at. The checker puts it in the viewer's
+terms in `checker/src/engine_events.rs`.
 A step runs from one decision to the next, so a turn can take several, when someone has to
 choose a Pokémon partway through.
 

@@ -53,15 +53,24 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     let mut text = format!("|{}", kind(line.kind)?);
     for (i, arg) in line.args.iter().enumerate() {
         text.push('|');
-        // What an `-activate`, `-start` or `cant` line is about is named with its kind,
-        // unlike the rest of it: `-activate|p1a: Snorlax|move: Spite|Recover|4`,
-        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`.
+        // What an `-activate`, `-start`, `-end`, `-block`, `cant` or `-fail` line is about is
+        // named with its kind, unlike the rest of it:
+        // `-activate|p1a: Snorlax|move: Spite|Recover|4`,
+        // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`,
+        // `-fail|p1a: Sceptile|move: Shed Tail|[weak]`.
         let full = matches!(
             line.kind,
-            LineKind::Activate | LineKind::VolatileStart | LineKind::Cant
+            LineKind::Activate
+                | LineKind::VolatileStart
+                | LineKind::VolatileEnd
+                | LineKind::Cant
+                | LineKind::Block
+                | LineKind::Fail
         ) && i == 1;
+        // Charge's condition names its move without the kind: `-start|p1a: Jolteon|Charge`.
+        let plain = matches!(arg, Arg::Effect(Effect::Move(id)) if id.as_str() == "charge");
         match arg {
-            Arg::Effect(effect) if full => text.push_str(&text::full_effect(*effect)?),
+            Arg::Effect(effect) if full && !plain => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
         }
     }
@@ -115,6 +124,8 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         }
         Arg::Species(species) => text::species(*species),
         Arg::Number(n) => n.to_string(),
+        // A move's condition is named as the move, without its kind.
+        Arg::MoveCondition(id) => text::effect(Effect::Move(*id))?,
         Arg::Text(text) => text.to_string(),
     })
 }
@@ -163,6 +174,7 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Interrupt => "interrupt",
         Tag::Move => "move",
         Tag::Premajor => "premajor",
+        Tag::Weak => "weak",
     }
 }
 
@@ -197,8 +209,10 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Hint => "-hint",
         LineKind::Heal => "-heal",
         LineKind::Activate => "-activate",
+        LineKind::Block => "-block",
         LineKind::SingleTurn => "-singleturn",
         LineKind::VolatileStart => "-start",
+        LineKind::VolatileEnd => "-end",
         LineKind::MustRecharge => "-mustrecharge",
         LineKind::Switch => "switch",
         LineKind::Drag => "drag",

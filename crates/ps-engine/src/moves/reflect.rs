@@ -26,4 +26,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         unported: None,
     }),
     end: Some(super::side_condition::end),
+    no_copy: false,
+    drag_out: None,
 };

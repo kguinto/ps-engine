@@ -3,7 +3,8 @@
 //!
 //! The engine gives back a trace with every step: which effects' handlers ran, what
 //! changed, each roll, each order it put actions or handlers in and each tie it met, each
-//! placed by how many entries of its log came before it.
+//! placed by how many entries of its log came before it. A step that stops with an error
+//! gives back the trace as far as it got, which is read the same way.
 //! This names effects as coverage does (`ability:intimidate`), Pokémon by where they
 //! were (`p1a`), and places each event by the lines of the engine's log in Showdown's
 //! form, where a split entry is three lines, so that it lines up with the engine's log
@@ -12,7 +13,7 @@
 
 use ps_engine::{
     Change, ConditionChange, DamageCalculation, Effect, Holder, LogEntry, RollId, RollRecord,
-    RollValue, StepOutput, TraceEvent,
+    RollValue, TraceEvent,
 };
 use serde::{Deserialize, Serialize};
 
@@ -141,14 +142,15 @@ impl EngineEvent {
     }
 }
 
-/// A step's trace in the viewer's terms.
+/// A step's trace in the viewer's terms, from what the step gave back: its log, rolls
+/// and trace, whether it finished ([`StepOutput`](ps_engine::StepOutput)) or stopped
+/// partway ([`StoppedStep`](ps_engine::StoppedStep)).
 #[must_use]
-pub fn events(output: &StepOutput) -> Vec<EngineEvent> {
-    let lines = lines_before(&output.log);
-    output
-        .trace
+pub fn events(log: &[LogEntry], rolls: &[RollRecord], trace: &[TraceEvent]) -> Vec<EngineEvent> {
+    let lines = lines_before(log);
+    trace
         .iter()
-        .filter_map(|event| event_of(event, &lines, &output.rolls))
+        .filter_map(|event| event_of(event, &lines, rolls))
         .collect()
 }
 
@@ -375,7 +377,13 @@ fn change_text(change: &Change) -> String {
                 (_, Some(turns)) => format!("{turns} turns left"),
                 (_, None) => "until it's ended".to_owned(),
             };
-            format!("{} on {on}: {left}", effect.name())
+            // Baton Pass's copy says so, as the one it came from ends without a change.
+            let passed = if *what == ConditionChange::Copied {
+                "passed on, "
+            } else {
+                ""
+            };
+            format!("{} on {on}: {passed}{left}", effect.name())
         }
         _ => "a change the viewer doesn't know yet".to_owned(),
     }

@@ -25,7 +25,8 @@
 //! that switch their user out and do more, and other status conditions, aren't
 //! supported yet, and few abilities, items and moves are ported. A battle stops with
 //! [`StepError::Unported`], naming what it needed, when it comes to one: for an ability
-//! or item, when a Pokémon holding it comes in.
+//! or item, when a Pokémon holding it comes in. A step that stops gives back, in a
+//! [`StoppedStep`], its log, rolls and trace as far as it got.
 //!
 //! ```
 //! use ps_engine::{
@@ -107,6 +108,7 @@ mod numbering;
 mod paralysis;
 mod patch_data;
 mod pokemon;
+mod porting;
 mod position;
 mod priority_charge;
 mod recharge;
@@ -138,16 +140,17 @@ mod use_move;
 pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
-    ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, EffectState, Field,
-    Flinch, Gem, HelpingHand, Imprison, LightScreen, MustRecharge, Paralysis, PseudoWeather,
-    Reflect, RevivalBlessing, Safeguard, SideCondition, SlotCondition, StartOrder, Status,
-    Tailwind, Terrain, Volatile, Weather,
+    Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions, DragonCheer,
+    EffectState, Field, Flinch, Gem, HelpingHand, Imprison, Ingrain, LightScreen, MustRecharge,
+    Paralysis, PseudoWeather, Reflect, RevivalBlessing, Safeguard, SideCondition, SlotCondition,
+    StartOrder, Status, Tailwind, Terrain, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
 };
 pub use log::{Arg, HpInfo, Line, LineKind, LogEntry, PokemonRef, Tag};
 pub use pokemon::{MoveSlot, Pokemon};
+pub use porting::{Porting, effects_with_code};
 pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
 pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
 pub use request::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};
@@ -158,8 +161,8 @@ pub use rolls::{
 pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Phase, Side};
 pub use step::{
-    MidTurnPlan, StepError, StepOptions, StepOutput, SwitchReason, TurnInput, TurnOutput,
-    Unavailable, legal_choices, run_turn, step, step_with,
+    MidTurnPlan, StepError, StepOptions, StepOutput, StoppedStep, SwitchReason, TurnInput,
+    TurnOutput, Unavailable, legal_choices, run_turn, step, step_with,
 };
 pub use trace::{
     CalculationStep, Change, ConditionChange, DamageCalculation, Handler, Holder, OrderEntry,

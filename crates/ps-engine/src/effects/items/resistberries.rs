@@ -11,7 +11,7 @@ use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::{Hooks, ModifyDamage};
 use crate::modifier::Modifier;
-use crate::{Arg, Effect, LineKind, PokemonId, Tag, TypeName};
+use crate::{Arg, Effect, ItemId, LineKind, PokemonId, Tag, TypeName};
 
 /// Each berry, and the type of hit it halves.
 const BERRIES: [(&str, TypeName); 18] = [
@@ -34,6 +34,11 @@ const BERRIES: [(&str, TypeName); 18] = [
     ("wacanberry", TypeName::Electric),
     ("yacheberry", TypeName::Ice),
 ];
+
+/// Whether an item is one of these berries, which Ripen notes being eaten.
+pub(crate) fn halves_a_hit(id: ItemId) -> bool {
+    BERRIES.iter().any(|(berry, _)| *berry == id.as_str())
+}
 
 /// What a berry does, or `None` if it isn't one of these.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {

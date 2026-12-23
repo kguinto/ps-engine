@@ -130,7 +130,8 @@ fn u_turn_stops_the_turn_until_its_player_chooses_who_comes_in() {
             p2: None,
         },
         Rolls::likeliest(),
-    );
+    )
+    .map_err(|stopped| stopped.error);
     assert!(matches!(refused, Err(StepError::InvalidChoice(_))));
 
     let rest = step(

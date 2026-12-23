@@ -26,7 +26,7 @@ use std::collections::BTreeMap;
 
 use ps_engine::{
     BattleSpec, BattleState, PatchId, Phase, PlayerSpec, Rest, RollId, RollValue, Rolls, SideId,
-    StepError, StepOutput,
+    StepError, StepOutput, StoppedStep,
 };
 
 use crate::choice;
@@ -53,8 +53,12 @@ pub struct Outcome {
     /// differed. `None` if it matched, or went wrong before the battle or after its
     /// last step.
     pub step: Option<usize>,
-    /// The engine's log of that step, if it finished the step but something differs.
+    /// The engine's log of that step, if it took it but something differs, or it
+    /// stopped there. `None` if it didn't get there, or the checker can't write the log.
     pub engine_log: Option<Vec<String>>,
+    /// Whether the engine returned an error partway through that step, so that its log
+    /// and trace there go only as far as it got.
+    pub engine_partway: bool,
 }
 
 /// Sets up a scenario on the engine.
@@ -85,7 +89,7 @@ pub fn patch(scenario: &Scenario) -> Result<PatchId, String> {
 }
 
 /// What the engine gave back when it was asked to take a step.
-pub type StepResult = Result<StepOutput, StepError>;
+pub type StepResult = Result<StepOutput, StoppedStep>;
 
 /// Plays a scenario on the engine, with the random results from the recording, and
 /// compares each step.
@@ -95,8 +99,9 @@ pub fn check(scenario: &Scenario, recording: &Recording) -> Outcome {
 }
 
 /// Checks a scenario as [`check`] does, and also gives the engine's trace of each step it
-/// played, as far as the steps it finished: the one it stopped at has none if it didn't
-/// finish it.
+/// played, up to the one it stopped at or first differed at. A step it stopped at partway
+/// has the trace as far as it got; one it stopped at before trying it, such as at a
+/// refused choice, has none.
 #[must_use]
 pub fn check_traced(
     scenario: &Scenario,
@@ -141,6 +146,7 @@ fn checking(
         steps: progress.steps,
         step,
         engine_log: progress.engine_log,
+        engine_partway: progress.engine_partway,
     }
 }
 
@@ -155,8 +161,21 @@ struct Progress<'a> {
     steps: usize,
     /// The step being played, if any.
     step: Option<usize>,
-    /// The engine's log of a step that differs.
+    /// The engine's log of a step that differs, or that it stopped at.
     engine_log: Option<Vec<String>>,
+    /// Whether the engine stopped partway through that step.
+    engine_partway: bool,
+}
+
+impl Progress<'_> {
+    /// Keeps what the engine did in the step it stopped at, to show.
+    fn stopped(&mut self, shown: Shown) {
+        if let Some(traces) = self.traces.as_deref_mut() {
+            traces.push(shown.trace);
+        }
+        self.engine_log = shown.log;
+        self.engine_partway = shown.partway;
+    }
 }
 
 fn play(
@@ -190,10 +209,19 @@ fn play(
         }
         let choices =
             read_choices(&expected.choices, &state).map_err(|why| failure(Some(index), why))?;
-        let (played, output) = take_step(&state, &choices, &expected.named, left, see)
-            .map_err(|stop| stop.verdict(index, expected))?;
+        let (played, output) = match take_step(&state, &choices, &expected.named, left, see) {
+            Ok(taken) => taken,
+            Err((stop, shown)) => {
+                progress.stopped(shown);
+                return Err(stop.verdict(index, expected));
+            }
+        };
         if let Some(traces) = progress.traces.as_deref_mut() {
-            traces.push(engine_events::events(&output));
+            traces.push(engine_events::events(
+                &output.log,
+                &output.rolls,
+                &output.trace,
+            ));
         }
         if let Some(difference) = compare::step(index, expected, &played) {
             progress.engine_log = Some(played.log);
@@ -254,6 +282,46 @@ impl Stop {
 
 type Taken = (compare::Played, StepOutput);
 
+/// What the engine did in a step that couldn't be compared, to show.
+struct Shown {
+    /// Its log in Showdown's form, unless the checker can't write it.
+    log: Option<Vec<String>>,
+    /// Its trace.
+    trace: Vec<EngineEvent>,
+    /// Whether it stopped partway, with an error.
+    partway: bool,
+}
+
+impl Shown {
+    /// What a step that returned an error did before it stopped. Its log is written
+    /// with the state before the step, which has what can't change in it, such as names.
+    /// One that stopped before doing anything, such as at a choice it doesn't support,
+    /// has nothing to show.
+    fn partway(stopped: &StoppedStep, before: &BattleState) -> Self {
+        if stopped.log.is_empty() && stopped.trace.is_empty() {
+            return Self {
+                log: None,
+                trace: Vec::new(),
+                partway: false,
+            };
+        }
+        Self {
+            log: showdown::log::lines(&stopped.log, before).ok(),
+            trace: engine_events::events(&stopped.log, &stopped.rolls, &stopped.trace),
+            partway: true,
+        }
+    }
+
+    /// What a step the engine finished did.
+    fn finished(output: &StepOutput) -> Self {
+        Self {
+            log: showdown::log::lines(&output.log, &output.state).ok(),
+            trace: engine_events::events(&output.log, &output.rolls, &output.trace),
+            partway: false,
+        }
+    }
+}
+
 /// How many numbers are added when they run out, to see what used them up.
 const MORE_NUMBERS: usize = 1000;
 
@@ -263,7 +331,7 @@ fn take_step(
     named: &BTreeMap<RollId, RollValue>,
     numbers: &[u32],
     see: &mut dyn FnMut(&StepResult),
-) -> Result<Taken, Stop> {
+) -> Result<Taken, (Stop, Shown)> {
     let step = |numbers| {
         let rolls = Rolls {
             chosen: named,
@@ -273,10 +341,19 @@ fn take_step(
     };
     let result = step(numbers);
     see(&result);
-    let output = match result {
-        Ok(output) => output,
-        Err(StepError::Unported(what)) => return Err(Stop::Unported(what.into_owned())),
-        Err(StepError::RollsExhausted) => {
+    let stopped = match result {
+        Ok(output) => {
+            return match played(&output) {
+                Ok(played) => Ok((played, output)),
+                Err(why) => Err((why, Shown::finished(&output))),
+            };
+        }
+        Err(stopped) => stopped,
+    };
+    let shown = Shown::partway(&stopped, state);
+    let why = match stopped.error {
+        StepError::Unported(what) => Stop::Unported(what.into_owned()),
+        StepError::RollsExhausted => {
             let more: Vec<u32> = numbers
                 .iter()
                 .copied()
@@ -285,15 +362,14 @@ fn take_step(
             // Any error from this run is dropped, so a roll that can't be compared yet
             // there shows as the numbers running out rather than as unported.
             let more = step(&more).ok().and_then(|output| played(&output).ok());
-            return Err(more.map_or_else(
+            more.map_or_else(
                 || Stop::Failed(StepError::RollsExhausted.to_string()),
                 |played| Stop::RanOut(Box::new(played)),
-            ));
+            )
         }
-        Err(error) => return Err(Stop::Failed(error.to_string())),
+        error => Stop::Failed(error.to_string()),
     };
-    let played = played(&output)?;
-    Ok((played, output))
+    Err((why, shown))
 }
 
 /// What the engine did in a step, in the form the recordings use.
@@ -517,6 +593,47 @@ mod tests {
         assert!(seen[..2].iter().all(Option::is_some));
         assert_eq!(seen[2], None);
         assert_eq!(outcome, check(&scenario, &recording));
+    }
+
+    #[test]
+    fn a_step_that_stops_partway_keeps_what_the_engine_did_up_to_there() {
+        let (scenario, mut recording) = example();
+        // Without numbers or ties by name, the engine runs out at the first roll for a tie
+        // as the leads come in, after their lines. Given more, it shows a tie Showdown
+        // didn't have.
+        for step in &mut recording.steps {
+            step.rolls.clear();
+            step.named.clear();
+        }
+        let (outcome, traces) = check_traced(&scenario, &recording);
+        assert!(
+            matches!(outcome.verdict, Verdict::Mismatch(Mismatch::Difference(_))),
+            "{}",
+            outcome.verdict
+        );
+        assert_eq!(outcome.step, Some(1));
+        assert!(outcome.engine_partway);
+        let log = outcome.engine_log.unwrap();
+        assert!(
+            log.iter().any(|line| line.starts_with("|switch|")),
+            "{log:?}"
+        );
+        assert!(log.len() < recording.steps[1].log.len());
+        // The step it stopped at has its trace, as far as it got.
+        assert_eq!(traces.len(), 2);
+        assert!(!traces[1].is_empty());
+        assert!(traces[1].iter().all(|event| event.at() <= log.len()));
+        assert_eq!(check(&scenario, &recording).engine_log, Some(log));
+    }
+
+    #[test]
+    fn a_step_that_stops_before_doing_anything_has_nothing_to_show() {
+        let (scenario, recording) = example();
+        let (outcome, traces) = check_traced(&scenario, &recording);
+        assert_eq!(outcome.step, Some(2));
+        assert_eq!((outcome.engine_log, outcome.engine_partway), (None, false));
+        assert_eq!(traces.len(), 3);
+        assert!(traces[2].is_empty());
     }
 
     #[test]

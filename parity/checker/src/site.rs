@@ -27,7 +27,7 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use crate::exercised::Coverage;
+use crate::coverage::Coverage;
 use crate::pages::{self, OnMain};
 use crate::view::View;
 use untrusted_views::{Data, Views, load};
@@ -244,8 +244,8 @@ fn write_into_empty(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::coverage::tests::coverage;
     use crate::disk::{json_files, write_file};
-    use crate::exercised::tests::coverage;
     use crate::view::tests::view;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
