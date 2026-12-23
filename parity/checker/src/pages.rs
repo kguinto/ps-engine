@@ -25,8 +25,8 @@ mod search;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::coverage::Coverage;
 use crate::disk::write_file;
-use crate::exercised::Coverage;
 use crate::frame::escape;
 use crate::verdict::Verdict;
 use crate::view::View;
@@ -245,7 +245,7 @@ fn write_around(folder: &Path, contents: &Contents<'_>) -> Result<(), String> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::exercised::tests::coverage;
+    use crate::coverage::tests::coverage;
     use crate::verdict::tests::unported;
 
     pub(super) fn entry(name: &str, verdict: Verdict, here: bool) -> Entry {

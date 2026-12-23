@@ -283,3 +283,35 @@ fn psychic_terrain_stops_a_priority_move_at_a_grounded_foe_only() {
     assert!(kinds.contains(&LineKind::Damage));
     assert!(!kinds.contains(&LineKind::Activate));
 }
+
+#[test]
+fn feint_breaks_protect_and_ends_the_counter() {
+    let state = started(
+        vec![
+            set("pikachu", "honeygather", &["protect"]),
+            snorlax(&["nastyplot"]),
+        ],
+        vec![
+            set("floette", "honeygather", &["feint"]),
+            snorlax(&["nastyplot"]),
+        ],
+    );
+    // Protect goes first (priority 4), then Feint (2) breaks it and hits.
+    let output = turn(&state, &[]);
+    assert!(output.state.pokemon(P1A).hp() < state.pokemon(P1A).hp());
+    let feint = Arg::Effect(Effect::Move(MoveId::new("feint").unwrap()));
+    let activate = lines(&output)
+        .into_iter()
+        .find(|line| line.kind == LineKind::Activate)
+        .unwrap();
+    assert_eq!(activate.args[1], feint);
+    assert_eq!(activate.args.len(), 2);
+    // The counter is gone, so Protect next turn works without a roll.
+    let next = turn(&output.state, &[]);
+    assert!(
+        !next
+            .rolls
+            .iter()
+            .any(|roll| roll.id.to_string().ends_with(":works"))
+    );
+}

@@ -20,16 +20,19 @@
 //!
 //! Each step says what the engine did with it ([`EngineStep`]): played it the same, stopped
 //! there or first differed there, perhaps with its own log, or never got there. A page shows
-//! that log beside Showdown's, with what differs marked. Until the engine can finish a step,
-//! there's none to show.
+//! that log beside Showdown's, with what differs marked. A step the engine stopped partway
+//! through, with an error such as something it doesn't support yet, has its log as far as
+//! it got, so the rest of Showdown's shows as missing on the engine's side.
 //!
-//! A step the engine finished also has the engine's own trace ([`EngineEvent`]): which of
+//! A step the engine tried also has the engine's own trace ([`EngineEvent`]): which of
 //! its effects' handlers ran, what changed, its rolls, and the orders and ties it met, each
-//! placed before the line of its log that followed. A page hides its orders and ties with
-//! Showdown's. Pages and the terminal show it beside Showdown's trace;
+//! placed before the line of its log that followed. For a step it stopped partway through,
+//! that's as far as it got, and what came after its last line goes right after that line,
+//! where it stopped, rather than at the end of Showdown's. A page hides its orders and ties
+//! with Showdown's. Pages and the terminal show it beside Showdown's trace;
 //! `view/engine_side.rs` places it, and finds where a damage calculation first differs. A
-//! view without one, such as one where the engine stopped at the first step, is written as
-//! before it had them.
+//! view without one, such as one where the engine refused the first step's choices, is
+//! written as before it had them.
 
 mod engine_side;
 pub mod html;
@@ -93,8 +96,8 @@ pub struct StepView {
     pub rows: Vec<Row>,
     /// How many times an effect ran and changed nothing. They aren't shown.
     pub quiet: usize,
-    /// The engine's trace of the step, if it finished it. Each event is placed by the lines
-    /// of the engine's own log before it.
+    /// The engine's trace of the step, if it tried it: as far as it got, if it stopped
+    /// partway. Each event is placed by the lines of the engine's own log before it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub engine_trace: Vec<EngineEvent>,
 }
@@ -107,8 +110,13 @@ pub enum EngineStep {
     Played,
     /// It stopped here, or first differed here. The view's verdict says why.
     Stopped {
-        /// The engine's log of the step, if it finished it. Otherwise nothing is known.
+        /// The engine's log of the step, if it got as far as trying it and the checker can
+        /// write the log.
         log: Option<Vec<String>>,
+        /// Whether it stopped partway through the step, with an error, so that its log and
+        /// trace go only as far as it got.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        partway: bool,
     },
     /// It stopped before this step.
     NotReached,
@@ -205,7 +213,7 @@ pub struct About<'a> {
     pub name: &'a str,
     /// How the checker found it.
     pub outcome: &'a Outcome,
-    /// The engine's trace of each step it finished, from [`check::check_traced`](crate::check::check_traced).
+    /// The engine's trace of each step it tried, from [`check::check_traced`](crate::check::check_traced).
     pub engine: &'a [Vec<EngineEvent>],
 }
 
@@ -219,6 +227,7 @@ fn engine_steps(outcome: &Outcome, count: usize) -> Vec<EngineStep> {
             } else if outcome.step == Some(index) {
                 EngineStep::Stopped {
                     log: outcome.engine_log.clone(),
+                    partway: outcome.engine_partway,
                 }
             } else {
                 EngineStep::NotReached
@@ -487,7 +496,10 @@ impl EngineStep {
     pub fn describe(&self, verdict: &Verdict) -> String {
         match self {
             Self::Played => "the same as Showdown".to_owned(),
-            Self::Stopped { .. } => format!("stopped here: {verdict}"),
+            Self::Stopped { partway: false, .. } => format!("stopped here: {verdict}"),
+            Self::Stopped { partway: true, .. } => {
+                format!("stopped partway, with its log and trace up to there: {verdict}")
+            }
             Self::NotReached => "not reached: it stopped at an earlier step".to_owned(),
         }
     }
@@ -701,7 +713,13 @@ pub(crate) mod tests {
         let view = view();
         assert_eq!(view.steps[0].engine, EngineStep::Played);
         assert_eq!(view.steps[1].engine, EngineStep::Played);
-        assert_eq!(view.steps[2].engine, EngineStep::Stopped { log: None });
+        assert_eq!(
+            view.steps[2].engine,
+            EngineStep::Stopped {
+                log: None,
+                partway: false,
+            }
+        );
         assert_eq!(view.verdict, unported("move: Raging Fury"));
         assert_eq!(
             view.steps[2].engine.describe(&view.verdict),
@@ -715,6 +733,7 @@ pub(crate) mod tests {
             steps: 1,
             step: Some(1),
             engine_log: None,
+            engine_partway: false,
         };
         let about = About {
             name: "example",
@@ -724,7 +743,13 @@ pub(crate) mod tests {
         let view = build(&about, &scenario, &recording, &trace).unwrap();
         let engine: Vec<_> = view.steps.iter().map(|step| step.engine.clone()).collect();
         assert_eq!(engine[0], EngineStep::Played);
-        assert_eq!(engine[1], EngineStep::Stopped { log: None });
+        assert_eq!(
+            engine[1],
+            EngineStep::Stopped {
+                log: None,
+                partway: false,
+            }
+        );
         assert_eq!(engine[2], EngineStep::NotReached);
     }
 
@@ -737,6 +762,7 @@ pub(crate) mod tests {
             steps,
             step,
             engine_log: None,
+            engine_partway: false,
         };
         // Wrong before the battle: no step was reached.
         let engine = engine_steps(&outcome(0, None), 3);
@@ -765,6 +791,7 @@ pub(crate) mod tests {
             steps: 2,
             step: Some(2),
             engine_log: None,
+            engine_partway: false,
         };
         let about = About {
             name: "example",

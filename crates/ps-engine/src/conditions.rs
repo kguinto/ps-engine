@@ -27,6 +27,7 @@
 mod choicelock;
 mod field;
 mod flinch;
+mod gem;
 mod lifecycle;
 mod side;
 mod slot;
@@ -46,8 +47,8 @@ pub use slot::{RevivalBlessing, SlotCondition};
 pub(crate) use stall::works as stall_works;
 pub use status::{Paralysis, Status};
 pub use volatile::{
-    ChillyReception, ChoiceLock, Endure, Flinch, HelpingHand, Imprison, MustRecharge, Protect,
-    Stall, Volatile,
+    Charge, ChillyReception, ChoiceLock, DragonCheer, Endure, Flinch, Gem, HelpingHand, Imprison,
+    MustRecharge, Protect, Stall, Volatile,
 };
 
 use crate::battle::Battle;

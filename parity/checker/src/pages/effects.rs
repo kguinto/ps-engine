@@ -1,5 +1,5 @@
-//! The list of effects, and a page for each: which scenarios are written to test it, which
-//! others run it, the code none of them runs, and the outcomes of its rolls none of them gives
+//! The list of effects, and a page for each: how far it's got, up to whether it's verified
+//! (`levels.rs`), which scenarios are written to test it, which others run it, the code none of them runs, and the outcomes of its rolls none of them gives
 //! (`outcomes.rs`). The list ends with a link to the battle engine's page (`engine.rs`), and
 //! what of the effects isn't counted (`not_counted.rs`).
 //!
@@ -9,13 +9,16 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use ps_engine::Porting;
+
 use super::battles::table;
 use super::levels::{self, Level};
 use super::list_filter::{self, button};
 use super::not_counted::{self, Part};
 use super::outcomes;
 use super::{Contents, KINDS, effect_file};
-use crate::exercised::{Coverage, Effect};
+use crate::coverage::Coverage;
+use crate::exercised::Effect;
 use crate::frame::{Page, Section, escape, trail};
 
 /// Statuses, from least tested to most, with words for each.
@@ -50,8 +53,9 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
     let commit: String = coverage.exercised.showdown.chars().take(7).collect();
     let mut body = format!(
         "<h1>Effects</h1><p class=\"mute\">Every ability, item, move and condition with code of its \
-         own on Showdown <code>{}</code>. This says what the scenarios run there, not whether the \
-         engine gets it right: that isn't counted yet.</p>{}{}",
+         own on Showdown <code>{}</code>: what the scenarios run there, which the engine has ported, \
+         and how much is verified: tested by scenarios the engine matches from start to \
+         end.</p>{}{}",
         escape(&commit),
         levels::totals(coverage),
         filters(coverage)
@@ -78,6 +82,14 @@ fn filters(coverage: &Coverage) -> String {
     out += &button("is", "", "Any status", None);
     let tested = count(&|effect| !effect.subject_of.is_empty());
     out += &button("is", "tested", "Has a scenario", Some(tested));
+    if !coverage.ported.is_empty() {
+        let ported = effects.keys().filter(|n| is_ported(coverage, n)).count();
+        out += &button("is", "ported", "Ported", Some(ported));
+    }
+    if coverage.verified.is_measured() {
+        let verified = coverage.verified.effects_verified().len();
+        out += &button("is", "verified", "Verified", Some(verified));
+    }
     for (state, words) in STATES {
         out += &button("is", state, words, Some(count(&|e| e.state() == state)));
     }
@@ -98,17 +110,27 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
     for (name, effect) in sorted(coverage, kind) {
         let _ = write!(
             out,
-            "<tr data-row data-kind=\"{kind}\" data-is=\"{}{}\"><td>{}</td>",
+            "<tr data-row data-kind=\"{kind}\" data-is=\"{}{}{}{}\"><td>{}</td>",
             effect.state(),
             if effect.subject_of.is_empty() {
                 ""
             } else {
                 " tested"
             },
+            if is_ported(coverage, name) {
+                " ported"
+            } else {
+                ""
+            },
+            if coverage.verified.effect(name) {
+                " verified"
+            } else {
+                ""
+            },
             contents.effect(name, "")
         );
         for level in Level::ALL {
-            out += &levels::cell(level, effect);
+            out += &levels::cell(level, coverage, name, effect);
         }
         let count = |n: usize| {
             if n == 0 {
@@ -125,6 +147,14 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
         );
     }
     out + "</table></div></section>"
+}
+
+/// Whether the engine has an effect, or needs nothing for it yet.
+fn is_ported(coverage: &Coverage, name: &str) -> bool {
+    matches!(
+        coverage.ported.get(name),
+        Some(Porting::Ported | Porting::Quiet)
+    )
 }
 
 /// A kind's effects, by the names people know them by.
@@ -183,7 +213,7 @@ fn one(contents: &Contents<'_>, coverage: &Coverage, name: &str, effect: &Effect
     if !about.is_empty() {
         let _ = write!(out, "<p>{}</p>", escape(about));
     }
-    out += &levels::of_one(effect);
+    out += &levels::of_one(coverage, name, effect);
 
     let (tests, others): (Vec<_>, Vec<_>) = effect
         .scenarios
@@ -274,7 +304,7 @@ pub(super) fn missed_code(not_run: &[String], missed: &BTreeMap<String, Vec<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::exercised::tests::coverage;
+    use crate::coverage::tests::coverage;
     use crate::pages::tests::entry;
     use crate::verdict::Verdict;
 
@@ -310,7 +340,7 @@ mod tests {
             coverage: Some(&coverage),
             main: None,
         });
-        assert!(page.contains("data-kind=\"ability\" data-is=\"partly tested\"><td><a href=\"effects/ability-drizzle.html\">Drizzle</a>"));
+        assert!(page.contains("data-kind=\"ability\" data-is=\"partly tested ported\"><td><a href=\"effects/ability-drizzle.html\">Drizzle</a>"));
         assert!(page.contains("data-is=\"none\" aria-pressed=\"false\">In no scenario 1</button>"));
         assert!(
             page.contains("<summary>nothing has it</summary><p class=\"mono\">ability:airlock")

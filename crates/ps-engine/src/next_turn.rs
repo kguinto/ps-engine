@@ -10,7 +10,8 @@
 //! disables itself until its user has used each of its other moves, or if it has no
 //! others. Fake Out and First Impression disable themselves once their user has acted,
 //! which only an attack can follow, and attacks aren't supported yet. A foe's Imprison
-//! disables the moves its user knows, out of sight (`moves/imprison.rs`). Other
+//! disables the moves its user knows, out of sight (`moves/imprison.rs`). A Pokémon's
+//! own effects can disable moves, as Assault Vest disables status moves. Other
 //! abilities, items and moves that disable moves aren't ported, so a battle has stopped
 //! before one can come in or be used. Who is trapped is worked out too (`trapping.rs`).
 //!
@@ -21,6 +22,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
+use crate::effects;
 use crate::moves::imprison;
 use crate::state::Progress;
 use crate::trapping;
@@ -70,6 +72,19 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
         }
         let last_resort_disables = battle.state.patch() >= LAST_RESORT_DISABLES;
         let imprisoned = imprison::blocked(battle, id);
+        // The Pokémon's own effects that disable moves, such as Assault Vest.
+        let disabled_by_effects: Vec<_> = battle
+            .state
+            .pokemon(id)
+            .moves()
+            .iter()
+            .map(|slot| {
+                effects::of(battle, id)
+                    .into_iter()
+                    .filter_map(|(_, hooks)| hooks.disable_move)
+                    .any(|disables| disables(battle, id, slot.id))
+            })
+            .collect();
         let locked = choice_lock(battle, id);
         let patch = battle.patch;
         let pokemon = battle.state.pokemon_mut(id);
@@ -81,13 +96,14 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
                 .moves()
                 .iter()
                 .any(|slot| !slot.used && slot.id.as_str() != "lastresort");
-        for slot in pokemon.moves_mut() {
+        for (slot, by_effect) in pokemon.moves_mut().iter_mut().zip(disabled_by_effects) {
             let twice = patch.moves[slot.id.as_str()]
                 .flags
                 .contains(&MoveFlag::Cantusetwice)
                 && last == Some(slot.id);
             let other = locked.is_some_and(|id| id != slot.id);
-            let shown = twice
+            let shown = by_effect
+                || twice
                 || other
                 || (last_resort_disables && slot.id.as_str() == "lastresort" && others_unused);
             // A move disabled out of sight stays hidden only if nothing else disables it.

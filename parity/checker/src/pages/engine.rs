@@ -1,6 +1,6 @@
 //! The page about Showdown's battle engine: turn order, damage, switching and the rest of the
-//! code that isn't in any effect. It has how far the battle engine has got, counted in methods;
-//! a table of its classes; the code no scenario runs, by class and method; every answer to its
+//! code that isn't in any effect. It has how far the battle engine has got, counted in methods,
+//! up to how many are verified (`parity/verified.json`); a table of its classes; the code no scenario runs, by class and method; every answer to its
 //! own rolls (`outcomes.rs`); and what of it isn't counted (`not_counted.rs`).
 //!
 //! It's apart from the effects, with its own totals, so that gaps in one can't hide in the
@@ -14,7 +14,8 @@ use super::effects::missed_code;
 use super::levels::{self, Total};
 use super::not_counted::{self, Part};
 use super::outcomes;
-use crate::exercised::{Coverage, EngineClass};
+use crate::coverage::Coverage;
+use crate::exercised::EngineClass;
 use crate::frame::{Page, Section, escape};
 
 /// What each of the classes does, as `parity/harness/src/engine-code.ts` names them. A class
@@ -71,14 +72,15 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
 }
 
 fn body(coverage: &Coverage) -> String {
-    let exercised = &coverage.exercised;
+    let (exercised, verified) = (&coverage.exercised, &coverage.verified);
     let commit: String = exercised.showdown.chars().take(7).collect();
     let methods = exercised.engine_methods();
     let run = methods - exercised.engine_methods_not_run();
     let mut out = format!(
         "<h1>Showdown's battle engine</h1><p class=\"mute\">Turn order, damage, switching and the \
-         rest of what isn't in any effect, on Showdown <code>{}</code>. This says what the \
-         scenarios run there, not whether the engine gets it right: that isn't counted yet.</p>{}",
+         rest of what isn't in any effect, on Showdown <code>{}</code>: what the scenarios run \
+         there, and how much of that is verified: run by scenarios the engine matches from \
+         start to end.</p>{}",
         escape(&commit),
         levels::strip(
             "How far the battle engine has got",
@@ -106,9 +108,9 @@ fn body(coverage: &Coverage) -> String {
                 },
                 Total {
                     name: "Verified",
-                    count: None,
+                    count: verified.is_measured().then(|| verified.methods_verified()),
                     of: methods,
-                    means: "",
+                    means: "scenarios the engine matches run all of it",
                     address: None,
                 },
             ],
@@ -132,7 +134,8 @@ fn classes(coverage: &Coverage) -> String {
     let mut out = "<h2>Classes</h2><div class=\"scroll\"><table class=\"list\"><tr>\
                    <th>Class</th><th class=\"wide\">What it does</th><th class=\"r\">Methods</th>\
                    <th class=\"r\">Not run</th><th class=\"r\">Partly run</th>\
-                   <th class=\"r\">Blocks missed</th><th class=\"r\">Not counted</th></tr>"
+                   <th class=\"r\">Blocks missed</th><th class=\"r\">Methods verified</th>\
+                   <th class=\"r\">Blocks not verified</th><th class=\"r\">Not counted</th></tr>"
         .to_owned();
     let count = |n: usize| {
         if n == 0 {
@@ -154,6 +157,18 @@ fn classes(coverage: &Coverage) -> String {
             0 => "<span class=\"status all\">none</span>".to_owned(),
             n => format!("<span class=\"status partly\">{n}</span>"),
         };
+        let verified = coverage.verified.engine.get(name);
+        let (verified, unverified) = match verified.filter(|_| coverage.verified.is_measured()) {
+            None => ("–".to_owned(), "–".to_owned()),
+            Some(verified) => {
+                let partly = verified.not_run.len() + verified.missed.len();
+                let blocks = match verified.blocks_missed() {
+                    0 => "<span class=\"status all\">none</span>".to_owned(),
+                    n => n.to_string(),
+                };
+                (verified.methods.saturating_sub(partly).to_string(), blocks)
+            }
+        };
         let effect = format!("engine:{name}");
         let excluded = coverage
             .excluded
@@ -165,7 +180,8 @@ fn classes(coverage: &Coverage) -> String {
             out,
             "<tr><td><code>{shown}</code></td><td class=\"mute wide\">{about}</td>\
              <td class=\"r\">{}</td><td class=\"r\">{}</td><td class=\"r\">{}</td>\
-             <td class=\"r\">{missed}</td><td class=\"r mute\">{}</td></tr>",
+             <td class=\"r\">{missed}</td><td class=\"r\">{verified}</td>\
+             <td class=\"r\">{unverified}</td><td class=\"r mute\">{}</td></tr>",
             class.methods,
             count(class.not_run.len()),
             count(class.missed.len()),
@@ -210,8 +226,8 @@ fn class_missed(name: &str, class: &EngineClass) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::coverage::tests::coverage;
     use crate::exercised::Exercised;
-    use crate::exercised::tests::coverage;
 
     fn page_of(coverage: Option<&Coverage>) -> String {
         page(&Contents {
@@ -231,10 +247,12 @@ mod tests {
             "<td><code><a href=\"#class-pokemon\">pokemon</a></code></td><td class=\"mute wide\">\
              One Pokémon"
         ));
-        // Methods, not run, partly run, missed, not counted.
+        assert!(page.contains("<b>Verified</b><strong>95</strong>scenarios the engine matches"));
+        // Methods, not run, partly run, missed, verified, not verified, not counted.
         assert!(page.contains(
             "<td class=\"r\">97</td><td class=\"r\">1</td><td class=\"r\">1</td><td class=\"r\">\
-             <span class=\"status partly\">2</span></td><td class=\"r mute\">1</td>"
+             <span class=\"status partly\">2</span></td><td class=\"r\">95</td>\
+             <td class=\"r\">2</td><td class=\"r mute\">1</td>"
         ));
         let at = |text: &str| page.find(text).unwrap_or_else(|| panic!("{text}"));
         assert!(at("<p class=\"mute\">2 blocks.</p>") < at("id=\"class-pokemon\""));
@@ -269,6 +287,13 @@ mod tests {
     #[test]
     fn without_data_the_page_says_so() {
         assert!(page_of(None).contains("isn't known here"));
+        let unverified = Coverage {
+            verified: crate::verified::Verified::default(),
+            ..coverage()
+        };
+        let page = page_of(Some(&unverified));
+        assert!(page.contains("<b>Verified</b><strong>–</strong>not counted yet"));
+        assert!(page.contains("<td class=\"r\">–</td><td class=\"r\">–</td>"));
         let old = Coverage {
             exercised: Exercised::default(),
             ..coverage()

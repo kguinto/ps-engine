@@ -16,7 +16,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, target| {
         let id = MoveId::new("partingshot").expect("Parting Shot is a move");
         let drops = [(BoostStat::Atk, -1), (BoostStat::Spa, -1)];
-        let fell = battle.boost(target, &drops, Some(user), Effect::Move(id), false);
+        let fell = battle.boost(target, &drops, Some(user), Effect::Move(id), false)?;
         let mirror_armor = AbilityId::new("mirrorarmor").expect("an ability");
         if fell || battle.state.pokemon(target).ability() == mirror_armor {
             battle.switch_out(user, id);

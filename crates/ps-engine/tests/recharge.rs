@@ -142,7 +142,8 @@ fn hyper_beam_leaves_its_user_only_recharge_then_a_turn_spent_recharging() {
         chosen(0, Some(Position::P2A)),
         SlotChoice::Switch(2),
     ] {
-        let result = step(&state, &p1_chooses(refused), Rolls::likeliest());
+        let result =
+            step(&state, &p1_chooses(refused), Rolls::likeliest()).map_err(|stopped| stopped.error);
         assert!(
             matches!(result, Err(StepError::InvalidChoice(_))),
             "{refused:?}: {result:?}"

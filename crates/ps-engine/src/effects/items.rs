@@ -1,17 +1,43 @@
-//! The items the engine has ported, one file each.
+//! The items the engine has ported, one file each, or one for a group that works the same
+//! way, such as the berries that halve a hit of one type.
 
+mod assaultvest;
+mod brightpowder;
+mod charcoal;
 mod choicescarf;
+mod focussash;
+mod kingsrock;
+mod lifeorb;
+mod normalgem;
 mod quickclaw;
+mod resistberries;
+mod scopelens;
+mod shellbell;
+mod sitrusberry;
 mod whiteherb;
+mod widelens;
+
+pub(crate) use resistberries::halves_a_hit;
 
 use super::Hooks;
 
 /// What an item does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
+        "assaultvest" => assaultvest::HOOKS,
+        "brightpowder" => brightpowder::HOOKS,
+        "charcoal" => charcoal::HOOKS,
         "choicescarf" => choicescarf::HOOKS,
+        "focussash" => focussash::HOOKS,
+        "kingsrock" => kingsrock::HOOKS,
+        "lifeorb" => lifeorb::HOOKS,
+        "normalgem" => normalgem::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
+        "scopelens" => scopelens::HOOKS,
+        "shellbell" => shellbell::HOOKS,
+        "sitrusberry" => sitrusberry::HOOKS,
         "whiteherb" => whiteherb::HOOKS,
-        _ => return None,
+        "widelens" => widelens::HOOKS,
+        _ => return resistberries::hooks(id),
     })
 }

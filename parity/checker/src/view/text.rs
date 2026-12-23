@@ -352,6 +352,36 @@ mod tests {
     }
 
     #[test]
+    fn a_step_stopped_partway_shows_the_engines_trace_where_it_stopped() {
+        let mut view = view();
+        view.steps[1] = crate::view::engine_side::tests::stopped_at_intimidate();
+        let stopped = view.steps[1].engine_log().unwrap().len();
+        let text = text(
+            &view,
+            Options {
+                step: Some(1),
+                color: false,
+            },
+        );
+        assert!(
+            text.contains("engine: stopped partway, with its log and trace up to there: "),
+            "{text}"
+        );
+        // Intimidate's handler comes right after the engine's last line, before Showdown's
+        // next.
+        let (before, after) = text
+            .split_once("engine  handler: ability:intimidate")
+            .unwrap_or_else(|| panic!("{text}"));
+        let last_line = before
+            .lines()
+            .rev()
+            .find_map(|line| line.trim_start().split_once("  |"))
+            .map(|(number, _)| number.trim().parse::<usize>().unwrap());
+        assert_eq!(last_line, Some(stopped), "{text}");
+        assert!(after.contains(&format!("{:>4}  |", stopped + 1)), "{text}");
+    }
+
+    #[test]
     fn the_engines_trace_comes_before_the_line_that_follows_it() {
         let text = shown(Some(1));
         let (before, _) = text

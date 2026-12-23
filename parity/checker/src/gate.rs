@@ -4,6 +4,9 @@
 //! recorded; otherwise their last numbers are kept. It fails if:
 //!
 //! - a scenario that matched no longer does, or fewer random battles match;
+//! - when comparing, as CI does, something that was verified no longer is;
+//! - `parity/verified.json` was made from other scenarios than those that match now, which
+//!   `--write` says only after writing the status, since `verified.json` is made from it;
 //! - a scenario has no recording, or one made from an older version of it or on the wrong
 //!   Showdown;
 //! - a recording's scenario is gone;
@@ -22,12 +25,15 @@ use std::fs;
 use std::path::Path;
 
 use crate::battle_files::BattleFiles;
-use crate::disk::{read_json, write_file};
+use crate::ci_reports;
+use crate::disk::{read_or_empty, write_file};
 use crate::exercised::Exercised;
-use crate::job_summary::{self, Differing};
+use crate::job_summary::Differing;
+use crate::ported;
 use crate::report::{Random, Status};
 use crate::scenario_kinds;
 use crate::verdict::Verdict;
+use crate::verified::Verified;
 
 /// What to do besides checking.
 #[derive(Clone, Copy, Debug)]
@@ -49,12 +55,12 @@ pub enum Mode<'a> {
 }
 
 /// What was found, before deciding anything.
-struct Found {
-    status: Status,
+pub(crate) struct Found {
+    pub(crate) status: Status,
     /// What's wrong with the files themselves.
-    problems: Vec<String>,
-    mismatches: Vec<Differing>,
-    random_mismatches: Vec<Differing>,
+    pub(crate) problems: Vec<String>,
+    pub(crate) mismatches: Vec<Differing>,
+    pub(crate) random_mismatches: Vec<Differing>,
 }
 
 /// Checks everything, giving `say` the text to print as it goes.
@@ -69,20 +75,49 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
 
     let found = check_all(files, &before, say)?;
     let status = &found.status;
-    let page = status.to_markdown();
+    let exercised: Exercised = read_or_empty(&files.repo.exercised())?;
+    let verified: Verified = read_or_empty(&files.repo.verified())?;
+    let page = status.to_markdown(&verified.to_markdown(&exercised));
     say(page.split("\n## Scenarios").next().unwrap_or(&page));
 
+    let mut problems = found.problems.clone();
     if let Mode::Compare {
         before: base,
         reports,
     } = mode
     {
-        write_reports(files, &found, base, reports, say)?;
+        problems.extend(ci_reports::write(
+            &found,
+            (&exercised, &verified),
+            base,
+            reports,
+            say,
+        )?);
     }
 
-    let mut problems = found.problems;
     for worse in status.worse_than(&before) {
         problems.push(format!("this used to match: {worse}"));
+    }
+    let differs = verified.out_of_date(status.matching(), &mut |name| {
+        files
+            .load(name)
+            .ok()
+            .map(|(_, recording)| recording.showdown)
+    });
+    // It's made from the status, so that has to be written first, unless it's only being
+    // checked.
+    let out_of_date = (!differs.is_empty()).then(|| {
+        format!(
+            "parity/verified.json is out of date: run `cargo xtask parity coverage`, then \
+             `cargo xtask parity check --write` again\n  {}",
+            differs.join("\n  ")
+        )
+    });
+    if let Some(out_of_date) = out_of_date
+        .as_ref()
+        .filter(|_| !matches!(mode, Mode::Write))
+    {
+        problems.push(out_of_date.clone());
     }
     if !problems.is_empty() {
         return Err(problems.join("\n"));
@@ -91,7 +126,8 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
     if matches!(mode, Mode::Write) {
         let json = serde_json::to_string_pretty(status).map_err(|e| e.to_string())? + "\n";
         write_file(&status_file, &json)?;
-        write_file(&page_file, &page)
+        write_file(&page_file, &page)?;
+        out_of_date.map_or(Ok(()), Err)
     } else if *status != before || fs::read_to_string(&page_file).ok().as_ref() != Some(&page) {
         Err("parity/status.md is out of date: run `cargo xtask parity check --write`".to_owned())
     } else {
@@ -155,56 +191,15 @@ fn check_all(
     };
 
     Ok(Found {
-        status: Status { scenarios, random },
+        status: Status {
+            scenarios,
+            random,
+            ported: ported::now(),
+        },
         problems,
         mismatches,
         random_mismatches,
     })
-}
-
-/// Writes CI's reports, comparing with the files in `base`.
-fn write_reports(
-    files: &BattleFiles,
-    found: &Found,
-    base: &Path,
-    reports: &Path,
-    say: &mut dyn FnMut(&str),
-) -> Result<(), String> {
-    let base_status: Status = read_or_empty(&base.join("status.json"))?;
-    // It's written by the base's code, which may write it in another form. That's not a
-    // reason to fail, but the comment says so, in case the file is damaged.
-    let base_exercised: Option<Exercised> = read_or_empty(&base.join("exercised.json"))
-        .map_err(|why| {
-            say(&format!(
-                "what the scenarios tested before can't be read: {why}\n"
-            ));
-        })
-        .ok();
-    let exercised: Exercised = read_or_empty(&files.repo.exercised())?;
-    let comparison = format!(
-        "{}\n{}",
-        found.status.comparison(&base_status),
-        exercised.comparison(base_exercised.as_ref())
-    );
-    write_file(&reports.join("comparison.md"), &comparison)?;
-    let random = job_summary::one_of_each_kind(&found.random_mismatches);
-    let names: Vec<_> = random.iter().map(|m| m.name.as_str()).collect();
-    write_file(&reports.join("random.txt"), &names.join("\n"))?;
-    let total = found.mismatches.len() + found.random_mismatches.len();
-    let shown: Vec<_> = found.mismatches.iter().chain(random).collect();
-    if let Some(text) = job_summary::summary(&shown, total) {
-        write_file(&reports.join("mismatches.md"), &text)?;
-    }
-    Ok(())
-}
-
-/// Reads a JSON file, or gives an empty value if there isn't one.
-fn read_or_empty<T: Default + serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
-    if path.exists() {
-        read_json(path)
-    } else {
-        Ok(T::default())
-    }
 }
 
 #[cfg(test)]
@@ -371,6 +366,78 @@ mod tests {
         assert_eq!(result, Ok(()));
         assert!(said.contains("the random battles weren't checked"));
         assert_eq!(repo.read("parity/status.json"), status);
+    }
+
+    /// `verified.json` with these scenarios and verified effects, on Showdown `abc`.
+    fn verified_json(scenarios: &[&str], effects: &[&str]) -> String {
+        let effects: Vec<_> = effects
+            .iter()
+            .map(|e| format!("\"{e}\":{{\"scenarios\":[\"turn/x\"],\"subject_of\":[\"turn/x\"]}}"))
+            .collect();
+        format!(
+            "{{\"showdown\":\"abc\",\"scenarios\":{},\"effects\":{{{}}},\"engine\":{{}},\
+             \"outcomes\":{{}}}}",
+            serde_json::to_string(scenarios).unwrap(),
+            effects.join(",")
+        )
+    }
+
+    #[test]
+    fn verified_json_from_other_scenarios_fails_but_the_status_is_written() {
+        let repo = Repo::new("verified-out-of-date");
+        repo.write(
+            "parity/verified.json",
+            &verified_json(&["turn/example"], &[]),
+        );
+        let why = repo.run(&Mode::Check).1.unwrap_err();
+        assert!(why.contains("parity/verified.json is out of date"), "{why}");
+        assert!(why.contains("\n  turn/example no longer matches"), "{why}");
+        repo.write("parity/status.md", "");
+        let why = repo.run(&Mode::Write).1.unwrap_err();
+        assert!(why.contains("run `cargo xtask parity coverage`"), "{why}");
+        assert!(
+            repo.read("parity/status.md")
+                .contains("| Effects tested in full | 0 of 0 | 0 of 0 |")
+        );
+    }
+
+    #[test]
+    fn something_verified_before_and_not_now_fails_the_comparison() {
+        let repo = Repo::new("verified-lost");
+        repo.write("parity/verified.json", &verified_json(&[], &[]));
+        repo.run(&Mode::Write).1.unwrap();
+        repo.write(
+            "base/verified.json",
+            &verified_json(&["turn/x"], &["item:x"]),
+        );
+        let why = repo.compare().1.unwrap_err();
+        assert!(
+            why.contains("this used to be verified: effect item:x")
+                && !why.contains("verified: this used"),
+            "{why}"
+        );
+        let comparison = repo.read("reports/comparison.md");
+        assert!(
+            comparison.contains("**No longer verified:** `item:x`"),
+            "{comparison}"
+        );
+        // Verified before on another Showdown says nothing about now.
+        repo.write(
+            "base/verified.json",
+            &verified_json(&["turn/x"], &["item:x"]).replace("abc", "def"),
+        );
+        assert_eq!(repo.compare().1, Ok(()));
+        // One that can't be read fails, rather than finding nothing lost.
+        repo.write("base/verified.json", "{\"another\":\"form\"}");
+        let why = repo.compare().1.unwrap_err();
+        assert!(
+            why.contains("what was verified before can't be read"),
+            "{why}"
+        );
+        assert!(
+            repo.read("reports/comparison.md")
+                .contains("couldn't be read")
+        );
     }
 
     #[test]

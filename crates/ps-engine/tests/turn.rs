@@ -182,7 +182,9 @@ fn a_move_takes_pp_and_one_without_pp_cant_be_chosen() {
         state = step(&state, &choices, Rolls::likeliest()).unwrap().state;
         assert_eq!(state.pokemon(snorlax).moves()[0].pp, left);
     }
-    let error = step(&state, &choices, Rolls::likeliest()).unwrap_err();
+    let error = step(&state, &choices, Rolls::likeliest())
+        .unwrap_err()
+        .error;
     assert!(matches!(error, StepError::UnavailableChoice(_)), "{error}");
 }
 
@@ -232,7 +234,7 @@ fn accuracy_takes_a_number_and_can_miss() {
 fn what_isnt_supported_is_named() {
     let state = started(
         [
-            set("snorlax", 0, &["superfang", "substitute"]),
+            set("snorlax", 0, &["dragondarts", "substitute"]),
             set("garchomp", 0, &["nastyplot"]),
         ],
         [
@@ -244,17 +246,21 @@ fn what_isnt_supported_is_named() {
         p1: Some(moves([slot, (0, None)])),
         p2: Some(moves(SELF)),
     };
-    let not_supported = |choices: &Choices| match step(&state, choices, Rolls::likeliest()) {
+    let not_supported = |choices: &Choices| match step(&state, choices, Rolls::likeliest())
+        .map_err(|stopped| stopped.error)
+    {
         Err(StepError::Unported(what)) => what.into_owned(),
         other => panic!("expected it to be unported, got {other:?}"),
     };
     assert_eq!(
         not_supported(&with((0, Some(Position::P2A)))),
-        "move: Super Fang"
+        "move: Dragon Darts"
     );
     assert_eq!(not_supported(&with((1, None))), "move: Substitute");
     // A move that needs a target has to be given one.
-    let error = step(&state, &with((0, None)), Rolls::likeliest()).unwrap_err();
+    let error = step(&state, &with((0, None)), Rolls::likeliest())
+        .unwrap_err()
+        .error;
     assert!(matches!(error, StepError::InvalidChoice(_)), "{error}");
 }
 
@@ -558,7 +564,9 @@ fn a_choice_item_locks_its_holder_into_its_move() {
         p1: Some(moves([(1, None), (0, None)])),
         p2: Some(moves(SELF)),
     };
-    let error = step(&turn.state, &other, Rolls::likeliest()).unwrap_err();
+    let error = step(&turn.state, &other, Rolls::likeliest())
+        .unwrap_err()
+        .error;
     assert!(matches!(error, StepError::UnavailableChoice(_)), "{error}");
 }
 

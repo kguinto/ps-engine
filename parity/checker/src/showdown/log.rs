@@ -53,15 +53,21 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
     let mut text = format!("|{}", kind(line.kind)?);
     for (i, arg) in line.args.iter().enumerate() {
         text.push('|');
-        // What an `-activate`, `-start` or `cant` line is about is named with its kind,
+        // What an `-activate`, `-start`, `-end`, `-block` or `cant` line is about is named with its kind,
         // unlike the rest of it: `-activate|p1a: Snorlax|move: Spite|Recover|4`,
         // `cant|p1a: Snorlax|move: Imprison|Nasty Plot`.
         let full = matches!(
             line.kind,
-            LineKind::Activate | LineKind::VolatileStart | LineKind::Cant
+            LineKind::Activate
+                | LineKind::VolatileStart
+                | LineKind::VolatileEnd
+                | LineKind::Cant
+                | LineKind::Block
         ) && i == 1;
+        // Charge's condition names its move without the kind: `-start|p1a: Jolteon|Charge`.
+        let plain = matches!(arg, Arg::Effect(Effect::Move(id)) if id.as_str() == "charge");
         match arg {
-            Arg::Effect(effect) if full => text.push_str(&text::full_effect(*effect)?),
+            Arg::Effect(effect) if full && !plain => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
         }
     }
@@ -154,11 +160,13 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Msg => "msg",
         Tag::Eat => "eat",
         Tag::Weaken => "weaken",
+        Tag::Broken => "broken",
         Tag::Fatigue => "fatigue",
         Tag::Wisher => "wisher",
         Tag::PartiallyTrapped => "partiallytrapped",
         Tag::Damage => "damage",
         Tag::Interrupt => "interrupt",
+        Tag::Move => "move",
         Tag::Premajor => "premajor",
     }
 }
@@ -194,8 +202,10 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Hint => "-hint",
         LineKind::Heal => "-heal",
         LineKind::Activate => "-activate",
+        LineKind::Block => "-block",
         LineKind::SingleTurn => "-singleturn",
         LineKind::VolatileStart => "-start",
+        LineKind::VolatileEnd => "-end",
         LineKind::MustRecharge => "-mustrecharge",
         LineKind::Switch => "switch",
         LineKind::Drag => "drag",
