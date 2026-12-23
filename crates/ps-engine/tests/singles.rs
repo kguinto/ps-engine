@@ -202,6 +202,12 @@ fn a_spread_move_names_the_foe_without_a_roll() {
             .iter()
             .any(|roll| roll.id.to_string().ends_with(":shown-target"))
     );
-    let moves = texts(&output.log, LineKind::Move);
-    assert!(!moves.is_empty());
+    let named = output.log.iter().find_map(|entry| match entry {
+        LogEntry::Line(line) if line.kind == LineKind::Move => match &line.args[..] {
+            [_, _, Arg::Pokemon(target), ..] => target.position,
+            _ => None,
+        },
+        _ => None,
+    });
+    assert_eq!(named, Some(Position::P2A));
 }

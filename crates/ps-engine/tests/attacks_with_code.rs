@@ -9,10 +9,10 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, ConditionId, Effect, GameType, Gender, Line,
-    LineKind, LogEntry, MoveId, NatureId, Pick, PlayerSpec, PokemonId, PokemonSet, Position,
-    RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId,
-    StatsTable, StatusId, StepError, StepOutput, Tag, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, ConditionId, Effect, GameType, Gender,
+    ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Pick, PlayerSpec, PokemonId, PokemonSet,
+    Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice,
+    SpeciesId, StatsTable, StatusId, StepError, StepOutput, Tag, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -397,4 +397,17 @@ fn keen_eye_ignores_evasion_for_later_hits_too() {
     };
     assert_eq!(odds("keeneye"), Some(90));
     assert_eq!(odds("honeygather"), Some(68));
+}
+
+#[test]
+fn an_effect_changing_a_later_hits_accuracy_stops_the_battle() {
+    let mut weavile = set("weavile", &["tripleaxel"]);
+    weavile.item = Some(ItemId::new("widelens").unwrap());
+    let state = started(vec![weavile, snorlax()], vec![snorlax(), snorlax()]);
+    let stopped = play(&state, AT_P2A, &[]);
+    assert!(
+        matches!(&stopped, Err(StepError::Unported(what)) if what == "an effect changing the accuracy of a later hit"),
+        "{:?}",
+        stopped.map(|_| ())
+    );
 }

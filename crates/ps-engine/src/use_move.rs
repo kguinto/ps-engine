@@ -123,7 +123,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // Explosion and the like make their user faint before anything is hit, even if
     // there's nobody to hit, so long as there's somebody to aim at.
     if aim.shown.is_some() {
-        self_destruct(battle, &usable, user);
+        battle.self_destruct(&usable, user);
     }
     if aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None);
@@ -223,15 +223,6 @@ fn own_after_move(
     id: MoveId,
 ) -> Option<(PokemonId, Effect, effects::Hook)> {
     moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
-}
-
-/// Makes the user of a move such as Explosion faint, as Showdown's `faint`: straight to
-/// 0 HP, with no line until the faint is told.
-fn self_destruct(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) {
-    if usable.data.selfdestruct == Some(ps_data::SelfDestruct::Always) {
-        battle.set_hp(user, 0);
-        battle.queue_faint(user);
-    }
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`

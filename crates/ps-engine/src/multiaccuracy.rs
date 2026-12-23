@@ -140,6 +140,21 @@ fn staged_accuracy(accuracy: u32, accuracy_stage: i8, evasion_stage: i8) -> (u32
 mod tests {
     use super::*;
 
+    /// The guard against other accuracies matters only for later data: every move that
+    /// checks its accuracy for each hit has 90 in the data now.
+    #[test]
+    fn every_move_that_checks_accuracy_for_each_hit_has_90() {
+        let patch = ps_data::latest();
+        let mut found = 0;
+        for (id, data) in &patch.moves {
+            if data.multiaccuracy == Some(true) {
+                assert_eq!(data.accuracy, Accuracy::Percent(90), "{id}");
+                found += 1;
+            }
+        }
+        assert!(found >= 2, "Triple Axel and Population Bomb at least");
+    }
+
     /// Showdown works it out in floating point, which the engine doesn't use. Rounded up,
     /// the two agree wherever it matters, below 100, for an accuracy of 90, which is every
     /// move's that checks it for each hit. They don't for 85: 85 × 5/3 ÷ 5/3 comes to
