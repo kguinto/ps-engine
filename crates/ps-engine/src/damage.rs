@@ -7,14 +7,14 @@
 //! through Champions' steps in order: two is added, then the spread modifier (or
 //! Parental Bond's, for its second hit), the weather, a critical hit, the damage roll,
 //! the same-type bonus, type effectiveness, a burn, and the final modifiers, such as
-//! Life Orb's and Solid Rock's. Damage of 0 becomes 1, and it's cut to 16 bits. A
+//! Life Orb's and Solid Rock's (`damage/final_modifiers.rs`). Damage of 0 becomes 1, and it's cut to 16 bits. A
 //! one-hit knockout move skips all of that and takes its target's maximum HP, and a
 //! move that works out its damage its own way, as Super Fang does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
 //! The effects that can answer here are the field's weather and terrain, Helping Hand, a
-//! gem's condition, and the abilities and items ported with a hook for it
+//! gem's condition, Metronome's condition, and the abilities and items ported with a hook for it
 //! (`effects.rs`): the user's, the target's for the attacking and defending stats and the
 //! final modifiers (such as a berry that halves a hit), and anyone's for the power and
 //! the final modifiers (Friend Guard), then a screen on the target's side (Reflect or
@@ -42,6 +42,7 @@ use std::borrow::Cow;
 use ps_data::{Damage, MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
 mod base_power;
+mod final_modifiers;
 mod screens;
 mod steps;
 
@@ -57,6 +58,7 @@ use crate::{
     MoveId, PokemonId, Question, RollId, StatusId, StepError, TypeName,
 };
 use base_power::base_power;
+use final_modifiers::final_modifier;
 use steps::{Step, Steps, changed};
 
 /// Every Pokémon in Champions is at this level.
@@ -467,56 +469,6 @@ fn modify(
         return Ok(1);
     }
     Ok(damage % (1 << 16))
-}
-
-/// The final modifiers to damage, as Showdown's `ModifyDamage` event: the user's effects,
-/// such as Life Orb, the target's, such as Solid Rock or a berry that halves a hit, which
-/// is eaten as it's asked, and anyone's, such as Friend Guard. `effectiveness` is the
-/// hit's type effectiveness in steps. They're put in order as `effects::sort_gathered`
-/// says, which stops the battle at a tie among three or more, as Life Orb, Solid Rock and
-/// Friend Guard on equally fast holders would make.
-/// A screen on the target's side comes last: Showdown sorts it with a Speed of 0.
-fn final_modifier(
-    battle: &mut Battle<'_>,
-    hit: &Hit<'_>,
-    effectiveness: i8,
-    crit: bool,
-) -> Result<(Modifier, Vec<Effect>), StepError> {
-    let holders: Vec<PokemonId> = battle
-        .state
-        .active()
-        .into_iter()
-        .map(|(_, id)| id)
-        .filter(|&id| !battle.fainted(id))
-        .collect();
-    let gathered = effects::gather(battle, &holders, |holder, hooks| {
-        let own = if holder == hit.user {
-            hooks.modify_damage
-        } else if holder == hit.target {
-            hooks.source_modify_damage
-        } else {
-            None
-        };
-        own.or(hooks.any_modify_damage)
-            .map(|hook| (hook.priority, hook.run))
-    });
-    let gathered = effects::sort_gathered(battle, gathered, "effects that change damage")?;
-    let mut modifier = Modifier::ONE;
-    let mut changed = Vec::new();
-    for handler in gathered {
-        if !effects::still_has(battle, handler.holder, handler.effect) {
-            continue;
-        }
-        if let Some(change) = (handler.hook)(battle, handler.holder, hit, effectiveness) {
-            modifier = modifier.chain(change);
-            changed.push(handler.effect);
-        }
-    }
-    if let Some((change, screen)) = screens::screen(battle, hit, crit)? {
-        modifier = modifier.chain(change);
-        changed.push(screen);
-    }
-    Ok((modifier, changed))
 }
 
 /// The weather's change to damage, by the target's weather, and the weather if it

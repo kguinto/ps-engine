@@ -156,6 +156,16 @@ impl Battle<'_> {
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
     }
 
+    /// Changes the state of a condition on a Pokémon, as Metronome's count, if it has it.
+    pub(crate) fn change_volatile(&mut self, pokemon: PokemonId, condition: Volatile) {
+        let id = condition.id();
+        let Some(state) = self.state.pokemon_mut(pokemon).volatiles_mut().find_mut(id) else {
+            return;
+        };
+        state.condition = condition;
+        self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
+    }
+
     /// Changes the state and the turns left of a condition on a Pokémon that's there,
     /// keeping when it started, as a condition's `onRestart` does in Showdown when it's
     /// started again, such as the Protect counter's.

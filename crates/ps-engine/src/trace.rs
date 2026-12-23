@@ -406,7 +406,7 @@ pub enum ConditionChange {
     Started,
     /// It counted down a turn, and is still there.
     CountedDown,
-    /// Its own state changed, as when sleep or confusion counts down a move.
+    /// Its own state changed, as when sleep, confusion or Metronome counts.
     Changed,
     /// It started again while it was there, which changed its state, as Showdown's
     /// `onRestart`.
