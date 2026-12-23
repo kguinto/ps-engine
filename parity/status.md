@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 336 of 1556 |
-| Battle engine scenarios matched | 160 of 195 |
+| Scenarios matched | 344 of 1556 |
+| Battle engine scenarios matched | 163 of 195 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 31 of 47 |
-| &emsp;in `attack/` | 88 of 106 |
+| &emsp;in `attack/` | 91 of 106 |
 | &emsp;in `choice/` | 17 of 18 |
-| Effect scenarios matched | 176 of 1361 |
-| &emsp;in `ability/` | 48 of 427 |
+| Effect scenarios matched | 181 of 1361 |
+| &emsp;in `ability/` | 49 of 427 |
 | &emsp;in `item/` | 38 of 152 |
-| &emsp;in `move/` | 80 of 634 |
+| &emsp;in `move/` | 84 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 220 of 331 |
-| Battle engine blocks not run | 0 | 258 |
+| Battle engine methods run in full | 331 of 331 | 221 of 331 |
+| Battle engine blocks not run | 0 | 253 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 67 of 665 |
+| Effects tested in full | 665 of 665 | 70 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 136 | 14 | 657 | 807 |
+| Effects with code | 138 | 14 | 655 | 807 |
 | &emsp;Abilities | 57 | 6 | 252 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
-| &emsp;Moves | 29 | 0 | 251 | 280 |
+| &emsp;Moves | 31 | 0 | 249 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
 
 ## What stopped the scenarios
@@ -65,7 +65,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Iron Ball | 8 |
 | unported: move: Facade | 8 |
 | unported: move: Future Sight | 8 |
-| unported: move: Gravity | 8 |
+| unported: move: Sleep Talk | 8 |
 | unported: move: Solar Beam | 8 |
 | unported: move: Taunt | 8 |
 | unported: ability: Symbiosis | 7 |
@@ -74,7 +74,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Copycat | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Misty Terrain | 7 |
-| unported: move: Sleep Talk | 7 |
 | unported: move: Snowscape | 7 |
 | unported: move: Stockpile | 7 |
 | unported: move: Toxic | 7 |
@@ -106,12 +105,12 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Disable | 5 |
 | unported: move: Electric Terrain | 5 |
 | unported: move: Fling | 5 |
+| unported: move: Fly | 5 |
 | unported: move: Raging Bull | 5 |
 | unported: move: Spiky Shield | 5 |
 | unported: move: Terrain Pulse | 5 |
 | unported: move: Toxic Spikes | 5 |
 | unported: move: Weather Ball | 5 |
-| unported: move: Wonder Room | 5 |
 | unported: ability: Armor Tail | 4 |
 | unported: ability: Cloud Nine | 4 |
 | unported: ability: Dry Skin | 4 |
@@ -134,7 +133,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Counter | 4 |
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
-| unported: move: Fly | 4 |
 | unported: move: Knock Off | 4 |
 | unported: move: Magnet Rise | 4 |
 | unported: move: Octolock | 4 |
@@ -155,6 +153,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Berserk | 3 |
 | unported: ability: Cud Chew | 3 |
 | unported: ability: Damp | 3 |
+| unported: ability: Download | 3 |
 | unported: ability: Harvest | 3 |
 | unported: ability: Healer | 3 |
 | unported: ability: Hunger Switch | 3 |
@@ -216,7 +215,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Color Change | 2 |
 | unported: ability: Contrary | 2 |
 | unported: ability: Costar | 2 |
-| unported: ability: Download | 2 |
 | unported: ability: Electromorphosis | 2 |
 | unported: ability: Forecast | 2 |
 | unported: ability: Good as Gold | 2 |
@@ -271,6 +269,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Weakness Policy | 2 |
 | unported: move: Avalanche | 2 |
 | unported: move: Axe Kick | 2 |
+| unported: move: Bounce | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
 | unported: move: Confuse Ray | 2 |
@@ -291,6 +290,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Heal Pulse | 2 |
 | unported: move: Heat Crash | 2 |
 | unported: move: Heavy Slam | 2 |
+| unported: move: High Jump Kick | 2 |
 | unported: move: Hurricane | 2 |
 | unported: move: Ice Spinner | 2 |
 | unported: move: Lock-On | 2 |
@@ -453,7 +453,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Beat Up | 1 |
 | unported: move: Belch | 1 |
 | unported: move: Blizzard | 1 |
-| unported: move: Bounce | 1 |
 | unported: move: Bug Bite | 1 |
 | unported: move: Burning Jealousy | 1 |
 | unported: move: Clear Smog | 1 |
@@ -480,7 +479,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Guard Swap | 1 |
 | unported: move: Gyro Ball | 1 |
 | unported: move: Hex | 1 |
-| unported: move: High Jump Kick | 1 |
 | unported: move: Infernal Parade | 1 |
 | unported: move: Lash Out | 1 |
 | unported: move: Last Resort | 1 |
@@ -829,7 +827,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/disguise-infiltrator | unported: ability: Disguise |
 | ability/disguise-stealth-rock | unported: move: Stealth Rock |
 | ability/disguise-takes-first-hit | unported: ability: Disguise |
-| ability/download-in-wonder-room | unported: move: Wonder Room |
+| ability/download-in-wonder-room | unported: ability: Download |
 | ability/download-raises-attack | unported: ability: Download |
 | ability/download-raises-special-attack | unported: ability: Download |
 | ability/dragonize-makes-normal-moves-dragon | unported: ability: Torrent |
@@ -929,7 +927,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/justified-dark-hit | unported: ability: Justified |
 | ability/keen-eye-blocks-silently | match |
 | ability/keen-eye-ignores-evasion | unported: move: Facade |
-| ability/keen-eye-stops-reflected-drop | unported: move: Gravity |
+| ability/keen-eye-stops-reflected-drop | match |
 | ability/klutz-does-not-stop-mega-evolution | unported: ability: Klutz |
 | ability/klutz-given-by-entrainment | unported: ability: Klutz |
 | ability/klutz-ignores-choice-scarf | unported: ability: Klutz |
@@ -1194,7 +1192,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/ancient-power-raises-every-stat-only-sometimes | match |
 | attack/base-power-halved-to-zero-deals-no-damage | unported: move: Misty Terrain |
 | attack/blaze-and-thick-fat | match |
-| attack/bright-powder-and-gravity | unported: move: Gravity |
+| attack/bright-powder-and-gravity | match |
 | attack/bright-powder-and-wide-lens | match |
 | attack/burn-halves-attack | match |
 | attack/charcoal-and-helping-hand | match |
@@ -1202,7 +1200,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/charge-beam-raises-special-attack-only-sometimes | match |
 | attack/comeuppance-fails-without-damage-taken | unported: move: Comeuppance |
 | attack/compound-eyes-and-bright-powder | match |
-| attack/compound-eyes-and-gravity | unported: move: Gravity |
+| attack/compound-eyes-and-gravity | match |
 | attack/compound-eyes-and-sand-veil | match |
 | attack/crit-ignores-attackers-lowered-attack | match |
 | attack/crit-ignores-defense-boost | match |
@@ -1229,7 +1227,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/huge-power-and-choice-band | match |
 | attack/icy-wind-knocks-out-its-target | match |
 | attack/insomnia-and-safeguard | match |
-| attack/kings-rock-in-wonder-room | unported: move: Wonder Room |
+| attack/kings-rock-in-wonder-room | match |
 | attack/last-pokemon-knocked-out-ends-the-battle | match |
 | attack/last-pokemon-of-both-sides-knocked-out-by-explosion | unported: move: Explosion |
 | attack/life-orb | match |
@@ -1285,7 +1283,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/technician-and-grassy-terrain | unported: Grassy Terrain's healing |
 | attack/technician-and-normal-gem | match |
 | attack/technician-and-silk-scarf | match |
-| attack/throat-chop-and-gravity | unported: move: Gravity |
+| attack/throat-chop-and-gravity | unported: move: Bounce |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | match |
@@ -1834,11 +1832,11 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/grassy-terrain-heals-and-ends | unported: move: Grassy Terrain |
 | move/grassy-terrain-weakens-earthquake | unported: move: Grassy Terrain |
 | move/grav-apple-stronger-in-gravity | unported: move: Grav Apple |
-| move/gravity-brings-down-flying-user | unported: move: Gravity |
+| move/gravity-brings-down-flying-user | unported: move: Fly |
 | move/gravity-cancels-the-attack-of-a-foe-in-the-air | unported: move: Fly |
-| move/gravity-grounds-everyone | unported: move: Gravity |
-| move/gravity-stops-called-move | unported: move: Gravity |
-| move/gravity-stops-chosen-jump | unported: move: Gravity |
+| move/gravity-grounds-everyone | match |
+| move/gravity-stops-called-move | unported: move: Sleep Talk |
+| move/gravity-stops-chosen-jump | unported: move: High Jump Kick |
 | move/growth-doubles-in-sun | unported: move: Sunny Day |
 | move/guard-split-averages-defenses | unported: move: Guard Split |
 | move/guard-swap-swaps-defense-boosts | unported: move: Guard Swap |
@@ -2239,9 +2237,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | move/wish-fails-while-pending | unported: move: Wish |
 | move/wish-heals-next-turn | unported: move: Wish |
 | move/wish-on-turn-256-never-heals | unported: move: Wish |
-| move/wonder-room-changes-body-press | unported: move: Wonder Room |
-| move/wonder-room-swaps-defenses | unported: move: Wonder Room |
-| move/wonder-room-used-again-ends-it | unported: move: Wonder Room |
+| move/wonder-room-changes-body-press | match |
+| move/wonder-room-swaps-defenses | match |
+| move/wonder-room-used-again-ends-it | match |
 | move/worry-seed-cannot-replace-disguise | unported: ability: Disguise |
 | move/worry-seed-gives-insomnia | unported: move: Worry Seed |
 | move/worry-seed-stops-rest | unported: move: Worry Seed |

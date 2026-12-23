@@ -12,7 +12,8 @@
 //! which only an attack can follow, and attacks aren't supported yet. A foe's Imprison
 //! disables the moves its user knows, out of sight (`moves/imprison.rs`). A Pokémon's
 //! own effects can disable moves, as Assault Vest disables status moves, and so can
-//! Throat Chop's condition on it, which disables sound moves. Other
+//! Throat Chop's condition on it, which disables sound moves. Gravity disables moves
+//! that need to be in the air (`moves/gravity.rs`). Other
 //! abilities, items and moves that disable moves aren't ported, so a battle has stopped
 //! before one can come in or be used. Who is trapped is worked out too (`trapping.rs`).
 //!
@@ -89,6 +90,7 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
             })
             .collect();
         let locked = choice_lock(battle, id);
+        let gravity = crate::moves::gravity::on(battle);
         let patch = battle.patch;
         let pokemon = battle.state.pokemon_mut(id);
         pokemon.unseen.maybe_disabled = imprisoned.is_some();
@@ -105,7 +107,12 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
                 .contains(&MoveFlag::Cantusetwice)
                 && last == Some(slot.id);
             let other = locked.is_some_and(|id| id != slot.id);
+            let grounded = gravity
+                && patch.moves[slot.id.as_str()]
+                    .flags
+                    .contains(&MoveFlag::Gravity);
             let shown = by_effect
+                || grounded
                 || twice
                 || other
                 || (last_resort_disables && slot.id.as_str() == "lastresort" && others_unused);
