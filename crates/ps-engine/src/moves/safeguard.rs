@@ -28,7 +28,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let safeguard = SideCondition::Safeguard(Safeguard {});
-        Ok(battle.start_side_condition_saying(user.side, safeguard, TURNS))
+        Ok(battle.start_side_condition_saying(user.side, safeguard, Some(TURNS)))
     },
 };
 

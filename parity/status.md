@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 384 of 1555 |
-| Battle engine scenarios matched | 175 of 194 |
+| Scenarios matched | 387 of 1555 |
+| Battle engine scenarios matched | 177 of 194 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 36 of 47 |
+| &emsp;in `turn/` | 38 of 47 |
 | &emsp;in `attack/` | 98 of 106 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 209 of 1361 |
+| Effect scenarios matched | 210 of 1361 |
 | &emsp;in `ability/` | 54 of 427 |
 | &emsp;in `item/` | 39 of 152 |
-| &emsp;in `move/` | 106 of 634 |
+| &emsp;in `move/` | 107 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 228 of 331 |
-| Battle engine blocks not run | 0 | 224 |
+| Battle engine methods run in full | 331 of 331 | 230 of 331 |
+| Battle engine blocks not run | 0 | 219 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 82 of 665 |
+| Effects tested in full | 665 of 665 | 83 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 154 | 14 | 639 | 807 |
+| Effects with code | 156 | 14 | 637 | 807 |
 | &emsp;Abilities | 61 | 6 | 248 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
-| &emsp;Moves | 43 | 0 | 237 | 280 |
+| &emsp;Moves | 45 | 0 | 235 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
 
 ## What stopped the scenarios
@@ -52,13 +52,13 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Static | 17 |
 | unported: ability: Commander | 15 |
 | unported: item: Leftovers | 13 |
-| unported: ability: Disguise | 11 |
+| unported: ability: Disguise | 12 |
 | unported: move: Sandstorm | 11 |
 | unported: move: Sunny Day | 11 |
 | unported: ability: Magic Bounce | 10 |
+| unported: ability: Magic Guard | 10 |
 | unported: move: Rain Dance | 10 |
 | unported: ability: Limber | 9 |
-| unported: ability: Magic Guard | 9 |
 | unported: ability: Stance Change | 9 |
 | unported: ability: Torrent | 8 |
 | unported: item: Iron Ball | 8 |
@@ -68,16 +68,15 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Solar Beam | 8 |
 | unported: move: Trick | 8 |
 | unported: ability: Symbiosis | 7 |
+| unported: ability: Synchronize | 7 |
 | unported: item: Leppa Berry | 7 |
 | unported: move: Copycat | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Snowscape | 7 |
-| unported: move: Stealth Rock | 7 |
 | unported: move: Stockpile | 7 |
 | unported: move: Toxic | 7 |
 | unported: Yawn's drowsiness | 6 |
 | unported: ability: Effect Spore | 6 |
-| unported: ability: Synchronize | 6 |
 | unported: move: Aurora Veil | 6 |
 | unported: move: Dragon Darts | 6 |
 | unported: move: Encore | 6 |
@@ -86,7 +85,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Leech Seed | 6 |
 | unported: move: Mean Look | 6 |
 | unported: move: Shell Side Arm | 6 |
+| unported: move: Spikes | 6 |
 | unported: ability: Cute Charm | 5 |
+| unported: ability: Emergency Exit | 5 |
 | unported: ability: Imposter | 5 |
 | unported: ability: Klutz | 5 |
 | unported: ability: Opportunist | 5 |
@@ -105,13 +106,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Skill Swap | 5 |
 | unported: move: Spiky Shield | 5 |
 | unported: move: Terrain Pulse | 5 |
-| unported: move: Toxic Spikes | 5 |
 | unported: move: Transform | 5 |
 | unported: move: Weather Ball | 5 |
 | unported: ability: Armor Tail | 4 |
 | unported: ability: Cloud Nine | 4 |
 | unported: ability: Dry Skin | 4 |
-| unported: ability: Emergency Exit | 4 |
 | unported: ability: Forewarn | 4 |
 | unported: ability: Illuminate | 4 |
 | unported: ability: Moody | 4 |
@@ -181,6 +180,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Burn Up | 3 |
 | unported: move: Comeuppance | 3 |
 | unported: move: Conversion 2 | 3 |
+| unported: move: Court Change | 3 |
 | unported: move: Dire Claw | 3 |
 | unported: move: Eerie Spell | 3 |
 | unported: move: Fake Out | 3 |
@@ -197,7 +197,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Perish Song | 3 |
 | unported: move: Quash | 3 |
 | unported: move: Solar Blade | 3 |
-| unported: move: Spikes | 3 |
 | unported: move: Stone Axe | 3 |
 | unported: move: Strength Sap | 3 |
 | unported: move: Wish | 3 |
@@ -271,7 +270,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Bounce | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
-| unported: move: Court Change | 2 |
 | unported: move: Crush Grip | 2 |
 | unported: move: Detect | 2 |
 | unported: move: Doodle | 2 |
@@ -501,6 +499,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Teatime | 1 |
 | unported: move: Temper Flare | 1 |
 | unported: move: Tidy Up | 1 |
+| unported: move: Toxic Spikes poisoning a Pokémon coming in | 1 |
 | unported: move: Venoshock | 1 |
 | unported: move: Water Shuriken | 1 |
 | unported: move: Water Spout | 1 |
@@ -812,7 +811,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/defiant-foe-lowers-stat | unported: ability: Defiant |
 | ability/disguise-behind-substitute | unported: ability: Disguise |
 | ability/disguise-infiltrator | unported: ability: Disguise |
-| ability/disguise-stealth-rock | unported: move: Stealth Rock |
+| ability/disguise-stealth-rock | unported: ability: Disguise |
 | ability/disguise-takes-first-hit | unported: ability: Disguise |
 | ability/download-in-wonder-room | unported: ability: Download |
 | ability/download-raises-attack | unported: ability: Download |
@@ -949,7 +948,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/magic-guard-stops-poison-damage | unported: ability: Magic Guard |
 | ability/magic-guard-stops-rocky-helmet | unported: ability: Magic Guard |
 | ability/magic-guard-stops-sandstorm-damage | unported: ability: Magic Guard |
-| ability/magic-guard-stops-stealth-rock | unported: move: Stealth Rock |
+| ability/magic-guard-stops-stealth-rock | unported: ability: Magic Guard |
 | ability/magician-faints-from-recoil | unported: ability: Magician |
 | ability/magician-takes-item | unported: ability: Magician |
 | ability/magician-takes-life-orb | unported: ability: Magician |
@@ -1132,7 +1131,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/symbiosis-passes-item | unported: ability: Symbiosis |
 | ability/symbiosis-without-item | unported: ability: Symbiosis |
 | ability/synchronize-does-not-pass-sleep | unported: ability: Synchronize |
-| ability/synchronize-ignores-toxic-spikes | unported: move: Toxic Spikes |
+| ability/synchronize-ignores-toxic-spikes | unported: ability: Synchronize |
 | ability/synchronize-passes-burn-back | unported: ability: Synchronize |
 | ability/tangled-feet-while-confused | unported: ability: Tangled Feet |
 | ability/technician-boosts-weak-moves | unported: move: Knock Off |
@@ -1688,7 +1687,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/counter-returns-physical-damage | unported: move: Counter |
 | move/court-change-fails-with-nothing | unported: move: Court Change |
 | move/court-change-leaves-guards | unported: move: Court Change |
-| move/court-change-swaps-sides | unported: move: Stealth Rock |
+| move/court-change-swaps-sides | unported: move: Court Change |
 | move/covet-gets-nothing | unported: item: Meowsticite |
 | move/covet-steals-item | unported: item: Metal Coat |
 | move/covet-takes-sitrus-berry | unported: move: Covet |
@@ -2086,7 +2085,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/spit-up-uses-stockpile | unported: move: Stockpile |
 | move/spite-drains-pp | match |
 | move/spite-has-no-effect-on-struggle | match |
-| move/stealth-rock-hurts-by-type | unported: move: Stealth Rock |
+| move/stealth-rock-hurts-by-type | match |
 | move/steel-beam-costs-hp | match |
 | move/steel-beam-with-parental-bond | unported: move: Doodle |
 | move/steel-roller-ends-terrain-through-substitute | unported: move: Steel Roller |
@@ -2165,15 +2164,15 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/thunder-in-rain | unported: move: Rain Dance |
 | move/thunder-in-sun | unported: move: Sunny Day |
 | move/thunder-wave-fails-on-a-burned-pokemon | match |
-| move/tidy-up-clears-field | unported: move: Stealth Rock |
+| move/tidy-up-clears-field | unported: move: Spikes |
 | move/tidy-up-with-nothing-to-clear | unported: move: Tidy Up |
 | move/tidy-up-with-stats-maxed | unported: move: Simple Beam |
 | move/topsy-turvy-inverts-boosts | unported: move: Topsy-Turvy |
 | move/torment-ended-by-mental-herb | unported: item: Mental Herb |
 | move/torment-stops-repeating-a-move | match |
-| move/toxic-spikes-poison-pokemon-switching-in | unported: move: Toxic Spikes |
-| move/toxic-spikes-removed-by-poison-type | unported: move: Toxic Spikes |
-| move/toxic-spikes-two-layers-at-most | unported: move: Toxic Spikes |
+| move/toxic-spikes-poison-pokemon-switching-in | unported: move: Spikes |
+| move/toxic-spikes-removed-by-poison-type | unported: move: Spikes |
+| move/toxic-spikes-two-layers-at-most | unported: move: Toxic Spikes poisoning a Pokémon coming in |
 | move/transform-copies-a-mega-evolved-pokemon-and-cannot-transform-again | unported: ability: Limber |
 | move/transform-copies-levitate | unported: move: Transform |
 | move/transform-copies-partner-after-roost | unported: ability: Limber |
@@ -2268,7 +2267,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | turn/choice-scarf-and-tailwind | match |
 | turn/chosen-move-runs-out-of-pp | match |
 | turn/disable-and-imprison | match |
-| turn/emergency-exit-on-stealth-rock-during-double-switch | unported: move: Stealth Rock |
+| turn/emergency-exit-on-stealth-rock-during-double-switch | unported: ability: Emergency Exit |
 | turn/future-sight-ends-the-battle | unported: move: Future Sight |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | match |
 | turn/ice-body-in-sun | unported: ability: Ice Body |
@@ -2289,12 +2288,12 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | turn/speed-changed-mid-turn | match |
 | turn/stat-boosts-to-limit | match |
 | turn/stat-drops-to-limit | match |
-| turn/stealth-rock-knocks-out-a-pokemon-coming-in | unported: move: Stealth Rock |
+| turn/stealth-rock-knocks-out-a-pokemon-coming-in | match |
 | turn/swift-swim-and-tailwind | match |
 | turn/switch-chosen-by-name | match |
 | turn/switches-under-trick-room | match |
 | turn/taunt-and-torment | match |
-| turn/toxic-spikes-absorbed-before-second-switch-in | unported: move: Toxic Spikes |
+| turn/toxic-spikes-absorbed-before-second-switch-in | match |
 | turn/trick-room-and-prankster | match |
 | turn/trick-room-and-priority | match |
 | turn/trick-room-and-quick-claw | match |

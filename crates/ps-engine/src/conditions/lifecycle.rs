@@ -128,6 +128,20 @@ impl Battle<'_> {
         self.trace_condition(At::Side(side, id), ConditionChange::Started);
     }
 
+    /// Changes the state of a condition on a side that's there, as Toxic Spikes' layers,
+    /// keeping when it started and the turns it has left.
+    pub(crate) fn change_side_condition(&mut self, side: SideId, condition: SideCondition) {
+        let id = condition.id();
+        let state = self
+            .state
+            .side_mut(side)
+            .conditions
+            .find_mut(id)
+            .expect("it's there");
+        state.condition = condition;
+        self.trace_condition(At::Side(side, id), ConditionChange::Changed);
+    }
+
     /// Starts a condition on a slot, which isn't there yet.
     pub(crate) fn start_slot_condition(
         &mut self,

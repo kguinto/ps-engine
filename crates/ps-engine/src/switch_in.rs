@@ -1,19 +1,25 @@
-//! What happens once Pokémon have come onto the field together: their abilities and items
-//! that act on coming in, and everyone's that act when anyone does. Showdown's
-//! `runSwitch`, with the `Update` that follows it when it's an action of its own. A
-//! Pokémon dragged in by a move has `runSwitch` run straight away, inside the move's
-//! action, so no `Update` follows it there.
+//! What happens once Pokémon have come onto the field together: the entry hazards on
+//! their sides, such as Stealth Rock, their abilities and items that act on coming in,
+//! and everyone's that act when anyone does. Showdown's `runSwitch`, with the `Update`
+//! that follows it when it's an action of its own. A Pokémon dragged in by a move has
+//! `runSwitch` run straight away, inside the move's action, so no `Update` follows it
+//! there.
 //!
 //! Showdown gathers every effect that acts, then runs them by priority, then by the
-//! recorded speed of their holders, then abilities before items. Pokémon with the same
-//! recorded speed are put in order once, before any effect runs, by the roll
+//! recorded speed of their holders, then hazards before abilities and abilities before
+//! items (Showdown's sub-orders 4, 7 and 8), then hazards in the order they were set.
+//! A hazard acts for the Pokémon coming in, as if it were that Pokémon's. Pokémon with
+//! the same recorded speed are put in order once, before any effect runs, by the roll
 //! `t<turn>:switch-in:effect-order`. The engine asks for it only if two tied Pokémon
 //! both have an effect at the same priority, since otherwise the order can't matter.
 //!
 //! An effect is skipped if its holder has fainted or no longer has it by the time its
-//! turn comes, as when White Herb has already been used up.
+//! turn comes, as when White Herb has already been used up, or Toxic Spikes have been
+//! cleared away by a Poison type that came in first. Pokémon that run out of HP faint
+//! after each effect, and the battle may end there.
 
 use crate::battle::Battle;
+use crate::conditions::{ConditionKind, StartOrder};
 use crate::effects::{self, Hook};
 use crate::trace::{Holding, OrderEntry, tied_groups};
 use crate::{Effect, Handler, Moment, PokemonId, Position, Question, RollId, StepError};
@@ -21,11 +27,49 @@ use crate::{Effect, Handler, Moment, PokemonId, Position, Question, RollId, Step
 /// An effect waiting to act.
 struct Waiting {
     hook: Hook,
-    /// Whether it acts because anyone came in, rather than its holder.
+    /// Why it acts: its holder came in, anyone did, or it's a hazard on the side of a
+    /// Pokémon coming in.
     handler: Handler,
     holder: PokemonId,
     position: Position,
     effect: Effect,
+    /// Where the effect is, if not on its holder.
+    hazard: Option<Hazard>,
+}
+
+/// An entry hazard on the side of a Pokémon coming in, by Showdown's id for it and when
+/// it was set.
+#[derive(Clone, Copy)]
+struct Hazard {
+    id: &'static str,
+    order: StartOrder,
+}
+
+impl Waiting {
+    /// Showdown's sub-order: 4 for a condition on a side, before abilities and items.
+    fn sub_order(&self) -> u8 {
+        if self.hazard.is_some() {
+            4
+        } else {
+            effects::sub_order(self.effect)
+        }
+    }
+
+    /// Whether it's still there to act.
+    fn still_there(&self, battle: &Battle<'_>) -> bool {
+        let holder = battle.state.pokemon(self.holder);
+        if let Some(hazard) = self.hazard {
+            let side = battle.state.side(self.holder.side).conditions();
+            return side
+                .find(hazard.id)
+                .is_some_and(|state| state.order() == hazard.order);
+        }
+        match self.effect {
+            Effect::Ability(id) => holder.ability() == id,
+            Effect::Item(id) => holder.item() == Some(id),
+            Effect::Move(_) | Effect::Condition(_) => unreachable!("only abilities and items"),
+        }
+    }
 }
 
 /// Runs the effects of Pokémon that have just come in together, as an action of its
@@ -56,7 +100,8 @@ pub(crate) fn run_effects(
         (
             -w.hook.priority,
             place(w.position),
-            effects::sub_order(w.effect),
+            w.sub_order(),
+            w.hazard.map(|hazard| hazard.order),
         )
     });
     if waiting.len() > 1 {
@@ -69,21 +114,19 @@ pub(crate) fn run_effects(
                     priority: Some(w.hook.priority),
                     fraction: None,
                     speed: Some(battle.state.pokemon(w.holder).recorded_speed()),
-                    sub_order: Some(effects::sub_order(w.effect)),
+                    sub_order: Some(w.sub_order()),
                 })
                 .collect()
         });
     }
     for w in waiting {
-        let holder = battle.state.pokemon(w.holder);
-        let still = match w.effect {
-            Effect::Ability(id) => holder.ability() == id,
-            Effect::Item(id) => holder.item() == Some(id),
-            Effect::Move(_) | Effect::Condition(_) => unreachable!("only abilities and items"),
-        };
-        if holder.hp() > 0 && still {
+        if battle.state.pokemon(w.holder).hp() > 0 && w.still_there(battle) {
             battle.trace_handler(w.effect, Holding::Pokemon(w.holder), w.handler);
             (w.hook.run)(battle, w.holder)?;
+            battle.resolve_faints(true, false);
+            if battle.state.ended() {
+                break;
+            }
         }
     }
     Ok(())
@@ -96,6 +139,23 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
     for (position, holder) in battle.state.active() {
         if battle.fainted(holder) {
             continue;
+        }
+        if entering.contains(&holder) {
+            for state in battle.state.side(holder.side).conditions().iter() {
+                if let Some(run) = state.condition().switch_in() {
+                    waiting.push(Waiting {
+                        hook: Hook { priority: 0, run },
+                        handler: Handler::SwitchIn,
+                        holder,
+                        position,
+                        effect: state.condition().effect(),
+                        hazard: Some(Hazard {
+                            id: state.condition().id(),
+                            order: state.order(),
+                        }),
+                    });
+                }
+            }
         }
         let pokemon = battle.state.pokemon(holder);
         let ability = Effect::Ability(pokemon.ability());
@@ -123,6 +183,7 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
                     holder,
                     position,
                     effect,
+                    hazard: None,
                 });
             }
         }
