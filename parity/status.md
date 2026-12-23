@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 356 of 1555 |
-| Battle engine scenarios matched | 169 of 194 |
+| Scenarios matched | 357 of 1555 |
+| Battle engine scenarios matched | 170 of 194 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 32 of 47 |
-| &emsp;in `attack/` | 96 of 106 |
+| &emsp;in `attack/` | 97 of 106 |
 | &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 187 of 1361 |
 | &emsp;in `ability/` | 54 of 427 |
@@ -28,7 +28,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 223 of 331 |
-| Battle engine blocks not run | 0 | 240 |
+| Battle engine blocks not run | 0 | 239 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
 | Effects tested in full | 665 of 665 | 73 of 665 |
 
@@ -38,8 +38,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 143 | 14 | 650 | 807 |
-| &emsp;Abilities | 60 | 6 | 249 | 315 |
+| Effects with code | 144 | 14 | 649 | 807 |
+| &emsp;Abilities | 61 | 6 | 248 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
 | &emsp;Moves | 33 | 0 | 247 | 280 |
 | &emsp;Conditions | 13 | 0 | 21 | 34 |
@@ -106,6 +106,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Fling | 5 |
 | unported: move: Fly | 5 |
 | unported: move: Raging Bull | 5 |
+| unported: move: Skill Swap | 5 |
 | unported: move: Spiky Shield | 5 |
 | unported: move: Terrain Pulse | 5 |
 | unported: move: Toxic Spikes | 5 |
@@ -137,7 +138,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Outrage | 4 |
 | unported: move: Psychic Terrain | 4 |
 | unported: move: Simple Beam | 4 |
-| unported: move: Skill Swap | 4 |
 | unported: move: Smack Down | 4 |
 | unported: move: Sparkling Aria | 4 |
 | unported: move: Switcheroo | 4 |
@@ -150,7 +150,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Battle Bond | 3 |
 | unported: ability: Berserk | 3 |
 | unported: ability: Cud Chew | 3 |
-| unported: ability: Damp | 3 |
 | unported: ability: Download | 3 |
 | unported: ability: Harvest | 3 |
 | unported: ability: Healer | 3 |
@@ -206,6 +205,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: move: Strength Sap | 3 |
 | unported: move: Wish | 3 |
 | unported: Struggle | 2 |
+| unported: ability: Aftermath | 2 |
 | unported: ability: Anger Point | 2 |
 | unported: ability: Aroma Veil | 2 |
 | unported: ability: Battle Armor | 2 |
@@ -325,7 +325,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: Grassy Terrain's healing | 1 |
 | unported: a move aimed at random by an automatic choice | 1 |
 | unported: ability: Adaptability | 1 |
-| unported: ability: Aftermath | 1 |
 | unported: ability: Analytic | 1 |
 | unported: ability: Bulletproof | 1 |
 | unported: ability: Cheek Pouch | 1 |
@@ -538,10 +537,10 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Mystic Water | 12 |
 | unported: ability: Steadfast | 11 |
 | unported: ability: Synchronize | 11 |
+| unported: ability: Battle Bond | 10 |
 | unported: ability: Iron Fist | 10 |
 | unported: ability: Weak Armor | 10 |
 | unported: item: Rocky Helmet | 10 |
-| unported: ability: Battle Bond | 9 |
 | unported: ability: Defiant | 9 |
 | unported: ability: Pickpocket | 9 |
 | unported: ability: Swarm | 9 |
@@ -572,7 +571,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Eject Button | 7 |
 | unported: item: Magnet | 7 |
 | unported: item: Oran Berry | 7 |
-| unported: ability: Damp | 6 |
 | unported: ability: Good as Gold | 6 |
 | unported: ability: Hunger Switch | 6 |
 | unported: ability: Magic Bounce | 6 |
@@ -620,7 +618,9 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Sticky Hold | 4 |
 | unported: ability: Vital Spirit | 4 |
 | unported: ability: Water Absorb | 4 |
+| unported: item: Air Balloon | 4 |
 | unported: item: Dragon Fang | 4 |
+| unported: item: Electric Seed | 4 |
 | unported: item: Fairy Feather | 4 |
 | unported: item: Gengarite | 4 |
 | unported: item: Hard Stone | 4 |
@@ -657,9 +657,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Tangled Feet | 3 |
 | unported: ability: Toxic Boost | 3 |
 | unported: item: Adrenaline Orb | 3 |
-| unported: item: Air Balloon | 3 |
 | unported: item: Cameruptite | 3 |
-| unported: item: Electric Seed | 3 |
 | unported: item: Garchompite Z | 3 |
 | unported: item: Houndoominite | 3 |
 | unported: item: Leftovers | 3 |
@@ -672,6 +670,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Sceptilite | 3 |
 | unported: item: Scizorite | 3 |
 | unported: item: Silver Powder | 3 |
+| unported: item: Soft Sand | 3 |
 | unported: item: Zoom Lens | 3 |
 | unported: ability: Aftermath | 2 |
 | unported: ability: Bulletproof | 2 |
@@ -711,7 +710,6 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Metagrossite | 2 |
 | unported: item: Salamencite | 2 |
 | unported: item: Sharpedonite | 2 |
-| unported: item: Soft Sand | 2 |
 | unported: item: Tyranitarite | 2 |
 | unported: item: Venusaurite | 2 |
 | unported: ability: Analytic | 1 |
@@ -724,6 +722,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: ability: Earth Eater | 1 |
 | unported: ability: Effect Spore | 1 |
 | unported: ability: Electromorphosis | 1 |
+| unported: ability: Filter | 1 |
 | unported: ability: Heatproof | 1 |
 | unported: ability: Liquid Voice | 1 |
 | unported: ability: Magma Armor | 1 |
@@ -752,6 +751,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | unported: item: Pyroarite | 1 |
 | unported: item: Scraftinite | 1 |
 | unported: item: Staraptite | 1 |
+| unported: item: Swampertite | 1 |
 
 ## Scenarios
 
@@ -817,8 +817,8 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | ability/cursed-body-disables-move | unported: Cursed Body disabling a move |
 | ability/cursed-body-does-not-always-disable | unported: Cursed Body disabling a move |
 | ability/cute-charm-infatuates | unported: ability: Cute Charm |
-| ability/damp-blocks-explosions | unported: ability: Damp |
-| ability/damp-stops-aftermath | unported: ability: Damp |
+| ability/damp-blocks-explosions | unported: move: Skill Swap |
+| ability/damp-stops-aftermath | unported: ability: Aftermath |
 | ability/defiant-foe-lowers-stat | unported: ability: Defiant |
 | ability/disguise-behind-substitute | unported: ability: Disguise |
 | ability/disguise-infiltrator | unported: ability: Disguise |
@@ -1203,7 +1203,7 @@ Of the effects that Showdown has code for, those the engine does, those that nee
 | attack/crit-ignores-defense-boost | match |
 | attack/damage-rounded-to-zero-deals-one | match |
 | attack/damage-with-stat-stages | match |
-| attack/damp-and-metronome | unported: ability: Damp |
+| attack/damp-and-metronome | match |
 | attack/draco-meteor-at-the-lowest-stage | match |
 | attack/dragon-darts-hits-each-foe-once | unported: move: Dragon Darts |
 | attack/drain-heals-user | match |
