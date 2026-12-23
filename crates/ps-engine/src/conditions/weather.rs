@@ -33,6 +33,8 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
         unported: None,
     }),
     end: Some(end),
+    no_copy: false,
+    drag_out: None,
 };
 
 /// The weather goes on: it says so, then acts on everyone on the field.

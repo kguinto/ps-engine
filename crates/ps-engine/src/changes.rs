@@ -85,6 +85,30 @@ impl Battle<'_> {
         self.add_with_hp(target, LineKind::Damage, args);
     }
 
+    /// Heals a Pokémon by a move's condition on it, such as Ingrain, as Showdown's `heal`
+    /// for an effect that isn't a move: by `amount`, but at least 1, and not past its
+    /// maximum. Nothing happens to one at full HP, out of HP or off the field. Writes the
+    /// `-heal` line, `[from]` the condition. Nothing can stop or change it: no effect that
+    /// would (`TryHeal`) is ported.
+    pub(crate) fn heal_by_condition(&mut self, target: PokemonId, amount: u32, condition: MoveId) {
+        let pokemon = self.state.pokemon(target);
+        let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
+        if hp == 0 || hp >= max || self.state.position(target).is_none() {
+            return;
+        }
+        let healed = (hp + amount.max(1)).min(max);
+        self.set_hp(
+            target,
+            u16::try_from(healed).expect("it's at most the maximum"),
+        );
+        let args = vec![
+            Arg::Pokemon(self.pokemon_ref(target)),
+            Arg::Hp(self.hp_info(target)),
+            Arg::Tag(Tag::From, Some(Box::new(Arg::MoveCondition(condition)))),
+        ];
+        self.add_with_hp(target, LineKind::Heal, args);
+    }
+
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
     pub(crate) fn damage_by(
         &mut self,

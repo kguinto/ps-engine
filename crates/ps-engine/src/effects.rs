@@ -66,8 +66,9 @@ pub(crate) struct Hooks {
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
     /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
-    /// its holder may be forced out. Every effect in Champions with one has the same
-    /// priority, and only one of them, an ability, can be on a Pokémon at once.
+    /// its holder may be forced out. Every ability and item in Champions with one has
+    /// the same priority, 1, and only one of them, an ability, can be on a Pokémon at
+    /// once. Conditions with one come after (`drag.rs`).
     pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
 }
 

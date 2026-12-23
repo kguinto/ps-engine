@@ -4,10 +4,11 @@
 //! A move that hits marks its target to be forced out, if the target and the user both
 //! still have HP and the target's side has a Pokémon to bring in. A status move such as
 //! Roar fails, with `-fail`, if there's no one to bring in. Before marking it, Showdown's
-//! `DragOut` event asks the target's effects: Suction Cups and Guard Dog say so and stop
-//! it, without the move failing. Ingrain and Commander would too, but aren't ported, so
-//! nothing that has them can be on the field. Showdown asks again just before dragging
-//! the target out, but nothing can have changed by then.
+//! `DragOut` event asks the target's effects: Suction Cups and Guard Dog, at priority 1,
+//! then Ingrain (`moves/ingrain.rs`), at 0, say so and stop it, without the move
+//! failing. Commander would too, but isn't ported, so nothing that has it can be on the
+//! field. Showdown asks again just before dragging the target out, but nothing can have
+//! changed by then.
 //!
 //! Once the move's action is over, before anyone faints, each Pokémon marked that still
 //! has HP is dragged out, each side's field from the left. Who comes in is picked at
@@ -54,14 +55,17 @@ impl Battle<'_> {
     }
 }
 
-/// Whether the target's effects let it be forced out: Showdown's `DragOut` event.
+/// Whether the target's effects let it be forced out: Showdown's `DragOut` event. Its
+/// ability's and item's handlers come first, at a higher priority than its conditions'.
 fn may_drag_out(battle: &mut Battle<'_>, target: PokemonId) -> bool {
-    for (effect, hooks) in effects::of(battle, target) {
-        if let Some(drag_out) = hooks.drag_out {
-            battle.trace_handler(effect, Holding::Pokemon(target), Handler::DragOut);
-            if !drag_out(battle, target) {
-                return false;
-            }
+    let handlers = effects::of(battle, target)
+        .into_iter()
+        .filter_map(|(effect, hooks)| hooks.drag_out.map(|drag_out| (effect, drag_out)))
+        .chain(battle.drag_out_volatiles(target));
+    for (effect, drag_out) in handlers.collect::<Vec<_>>() {
+        battle.trace_handler(effect, Holding::Pokemon(target), Handler::DragOut);
+        if !drag_out(battle, target) {
+            return false;
         }
     }
     true

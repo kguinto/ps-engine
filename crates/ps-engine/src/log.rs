@@ -8,7 +8,7 @@ use std::borrow::Cow;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{BoostStat, Effect, PokemonId, Position, SideId, SpeciesId, StatusId};
+use crate::{BoostStat, Effect, MoveId, PokemonId, Position, SideId, SpeciesId, StatusId};
 
 /// A line in the log.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,6 +51,9 @@ pub enum Arg {
     Species(SpeciesId),
     /// A move, ability, item or condition.
     Effect(Effect),
+    /// The condition a move makes, where Showdown tells it apart from the move: as the
+    /// cause of a heal, `[from] Ingrain`, rather than `[from] move: Ingrain`.
+    MoveCondition(MoveId),
     /// HP and status. Its own player sees it exactly, and everyone else as a share of
     /// the maximum, so a line with one is always a [`LogEntry::Split`].
     Hp(HpInfo),
@@ -130,6 +133,8 @@ pub enum Tag {
     Ohko,
     /// Shown before the move it prepares, as Chilly Reception's joke.
     Premajor,
+    /// Its user had too little HP, as for Shed Tail at half its HP or less.
+    Weak,
 }
 
 /// What a line is about. The names follow Showdown's.
