@@ -1,5 +1,5 @@
 //! The list of effects, and a page for each: how far it's got, up to whether it's verified
-//! (`levels.rs`), which scenarios are written to test it, which others run it, the code none of them runs, and the outcomes of its rolls none of them gives
+//! (`coverage_levels.rs`), which scenarios are written to test it, which others run it, the code none of them runs, and the outcomes of its rolls none of them gives
 //! (`outcomes.rs`). The list ends with a link to the battle engine's page (`engine.rs`), and
 //! what of the effects isn't counted (`not_counted.rs`).
 //!
@@ -12,7 +12,7 @@ use std::fmt::Write;
 use ps_engine::Porting;
 
 use super::battles::table;
-use super::levels::{self, Level};
+use super::coverage_levels::{self, CoverageLevel};
 use super::list_filter::{self, button};
 use super::not_counted::{self, Part};
 use super::outcomes;
@@ -43,7 +43,7 @@ pub(super) fn list(contents: &Contents<'_>) -> String {
         section: Section::Effects,
         top: "",
         body: &body,
-        style: &format!("{}{}", levels::STYLE, not_counted::STYLE),
+        style: &format!("{}{}", coverage_levels::STYLE, not_counted::STYLE),
         script: list_filter::SCRIPT,
     }
     .html()
@@ -57,7 +57,7 @@ fn list_body(contents: &Contents<'_>, coverage: &Coverage) -> String {
          and how much is verified: tested by scenarios the engine matches from start to \
          end.</p>{}{}",
         escape(&commit),
-        levels::totals(coverage),
+        coverage_levels::totals(coverage),
         filters(coverage)
     );
     for (kind, title) in KINDS {
@@ -103,7 +103,7 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
     let mut out = format!(
         "<section><h2>{title}</h2><div class=\"scroll\"><table class=\"list\"><tr><th>Effect</th>"
     );
-    for level in Level::ALL {
+    for level in CoverageLevel::ALL {
         let _ = write!(out, "<th>{}</th>", level.name());
     }
     out += "</tr>";
@@ -129,8 +129,8 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
             },
             contents.effect(name, "")
         );
-        for level in Level::ALL {
-            out += &levels::cell(level, coverage, name, effect);
+        for level in CoverageLevel::ALL {
+            out += &coverage_levels::cell(level, coverage, name, effect);
         }
         out += "</tr>";
     }
@@ -187,7 +187,7 @@ pub(super) fn pages<'a>(
                 section: Section::Effects,
                 top: "../",
                 body: &body,
-                style: levels::STYLE,
+                style: coverage_levels::STYLE,
                 script: "",
             };
             Some((files[at].clone()?, page.html()))
@@ -201,7 +201,7 @@ fn one(contents: &Contents<'_>, coverage: &Coverage, name: &str, effect: &Effect
     if !about.is_empty() {
         let _ = write!(out, "<p>{}</p>", escape(about));
     }
-    out += &levels::of_one(coverage, name, effect);
+    out += &coverage_levels::of_one(coverage, name, effect);
 
     let (tests, others): (Vec<_>, Vec<_>) = effect
         .scenarios

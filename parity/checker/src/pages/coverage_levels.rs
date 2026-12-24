@@ -1,4 +1,4 @@
-//! The four levels every effect goes through: listed, has a scenario, ported, verified. They're
+//! The four coverage levels every effect goes through: listed, has a scenario, ported, verified. They're
 //! shown as totals over all effects, as the columns of the list, and on each effect's page.
 //! The battle engine's page has a strip of its own, counted in methods and with three levels
 //! (listed, run by a scenario, verified; there's no list of which methods the engine has, so
@@ -17,16 +17,16 @@ use ps_engine::Porting;
 
 use crate::coverage::Coverage;
 
-/// How far an effect has got.
+/// How far an effect has got in coverage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Level {
+pub(super) enum CoverageLevel {
     Listed,
     HasScenario,
     Ported,
     Verified,
 }
 
-impl Level {
+impl CoverageLevel {
     pub(super) const ALL: [Self; 4] = [
         Self::Listed,
         Self::HasScenario,
@@ -129,7 +129,7 @@ pub(super) fn strip(label: &str, totals: &[Total<'_>]) -> String {
 /// How many effects have got to each level, linked to the list, for a page in the top folder.
 pub(super) fn totals(coverage: &Coverage) -> String {
     let effects = &coverage.exercised.effects;
-    let totals: Vec<_> = Level::ALL
+    let totals: Vec<_> = CoverageLevel::ALL
         .into_iter()
         .map(|level| {
             // An effect that isn't counted makes the whole level uncounted.
@@ -159,22 +159,24 @@ pub(super) fn of_one(coverage: &Coverage, name: &str, effect: &Effect) -> String
         .effects
         .get(name)
         .is_some_and(|e| !e.subject_of.is_empty());
-    for level in Level::ALL {
+    for level in CoverageLevel::ALL {
         let on = level.reached(coverage, name, effect);
         let what = match (level, on) {
             (_, None) => "not counted yet",
-            (Level::HasScenario, Some(false)) if effect.in_a_scenario() => {
+            (CoverageLevel::HasScenario, Some(false)) if effect.in_a_scenario() => {
                 "it runs in one, but none tests it"
             }
-            (Level::HasScenario, Some(false)) => "it runs in none",
-            (Level::Ported, Some(true)) if coverage.ported.get(name) == Some(&Porting::Quiet) => {
+            (CoverageLevel::HasScenario, Some(false)) => "it runs in none",
+            (CoverageLevel::Ported, Some(true))
+                if coverage.ported.get(name) == Some(&Porting::Quiet) =>
+            {
                 "it needs nothing yet in the battles the engine can play"
             }
-            (Level::Ported, Some(false)) => "a battle that reaches it stops",
-            (Level::Verified, Some(false)) if tested_by_a_match => {
+            (CoverageLevel::Ported, Some(false)) => "a battle that reaches it stops",
+            (CoverageLevel::Verified, Some(false)) if tested_by_a_match => {
                 "a scenario the engine matches tests it, but they miss some of it"
             }
-            (Level::Verified, Some(false)) if !effect.subject_of.is_empty() => {
+            (CoverageLevel::Verified, Some(false)) if !effect.subject_of.is_empty() => {
                 "the engine matches no scenario that tests it"
             }
             (level, _) => level.means(),
@@ -195,9 +197,14 @@ pub(super) fn of_one(coverage: &Coverage, name: &str, effect: &Effect) -> String
 }
 
 /// Whether an effect has got to a level, as a cell of the list.
-pub(super) fn cell(level: Level, coverage: &Coverage, name: &str, effect: &Effect) -> String {
+pub(super) fn cell(
+    level: CoverageLevel,
+    coverage: &Coverage,
+    name: &str,
+    effect: &Effect,
+) -> String {
     let words = match (level, level.reached(coverage, name, effect)) {
-        (Level::HasScenario, Some(true)) if effect.missed_anything() => {
+        (CoverageLevel::HasScenario, Some(true)) if effect.missed_anything() => {
             let what = if effect.blocks_missed() > 0 {
                 "code missed"
             } else {
@@ -205,14 +212,16 @@ pub(super) fn cell(level: Level, coverage: &Coverage, name: &str, effect: &Effec
             };
             return format!("<td><span class=\"status partly\">{what}</span></td>");
         }
-        (Level::Ported, Some(true)) if coverage.ported.get(name) == Some(&Porting::Quiet) => {
+        (CoverageLevel::Ported, Some(true))
+            if coverage.ported.get(name) == Some(&Porting::Quiet) =>
+        {
             return "<td><span class=\"status all\">quiet</span></td>".to_owned();
         }
         (_, Some(true)) => {
             return "<td><span class=\"status all\"><span class=\"unseen\">yes</span></span></td>"
                 .to_owned();
         }
-        (Level::HasScenario, _) if effect.in_a_scenario() => "only runs in one",
+        (CoverageLevel::HasScenario, _) if effect.in_a_scenario() => "only runs in one",
         (_, Some(false)) => "–",
         (_, None) => "<span title=\"not counted yet\">–</span>",
     };
@@ -254,7 +263,12 @@ mod tests {
             .missed
             .clear();
         assert!(of_one(&verified, "ability:drizzle", drizzle).contains("✓ Verified"));
-        let cell = cell(Level::Verified, &verified, "ability:drizzle", drizzle);
+        let cell = cell(
+            CoverageLevel::Verified,
+            &verified,
+            "ability:drizzle",
+            drizzle,
+        );
         assert!(cell.contains("status all"));
         partly.verified.effects.clear();
         assert!(of_one(&partly, "ability:drizzle", drizzle).contains("matches no scenario"));
@@ -264,7 +278,7 @@ mod tests {
     fn ported_counts_quiet_effects_too() {
         let coverage = coverage();
         let unused = &coverage.exercised.effects["item:unused"];
-        assert!(cell(Level::Ported, &coverage, "item:unused", unused).contains("quiet"));
+        assert!(cell(CoverageLevel::Ported, &coverage, "item:unused", unused).contains("quiet"));
         assert!(of_one(&coverage, "item:unused", unused).contains("needs nothing yet"));
         let mut unported = coverage.clone();
         unported
@@ -282,7 +296,7 @@ mod tests {
             ..Effect::default()
         };
         let none = Coverage::default();
-        let cell = |effect: &Effect| cell(Level::HasScenario, &none, "item:a", effect);
+        let cell = |effect: &Effect| cell(CoverageLevel::HasScenario, &none, "item:a", effect);
         let of_one = |effect: &Effect| of_one(&none, "item:a", effect);
         assert!(cell(&effect).contains("only runs in one"));
         assert!(of_one(&effect).contains("it runs in one, but none tests it"));

@@ -13,9 +13,9 @@
 //! [`effect_file`].
 
 mod battles;
+mod coverage_levels;
 mod effects;
 mod engine;
-mod levels;
 mod list_filter;
 mod not_counted;
 mod outcomes;
