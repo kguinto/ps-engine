@@ -15,11 +15,12 @@
 //! (`mega.rs`). Then moves such as Chilly Reception do what they do before any move, in
 //! their own order too (`priority_charge.rs`).
 //!
-//! When choices are made, each move gets a fraction of priority (Stall, Quick Claw),
-//! fixed for the turn. Quick Claw rolls for it then, and says so if it works, before the
-//! turn's first line.
+//! When choices are made, each move gets a fraction of priority, fixed for the turn, from
+//! the `FractionalPriority` event (`move_priority.rs`), as Quick Claw's roll can raise
+//! it, saying so before the turn's first line.
 //!
-//! Moves go in order of priority, then of Speed. Showdown sorts the moves still to come
+//! Moves go in order of priority, worked out at each sort by the `ModifyPriority` event,
+//! then of Speed. Showdown sorts the moves still to come
 //! before each one, after recording everyone's Speed again, so a Pokémon whose Speed
 //! changed partway through the turn moves at its new Speed. Pokémon with the same
 //! priority and Speed are tied, and the tie is settled again at each sort, by the roll
@@ -47,9 +48,9 @@ use crate::state::{Progress, TurnQueue};
 use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
-    AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, before_turn, drag, emergency_exit, end_of_turn, mega, moves,
-    next_turn, priority_charge, self_switch, speed, switch_in,
+    Choices, Effect, LineKind, Moment, PokemonId, Position, Question, StepError, before_turn, drag,
+    emergency_exit, end_of_turn, mega, move_priority, moves, next_turn, priority_charge,
+    self_switch, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -76,7 +77,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     battle.update_speed();
     let mut fractional = Vec::new();
     for action in &actions {
-        fractional.push(fractional_priority(battle, action.user)?);
+        fractional.push(move_priority::fractional(battle, action.user)?);
     }
     let megas: Vec<PokemonId> = actions
         .iter()
@@ -286,7 +287,7 @@ pub(crate) fn order(
             let (priority, what) = match action.id {
                 Chosen::Move(id) => {
                     let data = battle.patch.moves[id.as_str()];
-                    let priority = moves::priority(&battle.state, action.user, data);
+                    let priority = move_priority::modified(battle, action.user, data)?;
                     (priority, Some(Effect::Move(id)))
                 }
                 Chosen::Recharge => (0, None),
@@ -296,44 +297,10 @@ pub(crate) fn order(
                 .priority(priority)
                 .fraction(fraction);
             let ranked = Ranked::new(precedence, position);
-            what.map_or(ranked, |what| ranked.of(what))
+            Ok(what.map_or(ranked, |what| ranked.of(what)))
         })
-        .collect();
+        .collect::<Result<_, StepError>>()?;
     battle.speed_sort(keyed, name)
-}
-
-/// The fraction a Pokémon's move this turn adds to its priority, in tenths, worked out
-/// once when choices are made, as Showdown's `FractionalPriority` event. Stall lowers it.
-/// Quick Claw can then raise it instead, on a 1 in 5 roll made for every move, which
-/// says so when it works. Showdown's Quick Claw only rolls if the fraction so far is at
-/// most 0, which it always is: the event starts from 0, not the move's priority.
-fn fractional_priority(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8, StepError> {
-    let pokemon = battle.state.pokemon(user);
-    let mut fraction = if pokemon.ability() == AbilityId::new("stall").expect("an ability") {
-        -1
-    } else {
-        0
-    };
-    let quick_claw = ItemId::new("quickclaw").expect("an item");
-    if pokemon.item() == Some(quick_claw) {
-        let name = RollId {
-            turn: battle.state.turn(),
-            moment: Moment::Effect(EffectMoment {
-                user: position(battle, user),
-                effect: Effect::Item(quick_claw).name(),
-                target: None,
-                hit: None,
-                stage: None,
-            }),
-            occurrence: 1,
-            question: Question::Activates,
-        };
-        if battle.dice.chance(name, 1, 5)? {
-            fraction = 1;
-            battle.add_activate(user, Arg::Effect(Effect::Item(quick_claw)));
-        }
-    }
-    Ok(fraction)
 }
 
 fn position(battle: &Battle<'_>, id: PokemonId) -> Position {
