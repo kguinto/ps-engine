@@ -147,7 +147,9 @@ base no longer does, or if something verified there no longer is.
   abilities or items are ported (the [status page](https://ps-engine-parity.pages.dev/status.html) has the counts); a move named
   as an example of a mechanic is fine. A PR changes it only when it adds a new
   kind of mechanic, or makes a claim in it untrue. The crate-level doc in
-  `crates/ps-engine/src/lib.rs` follows the same rule.
+  `crates/ps-engine/src/lib.rs` and every other module doc follow the same rule:
+  describe the mechanism, and point to the folder and to the status page for
+  what's ported, without listing the moves, abilities or items handled.
 
 ## Code style
 

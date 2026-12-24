@@ -194,6 +194,8 @@ jobs:
         run: .github/scripts/find-parity-baseline.sh "$BASE" "$RUNNER_TEMP/before"
       # Without them, they're made on the base, with its own code, as its CI run would
       # have. It shares this checkout's Showdown builds and build folder, to save time.
+      # Only a base with this step's own change gets here, so the files are where it looks:
+      # an older base has them in its tree, which the script finds.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.baseline.outputs.found == 'none'
         with:
@@ -221,6 +223,10 @@ jobs:
       - run: |
           files=(parity crates/ps-engine/effects-with-code.txt)
           git add --intent-to-add "${files[@]}" && git diff --exit-code "${files[@]}"
+      # The test job has no random battles, so the choices they reach are tried here: each
+      # one offered has to be taken, and others refused. The parity profile shares the
+      # checker's build.
+      - run: cargo test --profile parity --package parity --locked --test offered_choices
       # Recording ran coverage before there was a status, so what's verified is measured
       # again once there is. Comparing writes the status a second time, with it. A check
       # that fails here fails the comparison too, which says why in the comment, so it
