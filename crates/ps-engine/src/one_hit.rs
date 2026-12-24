@@ -31,7 +31,7 @@ use crate::battle::Battle;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::drain_and_recoil;
-use crate::effects::{self, DamagingHit};
+use crate::effects;
 use crate::hit_immunity;
 use crate::moves::{AttackHooks, substitute};
 use crate::side_effects;
@@ -209,38 +209,33 @@ fn damage_each(
 }
 
 /// The effects of the targets that react to being hurt by the hit: Showdown's
-/// `DamagingHit`, run as one event across every target hurt, even by 0 HP. They go by
-/// their order (`onDamagingHitOrder`), as Rough Skin's comes before the rest, then by
-/// their holders' recorded speed, then abilities before items. Showdown breaks a tie
-/// between two holders at random, which isn't supported.
+/// `DamagingHit`, run as one event across every target hurt, even by 0 HP. Showdown
+/// sorts this event's handlers without Speed (`compareLeftToRightOrder`), so nothing is
+/// ever tied: by their order (`onDamagingHitOrder`), as Rough Skin's comes before the
+/// rest, then by the target's place among those hurt, then as they're found on each
+/// target, a condition before its ability before its item.
 ///
 /// # Errors
 ///
-/// If two holders tie, or an effect needs something that isn't ported.
+/// If an effect needs something that isn't ported.
 fn react_to_damage(battle: &mut Battle<'_>, damaged: &[&Hit<'_>]) -> Result<(), StepError> {
     let mut found = Vec::new();
-    for &hit in damaged {
+    for (place, &hit) in damaged.iter().enumerate() {
         for (effect, hooks) in effects::of(battle, hit.target) {
             if let Some(react) = hooks.damaging_hit {
-                found.push((hit, effect, react));
+                found.push((place, hit, effect, react));
             }
         }
     }
-    let key = |(hit, effect, react): &(&Hit<'_>, Effect, DamagingHit)| {
-        let speed = battle.state.pokemon(hit.target).recorded_speed();
+    // Stable, so effects found in the same place keep the order they were found in.
+    found.sort_by_key(|(place, _, effect, react)| {
         (
             react.order.unwrap_or(u8::MAX),
-            -speed,
+            *place,
             effects::sub_order(*effect),
         )
-    };
-    found.sort_by_key(key);
-    if found.windows(2).any(|pair| key(&pair[0]) == key(&pair[1])) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a speed tie between effects that react to a hit",
-        )));
-    }
-    for (hit, effect, react) in found {
+    });
+    for (_, hit, effect, react) in found {
         if effects::still_has(battle, hit.target, effect) {
             let holder = Holding::Pokemon(hit.target);
             battle.trace_handler(effect, holder, Handler::DamagingHit);
