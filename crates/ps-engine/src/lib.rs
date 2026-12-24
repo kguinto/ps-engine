@@ -157,25 +157,28 @@ mod two_turn;
 mod type_chart;
 mod use_move;
 
+pub use attacked_by::Attacker;
 pub use boosts::Boosts;
 pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
-    Bounce, Burn, Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions,
-    Confusion, Counter, DragonCheer, EffectState, Field, FlashFire, Flinch, FutureMove, Gem,
-    HelpingHand, Imprison, Ingrain, LightScreen, MagnetRise, Metronome, MustRecharge, Paralysis,
-    PartiallyTrapped, PerishSong, PhantomForce, PseudoWeather, Reflect, RevivalBlessing, Safeguard,
-    SideCondition, Sleep, SlotCondition, StartOrder, Status, StealthRock, Substitute, Tailwind,
-    Terrain, ThroatChop, Toxic, ToxicSpikes, Trapped, Trapper, TwoTurnMove, Volatile, Weather,
+    Bounce, Burn, Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState,
+    ConditionValue, Conditions, Confusion, Counter, DragonCheer, EffectState, Field, FlashFire,
+    Flinch, FutureMove, Gem, HelpingHand, Imprison, Ingrain, LightScreen, MagnetRise, Metronome,
+    MustRecharge, Paralysis, PartiallyTrapped, PerishSong, PhantomForce, PseudoWeather, Reflect,
+    RevivalBlessing, Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status,
+    StealthRock, Substitute, Tailwind, Terrain, ThroatChop, Toxic, ToxicSpikes, Trapped, Trapper,
+    TwoTurnMove, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
 };
 pub use log::{Arg, HpInfo, Line, LineKind, LogEntry, PokemonRef, Tag};
-pub use pokemon::{MoveSlot, Pokemon};
+pub use pokemon::{AbilityState, MoveSlot, Pokemon, Trapping, Unseen};
 pub use porting::{Porting, effects_with_code};
 pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
 pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
 pub use request::{ActiveOptions, Locked, MoveOption, PokemonInfo, Request, Requests, SideInfo};
+pub use reveal::{Revealed, SlotRevealed};
 pub use roll_name::{
     BoostStat, Direction, EffectMoment, Moment, ParseRollIdError, Question, RollId, RollTarget,
     Stage,
@@ -189,5 +192,5 @@ pub use step::{
 };
 pub use trace::{
     CalculationStep, Change, ConditionChange, DamageCalculation, Handler, Holder, OrderEntry,
-    TraceEvent,
+    OrderOf, TraceEvent, Visibility,
 };

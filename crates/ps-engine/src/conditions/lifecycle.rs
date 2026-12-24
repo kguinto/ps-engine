@@ -1,5 +1,5 @@
 //! The operations that start, change, count down and end conditions on the field, a
-//! side, a slot or a Pokémon: with `status_operations.rs` for a Pokémon's status, the
+//! side, a slot or a Pokémon: with `state/writes/status.rs` for a Pokémon's status, the
 //! only code that changes them.
 //!
 //! Each one numbers what it starts as Showdown does (`initEffectState`): a condition on
@@ -27,8 +27,9 @@
 //! (`trapped.rs`).
 
 use super::{
-    ConditionHooks, ConditionKind, ConditionResidual, Conditions, DragOut, EffectState,
-    PseudoWeather, SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather,
+    ConditionHooks, ConditionKind, ConditionResidual, ConditionValue, Conditions, DragOut,
+    EffectState, PseudoWeather, SideCondition, SlotCondition, StartOrder, Terrain, Volatile,
+    Weather,
 };
 use ps_data::SelfSwitch;
 
@@ -127,7 +128,7 @@ impl Battle<'_> {
     ) {
         let (id, hooks) = (condition.id(), condition.hooks());
         let state = self.new_state(condition, duration, hooks, true);
-        self.state.side_mut(side).conditions.push(state);
+        self.state.side_conditions_mut(side).push(state);
         self.trace_condition(At::Side(side, id), ConditionChange::Started);
     }
 
@@ -137,8 +138,7 @@ impl Battle<'_> {
         let id = condition.id();
         let state = self
             .state
-            .side_mut(side)
-            .conditions
+            .side_conditions_mut(side)
             .find_mut(id)
             .expect("it's there");
         state.condition = condition;
@@ -154,7 +154,7 @@ impl Battle<'_> {
     ) {
         let (id, hooks) = (condition.id(), condition.hooks());
         let state = self.new_state(condition, duration, hooks, true);
-        self.state.side_mut(position.side).slots[position.slot.index()].push(state);
+        self.state.slot_conditions_mut(position).push(state);
         self.trace_condition(At::Slot(position, id), ConditionChange::Started);
     }
 
@@ -169,14 +169,14 @@ impl Battle<'_> {
         let (id, hooks) = (condition.id(), condition.hooks());
         let on_field = self.state.position(pokemon).is_some();
         let state = self.new_state(condition, duration, hooks, on_field);
-        self.state.pokemon_mut(pokemon).volatiles_mut().push(state);
+        self.state.volatiles_mut(pokemon).push(state);
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
     }
 
     /// Changes the state of a condition on a Pokémon, as Metronome's count, if it has it.
     pub(crate) fn change_volatile(&mut self, pokemon: PokemonId, condition: Volatile) {
         let id = condition.id();
-        let Some(state) = self.state.pokemon_mut(pokemon).volatiles_mut().find_mut(id) else {
+        let Some(state) = self.state.volatiles_mut(pokemon).find_mut(id) else {
             return;
         };
         state.condition = condition;
@@ -197,7 +197,7 @@ impl Battle<'_> {
             duration.is_none() || condition.hooks().lasts,
             "{id} doesn't last a number of turns"
         );
-        let volatiles = self.state.pokemon_mut(pokemon).volatiles_mut();
+        let volatiles = self.state.volatiles_mut(pokemon);
         let state = volatiles.find_mut(id).expect("it's there");
         state.condition = condition;
         state.duration = duration;
@@ -237,7 +237,7 @@ impl Battle<'_> {
             .collect();
         for copy in copies {
             let id = copy.condition.id();
-            self.state.pokemon_mut(to).volatiles_mut().push(copy);
+            self.state.volatiles_mut(to).push(copy);
             self.trace_condition(At::Volatile(to, id), ConditionChange::Copied);
         }
     }
@@ -247,7 +247,7 @@ impl Battle<'_> {
     /// loses the rest of what lasts only while it's on the field (`Pokemon::leave_field`).
     pub(crate) fn leave_field(&mut self, pokemon: PokemonId) {
         super::trapped::unlink(self, pokemon);
-        self.state.pokemon_mut(pokemon).leave_field();
+        self.write_left_field(pokemon);
     }
 
     /// Changes the state of a condition on a Pokémon, if it's there, as Confusion counts
@@ -258,7 +258,7 @@ impl Battle<'_> {
         id: &'static str,
         change: impl FnOnce(&mut Volatile),
     ) {
-        let Some(state) = self.state.pokemon_mut(pokemon).volatiles_mut().find_mut(id) else {
+        let Some(state) = self.state.volatiles_mut(pokemon).find_mut(id) else {
             return;
         };
         let before = state.condition.clone();
@@ -274,6 +274,7 @@ impl Battle<'_> {
         let Some(was) = self.find_condition(at) else {
             return;
         };
+        let value = self.tracing().then(|| self.condition_value(at)).flatten();
         match at {
             At::Weather => self.state.field.weather = None,
             At::Terrain => self.state.field.terrain = None,
@@ -281,13 +282,13 @@ impl Battle<'_> {
                 self.state.field.pseudo_weather.remove(condition.id());
             }
             At::Side(side, id) => {
-                self.state.side_mut(side).conditions.remove(id);
+                self.state.side_conditions_mut(side).remove(id);
             }
             At::Slot(position, id) => {
-                self.state.side_mut(position.side).slots[position.slot.index()].remove(id);
+                self.state.slot_conditions_mut(position).remove(id);
             }
             At::Volatile(pokemon, id) => {
-                self.state.pokemon_mut(pokemon).volatiles_mut().remove(id);
+                self.state.volatiles_mut(pokemon).remove(id);
             }
         }
         self.trace_change(|battle| Change::Condition {
@@ -296,6 +297,7 @@ impl Battle<'_> {
             what: ConditionChange::Ended,
             left: None,
             order: was.order,
+            state: value.expect("the trace is on"),
         });
     }
 
@@ -423,16 +425,15 @@ impl Battle<'_> {
                 .find_mut(condition.id())
                 .map(|s| &mut s.duration),
             At::Side(side, id) => state
-                .side_mut(side)
-                .conditions
+                .side_conditions_mut(side)
                 .find_mut(id)
                 .map(|s| &mut s.duration),
-            At::Slot(position, id) => state.side_mut(position.side).slots[position.slot.index()]
+            At::Slot(position, id) => state
+                .slot_conditions_mut(position)
                 .find_mut(id)
                 .map(|s| &mut s.duration),
             At::Volatile(pokemon, id) => state
-                .pokemon_mut(pokemon)
-                .volatiles_mut()
+                .volatiles_mut(pokemon)
                 .find_mut(id)
                 .map(|s| &mut s.duration),
         }
@@ -454,7 +455,7 @@ impl Battle<'_> {
         EffectState {
             condition,
             duration,
-            order: self.state.take_start_order(numbered),
+            order: self.take_start_order(numbered),
         }
     }
 
@@ -469,6 +470,39 @@ impl Battle<'_> {
             what,
             left: now.duration,
             order: now.order,
+            state: battle.condition_value(at).expect("it's there"),
         });
+    }
+
+    /// A condition's whole state, for the trace, if it's there.
+    fn condition_value(&self, at: At) -> Option<ConditionValue> {
+        let field = &self.state.field;
+        match at {
+            At::Weather => field.weather.clone().map(ConditionValue::Weather),
+            At::Terrain => field.terrain.clone().map(ConditionValue::Terrain),
+            At::PseudoWeather(condition) => field
+                .pseudo_weather
+                .find(condition.id())
+                .cloned()
+                .map(ConditionValue::PseudoWeather),
+            At::Side(side, id) => self
+                .state
+                .side(side)
+                .conditions
+                .find(id)
+                .cloned()
+                .map(ConditionValue::Side),
+            At::Slot(position, id) => self.state.side(position.side).slots[position.slot.index()]
+                .find(id)
+                .cloned()
+                .map(ConditionValue::Slot),
+            At::Volatile(pokemon, id) => self
+                .state
+                .pokemon(pokemon)
+                .volatiles()
+                .find(id)
+                .cloned()
+                .map(ConditionValue::Volatile),
+        }
     }
 }

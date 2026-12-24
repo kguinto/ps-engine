@@ -122,7 +122,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if !locked && !pp::take(battle, user, id) {
         return Ok(());
     }
-    battle.state.pokemon_mut(user).set_last_move(id);
+    battle.write_last_move(user, Some(id));
     lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);

@@ -14,15 +14,19 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, _, target| {
-        let pokemon = battle.state.pokemon_mut(target);
+        let pokemon = battle.state.pokemon(target);
         let Some(last) = pokemon.last_move() else {
             return Ok(false);
         };
-        let Some(slot) = pokemon.moves_mut().iter_mut().find(|slot| slot.id == last) else {
+        let Some(pp) = pokemon
+            .moves()
+            .iter()
+            .find(|slot| slot.id == last)
+            .map(|slot| slot.pp)
+        else {
             return Ok(false);
         };
-        slot.used = true;
-        let pp = slot.pp;
+        battle.write_move_used(target, last, true);
         let taken = pp.min(TAKES);
         if taken == 0 {
             return Ok(false);

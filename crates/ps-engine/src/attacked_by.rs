@@ -24,7 +24,7 @@ use crate::{PokemonId, Position};
 /// One attack on a Pokémon: one of Showdown's `Attacker` records with a number for its
 /// damage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Attacker {
+pub struct Attacker {
     /// Who used the attack.
     pub source: PokemonId,
     /// Where they were when it hit, which Comeuppance aims back at.
@@ -48,10 +48,9 @@ impl Battle<'_> {
             damage,
             this_turn: true,
         };
-        self.state
-            .pokemon_mut(target)
-            .attacked_by_mut()
-            .push(attacker);
+        let mut attackers = self.state.pokemon(target).attacked_by().to_vec();
+        attackers.push(attacker);
+        self.write_attacked_by(target, attackers);
     }
 
     /// The last attack on a Pokémon by a foe, of any turn, as Showdown's
@@ -76,6 +75,6 @@ impl Battle<'_> {
         for attacker in &mut records {
             attacker.this_turn = false;
         }
-        *self.state.pokemon_mut(pokemon).attacked_by_mut() = records;
+        self.write_attacked_by(pokemon, records);
     }
 }

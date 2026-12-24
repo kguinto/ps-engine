@@ -24,7 +24,7 @@ use crate::Handler;
 use crate::battle::Battle;
 use crate::effects;
 use crate::trace::Bearer;
-use crate::{Arg, BoostStat, Change, Effect, LineKind, PokemonId, StepError, Tag};
+use crate::{Arg, BoostStat, Effect, LineKind, PokemonId, StepError, Tag};
 
 /// A change to stats that the target's effects may alter before it's made.
 pub(crate) struct Attempt {
@@ -153,17 +153,7 @@ impl Battle<'_> {
 
     /// Sets a stat stage, with no line.
     pub(crate) fn set_boost(&mut self, pokemon: PokemonId, stat: BoostStat, to: i8) {
-        let boosts = self.state.pokemon_mut(pokemon).boosts_mut();
-        let from = boosts.get(stat);
-        boosts.set(stat, to);
-        if from != to {
-            self.trace_change(|battle| Change::Boost {
-                pokemon: battle.pokemon_ref(pokemon),
-                stat,
-                from,
-                to,
-            });
-        }
+        self.write_boost(pokemon, stat, to);
     }
 }
 

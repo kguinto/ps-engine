@@ -13,9 +13,8 @@
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
 //! through `conditions/lifecycle.rs`; states that Showdown numbers are numbered as
-//! `numbering.rs` says. Each change is recorded
-//! in the step's trace (`trace.rs`). The engine's own bookkeeping between turns, in
-//! `next_turn.rs`, doesn't come through here.
+//! `numbering.rs` says. Each change to the state is made, and recorded in the step's
+//! trace, by the writes in `state/writes/`.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -30,8 +29,8 @@ use crate::effects;
 use crate::event_runner;
 use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Change, Effect, ItemId, LineKind, Moment, MoveId, PokemonId, Position,
-    Question, StepError, Tag,
+    AbilityId, Arg, Effect, ItemId, LineKind, Moment, MoveId, PokemonId, Position, Question,
+    StepError, Tag,
 };
 
 /// How long weather and terrain last, unless their setter holds the item that makes
@@ -271,39 +270,15 @@ impl Battle<'_> {
 
     /// Sets a Pokémon's HP, with no line.
     pub(crate) fn set_hp(&mut self, pokemon: PokemonId, to: u16) {
-        let from = self.state.pokemon(pokemon).hp();
-        self.state.pokemon_mut(pokemon).set_hp(to);
-        if from == to {
-            return;
+        let from = self.write_hp(pokemon, to);
+        if from != to {
+            self.note_hp_change(pokemon, from, to);
         }
-        self.note_hp_change(pokemon, from, to);
-        self.trace_change(|battle| Change::Hp {
-            pokemon: battle.pokemon_ref(pokemon),
-            from,
-            to,
-        });
     }
 
     /// Sets the PP of one of a Pokémon's moves, with no line.
     pub(crate) fn set_pp(&mut self, pokemon: PokemonId, id: MoveId, to: u8) {
-        let slot = self
-            .state
-            .pokemon_mut(pokemon)
-            .moves_mut()
-            .iter_mut()
-            .find(|slot| slot.id == id)
-            .expect("only a move the Pokémon has");
-        let from = slot.pp;
-        slot.pp = to;
-        if from == to {
-            return;
-        }
-        self.trace_change(|battle| Change::Pp {
-            pokemon: battle.pokemon_ref(pokemon),
-            id,
-            from,
-            to,
-        });
+        self.write_pp(pokemon, id, to);
     }
 
     /// Sets the weather, as Showdown's `setWeather` for weather from an ability or a
@@ -374,13 +349,8 @@ impl Battle<'_> {
             ),
         ];
         self.add(LineKind::Ability, args);
-        self.state.pokemon_mut(pokemon).set_ability(ability);
+        self.write_ability(pokemon, ability);
         self.number_ability(pokemon);
-        self.trace_change(|battle| Change::Ability {
-            pokemon: battle.pokemon_ref(pokemon),
-            from: old,
-            to: ability,
-        });
         match hooks.switch_in {
             Some(start) => {
                 let effect = Effect::Ability(ability);

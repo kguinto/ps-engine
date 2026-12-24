@@ -32,8 +32,8 @@ use crate::effects;
 use crate::speed::{Precedence, Ranked};
 use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Change, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId,
-    Question, Stage, StepError, Tag,
+    AbilityId, Arg, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question,
+    Stage, StepError, Tag,
 };
 
 /// How an item is used up, for its `-enditem` line.
@@ -92,7 +92,8 @@ impl Battle<'_> {
         }
         let eaten = self.end_item(holder, Ending::Eaten);
         if eaten && ripened {
-            self.state.pokemon_mut(holder).ability_state.berry_weaken = effects::halves_a_hit(item);
+            let halves = effects::halves_a_hit(item);
+            self.update_ability_state(holder, |state| state.berry_weaken = halves);
         }
         eaten
     }
@@ -138,12 +139,8 @@ impl Battle<'_> {
         let Some(item) = self.state.pokemon(holder).item() else {
             return Ok(());
         };
-        self.state.pokemon_mut(holder).use_up_item();
+        self.write_item_used_up(holder, item);
         self.forget_item_order(holder);
-        self.trace_change(|battle| Change::ItemUsedUp {
-            pokemon: battle.pokemon_ref(holder),
-            item,
-        });
         self.after_use_item(holder, item)
     }
 
@@ -163,12 +160,8 @@ impl Battle<'_> {
             Arg::Effect(Effect::Item(item)),
         ];
         self.add(LineKind::EndItem, args);
-        self.state.pokemon_mut(holder).lose_item();
+        self.write_item_lost(holder, item);
         self.forget_item_order(holder);
-        self.trace_change(|battle| Change::ItemUsedUp {
-            pokemon: battle.pokemon_ref(holder),
-            item,
-        });
         self.after_use_item(holder, item)
     }
 
@@ -269,14 +262,8 @@ impl Battle<'_> {
         {
             return Ok(false);
         }
-        self.state.pokemon_mut(giver).lose_item();
-        self.state.pokemon_mut(receiver).set_item(item);
+        self.write_item_given(giver, receiver, item);
         self.number_item(receiver);
-        self.trace_change(|battle| Change::ItemGiven {
-            from: battle.pokemon_ref(giver),
-            to: battle.pokemon_ref(receiver),
-            item,
-        });
         if let Some(start) = effects::item(item).and_then(|hooks| hooks.switch_in) {
             let effect = Effect::Item(item);
             self.trace_handler(effect, Bearer::Pokemon(receiver), Handler::Start);

@@ -44,7 +44,7 @@ use std::borrow::Cow;
 use crate::ask;
 use crate::battle::Battle;
 use crate::moves;
-use crate::pokemon::{MoveSlot, Trapped};
+use crate::pokemon::{MoveSlot, Trapping};
 use crate::reveal;
 use crate::send_out::SwitchAction;
 use crate::two_turn;
@@ -213,7 +213,7 @@ pub(crate) fn read_switch(
 /// a turn can be: replacing a Pokémon that fainted never is, as in Showdown.
 fn refuse_if_trapped(battle: &Battle<'_>, position: Position) -> Result<(), StepError> {
     let user = battle.state.at(position).expect("it's on the field");
-    if battle.state.pokemon(user).trapped != Trapped::No {
+    if battle.state.pokemon(user).trapped != Trapping::No {
         let why = format!("{position}: it's trapped");
         return Err(reveal::refuse_trapped(&battle.state, position, why));
     }

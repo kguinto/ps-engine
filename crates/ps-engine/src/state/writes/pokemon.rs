@@ -1,0 +1,267 @@
+//! The writes to a Pokémon other than its moves and status: HP, stat stages, ability,
+//! item, the numbers of their states, forme, recorded Speed, its marks for fainting and
+//! being trapped, attackers, and what it loses as it leaves the field.
+
+use ps_data::Patch;
+
+use crate::attacked_by::Attacker;
+use crate::battle::Battle;
+use crate::conditions::StartOrder;
+use crate::pokemon::{AbilityState, Trapping, Unseen};
+use crate::{AbilityId, BoostStat, Change, ItemId, OrderOf, PokemonId, SpeciesId};
+
+impl Battle<'_> {
+    /// Sets a Pokémon's HP. Says what it was.
+    pub(crate) fn write_hp(&mut self, pokemon: PokemonId, to: u16) -> u16 {
+        let from = self.state.pokemon(pokemon).hp();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_hp(to);
+            self.trace_change(|battle| Change::Hp {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+        from
+    }
+
+    /// Sets one of a Pokémon's stat stages.
+    pub(crate) fn write_boost(&mut self, pokemon: PokemonId, stat: BoostStat, to: i8) {
+        let boosts = self.state.pokemon_mut(pokemon).boosts_mut();
+        let from = boosts.get(stat);
+        boosts.set(stat, to);
+        if from != to {
+            self.trace_change(|battle| Change::Boost {
+                pokemon: battle.pokemon_ref(pokemon),
+                stat,
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Gives a Pokémon an ability, which makes its ability's state anew.
+    pub(crate) fn write_ability(&mut self, pokemon: PokemonId, to: AbilityId) {
+        let holder = self.state.pokemon(pokemon);
+        let from = holder.ability();
+        if from == to && holder.ability_state == AbilityState::NONE {
+            return;
+        }
+        self.state.pokemon_mut(pokemon).set_ability(to);
+        self.trace_change(|battle| Change::Ability {
+            pokemon: battle.pokemon_ref(pokemon),
+            from,
+            to,
+        });
+    }
+
+    /// Changes what a Pokémon's ability keeps of its own.
+    pub(crate) fn update_ability_state(
+        &mut self,
+        pokemon: PokemonId,
+        change: impl FnOnce(&mut AbilityState),
+    ) {
+        let from = self.state.pokemon(pokemon).ability_state;
+        let mut to = from;
+        change(&mut to);
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_ability_state(to);
+            self.trace_change(|battle| Change::AbilityState {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Takes a Pokémon's item away because it was used up, making it the last it used.
+    pub(crate) fn write_item_used_up(&mut self, pokemon: PokemonId, item: ItemId) {
+        self.state.pokemon_mut(pokemon).use_up_item();
+        self.trace_change(|battle| Change::ItemUsedUp {
+            pokemon: battle.pokemon_ref(pokemon),
+            item,
+        });
+    }
+
+    /// Takes a Pokémon's item away without making it the last it used, as when an Air
+    /// Balloon pops.
+    pub(crate) fn write_item_lost(&mut self, pokemon: PokemonId, item: ItemId) {
+        self.state.pokemon_mut(pokemon).lose_item();
+        self.trace_change(|battle| Change::ItemLost {
+            pokemon: battle.pokemon_ref(pokemon),
+            item,
+        });
+    }
+
+    /// Moves an item from one Pokémon to another, which has none, as Symbiosis does.
+    pub(crate) fn write_item_given(&mut self, from: PokemonId, to: PokemonId, item: ItemId) {
+        self.state.pokemon_mut(from).lose_item();
+        self.state.pokemon_mut(to).set_item(item);
+        self.trace_change(|battle| Change::ItemGiven {
+            from: battle.pokemon_ref(from),
+            to: battle.pokemon_ref(to),
+            item,
+        });
+    }
+
+    /// Sets the number of the state of a Pokémon's ability, item or status.
+    pub(crate) fn write_order(&mut self, pokemon: PokemonId, of: OrderOf, to: StartOrder) {
+        let holder = self.state.pokemon(pokemon);
+        let from = match of {
+            OrderOf::Ability => holder.ability_order(),
+            OrderOf::Item => holder.item_order(),
+            OrderOf::Status => holder.status_order(),
+        };
+        if from == to {
+            return;
+        }
+        set_order(self.state.pokemon_mut(pokemon), of, to);
+        self.trace_change(|battle| Change::StartOrder {
+            pokemon: battle.pokemon_ref(pokemon),
+            of,
+            from,
+            to,
+        });
+    }
+
+    /// Records a Pokémon's Speed, which orders effects.
+    pub(crate) fn write_recorded_speed(&mut self, pokemon: PokemonId, to: i32) {
+        let from = self.state.pokemon(pokemon).recorded_speed();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_recorded_speed(to);
+            self.trace_change(|battle| Change::RecordedSpeed {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Changes a Pokémon into another forme for the rest of the battle, as Showdown's
+    /// `formeChange` does when it's permanent: its species, types and stats become the
+    /// forme's, and its ability becomes the forme's first, as its base ability too, with
+    /// its state made anew. Its recorded Speed becomes its new Speed stat, as Showdown's
+    /// `setSpecies` sets it. Its HP stays as it is (`Pokemon::forme_stats`).
+    pub(crate) fn write_forme(&mut self, pokemon: PokemonId, species: SpeciesId, patch: &Patch) {
+        let data = patch.pokedex[species.data_id()];
+        let stats = self.state.pokemon(pokemon).forme_stats(species, patch);
+        let ability = AbilityId::new(&ps_data::to_id(&data.abilities.first))
+            .expect("a species' abilities exist");
+        let shown = self.tracing().then(|| self.pokemon_ref(pokemon));
+        self.state
+            .pokemon_mut(pokemon)
+            .set_forme(species, &data.types, stats, ability);
+        if let Some(shown) = shown {
+            self.trace_change(|_| Change::Forme {
+                pokemon: shown,
+                species,
+                types: data.types.clone(),
+                stats,
+                base_ability: ability,
+            });
+        }
+        self.write_recorded_speed(pokemon, i32::from(stats.spe));
+        self.write_ability(pokemon, ability);
+    }
+
+    /// Sets the forme a Pokémon can Mega Evolve into.
+    pub(crate) fn write_can_mega(&mut self, pokemon: PokemonId, to: Option<SpeciesId>) {
+        if self.state.pokemon(pokemon).can_mega_evolve() != to {
+            self.state.pokemon_mut(pokemon).set_can_mega(to);
+            self.trace_change(|battle| Change::CanMega {
+                pokemon: battle.pokemon_ref(pokemon),
+                to,
+            });
+        }
+    }
+
+    /// Marks a Pokémon fainted, waiting to be replaced, or takes the mark away as it's
+    /// replaced (`Pokemon::set_marked_fainted`).
+    pub(crate) fn write_marked_fainted(&mut self, pokemon: PokemonId, marked: bool) {
+        let holder = self.state.pokemon(pokemon);
+        if holder.marked_fainted() == marked && holder.status().is_none() {
+            return;
+        }
+        self.state.pokemon_mut(pokemon).set_marked_fainted(marked);
+        self.trace_change(|battle| Change::MarkedFainted {
+            pokemon: battle.pokemon_ref(pokemon),
+            marked,
+        });
+    }
+
+    /// Takes away what lasts only while a Pokémon is on the field, as it leaves:
+    /// Showdown's `clearVolatile` (`Pokemon::leave_field`).
+    pub(crate) fn write_left_field(&mut self, pokemon: PokemonId) {
+        let shown = self.tracing().then(|| self.pokemon_ref(pokemon));
+        self.state.pokemon_mut(pokemon).leave_field();
+        if let Some(pokemon) = shown {
+            self.trace_change(|_| Change::LeftField { pokemon });
+        }
+    }
+
+    /// Sets how many turns a Pokémon has ended on the field since it came in.
+    pub(crate) fn write_active_turns(&mut self, pokemon: PokemonId, to: u16) {
+        let from = self.state.pokemon(pokemon).active_turns();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_active_turns(to);
+            self.trace_change(|battle| Change::ActiveTurns {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Sets who has attacked a Pokémon, oldest first.
+    pub(crate) fn write_attacked_by(&mut self, pokemon: PokemonId, attackers: Vec<Attacker>) {
+        if self.state.pokemon(pokemon).attacked_by() == attackers.as_slice() {
+            return;
+        }
+        let recorded = self.tracing().then(|| attackers.clone());
+        self.state.pokemon_mut(pokemon).set_attacked_by(attackers);
+        if let Some(attackers) = recorded {
+            self.trace_change(|battle| Change::AttackedBy {
+                pokemon: battle.pokemon_ref(pokemon),
+                attackers,
+            });
+        }
+    }
+
+    /// Sets whether a Pokémon can switch out this turn.
+    pub(crate) fn write_trapped(&mut self, pokemon: PokemonId, to: Trapping) {
+        let from = self.state.pokemon(pokemon).trapped;
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_trapped(to);
+            self.trace_change(|battle| Change::Trapped {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Changes what a Pokémon's player isn't told while it's the last on its side's field.
+    pub(crate) fn update_unseen(&mut self, pokemon: PokemonId, change: impl FnOnce(&mut Unseen)) {
+        let from = self.state.pokemon(pokemon).unseen;
+        let mut to = from;
+        change(&mut to);
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_unseen(to);
+            self.trace_change(|battle| Change::Unseen {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+}
+
+/// Sets the number of the state of a Pokémon's ability, item or status, for the writes
+/// and for making a change again.
+pub(super) const fn set_order(pokemon: &mut crate::Pokemon, of: OrderOf, to: StartOrder) {
+    match of {
+        OrderOf::Ability => pokemon.set_ability_order(to),
+        OrderOf::Item => pokemon.set_item_order(to),
+        OrderOf::Status => pokemon.set_status_order(to),
+    }
+}

@@ -36,13 +36,14 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::battle::Battle;
 use crate::state::MOST_ACTIVE_PER_SIDE;
 use crate::step::Unavailable;
-use crate::{BattleState, GameType, MoveId, Position, Slot, StepError, ask};
+use crate::{BattleState, GameType, MoveId, Position, SideId, Slot, StepError, ask};
 
 /// What refused choices have shown one side's player in the current decision.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Revealed {
+pub struct Revealed {
     /// The request has changed since it was first given.
     pub updated: bool,
     /// Each slot's, from the left.
@@ -51,7 +52,7 @@ pub(crate) struct Revealed {
 
 /// What refused choices have shown about one slot's Pokémon.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SlotRevealed {
+pub struct SlotRevealed {
     /// What was hidden because it's the last on its side's field has been shown: its
     /// hidden disabled moves, and that it isn't locked into a move. Showdown's
     /// `updateDisabledRequest`.
@@ -67,11 +68,13 @@ impl BattleState {
     pub(crate) fn revealed(&self, position: Position) -> &SlotRevealed {
         &self.side(position.side).revealed.slots[slot_index(position.slot)]
     }
+}
 
+impl Battle<'_> {
     /// Forgets what refused choices showed, at the start of a new decision.
     pub(crate) fn forget_revealed(&mut self) {
-        for side in &mut self.sides {
-            side.revealed = Revealed::default();
+        for side in SideId::ALL {
+            self.write_revealed(side, Revealed::default());
         }
     }
 }
@@ -120,22 +123,22 @@ pub(crate) fn refuse_disabled(
         .map(|user| state.pokemon(user).unseen)
         .unwrap_or_default();
     let shows = hides(state, position) && (unseen.maybe_disabled || unseen.maybe_locked);
-    let mut next = state.clone();
-    let revealed = &mut next.side_mut(position.side).revealed;
-    let slot = &mut revealed.slots[slot_index(position.slot)];
     let mut changed = false;
-    if shows {
-        slot.shown = true;
-        changed = true;
-    }
-    if !slot.refused.contains(&id) {
-        slot.refused.push(id);
-        changed = true;
-    }
+    let next = state.with_revealed(position.side, |revealed| {
+        let slot = &mut revealed.slots[slot_index(position.slot)];
+        if shows {
+            slot.shown = true;
+            changed = true;
+        }
+        if !slot.refused.contains(&id) {
+            slot.refused.push(id);
+            changed = true;
+        }
+        revealed.updated = true;
+    });
     if !changed {
         return StepError::InvalidChoice(why);
     }
-    revealed.updated = true;
     StepError::UnavailableChoice(Box::new(Unavailable { why, state: next }))
 }
 
@@ -148,10 +151,10 @@ pub(crate) fn refuse_trapped(state: &BattleState, position: Position, why: Strin
     if shown.trapped && !shown.maybe_trapped {
         return StepError::InvalidChoice(why);
     }
-    let mut next = state.clone();
-    let revealed = &mut next.side_mut(position.side).revealed;
-    revealed.slots[slot_index(position.slot)].trapped = true;
-    revealed.updated = true;
+    let next = state.with_revealed(position.side, |revealed| {
+        revealed.slots[slot_index(position.slot)].trapped = true;
+        revealed.updated = true;
+    });
     StepError::UnavailableChoice(Box::new(Unavailable { why, state: next }))
 }
 
@@ -215,7 +218,7 @@ mod tests {
     fn hidden_nasty_plot() -> BattleState {
         let mut state = started();
         for index in [0, 1] {
-            let pokemon = state.pokemon_mut(PokemonId {
+            let pokemon = state.pokemon_for_test(PokemonId {
                 side: SideId::P1,
                 index,
             });
@@ -280,7 +283,7 @@ mod tests {
     fn once_its_partner_faints_the_first_is_the_last() {
         let mut state = hidden_nasty_plot();
         state
-            .pokemon_mut(PokemonId {
+            .pokemon_for_test(PokemonId {
                 side: SideId::P1,
                 index: 1,
             })

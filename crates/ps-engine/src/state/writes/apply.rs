@@ -1,0 +1,138 @@
+//! Making a recorded change again: [`BattleState::apply`], which the parity checker's
+//! trace-consistency test uses to check that a step's changes, made on the state before
+//! it, give the state after it, but for the four things the trace leaves out
+//! (`trace/change.rs`).
+//!
+//! A change that names what happened, such as a Pokémon leaving the field, is made again
+//! from the state as it is, with the same code the step used, so it comes out the same
+//! only if every earlier write was recorded too.
+
+use super::pokemon::set_order;
+use super::side::swap;
+use crate::conditions::{ConditionValue, replay};
+use crate::trace::ConditionChange;
+use crate::{BattleState, Change, Holder, PokemonId};
+
+impl BattleState {
+    /// Makes a change from a step's trace again, on the state as it was just before it.
+    /// Made in order, on the state before the step, a step's changes give the state after
+    /// it, but for the counts that name its rolls, the turn, how far the battle has got
+    /// and the rest of a turn waiting for a switch, which the trace leaves out.
+    ///
+    /// **Unstable until the engine's first release**, as the trace is. It's for checking
+    /// the trace, and for showing the battle partway through a step.
+    ///
+    /// # Panics
+    ///
+    /// If the change can't have come from this state, such as one to a move the Pokémon
+    /// doesn't have.
+    pub fn apply(&mut self, change: &Change) {
+        match change {
+            Change::Boost {
+                pokemon, stat, to, ..
+            } => self.pokemon_mut(pokemon.id).boosts_mut().set(*stat, *to),
+            Change::Hp { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_hp(*to),
+            Change::Pp {
+                pokemon, id, to, ..
+            } => self.move_slot(pokemon.id, *id).pp = *to,
+            Change::MoveUsed { pokemon, id, used } => self.move_slot(pokemon.id, *id).used = *used,
+            Change::Disabled {
+                pokemon,
+                id,
+                disabled,
+                hidden,
+            } => {
+                let slot = self.move_slot(pokemon.id, *id);
+                slot.disabled = *disabled;
+                slot.hidden = *hidden;
+            }
+            Change::Status { pokemon, state, .. } => {
+                *self.pokemon_mut(pokemon.id).status_mut() = Some(*state);
+            }
+            Change::StatusCured { pokemon, .. } => {
+                *self.pokemon_mut(pokemon.id).status_mut() = None;
+            }
+            Change::Condition {
+                on, what, state, ..
+            } => match (state, on) {
+                (ConditionValue::Status(status), Holder::Pokemon(pokemon)) => {
+                    let ended = *what == ConditionChange::Ended;
+                    *self.pokemon_mut(pokemon.id).status_mut() = (!ended).then_some(*status);
+                }
+                _ => replay::apply(self, *on, *what, state),
+            },
+            Change::MarkedFainted { pokemon, marked } => {
+                self.pokemon_mut(pokemon.id).set_marked_fainted(*marked);
+            }
+            Change::Switched { came_in, .. } => {
+                let slot = came_in
+                    .position
+                    .expect("one that came in is on the field")
+                    .slot;
+                swap(&mut self.side_mut(came_in.id.side).lineup, came_in.id, slot);
+            }
+            Change::LeftField { pokemon } => self.pokemon_mut(pokemon.id).leave_field(),
+            Change::Lineup { side, lineup } => self.side_mut(*side).lineup.clone_from(lineup),
+            Change::Forme {
+                pokemon,
+                species,
+                types,
+                stats,
+                base_ability,
+            } => self
+                .pokemon_mut(pokemon.id)
+                .set_forme(*species, types, *stats, *base_ability),
+            Change::CanMega { pokemon, to } => self.pokemon_mut(pokemon.id).set_can_mega(*to),
+            Change::Ability { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_ability(*to),
+            Change::AbilityState { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_ability_state(*to);
+            }
+            Change::ItemUsedUp { pokemon, .. } => self.pokemon_mut(pokemon.id).use_up_item(),
+            Change::ItemLost { pokemon, .. } => self.pokemon_mut(pokemon.id).lose_item(),
+            Change::ItemGiven { from, to, item } => {
+                self.pokemon_mut(from.id).lose_item();
+                self.pokemon_mut(to.id).set_item(*item);
+            }
+            Change::StartOrder {
+                pokemon, of, to, ..
+            } => set_order(self.pokemon_mut(pokemon.id), *of, *to),
+            Change::Numbered { order } => {
+                let next = self.take_start_order(true);
+                assert_eq!(next, *order, "numbers are handed out in order");
+            }
+            Change::RecordedSpeed { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_recorded_speed(*to);
+            }
+            Change::LastMove { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_last_move(*to),
+            Change::MoveWorked {
+                pokemon,
+                this_turn,
+                last_turn,
+            } => self
+                .pokemon_mut(pokemon.id)
+                .set_move_worked(*this_turn, *last_turn),
+            Change::ActiveTurns { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_active_turns(*to);
+            }
+            Change::AttackedBy { pokemon, attackers } => {
+                self.pokemon_mut(pokemon.id)
+                    .set_attacked_by(attackers.clone());
+            }
+            Change::Trapped { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_trapped(*to),
+            Change::Unseen { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_unseen(*to),
+            Change::Revealed { side, revealed } => {
+                self.side_mut(*side).revealed.clone_from(revealed);
+            }
+            // They write nothing of their own.
+            Change::Fainted { .. } | Change::Dragged { .. } => {}
+        }
+    }
+
+    fn move_slot(&mut self, pokemon: PokemonId, id: crate::MoveId) -> &mut crate::MoveSlot {
+        self.pokemon_mut(pokemon)
+            .moves_mut()
+            .iter_mut()
+            .find(|slot| slot.id == id)
+            .expect("only a move the Pokémon has")
+    }
+}
