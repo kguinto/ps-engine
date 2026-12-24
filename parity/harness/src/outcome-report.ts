@@ -1,5 +1,5 @@
 // Counts the outcomes of rolls that `outcomes.ts` sees, and turns them into the `outcomes` that
-// `parity/exercised.json` has: for each question, the answers seen in a scenario, and those
+// `exercised.json` has: for each question, the answers seen in a scenario, and those
 // possible but never seen.
 //
 // What's possible is gathered from every battle, random ones included, since it doesn't depend
@@ -11,7 +11,7 @@
 // calls, would never be complete, so two different answers are enough for it. The damage roll is
 // the exception: it needs all 16.
 //
-// The same can be had from only the scenarios the engine matches, for `parity/verified.json`.
+// The same can be had from only the scenarios the engine matches, for `verified.json`.
 // Random battles never count towards what's verified, not even for the damage roll, which
 // still needs all 16 values there.
 

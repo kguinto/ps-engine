@@ -20,7 +20,8 @@
 //! critical hits, type effectiveness and accuracy, and have side effects. Status moves,
 //! abilities, items and conditions change stats, status and the field. Moves can switch
 //! their user out, drag a Pokémon in at random, or take effect on a later turn. Not
-//! every mechanic is ported yet, and `parity/status.md` has the counts. A battle stops
+//! every mechanic is ported yet, and the
+//! [status page](https://ps-engine-parity.pages.dev/status.html) has the counts. A battle stops
 //! with [`StepError::Unported`], naming what it needed, when it comes to one: for an
 //! ability or item, when a Pokémon holding it comes in. A step that stops gives back, in
 //! a [`StoppedStep`], its log, rolls and trace as far as it got.

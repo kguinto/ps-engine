@@ -54,7 +54,7 @@ pub fn record(names: &[&str]) -> Result<(), String> {
         repo().mark_random_battles_recorded()?;
         coverage::write()?;
     } else {
-        println!("to update parity/exercised.json too, run `cargo xtask parity coverage`");
+        println!("to update exercised.json too, run `cargo xtask parity coverage`");
     }
     Ok(())
 }

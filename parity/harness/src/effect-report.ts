@@ -1,4 +1,4 @@
-// Turns what `measure.ts` measured into each effect's entry in `parity/exercised.json`:
+// Turns what `measure.ts` measured into each effect's entry in `exercised.json`:
 // the battles that ran it, and which of its code didn't run. Whether that's in any battle
 // or only in scenarios is up to the caller, who passes the code that ran.
 

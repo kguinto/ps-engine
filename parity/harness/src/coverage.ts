@@ -1,9 +1,10 @@
-// Writes `parity/exercised.json`: which code of effects, and of Showdown's battle engine,
-// the scenarios run, and which blocks of it they never reach. `cargo xtask parity coverage`
-// runs it, and so does recording everything.
+// Writes `exercised.json`: which code of effects, and of Showdown's battle engine, the
+// scenarios run, and which blocks of it they never reach. `cargo xtask parity coverage` runs
+// it, and so does recording everything. It goes in the status folder it's given,
+// `.cache/parity/status/`, which Git ignores, since CI makes it for each commit.
 //
-// It also writes `parity/verified.json`, the same from only the scenarios the engine matches,
-// as `parity/status.json` has them, so it has to be up to date first. That's what the checker
+// It also writes `verified.json` there, the same from only the scenarios the engine matches,
+// as `status.json` in that folder has them, so it has to be up to date first. That's what the checker
 // counts as verified. Of the effects, it only has those a matching scenario runs.
 //
 // It says what the scenarios exercise, not whether the engine gets it right. Only
@@ -34,10 +35,11 @@
 // finds them anyway. That list doesn't depend on the battles.
 //
 // usage: node parity/harness/src/coverage.ts <versions> <game data> <parity folder>
-//          <random folder> <exclusions> <effect list>
+//          <random folder> <exclusions> <effect list> <status folder>
 //
 // <versions> is JSON: the Showdown builds there are, oldest first. <game data> is
-// ps-data's `data` folder. <effect list> is the file the engine's list goes in.
+// ps-data's `data` folder. <effect list> is the file the engine's list goes in. <status
+// folder> has `status.json`, and gets `exercised.json` and `verified.json`.
 // <exclusions> is a JSON file: what's in `parity/coverage-excluded.toml`, which is left
 // out. It fails if any of that has run, or needs something that Showdown has never had.
 
@@ -75,12 +77,20 @@ process.on('uncaughtException', error => {
   process.exitCode = 1;
 });
 
-const [versionsJson, gameData, parity, randomFolder, exclusions, effectList] =
+const [versionsJson, gameData, parity, randomFolder, exclusions, effectList, statusFolder] =
   process.argv.slice(2);
 
-if (!versionsJson || !gameData || !parity || !randomFolder || !exclusions || !effectList) {
+if (
+  !versionsJson ||
+  !gameData ||
+  !parity ||
+  !randomFolder ||
+  !exclusions ||
+  !effectList ||
+  !statusFolder
+) {
   throw new Error(
-    'usage: coverage.ts <versions> <game data> <parity> <random> <exclusions> <effect list>',
+    'usage: coverage.ts <versions> <game data> <parity> <random> <exclusions> <effect list> <status folder>',
   );
 }
 
@@ -100,7 +110,7 @@ const everyScenario = globSync('scenarios/**/*.json', { cwd: parity })
     scenario: join(parity, file),
     recording: join(parity, file.replace(/^scenarios/, 'recordings')),
   }));
-const statusFile = join(parity, 'status.json');
+const statusFile = join(statusFolder, 'status.json');
 const verdicts = existsSync(statusFile)
   ? (JSON.parse(readFileSync(statusFile, 'utf8')) as { scenarios: Record<string, string> })
       .scenarios
@@ -211,7 +221,7 @@ const { effects, engine } = exercised;
 
 writeEffectList(effectList, callbacks, handledElsewhere);
 
-const output = join(parity, 'exercised.json');
+const output = join(statusFolder, 'exercised.json');
 const before = existsSync(output)
   ? (JSON.parse(readFileSync(output, 'utf8')) as Report).effects
   : {};
@@ -230,7 +240,7 @@ const verifiedEffects = Object.fromEntries(
     .map(([effect, { random: _random, ...entry }]) => [effect, entry]),
 );
 writeFileSync(
-  join(parity, 'verified.json'),
+  join(statusFolder, 'verified.json'),
   reportText({ showdown: version.commit, scenarios: [...matched] }, verifiedEffects, verified),
 );
 

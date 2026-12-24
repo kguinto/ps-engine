@@ -1,6 +1,6 @@
 //! The page about Showdown's battle engine: turn order, damage, switching and the rest of the
 //! code that isn't in any effect. It has how far the battle engine has got, counted in methods,
-//! up to how many are verified (`parity/verified.json`); a table of its classes; the code no scenario runs, by class and method; every answer to its
+//! up to how many are verified (`verified.json`); a table of its classes; the code no scenario runs, by class and method; every answer to its
 //! own rolls (`outcomes.rs`); and what of it isn't counted (`not_counted.rs`).
 //!
 //! It's apart from the effects, with its own totals, so that gaps in one can't hide in the
