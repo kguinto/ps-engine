@@ -8,7 +8,7 @@
 //! engine line is paired with.
 
 use super::{EngineStep, Row, StepView, log_diff};
-use crate::engine_events::{EngineEvent, Level};
+use crate::engine_events::{ChangeLevel, EngineEvent};
 use crate::trace::{CalculationStep, DamageTrace};
 
 impl StepView {
@@ -61,7 +61,10 @@ impl StepView {
     /// engine stopped partway through, what it did after its last line goes right after
     /// that line, where it stopped. Without the engine's log, it all goes at the end.
     #[must_use]
-    pub fn engine_trace_by_showdown_line(&self, changes: Level) -> Vec<(usize, &EngineEvent)> {
+    pub fn engine_trace_by_showdown_line(
+        &self,
+        changes: ChangeLevel,
+    ) -> Vec<(usize, &EngineEvent)> {
         let showdown = self.showdown_log();
         let Some(engine) = self.engine_log() else {
             return self
@@ -185,7 +188,7 @@ pub(crate) mod tests {
         assert!(view.steps[2].engine_trace.is_empty());
         // Each is placed before the line of the log that follows it.
         let lines = view.steps[1].showdown_log();
-        for (before, event) in view.steps[1].engine_trace_by_showdown_line(Level::Internal) {
+        for (before, event) in view.steps[1].engine_trace_by_showdown_line(ChangeLevel::Internal) {
             assert_eq!(before, event.at());
             if let EngineEvent::Handler { effect, .. } = event
                 && effect == "ability:intimidate"
@@ -372,7 +375,7 @@ pub(crate) mod tests {
                 | EngineEvent::Tie { at, .. } => *at += 1,
             }
         }
-        let placed = step.engine_trace_by_showdown_line(Level::Internal);
+        let placed = step.engine_trace_by_showdown_line(ChangeLevel::Internal);
         assert!(!placed.is_empty());
         for (before, event) in placed {
             assert_eq!(before + 1, event.at());
@@ -406,7 +409,7 @@ pub(crate) mod tests {
     fn a_step_stopped_partway_has_its_trace_up_to_where_it_stopped() {
         let mut step = stopped_at_intimidate();
         let stopped = step.engine_log().unwrap().len();
-        let placed = step.engine_trace_by_showdown_line(Level::Internal);
+        let placed = step.engine_trace_by_showdown_line(ChangeLevel::Internal);
         assert!(placed.iter().any(|(_, event)| event.at() == stopped));
         // What it did after its last line goes right after that line, not at the end.
         for (before, event) in placed {
@@ -417,7 +420,7 @@ pub(crate) mod tests {
         };
         *partway = false;
         let showdown = step.showdown_log().len();
-        let at_the_end = step.engine_trace_by_showdown_line(Level::Internal);
+        let at_the_end = step.engine_trace_by_showdown_line(ChangeLevel::Internal);
         assert!(
             at_the_end
                 .iter()
@@ -433,7 +436,7 @@ pub(crate) mod tests {
             partway: true,
         };
         let showdown = step.showdown_log().len();
-        let placed = step.engine_trace_by_showdown_line(Level::Internal);
+        let placed = step.engine_trace_by_showdown_line(ChangeLevel::Internal);
         assert!(!placed.is_empty());
         assert!(placed.iter().all(|(before, _)| *before == showdown));
     }

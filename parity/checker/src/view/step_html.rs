@@ -15,7 +15,7 @@ use std::fmt::Write;
 use super::log_diff::{Pair, pair_up, split_difference};
 use super::row_html::row_html;
 use super::{EngineStep, Row, StepView, engine_event_filter, engine_event_kind};
-use crate::engine_events::{EngineEvent, Level};
+use crate::engine_events::{ChangeLevel, EngineEvent};
 use crate::frame::escape;
 use crate::trace::CalculationStep;
 use crate::verdict::Verdict;
@@ -53,7 +53,7 @@ pub(super) fn step_html(
     let mut engine = step
         .engine_trace
         .iter()
-        .filter(|event| event.is_shown(Level::Player))
+        .filter(|event| event.is_shown(ChangeLevel::Player))
         .peekable();
     // Showdown's rows that led to its next line, waiting for it.
     let mut waiting: Vec<&Row> = Vec::new();

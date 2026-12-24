@@ -1,0 +1,187 @@
+//! The names the viewer gives effects, holders and changes: `ability:intimidate`, `p1a`,
+//! and what a change says in a few words.
+//!
+//! A change is worded as who it's about and what happened, so a line can give them as
+//! fields of their own (`wording.rs` has the line format). [`change_words`] names every
+//! [`Change`] with no catch-all, so a new variant doesn't build until it's worded here.
+//! [`engine_events`](crate::engine_events) uses the names to turn the engine's trace into
+//! the viewer's events.
+
+use ps_engine::{Change, ConditionChange, Effect, Holder, PokemonRef};
+
+use crate::showdown::log::stat_name;
+
+/// An effect as coverage names it: `ability:intimidate`.
+#[must_use]
+pub fn effect_name(effect: Effect) -> String {
+    let kind = match effect {
+        Effect::Move(_) => "move",
+        Effect::Ability(_) => "ability",
+        Effect::Item(_) => "item",
+        Effect::Condition(_) => "condition",
+    };
+    format!("{kind}:{}", effect.name())
+}
+
+/// Where a holder is: `p1a`, or `p1` for a side or a Pokémon off the field.
+#[must_use]
+pub fn holder_name(holder: &Holder) -> Option<String> {
+    match holder {
+        Holder::Pokemon(pokemon) => Some(pokemon.position.map_or_else(
+            || pokemon.looks_like.side.to_string(),
+            |position| position.to_string(),
+        )),
+        Holder::Side(side) => Some(side.to_string()),
+        Holder::Slot(position) => Some(position.to_string()),
+        // The whole field has no place, nor does a kind of holder added later.
+        _ => None,
+    }
+}
+
+/// A change, as who it's about and what happened: `p2a`, `atk 0 → -1`. A change about a
+/// side says `p1`, and one about no one in particular, `field`.
+///
+/// Every kind of change is named here, with no catch-all, so that a new one has to be
+/// worded before the checker builds.
+#[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each kind of change, with no catch-all"
+)]
+pub fn change_words(change: &Change) -> (String, String) {
+    let who = |pokemon: &PokemonRef| holder_name(&Holder::Pokemon(*pokemon)).unwrap_or_default();
+    let move_or_none =
+        |id: Option<ps_engine::MoveId>| id.map_or("none".to_owned(), |id| id.to_string());
+    match change {
+        Change::Boost {
+            pokemon,
+            stat,
+            from,
+            to,
+        } => (who(pokemon), format!("{} {from} → {to}", stat_name(*stat))),
+        Change::Hp { pokemon, from, to } => (who(pokemon), format!("HP {from} → {to}")),
+        Change::Pp {
+            pokemon,
+            id,
+            from,
+            to,
+        } => (who(pokemon), format!("{id} PP {from} → {to}")),
+        Change::Ability { pokemon, from, to } => (who(pokemon), format!("ability {from} → {to}")),
+        Change::ItemUsedUp { pokemon, item } => (who(pokemon), format!("used up {item}")),
+        Change::ItemGiven { from, to, item } => (who(from), format!("gave {item} to {}", who(to))),
+        Change::Status {
+            pokemon, status, ..
+        } => (who(pokemon), format!("status {status:?}")),
+        Change::StatusCured { pokemon, status } => {
+            (who(pokemon), format!("status {status:?} cured"))
+        }
+        Change::Fainted { pokemon } => (who(pokemon), "fainted".to_owned()),
+        Change::Dragged { out, came_in } => (who(out), format!("dragged out for {}", who(came_in))),
+        Change::Condition {
+            on,
+            effect,
+            what,
+            left,
+            ..
+        } => {
+            let left = match (what, left) {
+                (ConditionChange::Ended, _) => "ended".to_owned(),
+                (ConditionChange::Changed, _) => "changed".to_owned(),
+                (_, Some(1)) => "1 turn left".to_owned(),
+                (_, Some(turns)) => format!("{turns} turns left"),
+                (_, None) => "until it's ended".to_owned(),
+            };
+            // Baton Pass's copy says so, as the one it came from ends without a change, and
+            // a condition started again says its state changed.
+            let passed = match what {
+                ConditionChange::Copied => "passed on, ",
+                ConditionChange::Restarted => "started again, ",
+                _ => "",
+            };
+            (
+                holder_name(on).unwrap_or_else(|| "field".to_owned()),
+                format!("{}: {passed}{left}", effect.name()),
+            )
+        }
+        Change::MarkedFainted { pokemon, marked } => {
+            let what = if *marked {
+                "marked fainted"
+            } else {
+                "no longer marked fainted"
+            };
+            (who(pokemon), what.to_owned())
+        }
+        Change::Switched { out, came_in } => {
+            (who(out), format!("switched out for {}", who(came_in)))
+        }
+        Change::LeftField { pokemon } => (who(pokemon), "left the field".to_owned()),
+        Change::Lineup { side, lineup } => {
+            let places: Vec<String> = lineup.iter().map(ToString::to_string).collect();
+            (side.to_string(), format!("lineup {}", places.join(" ")))
+        }
+        Change::Forme {
+            pokemon, species, ..
+        } => (who(pokemon), format!("forme → {species}")),
+        Change::CanMega { pokemon, to } => (
+            who(pokemon),
+            match to {
+                Some(forme) => format!("can Mega Evolve into {forme}"),
+                None => "can't Mega Evolve".to_owned(),
+            },
+        ),
+        Change::ItemLost { pokemon, item } => (who(pokemon), format!("lost {item}")),
+        Change::Disabled {
+            pokemon,
+            id,
+            disabled,
+            hidden,
+        } => {
+            let what = match (disabled, hidden) {
+                (false, _) => "not disabled",
+                (true, false) => "disabled",
+                (true, true) => "disabled out of sight",
+            };
+            (who(pokemon), format!("{id} {what}"))
+        }
+        Change::Trapped { pokemon, from, to } => {
+            (who(pokemon), format!("trapped {from:?} → {to:?}"))
+        }
+        Change::Unseen { pokemon, to, .. } => (who(pokemon), format!("unseen {to:?}")),
+        Change::Revealed { side, revealed } => (side.to_string(), format!("revealed {revealed:?}")),
+        Change::AbilityState { pokemon, from, to } => {
+            (who(pokemon), format!("ability state {from:?} → {to:?}"))
+        }
+        Change::StartOrder {
+            pokemon,
+            of,
+            from,
+            to,
+        } => (
+            who(pokemon),
+            format!("{of:?} start order {from:?} → {to:?}"),
+        ),
+        Change::Numbered { order } => ("field".to_owned(), format!("handed out order {order:?}")),
+        Change::RecordedSpeed { pokemon, from, to } => {
+            (who(pokemon), format!("recorded Speed {from} → {to}"))
+        }
+        Change::LastMove { pokemon, from, to } => (
+            who(pokemon),
+            format!("last move {} → {}", move_or_none(*from), move_or_none(*to)),
+        ),
+        Change::MoveWorked {
+            pokemon,
+            this_turn,
+            last_turn,
+        } => (
+            who(pokemon),
+            format!("move worked: this turn {this_turn}, last turn {last_turn}"),
+        ),
+        Change::ActiveTurns { pokemon, from, to } => {
+            (who(pokemon), format!("active turns {from} → {to}"))
+        }
+        Change::MoveUsed { pokemon, id, used } => (who(pokemon), format!("{id} used {used}")),
+        Change::AttackedBy { pokemon, attackers } => {
+            (who(pokemon), format!("attacked by {attackers:?}"))
+        }
+    }
+}

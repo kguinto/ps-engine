@@ -24,6 +24,7 @@
 
 pub mod battle_files;
 pub mod blockers;
+pub mod change_words;
 pub mod check;
 pub mod choice;
 pub mod ci_reports;

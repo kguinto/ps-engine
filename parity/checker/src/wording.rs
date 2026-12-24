@@ -15,15 +15,13 @@
 //! `grep '|p2a|'` finds what happened to it. A calculation's steps are indented beneath
 //! its line. [`engine_line`] writes the engine's, and [`showdown_line`] Showdown's.
 //!
-//! [`change_words`] names every [`Change`] with no catch-all, so a new variant doesn't
-//! build until it's worded here.
+//! What a change says is in `change_words.rs`.
 
 use std::fmt::Write;
 
-use ps_engine::{Change, ConditionChange, Effect, Holder, Pick, PokemonRef, RollValue};
+use ps_engine::{Pick, RollValue};
 
 use crate::engine_events::{EngineEvent, OrderEntry, RollFrom};
-use crate::showdown::log::stat_name;
 use crate::trace::{
     AccuracyTrace, CalculationStep, DamageTrace, EffectTrace, SpeedTrace, StackFrame,
 };
@@ -219,19 +217,17 @@ pub fn engine_event(event: &EngineEvent) -> String {
             text
         }
         EngineEvent::Order { name, entries, .. } => {
-            let entries: Vec<_> = entries.iter().map(order_entry).collect();
-            format!("{name}: {}", entries.join(" → "))
+            format!("{name}: {}", order_entries(entries))
         }
         EngineEvent::Tie {
             name, tied, rolled, ..
         } => {
-            let groups: Vec<_> = tied.iter().map(|group| group.join(", ")).collect();
             let rolled = if *rolled {
                 ""
             } else {
                 " (not rolled: the order couldn't change anything)"
             };
-            format!("{name}: {}{rolled}", groups.join("; "))
+            format!("{name}: {}{rolled}", tied_groups(tied))
         }
         EngineEvent::Change { who, text, .. } => format!("{who} {text}"),
         EngineEvent::Damage { trace, .. } => damage_summary(trace),
@@ -242,17 +238,34 @@ pub fn engine_event(event: &EngineEvent) -> String {
             numbers,
             ..
         } => {
-            let from = match from {
-                RollFrom::Drawn => {
-                    let numbers: Vec<_> = numbers.iter().map(ToString::to_string).collect();
-                    format!("drawn: {}", numbers.join(", "))
-                }
-                RollFrom::Chosen => "given by name".to_owned(),
-                RollFrom::Likeliest => "the likeliest".to_owned(),
-            };
+            let from = roll_source(*from, numbers);
             format!("{id} = {} ({from})", roll_value(value))
         }
     }
+}
+
+/// Where a roll's value came from, in a few words.
+fn roll_source(from: RollFrom, numbers: &[u32]) -> String {
+    match from {
+        RollFrom::Drawn => {
+            let numbers: Vec<_> = numbers.iter().map(ToString::to_string).collect();
+            format!("drawn: {}", numbers.join(", "))
+        }
+        RollFrom::Chosen => "given by name".to_owned(),
+        RollFrom::Likeliest => "the likeliest".to_owned(),
+    }
+}
+
+/// Each group of tied positions, groups apart by `;`.
+fn tied_groups(tied: &[Vec<String>]) -> String {
+    let groups: Vec<_> = tied.iter().map(|group| group.join(", ")).collect();
+    groups.join("; ")
+}
+
+/// What was put in order, first to last.
+fn order_entries(entries: &[OrderEntry]) -> String {
+    let entries: Vec<_> = entries.iter().map(order_entry).collect();
+    entries.join(" → ")
 }
 
 /// One thing in an order, as Showdown's order shows a move: `p2b nastyplot (priority 0,
@@ -310,181 +323,6 @@ pub fn step_in_words(step: &CalculationStep) -> String {
     text
 }
 
-/// An effect as coverage names it: `ability:intimidate`.
-#[must_use]
-pub fn effect_name(effect: Effect) -> String {
-    let kind = match effect {
-        Effect::Move(_) => "move",
-        Effect::Ability(_) => "ability",
-        Effect::Item(_) => "item",
-        Effect::Condition(_) => "condition",
-    };
-    format!("{kind}:{}", effect.name())
-}
-
-/// Where a holder is: `p1a`, or `p1` for a side or a Pokémon off the field.
-#[must_use]
-pub fn holder_name(holder: &Holder) -> Option<String> {
-    match holder {
-        Holder::Pokemon(pokemon) => Some(pokemon.position.map_or_else(
-            || pokemon.looks_like.side.to_string(),
-            |position| position.to_string(),
-        )),
-        Holder::Side(side) => Some(side.to_string()),
-        Holder::Slot(position) => Some(position.to_string()),
-        // The whole field has no place, nor does a kind of holder added later.
-        _ => None,
-    }
-}
-
-/// A change, as who it's about and what happened: `p2a`, `atk 0 → -1`. A change about a
-/// side says `p1`, and one about no one in particular, `field`.
-///
-/// Every kind of change is named here, with no catch-all, so that a new one has to be
-/// worded before the checker builds.
-#[must_use]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each kind of change, with no catch-all"
-)]
-pub fn change_words(change: &Change) -> (String, String) {
-    let who = |pokemon: &PokemonRef| holder_name(&Holder::Pokemon(*pokemon)).unwrap_or_default();
-    let move_or_none =
-        |id: Option<ps_engine::MoveId>| id.map_or("none".to_owned(), |id| id.to_string());
-    match change {
-        Change::Boost {
-            pokemon,
-            stat,
-            from,
-            to,
-        } => (who(pokemon), format!("{} {from} → {to}", stat_name(*stat))),
-        Change::Hp { pokemon, from, to } => (who(pokemon), format!("HP {from} → {to}")),
-        Change::Pp {
-            pokemon,
-            id,
-            from,
-            to,
-        } => (who(pokemon), format!("{id} PP {from} → {to}")),
-        Change::Ability { pokemon, from, to } => (who(pokemon), format!("ability {from} → {to}")),
-        Change::ItemUsedUp { pokemon, item } => (who(pokemon), format!("used up {item}")),
-        Change::ItemGiven { from, to, item } => (who(from), format!("gave {item} to {}", who(to))),
-        Change::Status {
-            pokemon, status, ..
-        } => (who(pokemon), format!("status {status:?}")),
-        Change::StatusCured { pokemon, status } => {
-            (who(pokemon), format!("status {status:?} cured"))
-        }
-        Change::Fainted { pokemon } => (who(pokemon), "fainted".to_owned()),
-        Change::Dragged { out, came_in } => (who(out), format!("dragged out for {}", who(came_in))),
-        Change::Condition {
-            on,
-            effect,
-            what,
-            left,
-            ..
-        } => {
-            let left = match (what, left) {
-                (ConditionChange::Ended, _) => "ended".to_owned(),
-                (ConditionChange::Changed, _) => "changed".to_owned(),
-                (_, Some(1)) => "1 turn left".to_owned(),
-                (_, Some(turns)) => format!("{turns} turns left"),
-                (_, None) => "until it's ended".to_owned(),
-            };
-            // Baton Pass's copy says so, as the one it came from ends without a change, and
-            // a condition started again says its state changed.
-            let passed = match what {
-                ConditionChange::Copied => "passed on, ",
-                ConditionChange::Restarted => "started again, ",
-                _ => "",
-            };
-            (
-                holder_name(on).unwrap_or_else(|| "field".to_owned()),
-                format!("{}: {passed}{left}", effect.name()),
-            )
-        }
-        Change::MarkedFainted { pokemon, marked } => {
-            let what = if *marked {
-                "marked fainted"
-            } else {
-                "no longer marked fainted"
-            };
-            (who(pokemon), what.to_owned())
-        }
-        Change::Switched { out, came_in } => {
-            (who(out), format!("switched out for {}", who(came_in)))
-        }
-        Change::LeftField { pokemon } => (who(pokemon), "left the field".to_owned()),
-        Change::Lineup { side, lineup } => {
-            let places: Vec<String> = lineup.iter().map(ToString::to_string).collect();
-            (side.to_string(), format!("lineup {}", places.join(" ")))
-        }
-        Change::Forme {
-            pokemon, species, ..
-        } => (who(pokemon), format!("forme → {species}")),
-        Change::CanMega { pokemon, to } => (
-            who(pokemon),
-            match to {
-                Some(forme) => format!("can Mega Evolve into {forme}"),
-                None => "can't Mega Evolve".to_owned(),
-            },
-        ),
-        Change::ItemLost { pokemon, item } => (who(pokemon), format!("lost {item}")),
-        Change::Disabled {
-            pokemon,
-            id,
-            disabled,
-            hidden,
-        } => {
-            let what = match (disabled, hidden) {
-                (false, _) => "not disabled",
-                (true, false) => "disabled",
-                (true, true) => "disabled out of sight",
-            };
-            (who(pokemon), format!("{id} {what}"))
-        }
-        Change::Trapped { pokemon, from, to } => {
-            (who(pokemon), format!("trapped {from:?} → {to:?}"))
-        }
-        Change::Unseen { pokemon, to, .. } => (who(pokemon), format!("unseen {to:?}")),
-        Change::Revealed { side, revealed } => (side.to_string(), format!("revealed {revealed:?}")),
-        Change::AbilityState { pokemon, from, to } => {
-            (who(pokemon), format!("ability state {from:?} → {to:?}"))
-        }
-        Change::StartOrder {
-            pokemon,
-            of,
-            from,
-            to,
-        } => (
-            who(pokemon),
-            format!("{of:?} start order {from:?} → {to:?}"),
-        ),
-        Change::Numbered { order } => ("field".to_owned(), format!("handed out order {order:?}")),
-        Change::RecordedSpeed { pokemon, from, to } => {
-            (who(pokemon), format!("recorded Speed {from} → {to}"))
-        }
-        Change::LastMove { pokemon, from, to } => (
-            who(pokemon),
-            format!("last move {} → {}", move_or_none(*from), move_or_none(*to)),
-        ),
-        Change::MoveWorked {
-            pokemon,
-            this_turn,
-            last_turn,
-        } => (
-            who(pokemon),
-            format!("move worked: this turn {this_turn}, last turn {last_turn}"),
-        ),
-        Change::ActiveTurns { pokemon, from, to } => {
-            (who(pokemon), format!("active turns {from} → {to}"))
-        }
-        Change::MoveUsed { pokemon, id, used } => (who(pokemon), format!("{id} used {used}")),
-        Change::AttackedBy { pokemon, attackers } => {
-            (who(pokemon), format!("attacked by {attackers:?}"))
-        }
-    }
-}
-
 /// A line of a trace, as `[kind|field|field…]`.
 #[must_use]
 pub fn line(kind: &str, fields: &[&str]) -> String {
@@ -522,15 +360,13 @@ pub fn engine_line(event: &EngineEvent) -> String {
             line("handler", &fields)
         }
         EngineEvent::Order { name, entries, .. } => {
-            let entries: Vec<_> = entries.iter().map(order_entry).collect();
-            line("order", &[&name.to_string(), &entries.join(" → ")])
+            line("order", &[&name.to_string(), &order_entries(entries)])
         }
         EngineEvent::Tie {
             name, tied, rolled, ..
         } => {
-            let groups: Vec<_> = tied.iter().map(|group| group.join(", ")).collect();
             let name = name.to_string();
-            let groups = groups.join("; ");
+            let groups = tied_groups(tied);
             if *rolled {
                 line("tie", &[&name, &groups])
             } else {
@@ -550,14 +386,7 @@ pub fn engine_line(event: &EngineEvent) -> String {
             numbers,
             ..
         } => {
-            let from = match from {
-                RollFrom::Drawn => {
-                    let numbers: Vec<_> = numbers.iter().map(ToString::to_string).collect();
-                    format!("drawn: {}", numbers.join(", "))
-                }
-                RollFrom::Chosen => "given by name".to_owned(),
-                RollFrom::Likeliest => "the likeliest".to_owned(),
-            };
+            let from = roll_source(*from, numbers);
             line(
                 "roll",
                 &[&id.to_string(), &format!("{} ({from})", roll_value(value))],

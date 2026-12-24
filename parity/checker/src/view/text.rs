@@ -14,7 +14,7 @@
 use std::fmt::Write;
 
 use super::{EngineStep, Row, Setup, View};
-use crate::engine_events::{EngineEvent, Level};
+use crate::engine_events::{ChangeLevel, EngineEvent};
 use crate::trace::CalculationStep;
 use crate::wording::{
     accuracy_head, accuracy_outcome, calculation_step, damage_head, damage_outcome, draws,
@@ -29,10 +29,10 @@ pub struct Options {
     pub step: Option<usize>,
     /// Color the tags, for a terminal.
     pub color: bool,
-    /// The most hidden of the engine's changes to show: [`Level::Log`] for those in the
-    /// log, [`Level::Player`] (the default) for those its player sees too, and
-    /// [`Level::Internal`] for all.
-    pub changes: Level,
+    /// The most hidden of the engine's changes to show: [`ChangeLevel::Log`] for those in the
+    /// log, [`ChangeLevel::Player`] (the default) for those its player sees too, and
+    /// [`ChangeLevel::Internal`] for all.
+    pub changes: ChangeLevel,
 }
 
 /// The view as text.
@@ -287,6 +287,38 @@ mod tests {
             "{text}"
         );
         assert!(!text.contains('\x1b'));
+    }
+
+    #[test]
+    fn changes_are_shown_up_to_the_level_asked_for() {
+        let view = view();
+        let at = |changes| {
+            text(
+                &view,
+                Options {
+                    changes,
+                    ..Options::default()
+                },
+            )
+        };
+        let (log, player, all) = (
+            at(ChangeLevel::Log),
+            at(ChangeLevel::Player),
+            at(ChangeLevel::Internal),
+        );
+        assert!(log.contains("[change:log|"), "{log}");
+        assert!(!log.contains("[change:player|") && !log.contains("[change:internal|"));
+        assert!(player.contains("[change:player|"), "{player}");
+        assert!(!player.contains("[change:internal|"));
+        assert!(all.contains("[change:internal|"), "{all}");
+        assert_eq!(text(&view, Options::default()), player);
+    }
+
+    #[test]
+    fn the_levels_are_picked_by_name() {
+        assert_eq!(ChangeLevel::from_option("log"), Some(ChangeLevel::Log));
+        assert_eq!(ChangeLevel::from_option("all"), Some(ChangeLevel::Internal));
+        assert_eq!(ChangeLevel::from_option("internal"), None);
     }
 
     #[test]

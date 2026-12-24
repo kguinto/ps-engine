@@ -17,14 +17,14 @@ use ps_engine::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::change_words::{change_words, effect_name, holder_name};
 use crate::trace::{CalculationStep, DamageTrace, EffectTrace};
-use crate::wording::{change_words, effect_name, holder_name};
 
 /// Who Showdown lets see a change, as the viewer keeps it: [`Visibility`] in the engine's
 /// terms. They're in order, from everyone to nobody.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Level {
+pub enum ChangeLevel {
     /// Everyone, in the log.
     Log,
     /// Only its Pokémon's player.
@@ -34,7 +34,18 @@ pub enum Level {
     Internal,
 }
 
-impl Level {
+impl ChangeLevel {
+    /// What `--changes` calls the levels to show up to: `log`, `player` or `all`.
+    #[must_use]
+    pub fn from_option(name: &str) -> Option<Self> {
+        match name {
+            "log" => Some(Self::Log),
+            "player" => Some(Self::Player),
+            "all" => Some(Self::Internal),
+            _ => None,
+        }
+    }
+
     /// How a line names it: `log`, `player` or `internal`.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -46,7 +57,7 @@ impl Level {
     }
 }
 
-impl From<Visibility> for Level {
+impl From<Visibility> for ChangeLevel {
     fn from(visibility: Visibility) -> Self {
         match visibility {
             Visibility::Log => Self::Log,
@@ -103,7 +114,7 @@ pub enum EngineEvent {
         /// Who Showdown lets see it. A view made before changes had one has them all at
         /// the level the view showed then.
         #[serde(default)]
-        level: Level,
+        level: ChangeLevel,
         /// Whom it's about: `p2a`, `p1` for a side, or `field`.
         #[serde(default)]
         who: String,
@@ -174,7 +185,7 @@ impl EngineEvent {
     /// Whether a view that shows changes up to a level shows it: only a change has one,
     /// and the rest of the trace is always shown.
     #[must_use]
-    pub fn is_shown(&self, changes: Level) -> bool {
+    pub fn is_shown(&self, changes: ChangeLevel) -> bool {
         !matches!(self, Self::Change { level, .. } if *level > changes)
     }
 

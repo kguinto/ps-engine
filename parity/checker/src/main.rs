@@ -27,7 +27,7 @@ use std::process::ExitCode;
 use parity::battle_files::BattleFiles;
 use parity::coverage::Coverage;
 use parity::disk::{json_files, read_json, write_file};
-use parity::engine_events::Level;
+use parity::engine_events::ChangeLevel;
 use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
 use parity::pages;
@@ -150,22 +150,18 @@ fn to_json(view: &View) -> String {
 fn render(input: &str, options: &[&str]) -> Result<(), String> {
     let view: View = read_json(Path::new(input))?;
     let mut step = None;
-    let mut changes = Level::Player;
+    let mut changes = ChangeLevel::Player;
     let mut rest = options.iter();
     while let Some(option) = rest.next() {
         match (*option, rest.next()) {
             ("--step", Some(n)) => {
                 step = Some(n.parse().map_err(|_| format!("not a step: {n}"))?);
             }
-            ("--changes", Some(&"log")) => changes = Level::Log,
-            ("--changes", Some(&"player")) => changes = Level::Player,
-            ("--changes", Some(&"all")) => changes = Level::Internal,
-            ("--changes", other) => {
-                return Err(format!(
-                    "--changes is log, player or all, not {}",
-                    other.unwrap_or(&"nothing")
-                ));
+            ("--changes", Some(name)) => {
+                changes = ChangeLevel::from_option(name)
+                    .ok_or_else(|| format!("--changes is log, player or all, not {name}"))?;
             }
+            ("--changes", None) => return Err("--changes is log, player or all".to_owned()),
             _ => return Err(USAGE.to_owned()),
         }
     }
