@@ -118,3 +118,35 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Disable
     })?;
     Ok(disabled)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn id(name: &str) -> MoveId {
+        MoveId::new(name).expect("a move")
+    }
+
+    #[test]
+    fn a_move_disabled_in_sight_stays_so_in_either_order() {
+        let mut shown_first = DisabledMoves::default();
+        shown_first.disable(id("bodyslam"));
+        shown_first.disable_hidden(id("bodyslam"));
+        let mut hidden_first = DisabledMoves::default();
+        hidden_first.disable_hidden(id("bodyslam"));
+        hidden_first.disable(id("bodyslam"));
+        for disabled in [shown_first, hidden_first] {
+            assert!(disabled.shown(id("bodyslam")));
+            assert!(!disabled.hidden(id("bodyslam")));
+        }
+    }
+
+    #[test]
+    fn a_move_disabled_only_out_of_sight_is_hidden() {
+        let mut disabled = DisabledMoves::default();
+        disabled.disable_hidden(id("bodyslam"));
+        assert!(!disabled.shown(id("bodyslam")));
+        assert!(disabled.hidden(id("bodyslam")));
+        assert!(!disabled.hidden(id("nastyplot")));
+    }
+}

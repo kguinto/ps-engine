@@ -11,9 +11,9 @@
 //!   below, such as Compound Eyes, Hustle, Bright Powder and Wide Lens; the order
 //!   matters, as each change is rounded;
 //! - moves with the `gravity` flag, such as High Jump Kick, are disabled as each turn
-//!   starts, in the `DisableMove` event (`disable_move.rs`), and one chosen before it started can't be used:
-//!   `cant|p1a: Snorlax|move: Gravity|High Jump Kick`, at priority 6 in `BeforeMove`,
-//!   after flinching and before Imprison (`use_move.rs`).
+//!   starts, in the `DisableMove` event (`disable_move.rs`), and one chosen before it
+//!   started can't be used: `cant|p1a: Snorlax|move: Gravity|High Jump Kick`, at
+//!   priority 6 in `BeforeMove`, after flinching and before Imprison (`use_move.rs`).
 //!
 //! It counts down in step 27 of the end of the turn, with its sub-order 2, and says so
 //! when it ends. As it starts it brings down every Pokémon held up by Magnet Rise or in
