@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 399 of 1557 |
-| Battle engine scenarios matched | 184 of 196 |
+| Scenarios matched | 404 of 1557 |
+| Battle engine scenarios matched | 185 of 196 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 40 of 47 |
-| &emsp;in `attack/` | 103 of 108 |
+| &emsp;in `attack/` | 104 of 108 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 215 of 1361 |
+| Effect scenarios matched | 219 of 1361 |
 | &emsp;in `ability/` | 55 of 427 |
 | &emsp;in `item/` | 41 of 152 |
-| &emsp;in `move/` | 109 of 634 |
+| &emsp;in `move/` | 113 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,8 +27,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 234 of 331 |
-| Battle engine blocks not run | 0 | 206 |
+| Battle engine methods run in full | 331 of 331 | 235 of 331 |
+| Battle engine blocks not run | 0 | 192 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
 | Effects tested in full | 665 of 665 | 85 of 665 |
 
@@ -70,6 +70,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Synchronize | 7 |
 | unported: item: Leppa Berry | 7 |
 | unported: move: Copycat | 7 |
+| unported: move: Fly | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Snowscape | 7 |
 | unported: move: Stockpile | 7 |
@@ -78,9 +79,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Effect Spore | 6 |
 | unported: item: Gengarite | 6 |
 | unported: move: Aurora Veil | 6 |
-| unported: move: Dragon Darts | 6 |
 | unported: move: Encore | 6 |
-| unported: move: Fly | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
 | unported: move: Mean Look | 6 |
@@ -1187,7 +1186,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/damage-with-stat-stages | match |
 | attack/damp-and-metronome | match |
 | attack/draco-meteor-at-the-lowest-stage | match |
-| attack/dragon-darts-hits-each-foe-once | unported: move: Dragon Darts |
+| attack/dragon-darts-hits-each-foe-once | match |
 | attack/drain-heals-user | match |
 | attack/effects-use-old-speed | match |
 | attack/electric-terrain-and-safeguard | match |
@@ -1726,10 +1725,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/dragon-cheer-on-another-type | match |
 | move/dragon-cheer-raises-critical-hits | match |
 | move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: item: Iron Ball |
-| move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: move: Dragon Darts |
-| move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: move: Dragon Darts |
-| move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: move: Dragon Darts |
-| move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: move: Dragon Darts |
+| move/dragon-darts-hits-the-only-foe-twice-in-singles | match |
+| move/dragon-darts-hits-the-other-foe-twice-after-missing-one | match |
+| move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | match |
+| move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: move: Fly |
 | move/dragon-energy-weaker-when-hurt | unported: move: Dragon Energy |
 | move/dragon-tail-brings-in-intimidate-at-once | match |
 | move/eerie-spell-after-struggle | unported: move: Eerie Spell |
@@ -1964,7 +1963,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/protect-does-not-block-some-moves | match |
 | move/protect-ends-raging-fury-used-twice | unported: move: Raging Fury |
 | move/protect-repeated-fails | match |
-| move/protect-sends-dragon-darts-to-partner | unported: move: Dragon Darts |
+| move/protect-sends-dragon-darts-to-partner | match |
 | move/psych-up-copies-dragon-cheer | unported: move: Psych Up |
 | move/psych-up-copies-stat-changes | unported: move: Focus Energy |
 | move/psychic-fangs-removes-aurora-veil | unported: move: Psychic Fangs |

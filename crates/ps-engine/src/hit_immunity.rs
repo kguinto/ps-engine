@@ -16,7 +16,7 @@ use crate::type_chart;
 use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag, TypeName};
 
 /// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
-/// says so if not. Status moves ignore types unless their data says otherwise, and
+/// says so if not and `say` is on (Dragon Darts keeps quiet, `smart_target.rs`). Status moves ignore types unless their data says otherwise, and
 /// Scrappy's holder's Normal and Fighting moves ignore them. A Ground move affects only
 /// Pokémon on the ground.
 pub(crate) fn immunity(
@@ -24,6 +24,7 @@ pub(crate) fn immunity(
     usable: &Usable,
     user: PokemonId,
     target: PokemonId,
+    say: bool,
 ) -> bool {
     let data = usable.data;
     if data
@@ -57,7 +58,9 @@ pub(crate) fn immunity(
             return true;
         }
     }
-    battle.add(LineKind::Immune, args);
+    if say {
+        battle.add(LineKind::Immune, args);
+    }
     false
 }
 

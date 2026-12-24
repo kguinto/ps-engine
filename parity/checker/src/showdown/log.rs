@@ -218,6 +218,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Turn => "turn",
         LineKind::Upkeep => "upkeep",
         LineKind::Move => "move",
+        LineKind::Anim => "-anim",
         LineKind::Cant => "cant",
         LineKind::Fail => "-fail",
         LineKind::Miss => "-miss",

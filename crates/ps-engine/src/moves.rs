@@ -393,7 +393,8 @@ pub(crate) fn priority(state: &crate::BattleState, user: PokemonId, data: &Move)
 
 /// Whether the engine can hit as many times as a multi-hit attack does: a set number,
 /// or 2 to 5, each at the same target, with one accuracy check or, for a set number,
-/// one for each hit.
+/// one for each hit. Dragon Darts hits a set number of times, which can be at two
+/// targets (`smart_target.rs`).
 fn multihit_ported(data: &Move) -> bool {
     let hits = match data.multihit {
         Some(MultiHit::Fixed(_)) => true,
@@ -403,7 +404,7 @@ fn multihit_ported(data: &Move) -> bool {
     // A move that checks accuracy for each hit, as Triple Axel does, hits a set number
     // of times (`attack.rs`).
     let fixed = matches!(data.multihit, Some(MultiHit::Fixed(_)));
-    hits && (data.multiaccuracy.is_none() || fixed) && data.smart_target.is_none()
+    hits && (data.multiaccuracy.is_none() || fixed) && (data.smart_target.is_none() || fixed)
 }
 
 /// Whether the engine can do what an attack's side effects and stat changes to its user
