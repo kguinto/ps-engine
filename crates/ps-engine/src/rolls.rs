@@ -99,7 +99,8 @@ pub enum RollValue {
     Pick(Pick),
     /// Who goes first, second and so on. Positions left out go last.
     Order(Vec<Position>),
-    /// Which effects apply first, for [`Question::DamageOrder`].
+    /// Which effects apply first, for [`Question::DamageOrder`], and for a tie between
+    /// effects of one Pokémon.
     EffectOrder(Vec<(Position, EffectName)>),
 }
 
@@ -217,13 +218,16 @@ pub enum RollTarget {
     Position(Position),
 }
 
-/// The parts of a move after its hits.
+/// The parts of a move after its hits, or a move stopped before it was used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Stage {
     /// After the last hit.
     AfterHits,
     /// After everything else in the move.
     AfterMove,
+    /// The move was stopped before it was used, as by paralysis: Showdown's
+    /// `MoveAborted`.
+    MoveAborted,
 }
 
 /// A stat that can be raised and lowered in battle.
@@ -452,6 +456,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             None => {}
             Some(Stage::AfterHits) => f.write_str(":after-hits")?,
             Some(Stage::AfterMove) => f.write_str(":after-move")?,
+            Some(Stage::MoveAborted) => f.write_str(":move-aborted")?,
         }
     }
     Ok(())
@@ -530,6 +535,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
         let stage = parts.peek().and_then(|part| match *part {
             "after-hits" => Some(Stage::AfterHits),
             "after-move" => Some(Stage::AfterMove),
+            "move-aborted" => Some(Stage::MoveAborted),
             _ => None,
         });
         if stage.is_some() {

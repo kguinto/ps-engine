@@ -106,8 +106,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
         // Showdown's `MoveAborted`.
-        two_turn::move_aborted(battle, user)?;
-        moves::charge::move_aborted(battle, user, id);
+        two_turn::move_aborted(battle, user, position, id)?;
         return Ok(());
     }
 
