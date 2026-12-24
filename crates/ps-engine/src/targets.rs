@@ -28,10 +28,8 @@
 //! Pokémon to their holder, if it could have been aimed there, saying so after the
 //! `move` line, which names their holder (`drawn`).
 //!
-//! A move aimed its own way (`scripted`), as Counter and Comeuppance are, is chosen with
-//! no target. In doubles Showdown aims it at a foe at random, the roll
-//! `t1:p1a:counter:target`, and then the move's code may aim it elsewhere: at whoever
-//! last hurt its user (`moves/counter.rs`, `moves/comeuppance.rs`).
+//! A move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed as
+//! `scripted_target.rs` says.
 //!
 //! Dragon Darts is aimed in a way of its own, at its target and the target's partner
 //! (`smart_target.rs`).
@@ -46,6 +44,7 @@ use ps_data::MoveFlag;
 use crate::battle::Battle;
 use crate::effects;
 use crate::moves;
+use crate::scripted_target;
 use crate::smart_target;
 use crate::{
     AbilityId, EffectMoment, GameType, Moment, MoveId, MoveTarget, Pick, PokemonId, Position,
@@ -96,14 +95,6 @@ pub(crate) const fn at_field_or_side(kind: MoveTarget) -> bool {
         kind,
         MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
     )
-}
-
-/// Whether a move is aimed only once its user is sure to use it, after the checks that
-/// can stop it: one aimed its own way (`scripted`), in doubles. Showdown picks its foe
-/// when it's chosen, and the harness names that pick only if the move is used.
-pub(crate) fn aimed_late(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bool {
-    battle.state.game_type() == GameType::Doubles
-        && moves::target_type(battle.patch, battle.state.pokemon(user), id) == MoveTarget::Scripted
 }
 
 /// Whether a move aimed this way hits everyone next to its user.
@@ -185,7 +176,7 @@ pub(crate) fn aim(
     }
     let name = roll(battle, Question::Target);
     if kind == MoveTarget::Scripted {
-        return scripted(battle, user, id, name);
+        return scripted_target::aim(battle, user, id, name);
     }
     let smart = smart_target::is(battle.patch.moves[id.as_str()]);
     // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
@@ -193,7 +184,7 @@ pub(crate) fn aim(
     let target = if kind == MoveTarget::RandomNormal {
         random_target(battle, user, kind, name)?
     } else if smart {
-        smart_aimed(battle, user, kind, chosen, name)?
+        smart_target::aimed_at(battle, user, kind, chosen, name)?
     } else {
         match aimed(battle, user, id, kind, position, chosen, name)? {
             Ok(target) => target,
@@ -218,62 +209,6 @@ pub(crate) fn aim(
         aim.smart = still;
     }
     Ok(aim)
-}
-
-/// Who a move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed
-/// at. It's chosen with no target, so Showdown aims it at a foe picked at random by the
-/// roll `name`, in doubles, or at the foe, in singles; then where the move's own code
-/// says, as Comeuppance's `onModifyTarget` does; at a foe picked at random again if a
-/// foe it's aimed at has fainted; then, in doubles, where its user's condition says, as
-/// Counter's `onRedirectTarget` does, or to an ability's holder that draws it.
-///
-/// Showdown picks the first foe when the move is chosen, and again if that foe has
-/// fainted. The engine picks once, when the move is used, from the foes left then, which
-/// gives the same result under the same name.
-fn scripted(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    id: MoveId,
-    name: RollId,
-) -> Result<Aim, StepError> {
-    let kind = MoveTarget::Scripted;
-    let mut target = random_target(battle, user, kind, name)?;
-    if let Some(at) = moves::comeuppance::modify_target(battle, user, id) {
-        target = battle.state.at(at);
-    }
-    if target.is_none_or(|target| target.side != user.side && battle.fainted(target)) {
-        target = random_target(battle, user, kind, name)?;
-    }
-    if battle.state.game_type() == GameType::Doubles
-        && let Some(at) = moves::counter::redirect(battle, user, id)
-    {
-        target = battle.state.at(at);
-    }
-    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
-    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
-    let mut aim = land(battle, target);
-    aim.drawn_by = drawn_by;
-    Ok(aim)
-}
-
-/// Whom a move such as Dragon Darts is aimed at, as Showdown's `getTarget` for it: the
-/// Pokémon chosen, unless it has fainted, even a partner; otherwise a foe at random.
-fn smart_aimed(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    kind: MoveTarget,
-    chosen: Option<Position>,
-    name: RollId,
-) -> Result<Option<PokemonId>, StepError> {
-    match chosen.and_then(|at| battle.state.at(at)) {
-        Some(target) if !battle.fainted(target) => Ok(Some(target)),
-        // In doubles, Showdown aims a move without a target at random when it's chosen,
-        // before the turn's order is known.
-        _ if chosen.is_none() && battle.state.game_type() == GameType::Doubles => {
-            Err(StepError::Unported(Cow::Borrowed("a move aimed at random")))
-        }
-        _ => random_target(battle, user, kind, name),
-    }
 }
 
 /// The foe a spread move's `move` line names: one that hasn't fainted, picked at random
@@ -394,7 +329,7 @@ fn drawer(
 
 /// The Pokémon whose ability draws a move to itself from `target`, and the ability, as
 /// [`drawer`], unless it's `target` itself, which keeps the move without saying so.
-fn drawn(
+pub(crate) fn drawn(
     battle: &Battle<'_>,
     user: PokemonId,
     id: MoveId,
@@ -406,7 +341,7 @@ fn drawn(
 
 /// Who a move aimed at one Pokémon hits: nobody if it's aimed at nobody, or at a
 /// Pokémon that has fainted, as Showdown's `getMoveTargets`.
-fn land(battle: &Battle<'_>, target: Option<PokemonId>) -> Aim {
+pub(crate) fn land(battle: &Battle<'_>, target: Option<PokemonId>) -> Aim {
     match target {
         Some(target) if !battle.fainted(target) => Aim::at(target),
         shown => Aim::nobody(shown),
@@ -417,7 +352,7 @@ fn land(battle: &Battle<'_>, target: Option<PokemonId>) -> Aim {
 /// its user, if the move can be aimed at it; a partner, at random, if it's aimed only at
 /// one; otherwise a foe that hasn't fainted, at random, or the foe on the left if none
 /// is left.
-fn random_target(
+pub(crate) fn random_target(
     battle: &mut Battle<'_>,
     user: PokemonId,
     kind: MoveTarget,

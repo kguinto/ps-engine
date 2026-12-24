@@ -1,5 +1,6 @@
-//! The four coverage levels every effect goes through: listed, has a scenario, ported, verified. They're
-//! shown as totals over all effects, as the columns of the list, and on each effect's page.
+//! The four coverage levels every effect goes through: listed, has a scenario, ported,
+//! verified. They're shown as totals over all effects, as the columns of the list, and on
+//! each effect's page.
 //! The battle engine's page has a strip of its own, counted in methods and with three levels
 //! (listed, run by a scenario, verified; there's no list of which methods the engine has, so
 //! no ported), drawn by [`strip`] too.
@@ -17,7 +18,7 @@ use ps_engine::Porting;
 
 use crate::coverage::Coverage;
 
-/// How far an effect has got in coverage.
+/// One of the four coverage levels, from listed to verified.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum CoverageLevel {
     Listed,

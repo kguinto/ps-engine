@@ -9,7 +9,8 @@
 //! item, its status and its slot's conditions, [`on_side`] for a side's conditions and
 //! [`on_field`] for the field's (pseudo-weathers, weather and terrain), each picking its
 //! event's hook out of every table. Each handler is called with its real holder (a
-//! [`Bearer`]): a Pokémon, a slot, a side or the field. [`Battle::run_event`] does the rest.
+//! [`Bearer`]): a Pokémon, a slot, a side or the field. [`Battle::run_event`] does the
+//! rest.
 //!
 //! It puts the handlers in Showdown's order (`comparePriority`, [`Place`]): by order,
 //! lowest first and none last; by priority, highest first; by their holders' recorded
