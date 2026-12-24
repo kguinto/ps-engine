@@ -12,7 +12,7 @@
 //! It puts the handlers in Showdown's order (`comparePriority`, [`Place`]): by order,
 //! lowest first and none last; by priority, highest first; by their holders' recorded
 //! speed, highest first, where a side or the field has 0; by sub-order, lowest first:
-//! 2 for a Pokémon's condition, 3 for a slot's, 4 for a side's, 5 for the field's, 7
+//! 2 for a Pokémon's condition, 3 for a slot's (none answers these events yet), 4 for a side's, 5 for the field's, 7
 //! for an ability and 8 for an item; and last by start order, which Showdown uses only
 //! for `SwitchIn` and `RedirectTarget` and is 0 otherwise. Handlers still tied are put
 //! in order by the event's effect-order roll, as Showdown shuffles them, never kept in

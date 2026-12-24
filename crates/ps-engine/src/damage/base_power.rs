@@ -17,7 +17,7 @@ use super::steps::{Steps, changed};
 use crate::battle::Battle;
 use crate::event_runner;
 use crate::modifier::Modifier;
-use crate::{Handler, Question, StepError};
+use crate::{Effect, Handler, Question, StepError};
 
 /// The move's power, after effects that change it, as Showdown's `BasePower` event:
 /// each effect's multiplier is chained in order, and the result applied once.
@@ -53,8 +53,10 @@ pub(super) fn base_power(
     let name = hit.roll(battle, Question::PowerOrder);
     battle.run_event(name, found, |battle, handler| {
         // Only the first of two Fairy Auras boosts the move: the first to act marks
-        // itself the move's `auraBooster`.
-        if effects.contains(&handler.effect) {
+        // itself the move's `auraBooster`. Other effects that act on anyone's move would
+        // each boost it.
+        let aura = matches!(handler.effect, Effect::Ability(id) if id.as_str() == "fairyaura");
+        if aura && effects.contains(&handler.effect) {
             return Ok(ControlFlow::Continue(()));
         }
         let holder = handler.pokemon().unwrap_or(hit.user);
