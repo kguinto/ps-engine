@@ -32,7 +32,7 @@ use crate::send_out;
 use crate::state::RestOfTurn;
 use crate::{
     Arg, Choices, Effect, LineKind, Moment, PokemonId, Position, Question, SideChoice, SlotChoice,
-    StepError, Tag, switch_in, turn,
+    StepError, Tag, self_switch, switch_in, turn,
 };
 
 /// Whether the turn is waiting for whom to revive with Revival Blessing.
@@ -71,7 +71,9 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         Arg::Hp(battle.hp_info(revived)),
         Arg::Tag(
             Tag::From,
-            Some(Box::new(Arg::Effect(Effect::Move(rest.source)))),
+            Some(Box::new(Arg::Effect(Effect::Move(
+                self_switch::revival_blessing(),
+            )))),
         ),
     ];
     battle.add_with_hp(revived, LineKind::Heal, args);
@@ -86,7 +88,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             return Ok(());
         }
     }
-    turn::play_moves(battle, rest.moves)
+    turn::play_moves(battle, rest.queue.moves)
 }
 
 /// Switches a Pokémon revived where it fainted back in, as Showdown's queued
@@ -100,14 +102,14 @@ fn come_back(
 ) -> Result<(), StepError> {
     // Showdown sorts only when a move is next. Without one, the switch would come after
     // the end of the turn.
-    if rest.moves.is_empty() {
+    if rest.queue.moves.is_empty() {
         return Err(StepError::Unported(Cow::Borrowed(
             "Revival Blessing on a Pokémon still on the field, as the turn's last move",
         )));
     }
     battle.update_speed();
     battle.count_moment(Question::SwitchOrder);
-    turn::order(battle, &rest.moves)?;
+    turn::order(battle, &rest.queue.moves)?;
     battle.moment = Moment::After(position);
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;

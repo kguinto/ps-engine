@@ -49,6 +49,9 @@ pub(crate) struct Battle<'a> {
     /// A Pokémon whose move has switched it out, with the move, waiting for the move's
     /// action to end (`self_switch.rs`): Showdown's `switchFlag`.
     pub switching_out: Option<(PokemonId, MoveId)>,
+    /// Pokémon with Emergency Exit whose HP has fallen past half since a check last
+    /// looked at them (`emergency_exit.rs`).
+    pub exit_unchecked: Vec<PokemonId>,
     /// What the engine has done so far, for the step's trace.
     pub recorder: Recorder,
     /// The move being used, whose user's Mold Breaker may make others' abilities do
@@ -86,6 +89,7 @@ impl<'a> Battle<'a> {
             faint_queue: Vec::new(),
             forced_out: Vec::new(),
             switching_out: None,
+            exit_unchecked: Vec::new(),
             recorder: Recorder::new(trace),
             active_move: None,
             unsupported: None,

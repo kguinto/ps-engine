@@ -293,6 +293,8 @@ pub enum Handler {
     AllyAfterUseItem,
     /// A move hit the substitute of the effect's holder: `onAfterSubDamage`.
     AfterSubDamage,
+    /// The effect's holder may have lost half its HP: `onEmergencyExit`.
+    EmergencyExit,
 }
 
 impl Handler {
@@ -331,6 +333,7 @@ impl Handler {
             Self::Try => "onTry",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
             Self::AfterSubDamage => "onAfterSubDamage",
+            Self::EmergencyExit => "onEmergencyExit",
         }
     }
 }

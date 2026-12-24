@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| Scenarios matched | 431 of 1559 |
-| Battle engine scenarios matched | 194 of 197 |
+| Scenarios matched | 432 of 1559 |
+| Battle engine scenarios matched | 195 of 197 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 44 of 47 |
+| &emsp;in `turn/` | 45 of 47 |
 | &emsp;in `attack/` | 109 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 237 of 1362 |
@@ -27,8 +27,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 241 of 331 |
-| Battle engine blocks not run | 0 | 176 |
+| Battle engine methods run in full | 331 of 331 | 242 of 331 |
+| Battle engine blocks not run | 0 | 175 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 59 of 63 |
 | Effects tested in full | 665 of 665 | 89 of 665 |
 
@@ -38,8 +38,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 171 | 13 | 623 | 807 |
-| &emsp;Abilities | 64 | 5 | 246 | 315 |
+| Effects with code | 172 | 13 | 622 | 807 |
+| &emsp;Abilities | 65 | 5 | 245 | 315 |
 | &emsp;Items | 40 | 8 | 130 | 178 |
 | &emsp;Moves | 53 | 0 | 227 | 280 |
 | &emsp;Conditions | 14 | 0 | 20 | 34 |
@@ -86,7 +86,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Spikes | 6 |
 | unported: move: Terrain Pulse | 6 |
 | unported: ability: Cute Charm | 5 |
-| unported: ability: Emergency Exit | 5 |
 | unported: ability: Imposter | 5 |
 | unported: ability: Klutz | 5 |
 | unported: ability: Opportunist | 5 |
@@ -120,6 +119,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Unburden | 4 |
 | unported: ability: Water Bubble | 4 |
 | unported: item: Black Belt | 4 |
+| unported: item: Eject Button | 4 |
 | unported: item: Lum Berry | 4 |
 | unported: item: Oran Berry | 4 |
 | unported: item: Victreebelite | 4 |
@@ -163,7 +163,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Zero to Hero | 3 |
 | unported: item: Cheri Berry | 3 |
 | unported: item: Eelektrossite | 3 |
-| unported: item: Eject Button | 3 |
 | unported: item: Focus Band | 3 |
 | unported: item: Meganiumite | 3 |
 | unported: item: Meowsticite | 3 |
@@ -203,6 +202,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Contrary | 2 |
 | unported: ability: Costar | 2 |
 | unported: ability: Electromorphosis | 2 |
+| unported: ability: Emergency Exit, for HP lost other than on coming in or at the end of the turn | 2 |
 | unported: ability: Forecast | 2 |
 | unported: ability: Good as Gold | 2 |
 | unported: ability: Gooey | 2 |
@@ -377,6 +377,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Garchompite | 1 |
 | unported: item: Garchompite Z | 1 |
 | unported: item: Glalitite | 1 |
+| unported: item: Golisopite | 1 |
 | unported: item: Golurkite | 1 |
 | unported: item: Gyaradosite | 1 |
 | unported: item: Hard Stone | 1 |
@@ -504,8 +505,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Moxie | 17 |
 | unported: ability: Aroma Veil | 15 |
 | unported: ability: Infiltrator | 15 |
+| unported: ability: Static | 14 |
 | unported: ability: Pickup | 13 |
-| unported: ability: Static | 13 |
 | unported: item: Mystic Water | 13 |
 | unported: ability: Gluttony | 12 |
 | unported: ability: Justified | 12 |
@@ -614,7 +615,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Cheek Pouch | 3 |
 | unported: ability: Cud Chew | 3 |
 | unported: ability: Dry Skin | 3 |
-| unported: ability: Emergency Exit | 3 |
 | unported: ability: Gooey | 3 |
 | unported: ability: Long Reach | 3 |
 | unported: ability: Mega Launcher | 3 |
@@ -678,6 +678,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Feraligite | 2 |
 | unported: item: Garchompite | 2 |
 | unported: item: Glalitite | 2 |
+| unported: item: Golisopite | 2 |
 | unported: item: Malamarite | 2 |
 | unported: item: Manectite | 2 |
 | unported: item: Metagrossite | 2 |
@@ -816,8 +817,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/effect-spore-sleep | unported: ability: Effect Spore |
 | ability/electric-surge-starts-terrain | match |
 | ability/electromorphosis-charges-up | unported: ability: Electromorphosis |
-| ability/emergency-exit-leaves-below-half | unported: ability: Emergency Exit |
-| ability/emergency-exit-nobody-left | unported: ability: Emergency Exit |
+| ability/emergency-exit-leaves-below-half | unported: ability: Emergency Exit, for HP lost other than on coming in or at the end of the turn |
+| ability/emergency-exit-nobody-left | unported: ability: Emergency Exit, for HP lost other than on coming in or at the end of the turn |
 | ability/fairy-aura-boosts-everyone | unported: item: Floettite |
 | ability/fairy-aura-does-not-stack | unported: item: Floettite |
 | ability/fairy-aura-not-announced-under-mold-breaker | unported: item: Floettite |
@@ -1380,7 +1381,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | item/colbur-berry-halves-dark | match |
 | item/dragon-fang-boosts-dragon | unported: item: Dragon Fang |
 | item/eject-button-kept-by-commanded-dondozo | unported: ability: Unaware |
-| item/eject-button-kept-when-attacker-leaves | unported: ability: Emergency Exit |
+| item/eject-button-kept-when-attacker-leaves | unported: item: Eject Button |
 | item/eject-button-kept-with-nobody-to-switch-to | unported: item: Eject Button |
 | item/eject-button-switches-holder-out | unported: item: Eject Button |
 | item/electric-seed-on-entering-terrain | unported: item: Electric Seed |
@@ -1537,7 +1538,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | mega-stone/gengarite-cannot-be-knocked-off | unported: item: Gengarite |
 | mega-stone/glalitite-cannot-be-knocked-off | unported: item: Glalitite |
 | mega-stone/glimmoranite-cannot-be-knocked-off | unported: ability: Toxic Debris |
-| mega-stone/golisopite-cannot-be-knocked-off | unported: ability: Emergency Exit |
+| mega-stone/golisopite-cannot-be-knocked-off | unported: item: Golisopite |
 | mega-stone/golurkite-cannot-be-knocked-off | unported: ability: Iron Fist |
 | mega-stone/greninjite-cannot-be-knocked-off | unported: ability: Torrent |
 | mega-stone/gyaradosite-cannot-be-knocked-off | unported: item: Gyaradosite |
@@ -2253,7 +2254,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | turn/choice-scarf-and-tailwind | match |
 | turn/chosen-move-runs-out-of-pp | match |
 | turn/disable-and-imprison | match |
-| turn/emergency-exit-on-stealth-rock-during-double-switch | unported: ability: Emergency Exit |
+| turn/emergency-exit-on-stealth-rock-during-double-switch | match |
 | turn/future-sight-ends-the-battle | unported: move: Future Sight |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | match |
 | turn/ice-body-in-sun | match |

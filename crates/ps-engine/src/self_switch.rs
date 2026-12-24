@@ -31,7 +31,7 @@
 use ps_data::SelfSwitch;
 
 use crate::battle::Battle;
-use crate::state::{Progress, RestOfTurn};
+use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::use_move::MoveAction;
 use crate::{MoveId, PokemonId, Slot, StepError};
 
@@ -96,9 +96,13 @@ pub(crate) fn stop(
     slots[user.side.index()][slot] = true;
     battle.state.progress = Progress::Switch(slots);
     battle.state.rest_of_turn = Some(RestOfTurn {
-        moves: actions.to_vec(),
+        queue: TurnQueue {
+            moves: actions.to_vec(),
+            ..TurnQueue::default()
+        },
+        turn_ended: false,
         after: position,
-        source,
+        cause: SwitchCause::Move(source),
     });
     Ok(true)
 }
