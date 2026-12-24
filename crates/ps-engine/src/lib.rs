@@ -7,7 +7,8 @@
 //! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
 //! [`step_with`] can leave out. The trace says which effects' handlers ran, what
 //! changed, each roll, each order that actions and handlers were put in with every tie
-//! met, and each damage calculation step by step.
+//! met, and each damage calculation step by step. The public types are at the crate root,
+//! except the conditions' and their states, which are in [`conditions`].
 //!
 //! **A battle can be started, and turns played until one side has no Pokémon left.**
 //! Setting one up checks that everything in it exists in the patch and works out stats
@@ -91,7 +92,7 @@ mod boosts;
 mod broken_abilities;
 mod changes;
 mod choice;
-mod conditions;
+pub mod conditions;
 mod damage;
 mod dice;
 mod disable_move;
@@ -163,38 +164,98 @@ mod use_move;
 
 pub use attacked_by::Attacker;
 pub use boosts::Boosts;
-pub use choice::{Choices, SideChoice, SlotChoice};
-pub use conditions::{
-    Bounce, Burn, Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState,
-    ConditionValue, Conditions, Confusion, Counter, DragonCheer, EffectState, Field, FlashFire,
-    Flinch, FutureMove, Gem, HelpingHand, Imprison, Ingrain, LightScreen, MagnetRise, Metronome,
-    MustRecharge, Paralysis, PartiallyTrapped, PerishSong, PhantomForce, PseudoWeather, Reflect,
-    RevivalBlessing, Safeguard, SideCondition, Sleep, SlotCondition, StartOrder, Status,
-    StealthRock, Substitute, Tailwind, Terrain, ThroatChop, Toxic, ToxicSpikes, Trapped, Trapper,
-    TwoTurnMove, Volatile, Weather,
-};
-pub use id::{
-    AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,
-};
-pub use log::{Arg, HpInfo, Line, LineKind, LogEntry, PokemonRef, Tag};
-pub use pokemon::{AbilityState, MoveSlot, Pokemon, Trapping, Unseen};
-pub use porting::{Porting, effects_with_code};
-pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
-pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
-pub use request::{ActiveOptions, Locked, MoveOption, PokemonInfo, Request, Requests, SideInfo};
-pub use reveal::{Revealed, SlotRevealed};
-pub use roll_name::{
-    BoostStat, Direction, EffectMoment, Moment, ParseRollIdError, Question, RollId, RollTarget,
-    Stage,
-};
-pub use rolls::{Odds, Pick, Rest, RollOption, RollRecord, RollValue, Rolls};
-pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
-pub use state::{BattleResult, BattleState, Phase, Side};
-pub use step::{
-    MidTurnPlan, StepError, StepOptions, StepOutput, StoppedStep, SwitchReason, TurnInput,
-    TurnOutput, Unavailable, legal_choices, run_turn, step, step_with,
-};
-pub use trace::{
-    CalculationStep, Change, ConditionChange, DamageCalculation, Handler, Holder, OrderEntry,
-    OrderOf, TraceEvent, Visibility,
-};
+pub use choice::Choices;
+pub use choice::SideChoice;
+pub use choice::SlotChoice;
+pub use id::AbilityId;
+pub use id::ConditionId;
+pub use id::Effect;
+pub use id::EffectName;
+pub use id::ItemId;
+pub use id::MoveId;
+pub use id::NatureId;
+pub use id::RegulationId;
+pub use id::SpeciesId;
+pub use log::Arg;
+pub use log::HpInfo;
+pub use log::Line;
+pub use log::LineKind;
+pub use log::LogEntry;
+pub use log::PokemonRef;
+pub use log::Tag;
+pub use pokemon::AbilityState;
+pub use pokemon::MoveSlot;
+pub use pokemon::Pokemon;
+pub use pokemon::Trapping;
+pub use pokemon::Unseen;
+pub use porting::Porting;
+pub use porting::effects_with_code;
+pub use position::ParsePositionError;
+pub use position::PokemonId;
+pub use position::Position;
+pub use position::SideId;
+pub use position::Slot;
+pub use ps_data::GenderName as Gender;
+pub use ps_data::MoveTarget;
+pub use ps_data::PatchId;
+pub use ps_data::StatsTable;
+pub use ps_data::StatusId;
+pub use ps_data::TypeName;
+pub use request::ActiveOptions;
+pub use request::Locked;
+pub use request::MoveOption;
+pub use request::PokemonInfo;
+pub use request::Request;
+pub use request::Requests;
+pub use request::SideInfo;
+pub use reveal::Revealed;
+pub use reveal::SlotRevealed;
+pub use roll_name::BoostStat;
+pub use roll_name::Direction;
+pub use roll_name::EffectMoment;
+pub use roll_name::Moment;
+pub use roll_name::ParseRollIdError;
+pub use roll_name::Question;
+pub use roll_name::RollId;
+pub use roll_name::RollTarget;
+pub use roll_name::Stage;
+pub use rolls::Odds;
+pub use rolls::Pick;
+pub use rolls::Rest;
+pub use rolls::RollOption;
+pub use rolls::RollRecord;
+pub use rolls::RollValue;
+pub use rolls::Rolls;
+pub use spec::BattleSpec;
+pub use spec::GameType;
+pub use spec::PlayerSpec;
+pub use spec::PokemonSet;
+pub use spec::SpecError;
+pub use spec::SpecProblem;
+pub use state::BattleResult;
+pub use state::BattleState;
+pub use state::Phase;
+pub use state::Side;
+pub use step::MidTurnPlan;
+pub use step::StepError;
+pub use step::StepOptions;
+pub use step::StepOutput;
+pub use step::StoppedStep;
+pub use step::SwitchReason;
+pub use step::TurnInput;
+pub use step::TurnOutput;
+pub use step::Unavailable;
+pub use step::legal_choices;
+pub use step::run_turn;
+pub use step::step;
+pub use step::step_with;
+pub use trace::CalculationStep;
+pub use trace::Change;
+pub use trace::ConditionChange;
+pub use trace::DamageCalculation;
+pub use trace::Handler;
+pub use trace::Holder;
+pub use trace::OrderEntry;
+pub use trace::OrderOf;
+pub use trace::TraceEvent;
+pub use trace::Visibility;

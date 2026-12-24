@@ -26,7 +26,7 @@
 //! it.
 //!
 //! It also holds the state struct [`MustRecharge`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;

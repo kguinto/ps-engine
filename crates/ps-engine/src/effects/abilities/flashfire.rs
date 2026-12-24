@@ -15,7 +15,7 @@
 //! (Showdown's `noCopy`). Mold Breaker would ignore the ability, but isn't ported.
 //!
 //! It also holds the state struct [`FlashFire`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use crate::Visibility;
 use crate::arithmetic::Modifier;

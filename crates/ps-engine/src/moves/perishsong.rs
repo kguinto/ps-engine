@@ -24,7 +24,7 @@
 //! Baton Pass passes the condition on, as Showdown has no `noCopy` for it.
 //!
 //! It also holds the state struct [`PerishSong`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
@@ -102,7 +102,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
                     .pokemon(holder)
                     .volatiles()
                     .entry::<PerishSong>()
-                    .and_then(crate::EffectState::duration)
+                    .and_then(crate::conditions::EffectState::duration)
                     .expect("it's still counting down");
                 count(battle, holder, left, false);
             }

@@ -14,7 +14,12 @@ use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState};
 use crate::battle::Battle;
 use crate::effects::Hooks;
-use crate::moves::{lightscreen, reflect, safeguard, stealthrock, tailwind, toxicspikes};
+use crate::moves::lightscreen;
+use crate::moves::reflect;
+use crate::moves::safeguard;
+use crate::moves::stealthrock;
+use crate::moves::tailwind;
+use crate::moves::toxicspikes;
 use crate::{Effect, MoveId, PokemonId, StepError};
 
 /// What an entry hazard does to a Pokémon coming onto its side.

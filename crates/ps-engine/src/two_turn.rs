@@ -35,7 +35,7 @@
 //! seen, as Charge only ends after an Electric move, but it uses a random number.
 //!
 //! It also holds the state structs [`Bounce`], [`PhantomForce`] and [`TwoTurnMove`],
-//! which the matching variants of [`Volatile`](crate::Volatile) wrap.
+//! which the matching variants of [`Volatile`](crate::conditions::Volatile) wrap.
 
 use crate::Visibility;
 use crate::battle::Battle;

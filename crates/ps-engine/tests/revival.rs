@@ -4,11 +4,12 @@
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
 
+use ps_engine::conditions::RevivalBlessing;
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Change, Choices, Gender, LineKind, LogEntry, MoveId,
-    NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request,
-    RevivalBlessing, Rolls, SideChoice, SideId, Slot, SlotChoice, SpeciesId, StatsTable, StepError,
-    StepOutput, TraceEvent, step,
+    NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls,
+    SideChoice, SideId, Slot, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, TraceEvent,
+    step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {

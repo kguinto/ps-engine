@@ -147,7 +147,11 @@ fn a_mega_evolution_comes_before_every_move_and_changes_the_pokemon() {
     assert_eq!(pokemon.stats().atk, 152);
     assert_eq!(pokemon.stats().spe, 50);
     assert_eq!(pokemon.stats().hp, 165);
-    assert!(turn.state.field().weather_is(ps_engine::Weather::Snowscape));
+    assert!(
+        turn.state
+            .field()
+            .weather_is(ps_engine::conditions::Weather::Snowscape)
+    );
     // The leads' abilities and items took 0 to 5, and the new ability's state the next
     // number. Showdown doesn't number weather.
     assert_eq!(pokemon.ability_order().number(), 6);

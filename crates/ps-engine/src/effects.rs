@@ -427,7 +427,7 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
             // A status that acts at the end of the turn, as burn does.
             Effect::Condition(id) => pokemon
                 .status_condition()
-                .is_some_and(|status| crate::ConditionKind::id(status) == id.as_str()),
+                .is_some_and(|status| crate::conditions::ConditionKind::id(status) == id.as_str()),
             Effect::Move(_) => false,
         }
 }
@@ -606,7 +606,7 @@ fn run_on_field(
 /// Abilities and items that need no hooks: Showdown's code for them is only for things
 /// the engine doesn't play yet, such as weight, or the engine checks for them in place,
 /// where they matter.
-const QUIET: [&str; 14] = [
+const QUIET: &[&str] = &[
     // Abilities.
     "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)

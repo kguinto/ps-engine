@@ -19,7 +19,7 @@
 //! which doesn't name it, and stops the move. So the engine doesn't roll for it.
 //!
 //! It also holds the state struct [`Imprison`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

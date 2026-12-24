@@ -17,7 +17,7 @@
 //! `t3:p2a:confusion:hurts-itself` and `t3:p2a:confusion:damage`.
 //!
 //! It also holds the state struct [`Confusion`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use crate::Visibility;
 use ps_data::StatIdExceptHp;

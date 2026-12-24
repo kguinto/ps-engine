@@ -5,10 +5,11 @@
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
 
+use ps_engine::conditions::MagnetRise;
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MagnetRise,
-    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice,
-    SideId, SlotChoice, SpeciesId, StatsTable, StepOutput, Tag, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
+    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice, SideId,
+    SlotChoice, SpeciesId, StatsTable, StepOutput, Tag, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
