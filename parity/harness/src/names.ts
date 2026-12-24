@@ -340,9 +340,9 @@ export class Names {
       (
         run,
         event: string,
-        _target: never,
+        target: never,
         source: never,
-        _effect: never,
+        effect: never,
         _value: never,
         _on: never,
         fast: never,
@@ -356,6 +356,12 @@ export class Names {
 
         if (event === 'AfterMove' && this.#lastUse) {
           name = `${this.#lastUse.name}:after-move:effect-order`;
+        } else if (event === 'MoveAborted' && isPokemon(target)) {
+          // A move stopped before it's used is named as the use it would have been.
+          const slot = (target as Pokemon).getSlot();
+          const { id } = effect as Effect;
+          const n = this.#peek(`${slot}:${id}`);
+          name = `${n > 1 ? `${slot}:${id}#${n}` : `${slot}:${id}`}:move-aborted:effect-order`;
         } else if (event === 'AfterMega') {
           name = this.#now('effect-order');
         } else if (event === 'ModifyDamage' && use && isPokemon(source)) {

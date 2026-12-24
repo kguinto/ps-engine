@@ -13,7 +13,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::{Odds, Position, Rest, RollId, RollOption, RollRecord, RollValue, Rolls, StepError};
+use crate::{
+    EffectName, Odds, Position, Rest, RollId, RollOption, RollRecord, RollValue, Rolls, StepError,
+};
 
 /// The random results of one step.
 pub(crate) struct Dice<'a> {
@@ -102,6 +104,56 @@ impl<'a> Dice<'a> {
                 .zip(&ordered)
                 .flat_map(|(start, end)| numbers_for(start, end))
                 .collect(),
+        });
+        Ok(ordered)
+    }
+
+    /// Puts tied effects in order, as Showdown shuffles tied handlers: for effects of one
+    /// Pokémon, which an order of positions can't tell apart. The group comes in the
+    /// order the likeliest result gives it.
+    pub(crate) fn effect_order(
+        &mut self,
+        id: RollId,
+        group: &[(Position, EffectName)],
+    ) -> Result<Vec<(Position, EffectName)>, StepError> {
+        let chosen = match self.rolls.chosen.get(&id) {
+            Some(RollValue::EffectOrder(order)) => Some(order),
+            Some(_) => {
+                self.unfit.insert(id);
+                None
+            }
+            None => None,
+        };
+        let ordered = if let Some(order) = chosen {
+            self.came_up.insert(id);
+            let mut ordered = group.to_vec();
+            ordered.sort_by_key(|e| order.iter().position(|o| o == e).unwrap_or(usize::MAX));
+            ordered
+        } else {
+            match self.rolls.rest {
+                Rest::Likeliest => group.to_vec(),
+                Rest::List(_) => self.shuffle(group)?,
+            }
+        };
+        let options = permutations(group);
+        let total = u32::try_from(options.len()).expect("ties are between a few effects");
+        self.records.push(RollRecord {
+            id,
+            options: options
+                .into_iter()
+                .map(|value| RollOption {
+                    value: RollValue::EffectOrder(value),
+                    odds: Odds {
+                        numerator: 1,
+                        denominator: total,
+                    },
+                })
+                .collect(),
+            default: RollValue::EffectOrder(group.to_vec()),
+            value: RollValue::EffectOrder(ordered.clone()),
+            chosen: chosen.is_some(),
+            matters: true,
+            numbers: numbers_for(group, &ordered),
         });
         Ok(ordered)
     }
@@ -287,7 +339,7 @@ impl<'a> Dice<'a> {
     }
 
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.
-    fn shuffle(&mut self, group: &[Position]) -> Result<Vec<Position>, StepError> {
+    fn shuffle<T: Copy>(&mut self, group: &[T]) -> Result<Vec<T>, StepError> {
         let mut group = group.to_vec();
         let len = group.len();
         for i in 0..len.saturating_sub(1) {
@@ -344,7 +396,7 @@ const fn random(number: u32, n: u32) -> u32 {
 }
 
 /// The numbers that make [`Dice::shuffle`] turn `start` into `end`.
-fn numbers_for(start: &[Position], end: &[Position]) -> Vec<u32> {
+fn numbers_for<T: Copy + PartialEq>(start: &[T], end: &[T]) -> Vec<u32> {
     let mut group = start.to_vec();
     let len = group.len();
     (0..len.saturating_sub(1))
@@ -379,7 +431,7 @@ fn every_order(groups: &[Vec<Position>]) -> Vec<Vec<Position>> {
     })
 }
 
-fn permutations(items: &[Position]) -> Vec<Vec<Position>> {
+fn permutations<T: Copy>(items: &[T]) -> Vec<Vec<T>> {
     if items.len() <= 1 {
         return vec![items.to_vec()];
     }
