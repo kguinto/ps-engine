@@ -72,7 +72,7 @@ pub(crate) fn stops(
         .map(|&(_, position, _)| (position, damp.name()))
         .collect();
     let holder = if tied.len() > 1 {
-        let order = battle.dice.effect_order(name, &tied)?;
+        let order = battle.dice.effect_order(name, &[tied])?.concat();
         let (position, _) = order[0];
         holders
             .iter()
