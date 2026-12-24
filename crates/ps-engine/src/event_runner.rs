@@ -1,0 +1,370 @@
+//! The event runner: the one place that runs an event's handlers, as Showdown's
+//! `runEvent` does.
+//!
+//! Every kind of effect gives one hook table for the moments it acts at
+//! ([`Hooks`]): an ability, an item, a Pokémon's conditions, a side's conditions and the
+//! field's. Each hook carries Showdown's priority for it, in the effect's own file. An
+//! event's caller collects the handlers of the effects involved, as Showdown's
+//! `findEventHandlers` does: [`on_pokemon`] for a Pokémon's conditions, ability and
+//! item, [`on_side`] for a side's conditions and [`on_field`] for the field's, each
+//! picking its event's hook out of every table. [`Battle::run_event`] does the rest.
+//!
+//! It puts the handlers in Showdown's order (`comparePriority`, [`Place`]): by order,
+//! lowest first and none last; by priority, highest first; by their holders' recorded
+//! speed, highest first, where a side or the field has 0; by sub-order, lowest first:
+//! 2 for a Pokémon's condition, 3 for a slot's, 4 for a side's, 5 for the field's, 7
+//! for an ability and 8 for an item; and last by start order, which Showdown uses only
+//! for `SwitchIn` and `RedirectTarget` and is 0 otherwise. Handlers still tied are put
+//! in order by the event's effect-order roll, as Showdown shuffles them, never kept in
+//! the order they were found. Then each runs in turn: an ability or item its holder has
+//! lost since, or whose holder has fainted, is passed over, each one that runs goes in
+//! the trace, and a handler can end the event early, as Showdown's does by returning a
+//! falsy value. Every handler can return an error, which stops the battle.
+//!
+//! An event names the roll for its ties after the hit it's part of, such as
+//! `t3:p1a:earthquake:p2b:power-order`, which the harness gives Showdown's shuffle too
+//! (`names.ts`).
+//!
+//! # The move's own handler
+//!
+//! For a few events, `BasePower` and `Damage` among them, Showdown's `runEvent` is
+//! called with `onEffect`, and adds the handler of the event's effect, the move being
+//! used, such as `onBasePower`, to the list before sorting it, with the event's target
+//! as its holder. So it doesn't simply run first: it's sorted with the rest, by its own
+//! priority (`onBasePowerPriority`, 0 if it has none), then the recorded speed of the
+//! event's target (the attacker for `BasePower`, the Pokémon losing HP for `Damage`),
+//! then sub-order 0, which puts it ahead of every condition, ability and item at the
+//! same priority and speed. No ported move has a handler for these events yet; one
+//! joins the list here with that place.
+
+use std::borrow::Cow;
+use std::cmp::Ordering;
+use std::ops::ControlFlow;
+
+use crate::battle::Battle;
+use crate::conditions::ConditionKind;
+use crate::effects::{self, Hooks};
+use crate::trace::{Bearer, OrderEntry};
+use crate::{Effect, EffectName, Handler, PokemonId, Position, RollId, SideId, Slot, StepError};
+
+/// Where a handler goes in its event's order, as Showdown's `comparePriority` compares
+/// them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Place {
+    /// Showdown's `order`: lower goes first, and none goes last.
+    pub order: Option<u8>,
+    /// Higher goes first.
+    pub priority: i8,
+    /// Its holder's recorded speed, or 0 for a side or the field: higher goes first.
+    pub speed: i32,
+    /// Showdown's sub-order for its kind of effect: lower goes first.
+    pub sub_order: u8,
+    /// When its state started (`StartOrder`), for the events Showdown orders by it:
+    /// lower goes first. 0 for every other event.
+    pub start: u32,
+}
+
+impl Ord for Place {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let order = |place: &Self| place.order.map_or(u16::MAX, u16::from);
+        order(self)
+            .cmp(&order(other))
+            .then(other.priority.cmp(&self.priority))
+            .then(other.speed.cmp(&self.speed))
+            .then(self.sub_order.cmp(&other.sub_order))
+            .then(self.start.cmp(&other.start))
+    }
+}
+
+impl PartialOrd for Place {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// One handler of an event: whose effect it is, which, and what it does.
+pub(crate) struct Found<T> {
+    pub holder: Bearer,
+    pub effect: Effect,
+    /// Which of the effect's handlers it is, for the trace.
+    pub handler: Handler,
+    pub place: Place,
+    /// Whether it runs only if its holder still has the effect: for an ability or item.
+    held: bool,
+    pub hook: T,
+}
+
+impl<T> Found<T> {
+    /// The Pokémon whose effect it is, or `None` for a side's or the field's.
+    pub(crate) const fn pokemon(&self) -> Option<PokemonId> {
+        match self.holder {
+            Bearer::Pokemon(id) => Some(id),
+            _ => None,
+        }
+    }
+}
+
+/// The handlers a Pokémon's effects give for an event: its conditions', in the order
+/// they started, then its ability's and its item's (`effects::of`). `which` picks each
+/// one's hook, with its priority, out of its hook table.
+pub(crate) fn on_pokemon<T>(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    handler: Handler,
+    which: impl Fn(&Hooks) -> Option<(i8, T)>,
+) -> Vec<Found<T>> {
+    let speed = battle.state.pokemon(holder).recorded_speed();
+    let place = |priority, sub_order| Place {
+        order: None,
+        priority,
+        speed,
+        sub_order,
+        start: 0,
+    };
+    let mut found = Vec::new();
+    for state in battle.state.pokemon(holder).volatiles().iter() {
+        if let Some((priority, hook)) = which(state.condition().events()) {
+            found.push(Found {
+                holder: Bearer::Pokemon(holder),
+                effect: state.condition().effect(),
+                handler,
+                place: place(priority, 2),
+                held: false,
+                hook,
+            });
+        }
+    }
+    for (effect, hooks) in effects::of(battle, holder) {
+        if let Some((priority, hook)) = which(&hooks) {
+            found.push(Found {
+                holder: Bearer::Pokemon(holder),
+                effect,
+                handler,
+                place: place(priority, effects::sub_order(effect)),
+                held: true,
+                hook,
+            });
+        }
+    }
+    found
+}
+
+/// The handlers a side's conditions give for an event, in the order they started. A side
+/// has no Speed.
+pub(crate) fn on_side<T>(
+    battle: &Battle<'_>,
+    side: SideId,
+    handler: Handler,
+    which: impl Fn(&Hooks) -> Option<(i8, T)>,
+) -> Vec<Found<T>> {
+    let conditions = battle.state.side(side).conditions();
+    conditions
+        .iter()
+        .filter_map(|state| {
+            let (priority, hook) = which(state.condition().events())?;
+            Some(Found {
+                holder: Bearer::Side(side),
+                effect: state.condition().effect(),
+                handler,
+                place: Place {
+                    order: None,
+                    priority,
+                    speed: 0,
+                    sub_order: 4,
+                    start: 0,
+                },
+                held: false,
+                hook,
+            })
+        })
+        .collect()
+}
+
+/// The handlers the field's conditions give for an event: so far only the terrain has
+/// any. The field has no Speed.
+pub(crate) fn on_field<T>(
+    battle: &Battle<'_>,
+    handler: Handler,
+    which: impl Fn(&Hooks) -> Option<(i8, T)>,
+) -> Vec<Found<T>> {
+    let Some(terrain) = battle.state.field().terrain().map(|t| *t.condition()) else {
+        return Vec::new();
+    };
+    which(terrain.events())
+        .map(|(priority, hook)| Found {
+            holder: Bearer::Field,
+            effect: terrain.effect(),
+            handler,
+            place: Place {
+                order: None,
+                priority,
+                speed: 0,
+                sub_order: 5,
+                start: 0,
+            },
+            held: false,
+            hook,
+        })
+        .into_iter()
+        .collect()
+}
+
+impl Battle<'_> {
+    /// Runs an event's handlers in Showdown's order, settling ties with the roll `name`:
+    /// each that's still there goes in the trace, then `run` runs it, and can end the
+    /// event.
+    ///
+    /// # Errors
+    ///
+    /// If a handler returns one, if a roll can't be made, or if handlers are tied with
+    /// one on the whole field, which the recordings can't name.
+    pub(crate) fn run_event<T>(
+        &mut self,
+        name: RollId,
+        mut found: Vec<Found<T>>,
+        mut run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
+    ) -> Result<(), StepError> {
+        // Stable, so the likeliest order of a tie is the order the handlers were found.
+        found.sort_by_key(|f| f.place);
+        let order = self.settle_ties(name, &found)?;
+        if found.len() > 1 {
+            self.trace_order(name, |battle| {
+                order
+                    .iter()
+                    .filter_map(|&i| battle.order_entry(&found[i]))
+                    .collect()
+            });
+        }
+        for i in order {
+            let handler = &found[i];
+            if handler.held && !self.still_held(handler) {
+                continue;
+            }
+            self.trace_handler(handler.effect, handler.holder, handler.handler);
+            if run(self, handler)?.is_break() {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// The order to run sorted handlers in, by their indexes, with each group of tied
+    /// ones put in order by the event's roll.
+    fn settle_ties<T>(
+        &mut self,
+        name: RollId,
+        found: &[Found<T>],
+    ) -> Result<Vec<usize>, StepError> {
+        let mut order: Vec<usize> = (0..found.len()).collect();
+        let groups: Vec<Vec<usize>> = order
+            .chunk_by(|&a, &b| found[a].place == found[b].place)
+            .filter(|group| group.len() > 1)
+            .map(<[usize]>::to_vec)
+            .collect();
+        if groups.is_empty() {
+            return Ok(order);
+        }
+        let mut named = Vec::with_capacity(groups.len());
+        for group in &groups {
+            let group_named = group
+                .iter()
+                .map(|&i| self.identity(&found[i]))
+                .collect::<Option<Vec<_>>>()
+                .ok_or(StepError::Unported(Cow::Borrowed(
+                    "a tie with an effect on the whole field",
+                )))?;
+            named.push(group_named);
+        }
+        let positions: Vec<Vec<Position>> = named
+            .iter()
+            .map(|group| group.iter().map(|&(position, _)| position).collect())
+            .collect();
+        self.trace_tie(name, &positions, true);
+        let settled = self.dice.effect_order(name, &named)?;
+        for ((group, identities), settled) in groups.iter().zip(&named).zip(settled) {
+            for (&place, identity) in group.iter().zip(settled) {
+                let from = identities
+                    .iter()
+                    .position(|&other| other == identity)
+                    .expect("a tie is settled in an order of the same effects");
+                order[place] = group[from];
+            }
+        }
+        Ok(order)
+    }
+
+    /// How a tie's roll names a handler: by its holder's position, a side's first, and
+    /// its effect. `None` for the field's, or a Pokémon's that isn't on the field.
+    fn identity<T>(&self, found: &Found<T>) -> Option<(Position, EffectName)> {
+        let position = match found.holder {
+            Bearer::Pokemon(id) => self.state.position(id)?,
+            Bearer::Side(side) => Position::new(side, Slot::A),
+            Bearer::Slot(position) => position,
+            Bearer::Field => return None,
+        };
+        Some((position, found.effect.name()))
+    }
+
+    /// A handler as the trace shows it in an order, or `None` for the field's.
+    fn order_entry<T>(&self, found: &Found<T>) -> Option<OrderEntry> {
+        let (position, _) = self.identity(found)?;
+        Some(OrderEntry {
+            position,
+            what: Some(found.effect),
+            priority: Some(found.place.priority),
+            fraction: None,
+            speed: Some(found.place.speed),
+            sub_order: Some(found.place.sub_order),
+        })
+    }
+
+    /// Whether a handler's holder still has its ability or item, and hasn't fainted.
+    fn still_held<T>(&self, found: &Found<T>) -> bool {
+        found
+            .pokemon()
+            .is_some_and(|holder| effects::still_has(self, holder, found.effect))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn place(priority: i8, speed: i32, sub_order: u8) -> Place {
+        Place {
+            order: None,
+            priority,
+            speed,
+            sub_order,
+            start: 0,
+        }
+    }
+
+    #[test]
+    fn places_compare_as_showdown_compares_handlers() {
+        let mut places = vec![
+            place(0, 50, 8),
+            place(0, 50, 7),
+            place(0, 100, 8),
+            place(1, 0, 8),
+            Place {
+                order: Some(3),
+                ..place(-5, 0, 9)
+            },
+        ];
+        places.sort();
+        assert_eq!(
+            places,
+            [
+                Place {
+                    order: Some(3),
+                    ..place(-5, 0, 9)
+                },
+                place(1, 0, 8),
+                place(0, 100, 8),
+                place(0, 50, 7),
+                place(0, 50, 8),
+            ]
+        );
+    }
+}

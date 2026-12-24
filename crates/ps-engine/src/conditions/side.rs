@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState};
 use crate::battle::Battle;
+use crate::effects::Hooks;
 use crate::moves::{lightscreen, reflect, safeguard, stealthrock, tailwind, toxicspikes};
 use crate::{Effect, MoveId, PokemonId, StepError};
 
@@ -38,6 +39,18 @@ pub enum SideCondition {
 }
 
 impl SideCondition {
+    /// What it does at the moments the event runner runs (`event_runner.rs`).
+    pub(crate) const fn events(&self) -> &'static Hooks {
+        match self {
+            Self::LightScreen(_) => &lightscreen::EVENTS,
+            Self::Reflect(_) => &reflect::EVENTS,
+            Self::Safeguard(_)
+            | Self::StealthRock(_)
+            | Self::Tailwind(_)
+            | Self::ToxicSpikes(_) => &Hooks::NONE,
+        }
+    }
+
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
             Self::LightScreen(_) => &lightscreen::CONDITION,
