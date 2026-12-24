@@ -20,10 +20,10 @@
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
-use crate::state::Progress;
+use crate::state::{Progress, SwitchCause};
 use crate::{
-    Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError, next_turn,
-    revival, switch_in, turn, turn_choice,
+    Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError,
+    emergency_exit, next_turn, revival, switch_in, turn, turn_choice,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -36,21 +36,36 @@ pub(crate) fn play(
     if revival::waiting(battle) {
         return revival::play(battle, choices);
     }
+    let rest = battle.state.rest_of_turn.clone();
     let mut switches = Vec::new();
     for side in SideId::ALL {
+        // Pokémon that switches still to come will bring in are taken.
+        let queued: Vec<u8> = rest
+            .iter()
+            .flat_map(|rest| &rest.queue.switches)
+            .filter(|switch| switch.target.side == side)
+            .map(|switch| place(battle, switch.target))
+            .collect();
         switches.extend(read_side(
             battle,
             side,
             slots[side.index()],
             choices.side(side),
+            queued,
         )?);
     }
+    battle.state.rest_of_turn = None;
     battle.update_speed();
-    // A switch partway through the turn is named after the Pokémon whose move made it.
-    let rest = battle.state.rest_of_turn.take();
-    battle.moment = rest
-        .as_ref()
-        .map_or(Moment::End, |rest| Moment::After(rest.after));
+    // A switch partway through the turn is named after the Pokémon whose move made it,
+    // or the moment Emergency Exit acted at.
+    battle.moment = match &rest {
+        None => Moment::End,
+        Some(rest) => match rest.cause {
+            SwitchCause::ExitAtEnd => Moment::End,
+            SwitchCause::Move(_) => Moment::After(rest.after),
+            SwitchCause::ExitOnSwitchIn => Moment::SwitchIn,
+        },
+    };
     let switches = turn::switch_order(battle, switches)?;
     battle.add(crate::LineKind::Spacer, Vec::new());
     let mut entering = Vec::new();
@@ -60,7 +75,11 @@ pub(crate) fn play(
             .position(switch.user)
             .expect("it's on the field");
         battle.moment = Moment::After(position);
-        send_out::replace(battle, *switch, rest.as_ref().map(|rest| rest.source));
+        send_out::replace(
+            battle,
+            *switch,
+            rest.as_ref().and_then(|rest| rest.cause.the_move()),
+        );
         entering.push(switch.target);
         battle.resolve_faints(true, true);
         if battle.state.ended() {
@@ -70,6 +89,10 @@ pub(crate) fn play(
             battle.check_waiting()?;
         }
     }
+    let before: Vec<(PokemonId, u16)> = entering
+        .iter()
+        .map(|id| (*id, battle.state.pokemon(*id).hp()))
+        .collect();
     switch_in::run(battle, &entering)?;
     if battle.state.ended() {
         return Ok(());
@@ -78,8 +101,12 @@ pub(crate) fn play(
     if battle.state.ended() {
         return Ok(());
     }
-    if let Some(rest) = rest {
-        return turn::play_moves(battle, rest.moves);
+    let queue = rest.filter(|rest| !rest.turn_ended).map(|rest| rest.queue);
+    if emergency_exit::after_switch_in(battle, &before, queue.clone())? {
+        return Ok(());
+    }
+    if let Some(queue) = queue {
+        return turn::play_queue(battle, queue);
     }
     if let Some(slots) = battle.mark_for_replacement() {
         battle.state.progress = Progress::Switch(slots);
@@ -89,11 +116,14 @@ pub(crate) fn play(
 }
 
 /// One side's replacements, read as Showdown's `choose` reads them in a switch request.
+/// `queued` are the places in the lineup of the Pokémon that switches still to come
+/// will bring in, which can't be chosen.
 fn read_side(
     battle: &Battle<'_>,
     side: SideId,
     flags: [bool; 2],
     choice: Option<&SideChoice>,
+    queued: Vec<u8>,
 ) -> Result<Vec<SwitchAction>, StepError> {
     let invalid = |why: String| StepError::InvalidChoice(format!("{side}: {why}"));
     if !flags.contains(&true) {
@@ -129,7 +159,7 @@ fn read_side(
         index: 0,
         switches_left: flagged.min(bench),
         passes_left: flagged - flagged.min(bench),
-        chosen: Vec::new(),
+        chosen: queued,
         actions: Vec::new(),
     };
     for &slot in list {
@@ -210,10 +240,12 @@ impl Chooser<'_, '_> {
         let place = match place {
             Some(place) => place,
             None if self.switches_left == 0 => return self.pass(),
+            // Showdown looks past the end of the lineup when every Pokémon left is
+            // taken by a switch still to come.
             None => *bench(self.battle, self.side)
                 .iter()
                 .find(|place| !self.chosen.contains(place))
-                .expect("there's someone to bring in while a switch is left"),
+                .ok_or_else(|| self.invalid("it has nobody left to bring in"))?,
         };
         let target = turn_choice::read_switch(self.battle, position, place, &self.chosen)?;
         if self.switches_left == 0 {
@@ -230,6 +262,16 @@ impl Chooser<'_, '_> {
         self.index += 1;
         Ok(())
     }
+}
+
+/// The place of a Pokémon in its side's lineup.
+fn place(battle: &Battle<'_>, id: PokemonId) -> u8 {
+    let lineup = battle.state.side(id.side).lineup();
+    let place = lineup
+        .iter()
+        .position(|&index| index == id.index)
+        .expect("it's in its side's lineup");
+    u8::try_from(place).expect("a lineup has at most 6")
 }
 
 /// The places in a side's lineup of the Pokémon off the field that can come in.

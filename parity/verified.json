@@ -412,6 +412,7 @@
  "turn/choice-scarf-and-tailwind",
  "turn/chosen-move-runs-out-of-pp",
  "turn/disable-and-imprison",
+ "turn/emergency-exit-on-stealth-rock-during-double-switch",
  "turn/gigaton-hammer-cannot-be-used-twice-in-a-row",
  "turn/ice-body-in-sun",
  "turn/last-pokemon-knocked-out-wins",
@@ -454,6 +455,7 @@
   "ability:drizzle": {"scenarios":["ability/drizzle-starts-rain","ability/trace-copies-drizzle","condition/rain-from-drizzle","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/swift-swim-and-tailwind"],"subject_of":["ability/drizzle-starts-rain","ability/trace-copies-drizzle","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"]},
   "ability:drought": {"scenarios":["ability/drought-starts-sun","attack/solar-power-and-choice-specs","attack/solar-power-and-thick-fat","condition/sun-from-drought","condition/sun-prevents-freezing","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/chlorophyll-and-choice-scarf","turn/chlorophyll-and-paralysis","turn/ice-body-in-sun"],"subject_of":["ability/drought-starts-sun","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied"]},
   "ability:electricsurge": {"scenarios":["ability/electric-surge-starts-terrain","ability/levitate-not-kept-awake-by-electric-terrain","attack/charge-and-electric-terrain","attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/sweet-veil-and-electric-terrain","move/electric-terrain-from-electric-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["ability/electric-surge-starts-terrain","move/electric-terrain-from-electric-surge","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"]},
+  "ability:emergencyexit": {"scenarios":["turn/emergency-exit-on-stealth-rock-during-double-switch"],"missed":{"onEmergencyExit":["return;","return; (2)"]},"subject_of":["turn/emergency-exit-on-stealth-rock-during-double-switch"]},
   "ability:fairyaura": {"scenarios":["attack/technician-and-fairy-aura"],"missed":{"onStart":["return;"],"onAnyBasePower":["return;","?.hasAbility","return; (2)"]},"subject_of":["attack/technician-and-fairy-aura"]},
   "ability:flamebody": {"scenarios":["condition/burn-from-flame-body"],"outcomes":{"activates":{"seen":[true],"missing":[false]}}},
   "ability:flashfire": {"scenarios":["ability/flash-fire-boosts-physical","ability/flash-fire-boosts-special"],"subject_of":["ability/flash-fire-boosts-physical","ability/flash-fire-boosts-special"]},
@@ -586,7 +588,7 @@
   "move:safeguard": {"scenarios":["attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/insomnia-and-safeguard","move/safeguard-stops-added-confusion"],"missed":{"condition.onTryAddVolatile":["&& !target.isAlly(source)","return; (2)","|| status.id === \"yawn\"","this.add(\"-activate\", target, \"move: Safeguard\");"]},"not_run":["condition.onSetStatus","condition.onSideEnd"],"subject_of":["attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/insomnia-and-safeguard","move/safeguard-stops-added-confusion"]},
   "move:shedtail": {"scenarios":["move/shed-tail-fails-at-low-hp","move/shed-tail-fails-behind-substitute","move/shed-tail-fails-with-no-one-left","move/shed-tail-leaves-substitute","move/substitute-left-by-shed-tail"],"subject_of":["move/shed-tail-fails-at-low-hp","move/shed-tail-fails-behind-substitute","move/shed-tail-fails-with-no-one-left","move/shed-tail-leaves-substitute"]},
   "move:spite": {"scenarios":["move/disable-fails-without-pp","move/spite-drains-pp","move/spite-has-no-effect-on-struggle","turn/chosen-move-runs-out-of-pp"],"subject_of":["move/spite-drains-pp","move/spite-has-no-effect-on-struggle"]},
-  "move:stealthrock": {"scenarios":["move/stealth-rock-hurts-by-type","turn/stealth-rock-knocks-out-a-pokemon-coming-in"],"subject_of":["move/stealth-rock-hurts-by-type"]},
+  "move:stealthrock": {"scenarios":["move/stealth-rock-hurts-by-type","turn/emergency-exit-on-stealth-rock-during-double-switch","turn/stealth-rock-knocks-out-a-pokemon-coming-in"],"subject_of":["move/stealth-rock-hurts-by-type","turn/emergency-exit-on-stealth-rock-during-double-switch"]},
   "move:steelbeam": {"scenarios":["move/steel-beam-costs-hp"],"missed":{"onMoveFail":["return;"]},"subject_of":["move/steel-beam-costs-hp"]},
   "move:struggle": {"scenarios":["attack/throat-chop-and-gravity","item/assault-vest-leaves-only-struggle","move/last-resort-as-only-move","move/spite-has-no-effect-on-struggle","move/struggle-when-no-move-left","turn/choice-lock-and-taunt","turn/disable-and-imprison","turn/taunt-and-torment"],"subject_of":["move/struggle-when-no-move-left"]},
   "move:substitute": {"scenarios":["ability/intimidate-substitute","attack/normal-gem-and-substitute","attack/spread-status-move-fails-at-substitute-first","item/air-balloon-pops-behind-substitute","item/chilan-berry-halves-hyper-voice-through-substitute","item/shell-bell-heals-from-damage","move/shed-tail-fails-behind-substitute","move/shed-tail-leaves-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-frees-user-from-wrap","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage","turn/stealth-rock-knocks-out-a-pokemon-coming-in"],"subject_of":["attack/normal-gem-and-substitute","move/substitute-blocks-will-o-wisp","move/substitute-broken-by-one-hit-knockout","move/substitute-fails-with-little-health","move/substitute-frees-user-from-wrap","move/substitute-left-by-shed-tail","move/substitute-recoil-and-drain","move/substitute-stops-intimidate","move/substitute-takes-damage"]},
@@ -657,9 +659,6 @@
    "findPokemonEventHandlers": [
     "&& slotConditionState[getKey]",
     "{ handlers.push(this.resolvePriority({ effect: slotCondition, callback, state: slotConditionState, end: side.removeSlotC…"
-   ],
-   "possibleSwitches": [
-    "(action) => action.target"
    ],
    "endTurn": [
     "{ this.add(\"-start\", pokemon, \"typechange\", realTypeString, \"[silent]\"); seenPokemon.apparentType = realTypeString; if (…",
@@ -736,9 +735,6 @@
    "findPokemonEventHandlers": [
     "2496-2525",
     "2527-2829"
-   ],
-   "possibleSwitches": [
-    "124-149"
    ],
    "endTurn": [
     "3346-3633",

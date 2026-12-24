@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::conditions::{Conditions, Field, SideCondition, SlotCondition, StartOrder};
 use crate::reveal::Revealed;
+use crate::send_out::SwitchAction;
 use crate::spec::SpecError;
 use crate::use_move::MoveAction;
 use crate::{
@@ -41,7 +42,8 @@ pub struct BattleState {
     /// What names this turn's rolls so far, kept while the turn waits for replacements.
     pub(crate) counts: TurnCounts,
     /// The rest of the turn, kept while it waits for a Pokémon to replace one that left
-    /// partway through it, as with U-turn (`self_switch.rs`).
+    /// partway through it, as with U-turn (`self_switch.rs`) or Emergency Exit
+    /// (`emergency_exit.rs`).
     pub(crate) rest_of_turn: Option<RestOfTurn>,
 }
 
@@ -49,14 +51,53 @@ pub struct BattleState {
 /// isn't sorted again when the turn goes on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct RestOfTurn {
-    /// The moves still to come, each with the fraction of priority it was given when
-    /// choices were made (`turn.rs`).
-    pub moves: Vec<(MoveAction, i8)>,
-    /// Where the Pokémon whose move made the switch is: the moment the switches are
-    /// named after.
+    /// The actions still to come.
+    pub queue: TurnQueue,
+    /// Whether the turn's actions and its end are over, as when Emergency Exit acts at
+    /// the end of the turn: the next turn starts once the replacements are in.
+    pub turn_ended: bool,
+    /// Where the Pokémon that leaves is: the moment a move's switch is named after.
     pub after: Position,
-    /// The move that switches its user out, which the line for the one coming in names.
-    pub source: MoveId,
+    /// Why it leaves.
+    pub cause: SwitchCause,
+}
+
+/// The actions of a turn still to come, in the order they'll go.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct TurnQueue {
+    /// The switches, already in order (`turn.rs`).
+    pub switches: Vec<SwitchAction>,
+    /// The Pokémon that Mega Evolve, already in order (`mega.rs`).
+    pub megas: Vec<PokemonId>,
+    /// The users of moves with a charge hook, already in order (`priority_charge.rs`).
+    pub charges: Vec<PokemonId>,
+    /// The moves, each with the fraction of priority it was given when choices were
+    /// made (`turn.rs`).
+    pub moves: Vec<(MoveAction, i8)>,
+}
+
+/// Why a Pokémon leaves partway through a turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum SwitchCause {
+    /// Its move switches it out, as U-turn does (`self_switch.rs`); the line for the one
+    /// coming in names the move.
+    Move(MoveId),
+    /// Emergency Exit, at the end of the action that brought it in
+    /// (`emergency_exit.rs`).
+    ExitOnSwitchIn,
+    /// Emergency Exit, at the end of the turn.
+    ExitAtEnd,
+}
+
+impl SwitchCause {
+    /// The move that switched its user out, if a move did.
+    pub(crate) const fn the_move(self) -> Option<MoveId> {
+        match self {
+            Self::Move(id) => Some(id),
+            Self::ExitOnSwitchIn | Self::ExitAtEnd => None,
+        }
+    }
 }
 
 /// The counts that name a turn's rolls (`battle.rs`), kept in the state when a step ends
@@ -210,7 +251,7 @@ impl BattleState {
     pub fn reviving(&self) -> Option<Position> {
         self.rest_of_turn
             .as_ref()
-            .filter(|rest| rest.source == crate::self_switch::revival_blessing())
+            .filter(|rest| rest.cause == SwitchCause::Move(crate::self_switch::revival_blessing()))
             .map(|rest| rest.after)
     }
 
