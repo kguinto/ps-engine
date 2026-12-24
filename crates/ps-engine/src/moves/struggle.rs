@@ -6,9 +6,10 @@
 //! move chosen then is Struggle (`turn_choice.rs`). It takes no PP. Showdown's
 //! `onModifyMove` makes it typeless (`???`), so it gets no same-type bonus, every type
 //! takes it normally and nothing that acts on a type acts on it (`moves::Usable::kind`),
-//! and writes `-activate|p1a: Snorlax|move: Struggle` before the `move` line. It's aimed
-//! at a foe at random, even when it's chosen with no target in doubles, as Showdown's
-//! `getTarget` ignores the target of a move aimed at random (`targets.rs`).
+//! and writes `-activate|p1a: Snorlax|move: Struggle` before the `move` line, which the
+//! event runner runs from its hook table as the move's own handler (`modify_move.rs`).
+//! It's aimed at a foe at random, even when it's chosen with no target in doubles, as
+//! Showdown's `getTarget` ignores the target of a move aimed at random (`targets.rs`).
 //!
 //! Once it has done damage, its user loses a quarter of its maximum HP, rounded, and at
 //! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. That goes through
@@ -19,8 +20,11 @@
 use super::AttackHooks;
 use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
+use crate::effects::Hooks;
+use crate::modify_move::ModifyMove;
 use crate::moves::Usable;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+use crate::trace::Bearer;
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
 
 /// Its id.
 pub(crate) fn id() -> MoveId {
@@ -36,12 +40,26 @@ pub(crate) fn is(id: MoveId) -> bool {
 /// line and its recoil are done where they happen.
 pub(super) const HOOKS: AttackHooks = AttackHooks::NONE;
 
-/// Writes Showdown's `onModifyMove` line for Struggle, before the `move` line.
-pub(crate) fn announce(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) {
-    if !is(usable.id) {
-        return;
-    }
+/// What it does at the moments the event runner runs: its `onModifyMove` line.
+pub(super) const EVENTS: Hooks = Hooks {
+    modify_move: Some(ModifyMove {
+        priority: 0,
+        run: announce,
+    }),
+    ..Hooks::NONE
+};
+
+/// Writes Showdown's `onModifyMove` line for Struggle, before the `move` line. Its type
+/// is worked out where it's used (`moves::Usable::kind`).
+#[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
+fn announce(
+    battle: &mut Battle<'_>,
+    _: Bearer,
+    user: PokemonId,
+    usable: &Usable,
+) -> Result<(), StepError> {
     battle.add_activate(user, Arg::Effect(Effect::Move(usable.id)));
+    Ok(())
 }
 
 /// Takes Struggle's recoil from its user: a quarter of its maximum HP, rounded, at least

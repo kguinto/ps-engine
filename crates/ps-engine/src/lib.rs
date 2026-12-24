@@ -112,6 +112,7 @@ mod id;
 mod line_args;
 mod log;
 mod mega;
+mod modify_move;
 mod move_checks;
 mod move_result;
 mod moves;
