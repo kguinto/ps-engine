@@ -120,7 +120,9 @@ again. A scenario that has matched must keep matching.
   and never reads the clock, files or environment.
 - **Roll names are unstable until the first release.** Saved data refers to
   them, so rename or remove one only on purpose, and say why in a
-  `## Roll names changed` section of the PR body (CI fails without it). To be
+  `## Roll names changed` section of the PR body (CI fails without it). CI reads
+  the body from the event, so adding the section later doesn't re-run the check,
+  and neither does "Re-run jobs": push a commit, or close and reopen the PR. To be
   revisited after the first release. `crates/ps-engine/src/rolls.rs` describes
   them, and `crates/ps-engine/roll-names.txt` lists them: add a line for a new
   one.

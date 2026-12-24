@@ -94,7 +94,7 @@ jobs:
             echo "$missing"
             exit 0
           fi
-          echo "::error file=$LIST::These roll names were removed or changed. If that's on purpose, say why in a '## Roll names changed' section of the PR body:"
+          echo "::error file=$LIST::These roll names were removed or changed. If that's on purpose, say why in a '## Roll names changed' section of the PR body. Editing the body doesn't re-run this check, and neither does Re-run jobs: push a commit, or close and reopen the PR."
           echo "$missing"
           exit 1
       # PRs from forks and Dependabot get a read-only token and can't create
