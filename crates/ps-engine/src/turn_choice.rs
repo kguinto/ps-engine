@@ -13,7 +13,7 @@
 //! An automatic choice in doubles of a move that needs a target, which Showdown aims at
 //! random, isn't supported yet.
 //!
-//! A move is checked against the options the request shows (`ask::options`, with what
+//! A move is checked against the options the request shows (`options.rs`, with what
 //! refused choices have shown since, `reveal.rs`), not worked out again here: the moves
 //! listed and how each is aimed, what the Pokémon is locked into, and whether it can Mega
 //! Evolve. A locked Pokémon, which has to recharge (`recharge.rs`) or strike with a
@@ -36,14 +36,14 @@
 //!
 //! A switch is refused as invalid if there's no Pokémon in that place, it's already on
 //! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
-//! switching out is trapped (`restrictions.rs`), it's refused as unavailable or invalid, by
+//! switching out is trapped (`options.rs`), it's refused as unavailable or invalid, by
 //! whether the refusal shows its player something new (`reveal.rs`).
 
 use std::borrow::Cow;
 
-use crate::ask;
 use crate::battle::Battle;
 use crate::moves;
+use crate::options;
 use crate::pokemon::{MoveSlot, Trapping};
 use crate::reveal;
 use crate::send_out::SwitchAction;
@@ -221,7 +221,7 @@ fn refuse_if_trapped(battle: &Battle<'_>, position: Position) -> Result<(), Step
 }
 
 /// A Pokémon's choice of a move, checked against the options its request shows
-/// (`ask::options`, with what refused choices have shown since), in the order Showdown's
+/// (`options.rs`, with what refused choices have shown since), in the order Showdown's
 /// `chooseMove` checks them.
 fn read_slot(
     battle: &Battle<'_>,
@@ -230,7 +230,7 @@ fn read_slot(
 ) -> Result<MoveAction, StepError> {
     let user = battle.state.at(position).expect("it's on the field");
     let pokemon = battle.state.pokemon(user);
-    let options = ask::options(&battle.state, position, user);
+    let options = options::offered(&battle.state, position, user);
     let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
     if let Some(locked) = options.locked {
         let (id, target) = match locked {

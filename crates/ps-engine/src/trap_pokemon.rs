@@ -9,10 +9,10 @@
 //! unless that Pokémon has Shadow Tag too (`effects/abilities/shadowtag.rs`):
 //! `onFoeTrapPokemon`. It traps out of sight: the last Pokémon on its side's field is
 //! only told it might be trapped (`onFoeMaybeTrapPokemon`), until its player tries to
-//! switch (`ask.rs`, `reveal.rs`). Being trapped openly wins over Shadow Tag's hidden
-//! trap, whichever comes first, as Showdown's `tryTrap` does, and a Ghost type can't be
-//! trapped at all: Showdown skips `MaybeTrapPokemon` for one, and `tryTrap` leaves it
-//! free.
+//! switch (`options.rs`, `reveal.rs`). Being trapped openly wins over Shadow Tag's
+//! hidden trap, whichever comes first, as Showdown's `tryTrap` does, and a Ghost type
+//! can't be trapped at all: Showdown skips `MaybeTrapPokemon` for one, and `tryTrap`
+//! leaves it free.
 //!
 //! The event runner (`event_runner.rs`) collects the handlers as Showdown's
 //! `findEventHandlers` does: the Pokémon's own (its status, conditions, ability, item
@@ -26,7 +26,7 @@
 //! tie or not: `t3:trap-pokemon-p1a:effect-order` and
 //! `t3:maybe-trap-pokemon-p1a:effect-order`. The order changes nothing else.
 //!
-//! The start of the turn (`restrictions.rs`) writes the result to the Pokémon.
+//! The start of the turn (`options/restrictions.rs`) writes the result to the Pokémon.
 
 use std::ops::ControlFlow;
 

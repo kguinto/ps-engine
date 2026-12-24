@@ -33,9 +33,10 @@
 //! calculation's moments, the moment a Pokémon is about to hit a target
 //! (`onSourceTryPrimaryHit`), the check for disabled moves (`disable_move.rs`), the
 //! work-out of who is trapped (`trap_pokemon.rs`), the question of a lock
-//! (`lock_move.rs`), the moments before a move (`move_checks.rs`, `modify_move.rs`) and
-//! those of a move's accuracy (`accuracy.rs`) are run by the event runner (`event_runner.rs`), which puts every effect's handlers
-//! in Showdown's order; the other moments are still run where they happen.
+//! (`options/lock.rs`), the moments before a move (`move_checks.rs`, `modify_move.rs`)
+//! and those of a move's accuracy (`accuracy.rs`) are run by the event runner
+//! (`event_runner.rs`), which puts every effect's handlers in Showdown's order; the
+//! other moments are still run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -173,7 +174,7 @@ pub(crate) struct Hooks {
     /// No ported effect has an `onMaybeTrapPokemon` of its own.
     pub foe_maybe_trap_pokemon: Option<TrapPokemon>,
     /// What its holder is locked into, asked as the turn's choices are made and as a move
-    /// is used: Showdown's `onLockMove`, run by the event runner (`lock_move.rs`).
+    /// is used: Showdown's `onLockMove`, run by the event runner (`options/lock.rs`).
     pub lock_move: Option<LockMove>,
     /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
     /// its holder may be forced out. Every ability and item in Champions with one has

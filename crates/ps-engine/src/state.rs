@@ -1,8 +1,9 @@
 //! The state of a battle: a plain value that can be copied, compared and saved.
 //!
 //! It holds only facts. What the players are asked is worked out from them each time
-//! (`ask.rs`), so the two can't disagree. Among them is what refused choices have shown
-//! each player in the current decision (`reveal.rs`), which changes what they're asked.
+//! (`ask.rs`, `options.rs`), so the two can't disagree. Among them is what refused
+//! choices have shown each player in the current decision (`reveal.rs`), which changes
+//! what they're asked.
 //!
 //! Conditions on the field, a side or a slot are kept as `conditions.rs` describes. The
 //! battle also keeps the next number for an effect's state (`StartOrder`), which only
