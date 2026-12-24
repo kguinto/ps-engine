@@ -21,13 +21,16 @@
 //!
 //! Cursed Body starts it too in Showdown, which isn't ported
 //! (`effects/abilities/cursedbody.rs`).
+//!
+//! It also holds the state struct [`Disable`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionHooks, ConditionResidual, Disable, Volatile};
+use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+use serde::{Deserialize, Serialize};
 
 fn id() -> MoveId {
     MoveId::new("disable").expect("Disable is a move")
@@ -130,4 +133,13 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveI
     ];
     battle.add(LineKind::Cant, args);
     true
+}
+
+/// Disable's state: the move it stops its holder using, which Showdown keeps as
+/// `effectState.move`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Disable {
+    /// The move.
+    #[serde(rename = "move")]
+    pub move_id: MoveId,
 }

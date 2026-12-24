@@ -3,25 +3,27 @@
 //!
 //! Showdown numbers each one's state as it starts if the Pokémon is on the field
 //! ([`StartOrder`]), and keeps a Pokémon's in the order they started. Only the
-//! conditions the engine plays are here. What each does is in the file of the move or
-//! effect that makes it, or in its own under `conditions/` if several make it.
+//! conditions the engine plays are named here, in [`Volatile`], which ties them together. What
+//! each does, and its state's struct, are in the file of the move or effect that makes it,
+//! or in its own under `conditions/` if several make it.
 
 use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
 use super::{
-    ConditionHooks, ConditionKind, ConditionState, choicelock, confusion, flinch, gem, metronome,
-    partiallytrapped, stall, trapped,
+    Bounce, Charge, ChillyReception, ChoiceLock, ConditionHooks, ConditionKind, ConditionState,
+    Confusion, Counter, Disable, DragonCheer, Endure, FlashFire, Flinch, Gem, HelpingHand,
+    Imprison, Ingrain, MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong,
+    PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
+    TwoTurnMove, choicelock, confusion, flinch, gem, metronome, partiallytrapped, stall, trapped,
 };
 use crate::effects::Hooks;
 use crate::moves::{
     charge, chillyreception, counter, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
     magnetrise, perishsong, protect, substitute, taunt, throatchop, torment,
 };
-use crate::{
-    AbilityId, ConditionId, Effect, MoveId, PokemonId, Position, effects, recharge, two_turn,
-};
+use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge, two_turn};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -235,193 +237,6 @@ impl ConditionKind for Volatile {
     }
 }
 
-/// The Choice lock's state: the move its holder is locked into, which Showdown keeps
-/// as `effectState.move`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ChoiceLock {
-    /// The move.
-    #[serde(rename = "move")]
-    pub move_id: MoveId,
-}
-
-/// Confusion's state: Showdown's `time`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Confusion {
-    /// How many more times its holder will try to move before it's over, counting the
-    /// one it ends on.
-    pub time: u8,
-}
-
-/// Counter's or Mirror Coat's state: what it noted of the last attack of its kind by a
-/// foe that hurt its holder this turn, as Showdown's `effectState.slot` and `damage`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Counter {
-    /// Where the foe was, or `None` if nothing was noted yet.
-    pub slot: Option<Position>,
-    /// Twice the HP the attack's hit took.
-    pub damage: u32,
-}
-
-/// Charge's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Charge {}
-
-/// Dragon Cheer's state: whether its holder was a Dragon type when it started, which
-/// Showdown keeps as `effectState.hasDragonType`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct DragonCheer {
-    /// It was a Dragon type, so its stage goes up by 2 rather than 1.
-    pub dragon: bool,
-}
-
-/// Chilly Reception's mark's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ChillyReception {}
-
-/// Endure's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Endure {}
-
-/// Protect's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Protect {}
-
-/// The state kept for Protect and Endure used in a row: the odds against the next one
-/// working, as Showdown's `effectState.counter`. It works 1 time in `counter`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Stall {
-    /// 3 after one use, tripled with each use after, up to 729.
-    pub counter: u16,
-}
-
-/// Throat Chop's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ThroatChop {}
-
-/// Flinching's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Flinch {}
-
-/// Flash Fire's boost's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FlashFire {}
-
-/// A gem's boost's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Gem {}
-
-/// Helping Hand's state: none of its own yet. Showdown keeps a multiplier, which grows
-/// when it's used on the same Pokémon twice in a turn; that takes Instruct or Dancer,
-/// which aren't ported.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct HelpingHand {}
-
-/// Imprison's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Imprison {}
-
-/// Metronome's count, which Showdown keeps in the condition's `effectState`: the move its
-/// holder last tried to use, and how many times in a row it has used it after the first.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Metronome {
-    /// The move it last tried to use, or `None` before any: Showdown's `lastMove`.
-    pub last_move: Option<MoveId>,
-    /// How many times in a row it has used that move after the first:
-    /// Showdown's `numConsecutive`.
-    pub num_consecutive: u8,
-}
-/// Partial trapping's state, which Showdown keeps on its `effectState`: who trapped its
-/// holder (`source`), with which move (`sourceEffect`), and what share of its holder's
-/// maximum HP it takes at the end of each turn (`boundDivisor`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PartiallyTrapped {
-    /// The Pokémon that used the move.
-    pub source: PokemonId,
-    /// The move, such as Whirlpool.
-    #[serde(rename = "move")]
-    pub by_move: MoveId,
-    /// It takes 1 over this of its holder's maximum HP: 8, or 6 if the move's user held
-    /// a Binding Band.
-    pub divisor: u8,
-}
-
-/// The state of being trapped by a move such as Mean Look: the Pokémon that trapped it,
-/// which Showdown links it to (`linkedPokemon`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Trapped {
-    /// The move's user.
-    pub source: PokemonId,
-}
-
-/// The state of having trapped a Pokémon with a move such as Mean Look: none of its own.
-/// The Pokémon it trapped each name it in theirs.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Trapper {}
-
-/// Ingrain's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Ingrain {}
-
-/// Magnet Rise's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MagnetRise {}
-
-/// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Substitute {
-    /// What it can still take.
-    pub hp: u16,
-}
-
-/// Disable's state: the move it stops its holder using, which Showdown keeps as
-/// `effectState.move`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Disable {
-    /// The move.
-    #[serde(rename = "move")]
-    pub move_id: MoveId,
-}
-
-/// Taunt's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Taunt {}
-
-/// Torment's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Torment {}
-
-/// Perish Song's count's state: none of its own, as the turns left are the condition's
-/// duration.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PerishSong {}
-
-/// Having to recharge: it has no state of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MustRecharge {}
-
-/// Bounce's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Bounce {}
-
-/// Phantom Force's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PhantomForce {}
-
-/// The state of charging a move that strikes next turn: the move, which Showdown keeps
-/// as `effectState.move`, and where it was aimed, which Showdown keeps on the move's own
-/// condition as `targetLoc`. Both conditions start and end together, so keeping it here
-/// comes to the same thing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TwoTurnMove {
-    /// The move.
-    #[serde(rename = "move")]
-    pub move_id: MoveId,
-    /// The position it was aimed at, if one was chosen.
-    pub target: Option<Position>,
-}
-
 /// Finds each condition's own state among a Pokémon's, by its type: the variant of
 /// [`Volatile`] with the same name holds it.
 macro_rules! states {
@@ -476,6 +291,7 @@ states!(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{PokemonId, Position};
 
     #[test]
     fn ids_are_showdowns_and_saved_as_such() {

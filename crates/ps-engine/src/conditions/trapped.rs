@@ -17,11 +17,14 @@
 //! (`removeLinkedVolatiles`). The trapper's goes once none of the Pokémon it trapped is
 //! left. A Pokémon with no HP keeps its condition, as Showdown's `removeVolatile` does
 //! nothing to one, until it faints itself.
+//!
+//! It also holds the state structs [`Trapped`], [`Trapper`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
-use super::{At, ConditionHooks, Trapped, Trapper, Volatile};
+use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::{Arg, PokemonId};
+use serde::{Deserialize, Serialize};
 
 const TRAPPED_ID: &str = "trapped";
 const TRAPPER_ID: &str = "trapper";
@@ -137,3 +140,16 @@ fn trapped_by(battle: &Battle<'_>, source: PokemonId) -> Vec<PokemonId> {
     found.sort_by_key(|&(order, _)| order);
     found.into_iter().map(|(_, id)| id).collect()
 }
+
+/// The state of being trapped by a move such as Mean Look: the Pokémon that trapped it,
+/// which Showdown links it to (`linkedPokemon`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trapped {
+    /// The move's user.
+    pub source: PokemonId,
+}
+
+/// The state of having trapped a Pokémon with a move such as Mean Look: none of its own.
+/// The Pokémon it trapped each name it in theirs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trapper {}

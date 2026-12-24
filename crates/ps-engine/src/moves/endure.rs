@@ -10,12 +10,15 @@
 //! `onDamage` at priority -10, before Sturdy's (-30) and Focus Sash's (-40), in the
 //! `Damage` event (`changes.rs`). Damage that isn't from a move, such as poison, isn't
 //! stopped.
+//!
+//! It also holds the state struct [`Endure`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
-use crate::conditions::{ConditionHooks, Endure, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{Damage, Hooks};
 use crate::{Arg, Effect, LineKind, MoveId};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond leaving 1 HP: it lasts until the end of the turn, and
 /// ends saying nothing.
@@ -64,3 +67,7 @@ const DAMAGE: Damage = Damage {
         Ok(Some(hp - 1))
     },
 };
+
+/// Endure's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Endure {}

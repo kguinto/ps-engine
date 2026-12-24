@@ -12,9 +12,12 @@
 //! `ignoringItem`, which Klutz, Embargo and Magic Room cause. Once one of those is
 //! ported, `next_turn.rs` and the check before a move need the same test, or the lock
 //! will hold when it shouldn't.
+//!
+//! It also holds the state struct [`ChoiceLock`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::ConditionHooks;
-use crate::Visibility;
+use crate::{MoveId, Visibility};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond disabling moves.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
@@ -26,3 +29,12 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     visibility: Visibility::Internal,
     drag_out: None,
 };
+
+/// The Choice lock's state: the move its holder is locked into, which Showdown keeps
+/// as `effectState.move`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChoiceLock {
+    /// The move.
+    #[serde(rename = "move")]
+    pub move_id: MoveId,
+}

@@ -67,6 +67,7 @@ mod unnerve;
 mod voltabsorb;
 
 pub(crate) use damp::stops as damp_stops;
+pub use flashfire::FlashFire;
 pub(crate) use flashfire::{
     CONDITION as FLASH_FIRE_CONDITION, EVENTS as FLASH_FIRE_EVENTS, took as flash_fire_took,
 };

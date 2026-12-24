@@ -22,16 +22,19 @@
 //! count ran out that turn faints together, after `upkeep`, in the order they ran out,
 //! and when that empties both sides the last of them decides the winner (`faint.rs`).
 //! Baton Pass passes the condition on, as Showdown has no `noCopy` for it.
+//!
+//! It also holds the state struct [`PerishSong`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, ConditionResidual, PerishSong, Volatile};
+use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::hit_steps::try_hit_stops;
 use crate::moves::usable;
 use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
+use serde::{Deserialize, Serialize};
 
 /// How many turns it lasts.
 const TURNS: u8 = 4;
@@ -139,3 +142,8 @@ pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
         .get::<PerishSong>()
         .is_some()
 }
+
+/// Perish Song's count's state: none of its own, as the turns left are the condition's
+/// duration.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PerishSong {}

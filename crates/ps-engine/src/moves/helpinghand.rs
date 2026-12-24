@@ -6,13 +6,16 @@
 //! the ally's attack half as strong again, at priority 10 in the `BasePower` event
 //! (`damage/base_power.rs`). Showdown multiplies by 1.5 again if it's used on the same
 //! Pokémon twice in a turn, which takes Instruct or Dancer; neither is ported.
+//!
+//! It also holds the state struct [`HelpingHand`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::arithmetic::Modifier;
-use crate::conditions::{ConditionHooks, HelpingHand, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hooks};
 use crate::{Arg, LineKind};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond strengthening a move: it lasts until the end of the
 /// turn, and ends saying nothing.
@@ -55,3 +58,9 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         Ok(true)
     },
 };
+
+/// Helping Hand's state: none of its own yet. Showdown keeps a multiplier, which grows
+/// when it's used on the same Pokémon twice in a turn; that takes Instruct or Dancer,
+/// which aren't ported.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HelpingHand {}

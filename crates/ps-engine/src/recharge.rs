@@ -23,12 +23,15 @@
 //! `getTarget` finds that place invalid and picks a foe at random (`getRandomTarget`).
 //! The pick changes nothing and the harness doesn't name it, so the engine doesn't make
 //! it.
+//!
+//! It also holds the state struct [`MustRecharge`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
+use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionHooks, MustRecharge, Volatile};
+use crate::conditions::{At, ConditionHooks, Volatile};
 use crate::{Arg, LineKind, Pokemon, PokemonId, StepError};
 
 /// Showdown's id for the condition.
@@ -82,3 +85,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     battle.add_cant(user, Arg::Text("recharge".into()));
     Ok(())
 }
+
+/// Having to recharge: it has no state of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MustRecharge {}

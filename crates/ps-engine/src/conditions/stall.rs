@@ -7,12 +7,15 @@
 //! down at the end of each, so it's gone if a turn passes without one. Before such a
 //! move, its user rolls against the odds (`t3:p1a:protect:works`); if the roll fails,
 //! the counter goes and the move fails.
+//!
+//! It also holds the state struct [`Stall`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::ConditionHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{At, Stall, Volatile};
+use crate::conditions::{At, Volatile};
 use crate::{EffectMoment, Moment, MoveId, PokemonId, Question, RollId, StepError};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond the odds: it lasts a number of turns.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
@@ -85,4 +88,12 @@ impl Battle<'_> {
             }
         }
     }
+}
+
+/// The state kept for Protect and Endure used in a row: the odds against the next one
+/// working, as Showdown's `effectState.counter`. It works 1 time in `counter`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stall {
+    /// 3 after one use, tripled with each use after, up to 729.
+    pub counter: u16,
 }

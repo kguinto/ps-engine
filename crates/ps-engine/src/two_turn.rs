@@ -32,18 +32,20 @@
 //! has Charge, whose `onMoveAborted` runs at the same time, Showdown shuffles the two:
 //! `t3:p1a:phantomforce:move-aborted:effect-order` settles that. Its order changes nothing
 //! seen, as Charge only ends after an Electric move, but it uses a random number.
+//!
+//! It also holds the state structs [`Bounce`], [`PhantomForce`], [`TwoTurnMove`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{
-    At, Bounce, Charge, ConditionHooks, ConditionKind, PhantomForce, TwoTurnMove, Volatile,
-};
+use crate::conditions::{At, ConditionHooks, ConditionKind, Volatile};
+use crate::moves::charge::Charge;
 use crate::moves::{AttackHooks, Usable, charge};
 use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, Handler, LineKind, Moment, MoveId, Pokemon, PokemonId,
     Position, Question, RollId, Stage, StepError, Tag, TypeName,
 };
+use serde::{Deserialize, Serialize};
 
 /// Showdown's id for the condition.
 const ID: &str = "twoturnmove";
@@ -261,4 +263,25 @@ pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
     battle.pending.retain(|id| *id != pokemon);
     battle.remove_condition(At::Volatile(pokemon, ID));
     true
+}
+
+/// Bounce's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bounce {}
+
+/// Phantom Force's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhantomForce {}
+
+/// The state of charging a move that strikes next turn: the move, which Showdown keeps
+/// as `effectState.move`, and where it was aimed, which Showdown keeps on the move's own
+/// condition as `targetLoc`. Both conditions start and end together, so keeping it here
+/// comes to the same thing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TwoTurnMove {
+    /// The move.
+    #[serde(rename = "move")]
+    pub move_id: MoveId,
+    /// The position it was aimed at, if one was chosen.
+    pub target: Option<Position>,
 }

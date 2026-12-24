@@ -38,6 +38,7 @@
 mod abilities;
 mod items;
 
+pub use abilities::FlashFire;
 pub(crate) use abilities::{FLASH_FIRE_CONDITION, FLASH_FIRE_EVENTS, flash_fire_took};
 pub(crate) use abilities::{damp_stops, drops_side_effects};
 pub(crate) use items::{halves_a_hit, makes_neutral};

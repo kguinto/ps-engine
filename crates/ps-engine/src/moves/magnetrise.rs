@@ -15,15 +15,18 @@
 //! Its `onImmunity` gives an immunity to `Ground` that only Showdown's
 //! `runStatusImmunity` asks about, which nothing asks with `Ground`. Baton Pass passes
 //! the condition on, as Showdown has no `noCopy` for it.
+//!
+//! It also holds the state struct [`MagnetRise`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, ConditionResidual, MagnetRise, Volatile};
+use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::moves::ingrain;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+use serde::{Deserialize, Serialize};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -76,3 +79,7 @@ pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
         .get::<MagnetRise>()
         .is_some()
 }
+
+/// Magnet Rise's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MagnetRise {}
