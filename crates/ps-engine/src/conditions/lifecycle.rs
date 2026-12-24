@@ -272,6 +272,7 @@ impl Battle<'_> {
         id: &'static str,
         change: impl FnOnce(&mut Volatile),
     ) {
+        let tracing = self.tracing();
         let Some(state) = self
             .state
             .volatiles_mut(pokemon, Writer::new())
@@ -279,9 +280,11 @@ impl Battle<'_> {
         else {
             return;
         };
-        let before = state.condition.clone();
+        // Only copied to compare when the trace is on, as the other writes do.
+        let before = tracing.then(|| state.condition.clone());
         change(&mut state.condition);
-        if state.condition != before {
+        let changed = before.is_some_and(|before| state.condition != before);
+        if changed {
             self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
         }
     }

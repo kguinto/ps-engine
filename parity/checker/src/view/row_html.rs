@@ -2,10 +2,13 @@
 //! an effect or a damage calculation. The roll where the engine first differs has Showdown's
 //! stack trace for it. `view/html.rs` puts them in a battle's page.
 
-use super::text::{accuracy_summary, damage_summary, speed_summary, stack_frame};
-use super::{Row, draws, effect_did, holder, modifier, roll_value, step_effect};
+use super::Row;
 use crate::frame::escape;
 use crate::trace::{CalculationStep, StackFrame};
+use crate::wording::{
+    accuracy_summary, damage_summary, draws, effect_did, holder, modifier, roll_value,
+    speed_summary, stack_frame, step_effect,
+};
 
 /// A row's kind, for hiding it, its line number, if it's a line of the log, and its
 /// cell.

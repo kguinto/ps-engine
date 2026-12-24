@@ -43,10 +43,10 @@ mod step_html;
 pub mod summary;
 pub mod text;
 
-pub use engine_side::{engine_event, engine_event_filter, engine_event_kind, step_in_words};
+pub use engine_side::{engine_event_filter, engine_event_kind};
 pub use setup::{PokemonSetup, Setup, SetupField};
 
-use ps_engine::{Pick, RollId, RollValue};
+use ps_engine::{RollId, RollValue};
 use serde::{Deserialize, Serialize};
 
 use crate::check::Outcome;
@@ -505,85 +505,6 @@ impl EngineStep {
     }
 }
 
-/// A modifier in 4096ths, as a fraction: `5324/4096`, or `1.5` where that's exact.
-#[must_use]
-pub fn modifier(in4096: u32) -> String {
-    match in4096 {
-        m if m % 4096 == 0 => (m / 4096).to_string(),
-        2048 => "0.5".to_owned(),
-        3072 => "0.75".to_owned(),
-        6144 => "1.5".to_owned(),
-        m => format!("{m}/4096"),
-    }
-}
-
-/// A roll's value in a few words, such as `p2b, p1a` for an order.
-#[must_use]
-pub fn roll_value(value: &RollValue) -> String {
-    match value {
-        RollValue::Order(order) => order
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", "),
-        RollValue::Pick(Pick::Position(position)) => position.to_string(),
-        RollValue::Pick(Pick::Nothing) => "nothing".to_owned(),
-        other => serde_json::to_string(other).unwrap_or_default(),
-    }
-}
-
-/// Showdown's draws for ties and targets, in a few words.
-#[must_use]
-pub fn draws(ties: usize, targets: usize) -> String {
-    let count = |n: usize, what: &str| match n {
-        0 => None,
-        1 => Some(format!("1 number for {what}")),
-        n => Some(format!("{n} numbers for {what}")),
-    };
-    [count(ties, "ties"), count(targets, "targets")]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-/// What an effect did, in a few words.
-#[must_use]
-pub fn effect_did(effect: &EffectTrace) -> String {
-    let mut did = Vec::new();
-    if let Some(m) = effect.modifier {
-        did.push(format!("modifier now ×{}", modifier(m)));
-    }
-    if let Some(returned) = &effect.returned {
-        did.push(format!("returned {returned}"));
-    }
-    if effect.wrote {
-        did.push("wrote to the log".to_owned());
-    }
-    if effect.drew {
-        did.push("drew a number".to_owned());
-    }
-    did.join(", ")
-}
-
-/// An effect on a step of a calculation, for showing: what it is, whose, and what it
-/// did, if that's known.
-#[must_use]
-pub fn step_effect(effect: &EffectTrace) -> String {
-    let did = effect_did(effect);
-    if did.is_empty() {
-        format!("{} ({})", effect.effect, holder(effect))
-    } else {
-        format!("{} ({}): {did}", effect.effect, holder(effect))
-    }
-}
-
-/// Who has an effect, for showing: `p1a`, `p1`, or `field`.
-#[must_use]
-pub fn holder(effect: &EffectTrace) -> &str {
-    effect.holder.as_deref().unwrap_or("field")
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -866,18 +787,5 @@ pub(crate) mod tests {
         let view = view();
         let text = serde_json::to_string(&view).unwrap();
         assert_eq!(serde_json::from_str::<View>(&text).unwrap(), view);
-    }
-
-    #[test]
-    fn draws_are_counted_in_words() {
-        assert_eq!(draws(0, 2), "2 numbers for targets");
-        assert_eq!(draws(1, 3), "1 number for ties, 3 numbers for targets");
-    }
-
-    #[test]
-    fn modifiers_are_shown_as_fractions_of_4096() {
-        assert_eq!(modifier(5324), "5324/4096");
-        assert_eq!(modifier(6144), "1.5");
-        assert_eq!(modifier(4096), "1");
     }
 }
