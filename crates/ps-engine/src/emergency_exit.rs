@@ -56,7 +56,8 @@ impl Battle<'_> {
     }
 
     /// The error for a holder of Emergency Exit whose HP fell past half where the
-    /// engine doesn't check it, if any.
+    /// engine doesn't check it, if any. It's returned at the end of a step even if the
+    /// battle has just ended, as nothing tells what Showdown would have done.
     pub(crate) fn exit_unchecked(&self) -> Result<(), StepError> {
         if self.exit_unchecked.is_empty() {
             return Ok(());
@@ -179,4 +180,17 @@ fn stop(
         cause,
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::above_half;
+
+    #[test]
+    fn exactly_half_is_not_above_half() {
+        assert!(!above_half(80, 160));
+        assert!(above_half(81, 160));
+        assert!(!above_half(80, 161));
+        assert!(above_half(81, 161));
+    }
 }
