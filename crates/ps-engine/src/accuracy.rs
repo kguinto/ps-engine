@@ -19,9 +19,9 @@ use crate::{AbilityId, BoostStat, MoveTarget, PokemonId, StepError, TypeName};
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
 /// `hitStepAccuracy`. Effects change it first, such as the user's Wide Lens and the
 /// target's Bright Powder (`ModifyAccuracy`), then its user's accuracy and its target's
-/// evasion change it by stage, which Keen Eye's holder ignores. A one-hit knockout move ignores them: it hits 30 times in
-/// 100, or Sheer Cold 20 for a user that isn't an Ice type. No Guard still makes any
-/// move hit.
+/// evasion change it by stage, which Keen Eye's holder ignores. A one-hit knockout move
+/// ignores them: it hits 30 times in 100, or Sheer Cold 20 for a user that isn't an Ice
+/// type. No Guard still makes any move hit.
 pub(crate) fn accuracy(
     battle: &Battle<'_>,
     usable: &Usable,

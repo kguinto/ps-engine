@@ -17,10 +17,11 @@
 //!
 //! While it's on, the steps that check each target say nothing when one stops it: a
 //! miss, a dodge in the middle of Bounce, Protect, or a type immunity, as against a
-//! Fairy type. Any of these turns it off at once, so a second target stopped in the same
-//! way is told as usual, except type immunity, checked for every target before it turns
-//! off. Psychic Terrain and abilities that stop a move, such as Volt Absorb, still say
-//! so, and turn it off after their step. The other target then takes both hits.
+//! Fairy type. A miss, a dodge or Protect turns it off at once, so if the second target
+//! is stopped the same way, that's told as usual. Type immunity is checked quietly for
+//! every target, and turns it off only after. Psychic Terrain and abilities that stop a
+//! move, such as Volt Absorb, still say so, and turn it off after their step. The other
+//! target then takes both hits.
 //!
 //! As it hits (`attack.rs`), the first hit makes the `move` line name the Pokémon it
 //! hits, and the second writes an `-anim` line naming its own. It never writes how many
