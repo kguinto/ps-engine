@@ -19,7 +19,7 @@
 //! nothing to one, until it faints itself.
 //!
 //! It also holds the state structs [`Trapped`] and [`Trapper`], which the matching
-//! variants of [`Volatile`](crate::Volatile) wrap.
+//! variants of [`Volatile`](crate::conditions::Volatile) wrap.
 
 use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;

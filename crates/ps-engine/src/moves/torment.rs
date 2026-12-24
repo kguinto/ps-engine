@@ -11,7 +11,7 @@
 //! so a move chosen before it started is used even if it was the last one.
 //!
 //! It also holds the state struct [`Torment`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

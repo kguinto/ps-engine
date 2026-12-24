@@ -9,20 +9,66 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::Bounce;
+use super::Charge;
+use super::ChillyReception;
+use super::ChoiceLock;
+use super::ConditionHooks;
+use super::ConditionKind;
+use super::ConditionState;
+use super::Confusion;
+use super::Counter;
+use super::Disable;
+use super::DragonCheer;
+use super::Endure;
+use super::FlashFire;
+use super::Flinch;
+use super::Gem;
+use super::HelpingHand;
+use super::Imprison;
+use super::Ingrain;
+use super::MagnetRise;
+use super::Metronome;
+use super::MustRecharge;
+use super::PartiallyTrapped;
+use super::PerishSong;
+use super::PhantomForce;
+use super::Protect;
+use super::Stall;
 #[cfg(doc)]
 use super::StartOrder;
-use super::{
-    Bounce, Charge, ChillyReception, ChoiceLock, ConditionHooks, ConditionKind, ConditionState,
-    Confusion, Counter, Disable, DragonCheer, Endure, FlashFire, Flinch, Gem, HelpingHand,
-    Imprison, Ingrain, MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong,
-    PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
-    TwoTurnMove, choicelock, confusion, flinch, gem, metronome, partiallytrapped, stall, trapped,
-};
+use super::Substitute;
+use super::Taunt;
+use super::ThroatChop;
+use super::Torment;
+use super::Trapped;
+use super::Trapper;
+use super::TwoTurnMove;
+use super::choicelock;
+use super::confusion;
+use super::flinch;
+use super::gem;
+use super::metronome;
+use super::partiallytrapped;
+use super::stall;
+use super::trapped;
 use crate::effects::Hooks;
-use crate::moves::{
-    charge, chillyreception, counter, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
-    magnetrise, perishsong, protect, substitute, taunt, throatchop, torment,
-};
+use crate::moves::charge;
+use crate::moves::chillyreception;
+use crate::moves::counter;
+use crate::moves::disable;
+use crate::moves::dragoncheer;
+use crate::moves::endure;
+use crate::moves::helpinghand;
+use crate::moves::imprison;
+use crate::moves::ingrain;
+use crate::moves::magnetrise;
+use crate::moves::perishsong;
+use crate::moves::protect;
+use crate::moves::substitute;
+use crate::moves::taunt;
+use crate::moves::throatchop;
+use crate::moves::torment;
 use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge, two_turn};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.

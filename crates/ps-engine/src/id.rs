@@ -123,7 +123,7 @@ id!(
 /// Beam costs its user. Neither is a condition Showdown has. `healblock` is the move
 /// Heal Block's condition, and Heal Block isn't in Champions, but Psychic Noise starts
 /// it, so a recording can name it in a tie.
-const CONDITIONS: [&str; 28] = [
+const CONDITIONS: &[&str] = &[
     "brn",
     "choicelock",
     "commanded",

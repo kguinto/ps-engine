@@ -6,7 +6,8 @@
 //! ability and item, even when there's none of them; such a state has 0, which is what
 //! the engine's `StartOrder::NONE` stands for.
 
-use ps_engine::{BattleState, ConditionKind, Conditions, Pokemon, SideId, Slot};
+use ps_engine::conditions::{ConditionKind, Conditions};
+use ps_engine::{BattleState, Pokemon, SideId, Slot};
 
 use crate::recording::{EffectOrders, Ordered, PokemonOrders, SideOrders};
 
