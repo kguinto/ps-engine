@@ -95,13 +95,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // the action ends (`turn.rs` clears it).
     battle.start_active_move(user);
     let name = Effect::Move(id).name();
-    let aim = targets::aim(
-        battle,
-        user,
-        id,
-        action.target,
-        battle.next_use(position, name),
-    )?;
+    let next_use = battle.next_use(position, name);
+    // Most moves are aimed now; one aimed its own way only once it's sure to be used.
+    let late = targets::aimed_late(battle, user, id);
+    let aimed = (!late)
+        .then(|| targets::aim(battle, user, id, action.target, next_use))
+        .transpose()?;
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
@@ -109,6 +108,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         two_turn::move_aborted(battle, user, position, id)?;
         return Ok(());
     }
+    let aim = aimed.map_or_else(
+        || targets::aim(battle, user, id, action.target, next_use),
+        Ok,
+    )?;
 
     // The strike of a two-turn move is a locked move: it costs no PP, even for Pressure.
     // `twoturnmove` stays until the end of the turn, so a second move by the same Pokémon

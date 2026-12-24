@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 421 of 1559 |
-| Battle engine scenarios matched | 192 of 197 |
+| Scenarios matched | 431 of 1559 |
+| Battle engine scenarios matched | 194 of 197 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 44 of 47 |
-| &emsp;in `attack/` | 107 of 109 |
+| &emsp;in `attack/` | 109 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 229 of 1362 |
+| Effect scenarios matched | 237 of 1362 |
 | &emsp;in `ability/` | 57 of 427 |
 | &emsp;in `item/` | 43 of 152 |
-| &emsp;in `move/` | 118 of 635 |
+| &emsp;in `move/` | 126 of 635 |
 | &emsp;in `condition/` | 11 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 237 of 331 |
-| Battle engine blocks not run | 0 | 182 |
-| Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
-| Effects tested in full | 665 of 665 | 88 of 665 |
+| Battle engine methods run in full | 331 of 331 | 241 of 331 |
+| Battle engine blocks not run | 0 | 176 |
+| Outcomes of the battle engine's rolls | 63 of 63 | 59 of 63 |
+| Effects tested in full | 665 of 665 | 89 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 167 | 13 | 627 | 807 |
+| Effects with code | 171 | 13 | 623 | 807 |
 | &emsp;Abilities | 64 | 5 | 246 | 315 |
 | &emsp;Items | 40 | 8 | 130 | 178 |
-| &emsp;Moves | 49 | 0 | 231 | 280 |
+| &emsp;Moves | 53 | 0 | 227 | 280 |
 | &emsp;Conditions | 14 | 0 | 20 | 34 |
 
 ## What stopped the scenarios
@@ -61,6 +61,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Stance Change | 9 |
 | unported: move: Facade | 9 |
 | unported: ability: Torrent | 8 |
+| unported: move: Encore | 8 |
 | unported: move: Future Sight | 8 |
 | unported: move: Sleep Talk | 8 |
 | unported: move: Solar Beam | 8 |
@@ -78,7 +79,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Sticky Hold | 6 |
 | unported: item: Gengarite | 6 |
 | unported: move: Aurora Veil | 6 |
-| unported: move: Encore | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
 | unported: move: Mean Look | 6 |
@@ -126,7 +126,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Acupressure | 4 |
 | unported: move: Baneful Bunker | 4 |
 | unported: move: Confuse Ray | 4 |
-| unported: move: Counter | 4 |
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
 | unported: move: Electrify | 4 |
@@ -176,7 +175,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Attract | 3 |
 | unported: move: Block | 3 |
 | unported: move: Burn Up | 3 |
-| unported: move: Comeuppance | 3 |
 | unported: move: Conversion 2 | 3 |
 | unported: move: Court Change | 3 |
 | unported: move: Dire Claw | 3 |
@@ -190,7 +188,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Hurricane | 3 |
 | unported: move: Jaw Lock | 3 |
 | unported: move: Low Kick | 3 |
-| unported: move: Mirror Coat | 3 |
 | unported: move: Quash | 3 |
 | unported: move: Recycle | 3 |
 | unported: move: Solar Blade | 3 |
@@ -281,7 +278,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: High Jump Kick | 2 |
 | unported: move: Ice Spinner | 2 |
 | unported: move: Lock-On | 2 |
-| unported: move: Metal Burst | 2 |
 | unported: move: No Retreat | 2 |
 | unported: move: Payback | 2 |
 | unported: move: Poison Powder | 2 |
@@ -1170,7 +1166,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/charcoal-and-helping-hand | match |
 | attack/charge-and-electric-terrain | match |
 | attack/charge-beam-raises-special-attack-only-sometimes | match |
-| attack/comeuppance-fails-without-damage-taken | unported: move: Comeuppance |
+| attack/comeuppance-fails-without-damage-taken | match |
 | attack/compound-eyes-and-bright-powder | match |
 | attack/compound-eyes-and-gravity | match |
 | attack/compound-eyes-and-sand-veil | match |
@@ -1248,7 +1244,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/stab-and-super-effective | match |
 | attack/steel-beam-costs-half-its-users-hp | match |
 | attack/steel-wing-raises-defense-only-sometimes | match |
-| attack/storm-drain-and-counter | unported: move: Counter |
+| attack/storm-drain-and-counter | match |
 | attack/sturdy-and-endure | match |
 | attack/sturdy-and-focus-sash | match |
 | attack/sturdy-and-rock-head | match |
@@ -1660,8 +1656,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/clangorous-soul-raises-all-stats | unported: move: Clangorous Soul |
 | move/clear-smog-resets-stat-changes | unported: move: Clear Smog |
 | move/comeuppance-after-disguise | unported: ability: Disguise |
-| move/comeuppance-fails-without-damage | unported: move: Comeuppance |
-| move/comeuppance-returns-damage | unported: move: Comeuppance |
+| move/comeuppance-fails-without-damage | match |
+| move/comeuppance-returns-damage | match |
 | move/conversion-2-can-pick-water | unported: move: Conversion 2 |
 | move/conversion-2-fails-with-no-resistant-type | unported: move: Conversion 2 |
 | move/conversion-2-resists-last-move | unported: move: Conversion 2 |
@@ -1672,9 +1668,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/corrosive-gas-destroys-items | unported: move: Corrosive Gas |
 | move/counter-after-losing-no-health | unported: item: Focus Band |
 | move/counter-called-by-sleep-talk-fails | unported: move: Sleep Talk |
-| move/counter-fails-against-special-attack | unported: move: Counter |
-| move/counter-replaced-by-encore | unported: move: Counter |
-| move/counter-returns-physical-damage | unported: move: Counter |
+| move/counter-fails-against-special-attack | match |
+| move/counter-replaced-by-encore | unported: move: Encore |
+| move/counter-returns-physical-damage | match |
 | move/court-change-fails-with-nothing | unported: move: Court Change |
 | move/court-change-leaves-guards | unported: move: Court Change |
 | move/court-change-swaps-sides | unported: move: Court Change |
@@ -1895,15 +1891,15 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/mean-look-traps-target | unported: move: Mean Look |
 | move/mean-look-user-and-target-faint-together | unported: move: Mean Look |
 | move/metal-burst-after-disguise | unported: ability: Disguise |
-| move/metal-burst-fails-without-damage | unported: move: Metal Burst |
-| move/metal-burst-returns-damage | unported: move: Metal Burst |
+| move/metal-burst-fails-without-damage | match |
+| move/metal-burst-returns-damage | match |
 | move/meteor-beam-charges-then-hits | unported: move: Meteor Beam |
 | move/minimize-makes-some-moves-stronger | unported: move: Minimize |
 | move/mirror-coat-after-losing-no-health | unported: item: Focus Band |
 | move/mirror-coat-called-by-sleep-talk-fails | unported: move: Sleep Talk |
-| move/mirror-coat-fails-against-physical-attack | unported: move: Mirror Coat |
-| move/mirror-coat-replaced-by-encore | unported: move: Mirror Coat |
-| move/mirror-coat-returns-special-damage | unported: move: Mirror Coat |
+| move/mirror-coat-fails-against-physical-attack | match |
+| move/mirror-coat-replaced-by-encore | unported: move: Encore |
+| move/mirror-coat-returns-special-damage | match |
 | move/misty-explosion-on-misty-terrain | unported: move: Misty Explosion |
 | move/misty-terrain-extender-lasts-longer | match |
 | move/misty-terrain-prevents-status | unported: move: Confuse Ray |
