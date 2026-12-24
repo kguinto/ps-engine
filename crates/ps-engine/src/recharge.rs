@@ -6,12 +6,13 @@
 //! (`end_of_turn.rs`).
 //!
 //! Until it's gone, the Pokémon is locked into recharging (`onLockMove`,
-//! `lock_move.rs`). As the next turn starts it's trapped, and its player is told so even
-//! if it's the last on its side's field (`restrictions.rs`), and its request offers only
-//! Recharge, which isn't a move and takes no target (`ask.rs`). Choosing its first move, or leaving the choice to Showdown, chooses
-//! Recharge (`turn_choice.rs`). Showdown also takes a Recharge named rather than
-//! numbered, but gives it a target then, so naming it without one is refused as invalid;
-//! the engine's choices are only by number.
+//! `options/lock.rs`). As the next turn starts it's trapped, and its player is told so
+//! even if it's the last on its side's field (`options/restrictions.rs`), and its
+//! request offers only Recharge, which isn't a move and takes no target (`options.rs`).
+//! Choosing its first move, or leaving the choice to Showdown, chooses Recharge
+//! (`turn_choice.rs`). Showdown also takes a Recharge named rather than numbered, but
+//! gives it a target then, so naming it without one is refused as invalid; the engine's
+//! choices are only by number.
 //!
 //! Recharge goes in the turn's order as a move with priority 0. When its turn comes, the
 //! condition stops it before anything else can, at priority 11 in `BeforeMove`:
@@ -51,7 +52,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 };
 
 /// What the condition does at the moments the event runner runs: it locks its holder
-/// into recharging (`onLockMove`, `lock_move.rs`).
+/// into recharging (`onLockMove`, `options/lock.rs`).
 pub(crate) const EVENTS: Hooks = Hooks {
     lock_move: Some(|_, _| Some(Locked::Recharge)),
     ..Hooks::NONE

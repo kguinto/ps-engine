@@ -12,10 +12,10 @@
 //! Power Herb, which isn't in Champions.
 //!
 //! Until the next turn's move, `twoturnmove` locks the user into it (`onLockMove`,
-//! `lock_move.rs`), as with recharging (`recharge.rs`): it's trapped openly
-//! (`restrictions.rs`), its request offers only the move, with no PP or target (`ask.rs`),
-//! and choosing its first move, or leaving the choice to Showdown, chooses it, aimed
-//! where it was aimed when it charged (`turn_choice.rs`).
+//! `options/lock.rs`), as with recharging (`recharge.rs`): it's trapped openly
+//! (`options/restrictions.rs`), its request offers only the move, with no PP or target
+//! (`options.rs`), and choosing its first move, or leaving the choice to Showdown,
+//! chooses it, aimed where it was aimed when it charged (`turn_choice.rs`).
 //!
 //! Striking, the move takes no PP and no Pressure, and its `move` line ends
 //! `[from] lockedmove`. Its `onTryMove` finds its own condition, takes it away, and the
@@ -141,7 +141,7 @@ pub(crate) fn try_move(
 }
 
 /// What `twoturnmove` does at the moments the event runner runs: it locks its holder
-/// into striking with the move it charged (`onLockMove`, `lock_move.rs`).
+/// into striking with the move it charged (`onLockMove`, `options/lock.rs`).
 pub(crate) const EVENTS: Hooks = Hooks {
     lock_move: Some(|state, pokemon| {
         let charging = state.pokemon(pokemon).volatiles().get::<TwoTurnMove>()?;

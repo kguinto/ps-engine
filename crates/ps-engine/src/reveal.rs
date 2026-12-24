@@ -3,7 +3,7 @@
 //! Showdown hides some things from the player of the last Pokémon on its side's field,
 //! which they'd only find out by trying (`isLastActive` in Showdown's `sim/pokemon.ts`):
 //! a move a foe's Imprison blocks looks usable, and the request only says the Pokémon
-//! might have a move disabled or be locked into one (`ask.rs` builds that). When the
+//! might have a move disabled or be locked into one (`options.rs` builds that). When the
 //! player chooses something that turns out not to be possible, Showdown refuses it, edits
 //! the request it sent rather than making a new one, and sends it again marked `update`.
 //! What the edit showed stays shown for the rest of the decision, whatever is chosen
@@ -39,7 +39,7 @@ use serde::{Deserialize, Serialize};
 use crate::battle::Battle;
 use crate::state::MOST_ACTIVE_PER_SIDE;
 use crate::step::Unavailable;
-use crate::{BattleState, GameType, MoveId, Position, SideId, Slot, StepError, ask};
+use crate::{BattleState, GameType, MoveId, Position, SideId, Slot, StepError, options};
 
 /// What refused choices have shown one side's player in the current decision.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,7 +147,7 @@ pub(crate) fn refuse_disabled(
 /// said; otherwise invalid.
 pub(crate) fn refuse_trapped(state: &BattleState, position: Position, why: String) -> StepError {
     let id = state.at(position).expect("it's on the field");
-    let shown = ask::options(state, position, id);
+    let shown = options::offered(state, position, id);
     if shown.trapped && !shown.maybe_trapped {
         return StepError::InvalidChoice(why);
     }

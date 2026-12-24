@@ -31,7 +31,7 @@
 //! `t3:disable-move-p1a:effect-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
 //!
-//! An event Showdown asks with `priorityEvent`, such as `LockMove` (`lock_move.rs`),
+//! An event Showdown asks with `priorityEvent`, such as `LockMove` (`options/lock.rs`),
 //! wants only the first handler's answer, and Showdown sorts its handlers without a
 //! shuffle: [`first_answer`] gives that, with no roll and no trace. It's asked as a
 //! request is made too, where there is only the state, so its handlers are collected
