@@ -31,6 +31,12 @@
 //! `t3:disable-move-p1a:effect-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
 //!
+//! An event Showdown asks with `priorityEvent`, such as `LockMove` (`lock_move.rs`),
+//! wants only the first handler's answer, and Showdown sorts its handlers without a
+//! shuffle: [`first_answer`] gives that, with no roll and no trace. It's asked as a
+//! request is made too, where there is only the state, so its handlers are collected
+//! with [`conditions_on_pokemon`], [`on_side`] and [`on_field`], which need no more.
+//!
 //! # The move's own handler
 //!
 //! For a few events, `BasePower` and `Damage` among them, Showdown's `runEvent` is
@@ -51,7 +57,9 @@ use crate::battle::Battle;
 use crate::conditions::ConditionKind;
 use crate::effects::{self, Hooks};
 use crate::trace::{Bearer, OrderEntry};
-use crate::{Effect, EffectName, Handler, PokemonId, Position, RollId, SideId, Slot, StepError};
+use crate::{
+    BattleState, Effect, EffectName, Handler, PokemonId, Position, RollId, SideId, Slot, StepError,
+};
 
 /// Where a handler goes in its event's order, as Showdown's `comparePriority` compares
 /// them.
@@ -128,7 +136,37 @@ pub(crate) fn on_pokemon<T>(
     handler: Handler,
     which: impl Fn(&Hooks) -> Option<(i8, T)>,
 ) -> Vec<Found<T>> {
-    let pokemon = battle.state.pokemon(holder);
+    pokemon_handlers(
+        &battle.state,
+        holder,
+        handler,
+        effects::of(battle, holder),
+        which,
+    )
+}
+
+/// The handlers a Pokémon's conditions give for an event, as [`on_pokemon`] finds them
+/// but without its ability's and item's: for an event that no ability or item in
+/// Champions answers, asked where there's only the state, as a request is made.
+pub(crate) fn conditions_on_pokemon<T>(
+    state: &BattleState,
+    holder: PokemonId,
+    handler: Handler,
+    which: impl Fn(&Hooks) -> Option<(i8, T)>,
+) -> Vec<Found<T>> {
+    pokemon_handlers(state, holder, handler, Vec::new(), which)
+}
+
+/// The handlers of a Pokémon's status, conditions, the effects given (its ability and
+/// item, or none) and its slot's conditions, in that order.
+fn pokemon_handlers<T>(
+    state: &BattleState,
+    holder: PokemonId,
+    handler: Handler,
+    held_effects: Vec<(Effect, Hooks)>,
+    which: impl Fn(&Hooks) -> Option<(i8, T)>,
+) -> Vec<Found<T>> {
+    let pokemon = state.pokemon(holder);
     let speed = pokemon.recorded_speed();
     let mut found = Vec::new();
     let mut add = |bearer, effect, hooks: &Hooks, sub_order, held| {
@@ -159,14 +197,11 @@ pub(crate) fn on_pokemon<T>(
         let condition = state.condition();
         add(bearer, condition.effect(), condition.events(), 2, false);
     }
-    for (effect, hooks) in effects::of(battle, holder) {
+    for (effect, hooks) in held_effects {
         add(bearer, effect, &hooks, effects::sub_order(effect), true);
     }
-    if let Some(position) = battle.state.position(holder) {
-        let slot = battle
-            .state
-            .side(position.side)
-            .slot_conditions(position.slot);
+    if let Some(position) = state.position(holder) {
+        let slot = state.side(position.side).slot_conditions(position.slot);
         for state in slot.iter() {
             let condition = state.condition();
             add(
@@ -184,12 +219,12 @@ pub(crate) fn on_pokemon<T>(
 /// The handlers a side's conditions give for an event, in the order they started. A side
 /// has no Speed.
 pub(crate) fn on_side<T>(
-    battle: &Battle<'_>,
+    state: &BattleState,
     side: SideId,
     handler: Handler,
     which: impl Fn(&Hooks) -> Option<(i8, T)>,
 ) -> Vec<Found<T>> {
-    let conditions = battle.state.side(side).conditions();
+    let conditions = state.side(side).conditions();
     conditions
         .iter()
         .filter_map(|state| {
@@ -216,11 +251,11 @@ pub(crate) fn on_side<T>(
 /// `findFieldEventHandlers` finds them: the pseudo-weathers' in the order they started,
 /// the weather's, then the terrain's. The field has no Speed.
 pub(crate) fn on_field<T>(
-    battle: &Battle<'_>,
+    state: &BattleState,
     handler: Handler,
     which: impl Fn(&Hooks) -> Option<(i8, T)>,
 ) -> Vec<Found<T>> {
-    let field = battle.state.field();
+    let field = state.field();
     let pseudo_weather = field
         .pseudo_weather()
         .iter()
@@ -252,6 +287,33 @@ pub(crate) fn on_field<T>(
             })
         })
         .collect()
+}
+
+/// The first answer of an event's handlers, as Showdown's `priorityEvent` gives it: it
+/// runs them in order and stops at the first that answers.
+///
+/// Showdown sorts these handlers differently from [`Battle::run_event`]: with a plain
+/// sort by `compareRedirectOrder`, by priority, highest first, then by their holders'
+/// recorded speed, highest first, where a side or the field has 0, then by their
+/// holders' `effectOrder` when both are Pokémon. It doesn't shuffle a tie, and its sort
+/// is stable, so tied handlers run in the order they were found and no roll is made.
+/// The handlers found here are a single Pokémon's, with its side's and the field's, so
+/// they never need the `effectOrder`.
+///
+/// Nothing runs between finding the handlers and asking them, so each is still there,
+/// and an answer changes nothing, so the handlers don't go in the trace: such an event
+/// is asked as a request is made too, where there is no trace.
+pub(crate) fn first_answer<T, R>(
+    mut found: Vec<Found<T>>,
+    ask: impl FnMut(&Found<T>) -> Option<R>,
+) -> Option<R> {
+    found.sort_by(|a, b| {
+        b.place
+            .priority
+            .cmp(&a.place.priority)
+            .then(b.place.speed.cmp(&a.place.speed))
+    });
+    found.iter().find_map(ask)
 }
 
 impl Battle<'_> {
@@ -384,6 +446,42 @@ mod tests {
             sub_order,
             start: 0,
         }
+    }
+
+    fn found(holder: Bearer, effect: Effect, speed: i32, answer: u8) -> Found<u8> {
+        Found {
+            holder,
+            effect,
+            handler: Handler::LockMove,
+            place: place(0, speed, 2),
+            held: false,
+            hook: answer,
+        }
+    }
+
+    #[test]
+    fn the_first_answer_goes_by_speed_then_the_order_found_without_a_roll() {
+        let pokemon = Bearer::Pokemon(PokemonId {
+            side: SideId::P1,
+            index: 0,
+        });
+        let condition = |id| Effect::Condition(crate::ConditionId::new(id).expect("a condition"));
+        let tailwind = Effect::Move(crate::MoveId::new("tailwind").expect("a move"));
+        let handlers = || {
+            vec![
+                found(Bearer::Side(SideId::P1), tailwind, 0, 1),
+                found(pokemon, condition("lockedmove"), 80, 2),
+                found(pokemon, condition("mustrecharge"), 80, 3),
+            ]
+        };
+        // The side's handler has no speed, so it comes last; the Pokémon's two tie, and
+        // go in the order they were found.
+        assert_eq!(first_answer(handlers(), |f| Some(f.hook)), Some(2));
+        assert_eq!(
+            first_answer(handlers(), |f| (f.hook != 2).then_some(f.hook)),
+            Some(3)
+        );
+        assert_eq!(first_answer(handlers(), |_| None::<u8>), None);
     }
 
     #[test]

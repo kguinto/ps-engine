@@ -11,10 +11,11 @@
 //! still do. Showdown's `ChargeMove` event comes between the line and the conditions, for
 //! Power Herb, which isn't in Champions.
 //!
-//! Until the next turn's move, the user is locked into it, as with recharging
-//! (`recharge.rs`): it's trapped openly (`trapping.rs`), its request offers only the move,
-//! with no PP or target (`ask.rs`), and choosing its first move, or leaving the choice to
-//! Showdown, chooses it, aimed where it was aimed when it charged (`turn_choice.rs`).
+//! Until the next turn's move, `twoturnmove` locks the user into it (`onLockMove`,
+//! `lock_move.rs`), as with recharging (`recharge.rs`): it's trapped openly
+//! (`trapping.rs`), its request offers only the move, with no PP or target (`ask.rs`),
+//! and choosing its first move, or leaving the choice to Showdown, chooses it, aimed
+//! where it was aimed when it charged (`turn_choice.rs`).
 //!
 //! Striking, the move takes no PP and no Pressure, and its `move` line ends
 //! `[from] lockedmove`. Its `onTryMove` finds its own condition, takes it away, and the
@@ -39,12 +40,13 @@
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, Volatile};
+use crate::effects::Hooks;
 use crate::moves::charge::Charge;
 use crate::moves::{AttackHooks, Usable, charge};
 use crate::trace::Bearer;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, Handler, LineKind, Moment, MoveId, Pokemon, PokemonId,
-    Position, Question, RollId, Stage, StepError, Tag, TypeName,
+    Arg, ConditionId, Effect, EffectMoment, Handler, LineKind, Locked, Moment, MoveId, Pokemon,
+    PokemonId, Position, Question, RollId, Stage, StepError, Tag, TypeName,
 };
 use serde::{Deserialize, Serialize};
 
@@ -138,11 +140,21 @@ pub(crate) fn try_move(
     Ok(false)
 }
 
-/// The move a Pokémon is locked into striking with, and where it's aimed, as
-/// `twoturnmove`'s `onLockMove`.
-pub(crate) fn locked(pokemon: &Pokemon) -> Option<(MoveId, Option<Position>)> {
-    let charging = pokemon.volatiles().get::<TwoTurnMove>()?;
-    Some((charging.move_id, charging.target))
+/// What `twoturnmove` does at the moments the event runner runs: it locks its holder
+/// into striking with the move it charged (`onLockMove`, `lock_move.rs`).
+pub(crate) const EVENTS: Hooks = Hooks {
+    lock_move: Some(|state, pokemon| {
+        let charging = state.pokemon(pokemon).volatiles().get::<TwoTurnMove>()?;
+        Some(Locked::Move(charging.move_id))
+    }),
+    ..Hooks::NONE
+};
+
+/// Where a Pokémon locked into striking with a two-turn move aims it: where it was aimed
+/// as it charged, as Showdown's `chooseMove` reads it from the move's own condition's
+/// `targetLoc`.
+pub(crate) fn aimed_at(pokemon: &Pokemon) -> Option<Position> {
+    pokemon.volatiles().get::<TwoTurnMove>()?.target
 }
 
 /// Whether a Pokémon is out of reach in the middle of a two-turn move, as Showdown's

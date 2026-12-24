@@ -236,10 +236,7 @@ fn read_slot(
         let (id, target) = match locked {
             Locked::Recharge => (Chosen::Recharge, None),
             // It strikes where it was aimed as it charged.
-            Locked::Move(id) => (
-                Chosen::Move(id),
-                two_turn::locked(pokemon).and_then(|(_, target)| target),
-            ),
+            Locked::Move(id) => (Chosen::Move(id), two_turn::aimed_at(pokemon)),
         };
         return read_locked(position, user, id, target, choice);
     }

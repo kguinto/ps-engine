@@ -12,8 +12,8 @@
 //! A foe's Shadow Tag counts only while it hasn't fainted, as Showdown's `foes()` leaves
 //! fainted Pokémon out, and a fainted Pokémon isn't trapped.
 //!
-//! A Pokémon that has to recharge, or is striking with a two-turn move, is trapped too,
-//! openly (`recharge.rs`, `two_turn.rs`): Showdown sets that as it makes the request
+//! A Pokémon locked into something, such as recharging or striking with a two-turn move,
+//! is trapped too, openly (`lock_move.rs`): Showdown sets that as it makes the request
 //! (`getMoveRequestData`), which comes to the same thing.
 //!
 //! Showdown runs the two events separately, one setting `trapped` and the other
@@ -22,10 +22,9 @@
 
 use crate::battle::Battle;
 use crate::conditions::{partiallytrapped, trapped};
+use crate::lock_move;
 use crate::moves::ingrain;
 use crate::pokemon::Trapping;
-use crate::recharge;
-use crate::two_turn;
 use crate::{PokemonId, TypeName};
 
 /// Works out whether a Pokémon on the field is trapped this turn, forgetting whether it
@@ -43,9 +42,8 @@ pub(crate) fn work_out(battle: &mut Battle<'_>, id: PokemonId) {
         && (ingrain::has(battle, id)
             || trapped::has(battle, id)
             || partiallytrapped::traps(battle, id));
-    let pokemon = battle.state.pokemon(id);
     // Being trapped openly wins over Shadow Tag's hidden trap, whichever comes first.
-    let trapped = if recharge::must(pokemon) || two_turn::locked(pokemon).is_some() || held {
+    let trapped = if held || lock_move::locked_move(&battle.state, id).is_some() {
         Trapping::Openly
     } else if shadow_tag {
         Trapping::Hidden

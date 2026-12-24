@@ -47,7 +47,7 @@ pub(super) fn base_power(
     // side's `onAnyBasePower`, but no side's condition has either, so no side's
     // conditions are asked. One that gets one needs `on_side` here.
     found.extend(event_runner::on_field(
-        battle,
+        &battle.state,
         Handler::BasePower,
         |hooks| hooks.base_power.map(|hook| (hook.priority, hook.run)),
     ));
