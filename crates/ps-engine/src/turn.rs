@@ -1,7 +1,10 @@
 //! Playing a turn: Showdown's `commitChoices` and `turnLoop`, for turns in which every
 //! Pokémon on the field uses a move or switches out.
 //!
-//! Switches go first, fastest first by the Speed of the Pokémon leaving, in the order
+//! Counter and Mirror Coat start their conditions first, just after the turn's first
+//! event (`before_turn.rs`).
+//!
+//! Switches go next, fastest first by the Speed of the Pokémon leaving, in the order
 //! set when choices are made, with ties settled by `t3:start:switch-order`. Each Pokémon
 //! coming in has its effects run straight away (`switch_in.rs`), before the next switch.
 //!
@@ -42,8 +45,8 @@ use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, drag, end_of_turn, mega, moves, next_turn, priority_charge,
-    self_switch, speed, switch_in,
+    Question, RollId, StepError, before_turn, drag, end_of_turn, mega, moves, next_turn,
+    priority_charge, self_switch, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -88,6 +91,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     battle.add(LineKind::Spacer, Vec::new());
     // The turn's first event, then the check for waiting effects after it.
     battle.check_waiting()?;
+    before_turn::run(battle, &move_actions)?;
 
     for switch in switches {
         battle.moment = Moment::After(position(battle, switch.user));

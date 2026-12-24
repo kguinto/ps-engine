@@ -20,7 +20,8 @@
 //! U-turn marking its user to switch out before them (`self_switch.rs`), then a move
 //! such as Dragon Tail marks its targets to be forced out (`drag.rs`), then the targets'
 //! effects that react to being hurt (Showdown's `DamagingHit`), such as Rough Skin and
-//! Air Balloon, and last the check for effects waiting to act.
+//! Air Balloon, with Counter's and Mirror Coat's note of the hit (`moves/counter.rs`),
+//! and last the check for effects waiting to act.
 
 use std::borrow::Cow;
 
@@ -33,19 +34,20 @@ use crate::drag;
 use crate::drain_and_recoil;
 use crate::effects;
 use crate::hit_immunity;
-use crate::moves::{AttackHooks, substitute};
+use crate::moves::{AttackHooks, counter, substitute};
 use crate::side_effects;
 use crate::trace::Holding;
-use crate::{Arg, Effect, Handler, LineKind, StepError, Tag};
+use crate::{Arg, Effect, Handler, LineKind, PokemonId, StepError, Tag};
 
-/// One hit on every target, returning the damage dealt, or `None` if the hit affected
-/// none of them and failed, which ends the attack's hits.
+/// One hit on every target, returning each target it did damage to, even 0, with the
+/// HP it took, or `None` if the hit affected none of them and failed, which ends the
+/// attack's hits.
 pub(crate) fn hit(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
     number: Option<u8>,
     bond_again: bool,
-) -> Result<Option<u32>, StepError> {
+) -> Result<Option<Vec<(PokemonId, u32)>>, StepError> {
     let effect = Effect::Move(attack.usable.id).name();
     let all: Vec<Hit<'_>> = attack
         .targets
@@ -125,14 +127,25 @@ pub(crate) fn hit(
         }
     }
     // Only a hit that did damage, even 0, counts.
-    let damaged: Vec<&Hit<'_>> = reached
+    let damaged: Vec<(&Hit<'_>, u32)> = reached
         .iter()
         .zip(&dealt)
-        .filter_map(|(hit, amount)| amount.is_some().then_some(hit))
+        .filter_map(|(hit, amount)| amount.map(|amount| (hit, amount)))
         .collect();
-    react_to_damage(battle, &damaged)?;
+    // Counter and Mirror Coat note the hit, as their conditions' `onDamagingHit`, which
+    // does nothing else, so its place among the others can't matter.
+    for &(hit, amount) in &damaged {
+        counter::damaging_hit(battle, hit, amount);
+    }
+    let hits: Vec<&Hit<'_>> = damaged.iter().map(|&(hit, _)| hit).collect();
+    react_to_damage(battle, &hits)?;
     battle.check_waiting_in_move(attack, number, None)?;
-    Ok(Some(dealt.iter().flatten().sum()))
+    Ok(Some(
+        damaged
+            .iter()
+            .map(|&(hit, amount)| (hit.target, amount))
+            .collect(),
+    ))
 }
 
 /// What the user's effects do as it's about to hit a target, before the damage is

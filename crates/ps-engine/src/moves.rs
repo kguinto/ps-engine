@@ -26,14 +26,17 @@
 //! it's ported too, with hooks for the points of an attack it acts at (`AttackHooks`),
 //! as Dragon Energy's, Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's,
 //! Thunder's and Tri Attack's are, two-turn moves such as Bounce, which charge first
-//! (`two_turn.rs`), and Future Sight, which lands at the end of a later turn
-//! (`moves/futuresight.rs`). Anything else stops the battle with an error naming it when it's
-//! used.
+//! (`two_turn.rs`), moves aimed their own way that hit back at whoever hurt their
+//! user, as Counter and Comeuppance do (`moves/counter.rs`, `moves/comeuppance.rs`), and
+//! Future Sight, which lands at the end of a later turn (`moves/futuresight.rs`).
+//! Anything else stops the battle with an error naming it when it's used.
 
 mod batonpass;
 pub(crate) mod bellydrum;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
+pub(crate) mod comeuppance;
+pub(crate) mod counter;
 mod curse;
 pub(crate) mod disable;
 pub(crate) mod dragoncheer;
@@ -140,6 +143,9 @@ pub(crate) struct AttackHooks {
     /// the position it was aimed at, as Showdown's `onTryMove`. A two-turn move stops
     /// there as it charges (`two_turn.rs`).
     pub try_move: Option<TryMove>,
+    /// Whether it can be used at all, as Showdown's `onTry`, called with its user once
+    /// its targets are known: `None` if it can, or how it failed, as `MoveHooks::try_use`.
+    pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
     /// What it does instead of hitting, given its user and its target, as Future Sight's
     /// `onTry` sets up its attack to land later: `None` if it worked, or how it failed,
     /// having said why. Either way, the move hits nobody now.
@@ -165,6 +171,7 @@ impl AttackHooks {
         side_effect: None,
         move_fail: None,
         try_move: None,
+        try_use: None,
         instead: None,
     };
 }
@@ -234,8 +241,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
         "bounce" | "phantomforce" => crate::two_turn::HOOKS,
+        "comeuppance" | "metalburst" => comeuppance::HOOKS,
+        "counter" => counter::COUNTER,
         "dragonenergy" => dragonenergy::HOOKS,
         "futuresight" => futuresight::HOOKS,
+        "mirrorcoat" => counter::MIRROR_COAT,
         "pollenpuff" => pollenpuff::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "struggle" => struggle::HOOKS,
@@ -347,6 +357,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
                 || (hooks.is_none()
                     && data.force_switch.is_none()
                     && data.selfdestruct.is_none())));
+    // A ported attack aimed its own way (`scripted`), as Counter is.
+    let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
     // A status move can give paralysis, a burn, sleep or toxic poison; plain poison and

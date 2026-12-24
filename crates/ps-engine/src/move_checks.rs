@@ -42,9 +42,13 @@ pub(crate) fn stopped_before(
 }
 
 /// Whether a move passes its own check that it can be used at all, as Showdown's `onTry`
-/// for it, such as Rest's. One that fails loudly says `-fail`.
+/// for it, such as Rest's or Counter's. One that fails loudly says `-fail`.
 pub(crate) fn passes_own_check(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) -> bool {
-    let Some(try_use) = usable.hooks.and_then(|hooks| hooks.try_use) else {
+    let try_use = usable
+        .hooks
+        .and_then(|hooks| hooks.try_use)
+        .or_else(|| usable.attack.and_then(|hooks| hooks.try_use));
+    let Some(try_use) = try_use else {
         return true;
     };
     battle.trace_handler(

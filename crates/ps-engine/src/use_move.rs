@@ -96,13 +96,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // the action ends (`turn.rs` clears it).
     battle.start_active_move(user);
     let name = Effect::Move(id).name();
-    let aim = targets::aim(
-        battle,
-        user,
-        id,
-        action.target,
-        battle.next_use(position, name),
-    )?;
+    let next_use = battle.next_use(position, name);
+    // Most moves are aimed now; one aimed its own way only once it's sure to be used.
+    let late = targets::aimed_late(battle, user, id);
+    let aimed = (!late)
+        .then(|| targets::aim(battle, user, id, action.target, next_use))
+        .transpose()?;
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
@@ -110,6 +109,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         two_turn::move_aborted(battle, user, position, id)?;
         return Ok(());
     }
+    let aim = aimed.map_or_else(
+        || targets::aim(battle, user, id, action.target, next_use),
+        Ok,
+    )?;
 
     // The strike of a two-turn move is a locked move: it costs no PP, even for Pressure.
     // `twoturnmove` stays until the end of the turn, so a second move by the same Pokémon
@@ -155,10 +158,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // A move such as Future Sight does something else instead of hitting, and has
     // worked unless it failed doing it.
     if let Some(instead) = usable.attack.and_then(|hooks| hooks.instead) {
-        battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Try);
-        let refusal = instead(battle, user, aim.targets[0]);
-        let worked = move_checks::passes(battle, user, refusal);
-        move_result::finish(battle, user, worked);
+        act_instead(battle, instead, user, id, aim.targets[0]);
         effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
@@ -198,6 +198,21 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
+}
+
+/// Runs what a move does instead of hitting (`AttackHooks::instead`), as its `onTry`: the
+/// move worked unless it failed doing it.
+fn act_instead(
+    battle: &mut Battle<'_>,
+    instead: moves::Instead,
+    user: PokemonId,
+    id: MoveId,
+    target: PokemonId,
+) {
+    battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Try);
+    let refusal = instead(battle, user, target);
+    let worked = move_checks::passes(battle, user, refusal);
+    move_result::finish(battle, user, worked);
 }
 
 /// Whom a move reaches of those it's aimed at, and how it hits them.
