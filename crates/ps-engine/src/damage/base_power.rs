@@ -135,10 +135,14 @@ type BasePowerRun = fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> Option<Mod
 /// The terrain's change to a move's power, if it makes one: Electric, Grassy and Psychic
 /// Terrain strengthen moves of their type by a user on the ground, Grassy Terrain weakens
 /// Earthquake and Bulldoze on a target on the ground, and Misty Terrain halves Dragon
-/// moves on a target on the ground.
+/// moves on a target on the ground, unless the Pokémon is in the middle of a two-turn move.
 fn terrain_power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<(MoveId, Modifier)> {
     let terrain = battle.state.field().terrain()?.condition().move_id();
-    let on_ground = |id| battle.grounded(id) == Grounded::Yes;
+    // Showdown leaves out a Pokémon in the middle of a two-turn move such as Bounce.
+    let on_ground = |id| {
+        battle.grounded(id) == Grounded::Yes
+            && !crate::two_turn::semi_invulnerable(battle.state.pokemon(id))
+    };
     let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
     let boosted = if is("electricterrain") {
         Some(TypeName::Electric)
