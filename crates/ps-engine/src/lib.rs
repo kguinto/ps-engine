@@ -136,6 +136,7 @@ mod stat_changes;
 mod state;
 mod stats;
 mod status_guards;
+mod status_move;
 mod step;
 mod switch_in;
 mod targets;

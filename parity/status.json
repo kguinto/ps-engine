@@ -430,7 +430,7 @@
     "attack/accuracy-miss": "match",
     "attack/accuracy-raised-by-stages": "match",
     "attack/ancient-power-raises-every-stat-only-sometimes": "match",
-    "attack/base-power-halved-to-zero-deals-no-damage": "unported: move: Dragon Energy",
+    "attack/base-power-halved-to-zero-deals-no-damage": "match",
     "attack/blaze-and-thick-fat": "match",
     "attack/bright-powder-and-gravity": "match",
     "attack/bright-powder-and-wide-lens": "match",
@@ -528,7 +528,7 @@
     "attack/thunder-wave-on-a-paralysed-pokemon": "match",
     "attack/tri-attack-usually-does-nothing-more": "match",
     "attack/triple-axel-accuracy-with-lowered-accuracy": "match",
-    "attack/triple-axel-accuracy-with-lowered-evasion": "unported: move: Sweet Scent",
+    "attack/triple-axel-accuracy-with-lowered-evasion": "match",
     "attack/triple-axel-accuracy-with-stages": "match",
     "attack/triple-axel-stops-on-miss": "match",
     "attack/volt-absorb-and-lightning-rod": "match",
@@ -989,7 +989,7 @@
     "move/dragon-darts-hits-the-other-foe-twice-after-missing-one": "unported: move: Dragon Darts",
     "move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one": "unported: move: Dragon Darts",
     "move/dragon-darts-hits-the-other-foe-twice-past-fly": "unported: move: Dragon Darts",
-    "move/dragon-energy-weaker-when-hurt": "unported: move: Dragon Energy",
+    "move/dragon-energy-weaker-when-hurt": "match",
     "move/dragon-tail-brings-in-intimidate-at-once": "match",
     "move/eerie-spell-after-struggle": "unported: move: Eerie Spell",
     "move/eerie-spell-cuts-pp": "unported: move: Eerie Spell",
@@ -1809,9 +1809,9 @@
       "unported": 133
     },
     "move": {
-      "ported": 47,
+      "ported": 48,
       "quiet": 0,
-      "unported": 233
+      "unported": 232
     }
   }
 }
