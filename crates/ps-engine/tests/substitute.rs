@@ -143,8 +143,8 @@ fn behind_substitute() -> (BattleState, u16) {
 #[test]
 fn a_substitute_takes_a_hit_and_its_side_effect_does_nothing() {
     let (state, max) = behind_substitute();
-    let paralyse = ("t2:p2a:bodyslam:p1a:par", RollValue::Happens(true));
-    let hit = turn(&state, 0, 0, &[paralyse]);
+    let paralyze = ("t2:p2a:bodyslam:p1a:par", RollValue::Happens(true));
+    let hit = turn(&state, 0, 0, &[paralyze]);
     assert!(hit.unused.is_empty(), "{:?}", hit.unused);
     assert_eq!(hit.state.pokemon(P1A).hp(), max - max / 4);
     assert_eq!(hit.state.pokemon(P1A).status(), None);

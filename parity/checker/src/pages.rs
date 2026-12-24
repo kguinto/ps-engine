@@ -161,7 +161,7 @@ impl Contents<'_> {
     }
 
     /// The battles before and after this one in its folder, as they're listed.
-    fn neighbours(&self, name: &str, top: &str) -> [Option<String>; 2] {
+    fn neighbors(&self, name: &str, top: &str) -> [Option<String>; 2] {
         let Some(this) = self.battles.iter().find(|entry| entry.name == name) else {
             return [None, None];
         };
@@ -215,7 +215,7 @@ fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(
         .coverage
         .map(|coverage| coverage.exercised.effects_in(&view.name))
         .unwrap_or_default();
-    let [previous, next] = contents.neighbours(&view.name, &top);
+    let [previous, next] = contents.neighbors(&view.name, &top);
     let around = Around {
         previous,
         next,
@@ -278,7 +278,7 @@ pub(crate) mod tests {
         assert_eq!(address(1).unwrap(), "https://main.example/attack/b.html");
         // Only within a folder.
         assert_eq!(
-            contents.neighbours("attack/b", "../"),
+            contents.neighbors("attack/b", "../"),
             [Some("../attack/a.html".to_owned()), None]
         );
     }

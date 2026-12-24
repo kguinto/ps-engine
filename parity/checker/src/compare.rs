@@ -9,15 +9,15 @@
 //! Ties are checked by the names the engine looked them up under. A wrong name that
 //! the recording also has would otherwise give the wrong order without a word, and
 //! show only as a different log. So each name has to fit: Showdown has a tie under
-//! it, of the same kind, settling every position the engine tied, and the engine uses
-//! it once. That can't catch a wrong name whose order happens to include everyone,
-//! such as an effect order of every Pokémon in the battle. A tie under a name Showdown
-//! doesn't have takes numbers meant for later rolls, so rolls and ties are taken in
-//! the order the engine made them.
+//! it, of the same kind, settling every position the engine tied (or every effect, for
+//! a tie between effects of one Pokémon), and the engine uses it once. That can't catch
+//! a wrong name whose order happens to include everyone, such as an effect order of
+//! every Pokémon in the battle. A tie under a name Showdown doesn't have takes numbers
+//! meant for later rolls, so rolls and ties are taken in the order the engine made them.
 
 use std::collections::BTreeSet;
 
-use ps_engine::{Position, RollId, RollValue};
+use ps_engine::{EffectName, Position, RollId, RollValue};
 use serde_json::Value as Json;
 
 use crate::recording::{Requests, Roll, Snapshot, Step};
@@ -49,6 +49,9 @@ pub struct Tie {
     pub name: RollId,
     /// Every position that was tied, in any group.
     pub tied: Vec<Position>,
+    /// For a tie between effects of one Pokémon, every effect that was tied, with its
+    /// holder's position: positions alone can't tell them apart. Empty otherwise.
+    pub effects: Vec<(Position, EffectName)>,
     /// How many of [`Played::rolls`] came before it.
     pub rolls_before: usize,
 }
@@ -104,7 +107,14 @@ fn unfit_tie<'a>(expected: &Step, ties: &'a [Tie]) -> Option<(&'a Tie, String, F
         let showdown = match expected.named.get(&tie.name) {
             _ if !first => "one tie".to_owned(),
             None => "no tie".to_owned(),
-            Some(RollValue::Order(order)) if tie.tied.iter().all(|p| order.contains(p)) => {
+            Some(RollValue::Order(order))
+                if tie.effects.is_empty() && tie.tied.iter().all(|p| order.contains(p)) =>
+            {
+                return None;
+            }
+            Some(RollValue::EffectOrder(order))
+                if !tie.effects.is_empty() && tie.effects.iter().all(|e| order.contains(e)) =>
+            {
                 return None;
             }
             Some(RollValue::Order(order)) => format!("an order of {}", list(order)),
@@ -293,6 +303,7 @@ pub(crate) mod tests {
         Tie {
             name: name.parse().unwrap(),
             tied: tied.to_vec(),
+            effects: Vec::new(),
             rolls_before: 0,
         }
     }
@@ -317,6 +328,20 @@ pub(crate) mod tests {
     fn a_tie_that_fits_its_name_is_no_difference() {
         let ties = [tie(NAME, &[Position::P1A, Position::P2A])];
         assert_eq!(tie_found((NAME, order()), &ties), None);
+    }
+
+    #[test]
+    fn a_tie_between_one_pokemons_effects_fits_an_effect_order_only() {
+        let name = "t1:p1a:phantomforce:move-aborted:effect-order";
+        let effect = |id: &str| (Position::P1A, EffectName::new(id).unwrap());
+        let effects = vec![effect("charge"), effect("twoturnmove")];
+        let mut between = tie(name, &[Position::P1A, Position::P1A]);
+        between.effects.clone_from(&effects);
+        let ties = [between];
+        let named = RollValue::EffectOrder(effects.into_iter().rev().collect());
+        assert_eq!(tie_found((name, named), &ties), None);
+        let positions = RollValue::Order(vec![Position::P1A]);
+        assert!(tie_found((name, positions), &ties).is_some());
     }
 
     #[test]

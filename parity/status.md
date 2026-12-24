@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 409 of 1557 |
+| Scenarios matched | 410 of 1558 |
 | Battle engine scenarios matched | 186 of 196 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 40 of 47 |
 | &emsp;in `attack/` | 105 of 108 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 223 of 1361 |
+| Effect scenarios matched | 224 of 1362 |
 | &emsp;in `ability/` | 55 of 427 |
 | &emsp;in `item/` | 41 of 152 |
-| &emsp;in `move/` | 117 of 634 |
+| &emsp;in `move/` | 118 of 635 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -28,7 +28,7 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 238 of 331 |
-| Battle engine blocks not run | 0 | 200 |
+| Battle engine blocks not run | 0 | 199 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 59 of 63 |
 | Effects tested in full | 665 of 665 | 86 of 665 |
 
@@ -1652,6 +1652,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/charge-from-electromorphosis | unported: ability: Electromorphosis |
 | move/charge-kept-until-electric-move | match |
 | move/charge-lost-when-electric-move-is-stopped | match |
+| move/charge-ties-with-stopped-phantom-force | match |
 | move/chilly-reception-encored-into-another | unported: move: Encore |
 | move/chilly-reception-fails-in-snow-with-no-one-left | match |
 | move/chilly-reception-snow-and-switch | match |

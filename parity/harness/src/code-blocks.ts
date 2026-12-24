@@ -26,7 +26,7 @@
 // started to run.
 //
 // Blocks that only run in an older generation are left out, because Champions always runs
-// as the newest. What's recognised is what comes straight after a check such as
+// as the newest. What's recognized is what comes straight after a check such as
 // `this.gen <= 5`: the body of an `if`, the rest of a condition, or a ternary's first
 // half. An `else` isn't, nor a ternary's second half, nor code that something before the check
 // can lead to by itself, so its block shows as never having run.
@@ -55,7 +55,7 @@ interface Location {
 /** For each script, a 1 for each character of code that has run. */
 export type Ran = Map<string, Uint8Array>;
 
-/** Longer code is cut short: it only has to be recognised. */
+/** Longer code is cut short: it only has to be recognized. */
 const MAX_LENGTH = 120;
 
 const pathOf = (url: string) => (url.startsWith('file:') ? fileURLToPath(url) : url);

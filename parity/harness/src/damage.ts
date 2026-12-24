@@ -1,5 +1,5 @@
 // Traces Showdown's damage calculations, step by step, for the parity viewer: from the
-// critical-hit stage and base power, through the attack and defence stats, to each
+// critical-hit stage and base power, through the attack and defense stats, to each
 // multiplier on the damage and the effects that changed it.
 //
 // Most steps are calls that can be wrapped: `getDamage` starts a calculation, and its
@@ -23,8 +23,8 @@ const DAMAGE_EVENTS: Record<string, string> = {
   BasePower: 'base-power',
   ModifyAtk: 'attack',
   ModifySpA: 'attack',
-  ModifyDef: 'defence',
-  ModifySpD: 'defence',
+  ModifyDef: 'defense',
+  ModifySpD: 'defense',
   WeatherModifyDamage: 'weather',
   ModifySTAB: 'stab',
   ModifyDamage: 'final',
@@ -264,7 +264,7 @@ function watchPokemon(pokemon: Pokemon, direct: () => Frame | undefined) {
       const attacked = frame.steps.some(s => s.name === 'attack-stat');
       const from = pokemon.storedStats[stat] ?? null;
       frame.steps.push({
-        ...plain(attacked ? 'defence-stat' : 'attack-stat', from, result),
+        ...plain(attacked ? 'defense-stat' : 'attack-stat', from, result),
         stage,
       });
     }

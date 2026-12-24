@@ -1,4 +1,4 @@
-//! Tri Attack: a 1 in 5 chance to burn, paralyse or freeze its target.
+//! Tri Attack: a 1 in 5 chance to burn, paralyze or freeze its target.
 //!
 //! The chance is an ordinary side effect's (`t1:p1a:triattack:p2a:effect`). When it
 //! comes up, its code picks one of the three at random (`t1:p1a:triattack:p2a:status`)

@@ -1,9 +1,9 @@
 //! Paralysis, the status condition (`par`), as Champions has it.
 //!
-//! A paralysed Pokémon's Speed is halved (`speed.rs`), and before each move it rolls 1
+//! A paralyzed Pokémon's Speed is halved (`speed.rs`), and before each move it rolls 1
 //! in 8 to be stopped: Champions' chance, where Showdown's other formats use 1 in 4.
 //! A stopped move isn't used at all: no PP is taken and nothing reacts to it having
-//! been used. Electric types can't be paralysed (`type_chart.rs`).
+//! been used. Electric types can't be paralyzed (`type_chart.rs`).
 //!
 //! The roll is named after the Pokémon's position and the condition, numbered by how
 //! many times that position has rolled for it this turn: `t3:p1a:par:stopped`.
