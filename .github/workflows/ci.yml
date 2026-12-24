@@ -185,6 +185,10 @@ jobs:
       - run: |
           files=(parity crates/ps-engine/effects-with-code.txt)
           git add --intent-to-add "${files[@]}" && git diff --exit-code "${files[@]}"
+      # The test job has no random battles, so the choices they reach are tried here: each
+      # one offered has to be taken, and others refused. The parity profile shares the
+      # checker's build.
+      - run: cargo test --profile parity --package parity --locked --test offered_choices
       # The numbers to compare with: the PR's base, or for a push, the commit before.
       # The checkout has neither, so they come from the API. None at all counts as empty.
       - name: Get the numbers to compare with
