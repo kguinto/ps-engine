@@ -297,6 +297,18 @@ pub enum Handler {
     /// A foe's moves are checked for being disabled as the turn starts:
     /// `onFoeDisableMove`.
     FoeDisableMove,
+    /// Whether the effect's holder can switch out is worked out as the turn starts:
+    /// `onTrapPokemon`.
+    TrapPokemon,
+    /// Whether a foe can switch out is worked out as the turn starts:
+    /// `onFoeTrapPokemon`.
+    FoeTrapPokemon,
+    /// Whether the effect's holder might be trapped is worked out as the turn starts:
+    /// `onMaybeTrapPokemon`.
+    MaybeTrapPokemon,
+    /// Whether a foe might be trapped is worked out as the turn starts:
+    /// `onFoeMaybeTrapPokemon`.
+    FoeMaybeTrapPokemon,
     /// Showdown asks what the effect's holder is locked into: `onLockMove`. Asking
     /// changes nothing, so it isn't traced (`lock_move.rs`).
     LockMove,
@@ -369,6 +381,10 @@ impl Handler {
             Self::AfterSubDamage => "onAfterSubDamage",
             Self::DisableMove => "onDisableMove",
             Self::FoeDisableMove => "onFoeDisableMove",
+            Self::TrapPokemon => "onTrapPokemon",
+            Self::FoeTrapPokemon => "onFoeTrapPokemon",
+            Self::MaybeTrapPokemon => "onMaybeTrapPokemon",
+            Self::FoeMaybeTrapPokemon => "onFoeMaybeTrapPokemon",
             Self::LockMove => "onLockMove",
             Self::EmergencyExit => "onEmergencyExit",
             Self::BasePower => "onBasePower",

@@ -7,7 +7,8 @@
 //! - heals at the end of the turn, in step 7, by its holder's recorded speed
 //!   (`end_of_turn.rs`), with `[from] Ingrain`;
 //! - traps its holder openly as each turn starts, unless it's a Ghost type, which can't
-//!   be trapped (`trapping.rs`), as Showdown's `onTrapPokemon`;
+//!   be trapped: Showdown's `onTrapPokemon`, in the `TrapPokemon` event
+//!   (`trap_pokemon.rs`);
 //! - stops a move such as Roar forcing it out, saying `-activate|p1a: Venusaur|move:
 //!   Ingrain`, without the move failing (`drag.rs`). Suction Cups and Guard Dog are asked
 //!   first, at a higher priority;
@@ -25,6 +26,7 @@ use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
@@ -71,6 +73,13 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         battle.add_activate(holder, Arg::Effect(Effect::Move(id())));
         false
     }),
+};
+
+/// What the condition does at the moments the event runner runs: as each turn starts,
+/// it traps its holder openly.
+pub(crate) const EVENTS: Hooks = Hooks {
+    trap_pokemon: Some(|battle, _, pokemon, traps| traps.try_trap(battle, pokemon, false)),
+    ..Hooks::NONE
 };
 
 /// Whether a Pokémon has used Ingrain since it came in, or had it passed on.

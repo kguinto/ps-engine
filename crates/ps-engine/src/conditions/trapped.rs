@@ -8,9 +8,9 @@
 //! (`TryAddVolatile`), so none is asked, and no type is immune to it: the moves keep it
 //! off a Ghost type themselves, as Mean Look's `onTryImmunity` does.
 //!
-//! As each turn starts, `trapped` traps its holder openly, unless it's a Ghost type
-//! (`trapping.rs`), as its `onTrapPokemon`. Neither condition does anything else, and
-//! Baton Pass passes neither on (`noCopy`).
+//! As each turn starts, `trapped` traps its holder openly, unless it's a Ghost type: its
+//! `onTrapPokemon`, in the `TrapPokemon` event (`trap_pokemon.rs`). Neither condition
+//! does anything else, and Baton Pass passes neither on (`noCopy`).
 //!
 //! Both end when either Pokémon leaves the field, by switching or fainting, with no line:
 //! Showdown's `clearVolatile` unlinks each condition it takes away
@@ -24,6 +24,7 @@
 use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;
 use crate::battle::Battle;
+use crate::effects::Hooks;
 use crate::{Arg, PokemonId};
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +39,13 @@ pub(crate) const TRAPPED: ConditionHooks = ConditionHooks {
     no_copy: true,
     visibility: Visibility::Log,
     drag_out: None,
+};
+
+/// What `trapped` does at the moments the event runner runs: as each turn starts, it
+/// traps its holder openly.
+pub(crate) const TRAPPED_EVENTS: Hooks = Hooks {
+    trap_pokemon: Some(|battle, _, pokemon, traps| traps.try_trap(battle, pokemon, false)),
+    ..Hooks::NONE
 };
 
 /// What `trapper` does: nothing. It lasts until it's unlinked.
@@ -68,16 +76,6 @@ pub(crate) fn start(battle: &mut Battle<'_>, target: PokemonId, source: PokemonI
         battle.start_volatile(source, Volatile::Trapper(Trapper {}), None);
     }
     true
-}
-
-/// Whether a Pokémon is trapped by a move such as Mean Look.
-pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
-    battle
-        .state
-        .pokemon(pokemon)
-        .volatiles()
-        .get::<Trapped>()
-        .is_some()
 }
 
 /// Ends the conditions linked to a Pokémon leaving the field, on the Pokémon they link it

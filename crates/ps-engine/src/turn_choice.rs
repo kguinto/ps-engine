@@ -36,7 +36,7 @@
 //!
 //! A switch is refused as invalid if there's no Pokémon in that place, it's already on
 //! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
-//! switching out is trapped (`trapping.rs`), it's refused as unavailable or invalid, by
+//! switching out is trapped (`restrictions.rs`), it's refused as unavailable or invalid, by
 //! whether the refusal shows its player something new (`reveal.rs`).
 
 use std::borrow::Cow;

@@ -5,7 +5,7 @@
 //!
 //! Showdown also works some of this out when it makes a request: which moves are
 //! disabled and who is trapped. The engine does that in the step that ends at the
-//! request (`next_turn.rs`), and keeps the answers in the state for this to read.
+//! request (`restrictions.rs`), and keeps the answers in the state for this to read.
 //!
 //! The last Pokémon on a side's field has some things hidden from its player, as in
 //! Showdown's `getMoveRequestData`: a move disabled out of sight looks usable, and the
