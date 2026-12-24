@@ -111,6 +111,25 @@ impl Fingerprints {
     }
 }
 
+/// The most differences [`describe`] lists.
+const SHOWN: usize = 20;
+
+/// What to say when a run's fingerprints differ from `other`'s: the first few battles, and
+/// that there are more.
+#[must_use]
+pub fn describe(differences: &[String], other: &Path) -> String {
+    let mut why = format!(
+        "{} battles differ from {}:\n  {}",
+        differences.len(),
+        other.display(),
+        differences[..differences.len().min(SHOWN)].join("\n  ")
+    );
+    if differences.len() > SHOWN {
+        why.push_str("\n  …");
+    }
+    why
+}
+
 /// Plays a battle as the parity check does, and hashes everything the engine gives back.
 #[must_use]
 pub fn of(scenario: &Scenario, recording: &Recording) -> String {
@@ -162,6 +181,21 @@ mod tests {
                 "d: only in the other run"
             ]
         );
+    }
+
+    #[test]
+    fn at_most_20_differences_are_listed_then_dots() {
+        let other = Path::new("other.txt");
+        let names = |count: usize| -> Vec<String> {
+            (0..count).map(|n| format!("random/{n:04}: only")).collect()
+        };
+        let twenty = describe(&names(20), other);
+        assert!(twenty.starts_with("20 battles differ from other.txt:\n  random/0000: only"));
+        assert!(twenty.ends_with("random/0019: only"), "{twenty}");
+        let more = describe(&names(25), other);
+        assert!(more.starts_with("25 battles differ"));
+        assert!(more.contains("random/0019: only") && !more.contains("random/0020"));
+        assert!(more.ends_with("\n  …"), "{more}");
     }
 
     #[test]

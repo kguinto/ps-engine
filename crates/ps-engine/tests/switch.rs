@@ -7,9 +7,9 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, BoostStat, Choices, Gender, LineKind, LogEntry,
-    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollValue,
-    Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, step,
+    AbilityId, Arg, BattleSpec, BattleState, BoostStat, Choices, Gender, ItemId, LineKind,
+    LogEntry, MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest,
+    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, step,
 };
 
 fn set(species: &str, spe: u16, moves: &[&str]) -> PokemonSet {
@@ -202,4 +202,46 @@ fn switches_that_cant_be_made_are_refused_as_invalid() {
     refused(&[SlotChoice::Switch(3), FIRST_MOVE]);
     let twice = refused(&[SlotChoice::Switch(2), SlotChoice::Switch(2)]);
     assert!(twice.contains("only switch in once"), "{twice}");
+}
+
+#[test]
+fn a_choice_lock_ends_when_its_holder_leaves_the_field() {
+    let mut kangaskhan = set("kangaskhan", 0, &["quickattack", "crunch"]);
+    kangaskhan.item = Some(ItemId::new("choiceband").unwrap());
+    let state = started(
+        vec![kangaskhan, snorlax(), set("alakazam", 0, &["nastyplot"])],
+        vec![snorlax(), snorlax()],
+    );
+    let first = PokemonId {
+        side: SideId::P1,
+        index: 0,
+    };
+    let play = |state: &BattleState, p1a: SlotChoice| {
+        let choices = Choices {
+            p1: Some(slots(&[p1a, FIRST_MOVE])),
+            p2: Some(slots(&[FIRST_MOVE, FIRST_MOVE])),
+        };
+        step(state, &choices, Rolls::likeliest()).unwrap().state
+    };
+    let quick_attack = SlotChoice::Move {
+        index: 0,
+        target: Some(Position::P2A),
+        mega: false,
+    };
+    let locked = play(&state, quick_attack);
+    let disabled = |state: &BattleState| {
+        state
+            .pokemon(first)
+            .moves()
+            .iter()
+            .map(|slot| slot.disabled)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(disabled(&locked), [false, true]);
+    // Out and back in (the third in the lineup is Kangaskhan once it has gone out), it can
+    // use either move again.
+    let out = play(&locked, SlotChoice::Switch(2));
+    let back = play(&out, SlotChoice::Switch(2));
+    assert_eq!(back.position(first), Some(Position::P1A));
+    assert_eq!(disabled(&back), [false, false]);
 }

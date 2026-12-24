@@ -370,6 +370,18 @@ mod tests {
     }
 
     #[test]
+    fn options_are_left_alone_and_everything_else_is_made_absolute() {
+        let args = in_repo(&["--wasm", "prints.txt", "--same-as", "other.txt"]);
+        assert_eq!(args[0], "--wasm");
+        assert_eq!(args[2], "--same-as");
+        let here = std::env::current_dir().unwrap();
+        assert_eq!(args[1], here.join("prints.txt").display().to_string());
+        // The value after an option is made absolute as well, which suits a file, as
+        // `--same-as` takes. An option that took a plain value would need to be skipped.
+        assert_eq!(args[3], here.join("other.txt").display().to_string());
+    }
+
+    #[test]
     fn only_what_is_named_is_viewed() {
         assert_eq!(battles(&["random/0007"]).unwrap(), ["random/0007"]);
         let attacks = battles(&["attack"]).unwrap();

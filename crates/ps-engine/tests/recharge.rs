@@ -122,6 +122,16 @@ fn kinds(log: &[LogEntry]) -> Vec<LineKind> {
         .collect()
 }
 
+/// Whether the log says its Pokémon had to recharge.
+fn recharged(log: &[LogEntry]) -> bool {
+    log.iter().any(|entry| match entry {
+        LogEntry::Line(line) => {
+            line.kind == LineKind::Cant && line.args.get(1) == Some(&Arg::Text("recharge".into()))
+        }
+        LogEntry::Split { .. } => false,
+    })
+}
+
 const P1A: PokemonId = PokemonId {
     side: SideId::P1,
     index: 0,
@@ -152,13 +162,7 @@ fn hyper_beam_leaves_its_user_only_recharge_then_a_turn_spent_recharging() {
 
     let hyper_beam_pp = state.pokemon(P1A).moves()[0].pp;
     let turn = step(&state, &p1_chooses(chosen(0, None)), Rolls::likeliest()).unwrap();
-    let recharged = turn.log.iter().any(|entry| match entry {
-        LogEntry::Line(line) => {
-            line.kind == LineKind::Cant && line.args.get(1) == Some(&Arg::Text("recharge".into()))
-        }
-        LogEntry::Split { .. } => false,
-    });
-    assert!(recharged);
+    assert!(recharged(&turn.log));
     assert_eq!(turn.state.pokemon(P1A).moves()[0].pp, hyper_beam_pp);
     // It can choose its moves again.
     let options = p1a_options(&turn.state);
@@ -171,6 +175,7 @@ fn leaving_the_choice_to_showdown_recharges() {
     let (state, _) = hyper_beam(&[]);
     let turn = step(&state, &p1_chooses(SlotChoice::Default), Rolls::likeliest()).unwrap();
     assert!(p1a_options(&turn.state).locked.is_none());
+    assert!(recharged(&turn.log));
 }
 
 #[test]

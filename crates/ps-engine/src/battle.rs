@@ -297,3 +297,26 @@ impl<'a> Battle<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::borrow::Cow;
+
+    use super::*;
+    use crate::sample_battle;
+
+    fn unported(what: &'static str) -> StepError {
+        StepError::Unported(Cow::Borrowed(what))
+    }
+
+    #[test]
+    fn the_first_unsupported_thing_noted_wins_over_a_later_one() {
+        let state = sample_battle::holding("focussash");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        battle.stop_later(unported("first"));
+        battle.stop_later(unported("second"));
+        assert_eq!(battle.check_unsupported(), Err(unported("first")));
+        // It's given back once, so the next check finds nothing.
+        assert_eq!(battle.check_unsupported(), Ok(()));
+    }
+}

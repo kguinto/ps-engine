@@ -297,6 +297,35 @@ fn turning_the_trace_off_leaves_it_empty_and_changes_nothing_else() {
 }
 
 #[test]
+fn turning_the_trace_off_on_a_turn_with_a_rolled_tie_changes_no_roll() {
+    // Four Snorlax are tied on Speed, so their move order is rolled and named.
+    let snorlax = || set("snorlax", "honeygather", None, &["nastyplot"]);
+    let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
+    let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
+    let on = step(&state, &own_moves(), Rolls::likeliest()).unwrap();
+    let off = step_with(
+        &state,
+        &own_moves(),
+        Rolls::likeliest(),
+        StepOptions::default().with_trace(false),
+    )
+    .unwrap();
+    assert!(
+        on.rolls
+            .iter()
+            .any(|roll| roll.id.to_string() == "t1:start:move-order")
+    );
+    assert!(off.trace.is_empty());
+    assert_eq!(
+        StepOutput {
+            trace: Vec::new(),
+            ..on
+        },
+        off
+    );
+}
+
+#[test]
 fn each_roll_points_to_its_record_and_says_whether_it_was_drawn() {
     let snorlax = || set("snorlax", "honeygather", None, &["nastyplot"]);
     let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
@@ -622,7 +651,7 @@ fn a_step_that_stops_gives_back_its_trace_as_far_as_it_got() {
             set("metagross", "lightmetal", None, &["nastyplot"]),
         ],
         [
-            set("snorlax", "cursedbody", None, &["nastyplot"]),
+            set("snorlax", "honeygather", None, &["nastyplot"]),
             set("kangaskhan", "earlybird", None, &["nastyplot"]),
         ],
     );
@@ -640,23 +669,18 @@ fn a_step_that_stops_gives_back_its_trace_as_far_as_it_got() {
             mega: false,
         },
     ]));
-    let activates = "t1:p2a:cursedbody:p1a:activates".parse().unwrap();
-    let chosen = BTreeMap::from([(activates, RollValue::Happens(true))]);
+    // One number is enough for the critical hit's roll but not for the damage's.
+    let chosen = BTreeMap::new();
     let rolls = || Rolls {
         chosen: &chosen,
-        rest: Rest::Likeliest,
+        rest: Rest::List(&[0]),
     };
     let stopped = step(&state, &choices, rolls()).unwrap_err();
-    assert_eq!(
-        stopped.error,
-        StepError::Unported("Cursed Body disabling a move".into())
-    );
-    assert_eq!(
-        stopped.to_string(),
-        "not supported yet: Cursed Body disabling a move"
-    );
+    assert_eq!(stopped.error, StepError::RollsExhausted);
+    assert_eq!(stopped.to_string(), "the list of numbers ran out");
 
-    // Aerial Ace hit, and Cursed Body's roll was the last thing before it stopped.
+    // Aerial Ace was used, and the critical hit's roll was the last thing before it
+    // stopped.
     assert!(
         stopped
             .log
@@ -664,14 +688,8 @@ fn a_step_that_stops_gives_back_its_trace_as_far_as_it_got() {
             .any(|entry| line_kind(entry) == LineKind::Move)
     );
     assert_eq!(
-        stopped.rolls.last().map(|record| record.id),
-        Some(activates)
-    );
-    assert!(
-        stopped
-            .trace
-            .iter()
-            .any(|event| matches!(event, TraceEvent::Damage { .. }))
+        stopped.rolls.last().map(|record| record.id.to_string()),
+        Some("t1:p1a:aerialace:p2a:crit".to_owned())
     );
     let last_roll = stopped.trace.iter().rev().find_map(|event| match event {
         TraceEvent::Roll { roll, .. } => Some(*roll),

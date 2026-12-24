@@ -240,3 +240,26 @@ fn safeguard_stops_a_partners_status_too() {
         .unwrap();
     assert_eq!(activate.args[1], effect("safeguard"));
 }
+
+#[test]
+fn toxic_spikes_add_a_second_layer_and_fail_on_a_third() {
+    let state = started(
+        vec![snorlax(&["toxicspikes"]), snorlax(&["nastyplot"])],
+        vec![snorlax(&["nastyplot"]), snorlax(&["nastyplot"])],
+    );
+    let kinds = |output: &StepOutput| -> Vec<LineKind> {
+        lines(output)
+            .iter()
+            .map(|line| line.kind)
+            .filter(|kind| matches!(kind, LineKind::SideStart | LineKind::Fail))
+            .collect()
+    };
+    let first = turn(&state, [0; 4], &[]);
+    assert_eq!(kinds(&first), [LineKind::SideStart]);
+    // The second layer is announced as the first was.
+    let second = turn(&first.state, [0; 4], &[]);
+    assert_eq!(kinds(&second), [LineKind::SideStart]);
+    // There are never more than two.
+    let third = turn(&second.state, [0; 4], &[]);
+    assert_eq!(kinds(&third), [LineKind::Fail]);
+}
