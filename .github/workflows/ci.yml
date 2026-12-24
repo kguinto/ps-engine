@@ -193,7 +193,12 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: .github/scripts/find-parity-baseline.sh "$BASE" "$RUNNER_TEMP/before"
       # Without them, they're made on the base, with its own code, as its CI run would
-      # have. It shares this checkout's Showdown builds and build folder, to save time.
+      # have. It shares this checkout's Showdown builds, to save time, but not its build
+      # folder: xtask finds the repo root from the path it was compiled in, so a base's
+      # xtask left in `target/` would be run by the head's later `cargo xtask` steps
+      # (cargo sees the head's own as fresh), and they would work on `base-commit/`. The
+      # folder isn't cached or uploaded, and is slower to build in, which the job's
+      # timeout allows for.
       # Only a base with this step's own change gets here, so the files are where it looks:
       # an older base has them in its tree, which the script finds.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -206,7 +211,7 @@ jobs:
         if: steps.baseline.outputs.found == 'none'
         working-directory: base-commit
         env:
-          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-base
         run: |
           mkdir -p .cache
           ln -s "$GITHUB_WORKSPACE/.cache/showdown" .cache/showdown
