@@ -3,8 +3,8 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, paralysing, burning or putting to sleep, as Thunder Wave, Will-O-Wisp and Spore
-//! do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
+//! user, paralyzing, burning, badly poisoning or putting to sleep, as Thunder Wave,
+//! Will-O-Wisp, Toxic and Spore do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
 //! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
 //! aimed at the whole field or either side, as Trick Room, Tailwind and Stealth Rock are, and their
@@ -320,9 +320,14 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             && (crate::targets::spread(data.target) || data.target == MoveTarget::RandomNormal));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
-    // A status move can give paralysis, a burn or sleep; poison and freeze aren't ported.
+    // A status move can give paralysis, a burn, sleep or toxic poison; plain poison and
+    // freeze aren't ported.
     let more = data.status.is_some_and(|status| {
-        attack || !matches!(status, StatusId::Par | StatusId::Brn | StatusId::Slp)
+        attack
+            || !matches!(
+                status,
+                StatusId::Par | StatusId::Brn | StatusId::Slp | StatusId::Tox
+            )
     })
         || (data.volatile_status.is_some() && hooks.is_none())
         || (data.side_condition.is_some() && hooks.is_none())

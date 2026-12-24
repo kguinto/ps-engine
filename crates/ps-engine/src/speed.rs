@@ -8,11 +8,11 @@
 //! and at the end of the turn. Between those points the recorded speed lags
 //! behind changes, and the order of effects follows the lagging value.
 //!
-//! The effects the engine has that change Speed are Choice Scarf (×1.5), Swift Swim in
-//! rain (×2), Chlorophyll in the sun (×2) and Tailwind (×2). Showdown chains their
-//! multipliers in 4096ths, rounding each time, then applies the result rounding half
-//! down. These multipliers chain
-//! exactly, so their order doesn't matter. Paralysis comes after them all: it applies
+//! The effects the engine has that change Speed are Choice Scarf (×1.5), Iron Ball
+//! (×0.5), Swift Swim in rain (×2), Chlorophyll in the sun (×2) and Tailwind (×2).
+//! Showdown chains their multipliers in 4096ths, rounding each time, then applies the
+//! result rounding half down. These multipliers chain exactly, so their order doesn't
+//! matter. Paralysis comes after them all: it applies
 //! them, then halves what it gets. A battle stops before any other effect that changes
 //! Speed can come in or be used. Speed is at most 10,000.
 
@@ -39,6 +39,9 @@ pub(crate) fn speed(state: &BattleState, id: PokemonId) -> i32 {
     let mut modifier = 4096;
     if pokemon.item() == ItemId::new("choicescarf") {
         modifier = chain(modifier, 6144);
+    }
+    if pokemon.item() == ItemId::new("ironball") {
+        modifier = chain(modifier, 2048);
     }
     let rain = state.field().weather_is(Weather::RainDance);
     if rain && pokemon.ability() == AbilityId::new("swiftswim").expect("an ability") {

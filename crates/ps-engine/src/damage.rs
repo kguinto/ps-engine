@@ -247,10 +247,13 @@ fn modify(
     }
 
     let target_types = battle.state.pokemon(hit.target).types().to_vec();
-    // Every type takes a typeless move normally.
-    let steps = kind.map_or(0, |kind| {
-        type_chart::effectiveness(battle.patch, kind, &target_types).clamp(-6, 6)
-    });
+    // Every type takes a typeless move normally, and an Iron Ball can make every type
+    // take a Ground move normally.
+    let steps = kind
+        .filter(|&kind| !effects::makes_neutral(battle, kind, hit.target))
+        .map_or(0, |kind| {
+            type_chart::effectiveness(battle.patch, kind, &target_types).clamp(-6, 6)
+        });
     let target = Arg::Pokemon(battle.pokemon_ref(hit.target));
     let before = damage;
     if steps > 0 {
