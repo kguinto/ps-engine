@@ -33,7 +33,6 @@ found() {
   echo "found=$1" >> "${GITHUB_OUTPUT:-/dev/stdout}"
   exit 0
 }
-found none # THROWAWAY
 
 name="parity-status-$base"
 # The newest artifact of that name from a run on main in this repo. Fork branches called
