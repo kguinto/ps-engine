@@ -12,11 +12,14 @@
 //!
 //! In Champions the move has the sound flag, which will matter once Soundproof is
 //! ported: it keeps sound moves from landing, an ally's included.
+//!
+//! It also holds the state struct [`DragonCheer`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
-use crate::conditions::{ConditionHooks, DragonCheer, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::{Arg, Effect, MoveId, TypeName};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond raising the stage: it lasts while its holder is on the
 /// field.
@@ -44,3 +47,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         Ok(true)
     },
 };
+
+/// Dragon Cheer's state: whether its holder was a Dragon type when it started, which
+/// Showdown keeps as `effectState.hasDragonType`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DragonCheer {
+    /// It was a Dragon type, so its stage goes up by 2 rather than 1.
+    pub dragon: bool,
+}

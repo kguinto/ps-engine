@@ -9,12 +9,15 @@
 //! (`next_turn.rs`), as Showdown's `onDisableMove`; with nothing left, its holder
 //! Struggles (`moves/struggle.rs`). It has no `onBeforeMove`, so a move chosen before it
 //! started is used even if it was the last one.
+//!
+//! It also holds the state struct [`Torment`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, Torment, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::{Arg, Effect, MoveId, PokemonId};
+use serde::{Deserialize, Serialize};
 
 fn id() -> MoveId {
     MoveId::new("torment").expect("Torment is a move")
@@ -68,3 +71,7 @@ pub(crate) fn disables(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> b
         && battle.state.pokemon(pokemon).last_move() == Some(id)
         && !super::struggle::is(id)
 }
+
+/// Torment's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Torment {}

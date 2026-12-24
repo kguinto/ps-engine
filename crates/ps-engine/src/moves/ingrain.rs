@@ -15,15 +15,18 @@
 //!   (`grounded.rs`).
 //!
 //! Baton Pass passes it on (`moves/batonpass.rs`).
+//!
+//! It also holds the state struct [`Ingrain`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::changes::HealedBy;
-use crate::conditions::{ConditionHooks, ConditionResidual, Ingrain, Volatile};
+use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::trace::Bearer;
 use crate::{Arg, Effect, MoveId, PokemonId};
+use serde::{Deserialize, Serialize};
 
 fn id() -> MoveId {
     MoveId::new("ingrain").expect("Ingrain is a move")
@@ -78,3 +81,7 @@ pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
         .get::<Ingrain>()
         .is_some()
 }
+
+/// Ingrain's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ingrain {}

@@ -18,13 +18,16 @@
 //!   at priority 5 (`move_checks.rs`).
 //!
 //! Showdown leaves Me First usable, but no Pokémon in Champions learns it.
+//!
+//! It also holds the state struct [`Taunt`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use ps_data::MoveCategory;
+use serde::{Deserialize, Serialize};
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, ConditionResidual, Taunt, Volatile};
+use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
@@ -117,3 +120,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -
     battle.add(LineKind::Cant, args);
     true
 }
+
+/// Taunt's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Taunt {}

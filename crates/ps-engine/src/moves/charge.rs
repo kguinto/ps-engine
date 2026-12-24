@@ -13,14 +13,17 @@
 //!
 //! Electromorphosis and Wind Power start it too, and say so differently; neither is
 //! ported.
+//!
+//! It also holds the state struct [`Charge`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{At, Charge, ConditionHooks, Volatile};
+use crate::conditions::{At, ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hook, Hooks};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, TypeName};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond doubling power: it lasts until it's used up.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
@@ -131,3 +134,7 @@ fn end(battle: &mut Battle<'_>, holder: PokemonId) {
     ];
     battle.add(LineKind::VolatileEnd, args);
 }
+
+/// Charge's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Charge {}

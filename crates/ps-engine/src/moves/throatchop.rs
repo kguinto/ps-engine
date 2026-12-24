@@ -18,14 +18,17 @@
 //! Its `onModifyMove` stops a sound move another move calls, such as Sleep Talk's; no
 //! move that calls another is ported, so it isn't either. Baton Pass passes the
 //! condition on, as Showdown has no `noCopy` for it.
+//!
+//! It also holds the state struct [`ThroatChop`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::AttackHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, ConditionResidual, ThroatChop, Volatile};
+use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 use ps_data::MoveFlag;
+use serde::{Deserialize, Serialize};
 
 fn effect() -> Effect {
     Effect::Move(MoveId::new("throatchop").expect("Throat Chop is a move"))
@@ -96,3 +99,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -
     battle.add_cant(user, Arg::Effect(effect()));
     true
 }
+
+/// Throat Chop's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThroatChop {}

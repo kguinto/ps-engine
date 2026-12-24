@@ -9,12 +9,15 @@
 //! The move sets the snow, as Snow Warning does (`changes.rs`), then switches its user
 //! out (`self_switch.rs`). It fails only if both fail: the snow is already there, and its
 //! side has no one to bring in.
+//!
+//! It also holds the state struct [`ChillyReception`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ChillyReception, ConditionHooks, Volatile, Weather};
+use crate::conditions::{ConditionHooks, Volatile, Weather};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
+use serde::{Deserialize, Serialize};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
@@ -70,3 +73,7 @@ pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, chosen: Move
     ];
     battle.add(LineKind::Prepare, args);
 }
+
+/// Chilly Reception's mark's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChillyReception {}

@@ -14,16 +14,19 @@
 //! another move called it, or the condition noted nothing (its `onTry`). Its damage is
 //! what was noted, or 1 if that was 0, which nothing changes (`damage.rs`); type
 //! immunity and accuracy still apply.
+//!
+//! It also holds the state struct [`Counter`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::AttackHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, Counter, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::damage::Hit;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{Effect, Handler, MoveId, PokemonId, Position};
 use ps_data::MoveCategory;
+use serde::{Deserialize, Serialize};
 
 pub(super) const COUNTER: AttackHooks = AttackHooks {
     try_use: Some(|battle, user| try_use(battle, user, "counter")),
@@ -156,4 +159,14 @@ pub(crate) fn damaging_hit(battle: &mut Battle<'_>, hit: &Hit<'_>, damage: u32) 
 pub(crate) fn redirect(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> Option<Position> {
     kind(id)?;
     noted(battle, user, id)?.slot
+}
+
+/// Counter's or Mirror Coat's state: what it noted of the last attack of its kind by a
+/// foe that hurt its holder this turn, as Showdown's `effectState.slot` and `damage`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Counter {
+    /// Where the foe was, or `None` if nothing was noted yet.
+    pub slot: Option<Position>,
+    /// Twice the HP the attack's hit took.
+    pub damage: u32,
 }
