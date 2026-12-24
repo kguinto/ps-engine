@@ -8,7 +8,8 @@
 //! and if not, Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`).
 //! The move's own checks that it can be used come next, as Rest's and Protect's
 //! (`move_checks.rs`). Then the steps that decide which targets it reaches run
-//! (`hit_steps.rs`); the move counts as having worked if it reaches one
+//! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
+//! reaches, as Showdown's `tryMoveHit`; the move counts as having worked if it reaches one
 //! (`move_result.rs`). Then an attack hits them (`attack.rs`). A status move changes
 //! stats, heals, gives a status, or does what its code does instead; Showdown writes
 //! `-fail` for one only where something said it failed: healing at full HP, a status that
@@ -120,8 +121,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         Arg::Effect(Effect::Move(id)),
         shown,
     ];
-    // Wonder Room's `onModifyMove` hints before the move is shown.
-    moves::wonderroom::hint(battle, &usable);
+    moves::modify_move(battle, &usable, user);
     battle.add_move_line(args);
     say_drawn(battle, &aim);
     pressure(battle, &usable, user, &aim.targets);
@@ -150,10 +150,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::Accuracy,
     };
-    let reached = if move_checks::prepared(battle, &usable, user, occurrence)? {
-        hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
-    } else {
+    let reached = if !move_checks::prepared(battle, &usable, user, occurrence)? {
         Vec::new()
+    } else if targets::at_field_or_side(usable.data.target) {
+        aim.targets.clone()
+    } else {
+        hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
     };
     move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
@@ -202,8 +204,9 @@ fn after_move_name(
     }
 }
 
-/// What a status move does to the target it reached. It fails at a substitute that it
-/// doesn't get past (`moves/substitute.rs`).
+/// What a status move does to the target it reached. It fails if its own check that it
+/// can hit says no, as Showdown's `onTryHit` for it, which runs as the move hits, after
+/// accuracy; then at a substitute that it doesn't get past (`moves/substitute.rs`).
 fn status_move(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -211,7 +214,18 @@ fn status_move(
     target: PokemonId,
     occurrence: u8,
 ) -> Result<(), StepError> {
-    if moves::substitute::hits_substitute(battle, usable, user, target) {
+    if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
+        let effect = Effect::Move(usable.id);
+        battle.trace_handler(effect, Holding::Pokemon(user), Handler::TryHit);
+        if !try_hit(battle, user, target) {
+            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+            battle.attr_last_move(Tag::Still, None);
+            return Ok(());
+        }
+    }
+    if !targets::at_field_or_side(usable.data.target)
+        && moves::substitute::hits_substitute(battle, usable, user, target)
+    {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
         battle.attr_last_move(Tag::Still, None);
         return Ok(());
@@ -268,7 +282,8 @@ fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
 /// those that strike later, name every foe in their data instead. A move with no target
 /// left counts nobody.
 fn pressure(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, targets: &[PokemonId]) {
-    if targets.is_empty() {
+    // Struggle has no PP to take.
+    if targets.is_empty() || moves::struggle::is(usable.id) {
         return;
     }
     let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
@@ -302,8 +317,11 @@ fn pressure(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, targets: 
 }
 
 /// Takes a PP for the move, or says it can't be used if there's none left. The move
-/// counts as used either way.
+/// counts as used either way. Struggle isn't one of its user's moves, and takes none.
 fn take_pp(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    if moves::struggle::is(id) {
+        return true;
+    }
     let slot = battle
         .state
         .pokemon_mut(user)

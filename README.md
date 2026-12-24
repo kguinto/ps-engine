@@ -8,6 +8,7 @@ Early days. It plays singles and doubles battles from team preview to the end:
 - Attacks, with damage, critical hits, type effectiveness and accuracy.
 - Switching, including switches forced by moves such as U-turn and Roar, and replacing Pokémon that faint.
 - Mega Evolution.
+- Entry hazards, which hurt or poison Pokémon that switch in.
 - Partial support for status conditions and confusion.
 - Partial support for weather, terrains and other conditions on a side or the whole field.
 

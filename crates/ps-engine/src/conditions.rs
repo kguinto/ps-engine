@@ -39,7 +39,7 @@ mod slot;
 mod stall;
 mod status;
 mod status_operations;
-mod terrain;
+pub(crate) mod terrain;
 pub(crate) mod toxic;
 mod volatile;
 mod weather;
@@ -49,14 +49,16 @@ use serde::{Deserialize, Serialize};
 pub(crate) use field::counts_down;
 pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
-pub use side::{LightScreen, Reflect, Safeguard, SideCondition, Tailwind};
+pub use side::{
+    LightScreen, Reflect, Safeguard, SideCondition, StealthRock, Tailwind, ToxicSpikes,
+};
 pub use slot::{RevivalBlessing, SlotCondition};
 pub(crate) use stall::works as stall_works;
 pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
-    Charge, ChillyReception, ChoiceLock, Confusion, DragonCheer, Endure, FlashFire, Flinch, Gem,
-    HelpingHand, Imprison, Ingrain, Metronome, MustRecharge, Protect, Stall, Substitute,
-    ThroatChop, Volatile,
+    Charge, ChillyReception, ChoiceLock, Confusion, Disable, DragonCheer, Endure, FlashFire,
+    Flinch, Gem, HelpingHand, Imprison, Ingrain, MagnetRise, Metronome, MustRecharge, Protect,
+    Stall, Substitute, Taunt, ThroatChop, Torment, Volatile,
 };
 
 use crate::battle::Battle;

@@ -13,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             let sand = battle.state.field().weather_is(Weather::Sandstorm);
             let kind = matches!(
                 hit.kind(),
-                TypeName::Rock | TypeName::Ground | TypeName::Steel
+                Some(TypeName::Rock | TypeName::Ground | TypeName::Steel)
             );
             (sand && kind).then_some(Modifier::of(5325))
         },

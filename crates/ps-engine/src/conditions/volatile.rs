@@ -15,8 +15,8 @@ use super::{
     stall,
 };
 use crate::moves::{
-    charge, chillyreception, dragoncheer, endure, helpinghand, imprison, ingrain, protect,
-    substitute, throatchop,
+    charge, chillyreception, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
+    magnetrise, protect, substitute, taunt, throatchop, torment,
 };
 use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
 
@@ -28,6 +28,8 @@ pub enum Volatile {
     Charge(Charge),
     /// Chilly Reception's mark on its user before any move is used this turn.
     ChillyReception(ChillyReception),
+    /// Disable, which stops its holder using the move it used last.
+    Disable(Disable),
     /// Dragon Cheer, which raises its holder's critical-hit stage.
     DragonCheer(DragonCheer),
     /// A Choice item's lock into the move its holder used.
@@ -51,6 +53,8 @@ pub enum Volatile {
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
+    /// It used Magnet Rise, and floats off the ground.
+    MagnetRise(MagnetRise),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
@@ -59,6 +63,10 @@ pub enum Volatile {
     Stall(Stall),
     /// Its substitute, which takes hits meant for it.
     Substitute(Substitute),
+    /// Taunt, which stops its holder using status moves.
+    Taunt(Taunt),
+    /// Torment, which stops its holder using the same move twice in a row.
+    Torment(Torment),
     /// It was hit by Throat Chop, and can't use sound moves.
     ThroatChop(ThroatChop),
 }
@@ -70,6 +78,7 @@ impl Volatile {
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
             Self::Confusion(_) => &confusion::HOOKS,
+            Self::Disable(_) => &disable::CONDITION,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
             Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
@@ -79,10 +88,13 @@ impl Volatile {
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
+            Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Substitute(_) => &substitute::CONDITION,
+            Self::Taunt(_) => &taunt::CONDITION,
+            Self::Torment(_) => &torment::CONDITION,
             Self::ThroatChop(_) => &throatchop::CONDITION,
         }
     }
@@ -95,6 +107,7 @@ impl ConditionKind for Volatile {
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
             Self::Confusion(_) => "confusion",
+            Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
@@ -104,10 +117,13 @@ impl ConditionKind for Volatile {
             Self::Imprison(_) => "imprison",
             Self::Metronome(_) => "metronome",
             Self::Ingrain(_) => "ingrain",
+            Self::MagnetRise(_) => "magnetrise",
             Self::MustRecharge(_) => "mustrecharge",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
+            Self::Taunt(_) => "taunt",
+            Self::Torment(_) => "torment",
             Self::ThroatChop(_) => "throatchop",
         }
     }
@@ -127,14 +143,18 @@ impl ConditionKind for Volatile {
             }
             Self::Charge(_)
             | Self::ChillyReception(_)
+            | Self::Disable(_)
             | Self::DragonCheer(_)
             | Self::Endure(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
+            | Self::MagnetRise(_)
             | Self::Protect(_)
             | Self::Substitute(_)
-            | Self::ThroatChop(_) => {
+            | Self::Taunt(_)
+            | Self::ThroatChop(_)
+            | Self::Torment(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
             // Showdown's `metronome` condition is the item's, not the move's.
@@ -233,12 +253,33 @@ pub struct Metronome {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingrain {}
 
+/// Magnet Rise's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MagnetRise {}
+
 /// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Substitute {
     /// What it can still take.
     pub hp: u16,
 }
+
+/// Disable's state: the move it stops its holder using, which Showdown keeps as
+/// `effectState.move`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Disable {
+    /// The move.
+    #[serde(rename = "move")]
+    pub move_id: MoveId,
+}
+
+/// Taunt's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Taunt {}
+
+/// Torment's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Torment {}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -376,6 +417,17 @@ impl ConditionState for Ingrain {
     }
 }
 
+impl ConditionState for MagnetRise {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::MagnetRise(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Metronome {
     type Kind = Volatile;
 
@@ -431,12 +483,45 @@ impl ConditionState for Stall {
     }
 }
 
+impl ConditionState for Disable {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Disable(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Taunt {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Taunt(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for ThroatChop {
     type Kind = Volatile;
 
     fn of(condition: &Volatile) -> Option<&Self> {
         match condition {
             Volatile::ThroatChop(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Torment {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Torment(state) => Some(state),
             _ => None,
         }
     }
@@ -461,12 +546,16 @@ mod tests {
             Volatile::Imprison(Imprison {}),
             Volatile::Metronome(Metronome::default()),
             Volatile::Ingrain(Ingrain {}),
+            Volatile::MagnetRise(MagnetRise {}),
             Volatile::MustRecharge(MustRecharge {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),
             Volatile::Substitute(Substitute { hp: 58 }),
+            Volatile::Disable(Disable { move_id: lock }),
+            Volatile::Taunt(Taunt {}),
             Volatile::ThroatChop(ThroatChop {}),
+            Volatile::Torment(Torment {}),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());

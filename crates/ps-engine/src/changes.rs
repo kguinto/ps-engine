@@ -94,13 +94,43 @@ impl Battle<'_> {
         amount: u32,
         cause: Option<(Effect, PokemonId)>,
     ) -> u32 {
+        let mut tags = Vec::new();
+        if let Some((effect, source)) = cause {
+            tags.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
+            if source != target || matches!(effect, Effect::Ability(_)) {
+                let of = Arg::Pokemon(self.pokemon_ref(source));
+                tags.push(Arg::Tag(Tag::Of, Some(Box::new(of))));
+            }
+        }
+        self.take_hp(target, amount, cause.map(|(effect, _)| effect), tags)
+    }
+
+    /// Takes HP from a Pokémon by a move's condition on its side, which the line names as
+    /// the move alone: `[from] Stealth Rock`. Otherwise as [`Battle::damage`].
+    pub(crate) fn damage_by_move_condition(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        id: MoveId,
+    ) -> u32 {
+        let from = Arg::Tag(Tag::From, Some(Box::new(Arg::MoveCondition(id))));
+        self.take_hp(target, amount, Some(Effect::Move(id)), vec![from])
+    }
+
+    /// What [`Battle::damage`] does, with the tags for its line.
+    fn take_hp(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        cause: Option<Effect>,
+        tags: Vec<Arg>,
+    ) -> u32 {
         // Showdown writes the line even for no damage, but takes none from a Pokémon
         // with no HP left.
         if self.state.pokemon(target).hp() == 0 {
             return 0;
         }
-        let Some(amount) = self.damage_event(target, amount, cause.map(|(effect, _)| effect))
-        else {
+        let Some(amount) = self.damage_event(target, amount, cause) else {
             return 0;
         };
         let pokemon = self.state.pokemon(target);
@@ -114,13 +144,7 @@ impl Battle<'_> {
             Arg::Pokemon(self.pokemon_ref(target)),
             Arg::Hp(self.hp_info(target)),
         ];
-        if let Some((effect, source)) = cause {
-            args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
-            if source != target || matches!(effect, Effect::Ability(_)) {
-                let of = Arg::Pokemon(self.pokemon_ref(source));
-                args.push(Arg::Tag(Tag::Of, Some(Box::new(of))));
-            }
-        }
+        args.extend(tags);
         self.add_with_hp(target, LineKind::Damage, args);
         dealt
     }
@@ -435,7 +459,7 @@ impl Battle<'_> {
         }
     }
 
-    /// Sets the terrain, as Showdown's `setTerrain` for terrain from an ability.
+    /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move.
     pub(crate) fn set_terrain(&mut self, terrain: Terrain, source: PokemonId, effect: Effect) {
         if self.state.field.terrain_is(terrain) {
             return;

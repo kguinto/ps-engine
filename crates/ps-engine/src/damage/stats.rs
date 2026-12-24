@@ -187,7 +187,7 @@ type Asked = (
 /// Flash Fire's condition: half again to a Fire move's attacking stat, at priority 5.
 const FLASH_FIRE: ModifyStat = ModifyStat {
     priority: 5,
-    run: |_, _, hit| (hit.kind() == TypeName::Fire).then_some(Modifier::ONE_AND_A_HALF),
+    run: |_, _, hit| (hit.kind() == Some(TypeName::Fire)).then_some(Modifier::ONE_AND_A_HALF),
 };
 
 /// What Pokémon's effects that change a stat make of it together, and the effects that

@@ -1,0 +1,71 @@
+//! Struggle: what a Pokémon uses when it has no move it can use, as when Taunt, Disable,
+//! a foe's Imprison, a Choice lock or Assault Vest have disabled them all, or they're out
+//! of PP.
+//!
+//! It isn't one of its user's moves: the request offers it alone (`ask.rs`), and any move
+//! chosen then is Struggle (`turn_choice.rs`). It takes no PP. Showdown's `onModifyMove`
+//! makes it typeless (`???`), so it gets no same-type bonus, every type takes it
+//! normally and nothing that acts on a type acts on it (`moves::Usable::kind`), and
+//! writes `-activate|p1a: Snorlax|move: Struggle` before the `move` line. It's aimed at
+//! a foe at random, even when it's chosen with no target in doubles, as Showdown's
+//! `getTarget` ignores the target of a move aimed at random (`targets.rs`).
+//!
+//! Once it has done damage, its user loses a quarter of its maximum HP, rounded, and at
+//! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. That goes through
+//! Showdown's `directDamage`, not `damage`, so nothing that stops damage, such as Rock
+//! Head, stops it, and the log says `[from] recoil`. A hit on a substitute takes it at
+//! once, as other recoil (`moves/substitute.rs`).
+
+use super::AttackHooks;
+use crate::battle::Battle;
+use crate::moves::Usable;
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
+
+/// Its id.
+pub(crate) fn id() -> MoveId {
+    MoveId::new("struggle").expect("Struggle is a move")
+}
+
+/// Whether a move is Struggle.
+pub(crate) fn is(id: MoveId) -> bool {
+    id.as_str() == "struggle"
+}
+
+/// What it does beyond its data: nothing at the points `AttackHooks` has. Its type, its
+/// line and its recoil are done where they happen.
+pub(super) const HOOKS: AttackHooks = AttackHooks::NONE;
+
+/// Writes Showdown's `onModifyMove` line for Struggle, before the `move` line.
+pub(crate) fn announce(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) {
+    if !is(usable.id) {
+        return;
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Effect(Effect::Move(usable.id)),
+    ];
+    battle.add(LineKind::Activate, args);
+}
+
+/// Takes Struggle's recoil from its user: a quarter of its maximum HP, rounded, at least
+/// 1, as Showdown's `directDamage`, which nothing stops.
+pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId) {
+    let pokemon = battle.state.pokemon(user);
+    if pokemon.hp() == 0 {
+        return;
+    }
+    let max = u32::from(pokemon.stats().hp);
+    let amount = ((max + 2) / 4).max(1);
+    let hp = u32::from(pokemon.hp()).saturating_sub(amount);
+    let hp = u16::try_from(hp).expect("it's less than it had");
+    battle.set_hp(user, hp);
+    if hp == 0 {
+        battle.queue_faint(user);
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Hp(battle.hp_info(user)),
+        Arg::Tag(Tag::From, Some(Box::new(Arg::Text("recoil".into())))),
+    ];
+    battle.add_with_hp(user, LineKind::Damage, args);
+}

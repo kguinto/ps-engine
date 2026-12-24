@@ -68,7 +68,7 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
             by: By::Fixed(Modifier::ONE_AND_A_HALF),
         });
     }
-    if user.volatiles().get::<Charge>().is_some() && hit.kind() == TypeName::Electric {
+    if user.volatiles().get::<Charge>().is_some() && hit.kind() == Some(TypeName::Electric) {
         changes.push(PowerChange {
             priority: 9,
             speed: user.recorded_speed(),
@@ -133,8 +133,9 @@ enum By {
 type BasePowerRun = fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> Option<Modifier>;
 
 /// The terrain's change to a move's power, if it makes one: Electric, Grassy and Psychic
-/// Terrain strengthen moves of their type by a user on the ground, and Grassy Terrain
-/// weakens Earthquake and Bulldoze on a target on the ground.
+/// Terrain strengthen moves of their type by a user on the ground, Grassy Terrain weakens
+/// Earthquake and Bulldoze on a target on the ground, and Misty Terrain halves Dragon
+/// moves on a target on the ground.
 fn terrain_power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<(MoveId, Modifier)> {
     let terrain = battle.state.field().terrain()?.condition().move_id();
     let on_ground = |id| battle.grounded(id) == Grounded::Yes;
@@ -151,9 +152,12 @@ fn terrain_power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<(MoveId, Modifier
     let weakened = ["earthquake", "bulldoze"]
         .iter()
         .any(|id| hit.usable.id == MoveId::new(id).expect("a move"));
-    if is("grassyterrain") && weakened && on_ground(hit.target) {
+    if (is("grassyterrain") && weakened
+        || is("mistyterrain") && hit.kind() == Some(TypeName::Dragon))
+        && on_ground(hit.target)
+    {
         Some((terrain, Modifier::HALF))
-    } else if boosted == Some(hit.kind()) && on_ground(hit.user) {
+    } else if boosted.is_some() && boosted == hit.kind() && on_ground(hit.user) {
         Some((terrain, Modifier::TERRAIN))
     } else {
         None

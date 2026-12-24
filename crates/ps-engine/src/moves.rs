@@ -7,7 +7,7 @@
 //! do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
 //! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
-//! aimed at the whole field or their own side, as Trick Room and Tailwind are, and their
+//! aimed at the whole field or either side, as Trick Room, Tailwind and Stealth Rock are, and their
 //! code does what their data's condition, weather or switching asks, as Revival
 //! Blessing's and Chilly Reception's do, and Baton Pass's and Shed Tail's switches pass
 //! things on to the Pokémon that comes in (`self_switch.rs`). A ported move can also act before any move is
@@ -17,23 +17,29 @@
 //! user's stats, switching the user out, as U-turn does, forcing the target out,
 //! breaking protection, as Feint does, and side effects that change stats, give a
 //! status, or make the target flinch or confused, and one-hit knockout moves such as
-//! Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). Attacks with code of their own
+//! Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). An attack can be aimed at a foe
+//! at random, as Struggle is, which a Pokémon uses when it has no other move it can
+//! (`moves/struggle.rs`). Attacks with code of their own
 //! are used if it's ported too, with hooks for the points of an attack it acts at
 //! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's, Thunder's
 //! and Tri Attack's are. Anything else stops the battle with an error naming it when it's used.
 
 mod batonpass;
+pub(crate) mod bellydrum;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod curse;
+pub(crate) mod disable;
 pub(crate) mod dragoncheer;
 pub(crate) mod endure;
 pub(crate) mod gravity;
 mod growth;
+mod haze;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 pub(crate) mod lightscreen;
+pub(crate) mod magnetrise;
 mod partingshot;
 mod pollenpuff;
 pub(crate) mod protect;
@@ -44,12 +50,18 @@ pub(crate) mod safeguard;
 mod shedtail;
 mod side_condition;
 mod spite;
+pub(crate) mod stealthrock;
 mod steelbeam;
+pub(crate) mod struggle;
 pub(crate) mod substitute;
 mod superfang;
 pub(crate) mod tailwind;
+pub(crate) mod taunt;
+mod terrain;
 pub(crate) mod throatchop;
 mod thunder;
+pub(crate) mod torment;
+pub(crate) mod toxicspikes;
 mod triattack;
 pub(crate) mod trickroom;
 mod tripleaxel;
@@ -150,17 +162,21 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "batonpass" => batonpass::HOOKS,
+        "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "disable" => disable::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "growth" => growth::HOOKS,
+        "haze" => haze::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
         "lightscreen" => lightscreen::HOOKS,
+        "magnetrise" => magnetrise::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "protect" => protect::HOOKS,
         "reflect" => reflect::HOOKS,
@@ -169,9 +185,17 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "safeguard" => safeguard::HOOKS,
         "shedtail" => shedtail::HOOKS,
         "spite" => spite::HOOKS,
+        "stealthrock" => stealthrock::HOOKS,
         "substitute" => substitute::HOOKS,
         "tailwind" => tailwind::HOOKS,
+        "taunt" => taunt::HOOKS,
+        "torment" => torment::HOOKS,
+        "toxicspikes" => toxicspikes::HOOKS,
         "trickroom" => trickroom::HOOKS,
+        "electricterrain" => terrain::ELECTRIC,
+        "grassyterrain" => terrain::GRASSY,
+        "mistyterrain" => terrain::MISTY,
+        "psychicterrain" => terrain::PSYCHIC,
         "wonderroom" => wonderroom::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
@@ -183,6 +207,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
         "pollenpuff" => pollenpuff::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
+        "struggle" => struggle::HOOKS,
         "superfang" => superfang::HOOKS,
         "throatchop" => throatchop::HOOKS,
         "thunder" => thunder::HOOKS,
@@ -215,6 +240,13 @@ pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) 
     chillyreception::before_move(battle, user, id);
 }
 
+/// Writes what Showdown's `ModifyMove` says before the `move` line: the move's own
+/// handler, as Struggle's, then the others', as Wonder Room's hint.
+pub(crate) fn modify_move(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) {
+    struggle::announce(battle, usable, user);
+    wonderroom::hint(battle, usable);
+}
+
 /// Whether a ported move can go ahead once its targets are known, as Showdown's
 /// `onPrepareHit`, called with its user, its id and which use of it this is in the
 /// turn. If not, it fails.
@@ -236,6 +268,10 @@ pub(crate) struct Usable {
     pub hooks: Option<MoveHooks>,
     /// What an attack does beyond its data.
     pub attack: Option<AttackHooks>,
+    /// Its type, or `None` for Struggle, which Showdown makes typeless (`???`): it gets no
+    /// same-type bonus, every type takes it normally, and nothing that acts on a type acts
+    /// on it.
+    pub kind: Option<TypeName>,
 }
 
 /// The move, if the engine can use it.
@@ -261,10 +297,16 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             | MoveTarget::AdjacentAlly
             | MoveTarget::AdjacentAllyOrSelf
     ) || (hooks.is_some()
-        && matches!(data.target, MoveTarget::All | MoveTarget::AllySide));
-    let aimed = aimed || (attack && crate::targets::spread(data.target));
+        && matches!(
+            data.target,
+            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide
+        ));
+    // An attack aimed at a foe at random, as Struggle is.
+    let aimed = aimed
+        || (attack
+            && (crate::targets::spread(data.target) || data.target == MoveTarget::RandomNormal));
     // Data the engine doesn't act on yet. A ported move's hooks do what its
-    // `volatileStatus`, `sideCondition`, `pseudoWeather` or `weather` asks.
+    // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
     // A status move can give paralysis, a burn or sleep; poison and freeze aren't ported.
     let more = data.status.is_some_and(|status| {
         attack || !matches!(status, StatusId::Par | StatusId::Brn | StatusId::Slp)
@@ -273,7 +315,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
         || (data.pseudo_weather.is_some() && hooks.is_none())
-        || data.terrain.is_some()
+        || (data.terrain.is_some() && hooks.is_none())
         || (data.weather.is_some() && hooks.is_none())
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
             && !(attack && side_effects_ported(data))
@@ -299,7 +341,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || data.has_crash_damage.is_some()
         // Recoil of half the user's HP is ported for attacks, as Steel Beam's.
         || (data.mind_blown_recoil.is_some() && !attack)
-        || data.struggle_recoil.is_some()
+        // Struggle's recoil is ported (`moves/struggle.rs`).
+        || (data.struggle_recoil.is_some() && !struggle::is(id))
         || data.sleep_usable.is_some()
         || data.thaws_target.is_some()
         // An attack's stat changes come from its side effects, which aren't ported.
@@ -314,6 +357,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         data,
         hooks,
         attack: attack_hooks,
+        kind: (!struggle::is(id)).then_some(data.r#type),
     })
 }
 

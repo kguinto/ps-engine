@@ -1,8 +1,8 @@
-# Third-party licences
+# Third-party licenses
 
 ## Pokémon Showdown
 
-ps-engine's battle behaviour is derived from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown), used under this licence:
+ps-engine's battle behavior is derived from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown), used under this license:
 
 ```
 The MIT License (MIT)

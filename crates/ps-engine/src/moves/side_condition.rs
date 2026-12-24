@@ -4,7 +4,7 @@
 //! Tailwind, Safeguard, Reflect and Light Screen each start a condition on their user's
 //! side for a number of turns, failing if it's there already, as Showdown's
 //! `addSideCondition` for a condition with no `onSideRestart`, and each says so when it
-//! ends. A screen lasts 5 turns, or 8 if its user holds Light Clay, as Reflect's and
+//! ends. Stealth Rock starts one on the foes' side, for good. A screen lasts 5 turns, or 8 if its user holds Light Clay, as Reflect's and
 //! Light Screen's `durationCallback`.
 
 use crate::battle::Battle;
@@ -13,19 +13,19 @@ use crate::trace::Holding;
 use crate::{Arg, Effect, ItemId, LineKind, PokemonId, SideId};
 
 impl Battle<'_> {
-    /// Starts a condition on a side from a move, for a number of turns, and says so, or
-    /// says it couldn't because the side has it already.
+    /// Starts a condition on a side from a move, for a number of turns or for good, and
+    /// says so, or says it couldn't because the side has it already.
     pub(crate) fn start_side_condition_saying(
         &mut self,
         side: SideId,
         condition: SideCondition,
-        turns: u8,
+        turns: Option<u8>,
     ) -> bool {
         if self.state.side(side).conditions().contains(condition.id()) {
             return false;
         }
         let effect = condition.effect();
-        self.start_side_condition(side, condition, Some(turns));
+        self.start_side_condition(side, condition, turns);
         self.add(
             LineKind::SideStart,
             vec![Arg::Side(side), Arg::Effect(effect)],

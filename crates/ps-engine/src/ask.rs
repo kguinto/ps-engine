@@ -73,6 +73,24 @@ pub(crate) fn requests(state: &BattleState) -> Requests {
     }
 }
 
+/// Whether the request shows a move as disabled, given whether it hides moves disabled
+/// out of sight.
+fn shown_disabled(slot: &MoveSlot, hiding: bool) -> bool {
+    slot.pp == 0 || (slot.disabled && !(slot.hidden && hiding))
+}
+
+/// Whether a Pokémon on the field is offered only Struggle, as Showdown's
+/// `getMoveRequestData` when it shows every move as disabled. That's decided by what the
+/// request first showed, not by what a refused choice showed since.
+pub(crate) fn offers_only_struggle(state: &BattleState, position: Position, id: PokemonId) -> bool {
+    let last = reveal::is_last_active(state, position);
+    state
+        .pokemon(id)
+        .moves()
+        .iter()
+        .all(|slot| shown_disabled(slot, last))
+}
+
 /// What a Pokémon on the field can do.
 pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOptions {
     let patch = patch_data::patch(state.patch());
@@ -93,10 +111,6 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
     let hides = reveal::hides(state, position);
     let hides_disabled = reveal::hides_disabled(state, position);
     let revealed = state.revealed(position);
-    // Whether the request shows a move as disabled, given whether it hides moves disabled
-    // out of sight.
-    let shown_disabled =
-        |slot: &MoveSlot, hiding: bool| slot.pp == 0 || (slot.disabled && !(slot.hidden && hiding));
     let mut moves: Vec<MoveOption> = pokemon
         .moves()
         .iter()
@@ -116,10 +130,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
             }
         })
         .collect();
-    let struggles = pokemon
-        .moves()
-        .iter()
-        .all(|slot| shown_disabled(slot, last));
+    let struggles = offers_only_struggle(state, position, id);
     if struggles {
         moves = vec![MoveOption {
             id: MoveId::new("struggle").expect("Struggle is a move"),

@@ -14,6 +14,11 @@
 //! again: it fails too, unless it could have been aimed at its user, which it then is.
 //! A failing move's `move` line still names whom it was aimed at, as Showdown's does.
 //!
+//! A move aimed at the foes' side, such as Stealth Rock, names a foe picked as for a
+//! spread move, the roll `t1:p2a:stealthrock:shown-target`, and sets its condition on
+//! that foe's side. Showdown picks one when the move is chosen and again when it's
+//! used; only the last counts.
+//!
 //! In singles a spread move names the foe without a roll, and a move aimed at one
 //! Pokémon can be chosen without a target. Showdown's `getRandomTarget` then aims it at
 //! the user if it can be, at nobody if it's aimed only at an ally, and otherwise at the
@@ -69,6 +74,16 @@ impl Aim {
     }
 }
 
+/// Whether a move aimed this way is aimed at the whole field or a side, rather than at
+/// Pokémon. Showdown's `tryMoveHit` hits it without the steps that check each target
+/// (`hit_steps.rs`), and no substitute stops it.
+pub(crate) const fn at_field_or_side(kind: MoveTarget) -> bool {
+    matches!(
+        kind,
+        MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
+    )
+}
+
 /// Whether a move aimed this way hits everyone next to its user.
 pub(crate) const fn spread(kind: MoveTarget) -> bool {
     matches!(kind, MoveTarget::AllAdjacent | MoveTarget::AllAdjacentFoes)
@@ -111,18 +126,15 @@ pub(crate) fn aim(
         occurrence,
         question,
     };
+    // Showdown aims a move at the foes' side at a foe picked as for a spread move, which
+    // the `move` line names, and sets it on that foe's side.
+    if kind == MoveTarget::FoeSide {
+        let foe = shown_foe(battle, user, roll(battle, Question::ShownTarget))?;
+        return Ok(Aim::at(foe));
+    }
     if spread(kind) {
         let foes = battle.foes(user);
-        // In singles, Showdown names the foe without a roll.
-        let picked = if battle.state.game_type() == GameType::Singles {
-            None
-        } else {
-            pick(battle, roll(battle, Question::ShownTarget), &foes)?
-        };
-        let shown = match picked {
-            Some(foe) => foe,
-            None => on_the_left(battle, user)?,
-        };
+        let shown = shown_foe(battle, user, roll(battle, Question::ShownTarget))?;
         let mut targets: Vec<PokemonId> = Vec::new();
         if kind == MoveTarget::AllAdjacent {
             targets.extend(
@@ -149,6 +161,54 @@ pub(crate) fn aim(
         });
     }
     let name = roll(battle, Question::Target);
+    // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
+    // whatever was chosen.
+    let target = if kind == MoveTarget::RandomNormal {
+        random_target(battle, user, kind, name)?
+    } else {
+        match aimed(battle, user, id, kind, position, chosen, name)? {
+            Ok(target) => target,
+            Err(aim) => return Ok(aim),
+        }
+    };
+    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
+    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
+    let mut aim = land(battle, target);
+    aim.drawn_by = drawn_by;
+    Ok(aim)
+}
+
+/// The foe a spread move's `move` line names: one that hasn't fainted, picked at random
+/// by the roll `name`, or the foe on the left if none is left. In singles, Showdown
+/// names the foe without a roll.
+fn shown_foe(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    name: RollId,
+) -> Result<PokemonId, StepError> {
+    let picked = if battle.state.game_type() == GameType::Singles {
+        None
+    } else {
+        let foes = battle.foes(user);
+        pick(battle, name, &foes)?
+    };
+    match picked {
+        Some(foe) => Ok(foe),
+        None => on_the_left(battle, user),
+    }
+}
+
+/// Whom a move aimed at one chosen Pokémon is aimed at: `Ok` with the target, before any
+/// ability draws it, or `Err` with the whole aim when that's settled already.
+fn aimed(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    kind: MoveTarget,
+    position: Position,
+    chosen: Option<Position>,
+    name: RollId,
+) -> Result<Result<Option<PokemonId>, Aim>, StepError> {
     let aimed = match chosen {
         Some(at) if moves::valid_target(kind, position, at) => battle.state.at(at),
         Some(_) => None,
@@ -157,31 +217,28 @@ pub(crate) fn aim(
         None if battle.state.game_type() == GameType::Doubles => {
             return Err(StepError::Unported(Cow::Borrowed("a move aimed at random")));
         }
-        None => return random_target(battle, user, kind, name).map(|target| land(battle, target)),
+        None => {
+            return random_target(battle, user, kind, name).map(|target| Err(land(battle, target)));
+        }
     };
-    let target = match aimed {
-        Some(target) if !battle.fainted(target) => Some(target),
+    Ok(match aimed {
+        Some(target) if !battle.fainted(target) => Ok(Some(target)),
         // A partner that has fainted stays the target, so the move fails, unless
         // Lightning Rod or Storm Drain draws it.
         Some(target) if target.side == user.side => {
             if let Some((holder, ability)) = drawn(battle, user, id, kind, target) {
                 let mut aim = Aim::at(holder);
                 aim.drawn_by = Some((holder, ability));
-                return Ok(aim);
+                return Ok(Err(aim));
             }
-            return Ok(if kind == MoveTarget::AdjacentAllyOrSelf {
+            Err(if kind == MoveTarget::AdjacentAllyOrSelf {
                 Aim::at(user)
             } else {
                 Aim::nobody(Some(target))
-            });
+            })
         }
-        _ => random_target(battle, user, kind, name)?,
-    };
-    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
-    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
-    let mut aim = land(battle, target);
-    aim.drawn_by = drawn_by;
-    Ok(aim)
+        _ => Ok(random_target(battle, user, kind, name)?),
+    })
 }
 
 /// The Pokémon whose ability draws a move aimed at one Pokémon to itself, and the
