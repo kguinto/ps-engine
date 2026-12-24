@@ -121,10 +121,21 @@ fn put<C: ConditionKind + Clone>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::conditions::{
-        Bounce, ChoiceLock, Counter, Flinch, Gem, Metronome, PhantomForce, RevivalBlessing, Stall,
-        StartOrder, Taunt, ThroatChop, Trapped, Trapper, TwoTurnMove,
-    };
+    use crate::conditions::Bounce;
+    use crate::conditions::ChoiceLock;
+    use crate::conditions::Counter;
+    use crate::conditions::Flinch;
+    use crate::conditions::Gem;
+    use crate::conditions::Metronome;
+    use crate::conditions::PhantomForce;
+    use crate::conditions::RevivalBlessing;
+    use crate::conditions::Stall;
+    use crate::conditions::StartOrder;
+    use crate::conditions::Taunt;
+    use crate::conditions::ThroatChop;
+    use crate::conditions::Trapped;
+    use crate::conditions::Trapper;
+    use crate::conditions::TwoTurnMove;
     use crate::{MoveId, PokemonId, SideId};
 
     fn state<C>(condition: C) -> EffectState<C> {

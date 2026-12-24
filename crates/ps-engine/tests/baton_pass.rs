@@ -5,11 +5,11 @@
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
 
+use ps_engine::conditions::{Ingrain, StartOrder, Substitute};
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, Choices, Gender, Ingrain, LineKind, LogEntry, MoveId,
-    NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls,
-    SideChoice, SideId, SlotChoice, SpeciesId, StartOrder, StatsTable, StepError, StepOutput,
-    Substitute, step,
+    AbilityId, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
+    Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, Rolls, SideChoice,
+    SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {

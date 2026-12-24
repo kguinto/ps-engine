@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState};
 use crate::effects::Hooks;
-use crate::moves::{futuresight, revivalblessing};
+use crate::moves::futuresight;
+use crate::moves::revivalblessing;
 use crate::{ConditionId, Effect, MoveId, PokemonId, Position};
 
 /// A condition on a slot, named by the move that makes it, with its own state.

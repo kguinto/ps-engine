@@ -24,7 +24,7 @@
 //! (`effects/abilities/cursedbody.rs`).
 //!
 //! It also holds the state struct [`Disable`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

@@ -9,7 +9,7 @@
 //! the counter goes and the move fails.
 //!
 //! It also holds the state struct [`Stall`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::ConditionHooks;
 use crate::Visibility;

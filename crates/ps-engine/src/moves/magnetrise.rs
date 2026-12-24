@@ -17,7 +17,7 @@
 //! the condition on, as Showdown has no `noCopy` for it.
 //!
 //! It also holds the state struct [`MagnetRise`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

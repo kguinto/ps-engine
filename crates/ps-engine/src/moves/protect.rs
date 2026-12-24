@@ -10,7 +10,7 @@
 //! `onTryHit` at priority 3, after Psychic Terrain's.
 //!
 //! It also holds the state struct [`Protect`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

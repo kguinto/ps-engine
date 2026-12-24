@@ -5,7 +5,7 @@
 //! goes, saying nothing.
 //!
 //! It also holds the state struct [`Flinch`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::ConditionHooks;
 use crate::Visibility;
