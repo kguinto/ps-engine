@@ -14,7 +14,7 @@
 //! ported: it keeps sound moves from landing, an ally's included.
 //!
 //! It also holds the state struct [`DragonCheer`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

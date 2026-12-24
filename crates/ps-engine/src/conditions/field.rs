@@ -13,11 +13,17 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{
-    ConditionHooks, ConditionKind, ConditionResidual, Conditions, EffectState, terrain, weather,
-};
+use super::ConditionHooks;
+use super::ConditionKind;
+use super::ConditionResidual;
+use super::Conditions;
+use super::EffectState;
+use super::terrain;
+use super::weather;
 use crate::effects::Hooks;
-use crate::moves::{gravity, trickroom, wonderroom};
+use crate::moves::gravity;
+use crate::moves::trickroom;
+use crate::moves::wonderroom;
 use crate::{ConditionId, Effect, MoveId};
 
 /// The conditions on the whole field.

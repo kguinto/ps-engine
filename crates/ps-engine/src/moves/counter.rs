@@ -16,7 +16,7 @@
 //! immunity and accuracy still apply.
 //!
 //! It also holds the state struct [`Counter`], which serves both Counter and Mirror
-//! Coat: the matching variants of [`Volatile`](crate::Volatile) wrap it.
+//! Coat: the matching variants of [`Volatile`](crate::conditions::Volatile) wrap it.
 
 use super::AttackHooks;
 use crate::Visibility;

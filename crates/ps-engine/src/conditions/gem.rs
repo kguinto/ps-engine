@@ -4,7 +4,7 @@
 //! event (`damage/base_power.rs`). It goes at the end of the turn, saying nothing.
 //!
 //! It also holds the state struct [`Gem`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::ConditionHooks;
 use crate::Visibility;

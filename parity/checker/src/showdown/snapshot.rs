@@ -8,7 +8,8 @@
 
 use std::collections::BTreeMap;
 
-use ps_engine::{BattleState, ConditionKind, Conditions, Pokemon, PokemonId, SideId, Slot};
+use ps_engine::conditions::{ConditionKind, Conditions};
+use ps_engine::{BattleState, Pokemon, PokemonId, SideId, Slot};
 
 use crate::recording::{PokemonSnapshot, SideCondition, SideSnapshot, Snapshot, Timed};
 
@@ -36,7 +37,7 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
                 let condition = SideCondition {
                     duration: state.duration().map(u32::from),
                     layers: match state.condition() {
-                        ps_engine::SideCondition::ToxicSpikes(spikes) => {
+                        ps_engine::conditions::SideCondition::ToxicSpikes(spikes) => {
                             Some(u32::from(spikes.layers))
                         }
                         _ => None,
@@ -65,7 +66,7 @@ fn timed<C: ConditionKind>(conditions: &Conditions<C>) -> Timed {
     conditions.iter().map(entry).collect()
 }
 
-fn entry<C: ConditionKind>(state: &ps_engine::EffectState<C>) -> (String, Option<u32>) {
+fn entry<C: ConditionKind>(state: &ps_engine::conditions::EffectState<C>) -> (String, Option<u32>) {
     (
         state.condition().id().to_owned(),
         state.duration().map(u32::from),

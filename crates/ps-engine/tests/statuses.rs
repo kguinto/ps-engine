@@ -7,11 +7,12 @@
 
 use std::collections::BTreeMap;
 
+use ps_engine::conditions::Status;
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, Gender, Line, LineKind, LogEntry,
     MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId,
-    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, Status, StatusId,
-    StepOutput, Tag, step,
+    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StatusId, StepOutput,
+    Tag, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -214,7 +215,7 @@ fn toxic_poison_hurts_more_each_turn() {
     let snorlax = first.state.pokemon(P2A);
     assert_eq!(
         snorlax.status_condition(),
-        Some(&Status::Toxic(ps_engine::Toxic { stage: 1 }))
+        Some(&Status::Toxic(ps_engine::conditions::Toxic { stage: 1 }))
     );
     let sixteenth = snorlax.stats().hp / 16;
     let after_first = hp(&first.state, P2A);
@@ -226,7 +227,7 @@ fn toxic_poison_hurts_more_each_turn() {
     assert!(bite > 0);
     assert_eq!(
         second.state.pokemon(P2A).status_condition(),
-        Some(&Status::Toxic(ps_engine::Toxic { stage: 2 }))
+        Some(&Status::Toxic(ps_engine::conditions::Toxic { stage: 2 }))
     );
 }
 
@@ -243,7 +244,7 @@ fn spore_puts_to_sleep_for_two_or_three_tries() {
     assert!(names(&slept).contains(&"t1:p2a:slp:turns".to_owned()));
     assert_eq!(
         slept.state.pokemon(P2A).status_condition(),
-        Some(&Status::Sleep(ps_engine::Sleep {
+        Some(&Status::Sleep(ps_engine::conditions::Sleep {
             time: 2,
             start_time: 2
         }))
@@ -338,7 +339,7 @@ fn rest_heals_and_sleeps_for_two_turns() {
     assert_eq!(hp(&first.state, P2A), snorlax.stats().hp);
     assert_eq!(
         snorlax.status_condition(),
-        Some(&Status::Sleep(ps_engine::Sleep {
+        Some(&Status::Sleep(ps_engine::conditions::Sleep {
             time: 3,
             start_time: 3
         }))
@@ -439,9 +440,9 @@ fn confusion_hurts_its_holder_then_wears_off() {
     assert!(names(&first).contains(&"t1:p2a:confusion:turns".to_owned()));
     let confused = first.state.pokemon(P2A).volatiles();
     assert_eq!(
-        confused.get::<ps_engine::Confusion>(),
+        confused.get::<ps_engine::conditions::Confusion>(),
         // It counted one down as Slowbro moved.
-        Some(&ps_engine::Confusion { time: 2 })
+        Some(&ps_engine::conditions::Confusion { time: 2 })
     );
 
     // Slowbro, which resists the punches, hurts itself.

@@ -14,7 +14,7 @@
 //! test, or the lock will hold when it shouldn't.
 //!
 //! It also holds the state struct [`ChoiceLock`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::{At, ConditionHooks};
 use crate::disable_move::disable_each;

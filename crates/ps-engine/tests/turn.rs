@@ -457,7 +457,7 @@ fn trick_room_reverses_the_order_and_tailwind_doubles_speed() {
             .field()
             .pseudo_weather()
             .iter()
-            .map(ps_engine::EffectState::duration)
+            .map(ps_engine::conditions::EffectState::duration)
             .collect::<Vec<_>>(),
         [Some(4)]
     );
@@ -466,7 +466,7 @@ fn trick_room_reverses_the_order_and_tailwind_doubles_speed() {
             .side(SideId::P1)
             .conditions()
             .iter()
-            .map(ps_engine::EffectState::duration)
+            .map(ps_engine::conditions::EffectState::duration)
             .collect::<Vec<_>>(),
         [Some(3)]
     );
@@ -556,9 +556,13 @@ fn a_choice_item_locks_its_holder_into_its_move() {
     assert!(!slots[0].disabled && slots[1].disabled);
     // The lock keeps the move. The leads' abilities and Snorlax's item took 0 to 4.
     let volatiles = turn.state.pokemon(holder).volatiles();
-    let lock = volatiles.get::<ps_engine::ChoiceLock>().unwrap();
+    let lock = volatiles
+        .get::<ps_engine::conditions::ChoiceLock>()
+        .unwrap();
     assert_eq!(lock.move_id, MoveId::new("nastyplot").unwrap());
-    let entry = volatiles.entry::<ps_engine::ChoiceLock>().unwrap();
+    let entry = volatiles
+        .entry::<ps_engine::conditions::ChoiceLock>()
+        .unwrap();
     assert_eq!((entry.duration(), entry.order().number()), (None, 5));
     let other = Choices {
         p1: Some(moves([(1, None), (0, None)])),

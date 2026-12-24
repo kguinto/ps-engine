@@ -4,12 +4,12 @@
 use std::collections::BTreeMap;
 
 use ps_engine::Moment;
+use ps_engine::conditions::{ConditionKind, Weather};
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, ConditionChange, ConditionKind,
-    Effect, Gender, Handler, Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec,
-    PokemonSet, Position, RegulationId, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId,
-    StatsTable, StepError, StepOptions, StepOutput, StoppedStep, TraceEvent, Visibility, Weather,
-    step, step_with,
+    AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, ConditionChange, Effect,
+    Gender, Handler, Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonSet,
+    Position, RegulationId, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable,
+    StepError, StepOptions, StepOutput, StoppedStep, TraceEvent, Visibility, step, step_with,
 };
 
 fn set(species: &str, ability: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {

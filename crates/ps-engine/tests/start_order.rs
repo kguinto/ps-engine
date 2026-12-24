@@ -6,10 +6,11 @@
 //! a recording reaches; these check the rules in `numbering.rs` and
 //! `conditions/lifecycle.rs` directly.
 
+use ps_engine::conditions::{PseudoWeather, Tailwind};
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, GameType, Gender, ItemId, MoveId, NatureId,
-    PlayerSpec, PokemonId, PokemonSet, Position, PseudoWeather, RegulationId, Rolls, SideChoice,
-    SideId, SlotChoice, SpeciesId, StatsTable, Tailwind, step,
+    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice, SideId,
+    SlotChoice, SpeciesId, StatsTable, step,
 };
 
 fn set(species: &str, spe: u16, item: Option<&str>, moves: &[&str]) -> PokemonSet {

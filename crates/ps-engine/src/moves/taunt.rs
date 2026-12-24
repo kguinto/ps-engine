@@ -20,7 +20,7 @@
 //! Showdown leaves Me First usable, but no Pokémon in Champions learns it.
 //!
 //! It also holds the state struct [`Taunt`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use ps_data::MoveCategory;
 use serde::{Deserialize, Serialize};

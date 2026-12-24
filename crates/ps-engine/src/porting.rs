@@ -11,15 +11,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::conditions::{
-    ConditionKind, FutureMove, SlotCondition, Stall, Status, Volatile, Weather,
-};
 use crate::effects_with_code::listed;
-use crate::{
-    AbilityId, Burn, ChoiceLock, Confusion, Effect, Flinch, Gem, ItemId, MoveId, MustRecharge,
-    Paralysis, PartiallyTrapped, PokemonId, Position, SideId, Sleep, Slot, Toxic, Trapped,
-    TwoTurnMove,
-};
+use crate::{AbilityId, Effect, ItemId, MoveId};
 
 /// How far the engine has an effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -65,64 +58,46 @@ fn porting(effect: &str) -> Porting {
         Some(Effect::Ability(id)) => crate::effects::ability_porting(id),
         Some(Effect::Item(id)) => crate::effects::item_porting(id),
         Some(Effect::Move(id)) if crate::moves::is_ported(id) => Porting::Ported,
-        None if kind == "condition" && conditions().contains(&id) => Porting::Ported,
+        None if kind == "condition" && PORTED_CONDITIONS.contains(&id) => Porting::Ported,
         _ => Porting::Unported,
     }
 }
 
-/// The ids of every condition one of the kinds has, of those that are conditions in
-/// Showdown rather than a move's. A condition named after the move that makes it, such as
-/// Tailwind, is counted with the move.
-fn conditions() -> [&'static str; 18] {
-    let lock = ChoiceLock {
-        move_id: MoveId::new("closecombat").expect("Close Combat is a move"),
-    };
-    let holder = PokemonId {
-        side: SideId::P1,
-        index: 0,
-    };
-    [
-        Weather::RainDance.id(),
-        Weather::SunnyDay.id(),
-        Weather::Sandstorm.id(),
-        Weather::Snowscape.id(),
-        Volatile::ChoiceLock(lock).id(),
-        Volatile::Confusion(Confusion { time: 0 }).id(),
-        Volatile::Flinch(Flinch {}).id(),
-        Volatile::Gem(Gem {}).id(),
-        Volatile::MustRecharge(MustRecharge {}).id(),
-        Volatile::Stall(Stall { counter: 3 }).id(),
-        Volatile::PartiallyTrapped(PartiallyTrapped {
-            source: holder,
-            by_move: lock.move_id,
-            divisor: 8,
-        })
-        .id(),
-        Volatile::Trapped(Trapped { source: holder }).id(),
-        Volatile::TwoTurnMove(TwoTurnMove {
-            move_id: lock.move_id,
-            target: None,
-        })
-        .id(),
-        Status::Burn(Burn {}).id(),
-        Status::Paralysis(Paralysis {}).id(),
-        Status::Sleep(Sleep::default()).id(),
-        Status::Toxic(Toxic::default()).id(),
-        SlotCondition::FutureMove(FutureMove {
-            source: PokemonId {
-                side: SideId::P1,
-                index: 0,
-            },
-            source_slot: Position::new(SideId::P1, Slot::A),
-            ending_turn: 0,
-        })
-        .id(),
-    ]
-}
+/// The ids of every condition one of the kinds has (`conditions/`), of those that are
+/// conditions in Showdown rather than a move's, sorted. A condition named after the move
+/// that makes it, such as Tailwind, is counted with the move. A test checks this against
+/// the kinds themselves, so a kind's new condition can't be left out.
+const PORTED_CONDITIONS: &[&str] = &[
+    "brn",
+    "choicelock",
+    "confusion",
+    "flinch",
+    "futuremove",
+    "gem",
+    "mustrecharge",
+    "par",
+    "partiallytrapped",
+    "raindance",
+    "sandstorm",
+    "slp",
+    "snowscape",
+    "stall",
+    "sunnyday",
+    "tox",
+    "trapped",
+    "twoturnmove",
+];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::conditions::PseudoWeather;
+    use crate::conditions::SideCondition;
+    use crate::conditions::SlotCondition;
+    use crate::conditions::Status;
+    use crate::conditions::Terrain;
+    use crate::conditions::Volatile;
+    use crate::conditions::Weather;
 
     fn of(effect: &str) -> Porting {
         effects_with_code()
@@ -149,38 +124,51 @@ mod tests {
 
     #[test]
     fn every_ported_condition_is_one_showdown_has_code_for() {
-        for id in conditions() {
+        for id in PORTED_CONDITIONS {
             assert_eq!(of(&format!("condition:{id}")), Porting::Ported, "{id}");
         }
+        assert!(PORTED_CONDITIONS.is_sorted());
     }
 
-    /// Every kind's conditions that aren't named after a move. A new one has to be added
-    /// to [`conditions`], or it's counted as unported.
+    /// Whether one of the kinds of condition has a condition with this id. Each kind is
+    /// saved under its conditions' ids, so reading back just the id fails as an unknown
+    /// variant only if the kind has no such condition; any other failure is a missing
+    /// field of a condition it does have.
+    fn a_kind_has(id: &str) -> bool {
+        fn has<K: serde::de::DeserializeOwned>(id: &str) -> bool {
+            serde_json::from_value::<K>(serde_json::json!({ "id": id })).map_or_else(
+                |error| !error.to_string().contains("unknown variant"),
+                |_: K| true,
+            )
+        }
+        has::<Weather>(id)
+            || has::<Terrain>(id)
+            || has::<PseudoWeather>(id)
+            || has::<SideCondition>(id)
+            || has::<SlotCondition>(id)
+            || has::<Status>(id)
+            || has::<Volatile>(id)
+    }
+
+    /// The conditions Showdown has code for that one of the kinds has are exactly those
+    /// counted as ported (#238: Stall was once left out).
     #[test]
-    fn every_condition_of_its_own_is_counted() {
+    fn every_condition_a_kind_has_is_counted() {
+        for id in listed()
+            .iter()
+            .filter_map(|effect| effect.strip_prefix("condition:"))
+        {
+            assert_eq!(PORTED_CONDITIONS.contains(&id), a_kind_has(id), "{id}");
+        }
+        assert!(a_kind_has("stall") && a_kind_has("raindance") && a_kind_has("brn"));
+        assert!(!a_kind_has("frz") && !a_kind_has("lockedmove"));
+        // Named after the moves that make them, so counted with the moves.
         let listed: Vec<_> = listed()
             .iter()
             .filter_map(|effect| effect.strip_prefix("condition:"))
             .collect();
-        for id in [
-            "raindance",
-            "choicelock",
-            "confusion",
-            "flinch",
-            "gem",
-            "mustrecharge",
-            "partiallytrapped",
-            "trapped",
-            "brn",
-            "par",
-            "slp",
-            "tox",
-        ] {
-            assert!(listed.contains(&id) && conditions().contains(&id), "{id}");
-        }
-        // Named after the moves that make them.
         for id in ["tailwind", "trickroom", "helpinghand", "electricterrain"] {
-            assert!(!listed.contains(&id), "{id}");
+            assert!(a_kind_has(id) && !listed.contains(&id), "{id}");
         }
     }
 }
