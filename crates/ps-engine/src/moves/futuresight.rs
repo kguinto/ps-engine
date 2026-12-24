@@ -1,0 +1,249 @@
+//! Future Sight: an attack that lands on its target's slot at the end of the turn after
+//! next, on whoever is there then.
+//!
+//! As it's used, the move hits nobody. Its `onTry` puts a condition on the target's slot,
+//! Showdown's `futuremove` ([`FutureMove`]), and writes `-start` for its user. That fails,
+//! with `-fail`, if the slot has one already. Either way, it rolls nothing then, and it
+//! ignores the target's types, so it can be used at a Dark type. Showdown keeps the turn
+//! it lands at, from its own count of turns that starts at 0 and wraps at 256: one used
+//! on turn 255 or later never lands, which a hint says, as it says when such a stuck
+//! attack makes another fail.
+//!
+//! The condition acts at step 3 of the end of the turn, ordered by the Speed of whoever
+//! is in the slot, even if that Pokémon has fainted. Once its turn has come, it's taken
+//! away and the attack lands, as Showdown's `onEnd`: on nobody, with a hint, if whoever
+//! is in the slot has fainted or is the attack's own user, who may have come back there.
+//! Otherwise it writes `-end`, then hits as Showdown's `trySpreadMoveHit` does, with a
+//! move made from the data Future Sight saved, which has no code and doesn't ignore types.
+//! It goes through the steps of a hit (`hit_steps.rs`), so it rolls for accuracy, a
+//! critical hit and damage then, with its user's stats and stat stages as they are now:
+//! a user that has left the field has lost its stages. Nothing that changes a move as
+//! it's used acts on it, as Mold Breaker. Then, if its user is still on the field, its
+//! Life Orb hurts it, whether or not the attack hit (`effects.rs`). Pokémon it knocks out
+//! faint after the hit, and the battle can end there.
+//!
+//! Its rolls are named after the position its user was in when it used it, as Showdown's
+//! `sourceSlot`, counted as another use of the move that turn:
+//! `t3:p2a:futuresight#2:p1a:damage` if `p2a` used it this turn too, as it can at another
+//! slot.
+//!
+//! Showdown makes the hit ignore protection if its user has Infiltrator, and makes it a
+//! Normal move if its user has Normalize. Neither ability is ported, so the battle stops
+//! there, naming it.
+
+use std::borrow::Cow;
+
+use super::{AttackHooks, Usable};
+use crate::attack::{self, Attack};
+use crate::battle::Battle;
+use crate::conditions::{
+    At, ConditionHooks, ConditionKind, ConditionResidual, FutureMove, SlotCondition,
+};
+use crate::effects::{self, Used};
+use crate::hit_steps;
+use crate::status_guards::Refusal;
+use crate::trace::Holding;
+use crate::{
+    AbilityId, Arg, Effect, Handler, LineKind, Moment, MoveId, PokemonId, Position, Question,
+    RollId, StepError,
+};
+
+pub(super) const HOOKS: AttackHooks = AttackHooks {
+    instead: Some(foresee),
+    ..AttackHooks::NONE
+};
+
+/// What the condition on the slot does: it acts at step 3 of the end of the turn.
+pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: Some(ConditionResidual {
+        order: Some(3),
+        sub_order: 3,
+        run: Some(|battle, holding| match holding {
+            Holding::Slot(position) => residual(battle, position),
+            _ => unreachable!("Future Sight's condition is on a slot"),
+        }),
+        unported: None,
+    }),
+    end: None,
+    no_copy: false,
+    drag_out: None,
+};
+
+fn id() -> MoveId {
+    MoveId::new("futuresight").expect("Future Sight is a move")
+}
+
+fn condition_effect() -> Effect {
+    Effect::Condition(crate::ConditionId::new("futuremove").expect("a condition"))
+}
+
+/// Showdown's first turn it can't land on: it counts turns in 8 bits.
+const NEVER: u16 = 256;
+
+/// Its `onTry`: marks the target's slot, unless it's marked already.
+fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Option<Refusal> {
+    let slot = battle
+        .state
+        .position(target)
+        .expect("a move's target is on the field");
+    let source_slot = battle
+        .state
+        .position(user)
+        .expect("a move's user is on the field");
+    let holding = Holding::Slot(slot);
+    let marked = battle
+        .state
+        .side(slot.side)
+        .slot_conditions(slot.slot)
+        .get::<FutureMove>()
+        .copied();
+    if let Some(marked) = marked {
+        battle.trace_handler(condition_effect(), holding, Handler::Restart);
+        if marked.ending_turn >= NEVER {
+            hint(
+                battle,
+                "A previous future attack is stuck on this slot and will never resolve.",
+            );
+        }
+        return Some(Refusal::Loud);
+    }
+    // Showdown's `(this.turn - 1) + 2`.
+    let ending_turn = battle.state.turn().saturating_add(1);
+    let state = FutureMove {
+        source: user,
+        source_slot,
+        ending_turn,
+    };
+    battle.start_slot_condition(slot, SlotCondition::FutureMove(state), None);
+    battle.trace_handler(condition_effect(), holding, Handler::Start);
+    if ending_turn >= NEVER {
+        hint(
+            battle,
+            "In Gen 8+, Future attacks will never resolve when used on the 255th turn or later.",
+        );
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Effect(Effect::Move(id())),
+    ];
+    battle.add(LineKind::VolatileStart, args);
+    None
+}
+
+fn hint(battle: &mut Battle<'_>, text: &'static str) {
+    battle.add(LineKind::Hint, vec![Arg::Text(text.into())]);
+}
+
+/// Its `onResidual`: once its turn has come, takes the condition away, and the attack
+/// lands.
+fn residual(battle: &mut Battle<'_>, slot: Position) -> Result<(), StepError> {
+    let Some(state) = battle
+        .state
+        .side(slot.side)
+        .slot_conditions(slot.slot)
+        .get::<FutureMove>()
+        .copied()
+    else {
+        return Ok(());
+    };
+    // Showdown's `getOverflowedTurnCount`.
+    let count = battle.state.turn().wrapping_sub(1) % NEVER;
+    if count < state.ending_turn {
+        return Ok(());
+    }
+    let id = SlotCondition::FutureMove(state).id();
+    battle.remove_condition(At::Slot(slot, id));
+    land(battle, slot, state)
+}
+
+/// Its `onEnd`: the attack lands on whoever is in the slot.
+fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<(), StepError> {
+    battle.trace_handler(condition_effect(), Holding::Slot(slot), Handler::End);
+    let target = battle
+        .state
+        .at(slot)
+        .expect("every slot has a Pokémon in battle");
+    let source = state.source;
+    if battle.fainted(target) || target == source {
+        let whom = if battle.fainted(target) {
+            "fainted"
+        } else {
+            "the user"
+        };
+        let text = format!("Future Sight did not hit because the target is {whom}.");
+        battle.add(LineKind::Hint, vec![Arg::Text(text.into())]);
+        return Ok(());
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(target)),
+        Arg::Effect(Effect::Move(id())),
+    ];
+    battle.add(LineKind::VolatileEnd, args);
+    for ability in ["infiltrator", "normalize"] {
+        if battle.state.pokemon(source).ability() == AbilityId::new(ability).expect("an ability") {
+            let name = &battle.patch.abilities[ability].name;
+            return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
+        }
+    }
+
+    let data = battle.patch.moves[id().as_str()];
+    let usable = Usable {
+        id: id(),
+        data,
+        hooks: None,
+        attack: None,
+        kind: Some(data.r#type),
+        ignores_immunity: false,
+    };
+    battle.start_landing_move(source);
+    let name = Effect::Move(id()).name();
+    let occurrence = battle.count_use(state.source_slot, name);
+    let accuracy = |battle: &Battle<'_>, target| RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(attack::moment(
+            battle,
+            state.source_slot,
+            name,
+            source,
+            target,
+            None,
+        )),
+        occurrence,
+        question: Question::Accuracy,
+    };
+    let mut smart = false;
+    let reached = hit_steps::reached(
+        battle,
+        &usable,
+        source,
+        &[target],
+        false,
+        &mut smart,
+        accuracy,
+    )?;
+    let hit = Attack {
+        usable: &usable,
+        user: source,
+        position: state.source_slot,
+        targets: reached,
+        aimed_at: target,
+        spread: false,
+        smart: false,
+        occurrence,
+    };
+    attack::run(battle, &hit)?;
+    if battle.state.position(source).is_some() && !battle.fainted(source) {
+        let used = Used {
+            usable: &usable,
+            target,
+            total_damage: 0,
+        };
+        effects::life_orb_after_landing(battle, source, &used);
+    }
+    battle.clear_active_move();
+    if !battle.state.ended() {
+        battle.check_win(None);
+    }
+    Ok(())
+}

@@ -48,6 +48,16 @@ impl Battle<'_> {
         });
     }
 
+    /// Starts a move landing for `user` without being used, as Future Sight's hit:
+    /// Showdown sets it active, but its user's Mold Breaker never marks it, as that
+    /// happens only as a move is used.
+    pub(crate) fn start_landing_move(&mut self, user: PokemonId) {
+        self.active_move = Some(ActiveMove {
+            user,
+            ignores_abilities: false,
+        });
+    }
+
     /// Ends the move being used, as Showdown's `clearActiveMove`.
     pub(crate) fn clear_active_move(&mut self) {
         self.active_move = None;

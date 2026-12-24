@@ -54,7 +54,7 @@ pub(crate) use lifecycle::At;
 pub use side::{
     LightScreen, Reflect, Safeguard, SideCondition, StealthRock, Tailwind, ToxicSpikes,
 };
-pub use slot::{RevivalBlessing, SlotCondition};
+pub use slot::{FutureMove, RevivalBlessing, SlotCondition};
 pub(crate) use stall::works as stall_works;
 pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{

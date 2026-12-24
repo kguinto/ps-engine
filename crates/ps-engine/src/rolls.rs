@@ -30,6 +30,9 @@
 //!   happens.
 //! - **A repeat within a turn gets a number**, as when Dancer makes a Pokémon act
 //!   twice: `t3:p1a:quiverdance#2:…`, `t3:switch-in#2:effect-order`.
+//! - **Future Sight's hit is named as a use of the move** by the position its user was
+//!   in when it used it, as it lands at the end of a later turn, whoever is there then:
+//!   `t3:p2a:futuresight:p1a:damage`.
 //! - **Moments are counted whether or not there's a tie,** separately for each
 //!   question. So a tie early in a turn doesn't rename later ones.
 //! - **Names are permanent.** Saved data refers to them. `roll-names.txt`, next to

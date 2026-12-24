@@ -9,7 +9,8 @@
 //! move does as it charges (`two_turn.rs`). Damp may stop it, and if not, Metronome's
 //! condition counts it (Showdown's `TryMove`, `move_result.rs`).
 //! The move's own checks that it can be used come next, as Rest's and Protect's
-//! (`move_checks.rs`). Then the steps that decide which targets it reaches run
+//! (`move_checks.rs`), or what it does instead of hitting, as Future Sight sets up its
+//! attack to land later (`moves/futuresight.rs`). Then the steps that decide which targets it reaches run
 //! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
 //! reaches, as Showdown's `tryMoveHit`; the move counts as having worked if it reaches one
 //! (`move_result.rs`). Then an attack hits them (`attack.rs`), or a status move acts on
@@ -154,6 +155,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
+    // A move such as Future Sight does something else instead of hitting, and has
+    // worked unless it failed doing it.
+    if let Some(instead) = usable.attack.and_then(|hooks| hooks.instead) {
+        act_instead(battle, instead, user, id, aim.targets[0]);
+        effects::after_move(battle, after, own_after_move(battle, user, id))?;
+        battle.resolve_move_faints();
+        return Ok(());
+    }
+
     let Reach {
         prepared,
         reached,
@@ -188,6 +198,21 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
+}
+
+/// Runs what a move does instead of hitting (`AttackHooks::instead`), as its `onTry`: the
+/// move worked unless it failed doing it.
+fn act_instead(
+    battle: &mut Battle<'_>,
+    instead: moves::Instead,
+    user: PokemonId,
+    id: MoveId,
+    target: PokemonId,
+) {
+    battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Try);
+    let refusal = instead(battle, user, target);
+    let worked = move_checks::passes(battle, user, refusal);
+    move_result::finish(battle, user, worked);
 }
 
 /// Whom a move reaches of those it's aimed at, and how it hits them.

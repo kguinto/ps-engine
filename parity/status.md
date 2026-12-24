@@ -6,17 +6,17 @@
 
 | | |
 |---|---|
-| Scenarios matched | 444 of 1559 |
-| Battle engine scenarios matched | 196 of 197 |
+| Scenarios matched | 450 of 1559 |
+| Battle engine scenarios matched | 197 of 197 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 46 of 47 |
+| &emsp;in `turn/` | 47 of 47 |
 | &emsp;in `attack/` | 109 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 248 of 1362 |
+| Effect scenarios matched | 253 of 1362 |
 | &emsp;in `ability/` | 57 of 427 |
 | &emsp;in `item/` | 43 of 152 |
-| &emsp;in `move/` | 134 of 635 |
-| &emsp;in `condition/` | 14 of 63 |
+| &emsp;in `move/` | 135 of 635 |
+| &emsp;in `condition/` | 18 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 246 of 331 |
-| Battle engine blocks not run | 0 | 161 |
+| Battle engine methods run in full | 331 of 331 | 249 of 331 |
+| Battle engine blocks not run | 0 | 153 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 59 of 63 |
-| Effects tested in full | 665 of 665 | 94 of 665 |
+| Effects tested in full | 665 of 665 | 95 of 665 |
 
 ## Effects ported
 
@@ -38,11 +38,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 176 | 14 | 617 | 807 |
+| Effects with code | 178 | 14 | 615 | 807 |
 | &emsp;Abilities | 65 | 5 | 245 | 315 |
 | &emsp;Items | 40 | 9 | 129 | 178 |
-| &emsp;Moves | 55 | 0 | 225 | 280 |
-| &emsp;Conditions | 16 | 0 | 18 | 34 |
+| &emsp;Moves | 56 | 0 | 224 | 280 |
+| &emsp;Conditions | 17 | 0 | 17 | 34 |
 
 ## What stopped the scenarios
 
@@ -62,13 +62,13 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Facade | 9 |
 | unported: ability: Torrent | 8 |
 | unported: move: Encore | 8 |
-| unported: move: Future Sight | 8 |
 | unported: move: Sleep Talk | 8 |
 | unported: move: Solar Beam | 8 |
 | unported: move: Stockpile | 8 |
 | unported: move: Trick | 8 |
 | unported: ability: Synchronize | 7 |
 | unported: item: Leppa Berry | 7 |
+| unported: move: Ally Switch | 7 |
 | unported: move: Copycat | 7 |
 | unported: move: Fly | 7 |
 | unported: move: Focus Energy | 7 |
@@ -94,7 +94,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Floettite | 5 |
 | unported: item: Mental Herb | 5 |
 | unported: item: Mirror Herb | 5 |
-| unported: move: Ally Switch | 5 |
 | unported: move: Brick Break | 5 |
 | unported: move: Dig | 5 |
 | unported: move: Fling | 5 |
@@ -1293,12 +1292,12 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | condition/freeze-thawed-by-being-scalded | unported: move: Scald |
 | condition/freeze-thawed-by-fire-attack | unported: status: frz |
 | condition/freeze-thawed-by-using-scald | unported: status: frz |
-| condition/future-move-at-fainted-target | unported: move: Future Sight |
-| condition/future-move-at-its-user | unported: move: Future Sight |
-| condition/future-move-lands-two-turns-later | unported: move: Future Sight |
-| condition/future-move-on-turn-255 | unported: move: Future Sight |
+| condition/future-move-at-fainted-target | match |
+| condition/future-move-at-its-user | unported: move: Ally Switch |
+| condition/future-move-lands-two-turns-later | match |
+| condition/future-move-on-turn-255 | match |
 | condition/future-move-with-infiltrator | unported: ability: Infiltrator |
-| condition/future-move-with-life-orb | unported: move: Future Sight |
+| condition/future-move-with-life-orb | match |
 | condition/locked-move-ends-in-confusion | unported: move: Outrage |
 | condition/locked-move-ends-with-sleep | unported: move: Outrage |
 | condition/locked-move-stopped-early | unported: move: Outrage |
@@ -1782,8 +1781,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/follow-me-draws-outrage | unported: move: Follow Me |
 | move/forests-curse-adds-grass-type | unported: move: Forest's Curse |
 | move/freeze-dry-strong-against-water | unported: move: Freeze-Dry |
-| move/future-sight-aimed-at-the-partner-after-ally-switch | unported: move: Future Sight |
-| move/future-sight-hits-two-turns-later | unported: move: Future Sight |
+| move/future-sight-aimed-at-the-partner-after-ally-switch | unported: move: Ally Switch |
+| move/future-sight-hits-two-turns-later | match |
 | move/gastro-acid-fails-on-some-abilities | unported: ability: Stance Change |
 | move/gastro-acid-not-passed-to-some-abilities | unported: move: Gastro Acid |
 | move/gastro-acid-passed-by-baton-pass | unported: move: Gastro Acid |
@@ -2249,7 +2248,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | turn/chosen-move-runs-out-of-pp | match |
 | turn/disable-and-imprison | match |
 | turn/emergency-exit-on-stealth-rock-during-double-switch | match |
-| turn/future-sight-ends-the-battle | unported: move: Future Sight |
+| turn/future-sight-ends-the-battle | match |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | match |
 | turn/ice-body-in-sun | match |
 | turn/last-pokemon-knocked-out-wins | match |

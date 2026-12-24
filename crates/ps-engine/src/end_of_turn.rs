@@ -3,7 +3,8 @@
 //!
 //! Showdown gathers every effect that acts then, and runs them in steps by their
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
-//! engine has these: the weather (step 1), Grassy Terrain healing each Pokémon (step 5),
+//! engine has these: the weather (step 1), Future Sight landing (step 3,
+//! `moves/futuresight.rs`), Grassy Terrain healing each Pokémon (step 5),
 //! Ingrain (step 7), toxic poison (step 9), burn (step 10), Magnet Rise's condition
 //! (step 18), Throat Chop's condition (step 22), Perish Song's count (step 24), Tailwind
 //! and Safeguard on each side (step 26), Trick Room then the terrain (step 27), Speed

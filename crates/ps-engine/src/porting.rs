@@ -11,11 +11,12 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::conditions::{ConditionKind, Status, Volatile, Weather};
+use crate::conditions::{ConditionKind, FutureMove, SlotCondition, Status, Volatile, Weather};
 use crate::effects_with_code::listed;
 use crate::{
     AbilityId, Burn, ChoiceLock, Confusion, Effect, Flinch, Gem, ItemId, MoveId, MustRecharge,
-    Paralysis, PartiallyTrapped, PokemonId, SideId, Sleep, Toxic, Trapped, TwoTurnMove,
+    Paralysis, PartiallyTrapped, PokemonId, Position, SideId, Sleep, Slot, Toxic, Trapped,
+    TwoTurnMove,
 };
 
 /// How far the engine has an effect.
@@ -70,7 +71,7 @@ fn porting(effect: &str) -> Porting {
 /// The ids of every condition one of the kinds has, of those that are conditions in
 /// Showdown rather than a move's. A condition named after the move that makes it, such as
 /// Tailwind, is counted with the move.
-fn conditions() -> [&'static str; 16] {
+fn conditions() -> [&'static str; 17] {
     let lock = ChoiceLock {
         move_id: MoveId::new("closecombat").expect("Close Combat is a move"),
     };
@@ -104,6 +105,15 @@ fn conditions() -> [&'static str; 16] {
         Status::Paralysis(Paralysis {}).id(),
         Status::Sleep(Sleep::default()).id(),
         Status::Toxic(Toxic::default()).id(),
+        SlotCondition::FutureMove(FutureMove {
+            source: PokemonId {
+                side: SideId::P1,
+                index: 0,
+            },
+            source_slot: Position::new(SideId::P1, Slot::A),
+            ending_turn: 0,
+        })
+        .id(),
     ]
 }
 

@@ -229,8 +229,12 @@ pub enum Holder {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Handler {
-    /// Its holder came in: `onStart`.
+    /// Its holder came in, or a condition started: `onStart`.
     Start,
+    /// A condition was started again while it was there: `onRestart`.
+    Restart,
+    /// A condition ended: `onEnd`.
+    End,
     /// Anyone came in: `onAnySwitchIn`.
     AnySwitchIn,
     /// The effect's holder came in, for an entry hazard on its side: `onSwitchIn`.
@@ -303,6 +307,8 @@ impl Handler {
     pub const fn showdown_name(self) -> &'static str {
         match self {
             Self::Start => "onStart",
+            Self::Restart => "onRestart",
+            Self::End => "onEnd",
             Self::AnySwitchIn => "onAnySwitchIn",
             Self::SwitchIn => "onSwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",

@@ -186,6 +186,10 @@
  "choice/team-choices-that-are-refused",
  "condition/bad-poison-grows-until-switching",
  "condition/burn-from-flame-body",
+ "condition/future-move-at-fainted-target",
+ "condition/future-move-lands-two-turns-later",
+ "condition/future-move-on-turn-255",
+ "condition/future-move-with-life-orb",
  "condition/must-recharge-after-hyper-beam",
  "condition/paralysis-slows-and-stops",
  "condition/partially-trapped-by-whirlpool",
@@ -282,6 +286,7 @@
  "move/endure-repeated-fails",
  "move/endure-survives-with-one-hp",
  "move/flip-turn-switches-its-user-out",
+ "move/future-sight-hits-two-turns-later",
  "move/grassy-terrain-from-grassy-surge",
  "move/grassy-terrain-heals-and-ends",
  "move/grassy-terrain-weakens-earthquake",
@@ -413,6 +418,7 @@
  "turn/chosen-move-runs-out-of-pp",
  "turn/disable-and-imprison",
  "turn/emergency-exit-on-stealth-rock-during-double-switch",
+ "turn/future-sight-ends-the-battle",
  "turn/gigaton-hammer-cannot-be-used-twice-in-a-row",
  "turn/ice-body-in-sun",
  "turn/last-pokemon-knocked-out-wins",
@@ -529,7 +535,7 @@
   "item:kebiaberry": {"scenarios":["item/kebia-berry-halves-poison"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/kebia-berry-halves-poison"]},
   "item:kingsrock": {"scenarios":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"]},
   "item:leftovers": {"scenarios":["ability/unnerve-does-not-stop-leftovers","turn/leftovers-fastest-first"],"subject_of":["ability/unnerve-does-not-stop-leftovers","turn/leftovers-fastest-first"]},
-  "item:lifeorb": {"scenarios":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"],"subject_of":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"]},
+  "item:lifeorb": {"scenarios":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry","condition/future-move-with-life-orb"],"subject_of":["ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/life-orb","attack/life-orb-and-passho-berry"]},
   "item:metronome": {"scenarios":["attack/damp-and-metronome","item/metronome-grows-with-repeats","item/metronome-starts-again"],"missed":{"condition.onTryMove":["{ pokemon.removeVolatile(\"metronome\"); return; }","return; (2)","{ if (this.effectState.lastMove !== move.id) { this.effectState.numConsecutive = 1; } else { this.effectState.numConsecu…"]},"subject_of":["attack/damp-and-metronome","item/metronome-grows-with-repeats","item/metronome-starts-again"]},
   "item:normalgem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"]},
   "item:occaberry": {"scenarios":["attack/resist-berry"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["attack/resist-berry"]},
@@ -562,6 +568,7 @@
   "move:dragonenergy": {"scenarios":["attack/base-power-halved-to-zero-deals-no-damage","move/dragon-energy-weaker-when-hurt"],"subject_of":["attack/base-power-halved-to-zero-deals-no-damage","move/dragon-energy-weaker-when-hurt"]},
   "move:electricterrain": {"scenarios":["ability/electric-surge-starts-terrain","ability/levitate-not-kept-awake-by-electric-terrain","attack/charge-and-electric-terrain","attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/sweet-veil-and-electric-terrain","move/electric-terrain-boosts-and-ends","move/electric-terrain-from-electric-surge","move/rest-fails-in-electric-terrain","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"missed":{"condition.onTryAddVolatile":["return;"]},"subject_of":["ability/levitate-not-kept-awake-by-electric-terrain","attack/charge-and-electric-terrain","attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/sweet-veil-and-electric-terrain","move/electric-terrain-boosts-and-ends","move/electric-terrain-from-electric-surge"]},
   "move:endure": {"scenarios":["attack/base-power-halved-to-zero-deals-no-damage","attack/focus-sash-and-endure","attack/sturdy-and-endure","move/endure-does-not-stop-poison","move/endure-repeated-fails","move/endure-survives-with-one-hp","move/substitute-fails-with-little-health"],"subject_of":["attack/focus-sash-and-endure","attack/sturdy-and-endure","move/endure-does-not-stop-poison","move/endure-repeated-fails","move/endure-survives-with-one-hp"]},
+  "move:futuresight": {"scenarios":["condition/future-move-at-fainted-target","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-life-orb","move/future-sight-hits-two-turns-later","turn/future-sight-ends-the-battle"],"subject_of":["move/future-sight-hits-two-turns-later"]},
   "move:grassyterrain": {"scenarios":["ability/grassy-surge-starts-terrain","attack/technician-and-grassy-terrain","move/grassy-terrain-from-grassy-surge","move/grassy-terrain-heals-and-ends","move/grassy-terrain-weakens-earthquake","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["attack/technician-and-grassy-terrain","move/grassy-terrain-from-grassy-surge","move/grassy-terrain-heals-and-ends","move/grassy-terrain-weakens-earthquake"]},
   "move:gravity": {"scenarios":["ability/keen-eye-stops-reflected-drop","attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","attack/throat-chop-and-gravity","item/iron-ball-in-gravity","move/gravity-grounds-everyone"],"missed":{"condition.onFieldStart":["{ applies = true; delete pokemon.volatiles[\"magnetrise\"]; }"],"condition.onBeforeMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"],"condition.onModifyMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"]},"subject_of":["attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","attack/throat-chop-and-gravity","move/gravity-grounds-everyone"]},
   "move:growth": {"scenarios":["move/grassy-terrain-from-grassy-surge","move/ingrain-heals-and-holds-ground"],"missed":{"onModifyMove":["{ move.boosts = { atk: 2, spa: 2 }; }"]}},
@@ -608,6 +615,7 @@
   "condition:choicelock": {"scenarios":["ability/symbiosis-passes-choice-scarf","attack/huge-power-and-choice-band","attack/solar-power-and-choice-specs","choice/default-skips-moves-the-request-shows-disabled","item/choice-band-boosts-and-locks","item/choice-scarf-boosts-and-locks","item/choice-specs-boosts-and-locks","turn/chlorophyll-and-choice-scarf","turn/choice-lock-and-taunt","turn/choice-scarf-and-tailwind","turn/swift-swim-and-tailwind"],"missed":{"onStart":["return false;"],"onBeforeMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","{ this.addMove(\"move\", pokemon, move.name); this.attrLastMove(\"[still]\"); this.debug(\"Disabled by Choice item lock\"); th…"],"onDisableMove":["{ return; }"]},"subject_of":["item/choice-band-boosts-and-locks","item/choice-scarf-boosts-and-locks","item/choice-specs-boosts-and-locks","turn/choice-lock-and-taunt"]},
   "condition:confusion": {"scenarios":["item/wide-lens-raises-accuracy"],"missed":{"onStart":["{ this.add(\"-start\", target, \"confusion\", \"[fatigue]\"); }","? 3"]},"not_run":["onEnd","onBeforeMove"],"outcomes":{"hurts-itself":{"seen":[],"missing":[false,true]},"turns":{"seen":[2],"missing":[3,4,5]}}},
   "condition:flinch": {"scenarios":["ability/unnerve-does-not-stop-leftovers","attack/flinch-slower-target","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/flinch-slower-target"]},
+  "condition:futuremove": {"scenarios":["condition/future-move-at-fainted-target","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-life-orb","move/future-sight-hits-two-turns-later","turn/future-sight-ends-the-battle"],"missed":{"onEnd":[": \"the user\"","&& this.gen >= 6","{ data.moveData.infiltrates = true; }"]},"subject_of":["condition/future-move-at-fainted-target","condition/future-move-lands-two-turns-later","condition/future-move-on-turn-255","condition/future-move-with-life-orb"]},
   "condition:gem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["item/normal-gem-boosts-one-attack"]},
   "condition:mustrecharge": {"scenarios":["choice/move-named-while-recharging-needs-a-target","condition/must-recharge-after-hyper-beam","turn/recharge-and-paralysis"],"subject_of":["condition/must-recharge-after-hyper-beam","turn/recharge-and-paralysis"]},
   "condition:par": {"scenarios":["ability/immunity-blocks-poison","ability/insomnia-blocks-sleep","ability/marvel-scale-raises-defense-when-paralysed","attack/compound-eyes-and-sand-veil","attack/fur-coat-in-snow","attack/move-retargets-when-its-target-faints","attack/thunder-wave-on-a-paralysed-pokemon","attack/volt-absorb-and-lightning-rod","condition/paralysis-slows-and-stops","move/charge-ties-with-stopped-phantom-force","move/tri-attack-paralyzes","turn/chlorophyll-and-paralysis","turn/paralysis-and-iron-ball","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"missed":{"onStart":["{ this.add(\"-status\", target, \"par\", \"[from] ability: \" + sourceEffect.name, `[of] ${source}`); }"]},"subject_of":["condition/paralysis-slows-and-stops","turn/chlorophyll-and-paralysis","turn/paralysis-and-iron-ball","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"outcomes":{"stopped":{"seen":[false,true]}}},
@@ -632,8 +640,7 @@
   "methods": 106,
   "not_run": [
    "skillSwap",
-   "swapPosition",
-   "getOverflowedTurnCount"
+   "swapPosition"
   ],
   "missed": {
    "fieldEvent": [
@@ -651,23 +658,16 @@
     "{ this.debug(eventid + \" handler suppressed by Air Lock\"); continue; }"
    ],
    "resolvePriority": [
-    "{ handler.subOrder = 3; }",
     "{ handler.subOrder = 6; }",
     "&& callbackName === \"onAllyTryHitSide\"",
     "{ handler.speed = pokemon.getStat(\"spe\", true, true); }"
    ],
    "findPokemonEventHandlers": [
-    "&& slotConditionState[getKey]",
-    "{ handlers.push(this.resolvePriority({ effect: slotCondition, callback, state: slotConditionState, end: side.removeSlotC…"
+    "&& slotConditionState[getKey]"
    ],
    "endTurn": [
     "{ this.add(\"-start\", pokemon, \"typechange\", realTypeString, \"[silent]\"); seenPokemon.apparentType = realTypeString; if (…",
     "sideStaleness = sideStaleness === \"external\" ? sideStaleness : staleness;"
-   ],
-   "maybeTriggerEndlessBattleClause": [
-    "if (this.turn > 1e3) { this.add(\"message\", `It is turn 1000. You have hit the turn limit!`); this.tie(); return true; } …",
-    "|| // every 100 turns past turn 500, this.turn >= 900 && this.turn % 10 === 0",
-    "|| // every 10 turns past turn 900, this.turn >= 990"
    ],
    "boost": [
     "return false; (2)",
@@ -727,23 +727,16 @@
     "4690-4782"
    ],
    "resolvePriority": [
-    "958-1005",
     "1328-1371",
     "1859-1897",
     "1899-1968"
    ],
    "findPokemonEventHandlers": [
-    "2496-2525",
-    "2527-2829"
+    "2496-2525"
    ],
    "endTurn": [
     "3346-3633",
     "5117-5190"
-   ],
-   "maybeTriggerEndlessBattleClause": [
-    "1498-1694",
-    "1695-1776",
-    "1777-1833"
    ],
    "boost": [
     "353-366",
@@ -811,9 +804,6 @@
     "? sourceEffect",
     "pokemon.moveThisTurnResult = null;"
    ],
-   "trySpreadMoveHit": [
-    "this.battle.setActiveMove(move, pokemon, targets[0]);"
-   ],
    "hitStepInvulnerabilityEvent": [
     "{ move.smartTarget = false; }"
    ],
@@ -872,9 +862,6 @@
     "2540-2567",
     "3436-3450",
     "4673-4707"
-   ],
-   "trySpreadMoveHit": [
-    "1137-1190"
    ],
    "hitStepInvulnerabilityEvent": [
     "588-635"
@@ -998,8 +985,7 @@
     "return this.battle.singleEvent(\"SideRestart\", status, this.sideConditions[status.id], this, source, sourceEffect); }"
    ],
    "addSlotCondition": [
-    "?.target",
-    "{ if (!status.onRestart) return false; return this.battle.singleEvent(\"Restart\", status, this.slotConditions[target][sta…"
+    "return false;"
    ],
    "chooseSwitch": [
     "{ this.choice.cantUndo = true; }"
@@ -1012,8 +998,7 @@
     "461-588"
    ],
    "addSlotCondition": [
-    "103-111",
-    "422-597"
+    "453-466"
    ],
    "chooseSwitch": [
     "3318-3364"

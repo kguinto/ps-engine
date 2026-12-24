@@ -198,10 +198,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             true,
         )?;
     }
-    // Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
-    // skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't
-    // hurt then, and for Future Sight's hit, which isn't ported.
+    after_secondary_self(battle, attack, total);
+    Ok(())
+}
+
+/// Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
+/// skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't
+/// hurt then, and for Future Sight's hit, which runs Life Orb's itself
+/// (`moves/futuresight.rs`).
+fn after_secondary_self(battle: &mut Battle<'_>, attack: &Attack<'_>, total: u32) {
     if !attack.targets.is_empty()
+        && !attack.usable.data.flags.contains(&MoveFlag::Futuremove)
         && !effects::drops_side_effects(battle, attack.user, attack.usable.data)
     {
         let used = effects::Used {
@@ -211,7 +218,6 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         };
         effects::after_move_secondary_self(battle, attack.user, &used);
     }
-    Ok(())
 }
 
 /// Shows whom a hit of Dragon Darts hits: the first makes the `move` line name it, a

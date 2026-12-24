@@ -27,8 +27,9 @@
 //! it's ported too, with hooks for the points of an attack it acts at (`AttackHooks`),
 //! as Dragon Energy's, Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's,
 //! Thunder's and Tri Attack's are, two-turn moves such as Bounce, which charge first
-//! (`two_turn.rs`), and moves aimed their own way that hit back at whoever hurt their
-//! user, as Counter and Comeuppance do (`moves/counter.rs`, `moves/comeuppance.rs`).
+//! (`two_turn.rs`), moves aimed their own way that hit back at whoever hurt their
+//! user, as Counter and Comeuppance do (`moves/counter.rs`, `moves/comeuppance.rs`), and
+//! Future Sight, which lands at the end of a later turn (`moves/futuresight.rs`).
 //! Anything else stops the battle with an error naming it when it's used.
 
 mod batonpass;
@@ -42,6 +43,7 @@ pub(crate) mod disable;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
 pub(crate) mod endure;
+pub(crate) mod futuresight;
 pub(crate) mod gravity;
 mod growth;
 mod haze;
@@ -146,7 +148,15 @@ pub(crate) struct AttackHooks {
     /// Whether it can be used at all, as Showdown's `onTry`, called with its user once
     /// its targets are known: `None` if it can, or how it failed, as `MoveHooks::try_use`.
     pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
+    /// What it does instead of hitting, given its user and its target, as Future Sight's
+    /// `onTry` sets up its attack to land later: `None` if it worked, or how it failed,
+    /// having said why. Either way, the move hits nobody now.
+    pub instead: Option<Instead>,
 }
+
+/// What a move does instead of hitting, called with its user and its target: `None` if
+/// it worked, or how it failed.
+pub(crate) type Instead = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Option<Refusal>;
 
 /// A move's `onTryMove`, called with its user, its id and the position it was aimed at.
 /// It says whether the move goes on.
@@ -164,6 +174,7 @@ impl AttackHooks {
         move_fail: None,
         try_move: None,
         try_use: None,
+        instead: None,
     };
 }
 
@@ -236,6 +247,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
         "dragonenergy" => dragonenergy::HOOKS,
+        "futuresight" => futuresight::HOOKS,
         "mirrorcoat" => counter::MIRROR_COAT,
         "pollenpuff" => pollenpuff::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
@@ -314,6 +326,10 @@ pub(crate) struct Usable {
     /// same-type bonus, every type takes it normally, and nothing that acts on a type acts
     /// on it.
     pub kind: Option<TypeName>,
+    /// Whether the target's types can't make it immune: Showdown's `ignoreImmunity`,
+    /// which is a status move's unless its data says otherwise. Future Sight ignores
+    /// them as it's used, but not as it lands (`moves/futuresight.rs`).
+    pub ignores_immunity: bool,
 }
 
 /// The move, if the engine can use it.
@@ -414,6 +430,9 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         hooks,
         attack: attack_hooks,
         kind: (!struggle::is(id)).then_some(data.r#type),
+        ignores_immunity: data
+            .ignore_immunity
+            .unwrap_or(data.category == MoveCategory::Status),
     })
 }
 

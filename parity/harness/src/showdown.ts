@@ -36,6 +36,8 @@ export interface EffectState {
   duration?: number;
   layers?: number;
   isSlotCondition?: boolean;
+  /** Where the condition's source was when it started, such as `p2a`. */
+  sourceSlot?: string;
 }
 
 /** A Pokémon in a battle. */
