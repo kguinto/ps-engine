@@ -15,7 +15,8 @@ use crate::conditions::{ConditionKind, FutureMove, SlotCondition, Status, Volati
 use crate::effects_with_code::listed;
 use crate::{
     AbilityId, Burn, ChoiceLock, Confusion, Effect, Flinch, Gem, ItemId, MoveId, MustRecharge,
-    Paralysis, PokemonId, Position, SideId, Sleep, Slot, Toxic, TwoTurnMove,
+    Paralysis, PartiallyTrapped, PokemonId, Position, SideId, Sleep, Slot, Toxic, Trapped,
+    TwoTurnMove,
 };
 
 /// How far the engine has an effect.
@@ -70,9 +71,13 @@ fn porting(effect: &str) -> Porting {
 /// The ids of every condition one of the kinds has, of those that are conditions in
 /// Showdown rather than a move's. A condition named after the move that makes it, such as
 /// Tailwind, is counted with the move.
-fn conditions() -> [&'static str; 15] {
+fn conditions() -> [&'static str; 17] {
     let lock = ChoiceLock {
         move_id: MoveId::new("closecombat").expect("Close Combat is a move"),
+    };
+    let holder = PokemonId {
+        side: SideId::P1,
+        index: 0,
     };
     [
         Weather::RainDance.id(),
@@ -84,6 +89,13 @@ fn conditions() -> [&'static str; 15] {
         Volatile::Flinch(Flinch {}).id(),
         Volatile::Gem(Gem {}).id(),
         Volatile::MustRecharge(MustRecharge {}).id(),
+        Volatile::PartiallyTrapped(PartiallyTrapped {
+            source: holder,
+            by_move: lock.move_id,
+            divisor: 8,
+        })
+        .id(),
+        Volatile::Trapped(Trapped { source: holder }).id(),
         Volatile::TwoTurnMove(TwoTurnMove {
             move_id: lock.move_id,
             target: None,
@@ -154,6 +166,8 @@ mod tests {
             "flinch",
             "gem",
             "mustrecharge",
+            "partiallytrapped",
+            "trapped",
             "brn",
             "par",
             "slp",

@@ -14,8 +14,10 @@
 //! then dealt, writing a `-damage` line even when it's 0, as Showdown does, with a
 //! draining move healing its user after each by a share of the HP it took
 //! (`drain_and_recoil.rs`). An attack with no power against a target, as Pollen Puff
-//! against an ally, does no damage to it and writes no line. Then the attack's own code
-//! for hitting runs, as Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come
+//! against an ally, does no damage to it and writes no line. Then, target by target, the
+//! condition the attack's data asks for starts, as Whirlpool's partial trapping
+//! (`conditions/partiallytrapped.rs`), and the attack's own code for hitting runs, as
+//! Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come
 //! changes to the user's stats and side effects (`side_effects.rs`), with a move such as
 //! U-turn marking its user to switch out before them (`self_switch.rs`), then a move
 //! such as Dragon Tail marks its targets to be forced out (`drag.rs`), then the targets'
@@ -29,12 +31,13 @@ use ps_data::SelfSwitch;
 
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
+use crate::conditions::partiallytrapped;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::drain_and_recoil;
 use crate::effects;
 use crate::hit_immunity;
-use crate::moves::{AttackHooks, counter, substitute};
+use crate::moves::{self, AttackHooks, counter, substitute};
 use crate::side_effects;
 use crate::trace::Holding;
 use crate::{Arg, Effect, Handler, LineKind, PokemonId, StepError, Tag};
@@ -96,8 +99,13 @@ pub(crate) fn hit(
             drain_and_recoil::drain(battle, attack.user, healed, hit.target);
         }
     }
-    if let Some(hit_hook) = hooks.hit {
-        for hit in &reached {
+    // Showdown's `runMoveEffects`, target by target: the condition the move's data asks
+    // for, then its own `onHit`.
+    for hit in &reached {
+        if moves::partially_traps(data) {
+            partiallytrapped::start(battle, hit.target, attack.user, attack.usable.id)?;
+        }
+        if let Some(hit_hook) = hooks.hit {
             let effect = Effect::Move(attack.usable.id);
             battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::Hit);
             hit_hook(battle, attack.user, hit.target)?;

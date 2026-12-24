@@ -70,7 +70,7 @@ impl Battle<'_> {
             self.faint_queue.remove(0);
             self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
             self.trace_change(|_| Change::Fainted { pokemon: shown });
-            self.state.pokemon_mut(id).leave_field();
+            self.leave_field(id);
             last = Some(id);
         }
         if check_win {

@@ -3,15 +3,16 @@
 //! `hitStepAccuracy`, which `hit_steps.rs` runs in order, each over every target.
 //!
 //! The target's types can make it immune, unless the move ignores them, as status moves
-//! and Scrappy's do; then a Grass type is immune to a powder move such as Spore, and a
-//! Dark-type foe to a move made faster by Prankster; then an Ice type to Sheer Cold. Each
-//! says so with `-immune`.
+//! and Scrappy's do; then a Grass type is immune to a powder move such as Spore, then the
+//! move's own check can make it immune, as Mean Look's for a Ghost type, then a
+//! Dark-type foe is immune to a move made faster by Prankster; then an Ice type to Sheer
+//! Cold. Each says so with `-immune`.
 
 use ps_data::{MoveCategory, MoveFlag, Ohko};
 
 use crate::battle::Battle;
 use crate::grounded::Grounded;
-use crate::moves::Usable;
+use crate::moves::{self, Usable};
 use crate::type_chart;
 use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag, TypeName};
 
@@ -77,6 +78,25 @@ pub(crate) fn powder_affects(
             .types()
             .contains(&TypeName::Grass)
     {
+        return true;
+    }
+    let args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
+    battle.add(LineKind::Immune, args);
+    false
+}
+
+/// Whether a move's own check lets it affect its target, and says so if not, as
+/// Showdown's `TryImmunity` event in `hitStepTryImmunity`: Mean Look's, which a Ghost
+/// type is immune to.
+pub(crate) fn own_check_affects(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    target: PokemonId,
+) -> bool {
+    let Some(check) = moves::try_immunity(usable.id) else {
+        return true;
+    };
+    if check(battle, target) {
         return true;
     }
     let args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
