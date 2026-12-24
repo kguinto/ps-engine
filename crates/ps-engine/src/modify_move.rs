@@ -1,22 +1,22 @@
-//! The `ModifyMove` event: what changes a move as its user uses it, just before its `move`
-//! line, as Showdown's `useMoveInner` asks.
+//! The `ModifyMove` event: what changes a move as its user uses it, just before its
+//! `move` line, as Showdown's `useMoveInner` asks.
 //!
-//! Showdown asks it twice. First the move's own `onModifyMove`, with `singleEvent`, so it
-//! runs alone, before anything else, sorted with nothing and with no tie to settle
+//! Showdown asks it twice. First the move's own `onModifyMove`, with `singleEvent`, so
+//! it runs alone, before anything else, sorted with nothing and with no tie to settle
 //! ([`Battle::run_single_event`]): Struggle's makes it typeless and says so. Then
-//! everyone else's, with `runEvent`, which the event runner (`event_runner.rs`) sorts: the
-//! user's own effects, its side's conditions and the field's, as Wonder Room's hints at
-//! the stat a move such as Body Press attacks with. Each comes from its effect's hook
-//! table ([`Hooks::modify_move`]; a move's own is `moves::events`).
+//! everyone else's, with `runEvent`, which the event runner (`event_runner.rs`) sorts:
+//! the user's own effects, its side's conditions and the field's, as Wonder Room's
+//! hints at the stat a move such as Body Press attacks with. Each comes from its
+//! effect's hook table ([`Hooks::modify_move`]; a move's own is `moves::events`).
 //!
-//! No ported handler run here can tie with another: the only one is on the field, and no
-//! other field condition answers here. So the event has no roll name
-//! ([`Battle::run_untied_event`]). Gravity's and Throat Chop's `onModifyMove` stop a move
-//! another move calls, which nothing ported does. Other effects' `onModifyMove`, which
-//! change the move without saying anything, are still worked out where the change matters,
-//! as a Choice item's lock (`use_move.rs`), King's Rock's flinch (`side_effects.rs`) and
-//! Mold Breaker's (`broken_abilities.rs`); allies' and foes' handlers, which no ported
-//! effect has, aren't asked.
+//! No ported handler run here can tie with another: the only one is on the field, and
+//! no other field condition answers here. So the event has no roll name
+//! ([`Battle::run_untied_event`]). Gravity's and Throat Chop's `onModifyMove` stop a
+//! move another move calls, which nothing ported does. Other effects' `onModifyMove`,
+//! which change the move without saying anything, are still worked out where the change
+//! matters, as a Choice item's lock (`use_move.rs`), King's Rock's flinch
+//! (`side_effects.rs`) and Mold Breaker's (`broken_abilities.rs`); allies' and foes'
+//! handlers, which no ported effect has, aren't asked.
 
 use std::ops::ControlFlow;
 

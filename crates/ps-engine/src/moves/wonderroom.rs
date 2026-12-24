@@ -1,15 +1,15 @@
 //! Wonder Room: for 5 turns, this one included, every Pokémon's Defense and Special
 //! Defense swap.
 //!
-//! It's a condition on the whole field, which says so as it starts
-//! (`-fieldstart|move: Wonder Room|[of] p1a: Snorlax`). Using it again while it's there
-//! ends it instead, as its `onFieldRestart`. While it's there, an attack's damage uses
-//! the target's other defending stat, though with the stages and effects of the one it
-//! would have used, as Showdown's `calculateStat` (`damage/stats.rs`). A move that attacks
-//! with a defending stat, as Body Press does with Defense, attacks with the other, and
-//! Showdown hints at it: its `onModifyMove`, which the event runner runs from its hook
-//! table (`modify_move.rs`). It counts down in step 27 of the end of the
-//! turn, with its sub-order 5, and says so when it ends.
+//! It's a condition on the whole field, which says so as it starts (`-fieldstart|move:
+//! Wonder Room|[of] p1a: Snorlax`). Using it again while it's there ends it instead, as
+//! its `onFieldRestart`. While it's there, an attack's damage uses the target's other
+//! defending stat, though with the stages and effects of the one it would have used, as
+//! Showdown's `calculateStat` (`damage/stats.rs`). A move that attacks with a defending
+//! stat, as Body Press does with Defense, attacks with the other, and Showdown hints at
+//! it: its `onModifyMove`, which the event runner runs from its hook table
+//! (`modify_move.rs`). It counts down in step 27 of the end of the turn, with its
+//! sub-order 5, and says so when it ends.
 
 use ps_data::StatIdExceptHp;
 

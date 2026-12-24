@@ -3,23 +3,23 @@
 //!
 //! In order: its targets are found (`targets.rs`). Showdown's `BeforeMove` runs
 //! (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
-//! Chop, a foe's Imprison, confusion or paralysis may stop the move. PP is taken, or the move
-//! can't be used if there's none left, and more for a foe's Pressure once the log says
-//! the move was used (`pp.rs`). The move's own `onTryMove` may stop it, as a two-turn
-//! move does as it charges (`two_turn.rs`). Damp may stop it, and if not, Metronome's
-//! condition counts it (Showdown's `TryMove`, `move_result.rs`). The move's own checks
-//! that it can be used come next, as Rest's and Protect's (`move_checks.rs`), or what it
-//! does instead of hitting, as Future Sight sets up its attack to land later
-//! (`moves/futuresight.rs`). Then the steps that decide which targets it reaches run
-//! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
-//! reaches, as Showdown's `tryMoveHit`; the move counts as having worked if it reaches
-//! one (`move_result.rs`). Then an attack hits them (`attack.rs`), or a status move acts
-//! on them (`status_move.rs`): it changes stats, heals, gives a status, or does what its
-//! code does instead; Showdown writes `-fail` for one only where something said it
-//! failed: healing at full HP, a status that can't start (`set_status.rs`), forcing a
-//! switch with no one to bring in, or its code. A move such as Roar marks its target to
-//! be forced out (`drag.rs`). Stats that can't go any further say so on their own lines.
-//! Last, effects that act after any move do.
+//! Chop, a foe's Imprison, confusion or paralysis may stop the move. PP is taken, or
+//! the move can't be used if there's none left, and more for a foe's Pressure once the
+//! log says the move was used (`pp.rs`). The move's own `onTryMove` may stop it, as a
+//! two-turn move does as it charges (`two_turn.rs`). Damp may stop it, and if not,
+//! Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`). The move's
+//! own checks that it can be used come next, as Rest's and Protect's
+//! (`move_checks.rs`), or what it does instead of hitting, as Future Sight sets up its
+//! attack to land later (`moves/futuresight.rs`). Then the steps that decide which
+//! targets it reaches run (`hit_steps.rs`), unless it's aimed at the whole field or a
+//! side, which it always reaches, as Showdown's `tryMoveHit`; the move counts as having
+//! worked if it reaches one (`move_result.rs`). Then an attack hits them (`attack.rs`),
+//! or a status move acts on them (`status_move.rs`): it changes stats, heals, gives a
+//! status, or does what its code does instead; Showdown writes `-fail` for one only
+//! where something said it failed: healing at full HP, a status that can't start
+//! (`set_status.rs`), forcing a switch with no one to bring in, or its code. A move
+//! such as Roar marks its target to be forced out (`drag.rs`). Stats that can't go any
+//! further say so on their own lines. Last, effects that act after any move do.
 //!
 //! An attack such as Explosion makes its user faint just after the log says it was used,
 //! before anything is hit.

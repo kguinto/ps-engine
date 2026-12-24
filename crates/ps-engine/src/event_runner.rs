@@ -545,6 +545,44 @@ mod tests {
     }
 
     #[test]
+    fn an_event_with_no_roll_name_stops_at_a_tie_without_running_anything() {
+        let state = crate::sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, crate::Rolls::likeliest(), false);
+        let holder = Bearer::Pokemon(PokemonId {
+            side: SideId::P1,
+            index: 0,
+        });
+        let condition = |id| Effect::Condition(crate::ConditionId::new(id).expect("a condition"));
+        let tied = vec![
+            found(holder, condition("lockedmove"), 80, 1),
+            found(holder, condition("mustrecharge"), 80, 2),
+        ];
+        let mut ran = 0;
+        let result = battle.run_untied_event(tied, |_, _| {
+            ran += 1;
+            Ok(ControlFlow::Continue(()))
+        });
+        assert!(
+            matches!(&result, Err(StepError::Unported(why)) if why.contains("`onLockMove`")),
+            "{result:?}"
+        );
+        assert_eq!(ran, 0);
+        // Handlers that don't tie run in order.
+        let untied = vec![
+            found(holder, condition("lockedmove"), 50, 1),
+            found(holder, condition("mustrecharge"), 80, 2),
+        ];
+        let mut order = Vec::new();
+        battle
+            .run_untied_event(untied, |_, handler| {
+                order.push(handler.hook);
+                Ok(ControlFlow::Continue(()))
+            })
+            .unwrap();
+        assert_eq!(order, [2, 1]);
+    }
+
+    #[test]
     fn places_compare_as_showdown_compares_handlers() {
         let mut places = vec![
             place(0, 50, 8),

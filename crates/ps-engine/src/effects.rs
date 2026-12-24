@@ -24,16 +24,16 @@
 //! what its holder is locked into (`onLockMove`), and as its holder goes to use a move
 //! (`onBeforeMove`) and just before the move's line (`onModifyMove`). After a move, a
 //! condition on its user can act among them too, as Charge ends (`onAfterMove`,
-//! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in a calculation, such as Choice Scarf on Speed
-//! or Prankster on priority, and have no moments: their files say where the calculation
-//! is. Conditions give the same hook table for the moments they act at
-//! (`Volatile::events` and its kin). The damage calculation's moments, the moment a
-//! Pokémon is about to hit a target (`onSourceTryPrimaryHit`), the check for disabled
-//! moves (`disable_move.rs`), the work-out of who is trapped (`trap_pokemon.rs`), the
-//! question of a lock (`lock_move.rs`) and the moments before a move (`move_checks.rs`,
-//! `modify_move.rs`) are run by the event runner (`event_runner.rs`), which puts every
-//! effect's handlers in Showdown's order; the other moments are still run where they
-//! happen.
+//! Showdown's sub-order 2 for a condition, before abilities and items). Some act only
+//! in a calculation, such as Choice Scarf on Speed or Prankster on priority, and have
+//! no moments: their files say where the calculation is. Conditions give the same hook
+//! table for the moments they act at (`Volatile::events` and its kin). The damage
+//! calculation's moments, the moment a Pokémon is about to hit a target
+//! (`onSourceTryPrimaryHit`), the check for disabled moves (`disable_move.rs`), the
+//! work-out of who is trapped (`trap_pokemon.rs`), the question of a lock
+//! (`lock_move.rs`) and the moments before a move (`move_checks.rs`, `modify_move.rs`)
+//! are run by the event runner (`event_runner.rs`), which puts every effect's handlers
+//! in Showdown's order; the other moments are still run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon

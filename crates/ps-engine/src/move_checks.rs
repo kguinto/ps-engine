@@ -2,19 +2,19 @@
 //! event for the user's conditions, then, once the log says the move was used, the
 //! move's own `onTry` and `PrepareHit` (`use_move.rs` runs them in that order).
 //!
-//! In `BeforeMove`, by Showdown's priorities: first the handlers that answer through the
-//! event runner (`event_runner.rs`), each from its effect's hook table
+//! In `BeforeMove`, by Showdown's priorities: first the handlers that answer through
+//! the event runner (`event_runner.rs`), each from its effect's hook table
 //! ([`Hooks::before_move`]), as Chilly Reception's mark tells its joke
 //! (`moves/chillyreception.rs`, 100). The runner collects the user's own, its side's
 //! conditions' and the field's; no handler of a foe answers through it yet. Only the
 //! mark does so far, and only one can be on a Pokémon, so nothing there can tie and the
 //! event has no roll name ([`Battle::run_untied_event`]). Then, still checked here by
-//! hand, all with lower priorities than the runner's: sleep (`conditions/sleep.rs`, 10), a
-//! flinch (8), Disable (`moves/disable.rs`, 7), Throat Chop (`moves/throatchop.rs`, 6),
-//! Gravity (`moves/gravity.rs`, 6, after Throat Chop as a field condition sorts with a
-//! Speed of 0), Taunt (`moves/taunt.rs`, 5), a foe's Imprison (`moves/imprison.rs`, 4),
-//! confusion (`conditions/confusion.rs`, 3), then paralysis (`paralysis.rs`, 1). The
-//! first that stops the move ends the event, as
+//! hand, all with lower priorities than the runner's: sleep (`conditions/sleep.rs`,
+//! 10), a flinch (8), Disable (`moves/disable.rs`, 7), Throat Chop
+//! (`moves/throatchop.rs`, 6), Gravity (`moves/gravity.rs`, 6, after Throat Chop as a
+//! field condition sorts with a Speed of 0), Taunt (`moves/taunt.rs`, 5), a foe's
+//! Imprison (`moves/imprison.rs`, 4), confusion (`conditions/confusion.rs`, 3), then
+//! paralysis (`paralysis.rs`, 1). The first that stops the move ends the event, as
 //! Showdown's `runEvent` stops at the first `false`. A move stopped there takes no PP.
 
 use std::ops::ControlFlow;

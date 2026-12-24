@@ -2,15 +2,15 @@
 //! a foe's Imprison, a Choice lock or Assault Vest have disabled them all, or they're out
 //! of PP.
 //!
-//! It isn't one of its user's moves: the request offers it alone (`ask.rs`), and any move
-//! chosen then is Struggle (`turn_choice.rs`). It takes no PP. Showdown's `onModifyMove`
-//! makes it typeless (`???`), so it gets no same-type bonus, every type takes it
-//! normally and nothing that acts on a type acts on it (`moves::Usable::kind`), and
-//! writes `-activate|p1a: Snorlax|move: Struggle` before the `move` line, which the
-//! event runner runs from its hook table as the move's own handler (`modify_move.rs`).
-//! It's aimed at
-//! a foe at random, even when it's chosen with no target in doubles, as Showdown's
-//! `getTarget` ignores the target of a move aimed at random (`targets.rs`).
+//! It isn't one of its user's moves: the request offers it alone (`ask.rs`), and any
+//! move chosen then is Struggle (`turn_choice.rs`). It takes no PP. Showdown's
+//! `onModifyMove` makes it typeless (`???`), so it gets no same-type bonus, every type
+//! takes it normally and nothing that acts on a type acts on it
+//! (`moves::Usable::kind`), and writes `-activate|p1a: Snorlax|move: Struggle` before
+//! the `move` line, which the event runner runs from its hook table as the move's own
+//! handler (`modify_move.rs`). It's aimed at a foe at random, even when it's chosen
+//! with no target in doubles, as Showdown's `getTarget` ignores the target of a move
+//! aimed at random (`targets.rs`).
 //!
 //! Once it has done damage, its user loses a quarter of its maximum HP, rounded, and at
 //! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. That goes through
