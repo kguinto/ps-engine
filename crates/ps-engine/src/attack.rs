@@ -14,7 +14,8 @@
 //! Orb (Showdown's `AfterMoveSecondarySelf`).
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
-//! the HP the hits took, which is no more than their targets had.
+//! the HP the hits took, which is no more than their targets had. Each target the last
+//! hit did damage to keeps a record of the attack (`attacked_by.rs`).
 //!
 //! A hit that affects none of its targets, as one become immune since the first hit,
 //! fails and ends the hits, uncounted, with no check for waiting effects after it.
@@ -99,6 +100,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         let hits = if bond { 2 } else { hits(battle, attack)? };
         let smart_move = smart_target::is(data);
         let mut done: u8 = 0;
+        // Whom the last hit did damage to, and how much, which they keep a record of: for
+        // Dragon Darts aimed at two, each target's own hit.
+        let mut last: Vec<(PokemonId, u32)> = Vec::new();
         for hit in 1..=hits {
             // Hits stop once every target is out of HP, or once the user is, if it has
             // only one target.
@@ -128,9 +132,19 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
                 break;
             }
             let Some(dealt) = one_hit::hit(battle, this_hit, number, bond && hit > 1)? else {
+                // Showdown keeps no record of a hit that affected nobody, though Dragon
+                // Darts aimed at two keeps each target's own hit.
+                if each.is_none() {
+                    last.clear();
+                }
                 break;
             };
-            total += dealt;
+            total += dealt.iter().map(|&(_, amount)| amount).sum::<u32>();
+            if each.is_some() {
+                last.extend(dealt);
+            } else {
+                last = dealt;
+            }
             done += 1;
             if battle.state.pokemon(attack.user).hp() == 0 && attack.targets.len() == 1 {
                 break;
@@ -138,6 +152,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         }
         // The hits' knockouts are told now, before the hit count and recoil.
         battle.resolve_hit_faints(attack.user);
+        // Then, as in Showdown, the targets keep their records, even one that fainted.
+        for (target, damage) in last {
+            if target != attack.user {
+                battle.record_attack(target, attack.user, damage);
+            }
+        }
         // Parental Bond says so only if it hit twice.
         if (data.multihit.is_some() && !smart_move) || (bond && done > 1) {
             let args = vec![

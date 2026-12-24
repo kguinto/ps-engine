@@ -15,7 +15,7 @@ use super::{
     partiallytrapped, stall, trapped,
 };
 use crate::moves::{
-    charge, chillyreception, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
+    charge, chillyreception, counter, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
     magnetrise, perishsong, protect, substitute, taunt, throatchop, torment,
 };
 use crate::{
@@ -40,6 +40,9 @@ pub enum Volatile {
     ChoiceLock(ChoiceLock),
     /// It's confused, and may hurt itself instead of moving.
     Confusion(Confusion),
+    /// It chose Counter, and notes the last physical attack by a foe that hurt it this
+    /// turn.
+    Counter(Counter),
     /// It used Endure, and can't be knocked out by a move this turn.
     Endure(Endure),
     /// Flash Fire's boost, after a Fire move hit its holder.
@@ -62,6 +65,9 @@ pub enum Volatile {
     Ingrain(Ingrain),
     /// It used Magnet Rise, and floats off the ground.
     MagnetRise(MagnetRise),
+    /// It chose Mirror Coat, and notes the last special attack by a foe that hurt it
+    /// this turn.
+    MirrorCoat(Counter),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
     /// Perish Song's count: its holder faints when it runs out.
@@ -99,6 +105,7 @@ impl Volatile {
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
             Self::Confusion(_) => &confusion::HOOKS,
+            Self::Counter(_) | Self::MirrorCoat(_) => &counter::CONDITION,
             Self::Disable(_) => &disable::CONDITION,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
@@ -134,6 +141,7 @@ impl ConditionKind for Volatile {
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
             Self::Confusion(_) => "confusion",
+            Self::Counter(_) => "counter",
             Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
@@ -146,6 +154,7 @@ impl ConditionKind for Volatile {
             Self::Ingrain(_) => "ingrain",
             Self::PartiallyTrapped(_) => "partiallytrapped",
             Self::MagnetRise(_) => "magnetrise",
+            Self::MirrorCoat(_) => "mirrorcoat",
             Self::MustRecharge(_) => "mustrecharge",
             Self::PerishSong(_) => "perishsong",
             Self::PhantomForce(_) => "phantomforce",
@@ -181,6 +190,7 @@ impl ConditionKind for Volatile {
             Self::Bounce(_)
             | Self::Charge(_)
             | Self::ChillyReception(_)
+            | Self::Counter(_)
             | Self::Disable(_)
             | Self::DragonCheer(_)
             | Self::Endure(_)
@@ -188,6 +198,7 @@ impl ConditionKind for Volatile {
             | Self::Imprison(_)
             | Self::Ingrain(_)
             | Self::MagnetRise(_)
+            | Self::MirrorCoat(_)
             | Self::PerishSong(_)
             | Self::PhantomForce(_)
             | Self::Protect(_)
@@ -225,6 +236,16 @@ pub struct Confusion {
     /// How many more times its holder will try to move before it's over, counting the
     /// one it ends on.
     pub time: u8,
+}
+
+/// Counter's or Mirror Coat's state: what it noted of the last attack of its kind by a
+/// foe that hurt its holder this turn, as Showdown's `effectState.slot` and `damage`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Counter {
+    /// Where the foe was, or `None` if nothing was noted yet.
+    pub slot: Option<Position>,
+    /// Twice the HP the attack's hit took.
+    pub damage: u32,
 }
 
 /// Charge's state: it has none of its own.
@@ -451,6 +472,11 @@ mod tests {
             Volatile::ChillyReception(ChillyReception {}),
             Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
             Volatile::Confusion(Confusion { time: 3 }),
+            Volatile::Counter(Counter::default()),
+            Volatile::MirrorCoat(Counter {
+                slot: Some(Position::new(crate::SideId::P2, crate::Slot::A)),
+                damage: 152,
+            }),
             Volatile::Flinch(Flinch {}),
             Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand {}),

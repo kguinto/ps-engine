@@ -1,12 +1,13 @@
 //! Starting the next turn: what's worked out before the players choose their moves, as
 //! Showdown's `endTurn` does before it makes its request.
 //!
-//! Each Pokémon on the field counts another turn there, and has its moves checked for
-//! being disabled. A move that can't be used twice in a row, such as Gigaton Hammer, is
-//! disabled if it was the last one used. A Pokémon locked in by its Choice item can
-//! only use the move it's locked into, which the lock keeps, as Showdown's does; the lock
-//! ends if the item isn't a Choice item any more or the Pokémon doesn't know the move.
-//! In Champions, from patch 2026.9.9, Last Resort
+//! Each Pokémon on the field counts another turn there, forgets attacks by Pokémon no
+//! longer on the field and marks the rest as from an earlier turn (`attacked_by.rs`),
+//! and has its moves checked for being disabled. A move that can't be used twice in a
+//! row, such as Gigaton Hammer, is disabled if it was the last one used. A Pokémon
+//! locked in by its Choice item can only use the move it's locked into, which the lock
+//! keeps, as Showdown's does; the lock ends if the item isn't a Choice item any more or
+//! the Pokémon doesn't know the move. In Champions, from patch 2026.9.9, Last Resort
 //! disables itself until its user has used each of its other moves, or if it has no
 //! others. Fake Out and First Impression disable themselves once their user has acted,
 //! which only an attack can follow, and attacks aren't supported yet. A foe's Imprison
@@ -53,6 +54,7 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
         if battle.state.pokemon(id).hp() > 0 {
             battle.state.pokemon_mut(id).end_turn_on_field();
         }
+        battle.age_attacks(id);
         trapping::work_out(battle, id);
         for foe in battle.foes(id) {
             let foe = battle.state.pokemon(foe);
