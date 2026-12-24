@@ -35,10 +35,30 @@
 //!   `t3:p2a:futuresight:p1a:damage`.
 //! - **Moments are counted whether or not there's a tie,** separately for each
 //!   question. So a tie early in a turn doesn't rename later ones.
-//! - **Names are permanent.** Saved data refers to them. `roll-names.txt`, next to
-//!   this crate's `Cargo.toml`, lists them, and CI fails if one is removed or
-//!   changed; a new one is added to it. The order they sort in isn't permanent: it
-//!   can change when new ones are added.
+//! - **Names are unstable until the first release.** Saved data refers to them, so a
+//!   name is renamed or removed only on purpose, and the pull request says so in a
+//!   `## Roll names changed` section of its body. `roll-names.txt`, next to this
+//!   crate's `Cargo.toml`, lists them, and CI fails a pull request that removes or
+//!   changes one without that section; a new one is added to the list. After the
+//!   first release they become permanent, unless that's decided again. The order
+//!   they sort in isn't fixed: it can change when new ones are added.
+//!
+//! # Ties
+//!
+//! Ties between effects or moves are settled by a roll too. From raw numbers
+//! ([`Rest::List`]) they're shuffled fairly, with Showdown's Fisher–Yates, but from
+//! the engine's own starting order, so the result won't match Showdown's order for
+//! the same numbers. The engine rolls only the ties that can change something, while
+//! Showdown spends numbers on ties that can't, so a Showdown seed can't be replayed
+//! here anyway. The parity checker sets ties by name instead. Two ways to use them:
+//!
+//! - **A game server** passes its own numbers as [`Rest::List`], reads
+//!   [`StepOutput::rolls`](crate::StepOutput::rolls) for the named ties that were
+//!   decided, and replays a turn by passing each record's `value` back by name.
+//! - **A deterministic searcher** plays with [`Rolls::likeliest`], reads each tie's
+//!   name and `options`, and replays from the same state with `chosen` set by name,
+//!   one branch per order. It can do this iteratively, because names don't shift
+//!   between branches: moments are counted whether or not they tie.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -65,6 +85,9 @@ pub enum Rest<'a> {
     /// Always the most likely result.
     Likeliest,
     /// These numbers, in order, each turned into a result as Showdown would.
+    ///
+    /// Ties are shuffled from the engine's own starting order, so their order won't
+    /// match Showdown's for the same numbers. See the module docs, "Ties".
     List(&'a [u32]),
 }
 
@@ -668,7 +691,7 @@ mod tests {
     fn listed_names_survive_being_read_and_written() {
         for text in listed_names() {
             let id = text.parse::<RollId>().unwrap_or_else(|error| {
-                panic!("{error}. Roll names are permanent: see roll-names.txt")
+                panic!("{error}. Roll names change only on purpose: see roll-names.txt")
             });
             assert_eq!(id.to_string(), text);
         }

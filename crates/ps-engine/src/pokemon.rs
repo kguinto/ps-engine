@@ -362,7 +362,8 @@ impl Pokemon {
     }
 
     /// When the state of its status was last made: Showdown's `statusState.effectOrder`.
-    /// It stays when the Pokémon faints, as Showdown's does.
+    /// It stays when the Pokémon faints, as Showdown's does, and goes back to
+    /// [`StartOrder::NONE`] when its status is cured.
     #[must_use]
     pub const fn status_order(&self) -> StartOrder {
         self.status_order

@@ -202,8 +202,8 @@ pub enum Row {
     },
     /// The state at the end of the step.
     State {
-        /// The state.
-        state: Snapshot,
+        /// The state, boxed because it's much the largest row.
+        state: Box<Snapshot>,
     },
 }
 
@@ -282,7 +282,7 @@ pub fn build(
                 requests: step.requests.clone(),
             });
             rows.push(Row::State {
-                state: step.state.clone(),
+                state: Box::new(step.state.clone()),
             });
             let turn = index
                 .checked_sub(1)

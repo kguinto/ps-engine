@@ -54,15 +54,21 @@ jobs:
           tool: cargo-nextest@0.9.152
       - run: cargo nextest run --workspace --locked --profile ci
       - run: cargo test --workspace --doc --locked
-      # Roll names are permanent, because saved data refers to them. The tests check
-      # that the engine still reads every listed name; this checks that the list
-      # still has every name the base had. The checkout has no base, so it comes
-      # from the API, as in the parity job.
+      # Roll names are unstable until the first release, but saved data refers to
+      # them, so changing one has to be on purpose. The tests check that the engine
+      # still reads every listed name; this checks that the list still has every
+      # name the base had. On a pull request, it fails only if names are missing
+      # and the body has no `## Roll names changed` section; on a push to main it
+      # only warns. The checkout has no base, so the list comes from the API, as
+      # in the parity job. The body goes in through the environment, never into
+      # the script text.
       - name: Check that no roll name was removed or changed
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+          PR_BODY: ${{ github.event.pull_request.body }}
           LIST: crates/ps-engine/roll-names.txt
         run: |
           before="$RUNNER_TEMP/roll-names-before.txt"
@@ -75,11 +81,22 @@ jobs:
             exit 0
           fi
           missing=$(grep -v -e '^#' -e '^$' "$before" | grep -vxF -f "$LIST" || true)
-          if [ -n "$missing" ]; then
-            echo "::error file=$LIST::Roll names are permanent, but these were removed or changed:"
-            echo "$missing"
-            exit 1
+          if [ -z "$missing" ]; then
+            exit 0
           fi
+          if [ "$EVENT" != pull_request ]; then
+            echo "::warning file=$LIST::Roll names were removed or changed:"
+            echo "$missing"
+            exit 0
+          fi
+          if printf '%s\n' "$PR_BODY" | tr -d '\r' | grep -qx '## Roll names changed[[:space:]]*'; then
+            echo "::notice file=$LIST::Roll names were removed or changed, as the PR body says:"
+            echo "$missing"
+            exit 0
+          fi
+          echo "::error file=$LIST::These roll names were removed or changed. If that's on purpose, say why in a '## Roll names changed' section of the PR body:"
+          echo "$missing"
+          exit 1
       # PRs from forks and Dependabot get a read-only token and can't create
       # check runs, so they skip the report. The test steps still fail the job.
       - uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1

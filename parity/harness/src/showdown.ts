@@ -38,6 +38,8 @@ export interface EffectState {
   isSlotCondition?: boolean;
   /** Where the condition's source was when it started, such as `p2a`. */
   sourceSlot?: string;
+  /** When the state was made, from the battle's one count, or 0 if it wasn't numbered. */
+  effectOrder: number;
 }
 
 /** A Pokémon in a battle. */
@@ -52,6 +54,9 @@ export interface Pokemon {
   status: string;
   item: string;
   ability: string;
+  statusState: EffectState;
+  itemState: EffectState;
+  abilityState: EffectState;
   types: string[];
   speed: number;
   storedStats: Record<string, number>;
