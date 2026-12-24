@@ -59,11 +59,13 @@ interface BattleDex extends Dex {
   conditions: { getByID(id: string): Condition };
 }
 
-/** Callbacks that Showdown calls straight from a move. The first argument is the user.
+/**
+ * Callbacks that Showdown calls straight from a move. The first argument is the user.
  *
  * They're all the `move.*Callback` calls in Showdown's `sim/battle.ts`,
  * `sim/battle-actions.ts` and `sim/battle-queue.ts`. One that a later version adds has to
- * be added here too: nothing fails without it, but its effects aren't shown. */
+ * be added here too: nothing fails without it, but its effects aren't shown.
+ */
 const MOVE_CALLBACKS = [
   'basePowerCallback',
   'beforeMoveCallback',
@@ -92,8 +94,10 @@ export function watchEffects(battle: Traced, watcher: Watcher) {
   const dex = battle.dex as unknown as BattleDex;
   const nameOf = effectNamer(dex);
 
-  /** Callbacks that are already watched, so that none is watched twice: Showdown copies
-   * moves, and finds a spread move's handlers with a call for each target inside another. */
+  /**
+   * Callbacks that are already watched, so that none is watched twice: Showdown copies
+   * moves, and finds a spread move's handlers with a call for each target inside another.
+   */
   const watched = new WeakSet<Callback>();
 
   wrap(battle, 'runEvent', (run, args) => watcher.deeper(() => run(...args)));

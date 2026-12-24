@@ -42,8 +42,11 @@ fn body(markdown: &str) -> String {
         };
         if let Some((level, text)) = heading(first) {
             let _ = write!(out, "<h{level}>{}</h{level}>", inline(text));
-            if block.len() > 1 {
-                paragraph(&mut out, &block[1..]);
+            let rest = &block[1..];
+            if rest.first().is_some_and(|line| line.starts_with('|')) {
+                table(&mut out, rest);
+            } else if !rest.is_empty() {
+                paragraph(&mut out, rest);
             }
         } else if first.starts_with('|') {
             table(&mut out, &block);
@@ -150,6 +153,31 @@ mod tests {
             "<h1>Parity</h1><p><a href=\"https://example.com/x\">See it</a>.</p>\
              <table><tr><th></th><th></th></tr><tr><td>&emsp;in <code>turn/</code></td>\
              <td><b>1</b> of 2</td></tr></table><h2>More</h2><p>Some text.</p>"
+        );
+    }
+
+    #[test]
+    fn a_page_with_several_tables_draws_each() {
+        let body = body(
+            "| A |\n|---|\n| 1 |\n\n| B | C |\n|---|---|\n| 2 | 3 |\n\nText.\n\n| D |\n| 4 |\n",
+        );
+        assert_eq!(
+            body,
+            "<table><tr><th>A</th></tr><tr><td>1</td></tr></table>\
+             <table><tr><th>B</th><th>C</th></tr><tr><td>2</td><td>3</td></tr></table>\
+             <p>Text.</p><table><tr><th>D</th></tr><tr><td>4</td></tr></table>"
+        );
+    }
+
+    #[test]
+    fn a_heading_with_no_blank_line_after_it_still_starts_what_follows() {
+        assert_eq!(
+            body("## Counts\nSome\ntext.\n"),
+            "<h2>Counts</h2><p>Some text.</p>"
+        );
+        assert_eq!(
+            body("## Counts\n| A |\n|---|\n| 1 |\n"),
+            "<h2>Counts</h2><table><tr><th>A</th></tr><tr><td>1</td></tr></table>"
         );
     }
 

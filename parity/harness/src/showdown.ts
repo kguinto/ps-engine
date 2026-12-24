@@ -212,8 +212,10 @@ export interface Showdown {
   TeamValidator: { get(format: string): Validator };
   /** A name in the form of an id: `Light Clay` is `lightclay`. */
   toID(name: unknown): string;
-  /** Where the build is, as an absolute path with no links in it, as Node names the files it
-   * loads. Not Showdown's: the harness adds it. */
+  /**
+   * Where the build is, as an absolute path with no links in it, as Node names the files it
+   * loads. Not Showdown's: the harness adds it.
+   */
   dir: string;
 }
 
