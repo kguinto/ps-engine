@@ -1,5 +1,5 @@
 //! Which code of effects, and of Showdown's battle engine, the scenarios run, from
-//! `parity/exercised.json`, and how that compares with an earlier version of the file.
+//! `exercised.json`, and how that compares with an earlier version of the file.
 //! `coverage.rs` puts it together with the rest of what the site's pages show.
 //!
 //! `parity/harness/src/coverage.ts` writes the file. It says what the scenarios reach, not

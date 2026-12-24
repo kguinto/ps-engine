@@ -11,7 +11,8 @@ written down too, and the engine is given them, so luck can't explain a
 difference. Both halves exist, but the engine can only play part of a battle so far: it
 plays team preview, sends out the leads, and plays turns of status moves, of attacks,
 and of switches, with knockouts, replacements and the end of the battle. It stops at
-the first thing it doesn't support, naming it. `status.md` shows how far it's got, and
+the first thing it doesn't support, naming it. The
+[status page](https://ps-engine-parity.pages.dev/status.html) shows how far it's got, and
 [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows every scenario step
 by step.
 
@@ -26,10 +27,17 @@ by step.
 | `scenarios/` | Battles to play on both Showdown and the engine |
 | `recordings/` | What Showdown did in each scenario. Written by the harness: don't edit them by hand |
 | `coverage-excluded.toml` | Code left out of `exercised.json`, because no Champions battle can reach it, or the maintainer left it out for now |
+
+The files that say how parity stands are made from these, so they aren't committed. They go
+in `.cache/parity/status/`, which Git ignores:
+
+| File | What it's for |
+|---|---|
 | `exercised.json` | Which code of effects and of the battle engine the scenarios run on Showdown, and which ways their rolls went. Written by `cargo xtask parity coverage` |
 | `verified.json` | The same, from only the scenarios the engine matches: what's verified. Written by `cargo xtask parity coverage`, from `status.json` |
 | `status.md`, `status.json` | How much matches. Written by `cargo xtask parity check --write` |
 
+CI makes all four for every commit (see [In CI](#in-ci)).
 ### Showdown's versions
 
 Each game patch is checked against one Showdown commit, listed in
@@ -149,8 +157,13 @@ recording afterwards to make sure it shows what the scenario is for.
 ```sh
 cargo xtask parity record                 # every scenario, and 1,000 random battles
 cargo xtask parity check                  # compare the engine with the recordings
-cargo xtask parity check --write          # and update status.md
+cargo xtask parity check --write          # and update status.md and status.json
 ```
+
+To have every file in `.cache/parity/status/` up to date, run `check --write`, then
+`cargo xtask parity coverage`, which reads the status to tell what's verified, then
+`check --write` again, since the page shows what's verified. Nothing needs them to be: CI
+makes its own.
 
 The checker plays each recording on the engine with Showdown's random results, and
 compares each step in order: the rolls and ties, then the log, the requests and the
@@ -171,11 +184,13 @@ any other kind of roll is unported until those can be compared. When a roll diff
 
 The random battles aren't committed: they're made again from their numbers, into
 `.cache/`, split across processes. The check fails if a scenario that matched stops
-matching, if fewer random battles match, if `status.md` or `verified.json` is out of date
-([What's verified](#whats-verified)), or if a recording's scenario is gone, as happens when
-one is renamed or deleted.
+matching, or if fewer random battles match, compared with the last status written in
+`.cache/parity/status/` (in CI, with the base's), or if a recording's scenario is gone, as
+happens when one is renamed or deleted. If `verified.json` was made from other scenarios
+than those that match now, it says so ([What's verified](#whats-verified)); only CI's
+comparison fails for that.
 
-`status.md` and CI's comment count scenarios overall, then for the battle engine (the
+The status page and CI's comment count scenarios overall, then for the battle engine (the
 folders `start`, `turn`, `attack` and `choice`) and for effects (`ability`, `item`,
 `move`, `condition` and `mega-stone`), folder by folder. A folder has to be listed in
 `parity/checker/src/scenario_kinds.rs`, or the check fails.
@@ -187,6 +202,22 @@ many scenarios stop at each, which shows what one port would let the most scenar
 further. The page has every reason. The comment has the top 10 now and the top 10 before, so
 a reason that a change clears shows going to 0.
 
+### In CI
+
+CI's parity job records everything again, and then makes the four status files for the
+commit: `check --write`, `coverage`, and `check --compare`, which writes the status again
+with what's verified. It keeps them, with the comparison, as the artifact
+`parity-status-<commit>`: for 90 days for a commit on `main`, if the check passed, and for 7
+days for a pull request's head, whatever happened.
+
+The numbers it compares with are the base's: a pull request's base, or for a push to
+`main`, the commit before. `.github/scripts/find-parity-baseline.sh` looks for the base's
+artifact from CI's run for a push to `main` (a pull request's run keeps one too, but it's
+never compared with), then for the files in the base's own tree, as commits had before the
+files left the repo. If it finds neither, because the artifact expired or that run failed,
+the job checks out the base and makes them there with the base's own code. Its log says
+which it did.
+
 On a pull request, CI comments with these numbers before and after the change,
 and which scenarios started or stopped matching, and updates the comment on each
 push. The same table is in the parity job's summary, followed by what differs from
@@ -194,12 +225,20 @@ Showdown, if anything does: up to 20 differences, in the checker's words. CI get
 from `check --compare`, which takes a folder with the `status.json`, `exercised.json` and
 `verified.json` to compare with, and a folder for the reports: `comparison.md` for the comment,
 `mismatches.md` for the rest of the summary, and `random.txt`, which names the random
-battles to publish views of.
+battles to publish views of. It fails if a scenario that matched on the base no longer
+does, or if something verified there no longer is.
 
-After `cargo xtask hooks install`, a pre-commit hook runs `check --write` and
-stages the status files whenever a commit touches the engine, the checker, the
-scenarios, the recordings, `exercised.json`, `verified.json` or `Cargo.lock`, which pins the
-game data, so the page can't be forgotten.
+To read any commit's numbers, such as a pull request's head:
+
+```sh
+sha=<commit>; run=$(gh run list -w ci.yml -c "$sha" --json databaseId -q '.[0].databaseId')
+gh run download "$run" -n "parity-status-$sha" -D "/tmp/parity-$sha"
+cat "/tmp/parity-$sha/comparison.md"
+```
+
+The site shows `main`'s `status.md` as its
+[status page](https://ps-engine-parity.pages.dev/status.html), from the same CI run's
+artifact.
 
 ### The same result everywhere
 
@@ -318,7 +357,7 @@ and Light Clay, or that has a fixed value for an event, such as Battle Armor. Th
 as Honey Gather, do nothing in battle. Exclusions don't apply to the list: a team can bring
 an ability that no Pokémon in ps-data has, such as Dancer.
 
-CI records everything again, so it fails if either file is out of date. A pull request's
+CI records everything again, so it fails if the list is out of date. A pull request's
 comment has the totals before and after, and names the effects that are newly in a scenario
 or no longer in one.
 
@@ -347,9 +386,9 @@ block is, as `start-end` in characters from the start of its method.
 
 `status.md` sets what's verified beside what the scenarios run, for the battle engine and
 for effects, and the pull request's comment has it before and after, naming the effects that
-are newly verified or no longer are. The check fails if `verified.json` was made from other
-scenarios than those that match now: run `check --write`, then `coverage`, then
-`check --write` again. In CI, `check --compare` also fails if something verified on the base
+are newly verified or no longer are. If `verified.json` was made from other scenarios than
+those that match now, the check says so: run `check --write`, then `coverage`, then
+`check --write` again. In CI, where that would make the comparison wrong, it fails, and `check --compare` also fails if something verified on the base
 branch no longer is: an effect, a method, an answer, or a block of a method that was partly
 verified. A block is lost unless it's inside a block missed before, by its span, since a
 block's name changes as it grows or splits. Nothing is compared across versions of Showdown,

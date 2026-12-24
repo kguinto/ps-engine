@@ -44,16 +44,43 @@ pub struct Addresses<'a> {
     pub main: &'a str,
 }
 
-/// Makes the site for `main` in `folder`, from the views in `data`.
+/// Makes the site for `main` in `folder`, from the views in `data`, with the status page
+/// from `status`, the same run's `status.md`. Without it, or if it can't be read, the status
+/// page says so.
 ///
 /// # Errors
 ///
 /// If a view or the coverage can't be read, there are no views, or `folder` already has
 /// something in it.
-pub fn main(data: &Path, folder: &Path) -> Result<(), String> {
+pub fn main(data: &Path, folder: &Path, status: Option<&Path>) -> Result<(), String> {
     let Data { views, coverage } = load(data)?;
     let coverage = coverage.transpose()?;
-    write_into_empty(folder, &views, coverage.as_ref(), None)
+    write_into_empty(folder, &views, coverage.as_ref(), None)?;
+    let markdown = match status.map(read_status) {
+        Some(Ok(markdown)) => markdown,
+        Some(Err(why)) => {
+            println!("no status: {why}");
+            NO_STATUS.to_owned()
+        }
+        None => NO_STATUS.to_owned(),
+    };
+    pages::write_status_page(folder, &markdown)
+}
+
+/// The most `status.md` can hold. It's about 150 KB.
+const STATUS_SIZE: u64 = 4 << 20;
+
+const NO_STATUS: &str =
+    "# Parity status\n\nThe run of CI that made this site kept no status page.\n";
+
+/// Reads `status.md`, unless it's too big to be one.
+fn read_status(file: &Path) -> Result<String, String> {
+    let failed = |e: std::io::Error| format!("{}: {e}", file.display());
+    let size = fs::metadata(file).map_err(failed)?.len();
+    if size > STATUS_SIZE {
+        return Err(format!("{} is too big: {size} bytes", file.display()));
+    }
+    fs::read_to_string(file).map_err(failed)
 }
 
 /// Makes a pull request's site in `folder`, from the views in `data`, and gives the
@@ -302,13 +329,30 @@ pub(crate) mod tests {
     fn mains_site_has_every_battle() {
         let folder = Folder::new("main");
         let data = folder.data("data", &[("attack/a", ""), ("turn/b", "")]);
-        main(&data, &folder.site()).unwrap();
+        let status = folder.0.join("status.md");
+        fs::write(
+            &status,
+            "# Parity\n\n| | |\n|---|---|\n| Scenarios matched | 1 of 2 |\n",
+        )
+        .unwrap();
+        main(&data, &folder.site(), Some(&status)).unwrap();
         for page in ["index.html", "battles.html", "attack/a.html", "turn/b.html"] {
             assert!(folder.site().join(page).exists(), "{page}");
         }
+        let page = fs::read_to_string(folder.site().join("status.html")).unwrap();
+        assert!(page.contains("<td>1 of 2</td>"), "{page}");
         assert!(json_files(&folder.site()).unwrap().is_empty());
         // A second one would mix with it.
-        assert!(main(&data, &folder.site()).is_err());
+        assert!(main(&data, &folder.site(), None).is_err());
+    }
+
+    #[test]
+    fn mains_site_without_a_status_says_so() {
+        let folder = Folder::new("main-no-status");
+        let data = folder.data("data", &[("attack/a", "")]);
+        main(&data, &folder.site(), Some(&folder.0.join("missing.md"))).unwrap();
+        let page = fs::read_to_string(folder.site().join("status.html")).unwrap();
+        assert!(page.contains("kept no status page"), "{page}");
     }
 
     #[test]
@@ -371,7 +415,7 @@ pub(crate) mod tests {
             assert!(site.join("attack/a.html").exists());
             assert!(!site.join("effects").exists());
         }
-        assert!(super::main(&data, &folder.0.join("main-site")).is_err());
+        assert!(super::main(&data, &folder.0.join("main-site"), None).is_err());
         fs::write(data.join("coverage.json"), &json).unwrap();
 
         // With the same on main, the comment doesn't mention it.
@@ -425,7 +469,7 @@ pub(crate) mod tests {
         assert!(comment.contains("out of date"));
         assert!(!folder.site().exists());
         // For main, it's a failure.
-        assert!(main(&data, &folder.site()).is_err());
+        assert!(main(&data, &folder.site(), None).is_err());
         assert!(!folder.site().exists());
     }
 
@@ -516,7 +560,7 @@ pub(crate) mod tests {
         }
         let none: Vec<(String, String)> = Vec::new();
         let main_site = folder.0.join("main");
-        main(&main_data, &main_site).unwrap();
+        main(&main_data, &main_site, None).unwrap();
         assert_eq!(dead_links(&main_site, &main_site), none);
         // With and without what main has.
         for (name, with) in [("some", Some(main_data.as_path())), ("all", None)] {

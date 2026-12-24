@@ -2,7 +2,7 @@
 //! the status page and the comment on a pull request.
 //!
 //! The engine says how far it has each one (`ps_engine::effects_with_code`): ported, quiet
-//! (nothing to do yet in the battles it can play) or unported. `parity/status.json` keeps
+//! (nothing to do yet in the battles it can play) or unported. `status.json` keeps
 //! the counts, so a pull request's comment can compare them with its base. A status from
 //! before they were counted has none, and the comment says they weren't measured.
 
