@@ -115,17 +115,7 @@ fn fingerprint(file: &Path, other: Option<&Path>) -> Result<(), String> {
         println!("the same as {}", other.display());
         return Ok(());
     }
-    let shown = 20;
-    let mut why = format!(
-        "{} battles differ from {}:\n  {}",
-        differences.len(),
-        other.display(),
-        differences[..differences.len().min(shown)].join("\n  ")
-    );
-    if differences.len() > shown {
-        why.push_str("\n  …");
-    }
-    Err(why)
+    Err(parity::fingerprint::describe(&differences, other))
 }
 
 /// Lays out a scenario, or a random battle such as `random/0279`, with its trace.

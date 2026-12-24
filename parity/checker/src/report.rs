@@ -302,6 +302,29 @@ mod tests {
     }
 
     #[test]
+    fn a_status_from_before_effects_were_counted_shows_them_as_not_measured() {
+        // As `status.json` was written before `ported` was added to it.
+        let old = r#"{
+            "scenarios": {"a": "match"},
+            "random": {"battles": 10, "matched": 1, "average": 0, "stopped_by": {}}
+        }"#;
+        let before: Status = serde_json::from_str(old).unwrap();
+        assert!(before.ported.is_empty());
+        let mut after = status(MATCH, 1);
+        after.ported = crate::ported::now();
+        let page = after.comparison(&before);
+        assert!(
+            page.contains("| Effects with code | not measured | "),
+            "{page}"
+        );
+        // Every kind, not only the total.
+        assert!(
+            page.contains("| &emsp;Abilities | not measured | "),
+            "{page}"
+        );
+    }
+
+    #[test]
     fn only_losing_a_match_is_worse() {
         let before = status(MATCH, 5);
         assert!(before.worse_than(&before).is_empty());

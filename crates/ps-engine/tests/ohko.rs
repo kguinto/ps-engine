@@ -7,9 +7,9 @@
 use std::collections::BTreeMap;
 
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
-    PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId, RollValue, Rolls,
-    SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepOutput, Tag, step,
+    AbilityId, Arg, BattleSpec, BattleState, BoostStat, Choices, Gender, LineKind, LogEntry,
+    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId,
+    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepOutput, Tag, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -41,33 +41,7 @@ fn attack(attack: &str, target: &str, rolls: &[(&str, RollValue)]) -> StepOutput
 
 /// The same, with another attacker, which uses its first move.
 fn attack_by(attacker: PokemonSet, target: &str, rolls: &[(&str, RollValue)]) -> StepOutput {
-    let plot = |species| set(species, &["nastyplot"]);
-    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
-        name: name.to_owned(),
-        team,
-    };
-    let state = BattleState::new(&BattleSpec {
-        regulation: RegulationId::new("M-D").unwrap(),
-        patch: None,
-        game_type: ps_engine::GameType::Doubles,
-        players: [
-            player("Red", vec![attacker, plot("metagross"), plot("snorlax")]),
-            player(
-                "Blue",
-                vec![plot(target), plot("garchomp"), plot("alakazam")],
-            ),
-        ],
-    })
-    .unwrap();
-    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
-    let team = || Some(SideChoice::Team(vec![0, 1, 2]));
-    let teams = Choices {
-        p1: team(),
-        p2: team(),
-    };
-    let state = step(&preview.state, &teams, Rolls::likeliest())
-        .unwrap()
-        .state;
+    let state = started(attacker, set(target, &["nastyplot"]));
     let slot = |target| SlotChoice::Move {
         index: 0,
         target,
@@ -80,6 +54,40 @@ fn attack_by(attacker: PokemonSet, target: &str, rolls: &[(&str, RollValue)]) ->
         ])),
         p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
     };
+    play(&state, &choices, rolls)
+}
+
+/// A battle at its first turn, with `attacker` in p1a and `target` in p2a. Each side has
+/// a third Pokémon, so the battle goes on after a knockout.
+fn started(attacker: PokemonSet, target: PokemonSet) -> BattleState {
+    let plot = |species| set(species, &["nastyplot"]);
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-D").unwrap(),
+        patch: None,
+        game_type: ps_engine::GameType::Doubles,
+        players: [
+            player("Red", vec![attacker, plot("metagross"), plot("snorlax")]),
+            player("Blue", vec![target, plot("garchomp"), plot("alakazam")]),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let team = || Some(SideChoice::Team(vec![0, 1, 2]));
+    let teams = Choices {
+        p1: team(),
+        p2: team(),
+    };
+    step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state
+}
+
+/// A step with these rolls chosen by name and the rest the likeliest.
+fn play(state: &BattleState, choices: &Choices, rolls: &[(&str, RollValue)]) -> StepOutput {
     let chosen: BTreeMap<RollId, RollValue> = rolls
         .iter()
         .map(|(name, value)| (name.parse().unwrap(), value.clone()))
@@ -88,7 +96,7 @@ fn attack_by(attacker: PokemonSet, target: &str, rolls: &[(&str, RollValue)]) ->
         chosen: &chosen,
         rest: Rest::Likeliest,
     };
-    step(&state, &choices, rolls).unwrap()
+    step(state, choices, rolls).unwrap()
 }
 
 fn lines(log: &[LogEntry]) -> Vec<(LineKind, Vec<Arg>)> {
@@ -193,4 +201,40 @@ fn no_guard_makes_a_one_hit_knockout_move_hit() {
         .iter()
         .find(|r| r.id.to_string() == "t1:p1a:fissure:p2a:accuracy");
     assert!(roll.is_none_or(|r| !r.matters));
+}
+
+#[test]
+fn accuracy_and_evasion_stages_dont_change_a_one_hit_knockout_moves_chance() {
+    // Coil raises Kangaskhan's accuracy, and Double Team the target's evasion.
+    let state = started(
+        set("kangaskhan", &["coil", "fissure"]),
+        set("snorlax", &["doubleteam", "nastyplot"]),
+    );
+    let slot = |index, target| SlotChoice::Move {
+        index,
+        target,
+        mega: false,
+    };
+    let plot = || Some(SideChoice::Slots(vec![slot(0, None), slot(0, None)]));
+    let boosting = Choices {
+        p1: plot(),
+        p2: plot(),
+    };
+    let boosted = play(&state, &boosting, &[]);
+    let p1a = boosted.state.pokemon(PokemonId {
+        side: SideId::P1,
+        index: 0,
+    });
+    let p2a = boosted.state.pokemon(TARGET);
+    assert_eq!(p1a.boosts().get(BoostStat::Accuracy), 1);
+    assert_eq!(p2a.boosts().get(BoostStat::Evasion), 1);
+    let fissure = Choices {
+        p1: Some(SideChoice::Slots(vec![
+            slot(1, Some(Position::P2A)),
+            slot(0, None),
+        ])),
+        p2: plot(),
+    };
+    let output = play(&boosted.state, &fissure, &[]);
+    assert_eq!(accuracy(&output, "t2:p1a:fissure:p2a:accuracy"), Some(30));
 }

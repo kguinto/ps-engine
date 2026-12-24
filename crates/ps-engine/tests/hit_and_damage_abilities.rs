@@ -349,3 +349,32 @@ fn sturdy_acts_before_focus_sash_which_is_kept() {
     assert!(lines(&output, LineKind::EndItem).is_empty());
     assert!(output.state.pokemon(P2A).item().is_some());
 }
+
+#[test]
+fn rough_skin_holders_hurt_a_spread_moves_user_left_to_right_not_by_speed() {
+    // Showdown runs `DamagingHit` as one event across every target and sorts it without
+    // Speed. Garchomp is faster than Snorlax, but Snorlax is on the left.
+    let state = started(
+        [
+            set("kangaskhan", "honeygather", &["breakingswipe"]),
+            plot("metagross"),
+        ],
+        [
+            set("snorlax", "roughskin", &["nastyplot"]),
+            set("garchomp", "roughskin", &["nastyplot"]),
+        ],
+    )
+    .state;
+    let output = turn(&state, None, &[]);
+    let hurt_by: Vec<_> = lines(&output, LineKind::Damage)
+        .into_iter()
+        .filter_map(|args| match args.last() {
+            Some(Arg::Tag(Tag::Of, Some(of))) => match **of {
+                Arg::Pokemon(ref pokemon) => pokemon.position,
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(hurt_by, [Position::P2A, Position::P2B]);
+}

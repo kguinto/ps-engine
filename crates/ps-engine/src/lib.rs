@@ -127,6 +127,8 @@ mod request;
 mod reveal;
 mod revival;
 mod rolls;
+#[cfg(test)]
+mod sample_battle;
 mod self_switch;
 mod send_out;
 mod set_status;
