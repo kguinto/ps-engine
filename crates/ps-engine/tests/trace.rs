@@ -307,7 +307,7 @@ fn turning_the_trace_off_on_a_turn_with_a_rolled_tie_changes_no_roll() {
         &state,
         &own_moves(),
         Rolls::likeliest(),
-        StepOptions { trace: false },
+        StepOptions::default().with_trace(false),
     )
     .unwrap();
     assert!(

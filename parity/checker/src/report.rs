@@ -315,7 +315,7 @@ mod tests {
         let before: Status = serde_json::from_str(old).unwrap();
         assert!(before.ported.is_empty());
         let mut after = status(MATCH, 1);
-        after.ported = crate::ported::now();
+        after.ported = crate::ported_counts::now();
         let page = after.comparison(&before);
         assert!(
             page.contains("| Effects with code | not measured | "),
