@@ -2,22 +2,12 @@
 //! been used and is disabled, the move it used last, and whether its moves worked.
 
 use crate::battle::Battle;
-use crate::pokemon::MoveSlot;
 use crate::{Change, MoveId, PokemonId};
 
 impl Battle<'_> {
-    fn move_slot(&mut self, pokemon: PokemonId, id: MoveId) -> &mut MoveSlot {
-        self.state
-            .pokemon_mut(pokemon)
-            .moves_mut()
-            .iter_mut()
-            .find(|slot| slot.id == id)
-            .expect("only a move the Pokémon has")
-    }
-
     /// Sets the PP of one of a Pokémon's moves.
     pub(crate) fn write_pp(&mut self, pokemon: PokemonId, id: MoveId, to: u8) {
-        let slot = self.move_slot(pokemon, id);
+        let slot = self.state.move_slot(pokemon, id);
         let from = slot.pp;
         slot.pp = to;
         if from != to {
@@ -32,7 +22,7 @@ impl Battle<'_> {
 
     /// Sets whether one of a Pokémon's moves has been used since it came in.
     pub(crate) fn write_move_used(&mut self, pokemon: PokemonId, id: MoveId, used: bool) {
-        let slot = self.move_slot(pokemon, id);
+        let slot = self.state.move_slot(pokemon, id);
         if slot.used != used {
             slot.used = used;
             self.trace_change(|battle| Change::MoveUsed {
@@ -52,7 +42,7 @@ impl Battle<'_> {
         disabled: bool,
         hidden: bool,
     ) {
-        let slot = self.move_slot(pokemon, id);
+        let slot = self.state.move_slot(pokemon, id);
         if (slot.disabled, slot.hidden) != (disabled, hidden) {
             slot.disabled = disabled;
             slot.hidden = hidden;
