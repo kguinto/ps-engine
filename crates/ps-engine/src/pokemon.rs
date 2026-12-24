@@ -122,6 +122,14 @@ pub struct MoveSlot {
     pub used: bool,
 }
 
+impl MoveSlot {
+    /// Whether it can be used this turn: it has PP left and isn't disabled, whether or not
+    /// its player is told. Showdown's `getMoves` lists a Pokémon's moves only if one is.
+    pub(crate) const fn usable(&self) -> bool {
+        self.pp > 0 && !self.disabled
+    }
+}
+
 /// What a Pokémon's ability keeps of its own, as Showdown's `abilityState`, for the
 /// abilities that need it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

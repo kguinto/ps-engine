@@ -157,11 +157,15 @@ jobs:
         working-directory: parity/harness
       - run: cargo xtask harness check 200
 
+  # The numbers it makes (status.md, status.json, exercised.json and verified.json) aren't
+  # kept in the repo. Each run keeps them as the `parity-status-<commit>` artifact, and
+  # compares them with the base's, from its artifact if there is one.
   parity:
     name: Parity with Showdown
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30 # 15, and as long again if the base's numbers have to be made
     permissions:
+      actions: read # the base's numbers, from its CI run's artifact
       contents: read
       pull-requests: write # the comment comparing parity with the base branch
     steps:
@@ -179,26 +183,58 @@ jobs:
           path: .cache/showdown
           key: showdown-${{ runner.os }}-${{ hashFiles('parity/versions.toml') }}
       - run: cargo xtask showdown fetch all
+      # The numbers to compare with: the PR's base, or for a push, the commit before. The
+      # script says where it looked, and what it found.
+      - name: Find the numbers to compare with
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: .github/scripts/find-parity-baseline.sh "$BASE" "$RUNNER_TEMP/before"
+      # Without them, they're made on the base, with its own code, as its CI run would
+      # have. It shares this checkout's Showdown builds and build folder, to save time.
+      # Only a base with this step's own change gets here, so the files are where it looks:
+      # an older base has them in its tree, which the script finds.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.baseline.outputs.found == 'none'
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.before }}
+          path: base-commit
+          persist-credentials: false
+      - name: Make the numbers to compare with, on the base
+        if: steps.baseline.outputs.found == 'none'
+        working-directory: base-commit
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: |
+          mkdir -p .cache
+          ln -s "$GITHUB_WORKSPACE/.cache/showdown" .cache/showdown
+          cargo xtask showdown fetch all
+          cargo xtask parity record
+          cargo xtask parity check --write
+          cargo xtask parity coverage
+          for file in status.json exercised.json verified.json; do
+            cp ".cache/parity/status/$file" "$RUNNER_TEMP/before/$file"
+          done
       - run: cargo xtask parity record
       # Recording again has to give what's in the repo, including the engine's list of
       # effects that have code, which coverage writes.
       - run: |
           files=(parity crates/ps-engine/effects-with-code.txt)
           git add --intent-to-add "${files[@]}" && git diff --exit-code "${files[@]}"
-      # The numbers to compare with: the PR's base, or for a push, the commit before.
-      # The checkout has neither, so they come from the API. None at all counts as empty.
-      - name: Get the numbers to compare with
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      # The test job has no random battles, so the choices they reach are tried here: each
+      # one offered has to be taken, and others refused. The parity profile shares the
+      # checker's build.
+      - run: cargo test --profile parity --package parity --locked --test offered_choices
+      # Recording ran coverage before there was a status, so what's verified is measured
+      # again once there is. Comparing writes the status a second time, with it. A check
+      # that fails here fails the comparison too, which says why in the comment, so it
+      # carries on to that.
+      - name: Make the numbers
         run: |
-          mkdir "$RUNNER_TEMP/before"
-          for file in status.json exercised.json verified.json; do
-            gh api "repos/$REPO/contents/parity/$file?ref=$BASE" \
-              -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/before/$file" ||
-              rm -f "$RUNNER_TEMP/before/$file"
-          done
+          cargo xtask parity check --write || echo "::warning::The check failed: the comparison says why"
+          cargo xtask parity coverage
       - id: check
         run: cargo xtask parity check --compare "$RUNNER_TEMP/before" "$RUNNER_TEMP/parity"
       - name: Show the comparison, and what differs, in the job's summary
@@ -208,6 +244,28 @@ jobs:
             file="$RUNNER_TEMP/parity/$report.md"
             [ ! -f "$file" ] || cat "$file" >> "$GITHUB_STEP_SUMMARY"
           done
+      # This commit's numbers, with the comparison that's the PR's comment. On main, they're
+      # what later commits compare with, so they're only kept if the check passed. A PR's are
+      # kept either way, for anyone to read, but never compared with. upload-artifact leaves
+      # out hidden folders such as .cache, so they're copied out first.
+      - name: Gather this commit's numbers
+        id: numbers
+        if: >-
+          !cancelled() && (steps.check.outcome == 'success' ||
+          (github.event_name == 'pull_request' && steps.check.outcome == 'failure'))
+        run: |
+          numbers="$RUNNER_TEMP/numbers"
+          mkdir "$numbers"
+          cp .cache/parity/status/* "$numbers/"
+          cp "$RUNNER_TEMP/parity/comparison.md" "$numbers/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.numbers.outcome == 'success' }}
+        with:
+          name: parity-status-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/numbers
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'push' && 90 || 7 }}
+          overwrite: true # when the job is run again
       # The engine has to give the same result in every process and on every machine.
       # Hashing is seeded afresh in each process, so a result that depends on a HashMap's
       # order shows up as a difference between two runs. WebAssembly has a 32-bit usize,

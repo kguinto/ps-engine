@@ -21,6 +21,7 @@ mod not_counted;
 mod outcomes;
 mod overview;
 mod search;
+mod status;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -225,6 +226,15 @@ fn write_battle(folder: &Path, view: &View, contents: &Contents<'_>) -> Result<(
         &folder.join(format!("{}.html", view.name)),
         &html(view, &around),
     )
+}
+
+/// Writes `main`'s status page into a folder, from the text of `status.md`.
+///
+/// # Errors
+///
+/// If it can't be written.
+pub fn write_status_page(folder: &Path, markdown: &str) -> Result<(), String> {
+    write_file(&folder.join("status.html"), &status::page(markdown))
 }
 
 /// Writes every page but the battles' own, and the list that search uses.

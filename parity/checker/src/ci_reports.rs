@@ -12,16 +12,16 @@ use crate::job_summary;
 use crate::report::Status;
 use crate::verified::Verified;
 
-/// Writes CI's reports, comparing with the files in `base`, and gives what was verified
-/// there and no longer is, or that that can't be told.
+/// Writes CI's reports, comparing with `base_status` and the other files in `base`, and gives
+/// what was verified there and no longer is, or that that can't be told.
 pub(crate) fn write(
     found: &Found,
+    base_status: &Status,
     (exercised, verified): (&Exercised, &Verified),
     base: &Path,
     reports: &Path,
     say: &mut dyn FnMut(&str),
 ) -> Result<Vec<String>, String> {
-    let base_status: Status = read_or_empty(&base.join("status.json"))?;
     // It's written by the base's code, which may write it in another form. That's not a
     // reason to fail, but the comment says so, in case the file is damaged.
     let base_exercised: Option<Exercised> = read_or_empty(&base.join("exercised.json"))
@@ -38,7 +38,7 @@ pub(crate) fn write(
     let earlier = base_verified.as_ref().ok().zip(base_exercised.as_ref());
     let comparison = format!(
         "{}\n{}\n{}",
-        found.status.comparison(&base_status),
+        found.status.comparison(base_status),
         exercised.comparison(base_exercised.as_ref()),
         verified.comparison(exercised, earlier)
     );

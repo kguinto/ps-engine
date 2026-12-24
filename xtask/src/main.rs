@@ -3,7 +3,6 @@
 mod checker;
 mod coverage;
 mod harness;
-mod hooks;
 mod parity;
 mod showdown;
 
@@ -20,25 +19,24 @@ usage: cargo xtask <command>
   showdown path [<patch>]             print where a patch's build is
   harness check [<count>]             record random battles on every Showdown that's
                                       built, and check that they play back the same
-  hooks install                       have Git run the repo's hooks, in .githooks/
 
   parity record [<scenario>...]       record scenarios on Showdown, or all of them and
                                       the random battles, and what scenarios test
   parity find-seed <scenario>...      find a seed that gives a scenario what it expects
-  parity coverage                     update parity/exercised.json: which effects' code
-                                      the scenarios run on Showdown; parity/verified.json,
-                                      the same from the scenarios that match; and the
-                                      engine's list of effects that have code
+  parity coverage                     update exercised.json: which effects' code the
+                                      scenarios run on Showdown; verified.json, the same
+                                      from the scenarios that match, in .cache/parity/status/;
+                                      and the engine's list of effects that have code
   parity pairs                        count which effects are asked about one event
                                       together, into .cache/parity/pairs.json
   parity check [--write]              check the engine against the recordings; --write
-                                      updates parity/status.md
+                                      updates status.md and status.json, in
+                                      .cache/parity/status/
   parity check --compare <before> <folder>
                                       and write reports for CI: how it compares with
                                       the status.json, exercised.json and verified.json
-                                      in the folder
-                                      <before>, what differs from Showdown, and
-                                      random battles to view
+                                      in the folder <before>, what differs from
+                                      Showdown, and random battles to view
   parity check ... --wasm             the same, as WebAssembly, with Wasmtime
   parity fingerprint <file> [--same-as <file>] [--wasm]
                                       write a fingerprint of everything the engine
@@ -55,7 +53,9 @@ usage: cargo xtask <command>
                                       write only the views' data, as JSON, for `site`;
                                       `all` is every scenario, to name random battles
                                       as well
-  parity site main <data> <folder>    make the website for main from a folder of data
+  parity site main <data> <folder> [<status.md>]
+                                      make the website for main from a folder of data,
+                                      with the status page from the same run
   parity site preview <data> <folder> <comment.md> <its address> <main's address>
                       [<main's data>]
                                       make a pull request's website, with only what
@@ -70,7 +70,6 @@ fn main() -> ExitCode {
         ["showdown", "path", patch] => showdown::print_path(Some(patch)),
         ["harness", "check"] => harness::check("100"),
         ["harness", "check", count] => harness::check(count),
-        ["hooks", "install"] => hooks::install(),
         ["parity", "record", scenarios @ ..] => parity::record(scenarios),
         ["parity", "find-seed", first, rest @ ..] => parity::find_seed(&[&[*first], rest].concat()),
         ["parity", "coverage"] => coverage::write(),

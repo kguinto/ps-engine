@@ -6,7 +6,7 @@
 //! verdict's text is made here, as its first line ([`Verdict::headline`]) and the rest
 //! ([`Verdict::detail`]).
 //!
-//! `parity/status.json` keeps only the first line. [`Kind::read`] is the one place that reads
+//! `status.json` keeps only the first line. [`Kind::read`] is the one place that reads
 //! that back. The file stays as text because CI reads the base branch's copy with a pull
 //! request's code, so another form couldn't be compared with the one before it.
 //!
