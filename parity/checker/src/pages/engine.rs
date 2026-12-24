@@ -100,13 +100,6 @@ fn body(coverage: &Coverage) -> String {
                     address: None,
                 },
                 Total {
-                    name: "Ported",
-                    count: None,
-                    of: methods,
-                    means: "",
-                    address: None,
-                },
-                Total {
                     name: "Verified",
                     count: verified.is_measured().then(|| verified.methods_verified()),
                     of: methods,
@@ -242,6 +235,8 @@ mod tests {
         let page = page_of(Some(&coverage()));
         assert!(page.contains("<a href=\"engine.html\" aria-current=\"page\">Battle engine</a>"));
         assert!(page.contains("<b>Listed</b><strong>97</strong>methods"));
+        // The strip has three levels: there's no list of the methods the engine has.
+        assert!(page.contains("style=\"--n:3\"") && !page.contains("Ported"));
         assert!(page.contains("<b>Run by a scenario</b><strong>96</strong>"));
         assert!(page.contains(
             "<td><code><a href=\"#class-pokemon\">pokemon</a></code></td><td class=\"mute wide\">\
