@@ -42,7 +42,7 @@ run=$(gh api -X GET "repos/$REPO/actions/artifacts" -f name="$name" -F per_page=
     and .workflow_run.head_branch == \"main\"
     and .workflow_run.head_sha == \"$base\"
     and .workflow_run.head_repository_id == .workflow_run.repository_id)]
-  | first | .workflow_run.id // empty")
+  | sort_by(.created_at) | last | .workflow_run.id // empty")
 if [ -n "$run" ]; then
   kind=$(gh api "repos/$REPO/actions/runs/$run" --jq '"\(.event) \(.path)"')
   if [ "$kind" = "push .github/workflows/ci.yml" ]; then
