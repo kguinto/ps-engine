@@ -90,6 +90,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Traps, 
     );
     let name = battle.count_at(Moment::TrapPokemon(position), Question::EffectOrder);
     run_handlers(battle, pokemon, &mut traps, name, found)?;
+    // Showdown runs this unless the Pokémon's type is known and it's a Ghost type. Only
+    // Transform and Imposter make a type unknown (`transformInto`), and neither is
+    // ported, so a battle stops before one can, and the type is always known here.
     if can_be_trapped(battle, pokemon) {
         // No ported effect has an `onMaybeTrapPokemon` of its own.
         let found = handlers(
