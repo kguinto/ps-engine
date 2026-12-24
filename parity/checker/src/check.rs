@@ -381,6 +381,13 @@ fn played(output: &StepOutput) -> Result<compare::Played, Stop> {
             (RollValue::Order(positions), _) => ties.push(compare::Tie {
                 name: record.id,
                 tied: positions.clone(),
+                effects: Vec::new(),
+                rolls_before: rolls.len(),
+            }),
+            (RollValue::EffectOrder(effects), _) => ties.push(compare::Tie {
+                name: record.id,
+                tied: effects.iter().map(|(position, _)| *position).collect(),
+                effects: effects.clone(),
                 rolls_before: rolls.len(),
             }),
             (RollValue::Happens(_), false) => {
@@ -540,6 +547,7 @@ mod tests {
             played.ties.push(compare::Tie {
                 name: name.parse().unwrap(),
                 tied: vec![ps_engine::Position::P1A, ps_engine::Position::P2B],
+                effects: Vec::new(),
                 rolls_before: 0,
             });
         });
