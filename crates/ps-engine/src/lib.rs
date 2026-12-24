@@ -113,6 +113,7 @@ mod line_args;
 mod lock_move;
 mod log;
 mod mega;
+mod modify_move;
 mod move_checks;
 mod move_result;
 mod moves;

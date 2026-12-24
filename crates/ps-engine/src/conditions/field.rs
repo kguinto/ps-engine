@@ -200,12 +200,14 @@ pub enum PseudoWeather {
 
 impl PseudoWeather {
     /// What it does at the moments the event runner runs (`event_runner.rs`): Gravity
-    /// disables moves as the turn starts; nothing else ported answers any of them.
-    /// Gravity's change to accuracy is worked out where accuracy is (`accuracy.rs`).
+    /// disables moves as the turn starts, and Wonder Room hints at a move's changed stat
+    /// just before its `move` line. Gravity's change to accuracy is worked out where
+    /// accuracy is (`accuracy.rs`).
     pub(crate) const fn events(self) -> &'static Hooks {
         match self {
             Self::Gravity => &gravity::EVENTS,
-            Self::TrickRoom | Self::WonderRoom => &Hooks::NONE,
+            Self::WonderRoom => &wonderroom::EVENTS,
+            Self::TrickRoom => &Hooks::NONE,
         }
     }
 
