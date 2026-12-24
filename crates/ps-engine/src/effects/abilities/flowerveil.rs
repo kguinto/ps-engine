@@ -15,7 +15,7 @@ use crate::battle::Battle;
 use crate::effects::{Hooks, TryBoost};
 use crate::set_status::plain_move;
 use crate::status_guards::{Attempt, Guard, Refusal, Starting};
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag, TypeName};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     ally_try_boost: Some(TryBoost {
@@ -30,11 +30,11 @@ pub(super) const HOOKS: Hooks = Hooks {
             if attempt.changes.len() == before || attempt.by_move_with_side_effects(battle) {
                 return Ok(());
             }
-            let of = Arg::Pokemon(battle.pokemon_ref(holder));
+            let of = battle.pokemon_arg(holder);
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(target)),
+                battle.pokemon_arg(target),
                 Arg::Effect(flower_veil()),
-                Arg::Tag(Tag::Of, Some(Box::new(of))),
+                Arg::of(of),
             ];
             battle.add(LineKind::Block, args);
             Ok(())
@@ -73,11 +73,11 @@ fn refuse(battle: &mut Battle<'_>, holder: PokemonId, attempt: &Attempt) -> Refu
         Starting::Volatile(_) => true,
     };
     if say {
-        let of = Arg::Pokemon(battle.pokemon_ref(holder));
+        let of = battle.pokemon_arg(holder);
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(attempt.target)),
+            battle.pokemon_arg(attempt.target),
             Arg::Effect(flower_veil()),
-            Arg::Tag(Tag::Of, Some(Box::new(of))),
+            Arg::of(of),
         ];
         battle.add(LineKind::Block, args);
     }

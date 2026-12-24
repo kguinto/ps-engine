@@ -118,10 +118,7 @@ pub(crate) fn try_move(
         battle.remove_condition(At::Volatile(user, own.id()));
         return Ok(true);
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(id)),
-    ];
+    let args = vec![battle.pokemon_arg(user), Arg::Effect(Effect::Move(id))];
     battle.add(LineKind::Prepare, args);
     let charging = TwoTurnMove {
         move_id: id,

@@ -13,7 +13,7 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Torment, Volatile};
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+use crate::{Arg, Effect, MoveId, PokemonId};
 
 fn id() -> MoveId {
     MoveId::new("torment").expect("Torment is a move")
@@ -35,11 +35,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(true);
         }
         battle.start_volatile(target, Volatile::Torment(Torment {}), None);
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
-            Arg::MoveCondition(id()),
-        ];
-        battle.add(LineKind::VolatileStart, args);
+        battle.add_start(target, Arg::MoveCondition(id()));
         Ok(true)
     },
 };

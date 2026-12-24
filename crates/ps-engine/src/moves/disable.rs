@@ -70,7 +70,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(false);
         }
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
+            battle.pokemon_arg(target),
             Arg::MoveCondition(id()),
             Arg::Effect(Effect::Move(last)),
         ];
@@ -96,10 +96,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 
 fn end(battle: &mut Battle<'_>, bearer: Bearer, _: Effect) {
     if let Bearer::Pokemon(holder) = bearer {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::MoveCondition(id()),
-        ];
+        let args = vec![battle.pokemon_arg(holder), Arg::MoveCondition(id())];
         battle.add(LineKind::VolatileEnd, args);
     }
 }
@@ -125,7 +122,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveI
         return false;
     }
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::MoveCondition(id()),
         Arg::Effect(Effect::Move(chosen)),
     ];

@@ -23,7 +23,7 @@ use crate::effects::{BasePower, Hooks, Residual};
 use crate::grounded::Grounded;
 use crate::trace::Bearer;
 use crate::two_turn;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Question, Tag, TypeName};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Question, TypeName};
 
 /// What every terrain does to attacks: changes their power, at priority 6, as
 /// Showdown's `onBasePower`.
@@ -115,18 +115,25 @@ fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
         pokemon,
         u16::try_from(healed).expect("it's at most the maximum"),
     );
-    let from = Arg::Effect(Terrain::GrassyTerrain.effect());
+    // A terrain heals as itself, not as its move.
+    let from = Arg::BareEffect(Terrain::GrassyTerrain.effect());
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(pokemon)),
+        battle.pokemon_arg(pokemon),
         Arg::Hp(battle.hp_info(pokemon)),
-        Arg::Tag(Tag::From, Some(Box::new(from))),
+        Arg::from_arg(from),
     ];
     battle.add_with_hp(pokemon, LineKind::Heal, args);
 }
 
 /// The terrain has run out.
 fn end(battle: &mut Battle<'_>, _: Bearer, effect: Effect) {
-    battle.add(LineKind::FieldEnd, vec![Arg::Effect(effect)]);
+    // Misty Terrain ends without its kind, though the other terrains don't.
+    let named = if effect == Terrain::MistyTerrain.effect() {
+        Arg::BareEffect(effect)
+    } else {
+        Arg::Effect(effect)
+    };
+    battle.add(LineKind::FieldEnd, vec![named]);
     // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
     let name = battle.count_moment(Question::TerrainOrder);
     battle.trace_field_ties(name);

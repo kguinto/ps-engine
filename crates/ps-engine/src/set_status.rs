@@ -108,18 +108,17 @@ impl Battle<'_> {
         let text = |status| Arg::Text(status_condition(status).as_str().into());
         if pokemon.status() == Some(status) {
             if by_move == Some(status) {
-                let args = vec![Arg::Pokemon(self.pokemon_ref(target)), text(status)];
+                let args = vec![self.pokemon_arg(target), text(status)];
                 self.add(LineKind::Fail, args);
             } else if by_move.is_some() {
-                self.add(LineKind::Fail, vec![Arg::Pokemon(self.pokemon_ref(source))]);
+                self.add_fail(source);
                 self.attr_last_move(Tag::Still, None)?;
             }
             return Ok(Outcome::Failed);
         }
         if type_chart::immune_to_status(status, pokemon.types()) {
             if by_move.is_some() {
-                let args = vec![Arg::Pokemon(self.pokemon_ref(target))];
-                self.add(LineKind::Immune, args);
+                self.add_immune(target);
             }
             return Ok(Outcome::Failed);
         }
@@ -149,7 +148,7 @@ impl Battle<'_> {
             return;
         }
         let args = vec![
-            Arg::Pokemon(self.pokemon_ref(pokemon)),
+            self.pokemon_arg(pokemon),
             Arg::Text(status_condition(status).as_str().into()),
             Arg::Tag(Tag::Msg, None),
         ];
@@ -166,18 +165,15 @@ impl Battle<'_> {
         source: PokemonId,
         effect: Effect,
     ) {
-        let mut args = vec![
-            Arg::Pokemon(self.pokemon_ref(target)),
-            Arg::Text(status.id().into()),
-        ];
+        let mut args = vec![self.pokemon_arg(target), Arg::Text(status.id().into())];
         match effect {
             Effect::Ability(_) => {
-                args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
-                let of = Arg::Pokemon(self.pokemon_ref(source));
-                args.push(Arg::Tag(Tag::Of, Some(Box::new(of))));
+                args.push(Arg::from_effect(effect));
+                let of = self.pokemon_arg(source);
+                args.push(Arg::of(of));
             }
             Effect::Move(_) if matches!(status, Status::Sleep(_)) => {
-                args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
+                args.push(Arg::from_effect(effect));
             }
             _ => {}
         }

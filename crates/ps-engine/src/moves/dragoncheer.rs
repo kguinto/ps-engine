@@ -15,7 +15,7 @@
 
 use super::MoveHooks;
 use crate::conditions::{ConditionHooks, DragonCheer, Volatile};
-use crate::{Arg, Effect, LineKind, MoveId, TypeName};
+use crate::{Arg, Effect, MoveId, TypeName};
 
 /// What the condition does beyond raising the stage: it lasts while its holder is on the
 /// field.
@@ -38,8 +38,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let dragon = pokemon.types().contains(&TypeName::Dragon);
         battle.start_volatile(target, Volatile::DragonCheer(DragonCheer { dragon }), None);
         let cheer = Effect::Move(MoveId::new("dragoncheer").expect("Dragon Cheer is a move"));
-        let args = vec![Arg::Pokemon(battle.pokemon_ref(target)), Arg::Effect(cheer)];
-        battle.add(LineKind::VolatileStart, args);
+        battle.add_start(target, Arg::Effect(cheer));
         Ok(true)
     },
 };

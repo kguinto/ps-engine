@@ -12,7 +12,7 @@
 use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
-use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, StepError, Tag};
+use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, StepError};
 
 /// The cost to an attack's user of `dealt` damage, if the move has one and the damage
 /// isn't 0: Showdown's `applyRecoilDamage`.
@@ -73,13 +73,10 @@ pub(crate) fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, targe
     let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
     battle.set_hp(user, healed);
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::Hp(battle.hp_info(user)),
-        Arg::Tag(Tag::From, Some(Box::new(Arg::Text("drain".into())))),
-        Arg::Tag(
-            Tag::Of,
-            Some(Box::new(Arg::Pokemon(battle.pokemon_ref(target)))),
-        ),
+        Arg::from_arg(Arg::Text("drain".into())),
+        Arg::of(battle.pokemon_arg(target)),
     ];
     battle.add_with_hp(user, LineKind::Heal, args);
 }

@@ -10,7 +10,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder| {
             let pressure = AbilityId::new("pressure").expect("an ability");
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
+                battle.pokemon_arg(holder),
                 Arg::Effect(Effect::Ability(pressure)),
             ];
             battle.add(LineKind::Ability, args);

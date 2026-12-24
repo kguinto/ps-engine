@@ -20,7 +20,7 @@
 
 use super::{At, ConditionHooks, Trapped, Trapper, Volatile};
 use crate::battle::Battle;
-use crate::{Arg, LineKind, PokemonId};
+use crate::{Arg, PokemonId};
 
 const TRAPPED_ID: &str = "trapped";
 const TRAPPER_ID: &str = "trapper";
@@ -48,11 +48,7 @@ pub(crate) fn start(battle: &mut Battle<'_>, target: PokemonId, source: PokemonI
         return false;
     }
     battle.start_volatile(target, Volatile::Trapped(Trapped { source }), None);
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
-        Arg::Text(TRAPPED_ID.into()),
-    ];
-    battle.add(LineKind::Activate, args);
+    battle.add_activate(target, Arg::Text(TRAPPED_ID.into()));
     if !battle
         .state
         .pokemon(source)

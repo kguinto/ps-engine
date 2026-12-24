@@ -124,11 +124,7 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
             "In Gen 8+, Future attacks will never resolve when used on the 255th turn or later.",
         );
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(id())),
-    ];
-    battle.add(LineKind::VolatileStart, args);
+    battle.add_start(user, Arg::Effect(Effect::Move(id())));
     None
 }
 
@@ -176,10 +172,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         battle.add(LineKind::Hint, vec![Arg::Text(text.into())]);
         return Ok(());
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
-        Arg::Effect(Effect::Move(id())),
-    ];
+    let args = vec![battle.pokemon_arg(target), Arg::Effect(Effect::Move(id()))];
     battle.add(LineKind::VolatileEnd, args);
     let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
     for ability in ["infiltrator", "normalize"] {

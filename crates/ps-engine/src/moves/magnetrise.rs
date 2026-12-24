@@ -40,11 +40,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(false);
         }
         battle.start_volatile(user, Volatile::MagnetRise(MagnetRise {}), Some(TURNS));
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Effect(effect()),
-        ];
-        battle.add(LineKind::VolatileStart, args);
+        battle.add_start(user, Arg::BareEffect(effect()));
         Ok(true)
     },
 };
@@ -61,10 +57,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: Some(|battle, bearer, effect| {
         if let Bearer::Pokemon(holder) = bearer {
-            let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
-                Arg::Effect(effect),
-            ];
+            let args = vec![battle.pokemon_arg(holder), Arg::BareEffect(effect)];
             battle.add(LineKind::VolatileEnd, args);
         }
     }),

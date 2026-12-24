@@ -13,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder| {
             let ability = AbilityId::new("turboblaze").expect("an ability");
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
+                battle.pokemon_arg(holder),
                 Arg::Effect(Effect::Ability(ability)),
             ];
             battle.add(LineKind::Ability, args);

@@ -20,7 +20,7 @@ use super::AttackHooks;
 use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 /// Its id.
 pub(crate) fn id() -> MoveId {
@@ -41,11 +41,7 @@ pub(crate) fn announce(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId
     if !is(usable.id) {
         return;
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(usable.id)),
-    ];
-    battle.add(LineKind::Activate, args);
+    battle.add_activate(user, Arg::Effect(Effect::Move(usable.id)));
 }
 
 /// Takes Struggle's recoil from its user: a quarter of its maximum HP, rounded, at least
@@ -64,9 +60,9 @@ pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId) {
         battle.queue_faint(user);
     }
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::Hp(battle.hp_info(user)),
-        Arg::Tag(Tag::From, Some(Box::new(Arg::Text("recoil".into())))),
+        Arg::from_arg(Arg::Text("recoil".into())),
     ];
     battle.add_with_hp(user, LineKind::Damage, args);
 }

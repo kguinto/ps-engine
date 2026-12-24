@@ -7,7 +7,7 @@
 //! ignore it, but isn't ported.
 
 use crate::effects::{Damage, Hooks};
-use crate::{AbilityId, Arg, Effect, LineKind, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind};
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_hit: Some(|battle, holder, usable, user| {
@@ -15,10 +15,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             return Ok(true);
         }
         let from = Arg::Effect(sturdy());
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Tag(Tag::From, Some(Box::new(from))),
-        ];
+        let args = vec![battle.pokemon_arg(holder), Arg::from_arg(from)];
         battle.add(LineKind::Immune, args);
         Ok(false)
     }),
@@ -31,10 +28,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             if !crate::changes::by_move(cause) || hp != max || amount < u32::from(hp) {
                 return Ok(Some(amount));
             }
-            let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
-                Arg::Effect(sturdy()),
-            ];
+            let args = vec![battle.pokemon_arg(holder), Arg::Effect(sturdy())];
             battle.add(LineKind::Ability, args);
             Ok(Some(u32::from(hp) - 1))
         },

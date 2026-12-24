@@ -131,7 +131,7 @@ fn grassy_terrain_heals_those_on_the_ground_by_a_sixteenth() {
         .into_iter()
         .find(|line| line.kind == LineKind::Heal)
         .unwrap();
-    let terrain = Arg::Effect(Effect::Move(MoveId::new("grassyterrain").unwrap()));
+    let terrain = Arg::BareEffect(Effect::Move(MoveId::new("grassyterrain").unwrap()));
     assert_eq!(heal.args[2], Arg::Tag(Tag::From, Some(Box::new(terrain))));
     let healed = lines(&output)
         .iter()

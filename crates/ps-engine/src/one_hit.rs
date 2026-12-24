@@ -43,7 +43,7 @@ use crate::hit_immunity;
 use crate::moves::{self, AttackHooks, counter, substitute};
 use crate::side_effects;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, LineKind, PokemonId, Question, StepError, Tag};
+use crate::{Effect, Handler, LineKind, PokemonId, Question, StepError, Tag};
 
 /// One hit on every target, returning each target it did damage to, even 0, with the
 /// HP it took, or `None` if the hit affected none of them and failed, which ends the
@@ -227,7 +227,7 @@ fn damage_each(
             "a first hit that affects none of its targets",
         )));
     }
-    let user = Arg::Pokemon(battle.pokemon_ref(attack.user));
+    let user = battle.pokemon_arg(attack.user);
     battle.add(LineKind::Fail, vec![user]);
     battle.attr_last_move(Tag::Still, None)?;
     Ok(None)

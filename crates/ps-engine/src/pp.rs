@@ -70,7 +70,7 @@ pub(crate) fn take(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool
     let pp = slot.pp;
     if pp == 0 {
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
+            battle.pokemon_arg(user),
             Arg::Text("nopp".into()),
             Arg::Effect(Effect::Move(id)),
         ];

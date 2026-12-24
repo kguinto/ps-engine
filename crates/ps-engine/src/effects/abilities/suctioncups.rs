@@ -3,16 +3,12 @@
 //! It says so, with `-activate`, and the move doesn't fail (`drag.rs`).
 
 use crate::effects::Hooks;
-use crate::{AbilityId, Arg, Effect, LineKind};
+use crate::{AbilityId, Arg, Effect};
 
 pub(super) const HOOKS: Hooks = Hooks {
     drag_out: Some(|battle, holder| {
         let suction_cups = AbilityId::new("suctioncups").expect("an ability");
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Effect(Effect::Ability(suction_cups)),
-        ];
-        battle.add(LineKind::Activate, args);
+        battle.add_activate(holder, Arg::Effect(Effect::Ability(suction_cups)));
         false
     }),
     ..Hooks::NONE

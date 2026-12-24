@@ -11,7 +11,7 @@
 use crate::battle::Battle;
 use crate::id::status_condition;
 use crate::{
-    Arg, EffectMoment, LineKind, Moment, PokemonId, Position, Question, RollId, StatusId, StepError,
+    Arg, EffectMoment, Moment, PokemonId, Position, Question, RollId, StatusId, StepError,
 };
 
 /// Rolls for whether paralysis stops a Pokémon's move, as Showdown's `onBeforeMove`
@@ -45,10 +45,6 @@ pub(crate) fn stops_move(
     if !battle.dice.chance(name, 1, 8)? {
         return Ok(false);
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Text(condition.as_str().into()),
-    ];
-    battle.add(LineKind::Cant, args);
+    battle.add_cant(user, Arg::Text(condition.as_str().into()));
     Ok(true)
 }

@@ -63,10 +63,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let has = pokemon.volatiles().get::<Substitute>().is_some();
         // Showdown compares with a quarter exactly, not rounded.
         if has || u32::from(pokemon.hp()) * 4 <= u32::from(max) || max == 1 {
-            let mut args = vec![
-                Arg::Pokemon(battle.pokemon_ref(user)),
-                Arg::Effect(effect()),
-            ];
+            let mut args = vec![battle.pokemon_arg(user), Arg::Effect(effect())];
             if !has {
                 args.push(Arg::Tag(Tag::Weak, None));
             }
@@ -86,16 +83,10 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId, by_shed_tail: bool) {
     let quarter = battle.state.pokemon(user).stats().hp / 4;
     battle.start_volatile(user, Volatile::Substitute(Substitute { hp: quarter }), None);
-    let mut args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(effect()),
-    ];
+    let mut args = vec![battle.pokemon_arg(user), Arg::BareEffect(effect())];
     if by_shed_tail {
         let shed_tail = MoveId::new("shedtail").expect("Shed Tail is a move");
-        args.push(Arg::Tag(
-            Tag::From,
-            Some(Box::new(Arg::Effect(Effect::Move(shed_tail)))),
-        ));
+        args.push(Arg::from_effect(Effect::Move(shed_tail)));
     }
     battle.add(LineKind::VolatileStart, args);
     // Showdown's `onStart` frees it from partial trapping, silently.
@@ -113,10 +104,7 @@ pub(crate) fn direct_damage(battle: &mut Battle<'_>, user: PokemonId, amount: u3
     let amount = u16::try_from(amount).unwrap_or(u16::MAX);
     let hp = battle.state.pokemon(user).hp().saturating_sub(amount);
     battle.set_hp(user, hp);
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Hp(battle.hp_info(user)),
-    ];
+    let args = vec![battle.pokemon_arg(user), Arg::Hp(battle.hp_info(user))];
     battle.add_with_hp(user, LineKind::Damage, args);
 }
 
@@ -172,15 +160,12 @@ pub(crate) fn take(battle: &mut Battle<'_>, target: PokemonId, damage: u32, ohko
             battle.add(LineKind::Ohko, Vec::new());
         }
         battle.remove_condition(At::Volatile(target, "substitute"));
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
-            Arg::Effect(effect()),
-        ];
+        let args = vec![battle.pokemon_arg(target), Arg::BareEffect(effect())];
         battle.add(LineKind::VolatileEnd, args);
     } else {
         battle.change_volatile(target, Volatile::Substitute(Substitute { hp: left }));
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
+            battle.pokemon_arg(target),
             Arg::Effect(effect()),
             Arg::Tag(Tag::Damage, None),
         ];

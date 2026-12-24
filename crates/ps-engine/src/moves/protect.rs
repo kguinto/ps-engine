@@ -29,7 +29,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     hit: |battle, user, _| {
         battle.start_volatile(user, Volatile::Protect(Protect {}), Some(1));
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
+            battle.pokemon_arg(user),
             Arg::Effect(Effect::Move(
                 MoveId::new("protect").expect("Protect is a move"),
             )),

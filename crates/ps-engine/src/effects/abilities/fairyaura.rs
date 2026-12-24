@@ -19,7 +19,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             }
             let fairy_aura = AbilityId::new("fairyaura").expect("an ability");
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
+                battle.pokemon_arg(holder),
                 Arg::Effect(Effect::Ability(fairy_aura)),
             ];
             battle.add(LineKind::Ability, args);

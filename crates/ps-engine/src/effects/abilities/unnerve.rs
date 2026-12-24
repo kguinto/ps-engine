@@ -19,7 +19,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             battle.state.pokemon_mut(holder).ability_state.seeking = true;
             let unnerve = AbilityId::new("unnerve").expect("an ability");
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
+                battle.pokemon_arg(holder),
                 Arg::Effect(Effect::Ability(unnerve)),
             ];
             battle.add(LineKind::Ability, args);

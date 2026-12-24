@@ -107,11 +107,11 @@ pub(crate) fn start(
         divisor: if binding_band { 6 } else { 8 },
     };
     battle.start_volatile(target, Volatile::PartiallyTrapped(state), Some(turns));
-    let of = Arg::Pokemon(battle.pokemon_ref(source));
+    let of = battle.pokemon_arg(source);
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
+        battle.pokemon_arg(target),
         Arg::Effect(Effect::Move(by_move)),
-        Arg::Tag(Tag::Of, Some(Box::new(of))),
+        Arg::of(of),
     ];
     battle.add(LineKind::Activate, args);
     Ok(())
@@ -174,7 +174,7 @@ fn on_field(battle: &Battle<'_>, source: PokemonId) -> bool {
 /// `[silent]` when it ended with no handler of its own, as `end_silently` does.
 fn end_line(battle: &mut Battle<'_>, holder: PokemonId, by_move: MoveId, silent: bool) {
     let mut args = vec![
-        Arg::Pokemon(battle.pokemon_ref(holder)),
+        battle.pokemon_arg(holder),
         Arg::MoveCondition(by_move),
         Arg::Tag(Tag::PartiallyTrapped, None),
     ];

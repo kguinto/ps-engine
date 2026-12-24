@@ -38,8 +38,8 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
         }
         battle.start_volatile(hit.target, Volatile::ThroatChop(ThroatChop {}), Some(2));
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(hit.target)),
-            Arg::Effect(effect()),
+            battle.pokemon_arg(hit.target),
+            Arg::BareEffect(effect()),
             Arg::Tag(Tag::Silent, None),
         ];
         battle.add(LineKind::VolatileStart, args);
@@ -61,8 +61,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: Some(|battle, bearer, effect| {
         if let Bearer::Pokemon(holder) = bearer {
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
-                Arg::Effect(effect),
+                battle.pokemon_arg(holder),
+                Arg::BareEffect(effect),
                 Arg::Tag(Tag::Silent, None),
             ];
             battle.add(LineKind::VolatileEnd, args);
@@ -91,10 +91,6 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -
     if !blocks(battle, user, id) {
         return false;
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(effect()),
-    ];
-    battle.add(LineKind::Cant, args);
+    battle.add_cant(user, Arg::Effect(effect()));
     true
 }

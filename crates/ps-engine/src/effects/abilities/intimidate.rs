@@ -15,7 +15,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             let foes = battle.foes(holder);
             if !foes.is_empty() {
                 let shown = vec![
-                    Arg::Pokemon(battle.pokemon_ref(holder)),
+                    battle.pokemon_arg(holder),
                     Arg::Effect(intimidate),
                     Arg::Text("boost".into()),
                 ];
@@ -24,8 +24,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             for foe in foes {
                 let pokemon = battle.state.pokemon(foe);
                 if pokemon.volatiles().get::<Substitute>().is_some() {
-                    let args = vec![Arg::Pokemon(battle.pokemon_ref(foe))];
-                    battle.add(LineKind::Immune, args);
+                    battle.add_immune(foe);
                 } else {
                     battle.boost(foe, &[(BoostStat::Atk, -1)], Some(holder), intimidate, true)?;
                 }
