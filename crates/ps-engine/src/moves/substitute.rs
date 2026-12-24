@@ -25,7 +25,8 @@
 //! Moves such as Knock Off and abilities such as Disguise react to it in Showdown; none
 //! of those are ported.
 //!
-//! It also holds the state struct [`Substitute`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Substitute`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;

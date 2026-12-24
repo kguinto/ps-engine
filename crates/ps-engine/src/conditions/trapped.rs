@@ -18,7 +18,8 @@
 //! left. A Pokémon with no HP keeps its condition, as Showdown's `removeVolatile` does
 //! nothing to one, until it faints itself.
 //!
-//! It also holds the state structs [`Trapped`], [`Trapper`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state structs [`Trapped`] and [`Trapper`], which the matching
+//! variants of [`Volatile`](crate::Volatile) wrap.
 
 use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;

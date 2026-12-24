@@ -10,16 +10,17 @@
 //!
 //! While it's there:
 //!
-//! - as each turn starts, its holder's status moves are disabled (`next_turn.rs`), as
-//!   Showdown's `onDisableMove`; with nothing left, its holder Struggles
-//!   (`moves/struggle.rs`);
+//! - as each turn starts, its holder's status moves are disabled: Showdown's
+//!   `onDisableMove`, in the `DisableMove` event (`disable_move.rs`); with nothing left,
+//!   its holder Struggles (`moves/struggle.rs`);
 //! - a status move chosen before Taunt started is stopped as its holder goes to use it,
 //!   `cant|p1a: Snorlax|move: Taunt|Nasty Plot`, taking no PP: Showdown's `onBeforeMove`,
 //!   at priority 5 (`move_checks.rs`).
 //!
 //! Showdown leaves Me First usable, but no Pokémon in Champions learns it.
 //!
-//! It also holds the state struct [`Taunt`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Taunt`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use ps_data::MoveCategory;
 use serde::{Deserialize, Serialize};
@@ -28,6 +29,8 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::disable_move::disable_each;
+use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
@@ -66,6 +69,17 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     },
 };
 
+/// What the condition does at the moments the event runner runs: it disables its
+/// holder's status moves as the turn starts.
+pub(crate) const EVENTS: Hooks = Hooks {
+    disable_move: Some(|battle, _, pokemon, disabled| {
+        let battle = &*battle;
+        disable_each(battle, pokemon, disabled, |id| blocks(battle, id));
+        Ok(())
+    }),
+    ..Hooks::NONE
+};
+
 /// What the condition does beyond disabling and stopping moves: it counts down at the
 /// end of the turn, and says so when it ends.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
@@ -100,11 +114,6 @@ fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
 
 fn blocks(battle: &Battle<'_>, id: MoveId) -> bool {
     battle.patch.moves[id.as_str()].category == MoveCategory::Status
-}
-
-/// Whether a Pokémon's Taunt disables one of its moves as the turn starts.
-pub(crate) fn disables(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> bool {
-    has(battle, pokemon) && blocks(battle, id)
 }
 
 /// Stops a status move as a taunted Pokémon goes to use it, and says so.

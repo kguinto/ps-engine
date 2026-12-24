@@ -24,7 +24,8 @@
 //! The pick changes nothing and the harness doesn't name it, so the engine doesn't make
 //! it.
 //!
-//! It also holds the state struct [`MustRecharge`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`MustRecharge`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;

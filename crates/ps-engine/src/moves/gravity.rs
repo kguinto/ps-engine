@@ -11,9 +11,9 @@
 //!   below, such as Compound Eyes, Hustle, Bright Powder and Wide Lens; the order
 //!   matters, as each change is rounded;
 //! - moves with the `gravity` flag, such as High Jump Kick, are disabled as each turn
-//!   starts (`next_turn.rs`), and one chosen before it started can't be used:
-//!   `cant|p1a: Snorlax|move: Gravity|High Jump Kick`, at priority 6 in `BeforeMove`,
-//!   after flinching and before Imprison (`use_move.rs`).
+//!   starts, in the `DisableMove` event (`disable_move.rs`), and one chosen before it
+//!   started can't be used: `cant|p1a: Snorlax|move: Gravity|High Jump Kick`, at
+//!   priority 6 in `BeforeMove`, after flinching and before Imprison (`use_move.rs`).
 //!
 //! It counts down in step 27 of the end of the turn, with its sub-order 2, and says so
 //! when it ends. As it starts it brings down every Pokémon held up by Magnet Rise or in
@@ -30,6 +30,8 @@ use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
+use crate::disable_move::disable_each;
+use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
@@ -87,12 +89,27 @@ pub(crate) fn accuracy(battle: &Battle<'_>) -> Option<Modifier> {
     on(battle).then(|| Modifier::of(6840))
 }
 
+/// What Gravity does at the moments the event runner runs: as each turn starts, it
+/// disables the moves that need to be in the air. As a field condition it has a Speed
+/// of 0, and comes after every Pokémon's handler.
+pub(crate) const EVENTS: Hooks = Hooks {
+    disable_move: Some(|battle, _, pokemon, disabled| {
+        let battle = &*battle;
+        disable_each(battle, pokemon, disabled, |id| airborne(battle, id));
+        Ok(())
+    }),
+    ..Hooks::NONE
+};
+
+fn airborne(battle: &Battle<'_>, id: MoveId) -> bool {
+    battle.patch.moves[id.as_str()]
+        .flags
+        .contains(&MoveFlag::Gravity)
+}
+
 /// Whether Gravity keeps a move from being used.
 pub(crate) fn grounds(battle: &Battle<'_>, id: MoveId) -> bool {
-    on(battle)
-        && battle.patch.moves[id.as_str()]
-            .flags
-            .contains(&MoveFlag::Gravity)
+    on(battle) && airborne(battle, id)
 }
 
 /// Stops a move that Gravity keeps from being used, saying so, as its `onBeforeMove`.

@@ -14,7 +14,8 @@
 //! on the field, goes, saying nothing, when it leaves, and isn't passed on by Baton Pass
 //! (Showdown's `noCopy`). Mold Breaker would ignore the ability, but isn't ported.
 //!
-//! It also holds the state struct [`FlashFire`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`FlashFire`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use crate::Visibility;
 use crate::arithmetic::Modifier;

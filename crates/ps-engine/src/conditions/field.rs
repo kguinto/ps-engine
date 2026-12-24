@@ -193,12 +193,13 @@ pub enum PseudoWeather {
 }
 
 impl PseudoWeather {
-    /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet,
-    /// as none ported answers any of them. Gravity's change to accuracy is worked out
-    /// where accuracy is (`accuracy.rs`).
+    /// What it does at the moments the event runner runs (`event_runner.rs`): Gravity
+    /// disables moves as the turn starts; nothing else ported answers any of them.
+    /// Gravity's change to accuracy is worked out where accuracy is (`accuracy.rs`).
     pub(crate) const fn events(self) -> &'static Hooks {
         match self {
-            Self::Gravity | Self::TrickRoom | Self::WonderRoom => &Hooks::NONE,
+            Self::Gravity => &gravity::EVENTS,
+            Self::TrickRoom | Self::WonderRoom => &Hooks::NONE,
         }
     }
 

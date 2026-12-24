@@ -14,7 +14,8 @@
 //! Electromorphosis and Wind Power start it too, and say so differently; neither is
 //! ported.
 //!
-//! It also holds the state struct [`Charge`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Charge`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

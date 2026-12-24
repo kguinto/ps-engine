@@ -23,7 +23,8 @@
 //! and when that empties both sides the last of them decides the winner (`faint.rs`).
 //! Baton Pass passes the condition on, as Showdown has no `noCopy` for it.
 //!
-//! It also holds the state struct [`PerishSong`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`PerishSong`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

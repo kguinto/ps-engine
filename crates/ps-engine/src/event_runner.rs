@@ -26,7 +26,9 @@
 //!
 //! An event in a hit names the roll for its ties after the hit, such as
 //! `t3:p1a:earthquake:p2b:power-order`, and the `Damage` event after the Pokémon about
-//! to lose HP and which time it is in the turn, such as `t3:hp-loss-p2a#2:effect-order`.
+//! to lose HP and which time it is in the turn, such as `t3:hp-loss-p2a#2:effect-order`,
+//! and the `DisableMove` event after the Pokémon whose moves are checked, such as
+//! `t3:disable-move-p1a:effect-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
 //!
 //! # The move's own handler

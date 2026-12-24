@@ -15,7 +15,8 @@
 //! Showdown's `TryMove` has other handlers that go first, such as Damp's, which can stop
 //! the move before Metronome counts (`move_result.rs` asks it first).
 //!
-//! It also holds the state struct [`Metronome`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Metronome`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;

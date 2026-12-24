@@ -11,7 +11,8 @@
 //! `Damage` event (`changes.rs`). Damage that isn't from a move, such as poison, isn't
 //! stopped.
 //!
-//! It also holds the state struct [`Endure`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Endure`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

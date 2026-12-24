@@ -29,7 +29,8 @@
 //! Showdown asks `hasItem` for the Binding Band, which nothing that makes an item do
 //! nothing (Klutz, Embargo, Magic Room) can change, as none is ported.
 //!
-//! It also holds the state struct [`PartiallyTrapped`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`PartiallyTrapped`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::Visibility;

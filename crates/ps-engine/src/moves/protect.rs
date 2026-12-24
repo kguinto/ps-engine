@@ -9,7 +9,8 @@
 //! (`hit_steps.rs`), saying `-activate|p2a: Snorlax|move: Protect`, as Showdown's
 //! `onTryHit` at priority 3, after Psychic Terrain's.
 //!
-//! It also holds the state struct [`Protect`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Protect`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

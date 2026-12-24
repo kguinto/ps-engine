@@ -94,6 +94,7 @@ mod choice;
 mod conditions;
 mod damage;
 mod dice;
+mod disable_move;
 mod drag;
 mod drain_and_recoil;
 mod effects;

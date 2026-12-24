@@ -5,17 +5,19 @@
 //! first (`status_guards.rs`). It lasts while its holder is on the field, and Baton Pass
 //! leaves it behind (Showdown's `noCopy`).
 //!
-//! As each turn starts, its holder's last move is disabled, unless that was Struggle
-//! (`next_turn.rs`), as Showdown's `onDisableMove`; with nothing left, its holder
-//! Struggles (`moves/struggle.rs`). It has no `onBeforeMove`, so a move chosen before it
-//! started is used even if it was the last one.
+//! As each turn starts, its holder's last move is disabled, unless that was Struggle:
+//! Showdown's `onDisableMove`, in the `DisableMove` event (`disable_move.rs`). With
+//! nothing left, its holder Struggles (`moves/struggle.rs`). It has no `onBeforeMove`,
+//! so a move chosen before it started is used even if it was the last one.
 //!
-//! It also holds the state struct [`Torment`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Torment`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
+use crate::effects::Hooks;
 use crate::{Arg, Effect, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
 
@@ -44,6 +46,20 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     },
 };
 
+/// What the condition does at the moments the event runner runs: it disables its
+/// holder's last move as the turn starts, unless that was Struggle.
+pub(crate) const EVENTS: Hooks = Hooks {
+    disable_move: Some(|battle, _, pokemon, disabled| {
+        if let Some(last) = battle.state.pokemon(pokemon).last_move()
+            && !super::struggle::is(last)
+        {
+            disabled.disable(last);
+        }
+        Ok(())
+    }),
+    ..Hooks::NONE
+};
+
 /// What the condition does beyond disabling moves: it lasts while its holder is on the
 /// field. Nothing ported ends it any other way, so its `onEnd` line is never written.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
@@ -62,14 +78,6 @@ fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
         .volatiles()
         .get::<Torment>()
         .is_some()
-}
-
-/// Whether a Pokémon's Torment disables one of its moves as the turn starts: its last
-/// move, unless that was Struggle.
-pub(crate) fn disables(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> bool {
-    has(battle, pokemon)
-        && battle.state.pokemon(pokemon).last_move() == Some(id)
-        && !super::struggle::is(id)
 }
 
 /// Torment's state: it has none of its own.

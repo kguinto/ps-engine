@@ -8,7 +8,8 @@
 //! move, its user rolls against the odds (`t3:p1a:protect:works`); if the roll fails,
 //! the counter goes and the move fails.
 //!
-//! It also holds the state struct [`Stall`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Stall`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::ConditionHooks;
 use crate::Visibility;

@@ -10,7 +10,8 @@
 //! out (`self_switch.rs`). It fails only if both fail: the snow is already there, and its
 //! side has no one to bring in.
 //!
-//! It also holds the state struct [`ChillyReception`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`ChillyReception`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
