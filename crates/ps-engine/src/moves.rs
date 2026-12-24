@@ -42,6 +42,7 @@ pub(crate) mod ingrain;
 pub(crate) mod lightscreen;
 pub(crate) mod magnetrise;
 mod partingshot;
+pub(crate) mod perishsong;
 mod pollenpuff;
 pub(crate) mod protect;
 pub(crate) mod reflect;
@@ -188,6 +189,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "lightscreen" => lightscreen::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "partingshot" => partingshot::HOOKS,
+        "perishsong" => perishsong::HOOKS,
         "protect" => protect::HOOKS,
         "reflect" => reflect::HOOKS,
         "rest" => rest::HOOKS,
