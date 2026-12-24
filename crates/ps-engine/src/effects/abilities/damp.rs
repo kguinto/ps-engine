@@ -62,7 +62,7 @@ pub(crate) fn stops(
     }
     let damp = Effect::Ability(AbilityId::new("damp").expect("an ability"));
     battle.trace_handler(damp, Bearer::Pokemon(holder), Handler::AnyTryMove);
-    battle.attr_last_move(Tag::Still, None);
+    battle.attr_last_move(Tag::Still, None)?;
     let of = Arg::Pokemon(battle.pokemon_ref(user));
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(holder)),

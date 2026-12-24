@@ -43,13 +43,17 @@ pub(crate) fn stopped_before(
 
 /// Whether a move passes its own check that it can be used at all, as Showdown's `onTry`
 /// for it, such as Rest's or Counter's. One that fails loudly says `-fail`.
-pub(crate) fn passes_own_check(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) -> bool {
+pub(crate) fn passes_own_check(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+) -> Result<bool, StepError> {
     let try_use = usable
         .hooks
         .and_then(|hooks| hooks.try_use)
         .or_else(|| usable.attack.and_then(|hooks| hooks.try_use));
     let Some(try_use) = try_use else {
-        return true;
+        return Ok(true);
     };
     battle.trace_handler(Effect::Move(usable.id), Bearer::Pokemon(user), Handler::Try);
     let refusal = try_use(battle, user);
@@ -58,14 +62,18 @@ pub(crate) fn passes_own_check(battle: &mut Battle<'_>, usable: &Usable, user: P
 
 /// Whether a move's `onTry` let it go on, saying `-fail` and marking the move `[still]`
 /// if it failed loudly, as Showdown does for `false`.
-pub(crate) fn passes(battle: &mut Battle<'_>, user: PokemonId, refusal: Option<Refusal>) -> bool {
+pub(crate) fn passes(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    refusal: Option<Refusal>,
+) -> Result<bool, StepError> {
     match refusal {
-        None => true,
-        Some(Refusal::Quiet) => false,
+        None => Ok(true),
+        Some(Refusal::Quiet) => Ok(false),
         Some(Refusal::Loud) => {
             battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-            battle.attr_last_move(Tag::Still, None);
-            false
+            battle.attr_last_move(Tag::Still, None)?;
+            Ok(false)
         }
     }
 }
@@ -109,6 +117,6 @@ pub(crate) fn prepared(
         return Ok(true);
     }
     battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-    battle.attr_last_move(Tag::Still, None);
+    battle.attr_last_move(Tag::Still, None)?;
     Ok(false)
 }

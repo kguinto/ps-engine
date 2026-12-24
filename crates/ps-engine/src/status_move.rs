@@ -39,7 +39,7 @@ pub(crate) fn run(
         let effect = Effect::Move(usable.id);
         battle.trace_handler(effect, Bearer::Pokemon(user), Handler::TryHit);
         if !try_hit(battle, user, first) {
-            fail(battle, user);
+            fail(battle, user)?;
             return Ok(());
         }
     }
@@ -49,7 +49,7 @@ pub(crate) fn run(
     let mut hit = Vec::with_capacity(reached.len());
     for &target in reached {
         if moves::substitute::hits_substitute(battle, usable, user, target) {
-            fail(battle, user);
+            fail(battle, user)?;
         } else {
             hit.push(target);
         }
@@ -61,9 +61,9 @@ pub(crate) fn run(
 }
 
 /// Says the move failed: `-fail`, and `[still]` on its `move` line.
-fn fail(battle: &mut Battle<'_>, user: PokemonId) {
+fn fail(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
     battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-    battle.attr_last_move(Tag::Still, None);
+    battle.attr_last_move(Tag::Still, None)
 }
 
 /// What a move does on hitting, as Showdown's `runMoveEffects` for one target, then
@@ -89,7 +89,7 @@ fn apply(
                 Arg::Text("heal".into()),
             ];
             battle.add(LineKind::Fail, args);
-            battle.attr_last_move(Tag::Still, None);
+            battle.attr_last_move(Tag::Still, None)?;
             return Ok(());
         }
         // Showdown rounds to the nearest, halves up, and heals at least 1.
@@ -114,7 +114,7 @@ fn apply(
     if usable.data.force_switch == Some(true) {
         if !battle.can_bring_in(target.side) {
             battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-            battle.attr_last_move(Tag::Still, None);
+            battle.attr_last_move(Tag::Still, None)?;
             return Ok(());
         }
         let position = battle
@@ -134,7 +134,7 @@ fn apply(
         && !hit(battle, user, target)?
     {
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        battle.attr_last_move(Tag::Still, None);
+        battle.attr_last_move(Tag::Still, None)?;
     }
     // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
     // 0 HP, with no line until the faint is told.
