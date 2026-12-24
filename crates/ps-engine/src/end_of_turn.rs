@@ -5,11 +5,10 @@
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
 //! engine has these: the weather (step 1), Grassy Terrain healing each Pokémon (step 5),
 //! Ingrain (step 7), toxic poison (step 9), burn (step 10), Magnet Rise's condition
-//! (step 18), Throat Chop's condition (step 22), Perish Song's count (step 24), Tailwind and Safeguard on each side
-//! (step 26), Trick Room then the terrain (step 27), Speed Boost (step 28), White Herb
-//! (step 29), and
-//! conditions on a Pokémon that last a set number of turns, such as Helping Hand's,
-//! which have no step and come last. Weather, Tailwind, Trick Room, terrain and those
+//! (step 18), Throat Chop's condition (step 22), Perish Song's count (step 24), Tailwind
+//! and Safeguard on each side (step 26), Trick Room then the terrain (step 27), Speed
+//! Boost (step 28), White Herb (step 29), and conditions on a Pokémon that last a set
+//! number of turns, such as Helping Hand's, which have no step and come last. Weather, Tailwind, Trick Room, terrain and those
 //! conditions count down first, and end instead of acting when they run out. Tailwind on
 //! both sides is tied, as sides have no Speed, and goes by the step's roll as Pokémon do,
 //! each side by its first position.
@@ -22,8 +21,8 @@
 //! Pokémon knocked out by an effect faint once it's done (`faint.rs`), and if that wins
 //! the battle, the end of the turn stops there, without its `upkeep` line. Showdown tells
 //! of knockouts only after an effect that acted, not after one that ran out or was
-//! passed over, so those Perish Song's end knocks out wait for the next effect that acts,
-//! or for after `upkeep`.
+//! passed over, so Pokémon that Perish Song's end knocks out wait for the next effect
+//! that acts, or for after `upkeep`.
 //!
 //! Conditions on the field, a side or a slot come in with their steps from their own
 //! hooks (`conditions.rs`); this counts down those that last a number of turns, through
