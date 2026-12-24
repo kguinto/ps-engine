@@ -8,7 +8,8 @@
 //! The condition leaves its holder 1 HP when a move would do as much damage as it has
 //! left, or more, saying `-activate|p1a: Regidrago|move: Endure` first, as Showdown's
 //! `onDamage` at priority -10, before Sturdy's (-30) and Focus Sash's (-40), in the
-//! `Damage` event (`changes.rs`). Damage that isn't from a move, such as poison, isn't stopped.
+//! `Damage` event (`changes.rs`). Damage that isn't from a move, such as poison, isn't
+//! stopped.
 
 use super::MoveHooks;
 use crate::conditions::{ConditionHooks, Endure, Volatile};

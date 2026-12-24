@@ -23,8 +23,8 @@
 //! `t3:end-10:effect-order`. The number is the step of the end of the turn, as
 //! numbered by Showdown. The effects that can change how much HP a Pokémon is about
 //! to lose are named after its position, counting each time in the turn:
-//! `t3:hp-loss-p2a#2:effect-order`. Ties within an effect are named after it and its part:
-//! `t3:p1a:bulletseed:after-hits:effect-order`, or
+//! `t3:hp-loss-p2a#2:effect-order`. Ties within an effect are named after it and its
+//! part: `t3:p1a:bulletseed:after-hits:effect-order`, or
 //! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once
 //! an item has been used, or `t3:p1a:explosion:try-move:effect-order` for those that
 //! check whether a move can be used.
