@@ -535,3 +535,41 @@ impl Battle<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::conditions::Substitute;
+    use crate::{Rolls, TraceEvent, sample_battle};
+
+    #[test]
+    fn a_change_to_the_same_state_is_not_recorded() {
+        let holder = PokemonId {
+            side: SideId::P1,
+            index: 0,
+        };
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), true);
+        let substitute = |hp| Volatile::Substitute(Substitute { hp });
+        battle.start_volatile(holder, substitute(50), None);
+        battle.change_volatile(holder, substitute(50));
+        battle.change_volatile(holder, substitute(20));
+        let changed = std::mem::take(&mut battle.recorder)
+            .finish()
+            .into_iter()
+            .filter(|event| {
+                matches!(
+                    event,
+                    TraceEvent::Change {
+                        change: Change::Condition {
+                            what: ConditionChange::Changed,
+                            ..
+                        },
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(changed, 1);
+    }
+}

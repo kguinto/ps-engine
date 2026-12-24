@@ -277,9 +277,6 @@ pub(crate) struct ConditionHooks {
     /// Whether Baton Pass leaves it behind rather than passing it on: Showdown's
     /// `noCopy`. Only a Pokémon's conditions can be passed on.
     pub no_copy: bool,
-    /// A move is about to force its holder out: Showdown's `onDragOut`, at priority 0.
-    /// It says whether its holder may be forced out. Only for a Pokémon's conditions.
-    pub drag_out: Option<DragOut>,
     /// Who Showdown lets see it start, change and end ([`Change::visibility`]):
     /// [`Visibility::Log`] for most, which say so in the log, and
     /// [`Visibility::Internal`] for the silent ones, which only Showdown's later checks
@@ -287,6 +284,9 @@ pub(crate) struct ConditionHooks {
     ///
     /// [`Change::visibility`]: crate::Change::visibility
     pub visibility: Visibility,
+    /// A move is about to force its holder out: Showdown's `onDragOut`, at priority 0.
+    /// It says whether its holder may be forced out. Only for a Pokémon's conditions.
+    pub drag_out: Option<DragOut>,
 }
 
 /// What a condition does when a move is about to force its holder out, called with the
