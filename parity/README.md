@@ -418,11 +418,21 @@ To see why a battle goes the way it does, lay it out step by step. Every scenari
 ```sh
 cargo xtask parity view attack/life-orb            # in the terminal
 cargo xtask parity view attack/life-orb --step 2   # one step
+cargo xtask parity view attack/life-orb --changes all  # with the engine's changes Showdown keeps to itself
 cargo xtask parity view attack/life-orb --html     # as a page in .cache/parity/views/
 cargo xtask parity view random/0279 --html         # a random battle
 cargo xtask parity views                           # the whole site, with every scenario
 cargo xtask parity views attack random/0279        # a folder of scenarios, and a random battle
 ```
+
+In the terminal, Showdown's log lines are shown as they are, and everything else is
+`[kind|field|field…]`: the engine's own trace as `[roll|…]`, `[handler|…]`, `[order|…]`,
+`[damage|…]` and `[change:<level>|<who>|…]`, and Showdown's as `[showdown roll|…]` and so on.
+Only a change has a level, which is who Showdown lets see it: `log` (everyone), `player` (only
+its Pokémon's player) or `internal` (nobody: notes it keeps for later checks).
+`--changes log|player|all` picks how many to show, and `player`, the default, shows the log's
+and the player's. The Pokémon is a field of its own, so `grep '|p2a|'` finds what happened to
+it.
 
 `views` traces every battle in one run of the harness and makes every page in one
 run of the `parity` program, so it's much quicker than viewing them one at a time.

@@ -14,13 +14,12 @@ use std::fmt::Write;
 
 use super::log_diff::{Pair, pair_up, split_difference};
 use super::row_html::row_html;
-use super::{
-    EngineStep, Row, StepView, engine_event, engine_event_filter, engine_event_kind, step_in_words,
-};
-use crate::engine_events::EngineEvent;
+use super::{EngineStep, Row, StepView, engine_event_filter, engine_event_kind};
+use crate::engine_events::{ChangeLevel, EngineEvent};
 use crate::frame::escape;
 use crate::trace::CalculationStep;
 use crate::verdict::Verdict;
+use crate::wording::{engine_event, step_in_words};
 
 /// What a line's row is called, to link to.
 pub(super) fn line_id(step: usize, line: usize) -> String {
@@ -51,7 +50,11 @@ pub(super) fn step_html(
     );
     let sides = Sides::new(step);
     let mut pairs = sides.pairs.iter().enumerate().peekable();
-    let mut engine = step.engine_trace.iter().peekable();
+    let mut engine = step
+        .engine_trace
+        .iter()
+        .filter(|event| event.is_shown(ChangeLevel::Player))
+        .peekable();
     // Showdown's rows that led to its next line, waiting for it.
     let mut waiting: Vec<&Row> = Vec::new();
     let differences = step.damage_differences();
