@@ -2,8 +2,9 @@
 //! engine copies: when each Pokémon's ability and item states are numbered, and which
 //! conditions take a number.
 //!
-//! Nothing the engine plays reads the numbers yet, so recordings of Showdown don't check
-//! them; these check the rules in `numbering.rs` and `conditions/lifecycle.rs`.
+//! The parity check compares the numbers with Showdown's after every step, but only where
+//! a recording reaches; these check the rules in `numbering.rs` and
+//! `conditions/lifecycle.rs` directly.
 
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, Choices, GameType, Gender, ItemId, MoveId, NatureId,

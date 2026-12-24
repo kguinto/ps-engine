@@ -16,7 +16,9 @@
 //!   condition starts, and isn't given back if starting fails.
 //!
 //! Using up an item, or having it taken, empties its state, which sets its number back
-//! to 0 (`clearEffectState`). Leaving the field or fainting changes none of these numbers.
+//! to 0 (`clearEffectState`), and so does curing a status, which makes its state again
+//! with no id (`setStatus('')`). Leaving the field or fainting changes none of these
+//! numbers.
 //!
 //! Conditions on the field, a side, a slot or a Pokémon are numbered as they start
 //! (`conditions/lifecycle.rs`). Showdown uses the numbers to break some ties, such as

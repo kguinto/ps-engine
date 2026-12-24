@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 use ps_engine::{EffectName, Position, RollId, RollValue};
 use serde_json::Value as Json;
 
-use crate::recording::{Requests, Roll, Snapshot, Step};
+use crate::recording::{EffectOrders, Requests, Roll, Snapshot, Step};
 use crate::verdict::{Difference, Part, Place, Value};
 
 /// What the engine did in one step, in the form the recordings use.
@@ -96,7 +96,20 @@ pub fn step(index: usize, expected: &Step, played: &Played) -> Option<Difference
     if let Some((path, found)) = values(&expected.requests, &played.requests) {
         return Some(difference(Part::Requests(path), found));
     }
-    values(&expected.state, &played.state).map(|(path, found)| difference(Part::State(path), found))
+    state(&expected.state, &played.state).map(|(path, found)| difference(Part::State(path), found))
+}
+
+/// Compares the state, leaving the numbers of effects' states until the rest matches: a
+/// missing condition says more than the number it would have had.
+fn state(showdown: &Snapshot, engine: &Snapshot) -> Option<(String, Found)> {
+    let rest = |snapshot: &Snapshot| Snapshot {
+        orders: EffectOrders::default(),
+        ..snapshot.clone()
+    };
+    values(&rest(showdown), &rest(engine)).or_else(|| {
+        values(&showdown.orders, &engine.orders)
+            .map(|(path, found)| (format!("/orders{path}"), found))
+    })
 }
 
 /// The first tie whose name doesn't fit what Showdown has under it.
@@ -416,5 +429,42 @@ pub(crate) mod tests {
         let path = "/sides/1/pokemon/0/volatiles/substitute";
         assert_eq!(difference.place, at(Part::State(path.to_owned())));
         assert_eq!(difference.showdown, Value::Nothing);
+    }
+
+    #[test]
+    fn missing_extra_and_different_start_numbers_are_found() {
+        let difference = found(|played| {
+            let orders = played.state.orders.sides[0].pokemon[0].as_mut().unwrap();
+            orders.volatiles.insert("substitute".to_owned(), 7);
+        });
+        let path = "/orders/sides/0/pokemon/0/volatiles/substitute";
+        assert_eq!(difference.place, at(Part::State(path.to_owned())));
+        assert_eq!(
+            (difference.showdown, difference.engine),
+            (Value::Nothing, text("7"))
+        );
+
+        let difference = found(|played| played.state.orders.sides[1].pokemon[0] = None);
+        assert_eq!(
+            difference.place,
+            at(Part::State("/orders/sides/1/pokemon/0".to_owned()))
+        );
+        assert_eq!(difference.engine, text("null"));
+
+        let difference = found(|played| {
+            let orders = played.state.orders.sides[1].pokemon[0].as_mut().unwrap();
+            orders.ability += 1;
+        });
+        let path = "/orders/sides/1/pokemon/0/ability";
+        assert_eq!(difference.place, at(Part::State(path.to_owned())));
+    }
+
+    #[test]
+    fn the_rest_of_the_state_is_shown_before_start_numbers() {
+        let difference = found(|played| {
+            played.state.orders.weather += 1;
+            played.state.turn += 1;
+        });
+        assert_eq!(difference.place, at(Part::State("/turn".to_owned())));
     }
 }

@@ -1,5 +1,6 @@
 //! Writes the engine's state in the form the harness takes Showdown's: the parts of a
-//! battle that are compared after each step (`recording::Snapshot`).
+//! battle that are compared after each step (`recording::Snapshot`). The numbers
+//! effects' states were given as they started are written by `effect_orders.rs`.
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
 //! weren't brought. There's an entry of slot conditions for each slot on the field. Of
@@ -21,6 +22,7 @@ pub fn snapshot(state: &BattleState) -> Snapshot {
         terrain: field.terrain().into_iter().map(entry).collect(),
         field: timed(field.pseudo_weather()),
         sides: SideId::ALL.map(|side| side_snapshot(state, side)),
+        orders: super::effect_orders::effect_orders(state),
     }
 }
 

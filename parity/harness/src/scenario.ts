@@ -166,6 +166,24 @@ export interface Snapshot {
     /** By place in the team, from 0. Null for Pokémon that weren't brought. */
     pokemon: (PokemonSnapshot | null)[];
   }[];
+  orders: EffectOrders;
+}
+
+/** Effects by id, with the number Showdown gave each one's state as it started. */
+export type Ordered = Record<string, number>;
+
+/** When each effect state in a battle was made: Showdown's `effectOrder`, from the battle's
+ * one count, or 0 where Showdown doesn't number it. Laid out as {@link Snapshot} is. */
+export interface EffectOrders {
+  weather: number;
+  terrain: number;
+  field: Ordered;
+  sides: {
+    conditions: Ordered;
+    slots: Ordered[];
+    /** By place in the team, from 0. Null for Pokémon that weren't brought. */
+    pokemon: ({ status: number; ability: number; item: number; volatiles: Ordered } | null)[];
+  }[];
 }
 
 /** What an effect's handler did. Handlers that did none of these aren't kept. */

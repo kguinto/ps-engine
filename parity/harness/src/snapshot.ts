@@ -4,11 +4,13 @@
 // speed Showdown last worked out for each Pokémon. A snapshot after each decision
 // catches mistakes there. It holds the field, each side's conditions, and each
 // Pokémon's HP, status, item, ability, types, stats, stat changes, volatile effects
-// and moves.
+// and moves, and the number each effect's state was given as it started
+// (`effect-orders.ts`).
 //
 // Pokémon are listed in the order their team was entered, because Showdown reorders
 // them. One that wasn't brought to the battle is null.
 
+import { effectOrders } from './effect-orders.ts';
 import type { PokemonSnapshot, Snapshot, Timed } from './scenario.ts';
 import type { Battle, EffectState, Pokemon } from './showdown.ts';
 
@@ -54,5 +56,6 @@ export function snapshot(battle: Battle, teams: Pokemon[][]): Snapshot {
       slots: side.slotConditions.map(timed),
       pokemon: (teams[i] ?? []).map(p => (side.pokemon.includes(p) ? pokemon(p) : null)),
     })),
+    orders: effectOrders(battle, teams),
   };
 }
