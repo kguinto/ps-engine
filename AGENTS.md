@@ -136,7 +136,8 @@ again. A scenario that has matched must keep matching.
   describes the engine at the level of mechanics and never lists which moves,
   abilities or items are ported (`parity/status.md` has the counts); a move named
   as an example of a mechanic is fine. A PR changes it only when it adds a new
-  kind of mechanic, or makes a claim in it untrue.
+  kind of mechanic, or makes a claim in it untrue. The crate-level doc in
+  `crates/ps-engine/src/lib.rs` follows the same rule.
 
 ## Code style
 

@@ -5,7 +5,7 @@
 //! caller does (`set_status.rs`), or the status's own handlers. A status that starts is
 //! numbered as Showdown's `setStatus` numbers it (`numbering.rs`).
 
-use super::{ConditionKind, Status, Toxic};
+use super::{ConditionKind, StartOrder, Status, Toxic};
 use crate::battle::Battle;
 use crate::trace::{ConditionChange, Holding};
 use crate::{Change, PokemonId};
@@ -55,11 +55,15 @@ impl Battle<'_> {
         });
     }
 
-    /// Takes away a Pokémon's status, with no line: the caller writes any.
+    /// Takes away a Pokémon's status, with no line: the caller writes any. Its status's
+    /// state is made again with no id, so its number goes back to 0, as Showdown's
+    /// `setStatus('')` does.
     pub(crate) fn clear_status(&mut self, pokemon: PokemonId) {
-        let Some(status) = self.state.pokemon_mut(pokemon).status_mut().take() else {
+        let holder = self.state.pokemon_mut(pokemon);
+        let Some(status) = holder.status_mut().take() else {
             return;
         };
+        holder.set_status_order(StartOrder::NONE);
         self.trace_change(|battle| Change::StatusCured {
             pokemon: battle.pokemon_ref(pokemon),
             status: status.status_id(),
