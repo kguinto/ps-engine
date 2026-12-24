@@ -20,6 +20,7 @@
  "ability/huge-power-doubles-attack",
  "ability/hyper-cutter-blocks-side-effect-silently",
  "ability/hyper-cutter-keeps-attack",
+ "ability/immunity-blocks-poison",
  "ability/inner-focus-blocks-intimidate",
  "ability/insomnia-blocks-sleep",
  "ability/intimidate-substitute",
@@ -181,6 +182,7 @@
  "choice/switch-choices-that-are-refused",
  "choice/switch-while-trapped-is-refused",
  "choice/team-choices-that-are-refused",
+ "condition/bad-poison-grows-until-switching",
  "condition/burn-from-flame-body",
  "condition/must-recharge-after-hyper-beam",
  "condition/paralysis-slows-and-stops",
@@ -208,6 +210,8 @@
  "item/coba-berry-halves-flying",
  "item/colbur-berry-halves-dark",
  "item/haban-berry-halves-dragon",
+ "item/iron-ball-grounds-and-slows",
+ "item/iron-ball-in-gravity",
  "item/kasib-berry-halves-ghost",
  "item/kebia-berry-halves-poison",
  "item/kings-rock-adds-flinch",
@@ -253,6 +257,7 @@
  "move/disable-stops-chosen-move",
  "move/dragon-cheer-on-another-type",
  "move/dragon-cheer-raises-critical-hits",
+ "move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other",
  "move/dragon-darts-hits-the-only-foe-twice-in-singles",
  "move/dragon-darts-hits-the-other-foe-twice-after-missing-one",
  "move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one",
@@ -260,6 +265,7 @@
  "move/dragon-tail-brings-in-intimidate-at-once",
  "move/electric-terrain-boosts-and-ends",
  "move/electric-terrain-from-electric-surge",
+ "move/endure-does-not-stop-poison",
  "move/endure-repeated-fails",
  "move/endure-survives-with-one-hp",
  "move/flip-turn-switches-its-user-out",
@@ -347,6 +353,7 @@
  "move/wonder-room-changes-body-press",
  "move/wonder-room-swaps-defenses",
  "move/wonder-room-used-again-ends-it",
+ "move/yawn-fails-on-status",
  "start/bring-four-of-six",
  "start/default-choices",
  "start/drought-and-drizzle-p1-faster",
@@ -393,7 +400,9 @@
  "turn/order-all-tied",
  "turn/order-by-priority",
  "turn/order-by-speed",
+ "turn/paralysis-and-iron-ball",
  "turn/paralysis-and-tailwind",
+ "turn/poison-knocks-out-the-last-pokemon",
  "turn/recharge-and-paralysis",
  "turn/recover-heals-and-fails",
  "turn/replacements-count-earlier-switch-ins",
@@ -435,7 +444,7 @@
   "ability:hugepower": {"scenarios":["ability/huge-power-doubles-attack","attack/blaze-and-thick-fat","attack/huge-power-and-choice-band"],"subject_of":["ability/huge-power-doubles-attack","attack/huge-power-and-choice-band"]},
   "ability:hypercutter": {"scenarios":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"],"subject_of":["ability/hyper-cutter-blocks-side-effect-silently","ability/hyper-cutter-keeps-attack"]},
   "ability:icebody": {"scenarios":["turn/ice-body-in-sun"],"missed":{"onWeather":["{ this.heal(target.baseMaxhp / 16); }"]},"not_run":["onImmunity"],"subject_of":["turn/ice-body-in-sun"]},
-  "ability:immunity": {"scenarios":["attack/accuracy-miss","attack/burn-halves-attack","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/drain-heals-user","attack/flinch-slower-target","attack/focus-sash","attack/helping-hand","attack/hits-five-times","attack/life-orb","attack/lowers-own-stats","attack/neutral-hit","attack/recoil-hurts-user","attack/resist-berry","attack/resisted-hit","attack/rough-skin-on-contact","attack/secondary-lowers-stat","attack/special-attack","attack/spread-hits-both-foes","attack/spread-hits-partner","attack/spread-one-misses","attack/targets-partner","attack/triple-axel-stops-on-miss","start/bring-four-of-six","start/no-entry-effects","start/stat-points-and-natures","turn/agility-changes-order","turn/battle-ends-with-over-500-unsent-lines","turn/leftovers-fastest-first","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/speed-changed-mid-turn","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"missed":{"onUpdate":["{ this.add(\"-activate\", pokemon, \"ability: Immunity\"); pokemon.cureStatus(); }"],"onSetStatus":["if (effect?.status","{ this.add(\"-immune\", target, \"[from] ability: Immunity\"); } return false;"]}},
+  "ability:immunity": {"scenarios":["ability/immunity-blocks-poison","attack/accuracy-miss","attack/burn-halves-attack","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/drain-heals-user","attack/flinch-slower-target","attack/focus-sash","attack/helping-hand","attack/hits-five-times","attack/life-orb","attack/lowers-own-stats","attack/neutral-hit","attack/recoil-hurts-user","attack/resist-berry","attack/resisted-hit","attack/rough-skin-on-contact","attack/secondary-lowers-stat","attack/special-attack","attack/spread-hits-both-foes","attack/spread-hits-partner","attack/spread-one-misses","attack/targets-partner","attack/triple-axel-stops-on-miss","start/bring-four-of-six","start/no-entry-effects","start/stat-points-and-natures","turn/agility-changes-order","turn/battle-ends-with-over-500-unsent-lines","turn/leftovers-fastest-first","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/speed-changed-mid-turn","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"missed":{"onUpdate":["{ this.add(\"-activate\", pokemon, \"ability: Immunity\"); pokemon.cureStatus(); }"]},"subject_of":["ability/immunity-blocks-poison"]},
   "ability:innerfocus": {"scenarios":["ability/inner-focus-blocks-intimidate","attack/last-pokemon-of-both-sides-knocked-out-by-explosion","move/helping-hand-has-no-target-in-singles","turn/battle-ends-with-over-500-unsent-lines","turn/both-sides-faint-together-from-perish-song"],"missed":{"onTryAddVolatile":["return null;"]},"subject_of":["ability/inner-focus-blocks-intimidate"]},
   "ability:insomnia": {"scenarios":["ability/insomnia-blocks-sleep","attack/insomnia-and-safeguard","move/rest-fails-with-insomnia"],"missed":{"onUpdate":["{ this.add(\"-activate\", pokemon, \"ability: Insomnia\"); pokemon.cureStatus(); }"]},"subject_of":["ability/insomnia-blocks-sleep","attack/insomnia-and-safeguard"]},
   "ability:intimidate": {"scenarios":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","ability/scrappy-blocks-intimidate","ability/trace-copies-a-replacement","attack/crit-ignores-attackers-lowered-attack","attack/damage-rounded-to-zero-deals-one","attack/will-o-wisp-on-a-fire-type","move/dragon-tail-brings-in-intimidate-at-once","move/substitute-stops-intimidate","move/volt-switch-brings-in-intimidate-before-the-turn-goes-on","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-on-a-pokemon-at-minus-six","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied","turn/replacements-count-earlier-switch-ins","turn/two-replacements-come-in-together","turn/white-herb-after-intimidate"],"subject_of":["ability/guard-dog-raises-attack-on-intimidate","ability/inner-focus-blocks-intimidate","ability/intimidate-substitute","ability/trace-copies-a-replacement","move/substitute-stops-intimidate","start/intimidate-and-intimidate-p1-faster","start/intimidate-and-intimidate-p2-faster","start/intimidate-speed-tie","start/trace-and-intimidate-p1-faster","start/trace-and-intimidate-p2-faster","start/trace-and-intimidate-tied"]},
@@ -491,6 +500,7 @@
   "item:colburberry": {"scenarios":["item/colbur-berry-halves-dark"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/colbur-berry-halves-dark"]},
   "item:focussash": {"scenarios":["ability/mold-breaker-does-not-stop-focus-sash","attack/focus-sash","attack/focus-sash-and-endure","attack/sturdy-and-focus-sash"],"subject_of":["ability/mold-breaker-does-not-stop-focus-sash","attack/focus-sash","attack/focus-sash-and-endure","attack/sturdy-and-focus-sash"]},
   "item:habanberry": {"scenarios":["item/haban-berry-halves-dragon"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/haban-berry-halves-dragon"]},
+  "item:ironball": {"scenarios":["item/iron-ball-grounds-and-slows","item/iron-ball-in-gravity","move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other","turn/paralysis-and-iron-ball"],"subject_of":["item/iron-ball-grounds-and-slows","item/iron-ball-in-gravity","turn/paralysis-and-iron-ball"]},
   "item:kasibberry": {"scenarios":["item/kasib-berry-halves-ghost"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/kasib-berry-halves-ghost"]},
   "item:kebiaberry": {"scenarios":["item/kebia-berry-halves-poison"],"missed":{"onSourceModifyDamage":["&& !move.flags[\"bypasssub\"]","&& !(move.infiltrates && this.gen >= 6)","return;"]},"subject_of":["item/kebia-berry-halves-poison"]},
   "item:kingsrock": {"scenarios":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/kings-rock-in-wonder-room","attack/sheer-force-and-kings-rock","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"]},
@@ -524,9 +534,9 @@
   "move:dragoncheer": {"scenarios":["attack/scope-lens-and-dragon-cheer","move/dragon-cheer-on-another-type","move/dragon-cheer-raises-critical-hits"],"missed":{"condition.onStart":["return false;","{ this.add(\"-start\", target, \"move: Dragon Cheer\", \"[silent]\"); }"]},"subject_of":["attack/scope-lens-and-dragon-cheer","move/dragon-cheer-on-another-type","move/dragon-cheer-raises-critical-hits"]},
   "move:dragonenergy": {"scenarios":["attack/base-power-halved-to-zero-deals-no-damage","move/dragon-energy-weaker-when-hurt"],"subject_of":["attack/base-power-halved-to-zero-deals-no-damage","move/dragon-energy-weaker-when-hurt"]},
   "move:electricterrain": {"scenarios":["ability/electric-surge-starts-terrain","ability/levitate-not-kept-awake-by-electric-terrain","attack/charge-and-electric-terrain","attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/sweet-veil-and-electric-terrain","move/electric-terrain-boosts-and-ends","move/electric-terrain-from-electric-surge","move/rest-fails-in-electric-terrain","start/electric-surge-and-psychic-surge-p1-faster","start/electric-surge-and-psychic-surge-p2-faster","start/electric-surge-and-psychic-surge-tied","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"missed":{"condition.onTryAddVolatile":["return;"]},"subject_of":["ability/levitate-not-kept-awake-by-electric-terrain","attack/charge-and-electric-terrain","attack/electric-terrain-and-safeguard","attack/electric-terrain-and-safeguard-against-yawn","attack/sweet-veil-and-electric-terrain","move/electric-terrain-boosts-and-ends","move/electric-terrain-from-electric-surge"]},
-  "move:endure": {"scenarios":["attack/base-power-halved-to-zero-deals-no-damage","attack/focus-sash-and-endure","attack/sturdy-and-endure","move/endure-repeated-fails","move/endure-survives-with-one-hp","move/substitute-fails-with-little-health"],"subject_of":["attack/focus-sash-and-endure","attack/sturdy-and-endure","move/endure-repeated-fails","move/endure-survives-with-one-hp"]},
+  "move:endure": {"scenarios":["attack/base-power-halved-to-zero-deals-no-damage","attack/focus-sash-and-endure","attack/sturdy-and-endure","move/endure-does-not-stop-poison","move/endure-repeated-fails","move/endure-survives-with-one-hp","move/substitute-fails-with-little-health"],"subject_of":["attack/focus-sash-and-endure","attack/sturdy-and-endure","move/endure-does-not-stop-poison","move/endure-repeated-fails","move/endure-survives-with-one-hp"]},
   "move:grassyterrain": {"scenarios":["ability/grassy-surge-starts-terrain","attack/technician-and-grassy-terrain","move/grassy-terrain-from-grassy-surge","move/grassy-terrain-heals-and-ends","move/grassy-terrain-weakens-earthquake","start/grassy-surge-and-electric-surge-p1-faster","start/grassy-surge-and-electric-surge-p2-faster","start/grassy-surge-and-electric-surge-tied"],"subject_of":["attack/technician-and-grassy-terrain","move/grassy-terrain-from-grassy-surge","move/grassy-terrain-heals-and-ends","move/grassy-terrain-weakens-earthquake"]},
-  "move:gravity": {"scenarios":["ability/keen-eye-stops-reflected-drop","attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","attack/throat-chop-and-gravity","move/gravity-grounds-everyone"],"missed":{"condition.onFieldStart":["{ applies = true; delete pokemon.volatiles[\"magnetrise\"]; }"],"condition.onBeforeMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"],"condition.onModifyMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"]},"subject_of":["attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","attack/throat-chop-and-gravity","move/gravity-grounds-everyone"]},
+  "move:gravity": {"scenarios":["ability/keen-eye-stops-reflected-drop","attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","attack/throat-chop-and-gravity","item/iron-ball-in-gravity","move/gravity-grounds-everyone"],"missed":{"condition.onFieldStart":["{ applies = true; delete pokemon.volatiles[\"magnetrise\"]; }"],"condition.onBeforeMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"],"condition.onModifyMove":["&& !move.isZ","{ this.add(\"cant\", pokemon, \"move: Gravity\", move); return false; }"]},"subject_of":["attack/bright-powder-and-gravity","attack/compound-eyes-and-gravity","attack/throat-chop-and-gravity","move/gravity-grounds-everyone"]},
   "move:growth": {"scenarios":["move/grassy-terrain-from-grassy-surge","move/ingrain-heals-and-holds-ground"],"missed":{"onModifyMove":["{ move.boosts = { atk: 2, spa: 2 }; }"]}},
   "move:haze": {"scenarios":["move/haze-resets-everyone","turn/battle-ends-with-over-500-unsent-lines"],"subject_of":["move/haze-resets-everyone"]},
   "move:helpinghand": {"scenarios":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","item/quick-claw-rolls-for-a-priority-move","turn/battle-ends-with-over-500-unsent-lines","turn/order-by-priority"],"missed":{"onTryHit":["return false;"]},"not_run":["condition.onRestart"],"subject_of":["attack/charcoal-and-helping-hand","attack/helping-hand","attack/normal-gem-and-helping-hand","item/quick-claw-rolls-for-a-priority-move"]},
@@ -563,21 +573,21 @@
   "move:trickroom": {"scenarios":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"],"subject_of":["move/trick-room-reverses-order","move/trick-room-used-again-ends-it","turn/switches-under-trick-room","turn/trick-room-and-prankster","turn/trick-room-and-priority","turn/trick-room-and-quick-claw","turn/trick-room-and-stall","turn/trick-room-and-tailwind"]},
   "move:tripleaxel": {"scenarios":["attack/triple-axel-accuracy-with-lowered-accuracy","attack/triple-axel-accuracy-with-lowered-evasion","attack/triple-axel-accuracy-with-stages","attack/triple-axel-stops-on-miss"],"subject_of":["attack/triple-axel-stops-on-miss"]},
   "move:wonderroom": {"scenarios":["attack/kings-rock-in-wonder-room","move/wonder-room-changes-body-press","move/wonder-room-swaps-defenses","move/wonder-room-used-again-ends-it"],"subject_of":["attack/kings-rock-in-wonder-room","move/wonder-room-changes-body-press","move/wonder-room-swaps-defenses","move/wonder-room-used-again-ends-it"]},
-  "move:yawn": {"scenarios":["ability/flower-veil-blocks-status","ability/insomnia-blocks-sleep","attack/electric-terrain-and-safeguard-against-yawn","attack/insomnia-and-safeguard"],"missed":{"onTryHit":["{ return false; }"]},"not_run":["condition.onStart","condition.onEnd"]},
+  "move:yawn": {"scenarios":["ability/flower-veil-blocks-status","ability/insomnia-blocks-sleep","attack/electric-terrain-and-safeguard-against-yawn","attack/insomnia-and-safeguard","move/yawn-fails-on-status"],"not_run":["condition.onStart","condition.onEnd"],"subject_of":["move/yawn-fails-on-status"]},
   "condition:brn": {"scenarios":["ability/blaze-boosts-physical","ability/blaze-boosts-special","ability/flower-veil-blocks-status","ability/guts-boosts-when-burned","attack/burn-halves-attack","condition/burn-from-flame-body","item/quick-claw-with-status-move","move/thunder-wave-fails-on-a-burned-pokemon","move/tri-attack-burns","turn/burned-pokemon-comes-back-burned"],"missed":{"onStart":["{ this.add(\"-status\", target, \"brn\", \"[from] item: Flame Orb\"); }"]},"subject_of":["attack/burn-halves-attack","condition/burn-from-flame-body"]},
   "condition:choicelock": {"scenarios":["ability/symbiosis-passes-choice-scarf","attack/huge-power-and-choice-band","attack/solar-power-and-choice-specs","choice/default-skips-moves-the-request-shows-disabled","item/choice-band-boosts-and-locks","item/choice-scarf-boosts-and-locks","item/choice-specs-boosts-and-locks","turn/chlorophyll-and-choice-scarf","turn/choice-lock-and-taunt","turn/choice-scarf-and-tailwind","turn/swift-swim-and-tailwind"],"missed":{"onStart":["return false;"],"onBeforeMove":["{ pokemon.removeVolatile(\"choicelock\"); return; }","{ this.addMove(\"move\", pokemon, move.name); this.attrLastMove(\"[still]\"); this.debug(\"Disabled by Choice item lock\"); th…"],"onDisableMove":["{ return; }"]},"subject_of":["item/choice-band-boosts-and-locks","item/choice-scarf-boosts-and-locks","item/choice-specs-boosts-and-locks","turn/choice-lock-and-taunt"]},
   "condition:confusion": {"scenarios":["item/wide-lens-raises-accuracy"],"missed":{"onStart":["{ this.add(\"-start\", target, \"confusion\", \"[fatigue]\"); }","? 3"]},"not_run":["onEnd","onBeforeMove"],"outcomes":{"hurts-itself":{"seen":[],"missing":[false,true]},"turns":{"seen":[2],"missing":[3,4,5]}}},
   "condition:flinch": {"scenarios":["ability/unnerve-does-not-stop-leftovers","attack/flinch-slower-target","item/kings-rock-adds-flinch","item/kings-rock-with-iron-head"],"subject_of":["attack/flinch-slower-target"]},
   "condition:gem": {"scenarios":["attack/normal-gem-and-helping-hand","attack/normal-gem-and-substitute","attack/technician-and-normal-gem","item/normal-gem-boosts-one-attack"],"subject_of":["item/normal-gem-boosts-one-attack"]},
   "condition:mustrecharge": {"scenarios":["choice/move-named-while-recharging-needs-a-target","condition/must-recharge-after-hyper-beam","turn/recharge-and-paralysis"],"subject_of":["condition/must-recharge-after-hyper-beam","turn/recharge-and-paralysis"]},
-  "condition:par": {"scenarios":["ability/insomnia-blocks-sleep","ability/marvel-scale-raises-defense-when-paralysed","attack/compound-eyes-and-sand-veil","attack/fur-coat-in-snow","attack/move-retargets-when-its-target-faints","attack/thunder-wave-on-a-paralysed-pokemon","attack/volt-absorb-and-lightning-rod","condition/paralysis-slows-and-stops","move/charge-ties-with-stopped-phantom-force","move/tri-attack-paralyzes","turn/chlorophyll-and-paralysis","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"missed":{"onStart":["{ this.add(\"-status\", target, \"par\", \"[from] ability: \" + sourceEffect.name, `[of] ${source}`); }"]},"subject_of":["condition/paralysis-slows-and-stops","turn/chlorophyll-and-paralysis","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"outcomes":{"stopped":{"seen":[false,true]}}},
+  "condition:par": {"scenarios":["ability/immunity-blocks-poison","ability/insomnia-blocks-sleep","ability/marvel-scale-raises-defense-when-paralysed","attack/compound-eyes-and-sand-veil","attack/fur-coat-in-snow","attack/move-retargets-when-its-target-faints","attack/thunder-wave-on-a-paralysed-pokemon","attack/volt-absorb-and-lightning-rod","condition/paralysis-slows-and-stops","move/charge-ties-with-stopped-phantom-force","move/tri-attack-paralyzes","turn/chlorophyll-and-paralysis","turn/paralysis-and-iron-ball","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"missed":{"onStart":["{ this.add(\"-status\", target, \"par\", \"[from] ability: \" + sourceEffect.name, `[of] ${source}`); }"]},"subject_of":["condition/paralysis-slows-and-stops","turn/chlorophyll-and-paralysis","turn/paralysis-and-iron-ball","turn/paralysis-and-tailwind","turn/recharge-and-paralysis"],"outcomes":{"stopped":{"seen":[false,true]}}},
   "condition:raindance": {"scenarios":["ability/drizzle-starts-rain","ability/trace-copies-drizzle","condition/rain-from-drizzle","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/swift-swim-and-tailwind"],"missed":{"durationCallback":["{ return 8; }"],"onFieldStart":["else { this.add(\"-weather\", \"RainDance\"); }"]},"not_run":["onWeatherModifyDamage","onFieldEnd"],"subject_of":["condition/rain-from-drizzle"]},
   "condition:sandstorm": {"scenarios":["ability/sand-stream-starts-sandstorm","attack/compound-eyes-and-sand-veil","attack/sand-force-and-magnet-rise","attack/sandstorm-and-assault-vest","condition/sandstorm-from-sand-stream","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"],"missed":{"durationCallback":["{ return 8; }"],"onFieldStart":["else { this.add(\"-weather\", \"Sandstorm\"); }"]},"not_run":["onFieldEnd"],"subject_of":["attack/sandstorm-and-assault-vest","condition/sandstorm-from-sand-stream"]},
   "condition:slp": {"scenarios":["ability/compound-eyes-helps-accuracy","ability/flower-veil-allows-rest","ability/levitate-not-kept-awake-by-electric-terrain","attack/draco-meteor-at-the-lowest-stage","condition/sleep-lasts-and-ends","move/charge-lost-when-electric-move-is-stopped","move/rest-heals-and-sleeps"],"missed":{"onStart":["{ this.add(\"-status\", target, \"slp\", \"[from] ability: \" + sourceEffect.name, `[of] ${source}`); }","else { this.add(\"-status\", target, \"slp\"); }"],"onBeforeMove":["{ pokemon.statusState.time--; }","{ return; }"],"engine:actions hitStepMoveHitLoop":["&& (!isSleepUsable || this.battle.gen === 4)","break; (2)"]},"subject_of":["condition/sleep-lasts-and-ends"],"outcomes":{"turns":{"seen":[2,3]}}},
   "condition:snowscape": {"scenarios":["ability/snow-warning-starts-snow","attack/fur-coat-in-snow","choice/both-mega-evolving-is-refused","condition/snow-from-snow-warning","move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied","turn/mega-evolution-speed-counts-this-turn","turn/mega-evolved-pokemon-faints"],"missed":{"durationCallback":["{ return 8; }"]},"not_run":["onFieldEnd"],"subject_of":["attack/fur-coat-in-snow","condition/snow-from-snow-warning"]},
-  "condition:stall": {"scenarios":["attack/base-power-halved-to-zero-deals-no-damage","attack/focus-sash-and-endure","attack/phantom-force-breaks-protect","attack/protect-on-psychic-terrain","attack/spread-status-move-fails-at-substitute-first","attack/sturdy-and-endure","condition/stall-protect-in-a-row","move/baton-pass-after-protect","move/endure-repeated-fails","move/endure-survives-with-one-hp","move/protect-blocks-attacks","move/protect-does-not-block-some-moves","move/protect-repeated-fails","move/protect-sends-dragon-darts-to-partner","move/psychic-terrain-stops-priority-moves","move/steel-beam-costs-hp","move/substitute-fails-with-little-health"],"subject_of":["condition/stall-protect-in-a-row"],"outcomes":{"works":{"seen":[false,true]}}},
+  "condition:stall": {"scenarios":["attack/base-power-halved-to-zero-deals-no-damage","attack/focus-sash-and-endure","attack/phantom-force-breaks-protect","attack/protect-on-psychic-terrain","attack/spread-status-move-fails-at-substitute-first","attack/sturdy-and-endure","condition/stall-protect-in-a-row","move/baton-pass-after-protect","move/endure-does-not-stop-poison","move/endure-repeated-fails","move/endure-survives-with-one-hp","move/protect-blocks-attacks","move/protect-does-not-block-some-moves","move/protect-repeated-fails","move/protect-sends-dragon-darts-to-partner","move/psychic-terrain-stops-priority-moves","move/steel-beam-costs-hp","move/substitute-fails-with-little-health"],"subject_of":["condition/stall-protect-in-a-row"],"outcomes":{"works":{"seen":[false,true]}}},
   "condition:sunnyday": {"scenarios":["ability/drought-starts-sun","attack/solar-power-and-choice-specs","attack/solar-power-and-thick-fat","condition/sun-from-drought","condition/sun-prevents-freezing","start/drought-and-drizzle-p1-faster","start/drought-and-drizzle-p2-faster","start/drought-and-drizzle-tied","turn/chlorophyll-and-choice-scarf","turn/chlorophyll-and-paralysis","turn/ice-body-in-sun"],"missed":{"durationCallback":["{ return 8; }"],"onWeatherModifyDamage":["{ this.debug(\"Sunny Day water suppress\"); return this.chainModify(0.5); }"],"onFieldStart":["else { this.add(\"-weather\", \"SunnyDay\"); }"]},"not_run":["onFieldEnd"],"subject_of":["condition/sun-from-drought","condition/sun-prevents-freezing","turn/ice-body-in-sun"]},
-  "condition:tox": {"scenarios":["attack/poison-fang-badly-poisons-only-sometimes"],"missed":{"onStart":["{ this.add(\"-status\", target, \"tox\", \"[from] item: Toxic Orb\"); }"]},"not_run":["onSwitchIn"]},
+  "condition:tox": {"scenarios":["attack/poison-fang-badly-poisons-only-sometimes","condition/bad-poison-grows-until-switching","move/endure-does-not-stop-poison","move/yawn-fails-on-status","turn/poison-knocks-out-the-last-pokemon"],"missed":{"onStart":["{ this.add(\"-status\", target, \"tox\", \"[from] item: Toxic Orb\"); }"]},"subject_of":["condition/bad-poison-grows-until-switching"]},
   "condition:twoturnmove": {"scenarios":["attack/phantom-force-breaks-protect","attack/throat-chop-and-gravity","move/charge-ties-with-stopped-phantom-force","move/phantom-force-vanishes-then-hits"],"missed":{"onStart":["&& this.dex.moves.get(effect.id).target !== \"self\"","{ if (defender.fainted) { defender = this.sample(attacker.foes(true)); } moveTargetLoc = attacker.getLocOf(defender); }"]},"subject_of":["move/charge-ties-with-stopped-phantom-force"],"outcomes":{"target":{"seen":[],"missing":["a","b"]}}},
   "ability:levitate": {"scenarios":["ability/levitate-not-kept-awake-by-electric-terrain","ability/mold-breaker-hits-levitate"],"subject_of":["ability/levitate-not-kept-awake-by-electric-terrain","ability/mold-breaker-hits-levitate"]},
   "ability:stall": {"scenarios":["ability/stall-moves-last","turn/trick-room-and-stall"],"subject_of":["ability/stall-moves-last","turn/trick-room-and-stall"]},
@@ -596,8 +606,7 @@
   "missed": {
    "fieldEvent": [
     "{ continue; }",
-    "{ continue; } (3)",
-    "return; (2)"
+    "{ continue; } (3)"
    ],
    "singleEvent": [
     "&& eventid !== \"FieldEnd\""
@@ -661,7 +670,6 @@
     "&& originalTarget?.isActive",
     "&& !originalTarget.volatiles[\"commanding\"]",
     "{ return originalTarget; }",
-    ": this.getRandomTarget(pokemon, move)",
     "&& !pokemon.volatiles[\"twoturnmove\"]",
     "&& !pokemon.volatiles[\"iceball\"]",
     "&& !pokemon.volatiles[\"rollout\"]",
@@ -683,8 +691,7 @@
   "spans": {
    "fieldEvent": [
     "2559-2590",
-    "3312-3343",
-    "3765-3772"
+    "3312-3343"
    ],
    "singleEvent": [
     "1843-1868"
@@ -748,7 +755,6 @@
     "234-261",
     "262-304",
     "306-342",
-    "519-556",
     "700-736",
     "737-769",
     "770-802",
@@ -795,17 +801,11 @@
     "this.battle.setActiveMove(move, pokemon, targets[0]);"
    ],
    "hitStepInvulnerabilityEvent": [
-    "&& pokemon.hasType(\"Poison\")",
-    "{ hitResults[i] = true; }",
     "{ move.smartTarget = false; }"
    ],
    "hitStepTryImmunity": [
     "{ this.battle.debug(\"natural powder immunity\"); this.battle.add(\"-immune\", target); hitResults[i] = false; }",
     "{ this.battle.add(\"-immune\", target); hitResults[i] = false; }"
-   ],
-   "hitStepAccuracy": [
-    "&& this.battle.gen >= 8",
-    "&& pokemon.hasType(\"Poison\")"
    ],
    "hitStepBreakProtect": [
     "broke = true; (2)",
@@ -864,17 +864,11 @@
     "1137-1190"
    ],
    "hitStepInvulnerabilityEvent": [
-    "348-376",
-    "378-417",
     "588-635"
    ],
    "hitStepTryImmunity": [
     "244-382",
     "466-550"
-   ],
-   "hitStepAccuracy": [
-    "1671-1694",
-    "1695-1723"
    ],
    "hitStepBreakProtect": [
     "641-654",
@@ -1156,9 +1150,6 @@
     "types.push(this.battle.gen >= 5 ? \"Normal\" : \"???\");",
     "return types.concat(this.addedType);"
    ],
-   "isGrounded": [
-    "return true; (4)"
-   ],
    "runImmunity": [
     "|| source.ignoreImmunity[type]",
     "{ if (this.hasAbility(\"levitate\")) { this.battle.add(\"-immune\", this, \"[from] ability: Levitate\"); } else if (this.hasAb…"
@@ -1286,9 +1277,6 @@
    "getTypes": [
     "272-324",
     "366-402"
-   ],
-   "isGrounded": [
-    "314-326"
    ],
    "runImmunity": [
     "234-264",

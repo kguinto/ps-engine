@@ -1,13 +1,13 @@
 //! Whether a Pokémon is on the ground: Showdown's `isGrounded`, which decides whether
 //! Ground moves can hit it and whether terrains affect it.
 //!
-//! Under Gravity everyone is on the ground (`moves/gravity.rs`), and Ingrain keeps a
-//! Pokémon on the ground (`moves/ingrain.rs`), checked in that order. Otherwise Flying
-//! types, Levitate, Magnet Rise (`moves/magnetrise.rs`) and an Air Balloon
-//! (`effects/items/airballoon.rs`), in that order, keep it off the ground. Showdown also
-//! checks Smack Down, Iron Ball, Telekinesis and Eelevate, and ignores the Air Balloon of
-//! a Pokémon whose item does nothing, as under Klutz, Embargo or Magic Room. None of
-//! those is ported, so a battle stops before any can be in play.
+//! Under Gravity everyone is on the ground (`moves/gravity.rs`), and Ingrain and an Iron
+//! Ball (`effects/items/ironball.rs`) keep a Pokémon on the ground, checked in that
+//! order. Otherwise Flying types, Levitate, Magnet Rise (`moves/magnetrise.rs`) and an
+//! Air Balloon (`effects/items/airballoon.rs`), in that order, keep it off the ground.
+//! Showdown also checks Smack Down, Telekinesis and Eelevate, and ignores the Iron Ball
+//! or Air Balloon of a Pokémon whose item does nothing, as under Klutz, Embargo or Magic
+//! Room. None of those is ported, so a battle stops before any can be in play.
 
 use crate::battle::Battle;
 use crate::moves::{ingrain, magnetrise};
@@ -32,7 +32,10 @@ impl Battle<'_> {
     /// Whether a Pokémon is on the ground, and if not, why.
     pub(crate) fn grounded(&self, id: PokemonId) -> Grounded {
         let pokemon = self.state.pokemon(id);
-        if crate::moves::gravity::on(self) || ingrain::has(self, id) {
+        if crate::moves::gravity::on(self)
+            || ingrain::has(self, id)
+            || pokemon.item() == ItemId::new("ironball")
+        {
             Grounded::Yes
         } else if pokemon.types().contains(&TypeName::Flying) {
             Grounded::Flying

@@ -9,6 +9,7 @@ mod choiceband;
 mod choicescarf;
 mod choicespecs;
 mod focussash;
+mod ironball;
 mod kingsrock;
 mod leftovers;
 mod lifeorb;
@@ -24,6 +25,7 @@ mod sitrusberry;
 mod whiteherb;
 mod widelens;
 
+pub(crate) use ironball::makes_neutral;
 pub(crate) use resistberries::halves_a_hit;
 
 use super::Hooks;
@@ -39,6 +41,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "choicescarf" => choicescarf::HOOKS,
         "choicespecs" => choicespecs::HOOKS,
         "focussash" => focussash::HOOKS,
+        "ironball" => ironball::HOOKS,
         "kingsrock" => kingsrock::HOOKS,
         "leftovers" => leftovers::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
