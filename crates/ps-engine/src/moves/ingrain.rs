@@ -16,7 +16,8 @@
 //!
 //! Baton Pass passes it on (`moves/batonpass.rs`).
 //!
-//! It also holds the state struct [`Ingrain`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Ingrain`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;

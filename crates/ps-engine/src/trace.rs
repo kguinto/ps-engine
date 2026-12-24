@@ -291,6 +291,12 @@ pub enum Handler {
     AllyAfterUseItem,
     /// A move hit the substitute of the effect's holder: `onAfterSubDamage`.
     AfterSubDamage,
+    /// The moves of the effect's holder are checked for being disabled as the turn
+    /// starts: `onDisableMove`.
+    DisableMove,
+    /// A foe's moves are checked for being disabled as the turn starts:
+    /// `onFoeDisableMove`.
+    FoeDisableMove,
     /// The effect's holder may have lost half its HP: `onEmergencyExit`.
     EmergencyExit,
     /// The effect's holder attacks, and the power is worked out: `onBasePower`.
@@ -358,6 +364,8 @@ impl Handler {
             Self::Try => "onTry",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
             Self::AfterSubDamage => "onAfterSubDamage",
+            Self::DisableMove => "onDisableMove",
+            Self::FoeDisableMove => "onFoeDisableMove",
             Self::EmergencyExit => "onEmergencyExit",
             Self::BasePower => "onBasePower",
             Self::AnyBasePower => "onAnyBasePower",

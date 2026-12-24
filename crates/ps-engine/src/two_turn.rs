@@ -33,7 +33,8 @@
 //! `t3:p1a:phantomforce:move-aborted:effect-order` settles that. Its order changes nothing
 //! seen, as Charge only ends after an Electric move, but it uses a random number.
 //!
-//! It also holds the state structs [`Bounce`], [`PhantomForce`], [`TwoTurnMove`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state structs [`Bounce`], [`PhantomForce`] and [`TwoTurnMove`],
+//! which the matching variants of [`Volatile`](crate::Volatile) wrap.
 
 use crate::Visibility;
 use crate::battle::Battle;

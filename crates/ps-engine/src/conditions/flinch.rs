@@ -4,7 +4,8 @@
 //! before anything else can (`use_move.rs`). It lasts until the end of the turn, when it
 //! goes, saying nothing.
 //!
-//! It also holds the state struct [`Flinch`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Flinch`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::ConditionHooks;
 use crate::Visibility;

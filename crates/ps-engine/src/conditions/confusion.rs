@@ -16,7 +16,8 @@
 //! Its rolls are named after its holder's position: `t3:p2a:confusion:turns`,
 //! `t3:p2a:confusion:hurts-itself` and `t3:p2a:confusion:damage`.
 //!
-//! It also holds the state struct [`Confusion`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Confusion`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use crate::Visibility;
 use ps_data::StatIdExceptHp;

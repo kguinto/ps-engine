@@ -1,5 +1,6 @@
 //! Choice Band: raises its holder's Attack by half as it attacks, and locks it into the
-//! first move it uses (`use_move.rs`, `next_turn.rs`), as Choice Scarf does.
+//! first move it uses (`use_move.rs`, `conditions/choicelock.rs`), as Choice Scarf
+//! does.
 //!
 //! Showdown also clears the lock as its holder comes in; a Pokémon loses its conditions
 //! as it leaves the field anyway (`Pokemon::leave_field`).

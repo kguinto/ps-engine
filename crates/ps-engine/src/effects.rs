@@ -4,28 +4,31 @@
 //! Each ported effect is a constant in a file of its own under `effects/`, listing the
 //! moments it acts at, each with Showdown's priority or order: when its holder comes in
 //! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
-//! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each action
-//! (`onUpdate`), at the end of the turn (`onResidual`), as the weather makes everyone
-//! react to it (`onWeather`), as its holder or anyone attacks (`onBasePower`,
+//! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each
+//! action (`onUpdate`), at the end of the turn (`onResidual`), as the weather makes
+//! everyone react to it (`onWeather`), as its holder or anyone attacks (`onBasePower`,
 //! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
 //! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
 //! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
-//! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces it
-//! out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to lose
-//! HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or on
-//! anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), as anyone
+//! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces
+//! it out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to
+//! lose HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or
+//! on anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), as anyone
 //! uses a move it could draw to its holder (`onAnyRedirectTarget`), and before a status
 //! or condition starts on it or an ally (`onSetStatus`, `onTryAddVolatile` and their
-//! `Ally` forms), once it or an ally has lost its item (`onAllyAfterUseItem`), and once
-//! a move has hit its substitute (`onAfterSubDamage`). After a move, a
-//! condition on its user can act among them too, as Charge ends (`onAfterMove`,
-//! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
-//! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
-//! moments: their files say where the calculation is. Conditions give the same hook table
-//! for the moments they act at (`Volatile::events` and its kin). The damage calculation's
-//! moments, and the moment a Pokémon is about to hit a target (`onSourceTryPrimaryHit`),
-//! are run by the event runner (`event_runner.rs`), which puts every effect's handlers
-//! in Showdown's order; the other moments are still run where they happen.
+//! `Ally` forms), once it or an ally has lost its item (`onAllyAfterUseItem`), once a
+//! move has hit its substitute (`onAfterSubDamage`), and as the turn starts and its
+//! holder's or a foe's moves are checked for being disabled (`onDisableMove`,
+//! `onFoeDisableMove`). After a move, a condition on its user can act among them too,
+//! as Charge ends (`onAfterMove`, Showdown's sub-order 2 for a condition, before
+//! abilities and items). Some act only in a calculation, such as Choice Scarf on Speed
+//! or Prankster on priority, and have no moments: their files say where the calculation
+//! is. Conditions give the same hook table for the moments they act at
+//! (`Volatile::events` and its kin). The damage calculation's moments, the moment a
+//! Pokémon is about to hit a target (`onSourceTryPrimaryHit`) and the check for
+//! disabled moves (`disable_move.rs`) are run by the event runner (`event_runner.rs`),
+//! which puts every effect's handlers in Showdown's order; the other moments are still
+//! run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -57,9 +60,7 @@ use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
 use crate::status_guards::Guard;
 use crate::trace::Bearer;
-use crate::{
-    AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError, TypeName,
-};
+use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, Question, RollId, StepError, TypeName};
 
 /// What an effect does at a moment, and its priority there: higher goes first.
 #[derive(Clone, Copy)]
@@ -144,9 +145,13 @@ pub(crate) struct Hooks {
     /// Its holder's attack has side effects worked out: Showdown's `onModifyMove`, for
     /// an effect that adds one, as King's Rock does (`side_effects.rs`).
     pub added_secondary: Option<AddedSecondary>,
-    /// Its holder's moves are checked for being disabled before it chooses one:
-    /// Showdown's `onDisableMove`. Says whether it disables this one (`next_turn.rs`).
-    pub disable_move: Option<fn(&Battle<'_>, PokemonId, MoveId) -> bool>,
+    /// Its holder's moves are checked for being disabled as the turn starts: Showdown's
+    /// `onDisableMove`, run by the event runner (`disable_move.rs`). Called with a
+    /// [`Bearer`], as a field's condition answers it too.
+    pub disable_move: Option<DisableMove>,
+    /// A foe's moves are checked for being disabled as the turn starts: Showdown's
+    /// `onFoeDisableMove`, as Imprison has (`disable_move.rs`).
+    pub foe_disable_move: Option<DisableMove>,
     /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
     /// its holder may be forced out. Every ability and item in Champions with one has
     /// priority 1, and only one of them, an ability, can be on a Pokémon at once.
@@ -260,6 +265,16 @@ pub(crate) struct TryBoost {
     pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>,
 }
 
+/// What an effect disables of a Pokémon's moves as the turn starts, called with the
+/// effect's holder and the Pokémon whose moves are checked. Showdown gives no
+/// `DisableMove` handler a priority, so every one has 0.
+pub(crate) type DisableMove = fn(
+    &mut Battle<'_>,
+    Bearer,
+    PokemonId,
+    &mut crate::disable_move::DisabledMoves,
+) -> Result<(), StepError>;
+
 /// What an effect does once its holder or an ally has lost its item, called with the
 /// holder and the Pokémon that lost it.
 pub(crate) type AfterUseItem = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
@@ -346,6 +361,7 @@ impl Hooks {
         after_move_secondary_self: None,
         added_secondary: None,
         disable_move: None,
+        foe_disable_move: None,
         drag_out: None,
         stop_starting: None,
         ally_stop_starting: None,

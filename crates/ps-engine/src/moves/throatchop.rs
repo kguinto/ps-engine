@@ -8,8 +8,8 @@
 //! (`end_of_turn.rs`), and ends saying `-end|p2a: Noivern|Throat Chop|[silent]`. While
 //! it's there:
 //!
-//! - as each turn starts, its holder's sound moves are disabled, in sight
-//!   (`next_turn.rs`), as Showdown's `onDisableMove`;
+//! - as each turn starts, its holder's sound moves are disabled, in sight: Showdown's
+//!   `onDisableMove`, in the `DisableMove` event (`disable_move.rs`);
 //! - a sound move its holder chose before it started is stopped as it's about to be
 //!   used: `cant|p2a: Noivern|move: Throat Chop`. No PP is taken. Showdown's
 //!   `onBeforeMove`, at priority 6, after flinching (8) and before a foe's Imprison (4)
@@ -19,12 +19,15 @@
 //! move that calls another is ported, so it isn't either. Baton Pass passes the
 //! condition on, as Showdown has no `noCopy` for it.
 //!
-//! It also holds the state struct [`ThroatChop`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`ThroatChop`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::AttackHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::disable_move::disable_each;
+use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 use ps_data::MoveFlag;
@@ -52,6 +55,17 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
     ..AttackHooks::NONE
 };
 
+/// What the condition does at the moments the event runner runs: it disables its
+/// holder's sound moves as the turn starts.
+pub(crate) const EVENTS: Hooks = Hooks {
+    disable_move: Some(|battle, _, pokemon, disabled| {
+        let battle = &*battle;
+        disable_each(battle, pokemon, disabled, |id| sound(battle, id));
+        Ok(())
+    }),
+    ..Hooks::NONE
+};
+
 /// What the condition does beyond stopping sound moves: it lasts 2 turns, counted down
 /// in step 22 of the end of the turn, and says so when it ends.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
@@ -77,18 +91,22 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     drag_out: None,
 };
 
+fn sound(battle: &Battle<'_>, id: MoveId) -> bool {
+    battle.patch.moves[id.as_str()]
+        .flags
+        .contains(&MoveFlag::Sound)
+}
+
 /// Whether a Pokémon's Throat Chop condition stops it using a move: it's there, and the
 /// move is a sound move.
-pub(crate) fn blocks(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> bool {
+fn blocks(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> bool {
     battle
         .state
         .pokemon(pokemon)
         .volatiles()
         .get::<ThroatChop>()
         .is_some()
-        && battle.patch.moves[id.as_str()]
-            .flags
-            .contains(&MoveFlag::Sound)
+        && sound(battle, id)
 }
 
 /// Stops a sound move as its user, under Throat Chop, is about to use it, and says so.

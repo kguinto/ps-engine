@@ -15,7 +15,8 @@
 //! what was noted, or 1 if that was 0, which nothing changes (`damage.rs`); type
 //! immunity and accuracy still apply.
 //!
-//! It also holds the state struct [`Counter`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Counter`], which serves both Counter and Mirror
+//! Coat: the matching variants of [`Volatile`](crate::Volatile) wrap it.
 
 use super::AttackHooks;
 use crate::Visibility;

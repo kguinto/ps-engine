@@ -13,8 +13,9 @@
 //!
 //! While it's there:
 //!
-//! - as each turn starts, the move is disabled (`next_turn.rs`), as Showdown's
-//!   `onDisableMove`; with nothing left, its holder Struggles (`moves/struggle.rs`);
+//! - as each turn starts, the move is disabled: Showdown's `onDisableMove`, in the
+//!   `DisableMove` event (`disable_move.rs`); with nothing left, its holder Struggles
+//!   (`moves/struggle.rs`);
 //! - the move, chosen before Disable started, is stopped as its holder goes to use it,
 //!   `cant|p1a: Dragapult|Disable|Body Slam`, taking no PP: Showdown's `onBeforeMove`,
 //!   at priority 7 (`move_checks.rs`).
@@ -22,12 +23,14 @@
 //! Cursed Body starts it too in Showdown, which isn't ported
 //! (`effects/abilities/cursedbody.rs`).
 //!
-//! It also holds the state struct [`Disable`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
+//! It also holds the state struct [`Disable`], which the matching variant of
+//! [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
+use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
@@ -83,6 +86,18 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     },
 };
 
+/// What the condition does at the moments the event runner runs: it disables its move
+/// as the turn starts.
+pub(crate) const EVENTS: Hooks = Hooks {
+    disable_move: Some(|battle, _, pokemon, disabled| {
+        if let Some(id) = self::disabled(battle, pokemon) {
+            disabled.disable(id);
+        }
+        Ok(())
+    }),
+    ..Hooks::NONE
+};
+
 /// What the condition does beyond disabling and stopping its move: it counts down at
 /// the end of the turn, and says so when it ends.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
@@ -116,8 +131,8 @@ fn disabled(battle: &Battle<'_>, pokemon: PokemonId) -> Option<MoveId> {
         .map(|disable| disable.move_id)
 }
 
-/// Whether a Pokémon's Disable disables one of its moves as the turn starts.
-pub(crate) fn disables(battle: &Battle<'_>, pokemon: PokemonId, chosen: MoveId) -> bool {
+/// Whether a Pokémon's Disable stops one of its moves.
+fn disables(battle: &Battle<'_>, pokemon: PokemonId, chosen: MoveId) -> bool {
     disabled(battle, pokemon) == Some(chosen)
 }
 

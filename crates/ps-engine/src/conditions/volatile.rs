@@ -105,11 +105,17 @@ impl Volatile {
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
             Self::Charge(_) => &charge::EVENTS,
+            Self::ChoiceLock(_) => &choicelock::EVENTS,
+            Self::Disable(_) => &disable::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
             Self::Gem(_) => &gem::EVENTS,
             Self::HelpingHand(_) => &helpinghand::EVENTS,
+            Self::Imprison(_) => &imprison::EVENTS,
             Self::Metronome(_) => &metronome::EVENTS,
+            Self::Taunt(_) => &taunt::EVENTS,
+            Self::ThroatChop(_) => &throatchop::EVENTS,
+            Self::Torment(_) => &torment::EVENTS,
             _ => &Hooks::NONE,
         }
     }
