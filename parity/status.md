@@ -6,15 +6,15 @@
 
 | | |
 |---|---|
-| Scenarios matched | 393 of 1555 |
-| Battle engine scenarios matched | 181 of 194 |
+| Scenarios matched | 399 of 1557 |
+| Battle engine scenarios matched | 184 of 196 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 40 of 47 |
-| &emsp;in `attack/` | 100 of 106 |
+| &emsp;in `attack/` | 103 of 108 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 212 of 1361 |
-| &emsp;in `ability/` | 54 of 427 |
-| &emsp;in `item/` | 39 of 152 |
+| Effect scenarios matched | 215 of 1361 |
+| &emsp;in `ability/` | 55 of 427 |
+| &emsp;in `item/` | 41 of 152 |
 | &emsp;in `move/` | 109 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 233 of 331 |
-| Battle engine blocks not run | 0 | 207 |
-| Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 84 of 665 |
+| Battle engine methods run in full | 331 of 331 | 234 of 331 |
+| Battle engine blocks not run | 0 | 206 |
+| Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
+| Effects tested in full | 665 of 665 | 85 of 665 |
 
 ## Effects ported
 
@@ -38,9 +38,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 160 | 14 | 633 | 807 |
-| &emsp;Abilities | 61 | 6 | 248 | 315 |
-| &emsp;Items | 37 | 8 | 133 | 178 |
+| Effects with code | 162 | 14 | 631 | 807 |
+| &emsp;Abilities | 62 | 6 | 247 | 315 |
+| &emsp;Items | 38 | 8 | 132 | 178 |
 | &emsp;Moves | 48 | 0 | 232 | 280 |
 | &emsp;Conditions | 14 | 0 | 20 | 34 |
 
@@ -51,7 +51,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Infiltrator | 24 |
 | unported: ability: Static | 17 |
 | unported: ability: Commander | 15 |
-| unported: item: Leftovers | 13 |
+| unported: item: Leftovers | 15 |
 | unported: ability: Disguise | 12 |
 | unported: move: Sandstorm | 11 |
 | unported: move: Sunny Day | 11 |
@@ -67,7 +67,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Sleep Talk | 8 |
 | unported: move: Solar Beam | 8 |
 | unported: move: Trick | 8 |
-| unported: ability: Symbiosis | 7 |
 | unported: ability: Synchronize | 7 |
 | unported: item: Leppa Berry | 7 |
 | unported: move: Copycat | 7 |
@@ -77,6 +76,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Toxic | 7 |
 | unported: Yawn's drowsiness | 6 |
 | unported: ability: Effect Spore | 6 |
+| unported: item: Gengarite | 6 |
 | unported: move: Aurora Veil | 6 |
 | unported: move: Dragon Darts | 6 |
 | unported: move: Encore | 6 |
@@ -86,6 +86,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Mean Look | 6 |
 | unported: move: Shell Side Arm | 6 |
 | unported: move: Spikes | 6 |
+| unported: move: Terrain Pulse | 6 |
 | unported: ability: Cute Charm | 5 |
 | unported: ability: Emergency Exit | 5 |
 | unported: ability: Imposter | 5 |
@@ -95,7 +96,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Steadfast | 5 |
 | unported: ability: Swarm | 5 |
 | unported: item: Floettite | 5 |
-| unported: item: Gengarite | 5 |
 | unported: item: Mental Herb | 5 |
 | unported: item: Mirror Herb | 5 |
 | unported: move: Ally Switch | 5 |
@@ -105,7 +105,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Raging Bull | 5 |
 | unported: move: Skill Swap | 5 |
 | unported: move: Spiky Shield | 5 |
-| unported: move: Terrain Pulse | 5 |
 | unported: move: Transform | 5 |
 | unported: move: Weather Ball | 5 |
 | unported: ability: Armor Tail | 4 |
@@ -122,7 +121,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Sticky Hold | 4 |
 | unported: ability: Unburden | 4 |
 | unported: ability: Water Bubble | 4 |
-| unported: item: Air Balloon | 4 |
+| unported: item: Lum Berry | 4 |
 | unported: item: Victreebelite | 4 |
 | unported: move: Acupressure | 4 |
 | unported: move: Baneful Bunker | 4 |
@@ -166,7 +165,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Black Belt | 3 |
 | unported: item: Eelektrossite | 3 |
 | unported: item: Focus Band | 3 |
-| unported: item: Lum Berry | 3 |
 | unported: item: Meganiumite | 3 |
 | unported: item: Meowsticite | 3 |
 | unported: item: Metagrossite | 3 |
@@ -248,6 +246,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: White Smoke | 2 |
 | unported: item: Adrenaline Orb | 2 |
 | unported: item: Big Root | 2 |
+| unported: item: Cheri Berry | 2 |
 | unported: item: Eject Button | 2 |
 | unported: item: Electric Seed | 2 |
 | unported: item: Flame Orb | 2 |
@@ -279,6 +278,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Final Gambit | 2 |
 | unported: move: First Impression | 2 |
 | unported: move: Grass Knot | 2 |
+| unported: move: Grassy Glide | 2 |
 | unported: move: Hard Press | 2 |
 | unported: move: Heal Bell | 2 |
 | unported: move: Heat Crash | 2 |
@@ -373,7 +373,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Chandelurite | 1 |
 | unported: item: Charizardite X | 1 |
 | unported: item: Charizardite Y | 1 |
-| unported: item: Cheri Berry | 1 |
 | unported: item: Chesnaughtite | 1 |
 | unported: item: Chesto Berry | 1 |
 | unported: item: Chimechite | 1 |
@@ -453,7 +452,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Flying Press | 1 |
 | unported: move: Freeze-Dry | 1 |
 | unported: move: Glaive Rush | 1 |
-| unported: move: Grassy Glide | 1 |
 | unported: move: Grav Apple | 1 |
 | unported: move: Guard Split | 1 |
 | unported: move: Guard Swap | 1 |
@@ -532,7 +530,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Swarm | 9 |
 | unported: item: Leek | 9 |
 | unported: item: Poison Barb | 9 |
+| unported: item: Twisted Spoon | 9 |
 | unported: ability: Commander | 8 |
+| unported: ability: Competitive | 8 |
 | unported: ability: Plus | 8 |
 | unported: ability: Poison Point | 8 |
 | unported: ability: Poison Touch | 8 |
@@ -544,14 +544,12 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Focus Band | 8 |
 | unported: item: Lum Berry | 8 |
 | unported: item: Persim Berry | 8 |
-| unported: item: Twisted Spoon | 8 |
-| unported: ability: Competitive | 7 |
 | unported: ability: Cute Charm | 7 |
 | unported: ability: Disguise | 7 |
 | unported: ability: Oblivious | 7 |
 | unported: ability: Own Tempo | 7 |
 | unported: ability: Sniper | 7 |
-| unported: ability: Symbiosis | 7 |
+| unported: ability: Soundproof | 7 |
 | unported: ability: Telepathy | 7 |
 | unported: item: Big Root | 7 |
 | unported: item: Eject Button | 7 |
@@ -561,19 +559,20 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Hunger Switch | 6 |
 | unported: ability: Magic Bounce | 6 |
 | unported: ability: Sand Rush | 6 |
-| unported: ability: Soundproof | 6 |
 | unported: ability: Strong Jaw | 6 |
 | unported: item: Binding Band | 6 |
 | unported: item: Black Belt | 6 |
 | unported: item: Flame Orb | 6 |
 | unported: item: Grassy Seed | 6 |
 | unported: item: Meowsticite | 6 |
+| unported: item: Muscle Band | 6 |
 | unported: item: Spell Tag | 6 |
 | unported: ability: Adaptability | 5 |
 | unported: ability: Anger Point | 5 |
 | unported: ability: Corrosion | 5 |
 | unported: ability: Illusion | 5 |
 | unported: ability: Moody | 5 |
+| unported: ability: Natural Cure | 5 |
 | unported: ability: Protean | 5 |
 | unported: ability: Sharpness | 5 |
 | unported: ability: Shed Skin | 5 |
@@ -585,7 +584,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Cheri Berry | 5 |
 | unported: item: Froslassite | 5 |
 | unported: item: Leppa Berry | 5 |
-| unported: item: Muscle Band | 5 |
+| unported: item: Shed Shell | 5 |
 | unported: item: Tatsugirinite | 5 |
 | unported: item: Toxic Orb | 5 |
 | unported: item: Wise Glasses | 5 |
@@ -593,38 +592,38 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Forecast | 4 |
 | unported: ability: Gale Wings | 4 |
 | unported: ability: Harvest | 4 |
+| unported: ability: Healer | 4 |
 | unported: ability: Heavy Metal | 4 |
 | unported: ability: Hydration | 4 |
 | unported: ability: Imposter | 4 |
 | unported: ability: Klutz | 4 |
 | unported: ability: Leaf Guard | 4 |
 | unported: ability: Multiscale | 4 |
-| unported: ability: Natural Cure | 4 |
 | unported: ability: Punk Rock | 4 |
 | unported: ability: Sticky Hold | 4 |
 | unported: ability: Vital Spirit | 4 |
 | unported: ability: Water Absorb | 4 |
-| unported: item: Air Balloon | 4 |
 | unported: item: Dragon Fang | 4 |
 | unported: item: Electric Seed | 4 |
 | unported: item: Fairy Feather | 4 |
 | unported: item: Gengarite | 4 |
 | unported: item: Hard Stone | 4 |
+| unported: item: Leftovers | 4 |
 | unported: item: Light Ball | 4 |
 | unported: item: Miracle Seed | 4 |
 | unported: item: Mirror Herb | 4 |
+| unported: item: Misty Seed | 4 |
 | unported: item: Pecha Berry | 4 |
 | unported: item: Sharp Beak | 4 |
-| unported: item: Shed Shell | 4 |
 | unported: item: Steelixite | 4 |
 | unported: item: Victreebelite | 4 |
 | unported: item: Weakness Policy | 4 |
+| unported: item: Zoom Lens | 4 |
 | unported: ability: Cheek Pouch | 3 |
 | unported: ability: Cud Chew | 3 |
 | unported: ability: Dry Skin | 3 |
 | unported: ability: Emergency Exit | 3 |
 | unported: ability: Gooey | 3 |
-| unported: ability: Healer | 3 |
 | unported: ability: Long Reach | 3 |
 | unported: ability: Mega Launcher | 3 |
 | unported: ability: Merciless | 3 |
@@ -646,9 +645,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Cameruptite | 3 |
 | unported: item: Garchompite Z | 3 |
 | unported: item: Houndoominite | 3 |
-| unported: item: Leftovers | 3 |
 | unported: item: Metal Coat | 3 |
-| unported: item: Misty Seed | 3 |
 | unported: item: Never-Melt Ice | 3 |
 | unported: item: Psychic Seed | 3 |
 | unported: item: Rawst Berry | 3 |
@@ -657,7 +654,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Scizorite | 3 |
 | unported: item: Silver Powder | 3 |
 | unported: item: Soft Sand | 3 |
-| unported: item: Zoom Lens | 3 |
+| unported: item: Tyranitarite | 3 |
 | unported: ability: Aftermath | 2 |
 | unported: ability: Bulletproof | 2 |
 | unported: ability: Contrary | 2 |
@@ -696,7 +693,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Metagrossite | 2 |
 | unported: item: Salamencite | 2 |
 | unported: item: Sharpedonite | 2 |
-| unported: item: Tyranitarite | 2 |
 | unported: item: Venusaurite | 2 |
 | unported: ability: Analytic | 1 |
 | unported: ability: Anticipation | 1 |
@@ -1122,11 +1118,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/sweet-veil-blocks-rest | match |
 | ability/sweet-veil-blocks-sleep | unported: move: Poison Powder |
 | ability/swift-swim-doubles-speed | unported: move: Rain Dance |
-| ability/symbiosis-cannot-give-mega-stone | unported: ability: Symbiosis |
-| ability/symbiosis-not-to-leaving-ally | unported: ability: Symbiosis |
-| ability/symbiosis-passes-choice-scarf | unported: ability: Symbiosis |
-| ability/symbiosis-passes-item | unported: ability: Symbiosis |
-| ability/symbiosis-without-item | unported: ability: Symbiosis |
+| ability/symbiosis-cannot-give-mega-stone | unported: item: Gengarite |
+| ability/symbiosis-not-to-leaving-ally | unported: item: Leftovers |
+| ability/symbiosis-passes-choice-scarf | match |
+| ability/symbiosis-passes-item | unported: item: Leftovers |
+| ability/symbiosis-without-item | unported: item: Cheri Berry |
 | ability/synchronize-does-not-pass-sleep | unported: ability: Synchronize |
 | ability/synchronize-ignores-toxic-spikes | unported: ability: Synchronize |
 | ability/synchronize-passes-burn-back | unported: ability: Synchronize |
@@ -1221,7 +1217,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/move-retargets-when-its-target-faints | match |
 | attack/muddy-water-lowers-accuracy-only-sometimes | match |
 | attack/multi-hit-move-knocks-out-with-its-first-hit | match |
-| attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | unported: ability: Symbiosis |
+| attack/multi-hit-move-stops-when-symbiosis-gives-air-balloon | match |
+| attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-once | match |
+| attack/multi-hit-move-stops-when-tied-symbiosis-holders-give-air-balloon-twice | match |
 | attack/neutral-hit | match |
 | attack/normal-gem-and-helping-hand | match |
 | attack/normal-gem-and-substitute | match |
@@ -1358,8 +1356,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | condition/two-turn-move-with-no-foe-standing | unported: move: Solar Beam |
 | item/adrenaline-orb-kept-at-top-speed | unported: item: Adrenaline Orb |
 | item/adrenaline-orb-on-intimidate | unported: item: Adrenaline Orb |
-| item/air-balloon-pops-behind-substitute | unported: item: Air Balloon |
-| item/air-balloon-pops-when-hit | unported: item: Air Balloon |
+| item/air-balloon-pops-behind-substitute | match |
+| item/air-balloon-pops-when-hit | match |
 | item/aspear-berry-cures-freeze | unported: item: Aspear Berry |
 | item/assault-vest-leaves-only-struggle | match |
 | item/assault-vest-weakens-special | match |
@@ -1809,7 +1807,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/grass-knot-on-heavy-targets | unported: move: Grass Knot |
 | move/grass-knot-on-light-targets | unported: move: Grass Knot |
 | move/grassy-glide-first-in-grassy-terrain | unported: move: Grassy Glide |
-| move/grassy-glide-no-priority-in-the-air | unported: item: Air Balloon |
+| move/grassy-glide-no-priority-in-the-air | unported: move: Grassy Glide |
 | move/grassy-terrain-from-grassy-surge | match |
 | move/grassy-terrain-heals-and-ends | match |
 | move/grassy-terrain-weakens-earthquake | match |
@@ -2146,9 +2144,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/teatime-everyone-eats | unported: item: Leftovers |
 | move/teatime-fails-without-berries | unported: move: Teatime |
 | move/teatime-misses-pokemon-out-of-reach | unported: item: Oran Berry |
-| move/teatime-symbiosis-giver-has-nothing-left-to-eat | unported: ability: Symbiosis |
+| move/teatime-symbiosis-giver-has-nothing-left-to-eat | unported: item: Lum Berry |
 | move/temper-flare-stronger-after-failing | unported: move: Temper Flare |
-| move/terrain-pulse-in-the-air | unported: item: Air Balloon |
+| move/terrain-pulse-in-the-air | unported: move: Terrain Pulse |
 | move/terrain-pulse-on-electric-terrain | unported: move: Terrain Pulse |
 | move/terrain-pulse-on-grassy-terrain | unported: move: Terrain Pulse |
 | move/terrain-pulse-on-misty-terrain | unported: move: Terrain Pulse |

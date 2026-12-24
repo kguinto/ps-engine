@@ -18,7 +18,6 @@ pub(super) const HOOKS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-#[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
 fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let pokemon = battle.state.pokemon(holder);
     let max = u32::from(pokemon.stats().hp);
@@ -28,6 +27,5 @@ fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     }
     let berry = Effect::Item(ItemId::new("sitrusberry").expect("an item"));
     battle.heal(holder, max / 4, (berry, holder));
-    battle.use_up_item(holder);
-    Ok(())
+    battle.use_up_item(holder)
 }

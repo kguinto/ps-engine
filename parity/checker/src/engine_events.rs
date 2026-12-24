@@ -88,6 +88,15 @@ pub enum EngineEvent {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         numbers: Vec<u32>,
     },
+    /// Something unsupported, met where the engine couldn't return an error at once. The
+    /// step carried on to the next check for waiting effects, or its end, and stopped
+    /// with it there.
+    Unsupported {
+        /// Where in the engine's log.
+        at: usize,
+        /// The error, as the engine words it.
+        text: String,
+    },
 }
 
 /// One thing in an order, with what put it there. A part the sort doesn't use is left
@@ -137,7 +146,8 @@ impl EngineEvent {
             | Self::Damage { at, .. }
             | Self::Roll { at, .. }
             | Self::Order { at, .. }
-            | Self::Tie { at, .. } => *at,
+            | Self::Tie { at, .. }
+            | Self::Unsupported { at, .. } => *at,
         }
     }
 }
@@ -239,6 +249,10 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
                 },
             }
         }
+        TraceEvent::Unsupported { at, error } => EngineEvent::Unsupported {
+            at: place(at),
+            text: error.to_string(),
+        },
         // A kind of event this doesn't know yet, from a newer engine, is left out rather
         // than stopping the view.
         _ => return None,
@@ -358,6 +372,9 @@ fn change_text(change: &Change) -> String {
             format!("{} ability {from} → {to}", who(pokemon))
         }
         Change::ItemUsedUp { pokemon, item } => format!("{} used up {item}", who(pokemon)),
+        Change::ItemGiven { from, to, item } => {
+            format!("{} gave {item} to {}", who(from), who(to))
+        }
         Change::Status { pokemon, status } => format!("{} status {status:?}", who(pokemon)),
         Change::StatusCured { pokemon, status } => {
             format!("{} status {status:?} cured", who(pokemon))
