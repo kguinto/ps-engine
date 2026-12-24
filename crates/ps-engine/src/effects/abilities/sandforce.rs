@@ -1,5 +1,6 @@
 //! Sand Force: raises the power of its holder's Rock, Ground and Steel moves by 30% in a
-//! sandstorm, and keeps the sandstorm from hurting it (`conditions/weather.rs`).
+//! sandstorm, and keeps the sandstorm from hurting it: its `onImmunity`, which the event
+//! runner runs (`status_immunity.rs`).
 
 use crate::TypeName;
 use crate::arithmetic::Modifier;
@@ -18,5 +19,6 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok((sand && kind).then_some(Modifier::of(5325)))
         },
     }),
+    immunity: Some(super::SANDSTORM_IMMUNITY),
     ..Hooks::NONE
 };

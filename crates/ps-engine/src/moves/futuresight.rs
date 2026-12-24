@@ -34,7 +34,7 @@
 
 use std::borrow::Cow;
 
-use super::{AttackHooks, Usable};
+use super::{AttackHooks, IgnoredImmunity, Usable};
 use crate::Visibility;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
@@ -193,7 +193,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         hooks: None,
         attack: None,
         kind: Some(data.r#type),
-        ignores_immunity: false,
+        ignored_immunity: IgnoredImmunity::None,
     };
     battle.start_landing_move(source);
     let name = Effect::Move(id()).name();

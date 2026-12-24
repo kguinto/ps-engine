@@ -2,8 +2,10 @@
 //! `cureStatus`.
 //!
 //! A status starts only on a Pokémon on the field with HP left. One that has the status
-//! already fails, as does one whose type can't have it (`type_chart.rs`). Then effects
-//! may stop it (`status_guards.rs`): Insomnia, Sweet Veil, Safeguard and the terrains.
+//! already fails, as does one whose type can't have it (`type_chart.rs`) or that an
+//! effect makes immune, as the sun to freezing (the `Immunity` event,
+//! `status_immunity.rs`). Then effects may stop it (`status_guards.rs`): Insomnia, Sweet
+//! Veil, Safeguard and the terrains.
 //! Showdown says why only for some causes: a status move such as Will-O-Wisp is told it
 //! failed or the target is immune, where a side effect is told nothing. Last, the status
 //! starts (`state/writes/status.rs`) and says so, naming the ability that gave it, or for
@@ -24,6 +26,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Status};
 use crate::id::status_condition;
 use crate::status_guards::Refusal;
+use crate::status_immunity::{self, ImmunityTo};
 use crate::type_chart;
 use crate::{Arg, Effect, LineKind, PokemonId, StatusId, StepError, Tag, conditions};
 
@@ -116,7 +119,15 @@ impl Battle<'_> {
             }
             return Ok(Outcome::Failed);
         }
-        if type_chart::immune_to_status(status, pokemon.types()) {
+        // Showdown asks about toxic as plain poison.
+        let asked = if status == StatusId::Tox {
+            StatusId::Psn
+        } else {
+            status
+        };
+        if type_chart::immune_to_status(status, pokemon.types())
+            || status_immunity::made_immune(self, target, ImmunityTo::Status(asked))?
+        {
             if by_move.is_some() {
                 self.add_immune(target);
             }

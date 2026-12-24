@@ -14,7 +14,8 @@
 //! as Tri Attack's (`moves/triattack.rs`). Burn, paralysis, sleep and toxic poison can
 //! start; plain poison and freeze aren't ported, so if one would start, the battle
 //! stops. Whether a status could start is checked first: a type immune to it, the sun
-//! for freeze, and Immunity for poison stop it without stopping the battle.
+//! for freeze (as the status is tried, `set_status.rs`), and Immunity for poison stop it
+//! without stopping the battle.
 //!
 //! Shield Dust keeps only the side effects on the user. Sheer Force takes away both the
 //! side effects and the changes to the user's stats, unless the move has no side effects
@@ -27,7 +28,6 @@ use std::borrow::Cow;
 use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
 use crate::battle::Battle;
-use crate::conditions::Weather;
 use crate::conditions::{Flinch, Volatile, confusion};
 use crate::damage::Hit;
 use crate::effects;
@@ -238,16 +238,15 @@ fn boost(
 }
 
 /// Whether a status could start on the target, as far as the effects the engine has
-/// can say: Showdown's `setStatus` up to its `SetStatus` event. A Pokémon that already
-/// has a status can't get another.
+/// can say before trying: a Pokémon that already has a status can't get another, nor
+/// can a type immune to it, nor a Pokémon with Immunity get poisoned. Whether an effect
+/// makes it immune, as the sun to freezing, is asked as the status is tried
+/// (`set_status.rs`).
 fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
     let target = battle.state.pokemon(hit.target);
     let immune = type_chart::immune_to_status(status, target.types())
-        || match status {
-            StatusId::Frz => battle.state.field().weather_is(Weather::SunnyDay),
-            StatusId::Psn | StatusId::Tox => battle.has_ability(hit.target, "immunity"),
-            _ => false,
-        };
+        || (matches!(status, StatusId::Psn | StatusId::Tox)
+            && battle.has_ability(hit.target, "immunity"));
     target.hp() > 0 && target.status().is_none() && !immune
 }
 
