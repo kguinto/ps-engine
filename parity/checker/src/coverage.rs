@@ -28,7 +28,7 @@ pub struct Coverage {
     pub excluded: Vec<Exclusion>,
     /// What people call the effects, from ps-data. A condition only has an id.
     pub names: BTreeMap<String, Name>,
-    /// How the random battles went when `parity/status.json` was last written.
+    /// How the random battles went when `status.json` was last written.
     pub random: Random,
     /// What the scenarios the engine matches run. Not measured in data from before it was.
     #[serde(default)]
@@ -50,12 +50,19 @@ pub struct Name {
 }
 
 impl Coverage {
-    /// Reads the repo's files.
+    /// Reads the repo's files, and the status files made from them.
     ///
     /// # Errors
     ///
     /// If one can't be read.
     pub fn read(repo: &Repo) -> Result<Self, String> {
+        if !repo.exercised().exists() || !repo.status().exists() {
+            return Err(format!(
+                "{} has no status yet: run `cargo xtask parity check --write`, then \
+                 `cargo xtask parity coverage`",
+                repo.status_folder().display()
+            ));
+        }
         let excluded = exclusions(repo)?;
         let exercised: Exercised = read_json(&repo.exercised())?;
         let status: Status = read_json(&repo.status())?;
@@ -261,17 +268,31 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_files_in_the_repo_can_be_read() {
+    fn what_comes_from_the_repo_and_game_data_can_be_read() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let coverage = Coverage::read(&Repo::at(&root)).unwrap();
-        assert!(!coverage.excluded.is_empty());
-        assert_eq!(coverage.name("item:leftovers"), "Leftovers");
-        assert_eq!(coverage.name("condition:brn"), "brn");
-        assert_eq!(coverage.ported["condition:par"], Porting::Ported);
-        let exercised = coverage.exercised;
-        // Leftovers is what this scenario is for, so if it didn't run, something is wrong.
-        let effects = exercised.effects_in("turn/leftovers-fastest-first");
-        assert!(effects.subjects.contains(&"item:leftovers"));
-        assert!(!effects.others.contains(&"item:leftovers"));
+        assert!(!exclusions(&Repo::at(&root)).unwrap().is_empty());
+        let names = Coverage {
+            names: ["item:leftovers"]
+                .into_iter()
+                .filter_map(|effect| Some((effect.to_owned(), name(effect)?)))
+                .collect(),
+            ..Coverage::default()
+        };
+        assert_eq!(names.name("item:leftovers"), "Leftovers");
+        assert_eq!(names.name("condition:brn"), "brn");
+        assert!(
+            ps_engine::effects_with_code()
+                .any(|(effect, porting)| effect == "condition:par" && porting == Porting::Ported)
+        );
+    }
+
+    #[test]
+    fn missing_status_files_say_how_to_make_them() {
+        let root = std::env::temp_dir().join(format!("parity-coverage-{}", std::process::id()));
+        let why = Coverage::read(&Repo::at(&root)).unwrap_err();
+        assert!(
+            why.contains("run `cargo xtask parity check --write`"),
+            "{why}"
+        );
     }
 }

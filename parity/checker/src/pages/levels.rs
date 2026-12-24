@@ -5,7 +5,7 @@
 //!
 //! Ported is what the engine says of each effect (`ps_engine::effects_with_code`): an effect
 //! that needs nothing yet in the battles it can play (quiet) counts as ported. Verified comes
-//! from `parity/verified.json` (`verified.rs`). In data from before either was counted, it's
+//! from `verified.json` (`verified.rs`). In data from before either was counted, it's
 //! shown as not counted, rather than as none.
 
 use std::fmt::Write;

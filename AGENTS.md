@@ -21,13 +21,11 @@ but much else isn't supported yet.
 | `parity/harness` | TypeScript that runs inside Showdown and writes down what it does |
 | `parity/scenarios` | Battles to play on both Showdown and the engine |
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
-| `parity/status.md` | How much matches, written by `cargo xtask parity check --write` |
 | `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, or that the maintainer left out for now, so it isn't counted. Everything else is: ask before adding to it |
-| `parity/exercised.json` | Which code of effects, and of Showdown's battle engine, the scenarios run, which ways their rolls went, and what they miss. Random battles don't count, except for the damage roll. Written by `cargo xtask parity coverage` |
-| `parity/verified.json` | The same, from only the scenarios the engine matches: what's verified. Random battles never count. Written by `cargo xtask parity coverage`, from `parity/status.json` |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
-| `.githooks` | Git hooks, installed with `cargo xtask hooks install` |
+| `.cache/parity/status` | How parity stands, made from the rest, so never committed: `status.md` and `status.json` (how much matches), written by `cargo xtask parity check --write`; `exercised.json` (which code of effects, and of Showdown's battle engine, the scenarios run, which ways their rolls went, and what they miss; random battles don't count, except for the damage roll) and `verified.json` (the same from only the scenarios the engine matches), written by `cargo xtask parity coverage`. CI makes them for every commit and keeps them as the `parity-status-<commit>` artifact; the site shows `main`'s as its [status page](https://ps-engine-parity.pages.dev/status.html) |
+| `.github/scripts` | Scripts that CI's workflows run |
 
 Game data comes from [ps-data](https://github.com/kguinto/ps-data), pinned to a
 commit in `Cargo.toml`. Don't copy its data into this repo, and don't move the
@@ -55,9 +53,6 @@ Run the checks before you call a change done; CI runs all of them too.
 `rust-toolchain.toml` sets the Rust version. `cargo nextest`,
 `cargo deny` and `actionlint` are separate installs.
 
-After cloning, run `cargo xtask hooks install` once. Its pre-commit hook updates
-`parity/status.md` when a commit touches the engine or the parity files.
-
 To get the versions of Showdown the engine is checked against (needs git, and
 Node 26 or newer):
 
@@ -78,16 +73,16 @@ Showdown's source.
 ```sh
 cargo xtask parity record turn/leftovers-fastest-first  # after adding or changing one
 cargo xtask parity record                               # every scenario, and 1,000 random battles
-cargo xtask parity coverage                             # update parity/exercised.json, verified.json and the engine's effect list
+cargo xtask parity coverage                             # update exercised.json, verified.json and the engine's effect list
 cargo xtask parity check                                # compare the engine with the recordings
-cargo xtask parity check --write                        # and update parity/status.md
+cargo xtask parity check --write                        # and update status.md and status.json
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
 cargo xtask parity check --wasm                         # the same, as WebAssembly, with Wasmtime
 cargo xtask parity fingerprint <file> [--same-as <file>]  # hash all the engine gives back, to compare runs
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
 cargo xtask parity views                                # pages for every scenario and effect
 cargo xtask parity views --data <folder>                # only their data, as CI does
-cargo xtask parity site main <data> <folder>            # the website of views, from that data
+cargo xtask parity site main <data> <folder> [<status.md>]  # the website of views, from that data
 cargo xtask parity site preview <data> <folder> ...     # a PR's website, with only what differs from main
 ```
 
@@ -100,14 +95,27 @@ critical hit, `cargo xtask parity find-seed <scenario>` finds a seed that gives 
 recording afterwards, with `cargo xtask parity view`, to make sure it shows what the scenario
 is for.
 
-After adding or changing a scenario, also run `cargo xtask parity coverage`, which updates
-`parity/exercised.json`. CI fails if it's out of date. It needs the random battles, so record
-everything once first. When the scenarios that match change, run it after
-`cargo xtask parity check --write`, which it reads, and then that again: it updates
-`parity/verified.json`, which the status page shows.
+The files that say how parity stands (`status.md`, `status.json`, `exercised.json` and
+`verified.json`) aren't committed, so a PR never regenerates them, even after merging `main`.
+CI makes them for each commit, compares them with the base's, and puts the comparison in a
+comment on the PR and in the parity job's summary. To see them locally, they go in
+`.cache/parity/status/`: record everything once, then run `cargo xtask parity check --write`,
+`cargo xtask parity coverage` (which reads the status, to tell what's verified), and
+`cargo xtask parity check --write` again (the status page shows what's verified). A plain
+`cargo xtask parity check` compares with the last status written there.
+
+To read a commit's numbers from CI, such as a PR's head (any commit with a finished parity
+job):
+
+```sh
+sha=<commit>; run=$(gh run list -w ci.yml -c "$sha" --json databaseId -q '.[0].databaseId')
+gh run download "$run" -n "parity-status-$sha" -D "/tmp/parity-$sha"
+cat "/tmp/parity-$sha/comparison.md"   # the PR comment's counts; status.md has everything
+```
 
 The random battles are kept in `.cache/`, because their numbers are enough to make them
-again. A scenario that has matched must keep matching.
+again. A scenario that has matched must keep matching: CI fails if one that matched on the
+base no longer does, or if something verified there no longer is.
 
 ## Rules
 
@@ -136,7 +144,7 @@ again. A scenario that has matched must keep matching.
 - **Keep the docs current.** When a change affects something the README, this
   file or a doc comment describes, update it in the same change. The README
   describes the engine at the level of mechanics and never lists which moves,
-  abilities or items are ported (`parity/status.md` has the counts); a move named
+  abilities or items are ported (the [status page](https://ps-engine-parity.pages.dev/status.html) has the counts); a move named
   as an example of a mechanic is fine. A PR changes it only when it adds a new
   kind of mechanic, or makes a claim in it untrue. The crate-level doc in
   `crates/ps-engine/src/lib.rs` follows the same rule.

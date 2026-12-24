@@ -1,4 +1,4 @@
-// Tests how measurements become an effect's entry in `parity/exercised.json`, with
+// Tests how measurements become an effect's entry in `exercised.json`, with
 // measurements made by hand over a small script.
 
 import assert from 'node:assert/strict';

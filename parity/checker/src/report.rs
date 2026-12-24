@@ -1,10 +1,12 @@
 //! The status page: how much of Showdown's behavior the engine matches.
 //!
-//! `parity/status.json` keeps each scenario's verdict and a summary of the random
-//! battles, and `parity/status.md` shows them, with a link to the site that shows each
-//! scenario step by step. Both are in the repo, so a change
-//! shows what it affected. A scenario that matched has to keep matching, and the
-//! number of random battles that match can't go down.
+//! `status.json` keeps each scenario's verdict and a summary of the random
+//! battles, and `status.md` shows them, with a link to the site that shows each
+//! scenario step by step. Neither is in the repo: they're made from it, in
+//! `.cache/parity/status/`. CI keeps them for each commit as an artifact, compares a pull
+//! request's with its base's, and the site shows `main`'s as its status page. A scenario
+//! that matched has to keep matching, and the number of random battles that match can't
+//! go down.
 //!
 //! Both this page and the comment on a pull request count scenarios overall, then
 //! separately for the battle engine and for effects, folder by folder

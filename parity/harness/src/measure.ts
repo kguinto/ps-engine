@@ -8,7 +8,7 @@
 //
 // It also watches each battle's rolls (outcomes.ts), and counts which ways they went.
 //
-// What ran in the scenarios the engine matches is kept apart too, for `parity/verified.json`.
+// What ran in the scenarios the engine matches is kept apart too, for `verified.json`.
 
 import { readFileSync } from 'node:fs';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
