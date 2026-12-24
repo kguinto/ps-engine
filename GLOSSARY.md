@@ -53,6 +53,13 @@ _Avoid_: result (that's a **verdict**), roll (that's the random result, not its 
 Run by scenarios whose **verdict** is a **match**, rather than only by scenarios on Showdown. An effect is verified when a scenario written to test it matches, every block of its code runs in a matching scenario, and its rolls give every **outcome** they need there. A method of the battle engine is verified when every block of it runs in a matching scenario. Random battles never count.
 _Avoid_: checked, covered
 
+**Battle engine scenarios**:
+The scenarios in the folders `start`, `turn`, `attack` and `choice`, which test the battle engine itself rather than one effect. The status page counts them apart from **effects scenarios**. The list of folders is in `parity/checker/src/scenario_kinds.rs`.
+_Avoid_: core scenarios
+
+**Effects scenarios**:
+The scenarios in the folders `ability`, `item`, `move`, `condition` and `mega-stone`, which test one effect or a group that works the same way.
+
 ## The battle engine
 
 **Condition**:
