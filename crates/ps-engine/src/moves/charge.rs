@@ -15,10 +15,10 @@
 //! ported.
 
 use super::MoveHooks;
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, Charge, ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hook, Hooks};
-use crate::modifier::Modifier;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, TypeName};
 
 /// What the condition does beyond doubling power: it lasts until it's used up.

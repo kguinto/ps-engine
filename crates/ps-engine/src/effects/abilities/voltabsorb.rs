@@ -5,6 +5,7 @@
 //! move's user as its source, `[of]`. Mold Breaker would ignore it, but isn't ported.
 
 use crate::TypeName;
+use crate::arithmetic::hp_share;
 use crate::effects::Hooks;
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -18,7 +19,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             "voltabsorb",
             |battle, holder, user, ability| {
                 let max = u32::from(battle.state.pokemon(holder).stats().hp);
-                Ok(battle.heal(holder, (max / 4).max(1), (ability, user)) > 0)
+                Ok(battle.heal(holder, hp_share(max, 1, 4), (ability, user)) > 0)
             },
         )
     }),

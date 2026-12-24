@@ -8,8 +8,8 @@
 
 use ps_data::MoveCategory;
 
+use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyAccuracy};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_accuracy: Some(ModifyAccuracy {

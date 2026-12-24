@@ -9,6 +9,7 @@
 //! substitute took (`moves/substitute.rs`). Draining heals by a share of each hit's
 //! damage, as Showdown's `heal` for `drain`.
 
+use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
 use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, Tag};
@@ -25,7 +26,7 @@ pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable, 
     } else if data.mind_blown_recoil == Some(true) {
         half_hp_recoil(battle, user, usable.id);
     } else if let Some((numerator, denominator)) = data.recoil {
-        let amount = ((dealt * numerator * 2 + denominator) / (denominator * 2)).max(1);
+        let amount = hp_share_rounded(dealt, numerator, denominator);
         let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
         battle.damage(user, amount, Some((recoil, user)));
     }

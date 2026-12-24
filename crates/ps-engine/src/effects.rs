@@ -46,10 +46,10 @@ use std::borrow::Cow;
 
 use ps_data::SecondaryEffect;
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::damage::{Hit, Landed};
-use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};

@@ -26,9 +26,9 @@
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
-use crate::modifier::Modifier;
 use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};

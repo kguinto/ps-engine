@@ -3,8 +3,8 @@
 //! One of the final modifiers (Showdown's `onSourceModifyDamage`, `damage.rs`). Mold
 //! Breaker would ignore it, but isn't ported.
 
+use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyDamage};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {

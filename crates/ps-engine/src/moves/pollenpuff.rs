@@ -9,6 +9,7 @@
 //! Showdown also stops it at an ally if its user has Heal Block, which isn't ported.
 
 use super::AttackHooks;
+use crate::arithmetic::hp_share;
 use crate::{Arg, LineKind};
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
@@ -23,8 +24,12 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
             return Ok(());
         }
         // Showdown heals at least 1.
-        let amount = (max / 2).max(1);
-        battle.set_hp(target, hp.saturating_add(amount).min(max));
+        let amount = hp_share(max, 1, 2);
+        let healed = (u32::from(hp) + amount).min(u32::from(max));
+        battle.set_hp(
+            target,
+            u16::try_from(healed).expect("it's at most the maximum"),
+        );
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(target)),
             Arg::Hp(battle.hp_info(target)),

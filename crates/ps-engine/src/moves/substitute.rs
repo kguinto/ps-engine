@@ -102,11 +102,15 @@ pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId, by_shed_tail: bool
     partiallytrapped::end_silently(battle, user);
 }
 
-/// Takes HP from a Pokémon with no cause, at least 1, as Showdown's `directDamage`,
+/// Takes HP from a Pokémon with no cause, as Showdown's `directDamage`,
 /// which nothing can change: a substitute's maker, or Belly Drum's user. Neither can
 /// faint from it, as each has more HP than it gives, so it doesn't check for fainting.
 pub(crate) fn direct_damage(battle: &mut Battle<'_>, user: PokemonId, amount: u32) {
-    let amount = u16::try_from(amount.max(1)).unwrap_or(u16::MAX);
+    // Showdown does nothing for 0.
+    if amount == 0 {
+        return;
+    }
+    let amount = u16::try_from(amount).unwrap_or(u16::MAX);
     let hp = battle.state.pokemon(user).hp().saturating_sub(amount);
     battle.set_hp(user, hp);
     let args = vec![

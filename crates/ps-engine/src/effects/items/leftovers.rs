@@ -10,6 +10,7 @@
 //! the same recorded speed the terrain goes first, and holders otherwise go fastest first
 //! (`end_of_turn.rs`).
 
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects::{Hooks, Residual};
 use crate::{AbilityId, Arg, Effect, ItemId, LineKind, PokemonId};
@@ -37,5 +38,5 @@ fn heal(battle: &mut Battle<'_>, holder: PokemonId) {
     }
     let max = u32::from(battle.state.pokemon(holder).stats().hp);
     let item = Effect::Item(ItemId::new("leftovers").expect("an item"));
-    battle.heal(holder, (max / 16).max(1), (item, holder));
+    battle.heal(holder, hp_share(max, 1, 16), (item, holder));
 }

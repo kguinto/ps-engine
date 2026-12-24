@@ -7,10 +7,10 @@
 //! None is eaten for a hit on its holder's substitute, unless the move goes through it
 //! (`moves/substitute.rs`).
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::{Hit, Landed};
 use crate::effects::{Hooks, ModifierResult, ModifyDamage};
-use crate::modifier::Modifier;
 use crate::{Arg, Effect, ItemId, LineKind, PokemonId, Tag, TypeName};
 
 /// Each berry, and the type of hit it halves.

@@ -5,9 +5,10 @@
 //! `onWeather`, `conditions/weather.rs`), with `[from] ability: Solar Power` and its holder
 //! as the cause.
 
+use crate::arithmetic::Modifier;
+use crate::arithmetic::hp_share;
 use crate::conditions::Weather;
 use crate::effects::{Hooks, ModifyStat};
-use crate::modifier::Modifier;
 use crate::{AbilityId, Effect};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -21,7 +22,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         }
         let max = battle.state.pokemon(holder).stats().hp;
         let effect = Effect::Ability(AbilityId::new("solarpower").expect("an ability"));
-        battle.damage_by(holder, (max / 8).max(1), effect, holder);
+        battle.damage_by(holder, hp_share(max, 1, 8), effect, holder);
         Ok(())
     }),
     ..Hooks::NONE

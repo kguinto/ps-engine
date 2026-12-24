@@ -11,8 +11,8 @@
 //! Showdown has it do the same for Berry Juice, and double a berry's change to stats
 //! (`onChangeBoost`); neither Berry Juice nor any berry that changes stats is ported.
 
+use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyDamage};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {

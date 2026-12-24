@@ -12,6 +12,7 @@
 //! but Champions has no Heavy-Duty Boots.
 
 use super::MoveHooks;
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, SideCondition, StealthRock};
 use crate::{MoveId, PokemonId, StepError, TypeName, type_chart};
@@ -51,12 +52,11 @@ pub(crate) fn switch_in(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(
 
 /// An eighth of `max`, doubled or halved for each step, rounded down and at least 1.
 fn share(max: u32, steps: i8) -> u32 {
-    let amount = if steps >= 0 {
-        (max << steps) / 8
+    if steps >= 0 {
+        hp_share(max, 1 << steps, 8)
     } else {
-        max / (8 << -steps)
-    };
-    amount.max(1)
+        hp_share(max, 1, 8 << -steps)
+    }
 }
 
 #[cfg(test)]

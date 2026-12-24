@@ -5,8 +5,8 @@
 //! `onAnyBasePower`, at priority 20. With two on the field, only the first to act
 //! boosts a move. Aura Break would turn it around, but isn't in Champions.
 
+use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hook, Hooks};
-use crate::modifier::Modifier;
 use crate::{AbilityId, Arg, Effect, LineKind, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {

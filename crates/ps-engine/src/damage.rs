@@ -41,10 +41,10 @@ pub(crate) mod screens;
 mod stats;
 mod steps;
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{DragonCheer, Weather};
 use crate::effects;
-use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::type_chart;
 use crate::{

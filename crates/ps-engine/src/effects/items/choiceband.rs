@@ -4,8 +4,8 @@
 //! Showdown also clears the lock as its holder comes in; a Pokémon loses its conditions
 //! as it leaves the field anyway (`Pokemon::leave_field`).
 
+use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyStat};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     modify_atk: Some(ModifyStat {
