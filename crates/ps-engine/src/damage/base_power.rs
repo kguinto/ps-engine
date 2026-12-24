@@ -5,7 +5,9 @@
 //! (Fairy Aura), a gem's condition, Helping Hand, Charge and the terrain, and they go by
 //! priority, then their holders' recorded speed. Each multiplier is chained in turn, and
 //! a hook is given the chain so far, which Technician reads, as Showdown's
-//! `this.event.modifier`. The result is applied once, and the power is at least 1.
+//! `this.event.modifier`. The result is applied once. The power before it is at least
+//! 1, but the result can round down to 0, as a power of 1 halved does: the attack then
+//! does no damage, as Showdown's `getDamage` returns 0 there.
 //! `damage.rs` uses it, and the trace shows it as the `base-power` step.
 
 use super::Hit;
@@ -103,12 +105,15 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
         }
     }
     // A move's own code can work out its power, as Triple Axel's grows with each hit.
+    // Showdown makes it at least 1 before the event (`clampIntRange`), but not after:
+    // a result of 0 means no damage.
     let base = hit
         .usable
         .attack
         .and_then(|hooks| hooks.power)
-        .map_or(hit.usable.data.base_power, |power| power(battle, hit));
-    let power = modifier.apply(base).max(1);
+        .map_or(hit.usable.data.base_power, |power| power(battle, hit))
+        .max(1);
+    let power = modifier.apply(base);
     steps.push(changed("base-power", base, power, modifier, effects));
     power
 }
