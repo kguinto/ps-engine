@@ -35,11 +35,9 @@ pub(crate) use restrictions::{disable, trap};
 mod tests {
     use super::*;
     use crate::battle::Battle;
-    use crate::conditions::Volatile;
+    use crate::conditions::{MustRecharge, Volatile};
     use crate::pokemon::Trapping;
-    use crate::{
-        Locked, MoveId, MustRecharge, PokemonId, Position, Rolls, SideId, Slot, sample_battle,
-    };
+    use crate::{Locked, MoveId, PokemonId, Position, Rolls, SideId, Slot, sample_battle};
 
     const HOLDER: PokemonId = PokemonId {
         side: SideId::P1,

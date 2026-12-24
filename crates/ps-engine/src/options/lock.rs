@@ -44,8 +44,8 @@ pub(crate) fn locked_move(state: &BattleState, pokemon: PokemonId) -> Option<Loc
 mod tests {
     use super::*;
     use crate::battle::Battle;
-    use crate::conditions::Volatile;
-    use crate::{MoveId, MustRecharge, Rolls, SideId, TwoTurnMove, sample_battle};
+    use crate::conditions::{MustRecharge, TwoTurnMove, Volatile};
+    use crate::{MoveId, Rolls, SideId, sample_battle};
 
     const HOLDER: PokemonId = PokemonId {
         side: SideId::P1,
