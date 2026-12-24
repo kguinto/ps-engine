@@ -3,10 +3,14 @@
 //! It fails unless the ally has yet to move this turn, or came in this turn. It starts a
 //! condition on the ally that lasts until the end of the turn, which says so each time
 //! it's started, and again if it's used on the same ally twice. The condition makes
-//! the ally's attack half as strong again (`damage.rs`).
+//! the ally's attack half as strong again, at priority 10 in the `BasePower` event
+//! (`damage/base_power.rs`). Showdown multiplies by 1.5 again if it's used on the same
+//! Pokémon twice in a turn, which takes Instruct or Dancer; neither is ported.
 
 use super::MoveHooks;
 use crate::conditions::{ConditionHooks, HelpingHand, Volatile};
+use crate::effects::{BasePower, Hooks};
+use crate::modifier::Modifier;
 use crate::{Arg, LineKind, Tag};
 
 /// What the condition does beyond strengthening a move: it lasts until the end of the
@@ -17,6 +21,15 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     drag_out: None,
+};
+
+/// What the condition does to its holder's attack.
+pub(crate) const EVENTS: Hooks = Hooks {
+    base_power: Some(BasePower {
+        priority: 10,
+        run: |_, _, _, _| Ok(Some(Modifier::ONE_AND_A_HALF)),
+    }),
+    ..Hooks::NONE
 };
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {

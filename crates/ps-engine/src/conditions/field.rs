@@ -140,6 +140,15 @@ impl Terrain {
     pub(super) const fn hooks(self) -> &'static ConditionHooks {
         &terrain::HOOKS
     }
+
+    /// What it does at the moments the event runner runs (`event_runner.rs`).
+    #[expect(
+        clippy::unused_self,
+        reason = "every terrain's, asked of each as of other kinds"
+    )]
+    pub(crate) const fn events(self) -> &'static crate::effects::Hooks {
+        &terrain::EVENTS
+    }
 }
 
 impl ConditionKind for Terrain {

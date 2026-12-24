@@ -21,7 +21,11 @@
 //! condition on its user can act among them too, as Charge ends (`onAfterMove`,
 //! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
 //! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
-//! moments: their files say where the calculation is.
+//! moments: their files say where the calculation is. Conditions give the same hook table
+//! for the moments they act at (`Volatile::events` and its kin). The damage calculation's
+//! moments, and the moment a Pokémon is about to hit a target (`onSourceTryPrimaryHit`),
+//! are run by the event runner (`event_runner.rs`), which puts every effect's handlers
+//! in Showdown's order; the other moments are still run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -34,7 +38,7 @@
 mod abilities;
 mod items;
 
-pub(crate) use abilities::{FLASH_FIRE_CONDITION, flash_fire_took};
+pub(crate) use abilities::{FLASH_FIRE_CONDITION, FLASH_FIRE_EVENTS, flash_fire_took};
 pub(crate) use abilities::{damp_stops, drops_side_effects};
 pub(crate) use items::{halves_a_hit, makes_neutral};
 
@@ -44,7 +48,7 @@ use ps_data::SecondaryEffect;
 
 use crate::battle::Battle;
 use crate::conditions::Weather;
-use crate::damage::Hit;
+use crate::damage::{Hit, Landed};
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::porting::Porting;
@@ -178,6 +182,9 @@ pub(crate) struct ModifyAccuracy {
     pub run: fn(&Battle<'_>, PokemonId, &Usable) -> Option<Modifier>,
 }
 
+/// The multiplier a handler in a calculation gives, if it changes anything.
+pub(crate) type ModifierResult = Result<Option<Modifier>, StepError>;
+
 /// How an effect changes the damage of a hit, and its priority: higher goes first. It
 /// can do something else as it does, as a berry is eaten, so it can change the battle.
 #[derive(Clone, Copy)]
@@ -185,9 +192,9 @@ pub(crate) struct ModifyDamage {
     /// Showdown's `onModifyDamagePriority`, `onSourceModifyDamagePriority` or
     /// `onAnyModifyDamagePriority`.
     pub priority: i8,
-    /// The multiplier, if it changes anything, given the hit and its type effectiveness
-    /// in steps: 1 for super effective, -1 for resisted.
-    pub run: fn(&mut Battle<'_>, PokemonId, &Hit<'_>, i8) -> Option<Modifier>,
+    /// The multiplier, if it changes anything, given the hit and what the calculation
+    /// has found of it. A condition on a side is called with the hit's target.
+    pub run: fn(&mut Battle<'_>, PokemonId, &Hit<'_>, Landed) -> ModifierResult,
 }
 
 /// How an effect changes its holder's critical-hit stage, given and returned.
@@ -200,7 +207,8 @@ pub(crate) type AddedSecondary =
 
 /// What an effect does as its holder is about to hit a target, called with the holder and
 /// the hit.
-pub(crate) type SourceTryPrimaryHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>);
+pub(crate) type SourceTryPrimaryHit =
+    fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
 
 /// How an effect changes damage its holder is about to take, and its priority: higher
 /// goes first.
@@ -272,7 +280,7 @@ pub(crate) struct DamagingHit {
 pub(crate) struct ModifyStat {
     pub priority: i8,
     /// The multiplier, if it changes anything, for a hit its holder gives or takes.
-    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> Option<Modifier>,
+    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>) -> ModifierResult,
 }
 
 /// How an effect changes the power of an attack, and its priority: higher goes first.
@@ -282,8 +290,8 @@ pub(crate) struct BasePower {
     pub priority: i8,
     /// The multiplier, if it changes anything, for a hit by the attacker, called with
     /// the holder, the hit and the multiplier the effects before it made together,
-    /// which Technician needs.
-    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> Option<Modifier>,
+    /// which Technician needs. A condition on the field is called with the attacker.
+    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> ModifierResult,
 }
 
 /// What an effect does at the end of the turn, and when. Lower orders go first.
@@ -350,69 +358,6 @@ pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)>
         .item()
         .and_then(|id| item(id).map(|hooks| (Effect::Item(id), hooks)));
     ability.into_iter().chain(item).collect()
-}
-
-/// One effect's handler for an event that gathers them from more than one Pokémon, such
-/// as the attacker's and the target's for damage.
-pub(crate) struct Gathered<T> {
-    pub holder: PokemonId,
-    pub effect: Effect,
-    pub priority: i8,
-    /// Showdown's sub-order for its kind: 2 for a condition on a Pokémon, 7 for an
-    /// ability and 8 for an item.
-    pub sub_order: u8,
-    pub hook: T,
-}
-
-/// The handlers of some of the Pokémon in an event, each Pokémon's ability's first.
-pub(crate) fn gather<T>(
-    battle: &Battle<'_>,
-    holders: &[PokemonId],
-    which: impl Fn(PokemonId, &Hooks) -> Option<(i8, T)>,
-) -> Vec<Gathered<T>> {
-    let mut gathered = Vec::new();
-    for &holder in holders {
-        for (effect, hooks) in of(battle, holder) {
-            if let Some((priority, hook)) = which(holder, &hooks) {
-                gathered.push(Gathered {
-                    holder,
-                    effect,
-                    priority,
-                    sub_order: sub_order(effect),
-                    hook,
-                });
-            }
-        }
-    }
-    gathered
-}
-
-/// Puts gathered handlers in Showdown's order: by priority, then their holders' recorded
-/// speed, then their kinds: conditions, then abilities, then items. Showdown breaks
-/// what's still tied at random. Each handler that can be gathered so far only gives a
-/// multiplier, besides what a berry says as it's eaten, so the order of two can't change
-/// anything: multipliers are chained by rounding their product once. Three or more could
-/// round differently, so a tie among them stops the battle, naming `what`.
-///
-/// # Errors
-///
-/// If three or more handlers are gathered and two are tied.
-pub(crate) fn sort_gathered<T>(
-    battle: &Battle<'_>,
-    mut gathered: Vec<Gathered<T>>,
-    what: &'static str,
-) -> Result<Vec<Gathered<T>>, StepError> {
-    let key = |g: &Gathered<T>| {
-        let speed = battle.state.pokemon(g.holder).recorded_speed();
-        (-i32::from(g.priority), -speed, g.sub_order)
-    };
-    gathered.sort_by_key(key);
-    if gathered.len() > 2 && gathered.windows(2).any(|w| key(&w[0]) == key(&w[1])) {
-        return Err(StepError::Unported(Cow::Owned(format!(
-            "a tie in the order of {what}"
-        ))));
-    }
-    Ok(gathered)
 }
 
 /// Whether a Pokémon still has an effect, which it may have lost since its turn to act
