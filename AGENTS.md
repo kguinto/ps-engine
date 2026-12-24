@@ -131,7 +131,7 @@ base no longer does, or if something verified there no longer is.
   `## Roll names changed` section of the PR body (CI fails without it). CI reads
   the body from the event, so adding the section later doesn't re-run the check,
   and neither does "Re-run jobs": push a commit, or close and reopen the PR. To be
-  revisited after the first release. `crates/ps-engine/src/rolls.rs` describes
+  revisited after the first release. `crates/ps-engine/src/roll_name.rs` describes
   them, and `crates/ps-engine/roll-names.txt` lists them: add a line for a new
   one.
 - **Same input, same output.** Don't iterate over a `HashMap` or `HashSet` where

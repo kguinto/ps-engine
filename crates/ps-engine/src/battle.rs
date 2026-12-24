@@ -8,7 +8,7 @@
 //! it produced up to there, but not its half-changed state.
 //!
 //! Moments are counted whenever they come up, tied or not, so that a tie early in a turn
-//! doesn't change the names of later ones (see `rolls.rs`). Showdown counts them in the
+//! doesn't change the names of later ones (see `roll_name.rs`). Showdown counts them in the
 //! same places: each time it sorts the Pokémon on the field to run an event on each.
 
 use std::collections::BTreeMap;
