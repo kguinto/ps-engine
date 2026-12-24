@@ -228,7 +228,7 @@ fn damage_each(
     }
     let user = Arg::Pokemon(battle.pokemon_ref(attack.user));
     battle.add(LineKind::Fail, vec![user]);
-    battle.attr_last_move(Tag::Still, None);
+    battle.attr_last_move(Tag::Still, None)?;
     Ok(None)
 }
 
