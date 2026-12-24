@@ -13,7 +13,7 @@
 //!
 //! Until the next turn's move, `twoturnmove` locks the user into it (`onLockMove`,
 //! `lock_move.rs`), as with recharging (`recharge.rs`): it's trapped openly
-//! (`trapping.rs`), its request offers only the move, with no PP or target (`ask.rs`),
+//! (`restrictions.rs`), its request offers only the move, with no PP or target (`ask.rs`),
 //! and choosing its first move, or leaving the choice to Showdown, chooses it, aimed
 //! where it was aimed when it charged (`turn_choice.rs`).
 //!

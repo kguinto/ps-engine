@@ -3,7 +3,7 @@
 //!
 //! [`locked_move`] is the one place that answers it. The request offers a locked
 //! Pokémon only what it's locked into (`ask.rs`), choosing its first move chooses that
-//! (`turn_choice.rs`), it's trapped openly (`trapping.rs`), and the move it's locked into
+//! (`turn_choice.rs`), it's trapped openly (`restrictions.rs`), and the move it's locked into
 //! takes no PP and says `[from] lockedmove` (`use_move.rs`). A new lock, such as
 //! Outrage's `lockedmove`, adds an `onLockMove` handler to its condition's hook table
 //! ([`Hooks::lock_move`]); none of those places changes.

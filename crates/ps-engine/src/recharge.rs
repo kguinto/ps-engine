@@ -7,7 +7,7 @@
 //!
 //! Until it's gone, the Pokémon is locked into recharging (`onLockMove`,
 //! `lock_move.rs`). As the next turn starts it's trapped, and its player is told so even
-//! if it's the last on its side's field (`trapping.rs`), and its request offers only
+//! if it's the last on its side's field (`restrictions.rs`), and its request offers only
 //! Recharge, which isn't a move and takes no target (`ask.rs`). Choosing its first move, or leaving the choice to Showdown, chooses
 //! Recharge (`turn_choice.rs`). Showdown also takes a Recharge named rather than
 //! numbered, but gives it a target then, so naming it without one is refused as invalid;

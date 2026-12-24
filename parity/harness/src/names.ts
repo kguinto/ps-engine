@@ -14,7 +14,9 @@
 // Damage event, as a Pokémon is about to lose HP, are named after its position, counting
 // each Damage event on it in the turn: "t3:hp-loss-p2a#2:effect-order". Ties in the
 // DisableMove event, as the turn starts, are named after the Pokémon whose moves are
-// checked: "t3:disable-move-p1a:effect-order".
+// checked: "t3:disable-move-p1a:effect-order", and so are those in the TrapPokemon and
+// MaybeTrapPokemon events, after the Pokémon worked out for:
+// "t3:trap-pokemon-p1a:effect-order", "t3:maybe-trap-pokemon-p1a:effect-order".
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
@@ -83,6 +85,12 @@ const HIT_QUESTIONS = new Set(Object.values(HIT_ORDERS).map(order => order.quest
 const SPREAD = new Set(['allAdjacent', 'allAdjacentFoes', 'foeSide']);
 
 /** These events are sorted without using speed. */
+/** The engine's moment for each event that works out whether a Pokémon is trapped. */
+const TRAP_MOMENTS: Record<string, string> = {
+  TrapPokemon: 'trap-pokemon',
+  MaybeTrapPokemon: 'maybe-trap-pokemon',
+};
+
 const UNSORTED = new Set(['Invulnerability', 'TryHit', 'DamagingHit', 'EntryHazard']);
 
 const isPokemon = (x: unknown): x is Pokemon =>
@@ -406,6 +414,10 @@ export class Names {
         } else if (event === 'DisableMove' && isPokemon(target)) {
           // Counted every time, tied or not, as the engine counts.
           name = this.#numbered(`disable-move-${(target as Pokemon).getSlot()}`, 'effect-order');
+        } else if (event in TRAP_MOMENTS && isPokemon(target)) {
+          // Counted every time, tied or not, as the engine counts.
+          const moment = TRAP_MOMENTS[event] as string;
+          name = this.#numbered(`${moment}-${(target as Pokemon).getSlot()}`, 'effect-order');
         } else if (event in HIT_ORDERS && use && isPokemon(target) && isPokemon(source)) {
           // Both are Pokémon only in an attack: a stat worked out for anything else, as
           // `getStat` does, has no source.
@@ -438,12 +450,13 @@ export class Names {
 
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
-        // One Pokémon's effects can tie in the Damage and DisableMove events too.
+        // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
           event === 'Damage' ||
-          event === 'DisableMove';
+          event === 'DisableMove' ||
+          event in TRAP_MOMENTS;
         const value: RollValue | null = byEffect ? effectOrder(handlers) : orderOf(handlers);
         this.#set(name, value, event, handlers.map(describe));
       },

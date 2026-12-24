@@ -16,8 +16,8 @@
 //! to Showdown, so only the field's handlers answer for it.
 //!
 //! Each handler marks moves in [`DisabledMoves`], in sight or, as Imprison does, out of
-//! sight. The start of the turn (`next_turn.rs`) adds what the moves do themselves, such
-//! as a move that can't be used twice in a row, and writes the result to the slots.
+//! sight. The start of the turn (`restrictions.rs`) adds what the moves do themselves,
+//! such as a move that can't be used twice in a row, and writes the result to the slots.
 
 use std::ops::ControlFlow;
 

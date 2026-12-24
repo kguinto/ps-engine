@@ -24,12 +24,13 @@
 //! numbered by Showdown. The effects that can change how much HP a Pokémon is about
 //! to lose are named after its position, counting each time in the turn:
 //! `t3:hp-loss-p2a#2:effect-order`. Those that disable a Pokémon's moves as the turn
-//! starts are named after its position too: `t3:disable-move-p1a:effect-order`. Ties
-//! within an effect are named after it and its part:
-//! `t3:p1a:bulletseed:after-hits:effect-order`, or
-//! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once
-//! an item has been used, or `t3:p1a:explosion:try-move:effect-order` for those that
-//! check whether a move can be used.
+//! starts are named after its position too: `t3:disable-move-p1a:effect-order`, and
+//! so are those that trap it, or might: `t3:trap-pokemon-p1a:effect-order`,
+//! `t3:maybe-trap-pokemon-p1a:effect-order`. Ties within an effect are named after it
+//! and its part: `t3:p1a:bulletseed:after-hits:effect-order`, or
+//! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once an
+//! item has been used, or `t3:p1a:explosion:try-move:effect-order` for those that check
+//! whether a move can be used.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -86,6 +87,12 @@ pub enum Moment {
     /// As the turn starts and whoever is in this position has its moves checked for
     /// being disabled: Showdown's `DisableMove` event.
     DisableMove(Position),
+    /// As the turn starts and whoever is in this position has worked out whether it can
+    /// switch out: Showdown's `TrapPokemon` event.
+    TrapPokemon(Position),
+    /// As the turn starts and whoever is in this position has worked out whether its
+    /// player is told it might be trapped: Showdown's `MaybeTrapPokemon` event.
+    MaybeTrapPokemon(Position),
     /// A step of the end of the turn, by Showdown's number for it.
     EndStep(u8),
     /// Once the turn is over.
@@ -352,6 +359,8 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
         Moment::After(position) => write!(f, "after-{position}")?,
         Moment::HpLoss(position) => write!(f, "hp-loss-{position}")?,
         Moment::DisableMove(position) => write!(f, "disable-move-{position}")?,
+        Moment::TrapPokemon(position) => write!(f, "trap-pokemon-{position}")?,
+        Moment::MaybeTrapPokemon(position) => write!(f, "maybe-trap-pokemon-{position}")?,
         Moment::EndStep(step) => write!(f, "end-{step}")?,
         Moment::End => f.write_str("end")?,
         Moment::Effect(EffectMoment { user, effect, .. }) => write!(f, "{user}:{effect}")?,
@@ -501,6 +510,10 @@ fn parse_numbered_moment(name: &str) -> Option<Moment> {
         position.parse().ok().map(Moment::HpLoss)
     } else if let Some(position) = name.strip_prefix("disable-move-") {
         position.parse().ok().map(Moment::DisableMove)
+    } else if let Some(position) = name.strip_prefix("trap-pokemon-") {
+        position.parse().ok().map(Moment::TrapPokemon)
+    } else if let Some(position) = name.strip_prefix("maybe-trap-pokemon-") {
+        position.parse().ok().map(Moment::MaybeTrapPokemon)
     } else {
         name.strip_prefix("end-")
             .and_then(number)

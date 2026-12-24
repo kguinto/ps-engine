@@ -12,8 +12,8 @@
 //! While it's there:
 //!
 //! - as each turn starts, it traps its holder openly while the move's user is on the
-//!   field, unless its holder is a Ghost type, which can't be trapped (`trapping.rs`):
-//!   Showdown's `onTrapPokemon`;
+//!   field, unless its holder is a Ghost type, which can't be trapped: Showdown's
+//!   `onTrapPokemon`, in the `TrapPokemon` event (`trap_pokemon.rs`);
 //! - at the end of each turn, in step 13, it counts down, and if it's still there takes
 //!   an eighth of its holder's maximum HP, at least 1, or a sixth if the move's user held
 //!   a Binding Band as it started: `-damage|p1a: Snorlax|184/235|[from] move:
@@ -36,6 +36,7 @@ use super::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
+use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question,
@@ -123,15 +124,22 @@ pub(crate) fn start(
     Ok(())
 }
 
-/// Whether a Pokémon is partially trapped by a Pokémon on the field, which traps it.
-pub(crate) fn traps(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
-    battle
-        .state
-        .pokemon(pokemon)
-        .volatiles()
-        .get::<PartiallyTrapped>()
-        .is_some_and(|state| on_field(battle, state.source))
-}
+/// What the condition does at the moments the event runner runs: as each turn starts,
+/// it traps its holder openly while the move's user is on the field.
+pub(crate) const EVENTS: Hooks = Hooks {
+    trap_pokemon: Some(|battle, _, pokemon, traps| {
+        let user_on_field = battle
+            .state
+            .pokemon(pokemon)
+            .volatiles()
+            .get::<PartiallyTrapped>()
+            .is_some_and(|state| on_field(battle, state.source));
+        if user_on_field {
+            traps.try_trap(battle, pokemon, false);
+        }
+    }),
+    ..Hooks::NONE
+};
 
 /// Ends it on a Pokémon, if it's there, with no end handler and a silent line, as a
 /// substitute starting does.

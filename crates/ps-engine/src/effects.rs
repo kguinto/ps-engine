@@ -19,17 +19,19 @@
 //! `Ally` forms), once it or an ally has lost its item (`onAllyAfterUseItem`), once a
 //! move has hit its substitute (`onAfterSubDamage`), and as the turn starts and its
 //! holder's or a foe's moves are checked for being disabled (`onDisableMove`,
-//! `onFoeDisableMove`), and as Showdown asks what its holder is locked into
-//! (`onLockMove`). After a move, a condition on its user can act among them too, as
+//! `onFoeDisableMove`) and whether it or a foe can switch out is worked out
+//! (`onTrapPokemon`, `onFoeTrapPokemon`, `onFoeMaybeTrapPokemon`), and as Showdown
+//! asks what its holder is locked into (`onLockMove`). After a move, a condition on its user can act among them too, as
 //! Charge ends (`onAfterMove`, Showdown's sub-order 2 for a condition, before
 //! abilities and items). Some act only in a calculation, such as Choice Scarf on Speed
 //! or Prankster on priority, and have no moments: their files say where the calculation
 //! is. Conditions give the same hook table for the moments they act at
 //! (`Volatile::events` and its kin). The damage calculation's moments, the moment a
 //! Pokémon is about to hit a target (`onSourceTryPrimaryHit`), the check for disabled
-//! moves (`disable_move.rs`) and the question of a lock (`lock_move.rs`) are run by the
-//! event runner (`event_runner.rs`), which puts every effect's handlers in Showdown's
-//! order; the other moments are still run where they happen.
+//! moves (`disable_move.rs`), the work-out of who is trapped (`trap_pokemon.rs`) and the
+//! question of a lock (`lock_move.rs`) are run by the event runner (`event_runner.rs`),
+//! which puts every effect's handlers in Showdown's order; the other moments are still
+//! run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -153,6 +155,16 @@ pub(crate) struct Hooks {
     /// A foe's moves are checked for being disabled as the turn starts: Showdown's
     /// `onFoeDisableMove`, as Imprison has (`disable_move.rs`).
     pub foe_disable_move: Option<DisableMove>,
+    /// Whether its holder can switch out is worked out as the turn starts: Showdown's
+    /// `onTrapPokemon`, run by the event runner (`trap_pokemon.rs`).
+    pub trap_pokemon: Option<TrapPokemon>,
+    /// Whether a foe can switch out is worked out as the turn starts: Showdown's
+    /// `onFoeTrapPokemon`, as Shadow Tag has (`trap_pokemon.rs`).
+    pub foe_trap_pokemon: Option<TrapPokemon>,
+    /// Whether a foe might be trapped, as its player is told, is worked out as the turn
+    /// starts: Showdown's `onFoeMaybeTrapPokemon`, as Shadow Tag has (`trap_pokemon.rs`).
+    /// No ported effect has an `onMaybeTrapPokemon` of its own.
+    pub foe_maybe_trap_pokemon: Option<TrapPokemon>,
     /// What its holder is locked into, asked as the turn's choices are made and as a move
     /// is used: Showdown's `onLockMove`, run by the event runner (`lock_move.rs`).
     pub lock_move: Option<LockMove>,
@@ -279,6 +291,11 @@ pub(crate) type DisableMove = fn(
     &mut crate::disable_move::DisabledMoves,
 ) -> Result<(), StepError>;
 
+/// Whether an effect traps a Pokémon as the turn starts, or might, called with the
+/// effect's holder and the Pokémon worked out for. No ported `TrapPokemon` or
+/// `MaybeTrapPokemon` handler has a priority (Shed Shell's would), so every one has 0.
+pub(crate) type TrapPokemon = fn(&Battle<'_>, Bearer, PokemonId, &mut crate::trap_pokemon::Traps);
+
 /// What an effect locks a Pokémon into, if anything, called with the Pokémon whose lock
 /// is asked. Showdown gives no `LockMove` handler a priority, so none has one here.
 pub(crate) type LockMove = fn(&crate::BattleState, PokemonId) -> Option<crate::Locked>;
@@ -370,6 +387,9 @@ impl Hooks {
         added_secondary: None,
         disable_move: None,
         foe_disable_move: None,
+        trap_pokemon: None,
+        foe_trap_pokemon: None,
+        foe_maybe_trap_pokemon: None,
         lock_move: None,
         drag_out: None,
         stop_starting: None,

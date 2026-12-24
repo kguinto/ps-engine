@@ -24,6 +24,8 @@ t3:end-1#2:weather-order
 t3:end:effect-order
 t3:hp-loss-p2a#2:effect-order
 t3:disable-move-p1a:effect-order
+t3:trap-pokemon-p1a:effect-order
+t3:maybe-trap-pokemon-p1a:effect-order
 t65535:p2b:quickclaw:activates
 
 # Parts of an effect's moment
