@@ -8,18 +8,19 @@
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A status move's own check that it
 //! can hit, as Helping Hand's and Disable's, isn't one of these steps: Showdown runs it
-//! as the move hits, after accuracy (`use_move.rs`). Target by target, Psychic Terrain
-//! stops a move with raised priority at a grounded foe, then Protect stops a move with its
-//! flag, each saying so with `-activate`, then the targets' effects can stop it
-//! (Sturdy's, Volt Absorb's), as Showdown's `TryHit` handlers at priorities 4, 3 and 0.
-//! Then the target's types can make it immune, then a Grass type is immune to a powder
-//! move such as Spore, then the move's own check can make it immune, as Mean Look's for
-//! a Ghost type, then a Dark type to a move made faster by Prankster
-//! (`hit_immunity.rs`), and then accuracy is rolled for each target (`accuracy.rs`),
-//! unless the move can't miss, as it can't once a target's Flash Fire has taken it. A
-//! one-hit knockout move's own immunity comes just before its accuracy. A miss is
-//! written as `-miss`; a move aimed at one Pokémon also gets `[miss]` on its `move`
-//! line. Last, a move such as Feint ends its targets' Protect.
+//! as the move hits, after accuracy (`use_move.rs`).
+//!
+//! Target by target, Psychic Terrain stops a move with raised priority at a grounded foe,
+//! then Protect stops a move with its flag, each saying so with `-activate`, then the
+//! targets' effects can stop it (Sturdy's, Volt Absorb's), as Showdown's `TryHit`
+//! handlers at priorities 4, 3 and 0. Then the target's types can make it immune, then a
+//! Grass type is immune to a powder move such as Spore, then the move's own check can
+//! make it immune, as Mean Look's for a Ghost type, then a Dark type to a move made
+//! faster by Prankster (`hit_immunity.rs`), and then accuracy is rolled for each target
+//! (`accuracy.rs`), unless the move can't miss, as it can't once a target's Flash Fire
+//! has taken it. A one-hit knockout move's own immunity comes just before its accuracy. A
+//! miss is written as `-miss`; a move aimed at one Pokémon also gets `[miss]` on its
+//! `move` line. Last, a move such as Feint ends its targets' Protect.
 //!
 //! While Dragon Darts is to hit each of two targets once, a miss, a dodge, Protect or a
 //! type immunity stops it at one of them without saying so, and it then hits the other
@@ -37,7 +38,7 @@ use crate::effects;
 use crate::grounded::Grounded;
 use crate::hit_immunity;
 use crate::moves::{self, Usable};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{
     AbilityId, Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, RollId, StepError, Tag,
@@ -178,7 +179,7 @@ fn psychic_terrain_stops(
         return false;
     }
     let terrain = Effect::Move(MoveId::new("psychicterrain").expect("a move"));
-    battle.trace_handler(terrain, Holding::Field, Handler::TryHit);
+    battle.trace_handler(terrain, Bearer::Field, Handler::TryHit);
     if battle.grounded(target) != Grounded::Yes {
         if usable.data.priority > 0 {
             let hint = "Psychic Terrain doesn't affect airborne Pokémon.";
@@ -228,7 +229,7 @@ fn protect_stops(
         )));
     }
     let protect = Effect::Move(MoveId::new("protect").expect("a move"));
-    battle.trace_handler(protect, Holding::Pokemon(target), Handler::TryHit);
+    battle.trace_handler(protect, Bearer::Pokemon(target), Handler::TryHit);
     if std::mem::take(smart) {
         return Ok(true);
     }
@@ -307,7 +308,7 @@ fn try_hit_effects(
 ) -> Result<bool, StepError> {
     for (effect, hooks) in effects::of(battle, target) {
         if let Some(try_hit) = hooks.try_hit {
-            battle.trace_handler(effect, Holding::Pokemon(target), Handler::TryHit);
+            battle.trace_handler(effect, Bearer::Pokemon(target), Handler::TryHit);
             if !try_hit(battle, target, usable, user)? {
                 return Ok(false);
             }

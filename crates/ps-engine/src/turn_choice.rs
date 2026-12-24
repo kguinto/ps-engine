@@ -1,6 +1,10 @@
 //! Reading each side's choices for a turn into the moves to be used and the switches to
 //! be made, as Showdown's `chooseMove` and `chooseSwitch` check them.
 //!
+//! Choices are read slot by slot from the left, one for each Pokémon on the field. A
+//! slot whose Pokémon has fainted can be left out, and is passed over, or be passed
+//! explicitly; a Pokémon that can act can't be passed.
+//!
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
 //! for a move that needs one in doubles, or a Pokémon to switch to by its place in the
 //! side's lineup. In singles a target can be given or left out, as Showdown asks for one

@@ -8,23 +8,22 @@
 //! may too, as Flower Veil does. The effects with a handler for it go by Showdown's
 //! priority for it, then their holders' recorded speed, then ability before item. A tie
 //! of priority and speed between different holders stops the battle: Showdown settles it
-//! at random, and the harness doesn't name it. Showdown's
-//! `ChangeBoost`, which comes before the cap, and `AfterEachBoost` and `AfterBoost`,
-//! which come after, have handlers only in effects that aren't ported (`effects.rs`).
+//! at random, and the harness doesn't name it. Showdown's `ChangeBoost`, which comes
+//! before the cap, and `AfterEachBoost` and `AfterBoost`, which come after, have handlers
+//! only in effects that aren't ported (`effects.rs`).
 //!
 //! What's left changes the stats, each with its line. A stat that couldn't move still
 //! gets a line, unless the change came with something else, such as a move's side effect
 //! or Intimidate: Showdown's `isSecondary`. Whether anything changed is given back, which
-//! Parting Shot needs.
-//! Belly Drum's change says `-setboost` instead, with the stage the stat ends at
-//! (`moves/bellydrum.rs`).
+//! Parting Shot needs. Belly Drum's change says `-setboost` instead, with the stage the
+//! stat ends at (`moves/bellydrum.rs`).
 
 use std::borrow::Cow;
 
 use crate::Handler;
 use crate::battle::Battle;
 use crate::effects;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, BoostStat, Change, Effect, LineKind, PokemonId, StepError, Tag};
 
 /// A change to stats that the target's effects may alter before it's made.
@@ -214,7 +213,7 @@ fn try_boost(
         )));
     }
     for (_, _, holder, effect, hook, handler) in hooks {
-        battle.trace_handler(effect, Holding::Pokemon(holder), handler);
+        battle.trace_handler(effect, Bearer::Pokemon(holder), handler);
         (hook.run)(battle, holder, attempt)?;
     }
     Ok(())

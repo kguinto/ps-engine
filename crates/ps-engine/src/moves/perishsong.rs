@@ -28,7 +28,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, PerishSong, Volatile};
 use crate::hit_steps::try_hit_stops;
 use crate::moves::usable;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 
@@ -93,8 +93,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: Some(ConditionResidual {
         order: Some(24),
         sub_order: 2,
-        run: Some(|battle, holding| {
-            if let Holding::Pokemon(holder) = holding {
+        run: Some(|battle, bearer| {
+            if let Bearer::Pokemon(holder) = bearer {
                 let left = battle
                     .state
                     .pokemon(holder)
@@ -108,8 +108,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         }),
         unported: None,
     }),
-    end: Some(|battle, holding, _| {
-        if let Holding::Pokemon(holder) = holding {
+    end: Some(|battle, bearer, _| {
+        if let Bearer::Pokemon(holder) = bearer {
             count(battle, holder, 0, false);
             battle.set_hp(holder, 0);
             battle.queue_faint(holder);

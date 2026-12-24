@@ -7,14 +7,14 @@
 //! can't be used if there's none left, and more for a foe's Pressure once the log says
 //! the move was used (`pp.rs`). The move's own `onTryMove` may stop it, as a two-turn
 //! move does as it charges (`two_turn.rs`). Damp may stop it, and if not, Metronome's
-//! condition counts it (Showdown's `TryMove`, `move_result.rs`).
-//! The move's own checks that it can be used come next, as Rest's and Protect's
-//! (`move_checks.rs`), or what it does instead of hitting, as Future Sight sets up its
-//! attack to land later (`moves/futuresight.rs`). Then the steps that decide which targets it reaches run
+//! condition counts it (Showdown's `TryMove`, `move_result.rs`). The move's own checks
+//! that it can be used come next, as Rest's and Protect's (`move_checks.rs`), or what it
+//! does instead of hitting, as Future Sight sets up its attack to land later
+//! (`moves/futuresight.rs`). Then the steps that decide which targets it reaches run
 //! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
-//! reaches, as Showdown's `tryMoveHit`; the move counts as having worked if it reaches one
-//! (`move_result.rs`). Then an attack hits them (`attack.rs`), or a status move acts on
-//! them (`status_move.rs`): it changes stats, heals, gives a status, or does what its
+//! reaches, as Showdown's `tryMoveHit`; the move counts as having worked if it reaches
+//! one (`move_result.rs`). Then an attack hits them (`attack.rs`), or a status move acts
+//! on them (`status_move.rs`): it changes stats, heals, gives a status, or does what its
 //! code does instead; Showdown writes `-fail` for one only where something said it
 //! failed: healing at full HP, a status that can't start (`set_status.rs`), forcing a
 //! switch with no one to bring in, or its code. A move such as Roar marks its target to
@@ -50,7 +50,7 @@ use crate::pp;
 use crate::recharge;
 use crate::status_move;
 use crate::targets;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId,
@@ -138,7 +138,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let own_try_move = usable.attack.and_then(|hooks| hooks.try_move);
     let goes_on = aim.shown.is_none()
         || (own_try_move.is_none_or(|try_move| {
-            battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::TryMove);
+            battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::TryMove);
             try_move(battle, user, id, action.target)
         }) && move_result::try_move(battle, user, &usable)?);
     if goes_on && aim.shown.is_some() {
@@ -209,7 +209,7 @@ fn act_instead(
     id: MoveId,
     target: PokemonId,
 ) {
-    battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Try);
+    battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::Try);
     let refusal = instead(battle, user, target);
     let worked = move_checks::passes(battle, user, refusal);
     move_result::finish(battle, user, worked);

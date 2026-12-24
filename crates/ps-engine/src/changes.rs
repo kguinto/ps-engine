@@ -26,7 +26,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Endure, Terrain, Weather};
 use crate::effects;
 use crate::modifier::Modifier;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError, Tag,
 };
@@ -190,7 +190,7 @@ impl Battle<'_> {
         for (effect, hook) in hooks {
             let condition = endure && effect == crate::moves::endure::effect();
             if condition || effects::still_has(self, target, effect) {
-                self.trace_handler(effect, Holding::Pokemon(target), Handler::Damage);
+                self.trace_handler(effect, Bearer::Pokemon(target), Handler::Damage);
                 amount = (hook.run)(self, target, amount, cause)?;
             }
         }
@@ -323,9 +323,9 @@ impl Battle<'_> {
     /// Gives a Pokémon another Pokémon's ability through an ability of its own, as Trace
     /// does, with Showdown's `setAbility`. Its new ability then starts: only what it does
     /// when its holder comes in runs (Showdown's `Start`), not what it does when anyone
-    /// does. One that acts at `Update` acts at the next one. Nothing happens if it has fainted, or either ability can't be
-    /// suppressed. Showdown also ends the old ability, which none that can be replaced
-    /// this way has code for.
+    /// does. One that acts at `Update` acts at the next one. Nothing happens if it has
+    /// fainted, or either ability can't be suppressed. Showdown also ends the old
+    /// ability, which none that can be replaced this way has code for.
     ///
     /// # Errors
     ///
@@ -371,7 +371,7 @@ impl Battle<'_> {
         match hooks.switch_in {
             Some(start) => {
                 let effect = Effect::Ability(ability);
-                self.trace_handler(effect, Holding::Pokemon(pokemon), Handler::Start);
+                self.trace_handler(effect, Bearer::Pokemon(pokemon), Handler::Start);
                 (start.run)(self, pokemon)
             }
             None => Ok(()),

@@ -9,9 +9,11 @@
 //!
 //! They react fastest first. A sandstorm takes a sixteenth of the HP of each that isn't
 //! a Rock, Ground or Steel type and has neither Sand Veil nor Sand Force; then each one's
-//! own effects react (Showdown's `onWeather`), as Solar Power does in the sun. One
-//! knocked out faints once the weather is done (`faint.rs`). A Sitrus Berry is eaten in
-//! the check for waiting effects afterwards.
+//! abilities and items react (Showdown's `onWeather`), as Solar Power does in the sun.
+//! Showdown puts the weather between a Pokémon's own conditions (sub-order 2), which
+//! would react before it, and its ability and item (7 and 8), but none of those
+//! conditions reacts to weather. One knocked out faints once the weather is done
+//! (`faint.rs`). A Sitrus Berry is eaten in the check for waiting effects afterwards.
 //!
 //! How long a weather lasts is worked out as it starts, from its setter's item
 //! (`changes.rs`).
@@ -20,7 +22,7 @@ use super::{ConditionHooks, ConditionKind, ConditionResidual, Weather};
 use crate::battle::Battle;
 use crate::effects;
 use crate::speed::{self, Precedence, Ranked};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     AbilityId, Arg, Effect, Handler, LineKind, PokemonId, Question, RollId, StepError, Tag,
     TypeName,
@@ -41,7 +43,7 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
 };
 
 /// The weather goes on: it says so, then acts on everyone on the field.
-fn upkeep(battle: &mut Battle<'_>, _: Holding) -> Result<(), StepError> {
+fn upkeep(battle: &mut Battle<'_>, _: Bearer) -> Result<(), StepError> {
     let Some(weather) = battle.state.field.weather().map(|state| *state.condition()) else {
         return Ok(());
     };
@@ -54,7 +56,7 @@ fn upkeep(battle: &mut Battle<'_>, _: Holding) -> Result<(), StepError> {
 }
 
 /// The weather has run out.
-fn end(battle: &mut Battle<'_>, _: Holding, _: Effect) {
+fn end(battle: &mut Battle<'_>, _: Bearer, _: Effect) {
     battle.add(LineKind::Weather, vec![Arg::Text("none".into())]);
     // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
     let name = battle.count_moment(Question::WeatherOrder);
@@ -62,8 +64,8 @@ fn end(battle: &mut Battle<'_>, _: Holding, _: Effect) {
 }
 
 /// Everyone on the field reacts to the weather, fastest first (Showdown's `Weather`
-/// event): a sandstorm hurts each it can, then their own effects react, as Solar Power
-/// does in the sun.
+/// event): a sandstorm hurts each it can, then their abilities and items react, as Solar
+/// Power does in the sun.
 fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), StepError> {
     let sand = weather == Weather::Sandstorm;
     let reacting: Vec<_> = battle
@@ -95,7 +97,7 @@ fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), 
             if let Some(run) = hooks.weather
                 && effects::still_has(battle, id, effect)
             {
-                battle.trace_handler(effect, Holding::Pokemon(id), Handler::Weather);
+                battle.trace_handler(effect, Bearer::Pokemon(id), Handler::Weather);
                 run(battle, id, weather)?;
             }
         }

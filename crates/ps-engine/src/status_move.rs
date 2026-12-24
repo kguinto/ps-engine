@@ -19,7 +19,7 @@ use crate::drag;
 use crate::moves::{self, Usable};
 use crate::set_status::Outcome;
 use crate::targets;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, Handler, LineKind, PokemonId, StepError, Tag};
 
 /// What a status move does to the targets it reached, in the move's `occurrence`th use
@@ -37,7 +37,7 @@ pub(crate) fn run(
     };
     if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
         let effect = Effect::Move(usable.id);
-        battle.trace_handler(effect, Holding::Pokemon(user), Handler::TryHit);
+        battle.trace_handler(effect, Bearer::Pokemon(user), Handler::TryHit);
         if !try_hit(battle, user, first) {
             fail(battle, user);
             return Ok(());
@@ -128,7 +128,7 @@ fn apply(
     }
     let hit = usable.hooks.map(|hooks| hooks.hit);
     if hit.is_some() {
-        battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Hit);
+        battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::Hit);
     }
     if let Some(hit) = hit
         && !hit(battle, user, target)?

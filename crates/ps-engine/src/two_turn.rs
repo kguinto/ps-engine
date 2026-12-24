@@ -38,7 +38,7 @@ use crate::conditions::{
     At, Bounce, Charge, ConditionHooks, ConditionKind, PhantomForce, TwoTurnMove, Volatile,
 };
 use crate::moves::{AttackHooks, Usable, charge};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, Handler, LineKind, Moment, MoveId, Pokemon, PokemonId,
     Position, Question, RollId, Stage, StepError, Tag, TypeName,
@@ -78,8 +78,8 @@ pub(crate) const MOVE_CONDITION: ConditionHooks = ConditionHooks {
 
 /// Takes away the move's own condition, whichever it is. Showdown keeps which in the
 /// condition's state, which is gone by now, but a Pokémon can only have one of them.
-fn end(battle: &mut Battle<'_>, holding: Holding, _: Effect) {
-    let Holding::Pokemon(holder) = holding else {
+fn end(battle: &mut Battle<'_>, bearer: Bearer, _: Effect) {
+    let Bearer::Pokemon(holder) = bearer else {
         return;
     };
     remove_own(battle, holder);
@@ -186,7 +186,7 @@ pub(crate) fn dodges(
         return false;
     };
     let effect = Effect::Move(MoveId::new(dodger).expect("a move"));
-    battle.trace_handler(effect, Holding::Pokemon(target), Handler::Invulnerability);
+    battle.trace_handler(effect, Bearer::Pokemon(target), Handler::Invulnerability);
     true
 }
 

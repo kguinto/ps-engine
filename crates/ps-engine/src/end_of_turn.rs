@@ -4,15 +4,15 @@
 //! Showdown gathers every effect that acts then, and runs them in steps by their
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
 //! engine has these: the weather (step 1), Future Sight landing (step 3,
-//! `moves/futuresight.rs`), Grassy Terrain healing each Pokémon (step 5),
-//! Ingrain (step 7), toxic poison (step 9), burn (step 10), Magnet Rise's condition
-//! (step 18), Throat Chop's condition (step 22), Perish Song's count (step 24), Tailwind
-//! and Safeguard on each side (step 26), Trick Room then the terrain (step 27), Speed
-//! Boost (step 28), White Herb (step 29), and conditions on a Pokémon that last a set
-//! number of turns, such as Helping Hand's, which have no step and come last. Weather,
-//! Tailwind, Trick Room, terrain and those conditions count down first, and end instead
-//! of acting when they run out. Tailwind on both sides is tied, as sides have no Speed,
-//! and goes by the step's roll as Pokémon do, each side by its first position.
+//! `moves/futuresight.rs`), Grassy Terrain healing each Pokémon (step 5), Ingrain (step
+//! 7), toxic poison (step 9), burn (step 10), Magnet Rise's condition (step 18), Throat
+//! Chop's condition (step 22), Perish Song's count (step 24), Tailwind and Safeguard on
+//! each side (step 26), Trick Room then the terrain (step 27), Speed Boost (step 28),
+//! White Herb (step 29), and conditions on a Pokémon that last a set number of turns,
+//! such as Helping Hand's, which have no step and come last. Weather, Tailwind, Trick
+//! Room, terrain and those conditions count down first, and end instead of acting when
+//! they run out. Tailwind on both sides is tied, as sides have no Speed, and goes by the
+//! step's roll as Pokémon do, each side by its first position.
 //!
 //! Each step that has effects in it is a moment for rolls, `t3:end-28:effect-order`,
 //! counted once when the effects are gathered, whether or not they're tied. The weather
@@ -34,7 +34,7 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionKind, ConditionResidual, terrain};
 use crate::effects::{self, Residual};
 use crate::speed::{Precedence, Ranked};
-use crate::trace::{Holding, tied_groups};
+use crate::trace::{Bearer, tied_groups};
 use crate::{
     BattleState, Effect, Handler, LineKind, Moment, PokemonId, Position, Question, RollId, Slot,
     StepError,
@@ -199,12 +199,12 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
     waiting
 }
 
-/// One step's effects in order. Effects and conditions of Pokémon and conditions on
-/// slots go by the recorded speed of the Pokémon there, then by kind, and conditions on
-/// a side as if it had a Speed of 0, with ties settled by the step's roll. The field's conditions are
-/// alone in their steps, or in order of their sub-orders (Trick Room's 1, then the
-/// terrain's 7), and the conditions on a Pokémon that run out do nothing else, so their
-/// order doesn't matter.
+/// One step's effects in order. Effects and conditions of Pokémon and conditions on slots
+/// go by the recorded speed of the Pokémon there, then by kind, and conditions on a side
+/// as if it had a Speed of 0, with ties settled by the step's roll. The field's
+/// conditions are alone in their steps, or in order of their sub-orders (Trick Room's 1,
+/// then the terrain's 7), and the conditions on a Pokémon that run out do nothing else,
+/// so their order doesn't matter.
 fn order(
     battle: &mut Battle<'_>,
     here: Vec<Waiting>,
@@ -335,7 +335,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
                 At::Side(..) => Handler::SideResidual,
                 At::Slot(..) | At::Volatile(..) => Handler::Residual,
             };
-            battle.trace_handler(effect, at.holding(), handler);
+            battle.trace_handler(effect, at.bearer(), handler);
             if let Some(error) = residual.unported.and_then(|unported| unported(battle)) {
                 return Err(error);
             }
@@ -343,7 +343,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
                 return Ok(Acted::RanOut);
             }
             if let Some(run) = residual.run {
-                run(battle, at.holding())?;
+                run(battle, at.bearer())?;
             }
             Ok(Acted::Ran)
         }
@@ -356,7 +356,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
             if !effects::still_has(battle, holder, effect) {
                 return Ok(Acted::Skipped);
             }
-            battle.trace_handler(effect, Holding::Pokemon(holder), Handler::Residual);
+            battle.trace_handler(effect, Bearer::Pokemon(holder), Handler::Residual);
             (residual.run)(battle, holder)?;
             Ok(Acted::Ran)
         }
@@ -378,7 +378,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
             // Showdown runs it for a Pokémon waiting to faint, but healing one does
             // nothing.
             if battle.state.pokemon(holder).hp() > 0 {
-                battle.trace_handler(effect, Holding::Field, Handler::Residual);
+                battle.trace_handler(effect, Bearer::Field, Handler::Residual);
                 (residual.run)(battle, holder)?;
             }
             Ok(Acted::Ran)

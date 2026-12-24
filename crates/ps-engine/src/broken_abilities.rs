@@ -18,8 +18,8 @@
 
 use ps_data::AbilityFlag;
 
+use crate::PokemonId;
 use crate::battle::Battle;
-use crate::{AbilityId, PokemonId};
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
 /// `activePokemon`.
@@ -38,10 +38,8 @@ impl Battle<'_> {
     /// Starts a move being used by `user`, which ignores others' breakable abilities if
     /// its user has Mold Breaker, Teravolt or Turboblaze.
     pub(crate) fn start_active_move(&mut self, user: PokemonId) {
-        let ability = self.state.pokemon(user).ability();
-        let ignores_abilities = BREAKERS
-            .iter()
-            .any(|id| ability == AbilityId::new(id).expect("an ability"));
+        let ability = self.state.pokemon(user).ability().as_str();
+        let ignores_abilities = BREAKERS.contains(&ability);
         self.active_move = Some(ActiveMove {
             user,
             ignores_abilities,
@@ -84,9 +82,9 @@ impl Battle<'_> {
     }
 
     /// Whether a Pokémon has an ability and it acts now: for checks of an ability made in
-    /// place rather than through its hooks.
+    /// place rather than through its hooks. `id` is the ability's id, compared as text, so
+    /// nothing is looked up on each call.
     pub(crate) fn has_ability(&self, holder: PokemonId, id: &str) -> bool {
-        self.state.pokemon(holder).ability() == AbilityId::new(id).expect("an ability")
-            && !self.ability_ignored(holder)
+        self.state.pokemon(holder).ability().as_str() == id && !self.ability_ignored(holder)
     }
 }

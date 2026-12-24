@@ -1,5 +1,5 @@
 {
-  "about": "A paralysed Pokémon is slower, and sometimes can't move",
+  "about": "A paralyzed Pokémon is slower, and sometimes can't move",
   "subjects": ["condition:par"],
   "expect": [
     "|-status|p2a: Weavile|par",

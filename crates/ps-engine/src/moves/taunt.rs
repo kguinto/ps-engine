@@ -24,7 +24,7 @@ use ps_data::MoveCategory;
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Taunt, Volatile};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 fn id() -> MoveId {
@@ -81,8 +81,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     drag_out: None,
 };
 
-fn end(battle: &mut Battle<'_>, holding: Holding, effect: Effect) {
-    if let Holding::Pokemon(holder) = holding {
+fn end(battle: &mut Battle<'_>, bearer: Bearer, effect: Effect) {
+    if let Bearer::Pokemon(holder) = bearer {
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(holder)),
             Arg::Effect(effect),

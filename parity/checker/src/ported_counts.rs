@@ -32,7 +32,7 @@ pub const EXPLANATION: &str = "Of the effects that Showdown has code for: **Port
 /// How many effects of a kind are ported, quiet and unported.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Ported {
+pub struct PortedCounts {
     /// The engine does what they do.
     pub ported: usize,
     /// They need nothing yet.
@@ -41,7 +41,7 @@ pub struct Ported {
     pub unported: usize,
 }
 
-impl Ported {
+impl PortedCounts {
     fn add(&mut self, porting: Porting) {
         match porting {
             Porting::Ported => self.ported += 1,
@@ -65,7 +65,7 @@ impl Ported {
     }
 }
 
-impl std::fmt::Display for Ported {
+impl std::fmt::Display for PortedCounts {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
@@ -79,22 +79,24 @@ impl std::fmt::Display for Ported {
 
 /// How many of each kind the engine has ported now, by kind.
 #[must_use]
-pub fn now() -> BTreeMap<String, Ported> {
+pub fn now() -> BTreeMap<String, PortedCounts> {
     let mut counts = BTreeMap::new();
     for (effect, porting) in ps_engine::effects_with_code() {
         let kind = effect.split_once(':').map_or(effect, |(kind, _)| kind);
         counts
             .entry(kind.to_owned())
-            .or_insert_with(Ported::default)
+            .or_insert_with(PortedCounts::default)
             .add(porting);
     }
     counts
 }
 
 /// A row for all effects, then one for each kind.
-fn rows(counts: &BTreeMap<String, Ported>) -> Vec<(String, Ported)> {
+fn rows(counts: &BTreeMap<String, PortedCounts>) -> Vec<(String, PortedCounts)> {
     let of = |kind: &str| counts.get(kind).copied().unwrap_or_default();
-    let all = counts.values().fold(Ported::default(), |a, b| a.plus(*b));
+    let all = counts
+        .values()
+        .fold(PortedCounts::default(), |a, b| a.plus(*b));
     let mut rows = vec![("Effects with code".to_owned(), all)];
     rows.extend(
         KINDS
@@ -106,7 +108,7 @@ fn rows(counts: &BTreeMap<String, Ported>) -> Vec<(String, Ported)> {
 
 /// The status page's section: a row for all effects, then one for each kind.
 #[must_use]
-pub fn to_markdown(counts: &BTreeMap<String, Ported>) -> String {
+pub fn to_markdown(counts: &BTreeMap<String, PortedCounts>) -> String {
     let mut page = format!("\n## Effects ported\n\n{EXPLANATION}\n\n");
     if counts.is_empty() {
         return page + "Not counted.\n";
@@ -127,7 +129,10 @@ pub fn to_markdown(counts: &BTreeMap<String, Ported>) -> String {
 
 /// The comment's rows, before and after, as `| label | before | after |` lines.
 #[must_use]
-pub fn comparison(now: &BTreeMap<String, Ported>, before: &BTreeMap<String, Ported>) -> String {
+pub fn comparison(
+    now: &BTreeMap<String, PortedCounts>,
+    before: &BTreeMap<String, PortedCounts>,
+) -> String {
     let earlier = rows(before);
     let mut out = String::new();
     for (at, (label, count)) in rows(now).into_iter().enumerate() {
@@ -159,7 +164,7 @@ mod tests {
     fn the_page_and_the_comment_show_each_kind() {
         let counts = BTreeMap::from([(
             "item".to_owned(),
-            Ported {
+            PortedCounts {
                 ported: 2,
                 quiet: 1,
                 unported: 7,

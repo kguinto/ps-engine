@@ -29,7 +29,7 @@ use crate::ci_reports;
 use crate::disk::{read_or_empty, write_file};
 use crate::exercised::Exercised;
 use crate::job_summary::Differing;
-use crate::ported;
+use crate::ported_counts;
 use crate::report::{Random, Status};
 use crate::scenario_kinds;
 use crate::verdict::Verdict;
@@ -194,7 +194,7 @@ fn check_all(
         status: Status {
             scenarios,
             random,
-            ported: ported::now(),
+            ported: ported_counts::now(),
         },
         problems,
         mismatches,

@@ -1,5 +1,5 @@
 {
-  "about": "A Pokémon with Limber paralysed by one with Mold Breaker is cured straight away",
+  "about": "A Pokémon with Limber paralyzed by one with Mold Breaker is cured straight away",
   "subjects": ["ability:limber"],
   "expect": [
     "|-status|p1a: Persian|par",

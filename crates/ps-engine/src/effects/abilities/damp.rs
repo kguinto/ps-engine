@@ -20,7 +20,7 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::effects::Hooks;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
 
 /// Nothing goes through its hooks: the check is made in place, as a move is used.
@@ -61,7 +61,7 @@ pub(crate) fn stops(
         )));
     }
     let damp = Effect::Ability(AbilityId::new("damp").expect("an ability"));
-    battle.trace_handler(damp, Holding::Pokemon(holder), Handler::AnyTryMove);
+    battle.trace_handler(damp, Bearer::Pokemon(holder), Handler::AnyTryMove);
     battle.attr_last_move(Tag::Still, None);
     let of = Arg::Pokemon(battle.pokemon_ref(user));
     let args = vec![

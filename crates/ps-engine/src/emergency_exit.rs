@@ -33,7 +33,7 @@
 
 use crate::battle::Battle;
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{AbilityId, Arg, Effect, Handler, LineKind, PokemonId, Slot, StepError};
 
 /// Emergency Exit.
@@ -78,7 +78,7 @@ impl Battle<'_> {
         }
         self.trace_handler(
             Effect::Ability(ability()),
-            Holding::Pokemon(pokemon),
+            Bearer::Pokemon(pokemon),
             Handler::EmergencyExit,
         );
         let holder = self.state.pokemon(pokemon);

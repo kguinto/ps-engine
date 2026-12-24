@@ -31,7 +31,7 @@ use crate::Handler;
 use crate::battle::Battle;
 use crate::effects;
 use crate::speed::{Precedence, Ranked};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     AbilityId, Arg, Change, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId,
     Question, Stage, StepError, Tag,
@@ -228,7 +228,7 @@ impl Battle<'_> {
             done[i] = true;
             let (_, holder, effect, hook) = found[i];
             if effects::still_has(self, holder, effect) {
-                self.trace_handler(effect, Holding::Pokemon(holder), Handler::AllyAfterUseItem);
+                self.trace_handler(effect, Bearer::Pokemon(holder), Handler::AllyAfterUseItem);
                 hook(self, holder, user)?;
             }
         }
@@ -281,7 +281,7 @@ impl Battle<'_> {
         });
         if let Some(start) = effects::item(item).and_then(|hooks| hooks.switch_in) {
             let effect = Effect::Item(item);
-            self.trace_handler(effect, Holding::Pokemon(receiver), Handler::Start);
+            self.trace_handler(effect, Bearer::Pokemon(receiver), Handler::Start);
             (start.run)(self, receiver)?;
         }
         Ok(true)

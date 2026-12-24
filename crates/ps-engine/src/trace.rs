@@ -6,11 +6,11 @@
 //! finding out why the engine differs from Showdown, or for showing how a result came
 //! about. A step that stops with an error gives it back as far as it got, in
 //! [`StoppedStep::trace`](crate::StoppedStep::trace), with the log and rolls it points
-//! into. It's on by default; a
-//! caller that doesn't want it turns it off with
-//! [`StepOptions::trace`](crate::StepOptions::trace), and then it costs nothing but a
-//! check at each place an event would be recorded. It isn't part of the battle's state,
-//! and the parity checker doesn't compare it with Showdown.
+//! into. It's on by default; a caller that doesn't want it turns it off with
+//! [`StepOptions::trace`](crate::StepOptions::trace), and then it costs little: a check
+//! at each place an event would be recorded, and the small lists of effects that a
+//! damage calculation builds either way. It isn't part of the battle's state, and the
+//! parity checker doesn't compare it with Showdown.
 //!
 //! Events are recorded where the engine already funnels its work, not in each effect:
 //!
@@ -47,6 +47,12 @@
 //! a calculation, which has no tie to settle, or the engine's own bookkeeping between
 //! turns (`next_turn.rs`), except for a condition it ends, such as a Choice item's lock,
 //! which goes through the operations.
+//!
+//! Some changes don't go through the operations either, so they aren't recorded as
+//! changes: the switches in `send_out.rs`, Mega Evolution's change of forme, the move a
+//! Pokémon used last (`set_last_move`), the flags for being trapped, and the Speed
+//! recorded when a Pokémon comes in or is sorted. The handlers that run around them are
+//! in the trace, though.
 //!
 //! **The trace is unstable until the engine's first release.** Its events' names and
 //! shapes may change between versions before then, and will grow as the engine plays
@@ -214,6 +220,7 @@ pub struct CalculationStep {
 
 /// Whose an effect is, or what a condition is on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Holder {
     /// A Pokémon, as it was then.
     Pokemon(PokemonRef),
@@ -492,7 +499,7 @@ impl Recorder {
 
 impl Battle<'_> {
     /// Records that an effect's handler is about to run.
-    pub(crate) fn trace_handler(&mut self, effect: Effect, holder: Holding, handler: Handler) {
+    pub(crate) fn trace_handler(&mut self, effect: Effect, holder: Bearer, handler: Handler) {
         if !self.recorder.on {
             return;
         }
@@ -581,12 +588,12 @@ impl Battle<'_> {
     }
 
     /// What a holder is called in the trace.
-    pub(crate) fn holder(&self, holder: Holding) -> Holder {
+    pub(crate) fn holder(&self, holder: Bearer) -> Holder {
         match holder {
-            Holding::Pokemon(id) => Holder::Pokemon(self.pokemon_ref(id)),
-            Holding::Side(side) => Holder::Side(side),
-            Holding::Slot(position) => Holder::Slot(position),
-            Holding::Field => Holder::Field,
+            Bearer::Pokemon(id) => Holder::Pokemon(self.pokemon_ref(id)),
+            Bearer::Side(side) => Holder::Side(side),
+            Bearer::Slot(position) => Holder::Slot(position),
+            Bearer::Field => Holder::Field,
         }
     }
 
@@ -628,9 +635,10 @@ pub(crate) fn tied_groups<K: PartialEq>(sorted: &[(K, Position)]) -> Vec<Vec<Pos
         .collect()
 }
 
-/// Whose an effect is, or what a condition is on, inside the engine.
+/// Whose an effect is, or what a condition is on, inside the engine: a [`Holder`] with a
+/// Pokémon's id in place of its reference.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Holding {
+pub(crate) enum Bearer {
     Pokemon(PokemonId),
     Side(SideId),
     Slot(Position),
