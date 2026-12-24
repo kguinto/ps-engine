@@ -12,12 +12,13 @@
 //! (`move_checks.rs`). Then the steps that decide which targets it reaches run
 //! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
 //! reaches, as Showdown's `tryMoveHit`; the move counts as having worked if it reaches one
-//! (`move_result.rs`). Then an attack hits them (`attack.rs`). A status move changes
-//! stats, heals, gives a status, or does what its code does instead; Showdown writes
-//! `-fail` for one only where something said it failed: healing at full HP, a status that
-//! can't start (`set_status.rs`), forcing a switch with no one to bring in, or its code.
-//! A move such as Roar marks its target to be forced out (`drag.rs`). Stats that can't go
-//! any further say so on their own lines. Last, effects that act after any move do.
+//! (`move_result.rs`). Then an attack hits them (`attack.rs`), or a status move acts on
+//! them (`status_move.rs`): it changes stats, heals, gives a status, or does what its
+//! code does instead; Showdown writes `-fail` for one only where something said it
+//! failed: healing at full HP, a status that can't start (`set_status.rs`), forcing a
+//! switch with no one to bring in, or its code. A move such as Roar marks its target to
+//! be forced out (`drag.rs`). Stats that can't go any further say so on their own lines.
+//! Last, effects that act after any move do.
 //!
 //! An attack such as Explosion makes its user faint just after the log says it was used,
 //! before anything is hit.
@@ -39,15 +40,14 @@ use serde::{Deserialize, Serialize};
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::{ChoiceLock, Volatile};
-use crate::drag;
 use crate::effects;
 use crate::hit_steps;
 use crate::move_checks;
 use crate::move_result;
-use crate::moves::{self, Usable};
+use crate::moves;
 use crate::pp;
 use crate::recharge;
-use crate::set_status::Outcome;
+use crate::status_move;
 use crate::targets;
 use crate::trace::Holding;
 use crate::two_turn;
@@ -96,14 +96,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.start_active_move(user);
     let name = Effect::Move(id).name();
     let next_use = battle.next_use(position, name);
-    // A move aimed its own way is aimed once it's sure to be used: Showdown picks its
-    // foe at random when it's chosen, and the harness names that pick only then.
-    let early = !targets::aimed_late(battle, user, id);
-    let aimed_early = if early {
-        Some(targets::aim(battle, user, id, action.target, next_use)?)
-    } else {
-        None
-    };
+    // Most moves are aimed now; one aimed its own way only once it's sure to be used.
+    let late = targets::aimed_late(battle, user, id);
+    let aimed = (!late)
+        .then(|| targets::aim(battle, user, id, action.target, next_use))
+        .transpose()?;
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
@@ -111,10 +108,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         two_turn::move_aborted(battle, user, position, id)?;
         return Ok(());
     }
-    let aim = match aimed_early {
-        Some(aim) => aim,
-        None => targets::aim(battle, user, id, action.target, next_use)?,
-    };
+    let aim = aimed.map_or_else(
+        || targets::aim(battle, user, id, action.target, next_use),
+        Ok,
+    )?;
 
     // The strike of a two-turn move is a locked move: it costs no PP, even for Pressure.
     // `twoturnmove` stays until the end of the turn, so a second move by the same Pokémon
@@ -165,7 +162,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         occurrence,
         question: Question::Accuracy,
     };
-    let reached = if !move_checks::prepared(battle, &usable, user, occurrence)? {
+    let prepared = move_checks::prepared(battle, &usable, user, occurrence)?;
+    let reached = if !prepared {
         Vec::new()
     } else if targets::at_field_or_side(usable.data.target) {
         aim.targets.clone()
@@ -174,8 +172,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     };
     move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
-        if let Some(&target) = reached.first() {
-            status_move(battle, &usable, user, target, occurrence)?;
+        status_move::run(battle, &usable, user, &reached, occurrence)?;
+        if spread && prepared {
+            attack::mark_spread(battle, &reached);
+        }
+        if !reached.is_empty() {
             battle.resolve_hit_faints(user);
         }
     } else {
@@ -217,35 +218,6 @@ fn after_move_name(
         occurrence,
         question: Question::EffectOrder,
     }
-}
-
-/// What a status move does to the target it reached. It fails if its own check that it
-/// can hit says no, as Showdown's `onTryHit` for it, which runs as the move hits, after
-/// accuracy; then at a substitute that it doesn't get past (`moves/substitute.rs`).
-fn status_move(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-    occurrence: u8,
-) -> Result<(), StepError> {
-    if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
-        let effect = Effect::Move(usable.id);
-        battle.trace_handler(effect, Holding::Pokemon(user), Handler::TryHit);
-        if !try_hit(battle, user, target) {
-            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-            battle.attr_last_move(Tag::Still, None);
-            return Ok(());
-        }
-    }
-    if !targets::at_field_or_side(usable.data.target)
-        && moves::substitute::hits_substitute(battle, usable, user, target)
-    {
-        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        battle.attr_last_move(Tag::Still, None);
-        return Ok(());
-    }
-    apply(battle, usable, user, target, occurrence)
 }
 
 /// What the user's conditions do after its move, to run with the other effects that act
@@ -313,85 +285,6 @@ fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
         ];
         battle.add(LineKind::Activate, args);
     }
-}
-
-/// What a move does on hitting, as Showdown's `runMoveEffects` for one target, then
-/// its forcing the target out, in the move's `occurrence`th use this turn.
-fn apply(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-    occurrence: u8,
-) -> Result<(), StepError> {
-    let id = usable.id;
-    let boosts = moves::boosts(usable.data);
-    if !boosts.is_empty() {
-        battle.boost(target, &boosts, Some(user), Effect::Move(id), false)?;
-    }
-    if let Some((numerator, denominator)) = usable.data.heal {
-        let pokemon = battle.state.pokemon(target);
-        let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
-        if hp >= max {
-            let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(target)),
-                Arg::Text("heal".into()),
-            ];
-            battle.add(LineKind::Fail, args);
-            battle.attr_last_move(Tag::Still, None);
-            return Ok(());
-        }
-        // Showdown rounds to the nearest, halves up, and heals at least 1.
-        let amount = ((max * numerator * 2 + denominator) / (denominator * 2)).max(1);
-        let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
-        battle.set_hp(target, healed);
-        let line = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
-            Arg::Hp(battle.hp_info(target)),
-        ];
-        battle.add_with_hp(target, LineKind::Heal, line);
-    }
-    // A status that can't start stops the rest of what the move does, saying nothing
-    // more.
-    if let Some(status) = usable.data.status
-        && battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started
-    {
-        return Ok(());
-    }
-    // Roar fails if there's no one to bring in. Nothing ported forces a switch and does
-    // anything else.
-    if usable.data.force_switch == Some(true) {
-        if !battle.can_bring_in(target.side) {
-            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-            battle.attr_last_move(Tag::Still, None);
-            return Ok(());
-        }
-        let position = battle
-            .state
-            .position(user)
-            .expect("its user is on the field");
-        let name = Effect::Move(usable.id).name();
-        let moment = attack::moment(battle, position, name, user, target, None);
-        let dragged_in = drag::roll_name(battle, moment, occurrence);
-        battle.force_out(user, target, dragged_in);
-    }
-    let hit = usable.hooks.map(|hooks| hooks.hit);
-    if hit.is_some() {
-        battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::Hit);
-    }
-    if let Some(hit) = hit
-        && !hit(battle, user, target)?
-    {
-        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
-        battle.attr_last_move(Tag::Still, None);
-    }
-    // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
-    // 0 HP, with no line until the faint is told.
-    if usable.data.selfdestruct == Some(ps_data::SelfDestruct::IfHit) {
-        battle.set_hp(user, 0);
-        battle.queue_faint(user);
-    }
-    Ok(())
 }
 
 impl Battle<'_> {
