@@ -42,7 +42,7 @@ usage: parity check [--write | --compare <before folder> <reports folder>]
        parity render <view.json> [--step <n>]
        parity pages <folder> <scenario>...
        parity data <traces folder> <folder> <scenario>...
-       parity site main <data folder> <site folder>
+       parity site main <data folder> <site folder> [<status.md>]
        parity site preview <data folder> <site folder> <comment.md> <its address>
                            <main site's address> [<main's data folder>]";
 
@@ -68,7 +68,11 @@ fn main() -> ExitCode {
         ["data", traces, folder, ref names @ ..] if !names.is_empty() => {
             data(Path::new(traces), Path::new(folder), names)
         }
-        ["site", "main", data, folder] => site::main(Path::new(data), Path::new(folder)),
+        ["site", "main", data, folder, ref status @ ..] if status.len() <= 1 => site::main(
+            Path::new(data),
+            Path::new(folder),
+            status.first().map(Path::new),
+        ),
         [
             "site",
             "preview",

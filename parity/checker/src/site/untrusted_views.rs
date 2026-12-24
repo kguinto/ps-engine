@@ -81,7 +81,7 @@ fn is_plain_name(name: &str) -> bool {
         && name.split('/').next_back() != Some("index")
         && !matches!(
             name.split('/').next(),
-            Some("battles" | "effects" | "search")
+            Some("battles" | "effects" | "search" | "status")
         )
 }
 
@@ -205,6 +205,7 @@ mod tests {
             "battles",
             "battles/x",
             "search",
+            "status",
             "effects/item-leftovers",
             "attack/x\n::error::",
             "javascript:x",

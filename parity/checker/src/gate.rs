@@ -3,25 +3,31 @@
 //! It checks every scenario against its recording, and the random battles if they've been
 //! recorded; otherwise their last numbers are kept. It fails if:
 //!
-//! - a scenario that matched no longer does, or fewer random battles match;
-//! - when comparing, as CI does, something that was verified no longer is;
-//! - `parity/verified.json` was made from other scenarios than those that match now, which
-//!   `--write` says only after writing the status, since `verified.json` is made from it;
+//! - a scenario that matched no longer does, or fewer random battles match. When comparing,
+//!   as CI does, that's compared with the base's status; otherwise with the last one written
+//!   here;
+//! - when comparing, something that was verified on the base no longer is;
+//! - when comparing, `verified.json` was made from other scenarios than those that match
+//!   now, since then what's verified can't be compared. Otherwise that's only said, as a
+//!   reminder to run `cargo xtask parity coverage`;
 //! - a scenario has no recording, or one made from an older version of it or on the wrong
 //!   Showdown;
 //! - a recording's scenario is gone;
-//! - a scenario's folder is neither battle engine nor effects;
-//! - `parity/status.json` or `status.md` is out of date, unless it's writing them.
+//! - a scenario's folder is neither battle engine nor effects.
+//!
+//! The status files are in `.cache/parity/status/` (`Repo::status_folder`), which Git
+//! ignores: CI makes them for each commit. `--write` writes them, and so does comparing,
+//! so that CI can keep them.
 //!
 //! The order matters. Reports are written before it fails, so that a regression shows up in
-//! them. The status is written last, so that one that lost a match is never saved: the next
-//! check would take it for how things were.
+//! them. When writing, the status is written last, so that one that lost a match is never
+//! saved: the next check would take it for how things were. Comparing writes it whatever
+//! happens, since there the base is how things were.
 //!
 //! A mismatch alone isn't a failure, because the engine is built a part at a time. It's
 //! printed, and it's in the status.
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::Path;
 
 use crate::battle_files::BattleFiles;
@@ -38,14 +44,14 @@ use crate::verified::Verified;
 /// What to do besides checking.
 #[derive(Clone, Copy, Debug)]
 pub enum Mode<'a> {
-    /// Nothing. The status has to be up to date.
+    /// Nothing.
     Check,
     /// Update the status.
     Write,
-    /// Write reports, as CI does. The status has to be up to date.
+    /// Write reports, as CI does, and the status.
     Compare {
-        /// A folder with another `status.json` and `exercised.json` to compare with. One
-        /// that's missing counts as empty.
+        /// A folder with the base's `status.json`, `exercised.json` and `verified.json` to
+        /// compare with. One that's missing counts as empty.
         before: &'a Path,
         /// Where to write the reports: `comparison.md`, for the comment on a pull request;
         /// `mismatches.md`, what differs, if anything does; and `random.txt`, the random
@@ -71,7 +77,10 @@ pub(crate) struct Found {
 pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> Result<(), String> {
     let status_file = files.repo.status();
     let page_file = files.repo.status_page();
-    let before: Status = read_or_empty(&status_file)?;
+    let before: Status = match mode {
+        Mode::Compare { before, .. } => read_or_empty(&before.join("status.json"))?,
+        Mode::Check | Mode::Write => read_or_empty(&status_file)?,
+    };
 
     let found = check_all(files, &before, say)?;
     let status = &found.status;
@@ -88,6 +97,7 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
     {
         problems.extend(ci_reports::write(
             &found,
+            &before,
             (&exercised, &verified),
             base,
             reports,
@@ -104,34 +114,34 @@ pub fn run(files: &BattleFiles, mode: &Mode<'_>, say: &mut dyn FnMut(&str)) -> R
             .ok()
             .map(|(_, recording)| recording.showdown)
     });
-    // It's made from the status, so that has to be written first, unless it's only being
-    // checked.
-    let out_of_date = (!differs.is_empty()).then(|| {
-        format!(
-            "parity/verified.json is out of date: run `cargo xtask parity coverage`, then \
+    // It's made from the status, so that has to be written first.
+    if !differs.is_empty() {
+        let out_of_date = format!(
+            "verified.json is out of date: run `cargo xtask parity coverage`, then \
              `cargo xtask parity check --write` again\n  {}",
             differs.join("\n  ")
-        )
-    });
-    if let Some(out_of_date) = out_of_date
-        .as_ref()
-        .filter(|_| !matches!(mode, Mode::Write))
-    {
-        problems.push(out_of_date.clone());
-    }
-    if !problems.is_empty() {
-        return Err(problems.join("\n"));
+        );
+        if matches!(mode, Mode::Compare { .. }) {
+            problems.push(out_of_date);
+        } else {
+            say(&format!("{out_of_date}\n"));
+        }
     }
 
-    if matches!(mode, Mode::Write) {
+    let write = || -> Result<(), String> {
         let json = serde_json::to_string_pretty(status).map_err(|e| e.to_string())? + "\n";
         write_file(&status_file, &json)?;
-        write_file(&page_file, &page)?;
-        out_of_date.map_or(Ok(()), Err)
-    } else if *status != before || fs::read_to_string(&page_file).ok().as_ref() != Some(&page) {
-        Err("parity/status.md is out of date: run `cargo xtask parity check --write`".to_owned())
-    } else {
+        write_file(&page_file, &page)
+    };
+    match mode {
+        Mode::Compare { .. } => write()?,
+        Mode::Write if problems.is_empty() => write()?,
+        Mode::Check | Mode::Write => {}
+    }
+    if problems.is_empty() {
         Ok(())
+    } else {
+        Err(problems.join("\n"))
     }
 }
 
@@ -204,6 +214,8 @@ fn check_all(
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use serde_json::Value;
 
     use super::*;
@@ -211,6 +223,11 @@ mod tests {
 
     const SCENARIO: &str = include_str!("../tests/example/scenario.json");
     const RECORDING: &str = include_str!("../tests/example/recording.json");
+
+    /// Where the status files are, in a repo.
+    const STATUS: &str = ".cache/parity/status/status.json";
+    const PAGE: &str = ".cache/parity/status/status.md";
+    const VERIFIED: &str = ".cache/parity/status/verified.json";
 
     /// A repo with the example as its only scenario, `turn/example`, and an up-to-date
     /// status. The engine stops at its first attack, so its verdict is "unported".
@@ -254,12 +271,13 @@ mod tests {
             })
         }
 
-        /// Saves a status where the example matched, so now it no longer does.
-        fn matched_before(&self) {
-            let status = self.read("parity/status.json");
+        /// Saves a status where the example matched, so now it no longer does: the last one
+        /// written, or with `base`, the base's.
+        fn matched_before(&self, base: bool) {
+            let status = self.read(STATUS);
             let matched = status.replace("unported: move: Raging Fury", "match");
             assert_ne!(status, matched);
-            self.write("parity/status.json", &matched);
+            self.write(if base { "base/status.json" } else { STATUS }, &matched);
         }
 
         /// Records one random battle, the example again.
@@ -294,10 +312,12 @@ mod tests {
     }
 
     #[test]
-    fn a_lost_match_fails_but_the_reports_are_written() {
+    fn a_lost_match_fails_but_the_reports_and_status_are_written() {
         let repo = Repo::new("lost");
-        repo.write("base/status.json", &repo.read("parity/status.json"));
-        repo.matched_before();
+        repo.matched_before(true);
+        // The base is what counts, not the last status written here.
+        repo.matched_before(false);
+        repo.write(STATUS, "{}");
         let why = repo.compare().1.unwrap_err();
         assert_eq!(
             why,
@@ -307,13 +327,15 @@ mod tests {
         assert_eq!(repo.read("reports/random.txt"), "");
         // Nothing differs, so there's nothing to show.
         assert!(!repo.has("reports/mismatches.md"));
+        assert!(repo.read(STATUS).contains("unported: move: Raging Fury"));
+        assert!(repo.read(PAGE).contains("| Scenarios matched | 0 of 1 |"));
     }
 
     #[test]
     fn a_status_that_lost_a_match_is_not_saved() {
         let repo = Repo::new("write-lost");
-        repo.matched_before();
-        let files = ["parity/status.json", "parity/status.md"];
+        repo.matched_before(false);
+        let files = [STATUS, PAGE];
         let before = files.map(|file| repo.read(file));
         let why = repo.run(&Mode::Write).1.unwrap_err();
         assert!(why.starts_with("this used to match: "), "{why}");
@@ -321,22 +343,18 @@ mod tests {
     }
 
     #[test]
-    fn a_status_out_of_date_fails_until_it_is_written() {
-        let repo = Repo::new("stale");
-        for (file, text) in [
-            ("parity/status.md", "old"),
-            (
-                "parity/status.json",
-                "{\"scenarios\":{},\"random\":{\"battles\":0,\"matched\":0,\"average\":0,\"stopped_by\":{}}}",
-            ),
-        ] {
-            repo.write(file, text);
-            let why = repo.run(&Mode::Check).1.unwrap_err();
-            assert!(why.contains("status.md is out of date"), "{file}: {why}");
-            assert_eq!(repo.read(file), text);
-            assert_eq!(repo.run(&Mode::Write).1, Ok(()));
-            assert_eq!(repo.run(&Mode::Check).1, Ok(()));
-        }
+    fn only_writing_and_comparing_write_the_status() {
+        let repo = Repo::new("no-status");
+        fs::remove_dir_all(repo.0.0.join(".cache/parity/status")).unwrap();
+        assert_eq!(repo.run(&Mode::Check).1, Ok(()));
+        assert!(!repo.has(STATUS));
+        assert_eq!(repo.compare().1, Ok(()));
+        assert!(repo.has(STATUS) && repo.has(PAGE));
+        repo.write(PAGE, "old");
+        assert_eq!(repo.run(&Mode::Check).1, Ok(()));
+        assert_eq!(repo.read(PAGE), "old");
+        assert_eq!(repo.run(&Mode::Write).1, Ok(()));
+        assert!(repo.read(PAGE).contains("| Scenarios matched | 0 of 1 |"));
     }
 
     #[test]
@@ -344,7 +362,7 @@ mod tests {
         let repo = Repo::new("orphan");
         repo.write("parity/recordings/turn/gone.json", RECORDING);
         repo.write("parity/scenarios/turn/new.json", SCENARIO);
-        repo.matched_before();
+        repo.matched_before(false);
         let why = repo.run(&Mode::Write).1.unwrap_err();
         let lines: Vec<_> = why.lines().collect();
         assert_eq!(lines.len(), 3, "{why}");
@@ -358,14 +376,14 @@ mod tests {
         let repo = Repo::new("random");
         repo.record_random();
         assert_eq!(repo.run(&Mode::Write).1, Ok(()));
-        let status = repo.read("parity/status.json");
+        let status = repo.read(STATUS);
         assert!(status.contains("\"battles\": 1"), "{status}");
         // Without this file, the recording was interrupted.
         fs::remove_file(repo.0.0.join(".cache/parity/random/done")).unwrap();
         let (said, result) = repo.run(&Mode::Write);
         assert_eq!(result, Ok(()));
         assert!(said.contains("the random battles weren't checked"));
-        assert_eq!(repo.read("parity/status.json"), status);
+        assert_eq!(repo.read(STATUS), status);
     }
 
     /// `verified.json` with these scenarios and verified effects, on Showdown `abc`.
@@ -383,28 +401,32 @@ mod tests {
     }
 
     #[test]
-    fn verified_json_from_other_scenarios_fails_but_the_status_is_written() {
+    fn verified_json_from_other_scenarios_fails_only_the_comparison() {
         let repo = Repo::new("verified-out-of-date");
-        repo.write(
-            "parity/verified.json",
-            &verified_json(&["turn/example"], &[]),
-        );
-        let why = repo.run(&Mode::Check).1.unwrap_err();
-        assert!(why.contains("parity/verified.json is out of date"), "{why}");
-        assert!(why.contains("\n  turn/example no longer matches"), "{why}");
-        repo.write("parity/status.md", "");
-        let why = repo.run(&Mode::Write).1.unwrap_err();
-        assert!(why.contains("run `cargo xtask parity coverage`"), "{why}");
+        repo.write(VERIFIED, &verified_json(&["turn/example"], &[]));
+        let (said, result) = repo.run(&Mode::Check);
+        assert_eq!(result, Ok(()));
+        assert!(said.contains("verified.json is out of date"), "{said}");
         assert!(
-            repo.read("parity/status.md")
+            said.contains("\n  turn/example no longer matches"),
+            "{said}"
+        );
+        repo.write(PAGE, "");
+        let (said, result) = repo.run(&Mode::Write);
+        assert_eq!(result, Ok(()));
+        assert!(said.contains("run `cargo xtask parity coverage`"), "{said}");
+        assert!(
+            repo.read(PAGE)
                 .contains("| Effects tested in full | 0 of 0 | 0 of 0 |")
         );
+        let why = repo.compare().1.unwrap_err();
+        assert!(why.contains("verified.json is out of date"), "{why}");
     }
 
     #[test]
     fn something_verified_before_and_not_now_fails_the_comparison() {
         let repo = Repo::new("verified-lost");
-        repo.write("parity/verified.json", &verified_json(&[], &[]));
+        repo.write(VERIFIED, &verified_json(&[], &[]));
         repo.run(&Mode::Write).1.unwrap();
         repo.write(
             "base/verified.json",

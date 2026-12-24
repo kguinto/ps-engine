@@ -88,28 +88,37 @@ impl Repo {
         self.root.join(".cache/parity/views")
     }
 
+    /// The folder of the files that say how parity stands: [`Repo::status`],
+    /// [`Repo::status_page`], [`Repo::exercised`] and [`Repo::verified`]. They're made from
+    /// everything else, so they aren't kept in the repo: CI makes them for each commit, and
+    /// keeps them as an artifact.
+    #[must_use]
+    pub fn status_folder(&self) -> PathBuf {
+        self.root.join(".cache/parity/status")
+    }
+
     /// Each scenario's verdict, and a summary of the random battles.
     #[must_use]
     pub fn status(&self) -> PathBuf {
-        self.root.join("parity/status.json")
+        self.status_folder().join("status.json")
     }
 
     /// The page that shows [`Repo::status`].
     #[must_use]
     pub fn status_page(&self) -> PathBuf {
-        self.root.join("parity/status.md")
+        self.status_folder().join("status.md")
     }
 
     /// Which of Showdown's code the scenarios run.
     #[must_use]
     pub fn exercised(&self) -> PathBuf {
-        self.root.join("parity/exercised.json")
+        self.status_folder().join("exercised.json")
     }
 
     /// Which of Showdown's code the scenarios that the engine matches run.
     #[must_use]
     pub fn verified(&self) -> PathBuf {
-        self.root.join("parity/verified.json")
+        self.status_folder().join("verified.json")
     }
 
     /// Showdown's code that isn't counted.

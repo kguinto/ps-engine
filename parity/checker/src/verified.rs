@@ -1,8 +1,8 @@
 //! What's verified: the code of effects, and of Showdown's battle engine, that the scenarios
-//! the engine matches run, from `parity/verified.json`.
+//! the engine matches run, from `verified.json`.
 //!
 //! `parity/harness/src/coverage.ts` writes the file, from the scenarios that match in
-//! `parity/status.json`, in the same form as `parity/exercised.json` but with only those
+//! `status.json`, in the same form as `exercised.json` but with only those
 //! scenarios. So an effect is verified when its entry there is complete, as
 //! [`Effect::state`] says for `exercised.json`: a scenario written to test it matches, every
 //! block of its code runs in a matching scenario, and its rolls go every way they can in
@@ -192,7 +192,7 @@ impl Verified {
             its code and give every outcome of its rolls.\n\n"
             .to_owned();
         if !self.is_measured() {
-            return page + "Nothing is verified yet: `parity/verified.json` hasn't been written.\n";
+            return page + "Nothing is verified yet: `verified.json` hasn't been written.\n";
         }
         page += "| | Run by a scenario | Verified |\n|---|---|---|\n";
         for row in self.rows(exercised) {
@@ -287,12 +287,7 @@ fn spans_of(class: &EngineClass, method: &str) -> Option<Vec<(usize, usize)>> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
-    use parity_files::Repo;
-
     use super::*;
-    use crate::disk::read_json;
     use crate::exercised::Answer;
 
     /// A class of 10 methods. Each missed block is given as its code and where it is.
@@ -471,18 +466,6 @@ mod tests {
         assert!(
             now.comparison(&exercised, None)
                 .contains("| couldn't be read |")
-        );
-    }
-
-    #[test]
-    fn the_file_in_the_repo_can_be_read() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let verified: Verified = read_json(&Repo::at(&root).verified()).unwrap();
-        assert!(verified.is_measured());
-        assert!(
-            verified
-                .scenarios
-                .contains(&"start/drought-and-drizzle-tied".to_owned())
         );
     }
 }
