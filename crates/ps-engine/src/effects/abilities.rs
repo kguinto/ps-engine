@@ -9,6 +9,7 @@ mod damp;
 mod drizzle;
 mod drought;
 mod electricsurge;
+mod emergencyexit;
 mod fairyaura;
 mod flamebody;
 mod flashfire;
@@ -90,6 +91,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "emergencyexit" => emergencyexit::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
         "flamebody" => flamebody::HOOKS,
         "flashfire" => flashfire::HOOKS,

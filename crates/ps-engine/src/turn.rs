@@ -7,6 +7,9 @@
 //! Switches go next, fastest first by the Speed of the Pokémon leaving, in the order
 //! set when choices are made, with ties settled by `t3:start:switch-order`. Each Pokémon
 //! coming in has its effects run straight away (`switch_in.rs`), before the next switch.
+//! One that leaves by Emergency Exit then stops the turn until its player chooses who
+//! comes in, and the turn goes on with the switches left (`emergency_exit.rs`). So can one
+//! leaving at the end of the turn, before the next starts.
 //!
 //! Pokémon that chose to Mega Evolve do so next, before any move, in their own order
 //! (`mega.rs`). Then moves such as Chilly Reception do what they do before any move, in
@@ -40,13 +43,13 @@
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
 use crate::speed::{Precedence, Ranked};
-use crate::state::Progress;
+use crate::state::{Progress, TurnQueue};
 use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     AbilityId, Arg, Choices, Effect, EffectMoment, ItemId, LineKind, Moment, PokemonId, Position,
-    Question, RollId, StepError, before_turn, drag, end_of_turn, mega, moves, next_turn,
-    priority_charge, self_switch, speed, switch_in,
+    Question, RollId, StepError, before_turn, drag, emergency_exit, end_of_turn, mega, moves,
+    next_turn, priority_charge, self_switch, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -92,15 +95,48 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     // The turn's first event, then the check for waiting effects after it.
     battle.check_waiting()?;
     before_turn::run(battle, &move_actions)?;
+    play_queue(
+        battle,
+        TurnQueue {
+            switches,
+            megas,
+            charges: charges.into_iter().map(|(user, _)| user).collect(),
+            moves: actions,
+        },
+    )
+}
 
-    for switch in switches {
+/// The rest of a turn from its switches: they go first, then Mega Evolutions, charge
+/// hooks and moves (`play_moves`). A Pokémon that leaves by Emergency Exit as it comes
+/// in stops the turn until its player has chosen who comes in (`emergency_exit.rs`);
+/// the step that takes the choice brings them in and comes back here with what's left.
+pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<(), StepError> {
+    let TurnQueue {
+        switches,
+        megas,
+        charges,
+        moves: actions,
+    } = queue;
+    battle.pending = actions.iter().map(|(action, _)| action.user).collect();
+    let mut switches = switches.into_iter();
+    while let Some(switch) = switches.next() {
         battle.moment = Moment::After(position(battle, switch.user));
         send_out::switch(battle, switch)?;
         if battle.after_action()? {
             return Ok(());
         }
+        let before = battle.state.pokemon(switch.target).hp();
         switch_in::run(battle, &[switch.target])?;
         if battle.state.ended() {
+            return Ok(());
+        }
+        let rest = TurnQueue {
+            switches: switches.clone().collect(),
+            megas: megas.clone(),
+            charges: charges.clone(),
+            moves: actions.clone(),
+        };
+        if emergency_exit::after_switch_in(battle, &[(switch.target, before)], Some(rest))? {
             return Ok(());
         }
     }
@@ -111,10 +147,17 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         battle.check_waiting()?;
     }
 
-    for (user, charge) in charges {
+    for user in charges {
         let Some(at) = battle.state.position(user) else {
             continue;
         };
+        let charge = actions
+            .iter()
+            .find_map(|(action, _)| match action.id {
+                Chosen::Move(id) if action.user == user => moves::charge(id),
+                _ => None,
+            })
+            .expect("a Pokémon with a charge hook has a move with one");
         battle.moment = Moment::After(at);
         priority_charge::run(battle, user, charge)?;
     }
@@ -175,6 +218,7 @@ pub(crate) fn play_moves(
         }
     }
 
+    let before = emergency_exit::hp_of_active(battle);
     end_of_turn::run(battle)?;
     if battle.state.ended() {
         return Ok(());
@@ -183,7 +227,13 @@ pub(crate) fn play_moves(
     if battle.state.ended() {
         return Ok(());
     }
-    if let Some(slots) = battle.mark_for_replacement() {
+    // Showdown marks the fainted to be replaced first, though a Pokémon leaving by
+    // Emergency Exit clears their marks: they're asked for once it's replaced.
+    let fainted = battle.mark_for_replacement();
+    if emergency_exit::at_end(battle, &before)? {
+        return Ok(());
+    }
+    if let Some(slots) = fainted {
         battle.state.progress = Progress::Switch(slots);
         return Ok(());
     }

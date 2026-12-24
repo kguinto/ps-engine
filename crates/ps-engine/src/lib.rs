@@ -102,6 +102,7 @@ mod drag;
 mod drain_and_recoil;
 mod effects;
 mod effects_with_code;
+mod emergency_exit;
 mod end_of_turn;
 mod faint;
 mod grounded;

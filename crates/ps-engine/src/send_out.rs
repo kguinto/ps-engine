@@ -21,6 +21,8 @@
 
 use std::borrow::Cow;
 
+use serde::{Deserialize, Serialize};
+
 use crate::battle::Battle;
 use crate::self_switch;
 use crate::{
@@ -28,7 +30,7 @@ use crate::{
 };
 
 /// A switch chosen for this turn.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SwitchAction {
     /// The Pokémon leaving.
     pub user: PokemonId,

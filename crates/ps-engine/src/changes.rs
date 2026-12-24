@@ -263,6 +263,7 @@ impl Battle<'_> {
         if from == to {
             return;
         }
+        self.note_hp_change(pokemon, from, to);
         self.trace_change(|battle| Change::Hp {
             pokemon: battle.pokemon_ref(pokemon),
             from,
