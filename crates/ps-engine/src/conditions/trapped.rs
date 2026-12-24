@@ -1,0 +1,137 @@
+//! Being trapped by a move such as Mean Look (`trapped`), and having trapped someone
+//! (`trapper`): two conditions Showdown links, one on each Pokémon.
+//!
+//! The move starts `trapped` on its target, `-activate|p1a: Snorlax|trapped`, naming its
+//! user, and `trapper` on its user if it hasn't one already. It does nothing to a target
+//! that's trapped already, nor if either Pokémon has fainted: Showdown's `addVolatile`
+//! with a linked condition. No effect in Champions keeps either condition off
+//! (`TryAddVolatile`), so none is asked, and no type is immune to it: the moves keep it
+//! off a Ghost type themselves, as Mean Look's `onTryImmunity` does.
+//!
+//! As each turn starts, `trapped` traps its holder openly, unless it's a Ghost type
+//! (`trapping.rs`), as its `onTrapPokemon`. Neither condition does anything else, and Baton Pass passes neither
+//! on (`noCopy`).
+//!
+//! Both end when either Pokémon leaves the field, by switching or fainting, with no line:
+//! Showdown's `clearVolatile` unlinks each condition it takes away
+//! (`removeLinkedVolatiles`). The trapper's goes once none of the Pokémon it trapped is
+//! left. A Pokémon with no HP keeps its condition, as Showdown's `removeVolatile` does
+//! nothing to one, until it faints itself.
+
+use super::{At, ConditionHooks, Trapped, Trapper, Volatile};
+use crate::battle::Battle;
+use crate::{Arg, LineKind, PokemonId};
+
+const TRAPPED_ID: &str = "trapped";
+const TRAPPER_ID: &str = "trapper";
+
+/// What `trapped` does beyond trapping its holder: nothing. It lasts until it's unlinked.
+pub(crate) const TRAPPED: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: None,
+    end: None,
+    no_copy: true,
+    drag_out: None,
+};
+
+/// What `trapper` does: nothing. It lasts until it's unlinked.
+pub(crate) const TRAPPER: ConditionHooks = TRAPPED;
+
+/// Traps `target`, as `source`'s move asks, and says whether it did: Showdown's
+/// `target.addVolatile('trapped', source, move, 'trapper')`.
+pub(crate) fn start(battle: &mut Battle<'_>, target: PokemonId, source: PokemonId) -> bool {
+    let pokemon = battle.state.pokemon(target);
+    if pokemon.hp() == 0
+        || battle.state.pokemon(source).hp() == 0
+        || pokemon.volatiles().contains(TRAPPED_ID)
+    {
+        return false;
+    }
+    battle.start_volatile(target, Volatile::Trapped(Trapped { source }), None);
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(target)),
+        Arg::Text(TRAPPED_ID.into()),
+    ];
+    battle.add(LineKind::Activate, args);
+    if !battle
+        .state
+        .pokemon(source)
+        .volatiles()
+        .contains(TRAPPER_ID)
+    {
+        battle.start_volatile(source, Volatile::Trapper(Trapper {}), None);
+    }
+    true
+}
+
+/// Whether a Pokémon is trapped by a move such as Mean Look.
+pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+    battle
+        .state
+        .pokemon(pokemon)
+        .volatiles()
+        .get::<Trapped>()
+        .is_some()
+}
+
+/// Ends the conditions linked to a Pokémon leaving the field, on the Pokémon they link it
+/// to, in the order its own started.
+pub(crate) fn unlink(battle: &mut Battle<'_>, leaving: PokemonId) {
+    let linked: Vec<&'static str> = battle
+        .state
+        .pokemon(leaving)
+        .volatiles()
+        .iter()
+        .map(|state| super::ConditionKind::id(state.condition()))
+        .filter(|id| [TRAPPED_ID, TRAPPER_ID].contains(id))
+        .collect();
+    for id in linked {
+        if id == TRAPPED_ID {
+            free_trapper(battle, leaving);
+        } else {
+            free_trapped(battle, leaving);
+        }
+    }
+}
+
+/// The trapped Pokémon `leaving` is no longer linked to the Pokémon that trapped it,
+/// whose `trapper` ends if it trapped no one else.
+fn free_trapper(battle: &mut Battle<'_>, leaving: PokemonId) {
+    let Some(&Trapped { source }) = battle.state.pokemon(leaving).volatiles().get::<Trapped>()
+    else {
+        return;
+    };
+    let others = trapped_by(battle, source)
+        .into_iter()
+        .any(|other| other != leaving);
+    if !others && battle.state.pokemon(source).hp() > 0 {
+        battle.remove_condition(At::Volatile(source, TRAPPER_ID));
+    }
+}
+
+/// The Pokémon that `leaving` trapped go free, in the order they were trapped.
+fn free_trapped(battle: &mut Battle<'_>, leaving: PokemonId) {
+    for trapped in trapped_by(battle, leaving) {
+        if battle.state.pokemon(trapped).hp() > 0 {
+            battle.remove_condition(At::Volatile(trapped, TRAPPED_ID));
+        }
+    }
+}
+
+/// The Pokémon on the field that `source` trapped, in the order they were trapped.
+fn trapped_by(battle: &Battle<'_>, source: PokemonId) -> Vec<PokemonId> {
+    let mut found: Vec<_> = battle
+        .state
+        .active()
+        .into_iter()
+        .filter_map(|(_, id)| {
+            let state = battle.state.pokemon(id).volatiles().entry::<Trapped>()?;
+            match state.condition() {
+                Volatile::Trapped(trapped) if trapped.source == source => Some((state.order(), id)),
+                _ => None,
+            }
+        })
+        .collect();
+    found.sort_by_key(|&(order, _)| order);
+    found.into_iter().map(|(_, id)| id).collect()
+}

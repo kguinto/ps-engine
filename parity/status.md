@@ -6,17 +6,17 @@
 
 | | |
 |---|---|
-| Scenarios matched | 415 of 1559 |
-| Battle engine scenarios matched | 191 of 197 |
+| Scenarios matched | 427 of 1559 |
+| Battle engine scenarios matched | 192 of 197 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 44 of 47 |
+| &emsp;in `turn/` | 45 of 47 |
 | &emsp;in `attack/` | 106 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 224 of 1362 |
+| Effect scenarios matched | 235 of 1362 |
 | &emsp;in `ability/` | 57 of 427 |
 | &emsp;in `item/` | 43 of 152 |
-| &emsp;in `move/` | 113 of 635 |
-| &emsp;in `condition/` | 11 of 63 |
+| &emsp;in `move/` | 121 of 635 |
+| &emsp;in `condition/` | 14 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 235 of 331 |
-| Battle engine blocks not run | 0 | 197 |
+| Battle engine methods run in full | 331 of 331 | 239 of 331 |
+| Battle engine blocks not run | 0 | 183 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
-| Effects tested in full | 665 of 665 | 88 of 665 |
+| Effects tested in full | 665 of 665 | 93 of 665 |
 
 ## Effects ported
 
@@ -38,11 +38,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 167 | 13 | 627 | 807 |
+| Effects with code | 171 | 14 | 622 | 807 |
 | &emsp;Abilities | 64 | 5 | 246 | 315 |
-| &emsp;Items | 40 | 8 | 130 | 178 |
-| &emsp;Moves | 49 | 0 | 231 | 280 |
-| &emsp;Conditions | 14 | 0 | 20 | 34 |
+| &emsp;Items | 40 | 9 | 129 | 178 |
+| &emsp;Moves | 51 | 0 | 229 | 280 |
+| &emsp;Conditions | 16 | 0 | 18 | 34 |
 
 ## What stopped the scenarios
 
@@ -82,7 +82,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Fly | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
-| unported: move: Mean Look | 6 |
 | unported: move: Shell Side Arm | 6 |
 | unported: move: Spikes | 6 |
 | unported: move: Terrain Pulse | 6 |
@@ -175,7 +174,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Scovillainite | 3 |
 | unported: move: After You | 3 |
 | unported: move: Attract | 3 |
-| unported: move: Block | 3 |
 | unported: move: Burn Up | 3 |
 | unported: move: Comeuppance | 3 |
 | unported: move: Conversion 2 | 3 |
@@ -362,7 +360,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Altarianite | 1 |
 | unported: item: Aspear Berry | 1 |
 | unported: item: Banettite | 1 |
-| unported: item: Binding Band | 1 |
 | unported: item: Black Glasses | 1 |
 | unported: item: Blazikenite | 1 |
 | unported: item: Chandelurite | 1 |
@@ -494,9 +491,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Venoshock | 1 |
 | unported: move: Water Shuriken | 1 |
 | unported: move: Water Spout | 1 |
-| unported: move: Whirlpool | 1 |
 | unported: move: Wide Guard | 1 |
-| unported: move: Wrap | 1 |
 | unported: status: psn | 1 |
 
 ## What stopped the random battles
@@ -516,14 +511,16 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Justified | 12 |
 | unported: ability: Steadfast | 11 |
 | unported: ability: Synchronize | 11 |
+| unported: ability: Weak Armor | 11 |
 | unported: ability: Battle Bond | 10 |
 | unported: ability: Iron Fist | 10 |
-| unported: ability: Weak Armor | 10 |
+| unported: ability: Pickpocket | 10 |
+| unported: item: Leek | 10 |
 | unported: item: Rocky Helmet | 10 |
 | unported: ability: Defiant | 9 |
-| unported: ability: Pickpocket | 9 |
+| unported: ability: Regenerator | 9 |
 | unported: ability: Swarm | 9 |
-| unported: item: Leek | 9 |
+| unported: ability: Unburden | 9 |
 | unported: item: Persim Berry | 9 |
 | unported: item: Poison Barb | 9 |
 | unported: item: Twisted Spoon | 9 |
@@ -532,10 +529,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Plus | 8 |
 | unported: ability: Poison Point | 8 |
 | unported: ability: Poison Touch | 8 |
-| unported: ability: Regenerator | 8 |
 | unported: ability: Sap Sipper | 8 |
 | unported: ability: Stance Change | 8 |
-| unported: ability: Unburden | 8 |
 | unported: item: Aspear Berry | 8 |
 | unported: item: Focus Band | 8 |
 | unported: item: Lum Berry | 8 |
@@ -560,7 +555,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Sand Rush | 6 |
 | unported: ability: Strong Jaw | 6 |
 | unported: ability: Surge Surfer | 6 |
-| unported: item: Binding Band | 6 |
 | unported: item: Grassy Seed | 6 |
 | unported: item: Meowsticite | 6 |
 | unported: item: Spell Tag | 6 |
@@ -598,6 +592,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Leaf Guard | 4 |
 | unported: ability: Multiscale | 4 |
 | unported: ability: Punk Rock | 4 |
+| unported: ability: Pure Power | 4 |
 | unported: ability: Rivalry | 4 |
 | unported: ability: Sticky Hold | 4 |
 | unported: ability: Vital Spirit | 4 |
@@ -627,7 +622,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Motor Drive | 3 |
 | unported: ability: Mummy | 3 |
 | unported: ability: Opportunist | 3 |
-| unported: ability: Pure Power | 3 |
 | unported: ability: Receiver | 3 |
 | unported: ability: Reckless | 3 |
 | unported: ability: Refrigerate | 3 |
@@ -1316,8 +1310,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | condition/paralysis-from-static | unported: ability: Static |
 | condition/paralysis-slows-and-stops | match |
 | condition/partially-trapped-by-fainted-user | unported: ability: Soundproof |
-| condition/partially-trapped-by-whirlpool | unported: move: Whirlpool |
-| condition/partially-trapped-with-binding-band | unported: item: Binding Band |
+| condition/partially-trapped-by-whirlpool | match |
+| condition/partially-trapped-with-binding-band | match |
 | condition/poison-from-poison-point | unported: ability: Poison Point |
 | condition/poison-hurts-every-turn | unported: move: Poison Powder |
 | condition/rain-changes-water-and-fire | unported: move: Rain Dance |
@@ -1343,7 +1337,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | condition/sun-from-drought | match |
 | condition/sun-lasts-eight-turns-with-heat-rock | unported: move: Sunny Day |
 | condition/sun-prevents-freezing | match |
-| condition/trapped-until-trapper-leaves | unported: move: Block |
+| condition/trapped-until-trapper-leaves | match |
 | condition/two-turn-move-copied-with-copycat | unported: move: Solar Beam |
 | condition/two-turn-move-interrupted | unported: move: Solar Beam |
 | condition/two-turn-move-picks-the-left-slot-with-no-foe-standing | unported: move: Solar Beam |
@@ -1625,7 +1619,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/barb-barrage-stronger-on-poisoned | unported: move: Barb Barrage |
 | move/baton-pass-after-protect | match |
 | move/baton-pass-fails-with-no-one-left | match |
-| move/baton-pass-leaves-trapping-behind | unported: move: Mean Look |
+| move/baton-pass-leaves-trapping-behind | match |
 | move/baton-pass-passes-boosts | match |
 | move/beak-blast-burns-on-contact | unported: move: Beak Blast |
 | move/beat-up-hits-once-per-healthy-ally | unported: move: Beat Up |
@@ -1634,9 +1628,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/belly-drum-fails-at-maximum-attack | unported: move: Heal Pulse |
 | move/belly-drum-maximizes-attack | match |
 | move/blizzard-never-misses-in-snow | unported: move: Blizzard |
-| move/block-cannot-trap-ghost | unported: move: Block |
-| move/block-traps-a-second-foe-after-mean-look | unported: move: Mean Look |
-| move/block-traps-target | unported: move: Block |
+| move/block-cannot-trap-ghost | match |
+| move/block-traps-a-second-foe-after-mean-look | match |
+| move/block-traps-target | match |
 | move/bounce-avoids-most-moves | unported: move: Hurricane |
 | move/brick-break-removes-aurora-veil | unported: move: Brick Break |
 | move/brick-break-removes-screens | unported: move: Brick Break |
@@ -1892,9 +1886,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/magnetic-flux-fails-without-plus-or-minus | unported: move: Magnetic Flux |
 | move/magnetic-flux-raises-defenses | unported: ability: Minus |
 | move/magnetic-flux-with-defenses-maxed | unported: ability: Minus |
-| move/mean-look-cannot-trap-ghost | unported: move: Mean Look |
-| move/mean-look-traps-target | unported: move: Mean Look |
-| move/mean-look-user-and-target-faint-together | unported: move: Mean Look |
+| move/mean-look-cannot-trap-ghost | match |
+| move/mean-look-traps-target | match |
+| move/mean-look-user-and-target-faint-together | match |
 | move/metal-burst-after-disguise | unported: ability: Disguise |
 | move/metal-burst-fails-without-damage | unported: move: Metal Burst |
 | move/metal-burst-returns-damage | unported: move: Metal Burst |
@@ -2101,7 +2095,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/substitute-broken-by-one-hit-knockout | match |
 | move/substitute-does-not-stop-sound | unported: ability: Infiltrator |
 | move/substitute-fails-with-little-health | match |
-| move/substitute-frees-user-from-wrap | unported: move: Wrap |
+| move/substitute-frees-user-from-wrap | match |
 | move/substitute-left-by-shed-tail | match |
 | move/substitute-recoil-and-drain | match |
 | move/substitute-stops-imposter | unported: ability: Imposter |
@@ -2264,7 +2258,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | turn/ice-body-in-sun | match |
 | turn/last-pokemon-knocked-out-wins | match |
 | turn/leftovers-fastest-first | match |
-| turn/mean-look-and-whirlpool | unported: move: Mean Look |
+| turn/mean-look-and-whirlpool | match |
 | turn/mega-evolution-speed-counts-this-turn | match |
 | turn/mega-evolved-pokemon-faints | match |
 | turn/order-all-tied | match |

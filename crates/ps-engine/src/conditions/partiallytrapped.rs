@@ -1,0 +1,186 @@
+//! Partial trapping (`partiallytrapped`): a condition on a Pokémon from an attack such as
+//! Whirlpool, Wrap or Fire Spin, whose data asks for it (`volatileStatus`), started on
+//! each target the attack hits after its damage (`one_hit.rs`).
+//!
+//! It doesn't start on a Pokémon that has fainted or is partially trapped already, by any
+//! move. No effect in Champions keeps it off (`TryAddVolatile`), and no type is immune.
+//! It lasts 5 or 6 turns, counting the one it starts in, each as likely, rolled before
+//! its line: `t3:p1a:partiallytrapped:turns`, named after its holder's position. Showdown
+//! makes it 8 if the move's user holds a Grip Claw, which Champions doesn't have. It says
+//! `-activate|p1a: Snorlax|move: Whirlpool|[of] p2b: Milotic` as it starts.
+//!
+//! While it's there:
+//!
+//! - as each turn starts, it traps its holder openly while the move's user is on the
+//!   field, unless its holder is a Ghost type, which can't be trapped (`trapping.rs`):
+//!   Showdown's `onTrapPokemon`;
+//! - at the end of each turn, in step 13, it counts down, and if it's still there takes
+//!   an eighth of its holder's maximum HP, at least 1, or a sixth if the move's user held
+//!   a Binding Band as it started: `-damage|p1a: Snorlax|184/235|[from] move:
+//!   Whirlpool|[partiallytrapped]`. If the move's user has left the field, fainted, or
+//!   only came in this turn, it ends instead, deleted without its end handler:
+//!   `-end|p1a: Snorlax|Whirlpool|[partiallytrapped]|[silent]`. Showdown lets G-Max
+//!   Centiferno's and G-Max Sandblast's go on, which Champions doesn't have.
+//!
+//! When it runs out it says `-end|p1a: Snorlax|Whirlpool|[partiallytrapped]`. A
+//! substitute ends it silently as it starts (`moves/substitute.rs`). Baton Pass passes it
+//! on, as Showdown's has no `noCopy`, still naming the move's user.
+//!
+//! Showdown asks `hasItem` for the Binding Band, which nothing that makes an item do
+//! nothing (Klutz, Embargo, Magic Room) can change, as none is ported.
+
+use super::{At, ConditionHooks, ConditionResidual, PartiallyTrapped, Volatile};
+use crate::battle::Battle;
+use crate::trace::Holding;
+use crate::{
+    Arg, ConditionId, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question,
+    RollId, RollValue, StepError, Tag,
+};
+
+/// Its id.
+const ID: &str = "partiallytrapped";
+
+/// What the condition does at the end of the turn and as it runs out.
+pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
+    lasts: true,
+    residual: Some(ConditionResidual {
+        order: Some(13),
+        sub_order: 2,
+        run: Some(|battle, holding| {
+            if let Holding::Pokemon(holder) = holding {
+                hurt(battle, holder);
+            }
+            Ok(())
+        }),
+        unported: None,
+    }),
+    end: Some(|battle, holding, shown_as| {
+        if let (Holding::Pokemon(holder), Effect::Move(by_move)) = (holding, shown_as) {
+            end_line(battle, holder, by_move, false);
+        }
+    }),
+    no_copy: false,
+    drag_out: None,
+};
+
+/// Partially traps `target`, as `source`'s move `by_move` asks after hitting it:
+/// Showdown's `addVolatile('partiallytrapped')`.
+///
+/// # Errors
+///
+/// If its roll can't be made.
+pub(crate) fn start(
+    battle: &mut Battle<'_>,
+    target: PokemonId,
+    source: PokemonId,
+    by_move: MoveId,
+) -> Result<(), StepError> {
+    let pokemon = battle.state.pokemon(target);
+    if pokemon.hp() == 0 || pokemon.volatiles().contains(ID) {
+        return Ok(());
+    }
+    let position = battle
+        .state
+        .position(target)
+        .expect("a Pokémon a move hit is on the field");
+    let occurrence = battle.count_use(position, effect().name());
+    let name = RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect: effect().name(),
+            target: None,
+            hit: None,
+            stage: None,
+        }),
+        occurrence,
+        question: Question::Turns,
+    };
+    let RollValue::Number(turns) = battle.dice.sample(name, &[5, 6].map(RollValue::Number))? else {
+        unreachable!("only numbers are listed");
+    };
+    let binding_band = battle.state.pokemon(source).item() == ItemId::new("bindingband");
+    let state = PartiallyTrapped {
+        source,
+        by_move,
+        divisor: if binding_band { 6 } else { 8 },
+    };
+    battle.start_volatile(target, Volatile::PartiallyTrapped(state), Some(turns));
+    let of = Arg::Pokemon(battle.pokemon_ref(source));
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(target)),
+        Arg::Effect(Effect::Move(by_move)),
+        Arg::Tag(Tag::Of, Some(Box::new(of))),
+    ];
+    battle.add(LineKind::Activate, args);
+    Ok(())
+}
+
+/// Whether a Pokémon is partially trapped by a Pokémon on the field, which traps it.
+pub(crate) fn traps(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+    battle
+        .state
+        .pokemon(pokemon)
+        .volatiles()
+        .get::<PartiallyTrapped>()
+        .is_some_and(|state| on_field(battle, state.source))
+}
+
+/// Ends it on a Pokémon, if it's there, with no end handler and a silent line, as a
+/// substitute starting does.
+pub(crate) fn end_silently(battle: &mut Battle<'_>, holder: PokemonId) {
+    let Some(state) = battle
+        .state
+        .pokemon(holder)
+        .volatiles()
+        .get::<PartiallyTrapped>()
+        .copied()
+    else {
+        return;
+    };
+    battle.remove_condition(At::Volatile(holder, ID));
+    end_line(battle, holder, state.by_move, true);
+}
+
+/// Showdown's `onResidual`, once it has counted down.
+fn hurt(battle: &mut Battle<'_>, holder: PokemonId) {
+    let Some(state) = battle
+        .state
+        .pokemon(holder)
+        .volatiles()
+        .get::<PartiallyTrapped>()
+        .copied()
+    else {
+        return;
+    };
+    let source = battle.state.pokemon(state.source);
+    if !on_field(battle, state.source) || source.active_turns() == 0 {
+        end_silently(battle, holder);
+        return;
+    }
+    let max = u32::from(battle.state.pokemon(holder).stats().hp);
+    let amount = (max / u32::from(state.divisor)).max(1);
+    battle.damage_by_partial_trap(holder, amount, state.by_move);
+}
+
+/// Whether the move's user is on the field and hasn't fainted: Showdown's `isActive`.
+fn on_field(battle: &Battle<'_>, source: PokemonId) -> bool {
+    battle.state.position(source).is_some() && battle.state.pokemon(source).hp() > 0
+}
+
+fn end_line(battle: &mut Battle<'_>, holder: PokemonId, by_move: MoveId, silent: bool) {
+    let mut args = vec![
+        Arg::Pokemon(battle.pokemon_ref(holder)),
+        Arg::MoveCondition(by_move),
+        Arg::Tag(Tag::PartiallyTrapped, None),
+    ];
+    if silent {
+        args.push(Arg::Tag(Tag::Silent, None));
+    }
+    battle.add(LineKind::VolatileEnd, args);
+}
+
+/// The condition, as an effect.
+pub(crate) fn effect() -> Effect {
+    Effect::Condition(ConditionId::new(ID).expect("a condition"))
+}

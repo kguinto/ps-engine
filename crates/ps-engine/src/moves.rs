@@ -18,7 +18,8 @@
 //! user goes to use it. Attacks with no code are used if they hit one Pokémon or
 //! everyone next to their user, once or 2 to 5 times, with nothing more than damage,
 //! draining, recoil, changes to the user's stats, switching the user out, as U-turn
-//! does, forcing the target out, breaking protection, as Feint does, and side effects
+//! does, forcing the target out, breaking protection, as Feint does, partially trapping
+//! the target, as Whirlpool does (`conditions/partiallytrapped.rs`), and side effects
 //! that change stats, give a status, or make the target flinch or confused, and one-hit
 //! knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). An attack
 //! can be aimed at a foe at random, as Struggle is, which a Pokémon uses when it has no
@@ -46,6 +47,7 @@ pub(crate) mod imprison;
 pub(crate) mod ingrain;
 pub(crate) mod lightscreen;
 pub(crate) mod magnetrise;
+mod meanlook;
 mod partingshot;
 pub(crate) mod perishsong;
 mod pollenpuff;
@@ -193,6 +195,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "ingrain" => ingrain::HOOKS,
         "lightscreen" => lightscreen::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
+        "block" | "meanlook" => meanlook::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "perishsong" => perishsong::HOOKS,
         "protect" => protect::HOOKS,
@@ -280,6 +283,16 @@ pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     }
 }
 
+/// A ported move's own check that it can affect a target, called with the target, as
+/// Showdown's `onTryImmunity`: Mean Look's and Block's, which a Ghost type is immune to. If not, the
+/// target is immune (`hit_immunity.rs`).
+pub(crate) fn try_immunity(id: MoveId) -> Option<fn(&Battle<'_>, PokemonId) -> bool> {
+    match id.as_str() {
+        "block" | "meanlook" => Some(meanlook::try_immunity),
+        _ => None,
+    }
+}
+
 /// A move the engine can use: its data, and what it does beyond that.
 pub(crate) struct Usable {
     pub id: MoveId,
@@ -342,7 +355,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
                 StatusId::Par | StatusId::Brn | StatusId::Slp | StatusId::Tox
             )
     })
-        || (data.volatile_status.is_some() && hooks.is_none())
+        || (data.volatile_status.is_some() && hooks.is_none() && !(attack && partially_traps(data)))
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
         || (data.pseudo_weather.is_some() && hooks.is_none())
@@ -390,6 +403,12 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         attack: attack_hooks,
         kind: (!struggle::is(id)).then_some(data.r#type),
     })
+}
+
+/// Whether an attack partially traps its targets, as Whirlpool does
+/// (`conditions/partiallytrapped.rs`).
+pub(crate) fn partially_traps(data: &Move) -> bool {
+    data.volatile_status.as_deref() == Some("partiallytrapped")
 }
 
 /// Whether a move is Baton Pass or Shed Tail, ported: its switch passes things on to
