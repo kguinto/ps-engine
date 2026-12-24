@@ -44,7 +44,7 @@ use crate::effects;
 use crate::hit_steps;
 use crate::move_checks;
 use crate::move_result;
-use crate::moves;
+use crate::moves::{self, Usable};
 use crate::pp;
 use crate::recharge;
 use crate::status_move;
@@ -154,22 +154,12 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
-    // Showdown decides a move is a spread move before any target is checked.
-    let spread = aim.targets.len() > 1;
-    let accuracy = |battle: &Battle<'_>, target| RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(attack::moment(battle, position, name, user, target, None)),
-        occurrence,
-        question: Question::Accuracy,
-    };
-    let prepared = move_checks::prepared(battle, &usable, user, occurrence)?;
-    let reached = if !prepared {
-        Vec::new()
-    } else if targets::at_field_or_side(usable.data.target) {
-        aim.targets.clone()
-    } else {
-        hit_steps::reached(battle, &usable, user, &aim.targets, spread, accuracy)?
-    };
+    let Reach {
+        prepared,
+        reached,
+        spread,
+        smart,
+    } = reach(battle, &usable, user, position, &aim, occurrence)?;
     move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
         status_move::run(battle, &usable, user, &reached, occurrence)?;
@@ -189,6 +179,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             // none, the attack reaches nobody, and it isn't used.
             aimed_at: aim.targets.last().copied().or(aim.shown).unwrap_or(user),
             spread,
+            smart,
             occurrence,
         };
         attack::run(battle, &attack)?;
@@ -197,6 +188,55 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     effects::after_move(battle, after, own_after_move(battle, user, id))?;
     battle.resolve_move_faints();
     Ok(())
+}
+
+/// Whom a move reaches of those it's aimed at, and how it hits them.
+struct Reach {
+    /// Whether the move got ready to hit, as Showdown's `PrepareHit`.
+    prepared: bool,
+    reached: Vec<PokemonId>,
+    /// Whether it's a spread move, which Showdown decides before any target is checked.
+    spread: bool,
+    /// Whether it hits each target once, as Dragon Darts can (`smart_target.rs`).
+    smart: bool,
+}
+
+/// Whom a move reaches, once it's ready to hit: everyone it's aimed at for a move aimed
+/// at the field or a side, otherwise those that pass the steps of a hit
+/// (`hit_steps.rs`).
+fn reach(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    position: Position,
+    aim: &targets::Aim,
+    occurrence: u8,
+) -> Result<Reach, StepError> {
+    // Dragon Darts aimed at two isn't a spread move.
+    let spread = aim.targets.len() > 1 && !aim.smart;
+    let mut smart = aim.smart;
+    let name = Effect::Move(usable.id).name();
+    let accuracy = |battle: &Battle<'_>, target| RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(attack::moment(battle, position, name, user, target, None)),
+        occurrence,
+        question: Question::Accuracy,
+    };
+    let prepared = move_checks::prepared(battle, usable, user, occurrence)?;
+    let reached = if !prepared {
+        Vec::new()
+    } else if targets::at_field_or_side(usable.data.target) {
+        aim.targets.clone()
+    } else {
+        let targets = &aim.targets;
+        hit_steps::reached(battle, usable, user, targets, spread, &mut smart, accuracy)?
+    };
+    Ok(Reach {
+        prepared,
+        reached,
+        spread,
+        smart,
+    })
 }
 
 /// The name of the check for effects that act once the move is done.

@@ -16,9 +16,9 @@ use std::borrow::Cow;
 
 use ps_data::Accuracy;
 
+use crate::accuracy;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
-use crate::hit_steps;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::{AbilityId, BoostStat, Effect, Moment, PokemonId, Question, RollId, StepError};
@@ -83,7 +83,7 @@ fn roll(
     }
     // Showdown multiplies effects such as Wide Lens into its floating-point accuracy for
     // a later hit, which the engine doesn't do.
-    if hit_steps::modified(battle, usable, user, target)? != Modifier::ONE {
+    if accuracy::modified(battle, usable, user, target)? != Modifier::ONE {
         return Err(StepError::Unported(Cow::Borrowed(
             "an effect changing the accuracy of a later hit",
         )));

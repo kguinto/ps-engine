@@ -33,6 +33,9 @@
 //! `t1:p1a:counter:target`, and then the move's code may aim it elsewhere: at whoever
 //! last hurt its user (`moves/counter.rs`, `moves/comeuppance.rs`).
 //!
+//! Dragon Darts is aimed in a way of its own, at its target and the target's partner
+//! (`smart_target.rs`).
+//!
 //! Champions' `commanding` volatile also steers targets in Showdown, but nothing ported
 //! starts it.
 
@@ -43,6 +46,7 @@ use ps_data::MoveFlag;
 use crate::battle::Battle;
 use crate::effects;
 use crate::moves;
+use crate::smart_target;
 use crate::{
     AbilityId, EffectMoment, GameType, Moment, MoveId, MoveTarget, Pick, PokemonId, Position,
     Question, RollId, RollValue, Slot, StepError,
@@ -57,6 +61,9 @@ pub(crate) struct Aim {
     /// The Pokémon whose ability drew the move to it from the target it was aimed at, as
     /// Lightning Rod does, which says so once the `move` line is written.
     pub drawn_by: Option<(PokemonId, AbilityId)>,
+    /// Whether it hits each of its targets once, as Dragon Darts can
+    /// (`smart_target.rs`).
+    pub smart: bool,
 }
 
 impl Aim {
@@ -66,6 +73,7 @@ impl Aim {
             shown: Some(target),
             targets: vec![target],
             drawn_by: None,
+            smart: false,
         }
     }
 
@@ -75,6 +83,7 @@ impl Aim {
             shown,
             targets: Vec::new(),
             drawn_by: None,
+            smart: false,
         }
     }
 }
@@ -171,26 +180,43 @@ pub(crate) fn aim(
             shown: Some(shown),
             targets,
             drawn_by: None,
+            smart: false,
         });
     }
     let name = roll(battle, Question::Target);
     if kind == MoveTarget::Scripted {
         return scripted(battle, user, id, name);
     }
+    let smart = smart_target::is(battle.patch.moves[id.as_str()]);
     // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
     // whatever was chosen.
     let target = if kind == MoveTarget::RandomNormal {
         random_target(battle, user, kind, name)?
+    } else if smart {
+        smart_aimed(battle, user, kind, chosen, name)?
     } else {
         match aimed(battle, user, id, kind, position, chosen, name)? {
             Ok(target) => target,
             Err(aim) => return Ok(aim),
         }
     };
-    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
-    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
+    let draws = target.and_then(|_| drawer(battle, user, id, kind));
+    // A holder that's already the target keeps it, without saying so.
+    let drawn_by = draws.filter(|&(holder, _)| Some(holder) != target);
+    let target = draws.map_or(target, |(holder, _)| Some(holder));
     let mut aim = land(battle, target);
     aim.drawn_by = drawn_by;
+    // An ability drawing Dragon Darts, even to the Pokémon already aimed at, makes it hit
+    // that one only.
+    if smart
+        && draws.is_none()
+        && let Some(&target) = aim.targets.first()
+    {
+        let (targets, still) = smart_target::targets(battle, user, target);
+        aim.shown = targets.first().copied();
+        aim.targets = targets;
+        aim.smart = still;
+    }
     Ok(aim)
 }
 
@@ -228,6 +254,26 @@ fn scripted(
     let mut aim = land(battle, target);
     aim.drawn_by = drawn_by;
     Ok(aim)
+}
+
+/// Whom a move such as Dragon Darts is aimed at, as Showdown's `getTarget` for it: the
+/// Pokémon chosen, unless it has fainted, even a partner; otherwise a foe at random.
+fn smart_aimed(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    kind: MoveTarget,
+    chosen: Option<Position>,
+    name: RollId,
+) -> Result<Option<PokemonId>, StepError> {
+    match chosen.and_then(|at| battle.state.at(at)) {
+        Some(target) if !battle.fainted(target) => Ok(Some(target)),
+        // In doubles, Showdown aims a move without a target at random when it's chosen,
+        // before the turn's order is known.
+        _ if chosen.is_none() && battle.state.game_type() == GameType::Doubles => {
+            Err(StepError::Unported(Cow::Borrowed("a move aimed at random")))
+        }
+        _ => random_target(battle, user, kind, name),
+    }
 }
 
 /// The foe a spread move's `move` line names: one that hasn't fainted, picked at random
@@ -297,15 +343,13 @@ fn aimed(
 /// ability, if one does, as Showdown's `RedirectTarget` event in doubles: Lightning Rod
 /// and Storm Drain, for a move of their type that could have been aimed at their holder.
 /// They're asked fastest first, then by when their abilities started, and the first
-/// that can draws it, with no roll (Showdown's `compareRedirectOrder`). A holder that's
-/// already the target keeps it, without saying so. A move that keeps its target whatever
-/// happens, or a Pledge move, isn't drawn.
-fn drawn(
+/// that can draws it, with no roll (Showdown's `compareRedirectOrder`). A move that
+/// keeps its target whatever happens, or a Pledge move, isn't drawn.
+fn drawer(
     battle: &Battle<'_>,
     user: PokemonId,
     id: MoveId,
     kind: MoveTarget,
-    target: PokemonId,
 ) -> Option<(PokemonId, AbilityId)> {
     let data = battle.patch.moves[id.as_str()];
     if battle.state.game_type() != GameType::Doubles
@@ -341,7 +385,19 @@ fn drawn(
     let (_, _, _, holder, ability) = holders
         .into_iter()
         .find(|&(_, _, at, ..)| moves::valid_target(as_if, user_at, at))?;
-    (holder != target).then_some((holder, ability))
+    Some((holder, ability))
+}
+
+/// The Pokémon whose ability draws a move to itself from `target`, and the ability, as
+/// [`drawer`], unless it's `target` itself, which keeps the move without saying so.
+fn drawn(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    kind: MoveTarget,
+    target: PokemonId,
+) -> Option<(PokemonId, AbilityId)> {
+    drawer(battle, user, id, kind).filter(|&(holder, _)| holder != target)
 }
 
 /// Who a move aimed at one Pokémon hits: nobody if it's aimed at nobody, or at a
