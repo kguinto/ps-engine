@@ -38,11 +38,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 178 | 14 | 615 | 807 |
+| Effects with code | 179 | 14 | 614 | 807 |
 | &emsp;Abilities | 65 | 5 | 245 | 315 |
 | &emsp;Items | 40 | 9 | 129 | 178 |
 | &emsp;Moves | 56 | 0 | 224 | 280 |
-| &emsp;Conditions | 17 | 0 | 17 | 34 |
+| &emsp;Conditions | 18 | 0 | 16 | 34 |
 
 ## What stopped the scenarios
 

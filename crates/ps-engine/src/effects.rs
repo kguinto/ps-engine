@@ -26,10 +26,10 @@
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
 //! holding it comes in, rather than going on without it. [`QUIET`] lists those that need
-//! nothing yet: their code in Showdown can't do anything in the battles the engine can
-//! play, which have only some attacks, and no poison or freeze. Each was checked
-//! against Showdown's code. As the engine plays more, they have to be ported or checked
-//! again.
+//! nothing of their own: their code in Showdown either can't do anything in the battles
+//! the engine can play, or is checked for where it matters instead, as each entry says.
+//! Each was checked against Showdown's code. As the engine plays more, they have to be
+//! ported or checked again.
 
 mod abilities;
 mod items;
@@ -590,15 +590,15 @@ fn run_on_field(
     Ok(())
 }
 
-/// Abilities and items whose code in Showdown can't do anything in the battles the
-/// engine can play: it's only for things that can't happen yet, such as a side effect, or
-/// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
+/// Abilities and items that need no hooks: Showdown's code for them is only for things
+/// the engine doesn't play yet, such as weight, or the engine checks for them in place,
+/// where they matter.
 const QUIET: [&str; 14] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
-    "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
+    "noguard",    // only changes accuracy and whether a move can hit (accuracy.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "abomasite",       // a Mega Stone: only stops it being taken (held_items.rs)

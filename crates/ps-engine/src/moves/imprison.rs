@@ -12,17 +12,15 @@
 //!   `onFoeBeforeMove`, at priority 4, before paralysis (1).
 //!
 //! Struggle is never blocked. A user that has fainted blocks nothing, as Showdown's
-//! `foes()` leaves it out. Showdown sorts the `BeforeMove` handlers of two foes with
-//! Imprison by Speed, which can tie and roll, whether or not the move is blocked. So
-//! once two foes of a Pokémon have used it, the battle stops before that Pokémon's next
-//! move.
-
-use std::borrow::Cow;
+//! `foes()` leaves it out. With two foes that have used it, a move either knows is
+//! blocked. Showdown sorts their `BeforeMove` handlers by Speed, which can tie and roll,
+//! but the order can't change anything: whichever blocks the move writes the same line,
+//! which doesn't name it, and stops the move. So the engine doesn't roll for it.
 
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Imprison, Volatile};
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 /// What the condition does beyond blocking moves: it lasts while its user is on the
 /// field.
@@ -95,22 +93,9 @@ pub(crate) fn blocked(battle: &Battle<'_>, pokemon: PokemonId) -> Option<Vec<Mov
 }
 
 /// Stops a move a foe's Imprison blocks, as it's about to be used, and says so.
-///
-/// # Errors
-///
-/// If more than one foe has used Imprison.
-pub(crate) fn stops_move(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    id: MoveId,
-) -> Result<bool, StepError> {
-    if holders(battle, user).len() > 1 {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "Imprison used by two foes",
-        )));
-    }
+pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
     if !blocked(battle, user).is_some_and(|moves| moves.contains(&id)) {
-        return Ok(false);
+        return false;
     }
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
@@ -118,5 +103,5 @@ pub(crate) fn stops_move(
         Arg::Effect(Effect::Move(id)),
     ];
     battle.add(LineKind::Cant, args);
-    Ok(true)
+    true
 }
