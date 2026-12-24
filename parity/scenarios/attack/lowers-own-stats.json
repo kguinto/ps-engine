@@ -1,5 +1,5 @@
 {
-  "about": "Close Combat lowers its user's defences",
+  "about": "Close Combat lowers its user's defenses",
   "expect": [
     "|-unboost|p1a: Arcanine|def|1",
     "|-unboost|p1a: Arcanine|spd|1"
