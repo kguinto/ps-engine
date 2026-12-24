@@ -1,5 +1,5 @@
-//! Mold Breaker: its holder's moves ignore other Pokémon's breakable abilities while
-//! they're used, and it's shown when its holder comes in.
+//! Mold Breaker, Teravolt and Turboblaze: their holder's moves ignore other Pokémon's
+//! breakable abilities while they're used, and each is shown when its holder comes in.
 //!
 //! Whether it acts as Showdown's does is checked against recordings of Showdown, in
 //! `parity/`.
@@ -60,24 +60,6 @@ fn started(p1: [PokemonSet; 2], p2: [PokemonSet; 2]) -> BattleState {
         .state
 }
 
-/// A turn in which `p1a` uses its move `index` at `p2a`, and everyone else their first
-/// move, which needs no target.
-fn turn(state: &BattleState, index: u8) -> StepOutput {
-    let slot = |index, target| SlotChoice::Move {
-        index,
-        target,
-        mega: false,
-    };
-    let choices = Choices {
-        p1: Some(SideChoice::Slots(vec![
-            slot(index, Some(Position::P2A)),
-            slot(0, None),
-        ])),
-        p2: Some(SideChoice::Slots(vec![slot(0, None), slot(0, None)])),
-    };
-    step(state, &choices, Rolls::likeliest()).unwrap()
-}
-
 /// The lines of a kind, as everyone sees them.
 fn lines(output: &StepOutput, kind: LineKind) -> Vec<Vec<Arg>> {
     output
@@ -105,19 +87,20 @@ const P2B: PokemonId = PokemonId {
     index: 1,
 };
 
-/// A turn in which `p1a` uses its first move at `p2a`, with these rolls chosen.
-fn turn_with(state: &BattleState, chosen: &[(&str, RollValue)]) -> StepOutput {
-    let slot = |target| SlotChoice::Move {
-        index: 0,
+/// A turn in which `p1a` uses its move `index` at `p2a`, and everyone else their first
+/// move, which needs no target, with these rolls chosen.
+fn turn_with(state: &BattleState, index: u8, chosen: &[(&str, RollValue)]) -> StepOutput {
+    let slot = |index, target| SlotChoice::Move {
+        index,
         target,
         mega: false,
     };
     let choices = Choices {
         p1: Some(SideChoice::Slots(vec![
-            slot(Some(Position::P2A)),
-            slot(None),
+            slot(index, Some(Position::P2A)),
+            slot(0, None),
         ])),
-        p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
+        p2: Some(SideChoice::Slots(vec![slot(0, None), slot(0, None)])),
     };
     let chosen = chosen
         .iter()
@@ -130,50 +113,54 @@ fn turn_with(state: &BattleState, chosen: &[(&str, RollValue)]) -> StepOutput {
     step(state, &choices, rolls).unwrap()
 }
 
+/// A turn in which `p1a` uses its first move at `p2a`.
+fn turn(state: &BattleState) -> StepOutput {
+    turn_with(state, 0, &[])
+}
+
 fn lost(output: &StepOutput, id: PokemonId) -> u16 {
     let pokemon = output.state.pokemon(id);
     pokemon.stats().hp - pokemon.hp()
 }
 
 #[test]
-fn mold_breaker_is_shown_on_coming_in() {
-    let state = BattleState::new(&BattleSpec {
-        regulation: RegulationId::new("M-D").unwrap(),
-        patch: None,
-        game_type: GameType::Doubles,
-        players: [
-            PlayerSpec {
-                name: "Red".to_owned(),
-                team: vec![
-                    set("excadrill", "moldbreaker", &["nastyplot"]),
-                    plot("snorlax"),
-                ],
+fn each_is_shown_on_coming_in() {
+    for id in ["moldbreaker", "teravolt", "turboblaze"] {
+        let state = BattleState::new(&BattleSpec {
+            regulation: RegulationId::new("M-D").unwrap(),
+            patch: None,
+            game_type: GameType::Doubles,
+            players: [
+                PlayerSpec {
+                    name: "Red".to_owned(),
+                    team: vec![set("excadrill", id, &["nastyplot"]), plot("snorlax")],
+                },
+                PlayerSpec {
+                    name: "Blue".to_owned(),
+                    team: vec![plot("snorlax"), plot("garchomp")],
+                },
+            ],
+        })
+        .unwrap();
+        let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+        let teams = || Some(SideChoice::Team(vec![0, 1]));
+        let output = step(
+            &preview.state,
+            &Choices {
+                p1: teams(),
+                p2: teams(),
             },
-            PlayerSpec {
-                name: "Blue".to_owned(),
-                team: vec![plot("snorlax"), plot("garchomp")],
-            },
-        ],
-    })
-    .unwrap();
-    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
-    let teams = || Some(SideChoice::Team(vec![0, 1]));
-    let output = step(
-        &preview.state,
-        &Choices {
-            p1: teams(),
-            p2: teams(),
-        },
-        Rolls::likeliest(),
-    )
-    .unwrap();
-    let shown = lines(&output, LineKind::Ability);
-    assert_eq!(shown.len(), 1);
-    assert_eq!(shown[0][1], Arg::Effect(ability("moldbreaker")));
+            Rolls::likeliest(),
+        )
+        .unwrap();
+        let shown = lines(&output, LineKind::Ability);
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown[0][1], Arg::Effect(ability(id)));
+    }
 }
 
 #[test]
-fn mold_breaker_hits_through_levitate() {
+fn mold_breaker_teravolt_and_turboblaze_hit_through_levitate() {
     let with = |attacker| {
         let state = started(
             [
@@ -182,13 +169,16 @@ fn mold_breaker_hits_through_levitate() {
             ],
             [set("flygon", "levitate", &["nastyplot"]), plot("snorlax")],
         );
-        turn(&state, 0)
+        turn(&state)
     };
     let plain = with("honeygather");
     assert_eq!(lost(&plain, P2A), 0);
     assert_eq!(lines(&plain, LineKind::Immune).len(), 1);
-    let broken = with("moldbreaker");
-    assert!(lost(&broken, P2A) > 0);
+    for ability in ["moldbreaker", "teravolt", "turboblaze"] {
+        let broken = with(ability);
+        assert!(lost(&broken, P2A) > 0, "{ability}");
+        assert!(lines(&broken, LineKind::Immune).is_empty(), "{ability}");
+    }
 }
 
 #[test]
@@ -201,7 +191,7 @@ fn mold_breaker_ignores_sturdy() {
         [set("metagross", "sturdy", &["nastyplot"]), plot("snorlax")],
     );
     let chosen = [("t1:p1a:fissure:p2a:accuracy", RollValue::Happens(true))];
-    let output = turn_with(&state, &chosen);
+    let output = turn_with(&state, 0, &chosen);
     assert!(lines(&output, LineKind::Immune).is_empty());
     assert_eq!(output.state.pokemon(P2A).hp(), 0);
 }
@@ -219,7 +209,7 @@ fn mold_breaker_leaves_rough_skin_and_its_holders_own_ability_alone() {
             plot("snorlax"),
         ],
     );
-    let output = turn(&state, 0);
+    let output = turn(&state);
     let attacker = PokemonId {
         side: SideId::P1,
         index: 0,
@@ -239,7 +229,7 @@ fn lightning_rod_doesnt_draw_a_move_that_ignores_it() {
             set("raichu", "lightningrod", &["nastyplot"]),
         ],
     );
-    let output = turn(&state, 0);
+    let output = turn(&state);
     assert!(lines(&output, LineKind::Activate).is_empty());
     assert!(lost(&output, P2A) > 0);
     assert_eq!(output.state.pokemon(P2B).boosts().get(BoostStat::Spa), 2);
