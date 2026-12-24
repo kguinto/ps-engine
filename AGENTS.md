@@ -114,7 +114,7 @@ again. A scenario that has matched must keep matching.
 - **Match Showdown, even where it looks wrong.** Rounding, ordering, priority
   numbers and the number of random rolls all matter. Read Showdown's source
   rather than relying on memory of the games.
-- **Same behaviour, our own structure.** Don't translate Showdown's code line by
+- **Same behavior, our own structure.** Don't translate Showdown's code line by
   line.
 - **Randomness is an input.** The engine never makes a random choice of its own,
   and never reads the clock, files or environment.
@@ -129,7 +129,11 @@ again. A scenario that has matched must keep matching.
 - **Only the battle engine.** App features, such as importing teams, showing logs
   or loading replays, belong in the apps that use it.
 - **Keep the docs current.** When a change affects something the README, this
-  file or a doc comment describes, update it in the same change.
+  file or a doc comment describes, update it in the same change. The README
+  describes the engine at the level of mechanics and never lists which moves,
+  abilities or items are ported (`parity/status.md` has the counts); a move named
+  as an example of a mechanic is fine. A PR changes it only when it adds a new
+  kind of mechanic, or makes a claim in it untrue.
 
 ## Code style
 
@@ -156,11 +160,12 @@ again. A scenario that has matched must keep matching.
   counting tests, check whether a file has more than one job. That's a prompt
   to check, not a limit.
 - Name a file, module, command or type for what it holds. It shouldn't differ
-  from a neighbour only by a suffix or a letter (`trace.ts` and `tracing.ts`,
+  from a neighbor only by a suffix or a letter (`trace.ts` and `tracing.ts`,
   `view` and `views`). Don't use generic names such as `utils`, `helpers` or
   `common`.
-- Look at the neighbours first. Before adding a file, read the names already in
+- Look at the neighbors first. Before adding a file, read the names already in
   its folder; before adding a command, read the usage list.
+- Use US spelling (license, behavior, color, -ize) in docs, comments and names.
 - Every public item has a doc comment.
 - Other comments explain why, not what. Only refer to things in this repo or
   public links.
@@ -215,7 +220,7 @@ For example:
 ```markdown
 ## Summary
 
-- **Dependencies (`deny.toml`)**: allow the BSD-3-Clause licence, which a new
+- **Dependencies (`deny.toml`)**: allow the BSD-3-Clause license, which a new
   dependency uses.
 
 ## Test plan
@@ -224,7 +229,7 @@ For example:
 - [x] `cargo nextest run --workspace --locked` (12 pass)
 - [ ] `actionlint`: not run, no workflow changed
 
-🤖 Co-written with [Claude Code](https://claude.com/claude-code): the licence
+🤖 Co-written with [Claude Code](https://claude.com/claude-code): the license
 change, checks and PR description
 ```
 

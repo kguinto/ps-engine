@@ -20,7 +20,7 @@ use crate::trace::{AccuracyTrace, CalculationStep, DamageTrace, SpeedTrace, Stac
 pub struct Options {
     /// Only this step, counted from 0.
     pub step: Option<usize>,
-    /// Colour the tags, for a terminal.
+    /// Color the tags, for a terminal.
     pub color: bool,
 }
 
@@ -121,7 +121,7 @@ fn setup_text(setup: &Setup, paint: Paint) -> String {
     out
 }
 
-/// Colours text for a terminal, or leaves it alone.
+/// Colors text for a terminal, or leaves it alone.
 #[derive(Clone, Copy)]
 struct Paint(bool);
 

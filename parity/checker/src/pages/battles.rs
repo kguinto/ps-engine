@@ -125,7 +125,7 @@ mod tests {
         assert!(page.contains("Not ported: battle start"));
         assert!(!page.contains("Changed here"));
         // Going from one battle to the next follows the list.
-        let next = |name| contents.neighbours(name, "../")[1].clone();
+        let next = |name| contents.neighbors(name, "../")[1].clone();
         assert_eq!(next("attack/miss").unwrap(), "../attack/crit.html");
         assert_eq!(next("attack/crit"), None);
     }
