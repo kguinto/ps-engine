@@ -1,7 +1,7 @@
 // Tests what outcomes.ts says about rolls, by playing recorded scenarios on the newest Showdown
 // that's built: a miss, sleep's turns, a number of hits, Focus Band, and a roll a scenario forces,
 // which has only one possible answer. Every roll in every scenario has to have an effect and a
-// question, and every question has to be one that roll names use in `rolls.rs`, which is read
+// question, and every question has to be one that roll names use in `roll_name.rs`, which is read
 // as text so that no build is needed. Loaded Dice's number of hits, worked out from the draw, is
 // checked directly, since few scenarios reach it.
 
@@ -47,9 +47,9 @@ const answersIn = (name: string, effect: string, question: string) =>
     .filter(o => o.effect === effect && o.question === question)
     .map(({ answer, possible }) => ({ answer, possible }));
 
-/** The questions that roll names use, from `rolls.rs`: those in `questions!` and the boosts. */
+/** The questions that roll names use, from `roll_name.rs`: those in `questions!` and the boosts. */
 function rollQuestions(): Set<string> {
-  const text = readFileSync(join(parity, '../crates/ps-engine/src/rolls.rs'), 'utf8');
+  const text = readFileSync(join(parity, '../crates/ps-engine/src/roll_name.rs'), 'utf8');
   const plain = text.slice(text.indexOf('questions! {'));
   const questions = [
     ...[...plain.matchAll(/^ {4}\w+ = "([a-z-]+)",$/gmu)].map(m => m[1]),
@@ -59,7 +59,7 @@ function rollQuestions(): Set<string> {
     ]),
   ] as string[];
   // So that a change to the file's layout can't make this pass by finding nothing.
-  assert.ok(questions.includes('crit') && questions.includes('atk-up'), 'rolls.rs not read');
+  assert.ok(questions.includes('crit') && questions.includes('atk-up'), 'roll_name.rs not read');
   return new Set(questions);
 }
 
