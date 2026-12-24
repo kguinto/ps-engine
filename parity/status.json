@@ -917,6 +917,7 @@
     "move/charge-from-electromorphosis": "unported: ability: Electromorphosis",
     "move/charge-kept-until-electric-move": "match",
     "move/charge-lost-when-electric-move-is-stopped": "match",
+    "move/charge-ties-with-stopped-phantom-force": "match",
     "move/chilly-reception-encored-into-another": "unported: move: Encore",
     "move/chilly-reception-fails-in-snow-with-no-one-left": "match",
     "move/chilly-reception-snow-and-switch": "match",
