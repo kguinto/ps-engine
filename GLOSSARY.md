@@ -69,6 +69,13 @@ _Avoid_: effect (that's anything that can cause things, conditions included)
 **Event runner**:
 The one place that runs an event's handlers: it collects them from every effect involved, sorts them as Showdown does, settles ties with an effect-order roll, and runs each in turn. Turn steps name the event and leave the rest to it.
 
+**Options** (of a Pokémon):
+What a Pokémon on the field can choose this turn, as its request shows them: its moves and whether each is disabled, what it's locked into, whether it can Mega Evolve, and whether it's trapped, with what's hidden from the last Pokémon on its side's field. A choice is accepted only if it's among them. `options.rs` works them out, from the **lock** and what the start of the turn stored.
+_Avoid_: legal moves, restrictions (that's only what the start of the turn stores)
+
+**Lock**:
+What a Pokémon is locked into, such as recharging or the strike of a two-turn move: Showdown's `getLockedMove`. A locked Pokémon's only option is that.
+
 **Start order**:
 The number Showdown gives an effect's state when it's made, from one count for the whole battle: its `effectOrder`. Conditions on a side or slot, and a Pokémon's ability, item, status and volatile conditions while it's on the field, are numbered; conditions on the whole field aren't. Showdown uses it to break some ties, such as between entry hazards.
 _Avoid_: effect order (that's the **question** that settles ties between effects in a step)

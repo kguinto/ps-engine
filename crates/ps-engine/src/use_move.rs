@@ -43,10 +43,10 @@ use crate::battle::Battle;
 use crate::conditions::{ChoiceLock, Volatile};
 use crate::effects;
 use crate::hit_steps;
-use crate::lock_move;
 use crate::move_checks;
 use crate::move_result;
 use crate::moves::{self, Usable};
+use crate::options;
 use crate::pp;
 use crate::recharge;
 use crate::scripted_target;
@@ -117,10 +117,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     )?;
 
     // A locked move, such as the strike of a two-turn move, costs no PP, even for
-    // Pressure (`lock_move.rs`). `twoturnmove` stays until the end of the turn, so a
+    // Pressure (`options.rs`). `twoturnmove` stays until the end of the turn, so a
     // second move by the same Pokémon this turn would count as locked too; nothing
     // ported, such as Dancer or Instruct, can give it one.
-    let locked = lock_move::locked_move(&battle.state, user).is_some();
+    let locked = options::locked_move(&battle.state, user).is_some();
     if !locked && !pp::take(battle, user, id) {
         return Ok(());
     }

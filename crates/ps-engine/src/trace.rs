@@ -310,7 +310,7 @@ pub enum Handler {
     /// `onFoeMaybeTrapPokemon`.
     FoeMaybeTrapPokemon,
     /// Showdown asks what the effect's holder is locked into: `onLockMove`. Asking
-    /// changes nothing, so it isn't traced (`lock_move.rs`).
+    /// changes nothing, so it isn't traced (`options/lock.rs`).
     LockMove,
     /// The effect's holder may have lost half its HP: `onEmergencyExit`.
     EmergencyExit,

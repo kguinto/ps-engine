@@ -75,7 +75,7 @@ pub(crate) struct MoveWorked {
 }
 
 /// Whether a Pokémon can't switch out this turn, worked out as the turn starts
-/// (`restrictions.rs`). Showdown's `trapped`.
+/// (`options/restrictions.rs`). Showdown's `trapped`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Trapping {
@@ -91,8 +91,8 @@ pub enum Trapping {
 
 /// What its player isn't told while it's the last Pokémon on its side's field, as
 /// Showdown's `maybeDisabled`, `maybeLocked` and `maybeTrapped`. The request says only
-/// that something might be so (`ask.rs`), and a refused choice can show it
-/// (`reveal.rs`). They're worked out as each turn starts (`restrictions.rs`).
+/// that something might be so (`options.rs`), and a refused choice can show it
+/// (`reveal.rs`). They're worked out as each turn starts (`options/restrictions.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Unseen {
     /// Some of its moves might be disabled: those disabled with [`MoveSlot::hidden`].

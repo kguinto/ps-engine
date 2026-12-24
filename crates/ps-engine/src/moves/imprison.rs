@@ -5,7 +5,7 @@
 //!
 //! - As each turn starts, it disables their moves that the user knows, out of sight:
 //!   the last Pokémon on its side's field isn't told which, only that a move might be
-//!   disabled (`ask.rs`), until its player picks one (`reveal.rs`). Showdown's
+//!   disabled (`options.rs`), until its player picks one (`reveal.rs`). Showdown's
 //!   `onFoeDisableMove`, in the `DisableMove` event (`disable_move.rs`), where it can
 //!   tie with the foe's own conditions if the two have the same Speed.
 //! - Before one of them uses such a move anyway, chosen before Imprison was used, it
