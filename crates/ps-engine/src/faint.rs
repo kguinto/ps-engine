@@ -3,10 +3,11 @@
 //!
 //! A Pokémon whose HP reaches 0 doesn't faint straight away. Showdown queues it, and says
 //! it fainted only when the queue is resolved: after an attack's hits, at the end of a
-//! move, after each effect at the end of the turn, and after each action. Each Pokémon in
-//! the queue, in the order it was queued, writes its `faint` line and loses everything
-//! that lasts only on the field, as a Pokémon switching out does. None of the effects
-//! the engine has reacts to fainting. A move such as Explosion queues its user to faint
+//! move, after each effect that acts at the end of the turn (not one that runs out,
+//! whose end may have queued it, as Perish Song's does), and after each action. Each
+//! Pokémon in the queue, in the order it was queued, writes its `faint` line and loses
+//! everything that lasts only on the field, as a Pokémon switching out does. None of the
+//! effects the engine has reacts to fainting. A move such as Explosion queues its user to faint
 //! just after its `move` line, before it hits anyone (`self_destruct`).
 //!
 //! The battle is won when the other side has no Pokémon left, counting those queued to

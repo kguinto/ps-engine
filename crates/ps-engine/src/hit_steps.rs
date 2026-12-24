@@ -302,7 +302,7 @@ fn accuracy(
 
 /// Whether the target's effects let a move go on to hit it: Showdown's `onTryHit` on
 /// the target, by priority.
-fn try_hit_effects(
+pub(crate) fn try_hit_effects(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,
