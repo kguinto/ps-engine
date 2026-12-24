@@ -16,7 +16,7 @@
 //! maximum HP, rounded up, with no cause (Showdown's `directDamage`). Then it marks its
 //! user to switch out with no chance for Pursuit, as Baton Pass does
 //! (`self_switch.rs`), and only the substitute is passed on
-//! (`conditions/lifecycle.rs`, `copy_volatiles`).
+//! (`conditions/copy_volatiles.rs`).
 
 use super::{MoveHooks, substitute};
 use crate::{Arg, Effect, LineKind, MoveId, Tag};

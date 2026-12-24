@@ -2,12 +2,11 @@
 //! including while the Pokémon is off the field.
 //!
 //! Showdown keeps a status's state like any condition's, and numbers it as it starts
-//! (`numbering.rs`). Burn and paralysis keep nothing of their own. Toxic poison keeps how
-//! many turns it has hurt for, which sets how much it hurts next, and sleep keeps how many
-//! more moves it stops. Poison and freeze aren't ported. What each does is in its own file
-//! (`paralysis.rs`, `conditions/burn.rs`, `conditions/toxic.rs`, `conditions/sleep.rs`);
-//! only `state/writes/status.rs` changes a Pokémon's status, not
-//! `conditions/lifecycle.rs`, whose operations are for the other conditions.
+//! (`numbering.rs`). A status keeps its own state only if it needs some, such as how many
+//! turns toxic poison has hurt for. What each does is in its own file in this folder, or
+//! beside the others' effects; the status page says which are ported. Only
+//! `state/writes/status.rs` changes a Pokémon's status, not `conditions/lifecycle.rs`,
+//! whose operations are for the other conditions.
 
 use serde::{Deserialize, Serialize};
 

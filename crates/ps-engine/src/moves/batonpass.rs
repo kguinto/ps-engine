@@ -9,7 +9,7 @@
 //! Showdown's `skipPursuit`, so unlike U-turn's there's no chance for Pursuit, and no
 //! check for waiting effects, before the turn stops for its player to choose. The
 //! Pokémon chosen gets the stat stages and conditions as it comes in
-//! (`conditions/lifecycle.rs`, `copy_volatiles`; `send_out.rs`).
+//! (`conditions/copy_volatiles.rs`; `send_out.rs`).
 
 use super::MoveHooks;
 use crate::MoveId;
