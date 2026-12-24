@@ -4,9 +4,9 @@
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
 //! user, paralyzing, burning, badly poisoning or putting to sleep, as Thunder Wave,
-//! Will-O-Wisp, Toxic and Spore do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
-//! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
-//! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
+//! Will-O-Wisp, Toxic and Spore do, and forcing the target out, as Roar does, aimed at
+//! one Pokémon. Powder moves such as Spore don't affect Grass types (`hit_steps.rs`). A
+//! move with code of its own (`effects_with_code.rs`) is used only if it's ported, in a file of its own under `moves/`. Ported moves can also be
 //! aimed at the whole field or either side, as Trick Room, Tailwind and Stealth Rock are, and their
 //! code does what their data's condition, weather or switching asks, as Revival
 //! Blessing's and Chilly Reception's do, and Baton Pass's and Shed Tail's switches pass
