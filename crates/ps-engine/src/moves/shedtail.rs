@@ -25,7 +25,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
     hit: |battle, user, _| {
-        let mut args = vec![Arg::Pokemon(battle.pokemon_ref(user))];
+        let mut args = vec![battle.pokemon_arg(user)];
         if !battle.can_bring_in(user.side) {
             battle.add(LineKind::Fail, args);
             return Ok(true);

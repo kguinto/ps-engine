@@ -49,8 +49,14 @@ pub enum Arg {
     Side(SideId),
     /// A species or forme, by its name.
     Species(SpeciesId),
-    /// A move, ability, item or condition.
+    /// A move, ability, item or condition, written as the kind of line it's in usually
+    /// writes one.
     Effect(Effect),
+    /// An effect written without its kind where lines of its kind usually give it: Showdown
+    /// writes `Reflect`, not `move: Reflect`, as it starts and ends.
+    BareEffect(Effect),
+    /// An effect written with its kind where lines of its kind usually leave it out.
+    KindedEffect(Effect),
     /// The condition a move makes, where Showdown tells it apart from the move: as the
     /// cause of a heal, `[from] Ingrain`, rather than `[from] move: Ingrain`.
     MoveCondition(MoveId),
@@ -65,6 +71,24 @@ pub enum Arg {
     Number(i32),
     /// Any other text.
     Text(Cow<'static, str>),
+}
+
+impl Arg {
+    /// `[from]` an effect.
+    pub(crate) fn from_effect(effect: Effect) -> Self {
+        Self::from_arg(Self::Effect(effect))
+    }
+
+    /// `[from]` something, such as an effect named a particular way, or a word like
+    /// `recoil` that isn't an effect.
+    pub(crate) fn from_arg(cause: Self) -> Self {
+        Self::Tag(Tag::From, Some(Box::new(cause)))
+    }
+
+    /// `[of]` a Pokémon, whose effect or action it was.
+    pub(crate) fn of(pokemon: Self) -> Self {
+        Self::Tag(Tag::Of, Some(Box::new(pokemon)))
+    }
 }
 
 /// A Pokémon as it was when the line was written.

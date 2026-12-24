@@ -161,7 +161,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         // Parental Bond says so only if it hit twice.
         if (data.multihit.is_some() && !smart_move) || (bond && done > 1) {
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(attack.targets[0])),
+                battle.pokemon_arg(attack.targets[0]),
                 Arg::Number(i32::from(done)),
             ];
             battle.add(LineKind::HitCount, args);
@@ -232,9 +232,9 @@ fn show_hit(battle: &mut Battle<'_>, this_hit: &Attack<'_>, hit: u8) {
         battle.retarget_last_move(target);
     } else {
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(this_hit.user)),
+            battle.pokemon_arg(this_hit.user),
             Arg::Effect(Effect::Move(this_hit.usable.id)),
-            Arg::Pokemon(battle.pokemon_ref(target)),
+            battle.pokemon_arg(target),
         ];
         battle.add_anim_line(args);
     }

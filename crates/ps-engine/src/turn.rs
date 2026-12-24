@@ -330,11 +330,7 @@ fn fractional_priority(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8, S
         };
         if battle.dice.chance(name, 1, 5)? {
             fraction = 1;
-            let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(user)),
-                Arg::Effect(Effect::Item(quick_claw)),
-            ];
-            battle.add(LineKind::Activate, args);
+            battle.add_activate(user, Arg::Effect(Effect::Item(quick_claw)));
         }
     }
     Ok(fraction)

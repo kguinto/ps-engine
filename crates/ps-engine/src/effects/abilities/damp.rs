@@ -83,12 +83,12 @@ pub(crate) fn stops(
     };
     battle.trace_handler(damp, Bearer::Pokemon(holder), Handler::AnyTryMove);
     battle.attr_last_move(Tag::Still, None)?;
-    let of = Arg::Pokemon(battle.pokemon_ref(user));
+    let of = battle.pokemon_arg(user);
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(holder)),
+        battle.pokemon_arg(holder),
         Arg::Effect(damp),
         Arg::Effect(Effect::Move(id)),
-        Arg::Tag(Tag::Of, Some(Box::new(of))),
+        Arg::of(of),
     ];
     battle.add(LineKind::Cant, args);
     Ok(true)

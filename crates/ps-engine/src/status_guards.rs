@@ -27,7 +27,7 @@ use crate::grounded::Grounded;
 use crate::moves::safeguard;
 use crate::set_status::{move_status, plain_move};
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, LineKind, MoveId, PokemonId, StatusId, StepError};
+use crate::{Arg, Effect, Handler, MoveId, PokemonId, StatusId, StepError};
 
 /// How an effect stopped something starting: Showdown's `false` or `null`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -224,11 +224,7 @@ impl Battle<'_> {
         };
         self.trace_handler(effect, Bearer::Field, handler);
         if say {
-            let args = vec![
-                Arg::Pokemon(self.pokemon_ref(attempt.target)),
-                Arg::Effect(effect),
-            ];
-            self.add(LineKind::Activate, args);
+            self.add_activate(attempt.target, Arg::Effect(effect));
         }
         Some(refusal)
     }

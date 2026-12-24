@@ -144,7 +144,7 @@ impl<'a> Battle<'a> {
     /// Makes the last `move` line name another target, as Showdown's
     /// `retargetLastMove`.
     pub(crate) fn retarget_last_move(&mut self, target: PokemonId) {
-        let target = Arg::Pokemon(self.pokemon_ref(target));
+        let target = self.pokemon_arg(target);
         if let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get_mut(i))
             && let Some(shown) = line.args.get_mut(2)
         {

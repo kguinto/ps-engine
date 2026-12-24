@@ -46,10 +46,7 @@ fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
         for stat in lowered {
             battle.set_boost(holder, stat, 0);
         }
-        let line = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Tag(Tag::Silent, None),
-        ];
+        let line = vec![battle.pokemon_arg(holder), Arg::Tag(Tag::Silent, None)];
         battle.add(LineKind::ClearNegativeBoost, line);
         battle.use_up_item(holder)?;
     }

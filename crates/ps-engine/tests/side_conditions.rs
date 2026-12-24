@@ -206,7 +206,10 @@ fn reflect_weakens_physical_hits_but_not_critical_ones_and_ends() {
         .into_iter()
         .find(|line| line.kind == LineKind::SideEnd)
         .unwrap();
-    assert_eq!(end.args[1], effect("reflect"));
+    assert_eq!(
+        end.args[1],
+        Arg::BareEffect(Effect::Move(MoveId::new("reflect").unwrap()))
+    );
 }
 
 #[test]

@@ -12,18 +12,14 @@ use crate::battle::Battle;
 use crate::effects::{Hook, Hooks};
 use crate::set_status::move_status;
 use crate::status_guards::{Attempt, Guard, Refusal, Starting};
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StatusId, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StatusId};
 
 pub(super) const HOOKS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
             if poison(battle.state.pokemon(holder).status()) {
-                let args = vec![
-                    Arg::Pokemon(battle.pokemon_ref(holder)),
-                    Arg::Effect(immunity()),
-                ];
-                battle.add(LineKind::Activate, args);
+                battle.add_activate(holder, Arg::Effect(immunity()));
                 battle.cure_status(holder);
             }
             Ok(())
@@ -49,8 +45,8 @@ fn immunity() -> Effect {
 
 fn refuse(battle: &mut Battle<'_>, holder: PokemonId, attempt: &Attempt) -> Refusal {
     if move_status(battle, attempt.effect).is_some() {
-        let from = Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(immunity()))));
-        let args = vec![Arg::Pokemon(battle.pokemon_ref(holder)), from];
+        let from = Arg::from_effect(immunity());
+        let args = vec![battle.pokemon_arg(holder), from];
         battle.add(LineKind::Immune, args);
     }
     Refusal::Loud

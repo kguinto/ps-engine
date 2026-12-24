@@ -16,7 +16,7 @@ use crate::moves::{self, Usable};
 use crate::paralysis;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, LineKind, MoveId, PokemonId, Position, StepError, Tag};
+use crate::{Arg, Effect, Handler, MoveId, PokemonId, Position, StepError, Tag};
 
 /// Whether something stops a Pokémon's move before it's used, saying so: Showdown's
 /// `BeforeMove` for the user's conditions and a foe's Imprison.
@@ -71,7 +71,7 @@ pub(crate) fn passes(
         None => Ok(true),
         Some(Refusal::Quiet) => Ok(false),
         Some(Refusal::Loud) => {
-            battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+            battle.add_fail(user);
             battle.attr_last_move(Tag::Still, None)?;
             Ok(false)
         }
@@ -90,11 +90,7 @@ fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
     {
         return false;
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Text("flinch".into()),
-    ];
-    battle.add(LineKind::Cant, args);
+    battle.add_cant(user, Arg::Text("flinch".into()));
     true
 }
 
@@ -116,7 +112,7 @@ pub(crate) fn prepared(
     if prepare(battle, user, usable.id, occurrence)? {
         return Ok(true);
     }
-    battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+    battle.add_fail(user);
     battle.attr_last_move(Tag::Still, None)?;
     Ok(false)
 }

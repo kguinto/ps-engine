@@ -57,11 +57,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             3
         };
         battle.start_volatile(target, Volatile::Taunt(Taunt {}), Some(turns));
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
-            Arg::Effect(effect()),
-        ];
-        battle.add(LineKind::VolatileStart, args);
+        battle.add_start(target, Arg::Effect(effect()));
         Ok(true)
     },
 };
@@ -83,10 +79,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 
 fn end(battle: &mut Battle<'_>, bearer: Bearer, effect: Effect) {
     if let Bearer::Pokemon(holder) = bearer {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Effect(effect),
-        ];
+        let args = vec![battle.pokemon_arg(holder), Arg::Effect(effect)];
         battle.add(LineKind::VolatileEnd, args);
     }
 }
@@ -115,7 +108,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -
         return false;
     }
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::Effect(effect()),
         Arg::Effect(Effect::Move(id)),
     ];

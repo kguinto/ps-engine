@@ -256,7 +256,7 @@ fn modify(
         .map_or(0, |kind| {
             type_chart::effectiveness(battle.patch, kind, &target_types).clamp(-6, 6)
         });
-    let target = Arg::Pokemon(battle.pokemon_ref(hit.target));
+    let target = battle.pokemon_arg(hit.target);
     let before = damage;
     if steps > 0 {
         let args = vec![target.clone(), Arg::Number(i32::from(steps.min(2)))];

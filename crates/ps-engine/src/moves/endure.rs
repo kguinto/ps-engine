@@ -36,10 +36,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         battle.start_volatile(user, Volatile::Endure(Endure {}), Some(1));
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Effect(effect()),
-        ];
+        let args = vec![battle.pokemon_arg(user), Arg::KindedEffect(effect())];
         battle.add(LineKind::SingleTurn, args);
         battle.add_stall(user);
         Ok(true)
@@ -61,11 +58,7 @@ const DAMAGE: Damage = Damage {
         if cause.is_some() || amount < hp {
             return Ok(Some(amount));
         }
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Effect(effect()),
-        ];
-        battle.add(LineKind::Activate, args);
+        battle.add_activate(holder, Arg::Effect(effect()));
         Ok(Some(hp - 1))
     },
 };

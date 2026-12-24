@@ -61,11 +61,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         {
             battle.start_volatile(user, Volatile::Charge(Charge {}), None);
         }
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Effect(effect()),
-        ];
-        battle.add(LineKind::VolatileStart, args);
+        battle.add_start(user, Arg::BareEffect(effect()));
         Ok(true)
     },
 };
@@ -127,8 +123,8 @@ fn end(battle: &mut Battle<'_>, holder: PokemonId) {
     }
     battle.remove_condition(At::Volatile(holder, "charge"));
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(holder)),
-        Arg::Effect(effect()),
+        battle.pokemon_arg(holder),
+        Arg::BareEffect(effect()),
         Arg::Tag(Tag::Silent, None),
     ];
     battle.add(LineKind::VolatileEnd, args);

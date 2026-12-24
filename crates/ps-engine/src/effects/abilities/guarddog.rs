@@ -8,15 +8,11 @@
 //! (`stat_changes.rs`), which it leaves alone. Other drops go ahead.
 
 use crate::effects::{Hooks, TryBoost};
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind};
+use crate::{AbilityId, Arg, BoostStat, Effect};
 
 pub(super) const HOOKS: Hooks = Hooks {
     drag_out: Some(|battle, holder| {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Effect(guard_dog()),
-        ];
-        battle.add(LineKind::Activate, args);
+        battle.add_activate(holder, Arg::Effect(guard_dog()));
         false
     }),
     try_boost: Some(TryBoost {

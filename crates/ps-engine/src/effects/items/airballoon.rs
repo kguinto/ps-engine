@@ -32,7 +32,7 @@ fn announce(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError>
     if !crate::moves::gravity::on(battle) {
         let balloon = ItemId::new("airballoon").expect("an item");
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
+            battle.pokemon_arg(holder),
             Arg::Effect(Effect::Item(balloon)),
         ];
         battle.add(LineKind::Item, args);

@@ -133,9 +133,9 @@ fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) {
         battle.queue_faint(id);
     }
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(id)),
+        battle.pokemon_arg(id),
         Arg::Hp(battle.hp_info(id)),
-        Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(sandstorm)))),
+        Arg::from_effect(sandstorm),
     ];
     battle.add_with_hp(id, LineKind::Damage, args);
 }

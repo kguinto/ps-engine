@@ -14,7 +14,7 @@
 
 use crate::battle::Battle;
 use crate::effects::Hooks;
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StepError, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
     ally_after_use_item: Some(give),
@@ -36,13 +36,10 @@ fn give(battle: &mut Battle<'_>, holder: PokemonId, ally: PokemonId) -> Result<(
     }
     let symbiosis = AbilityId::new("symbiosis").expect("an ability");
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(holder)),
+        battle.pokemon_arg(holder),
         Arg::Effect(Effect::Ability(symbiosis)),
         Arg::Effect(Effect::Item(item)),
-        Arg::Tag(
-            Tag::Of,
-            Some(Box::new(Arg::Pokemon(battle.pokemon_ref(ally)))),
-        ),
+        Arg::of(battle.pokemon_arg(ally)),
     ];
     battle.add(LineKind::Activate, args);
     Ok(())

@@ -84,11 +84,7 @@ impl Battle<'_> {
         let ripen = AbilityId::new("ripen").expect("an ability");
         let ripened = self.state.pokemon(holder).ability() == ripen;
         if ripened {
-            let args = vec![
-                Arg::Pokemon(self.pokemon_ref(holder)),
-                Arg::Effect(Effect::Ability(ripen)),
-            ];
-            self.add(LineKind::Activate, args);
+            self.add_activate(holder, Arg::Effect(Effect::Ability(ripen)));
         }
         let eaten = self.end_item(holder, Ending::Eaten);
         if eaten && ripened {
@@ -109,16 +105,13 @@ impl Battle<'_> {
         if out_of_hp || self.state.position(holder).is_none() {
             return false;
         }
-        let mut args = vec![
-            Arg::Pokemon(self.pokemon_ref(holder)),
-            Arg::Effect(Effect::Item(item)),
-        ];
+        let mut args = vec![self.pokemon_arg(holder), Arg::Effect(Effect::Item(item))];
         match ending {
             Ending::Used => {}
             Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
             Ending::Gem(by) => {
                 let name = self.patch.moves[by.as_str()].name.clone();
-                args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Text("gem".into())))));
+                args.push(Arg::from_arg(Arg::Text("gem".into())));
                 args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
             }
         }
@@ -158,10 +151,7 @@ impl Battle<'_> {
         let Some(item) = self.state.pokemon(holder).item() else {
             return Ok(());
         };
-        let args = vec![
-            Arg::Pokemon(self.pokemon_ref(holder)),
-            Arg::Effect(Effect::Item(item)),
-        ];
+        let args = vec![self.pokemon_arg(holder), Arg::Effect(Effect::Item(item))];
         self.add(LineKind::EndItem, args);
         self.state.pokemon_mut(holder).lose_item();
         self.forget_item_order(holder);

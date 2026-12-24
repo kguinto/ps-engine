@@ -26,21 +26,26 @@ impl Battle<'_> {
         }
         let effect = condition.effect();
         self.start_side_condition(side, condition, turns);
-        self.add(
-            LineKind::SideStart,
-            vec![Arg::Side(side), Arg::Effect(effect)],
-        );
+        self.add(LineKind::SideStart, vec![Arg::Side(side), named(effect)]);
         true
+    }
+}
+
+/// How a side condition's move is named as the condition starts and ends. Safeguard and
+/// Reflect are written without the kind, which Light Screen and Tailwind aren't.
+fn named(effect: Effect) -> Arg {
+    match effect {
+        Effect::Move(id) if ["safeguard", "reflect"].contains(&id.as_str()) => {
+            Arg::BareEffect(effect)
+        }
+        _ => Arg::Effect(effect),
     }
 }
 
 /// Says a condition on a side has ended: its `onSideEnd`.
 pub(crate) fn end(battle: &mut Battle<'_>, on: Bearer, effect: Effect) {
     if let Bearer::Side(side) = on {
-        battle.add(
-            LineKind::SideEnd,
-            vec![Arg::Side(side), Arg::Effect(effect)],
-        );
+        battle.add(LineKind::SideEnd, vec![Arg::Side(side), named(effect)]);
     }
 }
 

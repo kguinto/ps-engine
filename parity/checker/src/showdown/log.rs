@@ -67,14 +67,8 @@ fn write(line: &Line, state: &BattleState, half: Half) -> Result<String, String>
                 | LineKind::Block
                 | LineKind::Fail
         ) && i == 1;
-        // Charge's, Magnet Rise's, Substitute's and Throat Chop's conditions name their moves
-        // without the kind as they start and end: `-start|p2a: Snorlax|Substitute`, though
-        // `-activate`, `-fail` and `cant` name them with it.
-        let plain = matches!(line.kind, LineKind::VolatileStart | LineKind::VolatileEnd)
-            && matches!(arg, Arg::Effect(Effect::Move(id))
-                if ["charge", "magnetrise", "substitute", "throatchop"].contains(&id.as_str()));
         match arg {
-            Arg::Effect(effect) if full && !plain => text.push_str(&text::full_effect(*effect)?),
+            Arg::Effect(effect) if full => text.push_str(&text::full_effect(*effect)?),
             _ => text.push_str(&self::arg(arg, line.kind, state, half)?),
         }
     }
@@ -93,19 +87,9 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
             format!("{side}: {}", state.side(*side).name())
         }
         Arg::Side(side) => side.to_string(),
+        // The engine says where Showdown leaves the kind out or puts it in; elsewhere, a
+        // line names a field's or side's effect with it, and any other effect without.
         Arg::Effect(effect) => match (kind, effect) {
-            // Misty Terrain ends without its kind, though the other terrains don't:
-            // `-fieldend|Misty Terrain`.
-            (LineKind::FieldEnd, Effect::Move(id)) if id.as_str() == "mistyterrain" => {
-                text::effect(*effect)?
-            }
-            // Safeguard and Reflect name their moves without the kind as they start and
-            // end, though Light Screen and Tailwind don't: `-sidestart|p2: Blue|Reflect`.
-            (LineKind::SideStart | LineKind::SideEnd, Effect::Move(id))
-                if ["safeguard", "reflect"].contains(&id.as_str()) =>
-            {
-                text::effect(*effect)?
-            }
             (
                 LineKind::FieldStart
                 | LineKind::FieldEnd
@@ -114,13 +98,10 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
                 | LineKind::SideEnd,
                 Effect::Move(_),
             ) => text::full_effect(*effect)?,
-            // Endure's condition names its move with its kind as it starts, though
-            // Protect's and Helping Hand's don't: `-singleturn|p1a: Pikachu|move: Endure`.
-            (LineKind::SingleTurn, Effect::Move(id)) if id.as_str() == "endure" => {
-                text::full_effect(*effect)?
-            }
             _ => text::effect(*effect)?,
         },
+        Arg::BareEffect(effect) => text::effect(*effect)?,
+        Arg::KindedEffect(effect) => text::full_effect(*effect)?,
         Arg::Hp(hp) => match half {
             Half::Secret => text::exact_hp(hp),
             Half::Public => text::shared_hp(hp),
@@ -129,16 +110,10 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
         Arg::Tag(tag, value) => {
             let value = match value.as_deref() {
                 None => None,
-                // The move that switched a Pokémon out is named on its own:
-                // `switch|p1a: Gengar|Gengar, L50, M|135/135|[from] U-turn`.
-                Some(Arg::Effect(effect)) if kind == LineKind::Switch => {
-                    Some(text::effect(*effect)?)
+                // After `[from]`, an effect has its kind unless the engine says it doesn't.
+                Some(Arg::Effect(effect) | Arg::KindedEffect(effect)) => {
+                    Some(text::full_effect(*effect)?)
                 }
-                // A terrain heals as itself, not as its move: `[from] Grassy Terrain`.
-                Some(Arg::Effect(effect @ Effect::Move(id))) if id.as_str() == "grassyterrain" => {
-                    Some(text::effect(*effect)?)
-                }
-                Some(Arg::Effect(effect)) => Some(text::full_effect(*effect)?),
                 Some(other) => Some(self::arg(other, kind, state, half)?),
             };
             let tag = tag_name(*tag);

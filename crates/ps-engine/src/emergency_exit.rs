@@ -34,7 +34,7 @@
 use crate::battle::Battle;
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::trace::Bearer;
-use crate::{AbilityId, Arg, Effect, Handler, LineKind, PokemonId, Slot, StepError};
+use crate::{AbilityId, Arg, Effect, Handler, PokemonId, Slot, StepError};
 
 /// Emergency Exit.
 fn ability() -> AbilityId {
@@ -91,11 +91,7 @@ impl Battle<'_> {
         if !self.can_bring_in(pokemon.side) || leaving {
             return false;
         }
-        let args = vec![
-            Arg::Pokemon(self.pokemon_ref(pokemon)),
-            Arg::Effect(Effect::Ability(ability())),
-        ];
-        self.add(LineKind::Activate, args);
+        self.add_activate(pokemon, Arg::Effect(Effect::Ability(ability())));
         true
     }
 }

@@ -25,9 +25,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::battle::Battle;
 use crate::self_switch;
-use crate::{
-    Arg, Effect, HpInfo, LineKind, MoveId, PokemonId, Position, Slot, StepError, Tag, speed,
-};
+use crate::{Arg, Effect, HpInfo, LineKind, MoveId, PokemonId, Position, Slot, StepError, speed};
 
 /// A switch chosen for this turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -142,10 +140,7 @@ pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId, entry: Entry) {
     let shown = battle.pokemon_ref(id);
     let mut args = vec![Arg::Pokemon(shown), Arg::Details(shown), Arg::Hp(hp)];
     if let Entry::SwitchedOutBy(id) = entry {
-        args.push(Arg::Tag(
-            Tag::From,
-            Some(Box::new(Arg::Effect(Effect::Move(id)))),
-        ));
+        args.push(Arg::from_arg(Arg::BareEffect(Effect::Move(id))));
     }
     let kind = match entry {
         Entry::Switch | Entry::SwitchedOutBy(_) => LineKind::Switch,

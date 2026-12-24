@@ -9,7 +9,7 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::trace::Bearer;
-use crate::{Arg, Effect, LineKind, Tag};
+use crate::{Arg, Effect, LineKind};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -26,10 +26,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(true);
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
-        let of = Arg::Tag(
-            Tag::Of,
-            Some(Box::new(Arg::Pokemon(battle.pokemon_ref(user)))),
-        );
+        let of = Arg::of(battle.pokemon_arg(user));
         battle.add(LineKind::FieldStart, vec![effect, of]);
         Ok(true)
     },

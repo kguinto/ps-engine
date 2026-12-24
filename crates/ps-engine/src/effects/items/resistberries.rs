@@ -78,7 +78,7 @@ fn weaken(
     }
     battle.use_up_item(holder)?;
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(holder)),
+        battle.pokemon_arg(holder),
         Arg::Effect(Effect::Item(berry)),
         Arg::Tag(Tag::Weaken, None),
     ];

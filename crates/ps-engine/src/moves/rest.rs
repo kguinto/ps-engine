@@ -30,18 +30,14 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let full = pokemon.hp() >= pokemon.stats().hp;
         let insomnia = AbilityId::new("insomnia").expect("an ability");
         let sleepless = pokemon.ability() == insomnia;
-        let me = Arg::Pokemon(battle.pokemon_ref(user));
+        let me = battle.pokemon_arg(user);
         if full {
             battle.add(LineKind::Fail, vec![me, Arg::Text("heal".into())]);
             return Some(Refusal::Quiet);
         }
         if sleepless {
             let from = Arg::Effect(Effect::Ability(insomnia));
-            let args = vec![
-                me.clone(),
-                Arg::Tag(Tag::From, Some(Box::new(from))),
-                Arg::Tag(Tag::Of, Some(Box::new(me))),
-            ];
+            let args = vec![me.clone(), Arg::from_arg(from), Arg::of(me)];
             battle.add(LineKind::Fail, args);
             return Some(Refusal::Quiet);
         }
@@ -60,7 +56,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         let max = battle.state.pokemon(target).stats().hp;
         battle.set_hp(target, max);
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
+            battle.pokemon_arg(target),
             Arg::Hp(battle.hp_info(target)),
             Arg::Tag(Tag::Silent, None),
         ];

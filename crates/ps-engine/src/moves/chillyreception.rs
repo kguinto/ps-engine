@@ -62,7 +62,7 @@ pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, chosen: Move
         return;
     }
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::Effect(Effect::Move(id())),
         Arg::Tag(Tag::Premajor, None),
     ];

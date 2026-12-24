@@ -154,10 +154,7 @@ fn miss(
     if !spread {
         battle.attr_last_move(Tag::Miss, None)?;
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Pokemon(battle.pokemon_ref(target)),
-    ];
+    let args = vec![battle.pokemon_arg(user), battle.pokemon_arg(target)];
     battle.add(LineKind::Miss, args);
     Ok(())
 }
@@ -188,11 +185,7 @@ fn psychic_terrain_stops(
         }
         return false;
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
-        Arg::Effect(terrain),
-    ];
-    battle.add(LineKind::Activate, args);
+    battle.add_activate(target, Arg::Effect(terrain));
     true
 }
 
@@ -234,11 +227,7 @@ fn protect_stops(
     if std::mem::take(smart) {
         return Ok(true);
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
-        Arg::Effect(protect),
-    ];
-    battle.add(LineKind::Activate, args);
+    battle.add_activate(target, Arg::Effect(protect));
     Ok(true)
 }
 
@@ -273,7 +262,7 @@ fn break_protection(
         }
         battle.remove_condition(At::Volatile(target, "protect"));
         let mut args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
+            battle.pokemon_arg(target),
             Arg::Effect(Effect::Move(usable.id)),
         ];
         if usable.id.as_str() != "feint" {

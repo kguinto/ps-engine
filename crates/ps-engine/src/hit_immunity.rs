@@ -34,7 +34,7 @@ pub(crate) fn immunity(
     let Some(kind) = usable.kind else {
         return true;
     };
-    let mut args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
+    let mut args = vec![battle.pokemon_arg(target)];
     if kind == TypeName::Ground {
         match battle.grounded(target) {
             Grounded::Yes => return true,
@@ -42,7 +42,7 @@ pub(crate) fn immunity(
             Grounded::Levitate => {
                 let levitate = AbilityId::new("levitate").expect("an ability");
                 let from = Arg::Effect(Effect::Ability(levitate));
-                args.push(Arg::Tag(Tag::From, Some(Box::new(from))));
+                args.push(Arg::from_arg(from));
             }
         }
     } else {
@@ -80,8 +80,7 @@ pub(crate) fn powder_affects(
     {
         return true;
     }
-    let args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
-    battle.add(LineKind::Immune, args);
+    battle.add_immune(target);
     false
 }
 
@@ -99,8 +98,7 @@ pub(crate) fn own_check_affects(
     if check(battle, target) {
         return true;
     }
-    let args = vec![Arg::Pokemon(battle.pokemon_ref(target))];
-    battle.add(LineKind::Immune, args);
+    battle.add_immune(target);
     false
 }
 
@@ -127,10 +125,7 @@ pub(crate) fn prankster_affects(
         let hint = "Since gen 7, Dark is immune to Prankster moves.";
         battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
     }
-    battle.add(
-        LineKind::Immune,
-        vec![Arg::Pokemon(battle.pokemon_ref(target))],
-    );
+    battle.add_immune(target);
     false
 }
 
@@ -148,10 +143,7 @@ pub(crate) fn ohko_affects(battle: &mut Battle<'_>, usable: &Usable, target: Pok
     {
         return true;
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
-        Arg::Tag(Tag::Ohko, None),
-    ];
+    let args = vec![battle.pokemon_arg(target), Arg::Tag(Tag::Ohko, None)];
     battle.add(LineKind::Immune, args);
     false
 }

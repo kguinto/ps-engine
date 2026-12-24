@@ -31,10 +31,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                     continue;
                 }
                 if battle.state.pokemon(source).hp() > 0 {
-                    let args = vec![
-                        Arg::Pokemon(battle.pokemon_ref(holder)),
-                        Arg::Effect(mirror_armor),
-                    ];
+                    let args = vec![battle.pokemon_arg(holder), Arg::Effect(mirror_armor)];
                     battle.add(LineKind::Ability, args);
                     battle.boost(source, &[(stat, change)], Some(holder), mirror_armor, true)?;
                 }
