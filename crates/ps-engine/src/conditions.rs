@@ -33,6 +33,7 @@ mod flinch;
 mod gem;
 mod lifecycle;
 pub(crate) mod metronome;
+pub(crate) mod partiallytrapped;
 mod side;
 pub(crate) mod sleep;
 mod slot;
@@ -41,6 +42,7 @@ mod status;
 mod status_operations;
 pub(crate) mod terrain;
 pub(crate) mod toxic;
+pub(crate) mod trapped;
 mod volatile;
 mod weather;
 
@@ -58,8 +60,8 @@ pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
     Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Counter, Disable, DragonCheer, Endure,
     FlashFire, Flinch, Gem, HelpingHand, Imprison, Ingrain, MagnetRise, Metronome, MustRecharge,
-    PerishSong, PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop, Torment, TwoTurnMove,
-    Volatile,
+    PartiallyTrapped, PerishSong, PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop,
+    Torment, Trapped, Trapper, TwoTurnMove, Volatile,
 };
 
 use crate::battle::Battle;
@@ -134,6 +136,13 @@ pub trait ConditionKind {
 
     /// The effect, as the log names it.
     fn effect(&self) -> Effect;
+
+    /// The effect its own lines name it by as it ends: the condition's effect, except for
+    /// partial trapping, which Showdown names after the move that started it
+    /// (`sourceEffect`), such as `-end|p1a: Snorlax|Whirlpool|[partiallytrapped]`.
+    fn shown_as(&self) -> Effect {
+        self.effect()
+    }
 }
 
 /// A condition's own state type, and how to find it among its kind's.
@@ -248,7 +257,8 @@ pub(crate) struct ConditionHooks {
     /// `onFieldResidual`. One that lasts a number of turns counts down then.
     pub residual: Option<ConditionResidual>,
     /// What it does when it ends, once it's gone: Showdown's `onEnd`, `onSideEnd` or
-    /// `onFieldEnd`.
+    /// `onFieldEnd`. It's given the effect the condition's lines name it by
+    /// ([`ConditionKind::shown_as`]).
     pub end: Option<EndHandler>,
     /// Whether Baton Pass leaves it behind rather than passing it on: Showdown's
     /// `noCopy`. Only a Pokémon's conditions can be passed on.
@@ -262,7 +272,8 @@ pub(crate) struct ConditionHooks {
 /// holder. It says whether the holder may be forced out.
 pub(crate) type DragOut = fn(&mut Battle<'_>, PokemonId) -> bool;
 
-/// What a condition does when it ends, called with what it was on and its effect.
+/// What a condition does when it ends, called with what it was on and the effect its
+/// lines name it by.
 pub(crate) type EndHandler = fn(&mut Battle<'_>, Holding, Effect);
 
 /// A condition's handler, called with what it's on.
