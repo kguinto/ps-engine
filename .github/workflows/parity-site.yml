@@ -9,6 +9,9 @@
 # untrusted. The token is in the `parity-site` environment, which only gives it to runs
 # on main, so a PR that adds a workflow can't ask for it either.
 #
+# main's site also has the status page, from the `parity-status-<commit>` artifact of the
+# same CI run: the numbers aren't kept in the repo. It's read as data, as the views are.
+#
 # A PR's preview is at pr-<number>, which can't clash with another branch's address or
 # be too long for one. PRs from forks and Dependabot get none.
 name: Parity site
@@ -124,6 +127,15 @@ jobs:
           path: ${{ runner.temp }}/views
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      # Without it, the status page says it's missing.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.source.outputs.branch == 'main'
+        continue-on-error: true
+        with:
+          name: parity-status-${{ github.event.workflow_run.head_sha }}
+          path: ${{ runner.temp }}/status
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.source.outputs.main-run != ''
         continue-on-error: true # it can expire in between, which the comment explains
@@ -142,7 +154,7 @@ jobs:
           mkdir "$RUNNER_TEMP/upload"
           site="$RUNNER_TEMP/upload/site"
           if [ "$BRANCH" = main ]; then
-            cargo xtask parity site main "$RUNNER_TEMP/views" "$site"
+            cargo xtask parity site main "$RUNNER_TEMP/views" "$site" "$RUNNER_TEMP/status/status.md"
           else
             main_views=()
             [ ! -d "$RUNNER_TEMP/main-views" ] || main_views=("$RUNNER_TEMP/main-views")
