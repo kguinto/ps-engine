@@ -64,7 +64,7 @@ pub(super) fn final_modifier(
     }
     for side in [SideId::P1, SideId::P2] {
         found.extend(event_runner::on_side(
-            battle,
+            &battle.state,
             side,
             Handler::AnyModifyDamage,
             |hooks| {

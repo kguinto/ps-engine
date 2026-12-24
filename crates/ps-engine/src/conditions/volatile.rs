@@ -113,9 +113,11 @@ impl Volatile {
             Self::HelpingHand(_) => &helpinghand::EVENTS,
             Self::Imprison(_) => &imprison::EVENTS,
             Self::Metronome(_) => &metronome::EVENTS,
+            Self::MustRecharge(_) => &recharge::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
             Self::ThroatChop(_) => &throatchop::EVENTS,
             Self::Torment(_) => &torment::EVENTS,
+            Self::TwoTurnMove(_) => &two_turn::EVENTS,
             _ => &Hooks::NONE,
         }
     }

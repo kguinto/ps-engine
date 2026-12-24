@@ -5,10 +5,10 @@
 //! `-mustrecharge|p1a: Snorlax`. It lasts two turns, counted down at the end of each
 //! (`end_of_turn.rs`).
 //!
-//! Until it's gone, the Pokémon is locked into recharging. As the next turn starts it's
-//! trapped, and its player is told so even if it's the last on its side's field
-//! (`trapping.rs`), and its request offers only Recharge, which isn't a move and takes no
-//! target (`ask.rs`). Choosing its first move, or leaving the choice to Showdown, chooses
+//! Until it's gone, the Pokémon is locked into recharging (`onLockMove`,
+//! `lock_move.rs`). As the next turn starts it's trapped, and its player is told so even
+//! if it's the last on its side's field (`trapping.rs`), and its request offers only
+//! Recharge, which isn't a move and takes no target (`ask.rs`). Choosing its first move, or leaving the choice to Showdown, chooses
 //! Recharge (`turn_choice.rs`). Showdown also takes a Recharge named rather than
 //! numbered, but gives it a target then, so naming it without one is refused as invalid;
 //! the engine's choices are only by number.
@@ -33,7 +33,8 @@ use std::borrow::Cow;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile};
-use crate::{Arg, LineKind, Pokemon, PokemonId, StepError};
+use crate::effects::Hooks;
+use crate::{Arg, LineKind, Locked, Pokemon, PokemonId, StepError};
 
 /// Showdown's id for the condition.
 const ID: &str = "mustrecharge";
@@ -49,11 +50,18 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     drag_out: None,
 };
 
+/// What the condition does at the moments the event runner runs: it locks its holder
+/// into recharging (`onLockMove`, `lock_move.rs`).
+pub(crate) const EVENTS: Hooks = Hooks {
+    lock_move: Some(|_, _| Some(Locked::Recharge)),
+    ..Hooks::NONE
+};
+
 /// How many turns the condition lasts, counting the one it starts in.
 const TURNS: u8 = 2;
 
 /// Whether a Pokémon has to recharge.
-pub(crate) fn must(pokemon: &Pokemon) -> bool {
+fn must(pokemon: &Pokemon) -> bool {
     pokemon.volatiles().get::<MustRecharge>().is_some()
 }
 

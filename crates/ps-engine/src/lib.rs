@@ -109,6 +109,7 @@ mod hit_immunity;
 mod hit_steps;
 mod id;
 mod line_args;
+mod lock_move;
 mod log;
 mod mega;
 mod move_checks;

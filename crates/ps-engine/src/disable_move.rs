@@ -99,13 +99,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Disable
             ));
         }
         found.extend(event_runner::on_side(
-            battle,
+            &battle.state,
             pokemon.side,
             Handler::DisableMove,
             hook,
         ));
     }
-    found.extend(event_runner::on_field(battle, Handler::DisableMove, hook));
+    found.extend(event_runner::on_field(
+        &battle.state,
+        Handler::DisableMove,
+        hook,
+    ));
     let position = battle
         .state
         .position(pokemon)

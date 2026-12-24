@@ -8,9 +8,11 @@
 //! back to 0. If the holder no longer has the item, the condition goes instead. A move
 //! that calls another doesn't count; none is ported. A two-turn move's charge doesn't
 //! count at all, as it stops before `TryMove` (`two_turn.rs`), and its strike counts one
-//! more if the move used last was the same, and otherwise goes to 1. Among the final
-//! modifiers to damage (`damage.rs`), it gives ×4096, ×4915, ×5734, ×6553, ×7372 or ×8192
-//! in 4096ths by the count, from 0 to 5 or more.
+//! more if the move used last was the same, and otherwise goes to 1. Showdown asks for
+//! `twoturnmove` itself there, not for any lock (`lock_move.rs`), so a lock such as
+//! Outrage's, once it's ported, won't count this way. Among the final modifiers to
+//! damage (`damage.rs`), it gives ×4096, ×4915, ×5734, ×6553, ×7372 or ×8192 in 4096ths
+//! by the count, from 0 to 5 or more.
 //!
 //! Showdown's `TryMove` has other handlers that go first, such as Damp's, which can stop
 //! the move before Metronome counts (`move_result.rs` asks it first).
@@ -26,7 +28,8 @@ use crate::damage::{Hit, Landed};
 use crate::effects::{Hooks, ModifierResult, ModifyDamage};
 use crate::moves::Usable;
 use crate::trace::Bearer;
-use crate::{ItemId, MoveId, PokemonId, two_turn};
+use crate::two_turn::TwoTurnMove;
+use crate::{ItemId, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond counting and strengthening attacks.
@@ -67,7 +70,7 @@ pub(crate) fn try_move(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable
     // the move before it was another.
     let num_consecutive = if same && pokemon.move_worked_last_turn() {
         state.num_consecutive.saturating_add(1)
-    } else if two_turn::locked(pokemon).is_some() {
+    } else if pokemon.volatiles().get::<TwoTurnMove>().is_some() {
         if same {
             state.num_consecutive.saturating_add(1)
         } else {

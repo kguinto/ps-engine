@@ -297,6 +297,9 @@ pub enum Handler {
     /// A foe's moves are checked for being disabled as the turn starts:
     /// `onFoeDisableMove`.
     FoeDisableMove,
+    /// Showdown asks what the effect's holder is locked into: `onLockMove`. Asking
+    /// changes nothing, so it isn't traced (`lock_move.rs`).
+    LockMove,
     /// The effect's holder may have lost half its HP: `onEmergencyExit`.
     EmergencyExit,
     /// The effect's holder attacks, and the power is worked out: `onBasePower`.
@@ -366,6 +369,7 @@ impl Handler {
             Self::AfterSubDamage => "onAfterSubDamage",
             Self::DisableMove => "onDisableMove",
             Self::FoeDisableMove => "onFoeDisableMove",
+            Self::LockMove => "onLockMove",
             Self::EmergencyExit => "onEmergencyExit",
             Self::BasePower => "onBasePower",
             Self::AnyBasePower => "onAnyBasePower",

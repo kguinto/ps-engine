@@ -19,9 +19,8 @@
 //! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle or is
 //! locked, as Showdown leaves it out when a Pokémon is locked into a move.
 //!
-//! A Pokémon that has to recharge is offered only Recharge, and one striking with a
-//! two-turn move only that move; either is told it's trapped, with nothing hidden
-//! (`recharge.rs`, `two_turn.rs`).
+//! A Pokémon locked into something, such as recharging or striking with a two-turn move,
+//! is offered only that; it's told it's trapped, with nothing hidden (`lock_move.rs`).
 //!
 //! A Pokémon that used Revival Blessing is shown as `reviving` while its player is asked
 //! whom to revive.
@@ -29,9 +28,8 @@
 use crate::pokemon::Trapping;
 use crate::state::Progress;
 use crate::{
-    ActiveOptions, BattleState, Locked, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId,
-    PokemonInfo, Position, Request, Requests, SideId, SideInfo, moves, patch_data, recharge,
-    reveal, two_turn,
+    ActiveOptions, BattleState, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId, PokemonInfo,
+    Position, Request, Requests, SideId, SideInfo, lock_move, moves, patch_data, reveal,
 };
 
 /// Each side's request.
@@ -102,11 +100,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
     let patch = patch_data::patch(state.patch());
     let pokemon = state.pokemon(id);
     // Locked into recharging or a move, it's told it's trapped, and nothing is hidden.
-    let locked = if recharge::must(pokemon) {
-        Some(Locked::Recharge)
-    } else {
-        two_turn::locked(pokemon).map(|(id, _)| Locked::Move(id))
-    };
+    let locked = lock_move::locked_move(state, id);
     if locked.is_some() {
         return ActiveOptions {
             moves: Vec::new(),
