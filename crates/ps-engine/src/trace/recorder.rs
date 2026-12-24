@@ -173,3 +173,13 @@ pub(crate) enum Bearer {
     Slot(Position),
     Field,
 }
+
+impl Bearer {
+    /// The Pokémon, if it's one.
+    pub(crate) const fn pokemon(self) -> Option<PokemonId> {
+        match self {
+            Self::Pokemon(id) => Some(id),
+            Self::Side(_) | Self::Slot(_) | Self::Field => None,
+        }
+    }
+}

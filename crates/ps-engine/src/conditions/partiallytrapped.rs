@@ -30,6 +30,7 @@
 //! nothing (Klutz, Embargo, Magic Room) can change, as none is ported.
 
 use super::{At, ConditionHooks, ConditionResidual, PartiallyTrapped, Volatile};
+use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::trace::Bearer;
@@ -61,6 +62,7 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
         }
     }),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

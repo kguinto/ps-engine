@@ -16,7 +16,6 @@ use super::{Hit, Landed};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::event_runner::{self, Found};
-use crate::trace::Bearer;
 use crate::{Effect, Handler, Question, SideId, StepError};
 
 /// What the final modifiers make together, and the effects that changed the damage.
@@ -79,14 +78,7 @@ pub(super) fn final_modifier(
     let mut changed = Vec::new();
     let name = hit.roll(battle, Question::DamageOrder);
     battle.run_event(name, found, |battle, handler: &Found<_>| {
-        // A screen weakens only hits on its own side, as each checks for itself.
-        let holder = match handler.holder {
-            Bearer::Side(side) if side != hit.target.side => {
-                return Ok(ControlFlow::Continue(()));
-            }
-            _ => handler.pokemon().unwrap_or(hit.target),
-        };
-        if let Some(change) = (handler.hook)(battle, holder, hit, landed)? {
+        if let Some(change) = (handler.hook)(battle, handler.holder, hit, landed)? {
             modifier = modifier.chain(change);
             changed.push(handler.effect);
         }

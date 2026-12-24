@@ -19,7 +19,8 @@
 //! own here if several make it, such as `weather.rs` or `choicelock.rs`. Only the
 //! operations in `lifecycle.rs`, and in `state/writes/status.rs` for a status, change
 //! conditions: what's here can be read anywhere but changed only there, so every change
-//! is numbered, checked and traced in one place.
+//! is numbered, checked and traced in one place. The compiler holds this: reaching a
+//! holder's list to change it takes a [`Writer`], which only code here can make.
 //!
 //! A status is one per Pokémon and has no duration, so it isn't kept in an
 //! [`EffectState`]: the Pokémon keeps its status, and its status's number apart, because
@@ -67,7 +68,7 @@ pub use volatile::{
 
 use crate::battle::Battle;
 use crate::trace::Bearer;
-use crate::{Effect, PokemonId, StepError};
+use crate::{Effect, PokemonId, StepError, Visibility};
 
 /// When an effect's state was made, among all effects' states in the battle: Showdown's
 /// `effectOrder`. A lower number started earlier.
@@ -96,6 +97,18 @@ impl StartOrder {
 
     pub(crate) const fn new(number: u32) -> Self {
         Self(number)
+    }
+}
+
+/// Leave to change a holder's list of conditions (`BattleState::volatiles_mut` and its
+/// kin). Only code under `conditions/` can make one, so the compiler holds that only the
+/// operations here change those lists.
+#[derive(Clone, Copy)]
+pub(crate) struct Writer(());
+
+impl Writer {
+    const fn new() -> Self {
+        Self(())
     }
 }
 
@@ -267,6 +280,13 @@ pub(crate) struct ConditionHooks {
     /// A move is about to force its holder out: Showdown's `onDragOut`, at priority 0.
     /// It says whether its holder may be forced out. Only for a Pokémon's conditions.
     pub drag_out: Option<DragOut>,
+    /// Who Showdown lets see it start, change and end ([`Change::visibility`]):
+    /// [`Visibility::Log`] for most, which say so in the log, and
+    /// [`Visibility::Internal`] for the silent ones, which only Showdown's later checks
+    /// read, such as `stall`.
+    ///
+    /// [`Change::visibility`]: crate::Change::visibility
+    pub visibility: Visibility,
 }
 
 /// What a condition does when a move is about to force its holder out, called with the

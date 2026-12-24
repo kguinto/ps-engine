@@ -15,6 +15,7 @@
 //! ported.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, Charge, ConditionHooks, Volatile};
@@ -27,6 +28,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

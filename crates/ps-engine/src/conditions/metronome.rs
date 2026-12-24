@@ -16,11 +16,13 @@
 //! the move before Metronome counts (`move_result.rs` asks it first).
 
 use super::{At, ConditionHooks, Metronome, Volatile};
+use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::{Hit, Landed};
 use crate::effects::{Hooks, ModifierResult, ModifyDamage};
 use crate::moves::Usable;
+use crate::trace::Bearer;
 use crate::{ItemId, PokemonId, two_turn};
 
 /// What the condition does beyond counting and strengthening attacks.
@@ -30,6 +32,8 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     end: None,
     // Showdown doesn't mark it `noCopy`, so Baton Pass passes it on.
     no_copy: false,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };
 
@@ -91,7 +95,10 @@ pub(crate) const EVENTS: Hooks = Hooks {
     clippy::unnecessary_wraps,
     reason = "every handler in a calculation can stop the battle"
 )]
-fn boost(battle: &mut Battle<'_>, holder: PokemonId, _: &Hit<'_>, _: Landed) -> ModifierResult {
+fn boost(battle: &mut Battle<'_>, holder: Bearer, _: &Hit<'_>, _: Landed) -> ModifierResult {
+    let Some(holder) = holder.pokemon() else {
+        return Ok(None);
+    };
     let Some(state) = battle.state.pokemon(holder).volatiles().get::<Metronome>() else {
         return Ok(None);
     };

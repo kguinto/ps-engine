@@ -19,6 +19,7 @@
 //! (`changes.rs`).
 
 use super::{ConditionHooks, ConditionKind, ConditionResidual, Weather};
+use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects;
@@ -40,6 +41,7 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
     }),
     end: Some(end),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

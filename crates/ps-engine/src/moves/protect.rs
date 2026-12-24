@@ -10,6 +10,7 @@
 //! `onTryHit` at priority 3, after Psychic Terrain's.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::conditions::{ConditionHooks, Protect, Volatile};
 use crate::{Arg, Effect, LineKind, MoveId};
 
@@ -20,6 +21,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

@@ -4,6 +4,7 @@
 //! event (`damage/base_power.rs`). It goes at the end of the turn, saying nothing.
 
 use super::ConditionHooks;
+use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hooks};
 
@@ -22,5 +23,7 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };

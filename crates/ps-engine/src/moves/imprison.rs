@@ -18,6 +18,7 @@
 //! which doesn't name it, and stops the move. So the engine doesn't roll for it.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Imprison, Volatile};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
@@ -29,6 +30,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: true,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

@@ -18,7 +18,7 @@ use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
 use crate::attacked_by::Attacker;
-use crate::conditions::{Conditions, StartOrder, Status, Volatile};
+use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
 use crate::spec::SpecProblem;
 use crate::{
     AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId, StatsTable,
@@ -448,8 +448,8 @@ impl Pokemon {
         self.base_ability = base_ability;
     }
 
-    /// Its conditions, which only `conditions/lifecycle.rs` can change.
-    pub(crate) const fn volatiles_mut(&mut self) -> &mut Conditions<Volatile> {
+    /// Its conditions, to change: only `conditions/` can make the [`Writer`] it takes.
+    pub(crate) const fn volatiles_mut(&mut self, _: Writer) -> &mut Conditions<Volatile> {
         &mut self.volatiles
     }
 

@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(doc)]
 use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState};
+use crate::effects::Hooks;
 use crate::moves::{futuresight, revivalblessing};
 use crate::{ConditionId, Effect, MoveId, PokemonId, Position};
 
@@ -26,6 +27,14 @@ pub enum SlotCondition {
 }
 
 impl SlotCondition {
+    /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet, as
+    /// neither ported one answers any of them.
+    pub(crate) const fn events(&self) -> &'static Hooks {
+        match self {
+            Self::RevivalBlessing(_) | Self::FutureMove(_) => &Hooks::NONE,
+        }
+    }
+
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
             Self::RevivalBlessing(_) => &revivalblessing::CONDITION,

@@ -6,18 +6,20 @@
 //! field's. Each hook carries Showdown's priority for it, in the effect's own file. An
 //! event's caller collects the handlers of the effects involved, as Showdown's
 //! `findEventHandlers` does: [`on_pokemon`] for a Pokémon's conditions, ability and
-//! item, [`on_side`] for a side's conditions and [`on_field`] for the field's, each
-//! picking its event's hook out of every table. [`Battle::run_event`] does the rest.
+//! item, its status and its slot's conditions, [`on_side`] for a side's conditions and
+//! [`on_field`] for the field's (pseudo-weathers, weather and terrain), each picking its
+//! event's hook out of every table. Each handler is called with its real holder (a
+//! [`Bearer`]): a Pokémon, a slot, a side or the field. [`Battle::run_event`] does the rest.
 //!
 //! It puts the handlers in Showdown's order (`comparePriority`, [`Place`]): by order,
 //! lowest first and none last; by priority, highest first; by their holders' recorded
 //! speed, highest first, where a side or the field has 0; by sub-order, lowest first:
-//! 2 for a Pokémon's condition, 3 for a slot's (none answers these events yet), 4 for a side's, 5 for the field's, 7
-//! for an ability and 8 for an item; and last by start order, which Showdown uses only
+//! 0 for a status, 2 for a Pokémon's condition, 3 for a slot's, 4 for a side's, 5 for
+//! the field's, 7 for an ability and 8 for an item; and last by start order, which Showdown uses only
 //! for `SwitchIn` and `RedirectTarget` and is 0 otherwise. Handlers still tied are put
 //! in order by the event's effect-order roll, as Showdown shuffles them, never kept in
-//! the order they were found. Then each runs in turn: an ability or item its holder has
-//! lost since, or whose holder has fainted, is passed over, each one that runs goes in
+//! the order they were found. Then each runs in turn: an ability, item or status its
+//! holder has lost since, or whose holder has fainted, is passed over, each one that runs goes in
 //! the trace, and a handler can end the event early, as Showdown's does by returning a
 //! falsy value. Every handler can return an error, which stops the battle.
 //!
@@ -90,7 +92,8 @@ pub(crate) struct Found<T> {
     /// Which of the effect's handlers it is, for the trace.
     pub handler: Handler,
     pub place: Place,
-    /// Whether it runs only if its holder still has the effect: for an ability or item.
+    /// Whether it runs only if its holder still has the effect: for an ability, item or
+    /// status.
     held: bool,
     pub hook: T,
 }
@@ -98,53 +101,72 @@ pub(crate) struct Found<T> {
 impl<T> Found<T> {
     /// The Pokémon whose effect it is, or `None` for a side's or the field's.
     pub(crate) const fn pokemon(&self) -> Option<PokemonId> {
-        match self.holder {
-            Bearer::Pokemon(id) => Some(id),
-            _ => None,
-        }
+        self.holder.pokemon()
     }
 }
 
-/// The handlers a Pokémon's effects give for an event: its conditions', in the order
-/// they started, then its ability's and its item's (`effects::of`). `which` picks each
-/// one's hook, with its priority, out of its hook table.
+/// The handlers a Pokémon's effects give for an event, in the order Showdown's
+/// `findPokemonEventHandlers` finds them: its status's, its conditions' in the order they
+/// started, its ability's and its item's (`effects::of`), then those of the conditions
+/// on its slot, if it's on the field. `which` picks each one's hook, with its priority,
+/// out of its hook table.
+///
+/// Each has the Pokémon's recorded speed. A slot's condition is held by the slot, with
+/// the speed of the Pokémon in it, as Showdown finds it through that Pokémon.
 pub(crate) fn on_pokemon<T>(
     battle: &Battle<'_>,
     holder: PokemonId,
     handler: Handler,
     which: impl Fn(&Hooks) -> Option<(i8, T)>,
 ) -> Vec<Found<T>> {
-    let speed = battle.state.pokemon(holder).recorded_speed();
-    let place = |priority, sub_order| Place {
-        order: None,
-        priority,
-        speed,
-        sub_order,
-        start: 0,
-    };
+    let pokemon = battle.state.pokemon(holder);
+    let speed = pokemon.recorded_speed();
     let mut found = Vec::new();
-    for state in battle.state.pokemon(holder).volatiles().iter() {
-        if let Some((priority, hook)) = which(state.condition().events()) {
+    let mut add = |bearer, effect, hooks: &Hooks, sub_order, held| {
+        if let Some((priority, hook)) = which(hooks) {
             found.push(Found {
-                holder: Bearer::Pokemon(holder),
-                effect: state.condition().effect(),
+                holder: bearer,
+                effect,
                 handler,
-                place: place(priority, 2),
-                held: false,
+                place: Place {
+                    order: None,
+                    priority,
+                    speed,
+                    sub_order,
+                    start: 0,
+                },
+                held,
                 hook,
             });
         }
+    };
+    let bearer = Bearer::Pokemon(holder);
+    // A status's effect type has no sub-order of its own in Showdown, so it has 0, and
+    // like an ability or item it's passed over if its holder no longer has it.
+    if let Some(status) = pokemon.status_condition() {
+        add(bearer, status.effect(), status.events(), 0, true);
+    }
+    for state in pokemon.volatiles().iter() {
+        let condition = state.condition();
+        add(bearer, condition.effect(), condition.events(), 2, false);
     }
     for (effect, hooks) in effects::of(battle, holder) {
-        if let Some((priority, hook)) = which(&hooks) {
-            found.push(Found {
-                holder: Bearer::Pokemon(holder),
-                effect,
-                handler,
-                place: place(priority, effects::sub_order(effect)),
-                held: true,
-                hook,
-            });
+        add(bearer, effect, &hooks, effects::sub_order(effect), true);
+    }
+    if let Some(position) = battle.state.position(holder) {
+        let slot = battle
+            .state
+            .side(position.side)
+            .slot_conditions(position.slot);
+        for state in slot.iter() {
+            let condition = state.condition();
+            add(
+                Bearer::Slot(position),
+                condition.effect(),
+                condition.events(),
+                3,
+                false,
+            );
         }
     }
     found
@@ -181,32 +203,45 @@ pub(crate) fn on_side<T>(
         .collect()
 }
 
-/// The handlers the field's conditions give for an event: so far only the terrain has
-/// any. The field has no Speed.
+/// The handlers the field's conditions give for an event, in the order Showdown's
+/// `findFieldEventHandlers` finds them: the pseudo-weathers' in the order they started,
+/// the weather's, then the terrain's. The field has no Speed.
 pub(crate) fn on_field<T>(
     battle: &Battle<'_>,
     handler: Handler,
     which: impl Fn(&Hooks) -> Option<(i8, T)>,
 ) -> Vec<Found<T>> {
-    let Some(terrain) = battle.state.field().terrain().map(|t| *t.condition()) else {
-        return Vec::new();
-    };
-    which(terrain.events())
-        .map(|(priority, hook)| Found {
-            holder: Bearer::Field,
-            effect: terrain.effect(),
-            handler,
-            place: Place {
-                order: None,
-                priority,
-                speed: 0,
-                sub_order: 5,
-                start: 0,
-            },
-            held: false,
-            hook,
+    let field = battle.state.field();
+    let pseudo_weather = field
+        .pseudo_weather()
+        .iter()
+        .map(|state| (state.condition().effect(), state.condition().events()));
+    let weather = field
+        .weather()
+        .map(|state| (state.condition().effect(), state.condition().events()));
+    let terrain = field
+        .terrain()
+        .map(|state| (state.condition().effect(), state.condition().events()));
+    pseudo_weather
+        .chain(weather)
+        .chain(terrain)
+        .filter_map(|(effect, hooks)| {
+            let (priority, hook) = which(hooks)?;
+            Some(Found {
+                holder: Bearer::Field,
+                effect,
+                handler,
+                place: Place {
+                    order: None,
+                    priority,
+                    speed: 0,
+                    sub_order: 5,
+                    start: 0,
+                },
+                held: false,
+                hook,
+            })
         })
-        .into_iter()
         .collect()
 }
 
@@ -319,7 +354,8 @@ impl Battle<'_> {
         })
     }
 
-    /// Whether a handler's holder still has its ability or item, and hasn't fainted.
+    /// Whether a handler's holder still has its ability, item or status, and hasn't
+    /// fainted.
     fn still_held<T>(&self, found: &Found<T>) -> bool {
         found
             .pokemon()

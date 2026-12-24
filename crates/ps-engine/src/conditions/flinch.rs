@@ -5,6 +5,7 @@
 //! goes, saying nothing.
 
 use super::ConditionHooks;
+use crate::Visibility;
 
 /// What the condition does beyond stopping a move.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
@@ -12,5 +13,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };

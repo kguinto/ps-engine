@@ -18,6 +18,9 @@ pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {
         priority: -1,
         run: |battle, holder, _, _| {
+            let Some(holder) = holder.pokemon() else {
+                return Ok(None);
+            };
             if !battle.state.pokemon(holder).ability_state.berry_weaken {
                 return Ok(None);
             }

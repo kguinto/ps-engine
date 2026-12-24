@@ -11,7 +11,8 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::{Hit, Landed};
 use crate::effects::{Hooks, ModifierResult, ModifyDamage};
-use crate::{Arg, Effect, ItemId, LineKind, PokemonId, Tag, TypeName};
+use crate::trace::Bearer;
+use crate::{Arg, Effect, ItemId, LineKind, Tag, TypeName};
 
 /// Each berry, and the type of hit it halves.
 const BERRIES: [(&str, TypeName); 18] = [
@@ -58,10 +59,13 @@ const HOOKS: Hooks = Hooks {
 
 fn weaken(
     battle: &mut Battle<'_>,
-    holder: PokemonId,
+    holder: Bearer,
     hit: &Hit<'_>,
     landed: Landed,
 ) -> ModifierResult {
+    let Some(holder) = holder.pokemon() else {
+        return Ok(None);
+    };
     let Some(berry) = battle.state.pokemon(holder).item() else {
         return Ok(None);
     };

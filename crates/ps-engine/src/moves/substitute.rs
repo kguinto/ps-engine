@@ -30,6 +30,7 @@ use std::borrow::Cow;
 use ps_data::MoveFlag;
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::attack::Attack;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Substitute, Volatile, partiallytrapped};
@@ -47,6 +48,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

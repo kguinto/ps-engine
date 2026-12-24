@@ -33,6 +33,7 @@
 //! `t3:p1a:phantomforce:move-aborted:effect-order` settles that. Its order changes nothing
 //! seen, as Charge only ends after an Electric move, but it uses a random number.
 
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{
     At, Bounce, Charge, ConditionHooks, ConditionKind, PhantomForce, TwoTurnMove, Volatile,
@@ -63,6 +64,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: Some(end),
     no_copy: false,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };
 
@@ -73,6 +76,8 @@ pub(crate) const MOVE_CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };
 

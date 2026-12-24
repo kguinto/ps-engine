@@ -12,7 +12,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{ConditionKind, ConditionState};
-use crate::effects::Residual;
+use crate::effects::{Hooks, Residual};
 use crate::{ConditionId, Effect, StatusId};
 
 /// A status, with its own state.
@@ -42,6 +42,15 @@ impl Status {
             Self::Paralysis(_) => StatusId::Par,
             Self::Sleep(_) => StatusId::Slp,
             Self::Toxic(_) => StatusId::Tox,
+        }
+    }
+
+    /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet,
+    /// as no ported status answers any of them. What a status does at other moments is
+    /// worked out where they happen, such as burn's halving of damage (`damage.rs`).
+    pub(crate) const fn events(self) -> &'static Hooks {
+        match self {
+            Self::Burn(_) | Self::Paralysis(_) | Self::Sleep(_) | Self::Toxic(_) => &Hooks::NONE,
         }
     }
 

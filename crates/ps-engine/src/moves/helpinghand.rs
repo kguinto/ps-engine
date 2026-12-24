@@ -8,6 +8,7 @@
 //! Pokémon twice in a turn, which takes Instruct or Dancer; neither is ported.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::conditions::{ConditionHooks, HelpingHand, Volatile};
 use crate::effects::{BasePower, Hooks};
@@ -20,6 +21,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

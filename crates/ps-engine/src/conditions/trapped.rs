@@ -19,6 +19,7 @@
 //! nothing to one, until it faints itself.
 
 use super::{At, ConditionHooks, Trapped, Trapper, Volatile};
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::{Arg, PokemonId};
 
@@ -31,11 +32,16 @@ pub(crate) const TRAPPED: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: true,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 
 /// What `trapper` does: nothing. It lasts until it's unlinked.
-pub(crate) const TRAPPER: ConditionHooks = TRAPPED;
+pub(crate) const TRAPPER: ConditionHooks = ConditionHooks {
+    // It has no line of its own.
+    visibility: Visibility::Internal,
+    ..TRAPPED
+};
 
 /// Traps `target`, as `source`'s move asks, and says whether it did: Showdown's
 /// `target.addVolatile('trapped', source, move, 'trapper')`.

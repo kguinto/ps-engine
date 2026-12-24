@@ -59,8 +59,7 @@ pub(super) fn base_power(
         if aura && effects.contains(&handler.effect) {
             return Ok(ControlFlow::Continue(()));
         }
-        let holder = handler.pokemon().unwrap_or(hit.user);
-        if let Some(by) = (handler.hook)(battle, holder, hit, modifier)? {
+        if let Some(by) = (handler.hook)(battle, handler.holder, hit, modifier)? {
             modifier = modifier.chain(by);
             effects.push(handler.effect);
         }

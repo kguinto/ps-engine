@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     ConditionHooks, ConditionKind, ConditionResidual, Conditions, EffectState, terrain, weather,
 };
+use crate::effects::Hooks;
 use crate::moves::{gravity, trickroom, wonderroom};
 use crate::{ConditionId, Effect, MoveId};
 
@@ -96,6 +97,18 @@ impl Weather {
     pub(super) const fn hooks(self) -> &'static ConditionHooks {
         &weather::HOOKS
     }
+
+    /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet.
+    /// Its changes to damage and to a defending stat are worked out in the damage
+    /// calculation (`damage.rs`, `damage/stats.rs`), as Showdown applies them straight
+    /// away rather than chaining them with other effects'.
+    #[expect(
+        clippy::unused_self,
+        reason = "every weather's, asked of each as of other kinds"
+    )]
+    pub(crate) const fn events(self) -> &'static Hooks {
+        &Hooks::NONE
+    }
 }
 
 impl ConditionKind for Weather {
@@ -146,7 +159,7 @@ impl Terrain {
         clippy::unused_self,
         reason = "every terrain's, asked of each as of other kinds"
     )]
-    pub(crate) const fn events(self) -> &'static crate::effects::Hooks {
+    pub(crate) const fn events(self) -> &'static Hooks {
         &terrain::EVENTS
     }
 }
@@ -180,6 +193,15 @@ pub enum PseudoWeather {
 }
 
 impl PseudoWeather {
+    /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet,
+    /// as none ported answers any of them. Gravity's change to accuracy is worked out
+    /// where accuracy is (`accuracy.rs`).
+    pub(crate) const fn events(self) -> &'static Hooks {
+        match self {
+            Self::Gravity | Self::TrickRoom | Self::WonderRoom => &Hooks::NONE,
+        }
+    }
+
     pub(super) const fn hooks(self) -> &'static ConditionHooks {
         match self {
             Self::Gravity => &gravity::CONDITION,

@@ -19,7 +19,9 @@ mod writes;
 use ps_data::Patch;
 use serde::{Deserialize, Serialize};
 
-use crate::conditions::{Conditions, Field, SideCondition, SlotCondition, StartOrder, Volatile};
+use crate::conditions::{
+    Conditions, Field, SideCondition, SlotCondition, StartOrder, Volatile, Writer,
+};
 use crate::reveal::Revealed;
 use crate::send_out::SwitchAction;
 use crate::spec::SpecError;
@@ -290,26 +292,32 @@ impl BattleState {
         self.pokemon_mut(id)
     }
 
-    /// A Pokémon's conditions, for `conditions/lifecycle.rs`, the only code that can
-    /// change them.
-    pub(crate) fn volatiles_mut(&mut self, id: PokemonId) -> &mut Conditions<Volatile> {
-        self.pokemon_mut(id).volatiles_mut()
+    /// A Pokémon's conditions, to change. Only `conditions/` can make the [`Writer`] it
+    /// takes, so the compiler holds that only its operations change them.
+    pub(crate) fn volatiles_mut(
+        &mut self,
+        id: PokemonId,
+        key: Writer,
+    ) -> &mut Conditions<Volatile> {
+        self.pokemon_mut(id).volatiles_mut(key)
     }
 
-    /// A side's conditions, for `conditions/lifecycle.rs`, the only code that can change
-    /// them.
+    /// A side's conditions, to change: only `conditions/` can, as for
+    /// [`volatiles_mut`](Self::volatiles_mut).
     pub(crate) const fn side_conditions_mut(
         &mut self,
         side: SideId,
+        _: Writer,
     ) -> &mut Conditions<SideCondition> {
         &mut self.side_mut(side).conditions
     }
 
-    /// A slot's conditions, for `conditions/lifecycle.rs`, the only code that can change
-    /// them.
+    /// A slot's conditions, to change: only `conditions/` can, as for
+    /// [`volatiles_mut`](Self::volatiles_mut).
     pub(crate) fn slot_conditions_mut(
         &mut self,
         position: Position,
+        _: Writer,
     ) -> &mut Conditions<SlotCondition> {
         &mut self.side_mut(position.side).slots[position.slot.index()]
     }
@@ -414,9 +422,9 @@ pub struct Side {
     name: String,
     pokemon: Vec<Pokemon>,
     pub(crate) lineup: Vec<u8>,
-    pub(crate) conditions: Conditions<SideCondition>,
+    conditions: Conditions<SideCondition>,
     /// The conditions on each of its slots on the field, from the left.
-    pub(crate) slots: Vec<Conditions<SlotCondition>>,
+    slots: Vec<Conditions<SlotCondition>>,
     /// What refused choices have shown its player in the current decision.
     pub(crate) revealed: Revealed,
 }

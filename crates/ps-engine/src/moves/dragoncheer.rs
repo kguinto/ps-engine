@@ -14,6 +14,7 @@
 //! ported: it keeps sound moves from landing, an ally's included.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::conditions::{ConditionHooks, DragonCheer, Volatile};
 use crate::{Arg, Effect, MoveId, TypeName};
 
@@ -24,6 +25,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

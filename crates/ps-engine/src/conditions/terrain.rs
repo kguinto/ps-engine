@@ -15,6 +15,7 @@
 
 use super::field::counts_down;
 use super::{ConditionHooks, ConditionKind, Terrain};
+use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
@@ -77,6 +78,7 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
     residual: Some(counts_down(27, 7)),
     end: Some(end),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 
