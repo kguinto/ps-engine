@@ -1,5 +1,5 @@
 //! Who has attacked a Pokémon, and for how much: Showdown's `attackedBy`, which
-//! Comeuppance reads (`moves/comeuppance.rs`).
+//! Comeuppance and Metal Burst read (`moves/comeuppance.rs`).
 //!
 //! Once an attack's hits are over, each target it reached on its last hit, other than its
 //! user, keeps a record of it: who used it, from which position, the HP that hit took,
