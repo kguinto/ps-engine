@@ -74,11 +74,11 @@ pub enum Request {
     reason = "each is a separate fact, as in Showdown's requests"
 )]
 pub struct ActiveOptions {
-    /// The moves it can pick from. Empty when it has to recharge.
+    /// The moves it can pick from. Empty when it's locked.
     pub moves: Vec<MoveOption>,
-    /// It has to recharge, after a move such as Hyper Beam. Its only option is then
-    /// Recharge, which isn't a move: it's chosen as its first move, with no target.
-    pub recharge: bool,
+    /// What it's locked into, if anything. Its only option is then to choose its first
+    /// move, with no target, which chooses that.
+    pub locked: Option<Locked>,
     /// Whether it can Mega Evolve.
     pub can_mega: bool,
     /// It can't switch out.
@@ -89,6 +89,19 @@ pub struct ActiveOptions {
     pub maybe_disabled: bool,
     /// It might be locked into a move.
     pub maybe_locked: bool,
+}
+
+/// What a Pokémon is locked into, which is all it can do this turn: Showdown's
+/// `getLockedMove`. While it's locked, it's trapped and can't Mega Evolve. Any lock into a
+/// move, such as Outrage's once it's ported, is a [`Locked::Move`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Locked {
+    /// Recharging, after a move such as Hyper Beam. Recharge isn't a move, and has no PP.
+    Recharge,
+    /// Striking with a move it charged last turn, such as Bounce, aimed where it was
+    /// aimed then. It takes no PP.
+    Move(MoveId),
 }
 
 /// A move a Pokémon can pick.

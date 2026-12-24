@@ -485,7 +485,7 @@
     "attack/parental-bond-and-shield-dust": "match",
     "attack/parental-bond-with-a-multi-hit-move": "match",
     "attack/payapa-berry-and-light-screen": "match",
-    "attack/phantom-force-breaks-protect": "unported: move: Phantom Force",
+    "attack/phantom-force-breaks-protect": "match",
     "attack/poison-fang-badly-poisons-only-sometimes": "match",
     "attack/priority-beats-speed": "match",
     "attack/protect-on-psychic-terrain": "match",
@@ -523,7 +523,7 @@
     "attack/technician-and-grassy-terrain": "match",
     "attack/technician-and-normal-gem": "match",
     "attack/technician-and-silk-scarf": "match",
-    "attack/throat-chop-and-gravity": "unported: move: Bounce",
+    "attack/throat-chop-and-gravity": "match",
     "attack/thunder-wave-does-not-affect-electric-or-ground-types": "match",
     "attack/thunder-wave-on-a-paralysed-pokemon": "match",
     "attack/tri-attack-usually-does-nothing-more": "match",
@@ -901,7 +901,7 @@
     "move/block-cannot-trap-ghost": "unported: move: Block",
     "move/block-traps-a-second-foe-after-mean-look": "unported: move: Mean Look",
     "move/block-traps-target": "unported: move: Block",
-    "move/bounce-avoids-most-moves": "unported: move: Bounce",
+    "move/bounce-avoids-most-moves": "unported: move: Hurricane",
     "move/brick-break-removes-aurora-veil": "unported: move: Brick Break",
     "move/brick-break-removes-screens": "unported: move: Brick Break",
     "move/bug-bite-cannot-take-item": "unported: item: Leftovers",
@@ -1204,7 +1204,7 @@
     "move/payback-stronger-after-target-moves": "unported: move: Payback",
     "move/perish-song-counts-down": "unported: move: Perish Song",
     "move/perish-song-misses-some": "unported: ability: Soundproof",
-    "move/phantom-force-vanishes-then-hits": "unported: move: Phantom Force",
+    "move/phantom-force-vanishes-then-hits": "match",
     "move/pluck-cannot-take-item": "unported: item: Leftovers",
     "move/pluck-eats-berry": "unported: move: Pluck",
     "move/pluck-eats-leppa-berry": "unported: item: Leppa Berry",
@@ -1799,9 +1799,9 @@
       "unported": 248
     },
     "condition": {
-      "ported": 13,
+      "ported": 14,
       "quiet": 0,
-      "unported": 21
+      "unported": 20
     },
     "item": {
       "ported": 37,
@@ -1809,9 +1809,9 @@
       "unported": 133
     },
     "move": {
-      "ported": 45,
+      "ported": 47,
       "quiet": 0,
-      "unported": 235
+      "unported": 233
     }
   }
 }

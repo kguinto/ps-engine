@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 387 of 1555 |
-| Battle engine scenarios matched | 177 of 194 |
+| Scenarios matched | 390 of 1555 |
+| Battle engine scenarios matched | 179 of 194 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 38 of 47 |
-| &emsp;in `attack/` | 98 of 106 |
+| &emsp;in `attack/` | 100 of 106 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 210 of 1361 |
+| Effect scenarios matched | 211 of 1361 |
 | &emsp;in `ability/` | 54 of 427 |
 | &emsp;in `item/` | 39 of 152 |
-| &emsp;in `move/` | 107 of 634 |
+| &emsp;in `move/` | 108 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 230 of 331 |
-| Battle engine blocks not run | 0 | 219 |
+| Battle engine methods run in full | 331 of 331 | 231 of 331 |
+| Battle engine blocks not run | 0 | 209 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 57 of 63 |
-| Effects tested in full | 665 of 665 | 83 of 665 |
+| Effects tested in full | 665 of 665 | 84 of 665 |
 
 ## Effects ported
 
@@ -38,11 +38,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 156 | 14 | 637 | 807 |
+| Effects with code | 159 | 14 | 634 | 807 |
 | &emsp;Abilities | 61 | 6 | 248 | 315 |
 | &emsp;Items | 37 | 8 | 133 | 178 |
-| &emsp;Moves | 45 | 0 | 235 | 280 |
-| &emsp;Conditions | 13 | 0 | 21 | 34 |
+| &emsp;Moves | 47 | 0 | 233 | 280 |
+| &emsp;Conditions | 14 | 0 | 20 | 34 |
 
 ## What stopped the scenarios
 
@@ -190,6 +190,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Gastro Acid | 3 |
 | unported: move: Heal Pulse | 3 |
 | unported: move: Healing Wish | 3 |
+| unported: move: Hurricane | 3 |
 | unported: move: Jaw Lock | 3 |
 | unported: move: Low Kick | 3 |
 | unported: move: Magic Room | 3 |
@@ -267,7 +268,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Weakness Policy | 2 |
 | unported: move: Avalanche | 2 |
 | unported: move: Axe Kick | 2 |
-| unported: move: Bounce | 2 |
 | unported: move: Ceaseless Edge | 2 |
 | unported: move: Clangorous Soul | 2 |
 | unported: move: Crush Grip | 2 |
@@ -285,13 +285,11 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Heat Crash | 2 |
 | unported: move: Heavy Slam | 2 |
 | unported: move: High Jump Kick | 2 |
-| unported: move: Hurricane | 2 |
 | unported: move: Ice Spinner | 2 |
 | unported: move: Lock-On | 2 |
 | unported: move: Metal Burst | 2 |
 | unported: move: No Retreat | 2 |
 | unported: move: Payback | 2 |
-| unported: move: Phantom Force | 2 |
 | unported: move: Poison Powder | 2 |
 | unported: move: Power Trick | 2 |
 | unported: move: Psych Up | 2 |
@@ -1231,7 +1229,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/parental-bond-and-shield-dust | match |
 | attack/parental-bond-with-a-multi-hit-move | match |
 | attack/payapa-berry-and-light-screen | match |
-| attack/phantom-force-breaks-protect | unported: move: Phantom Force |
+| attack/phantom-force-breaks-protect | match |
 | attack/poison-fang-badly-poisons-only-sometimes | match |
 | attack/priority-beats-speed | match |
 | attack/protect-on-psychic-terrain | match |
@@ -1269,7 +1267,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/technician-and-grassy-terrain | match |
 | attack/technician-and-normal-gem | match |
 | attack/technician-and-silk-scarf | match |
-| attack/throat-chop-and-gravity | unported: move: Bounce |
+| attack/throat-chop-and-gravity | match |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | match |
@@ -1647,7 +1645,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/block-cannot-trap-ghost | unported: move: Block |
 | move/block-traps-a-second-foe-after-mean-look | unported: move: Mean Look |
 | move/block-traps-target | unported: move: Block |
-| move/bounce-avoids-most-moves | unported: move: Bounce |
+| move/bounce-avoids-most-moves | unported: move: Hurricane |
 | move/brick-break-removes-aurora-veil | unported: move: Brick Break |
 | move/brick-break-removes-screens | unported: move: Brick Break |
 | move/bug-bite-cannot-take-item | unported: item: Leftovers |
@@ -1950,7 +1948,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/payback-stronger-after-target-moves | unported: move: Payback |
 | move/perish-song-counts-down | unported: move: Perish Song |
 | move/perish-song-misses-some | unported: ability: Soundproof |
-| move/phantom-force-vanishes-then-hits | unported: move: Phantom Force |
+| move/phantom-force-vanishes-then-hits | match |
 | move/pluck-cannot-take-item | unported: item: Leftovers |
 | move/pluck-eats-berry | unported: move: Pluck |
 | move/pluck-eats-leppa-berry | unported: item: Leppa Berry |
