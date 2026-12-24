@@ -1,7 +1,7 @@
 // Turns what `measure.ts` measured in some of the scenarios into what `coverage.ts` writes:
 // each effect's report, the battle engine's by class, and the outcomes of the battle engine's
-// own rolls. `coverage.ts` makes one from every scenario, for `parity/exercised.json`, and one
-// from only the scenarios the engine matches, for `parity/verified.json`.
+// own rolls. `coverage.ts` makes one from every scenario, for `exercised.json`, and one
+// from only the scenarios the engine matches, for `verified.json`.
 //
 // Both are made the same way, so that one can be read as the other: an effect is verified when
 // its entry from the matching scenarios is what a complete entry from all of them would be.

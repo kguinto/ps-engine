@@ -1,4 +1,4 @@
-//! What stops the most scenarios: each `unported: …` reason in `parity/status.json`, with how
+//! What stops the most scenarios: each `unported: …` reason in `status.json`, with how
 //! many scenarios stop at it, most first. It shows which one thing would let the most
 //! scenarios go further, for the status page and the comment on a pull request.
 //!
@@ -90,7 +90,10 @@ pub fn comparison(now: &BTreeMap<String, String>, before: &BTreeMap<String, Stri
     }
     let more = ranked.iter().filter(|(r, _)| !shown.contains(r)).count();
     if more > 0 {
-        let _ = writeln!(out, "\n{more} more in `parity/status.md`.");
+        let _ = writeln!(
+            out,
+            "\n{more} more in `status.md`, in this CI run's `parity-status-<commit>` artifact."
+        );
     }
     out
 }
@@ -149,6 +152,6 @@ mod tests {
         let now = scenarios(&reasons.iter().map(String::as_str).collect::<Vec<_>>());
         let comment = comparison(&now, &BTreeMap::new());
         assert_eq!(comment.matches("| 0 | 1 |").count(), 10);
-        assert!(comment.contains("2 more in `parity/status.md`."));
+        assert!(comment.contains("2 more in `status.md`, in this CI run's"));
     }
 }

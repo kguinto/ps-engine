@@ -12,6 +12,10 @@ use crate::verdict::Verdict;
 /// Where the code is, for the pages to link to.
 pub const REPO: &str = "https://github.com/kguinto/ps-engine";
 
+/// `main`'s status page, for the pages to link to. Only `main`'s site has one
+/// (`pages/status.rs`), so every site links there.
+pub const STATUS_PAGE: &str = "https://ps-engine-parity.pages.dev/status.html";
+
 /// The sections in the bar at the top.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
@@ -71,7 +75,7 @@ impl Page<'_> {
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
 <title>{title}</title>
 <style>{STYLE}{style}</style></head><body>
-<header><b>Parity</b><nav aria-label=\"Sections\">{sections}<a href=\"{REPO}\">GitHub</a></nav>
+<header><b>Parity</b><nav aria-label=\"Sections\">{sections}<a href=\"{STATUS_PAGE}\">Status</a><a href=\"{REPO}\">GitHub</a></nav>
 <div class=\"find\"><input id=\"find\" type=\"search\" autocomplete=\"off\" data-top=\"{top}\" \
 placeholder=\"Go to an effect or battle\" aria-label=\"Go to an effect or battle\"><div id=\"hits\"></div></div></header>
 <main>
@@ -188,10 +192,12 @@ mod tests {
         assert!(page.contains("<a href=\"../battles.html\" aria-current=\"page\">Battles</a>"));
         assert_eq!(page.matches("aria-current=\"page\"").count(), 1);
         assert!(!page.contains(" src=") && !page.contains("<link"));
+        // The only addresses elsewhere are links: GitHub and `main`'s status page.
         assert_eq!(
             page.matches("http").count(),
-            1 + SEARCH.matches("http").count()
+            2 + SEARCH.matches("http").count()
         );
+        assert!(page.contains(&format!("<a href=\"{STATUS_PAGE}\">Status</a>")));
     }
 
     #[test]

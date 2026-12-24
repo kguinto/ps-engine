@@ -4,6 +4,6 @@ tmp/
 # Build output
 /target/
 
-# Downloaded Showdown builds
+# Showdown builds, random battles, views and the parity status: all made again as needed
 /.cache/
 node_modules/

@@ -1,7 +1,8 @@
-//! Updates `parity/exercised.json`: which effects' code the scenarios run on
-//! Showdown, for `cargo xtask parity coverage`. It also updates `parity/verified.json`,
-//! the same from only the scenarios that `parity/status.json` says match, and the
-//! engine's list of effects that have code, `crates/ps-engine/effects-with-code.txt`.
+//! Updates `exercised.json`: which effects' code the scenarios run on Showdown, for
+//! `cargo xtask parity coverage`. It also updates `verified.json`, the same from only the
+//! scenarios that `status.json` says match, and the engine's list of effects that have code,
+//! `crates/ps-engine/effects-with-code.txt`. The first three are in `.cache/parity/status/`,
+//! which Git ignores (`Repo::status_folder`); the list is kept in the repo.
 //!
 //! `parity/harness/src/coverage.ts` does the measuring. This finds what it needs: the
 //! Showdown builds, the random battles in `.cache/`, and the copy of ps-data that Cargo
@@ -51,6 +52,8 @@ pub fn write() -> Result<(), String> {
     fs::write(&file, json).map_err(|e| format!("{}: {e}", file.display()))?;
     let exclusions = path(&file);
     let effect_list = path(&root().join("crates/ps-engine/effects-with-code.txt"));
+    let status = repo.status_folder();
+    fs::create_dir_all(&status).map_err(|e| format!("{}: {e}", status.display()))?;
     let args = [
         &versions,
         &data,
@@ -58,6 +61,7 @@ pub fn write() -> Result<(), String> {
         &path(&repo.random_battles()),
         &exclusions,
         &effect_list,
+        &path(&status),
     ];
     let measured = harness::node("coverage", &args.map(String::as_str));
     // It's only for this run, so failing to delete it doesn't matter.

@@ -21,7 +21,7 @@ import {
 import type { Answer, Outcome } from '../src/outcomes.ts';
 import { replay } from '../src/playback.ts';
 import type { Recording, Scenario } from '../src/scenario.ts';
-import { showdown } from './showdown.ts';
+import { showdown, showdownCommit } from './showdown.ts';
 
 const parity = join(import.meta.dirname, '../..');
 
@@ -166,10 +166,9 @@ test("the table's questions are ones roll names use", () => {
 
 test('every roll in every scenario has an effect and a question roll names use', () => {
   const known = rollQuestions();
-  const commit = (read('.', 'exercised') as { showdown: string }).showdown;
   const names = globSync('scenarios/**/*.json', { cwd: parity })
     .map(file => file.replace(/^scenarios.(.*)\.json$/u, '$1').replaceAll('\\', '/'))
-    .filter(name => (read('recordings', name) as Recording).showdown === commit);
+    .filter(name => (read('recordings', name) as Recording).showdown === showdownCommit);
   const unknown = new Set<string>();
 
   // `outcomesIn` throws for a roll with no question, naming its effect.
