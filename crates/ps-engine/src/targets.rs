@@ -184,7 +184,7 @@ pub(crate) fn aim(
     let target = if kind == MoveTarget::RandomNormal {
         random_target(battle, user, kind, name)?
     } else if smart {
-        smart_aimed(battle, user, kind, chosen, name)?
+        smart_target::aimed_at(battle, user, kind, chosen, name)?
     } else {
         match aimed(battle, user, id, kind, position, chosen, name)? {
             Ok(target) => target,
@@ -209,26 +209,6 @@ pub(crate) fn aim(
         aim.smart = still;
     }
     Ok(aim)
-}
-
-/// Whom a move such as Dragon Darts is aimed at, as Showdown's `getTarget` for it: the
-/// Pokémon chosen, unless it has fainted, even a partner; otherwise a foe at random.
-fn smart_aimed(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    kind: MoveTarget,
-    chosen: Option<Position>,
-    name: RollId,
-) -> Result<Option<PokemonId>, StepError> {
-    match chosen.and_then(|at| battle.state.at(at)) {
-        Some(target) if !battle.fainted(target) => Ok(Some(target)),
-        // In doubles, Showdown aims a move without a target at random when it's chosen,
-        // before the turn's order is known.
-        _ if chosen.is_none() && battle.state.game_type() == GameType::Doubles => {
-            Err(StepError::Unported(Cow::Borrowed("a move aimed at random")))
-        }
-        _ => random_target(battle, user, kind, name),
-    }
 }
 
 /// The foe a spread move's `move` line names: one that hasn't fainted, picked at random

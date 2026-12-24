@@ -9,9 +9,9 @@
 //! field, where Symbiosis gives its holder's item to the ally that lost one
 //! ([`Battle::give_item`]). Showdown sorts that event's handlers by speed and breaks ties
 //! at random, which the engine names after the item and its user
-//! (`t3:p2a:airballoon:after-use-item:effect-order`). Of the ported effects only
-//! Symbiosis has one. The order of two holders of it side by side matters: if the ally's
-//! goes first, the user's own then takes the item it was just given and gives it back
+//! (`t3:p2a:airballoon:after-use-item:effect-order`). Only
+//! an ability that gives items, Symbiosis, has one. The order of two holders of it side by
+//! side matters: if the ally's goes first, the user's own then takes the item it was just given and gives it back
 //! to itself, starting it again (an Air Balloon announces itself twice).
 //!
 //! These operations return errors, from that roll or a given item's start. Items used up
@@ -20,9 +20,9 @@
 //! those return errors.
 //!
 //! Showdown asks effects whether an item may be taken (`TakeItem`) and given, and runs
-//! the taken item's `End`. Of the ported effects only Mega Stones answer, and none has
-//! an `End`; a battle stops before any other can come in (`effects.rs`). A given item
-//! starts as if its holder had come in (`Start`), as an Air Balloon announces itself. A
+//! the taken item's `End`. Only the effects of Mega Stones
+//! answer, and none has an `End`; a battle stops before any other can come in
+//! (`effects.rs`). A given item starts as if its holder had come in (`Start`), as an Air Balloon announces itself. A
 //! Choice item's start also ends its holder's choice lock, which a Pokémon that has just
 //! used its item can't have.
 
