@@ -29,6 +29,7 @@
 pub(crate) mod burn;
 mod choicelock;
 pub(crate) mod confusion;
+mod copy_volatiles;
 mod field;
 mod flinch;
 mod gem;
