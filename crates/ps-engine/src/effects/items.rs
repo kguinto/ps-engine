@@ -11,6 +11,7 @@ mod choicespecs;
 mod focussash;
 mod ironball;
 mod kingsrock;
+mod leftovers;
 mod lifeorb;
 mod lightclay;
 mod metronome;
@@ -42,6 +43,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "focussash" => focussash::HOOKS,
         "ironball" => ironball::HOOKS,
         "kingsrock" => kingsrock::HOOKS,
+        "leftovers" => leftovers::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
         "metronome" => metronome::HOOKS,
         "lightclay" => lightclay::HOOKS,

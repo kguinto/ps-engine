@@ -7,9 +7,9 @@
 //! modifiers, after the berry's own (`onSourceModifyDamage` at priority -1), which
 //! clears the note.
 //!
-//! Showdown also has it name Leftovers and Berry Juice as they heal, and double a
-//! berry's change to stats (`onChangeBoost`); neither those items nor any berry that
-//! changes stats is ported.
+//! It also says so as Leftovers heals its holder (`effects/items/leftovers.rs`).
+//! Showdown has it do the same for Berry Juice, and double a berry's change to stats
+//! (`onChangeBoost`); neither Berry Juice nor any berry that changes stats is ported.
 
 use crate::effects::{Hooks, ModifyDamage};
 use crate::modifier::Modifier;
