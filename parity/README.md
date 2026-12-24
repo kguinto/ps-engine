@@ -80,7 +80,7 @@ roll for those, so the two can't share one list of numbers for them. Instead,
 `harness/src/names.ts` records each tie's order, and each random target, under
 the engine's name for that roll, such as `t3:after-p2a:move-order`. The engine is
 given those by name. The names are described in the engine, in
-`crates/ps-engine/src/rolls.rs`.
+`crates/ps-engine/src/roll_name.rs`.
 
 To check the harness itself, record random battles with legal teams on every
 Showdown that's built, play each one again from its recorded numbers, and expect

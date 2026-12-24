@@ -72,7 +72,7 @@ const byEvent = (questions: Record<string, string>): Choosing => ({
  * The question each effect's handler asks when it draws a number, from reading Showdown's
  * Champions code (`data/mods/champions` over `data`): every effect there that draws, apart from
  * Curse, whose random target `names.ts` names. The names are coverage's, from `effect-calls.ts`,
- * and the questions are those that roll names use (`rolls.rs`), checked by a test. An effect that
+ * and the questions are those that roll names use (`roll_name.rs`), checked by a test. An effect that
  * draws in a handler without an entry here is an error.
  */
 export const HANDLER_ROLLS: Record<string, HandlerRoll> = {

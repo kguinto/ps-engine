@@ -128,6 +128,7 @@ mod replacements;
 mod request;
 mod reveal;
 mod revival;
+mod roll_name;
 mod rolls;
 #[cfg(test)]
 mod sample_battle;
@@ -175,10 +176,11 @@ pub use porting::{Porting, effects_with_code};
 pub use position::{ParsePositionError, PokemonId, Position, SideId, Slot};
 pub use ps_data::{GenderName as Gender, MoveTarget, PatchId, StatsTable, StatusId, TypeName};
 pub use request::{ActiveOptions, Locked, MoveOption, PokemonInfo, Request, Requests, SideInfo};
-pub use rolls::{
-    BoostStat, Direction, EffectMoment, Moment, Odds, ParseRollIdError, Pick, Question, Rest,
-    RollId, RollOption, RollRecord, RollTarget, RollValue, Rolls, Stage,
+pub use roll_name::{
+    BoostStat, Direction, EffectMoment, Moment, ParseRollIdError, Question, RollId, RollTarget,
+    Stage,
 };
+pub use rolls::{Odds, Pick, Rest, RollOption, RollRecord, RollValue, Rolls};
 pub use spec::{BattleSpec, GameType, PlayerSpec, PokemonSet, SpecError, SpecProblem};
 pub use state::{BattleResult, BattleState, Phase, Side};
 pub use step::{
