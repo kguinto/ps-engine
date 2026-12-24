@@ -8,8 +8,8 @@ use ps_engine::{
     AbilityId, BattleSpec, BattleState, BoostStat, Change, Choices, ConditionChange, ConditionKind,
     Effect, Gender, Handler, Holder, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec,
     PokemonSet, Position, RegulationId, Rest, RollValue, Rolls, SideChoice, SlotChoice, SpeciesId,
-    StatsTable, StepError, StepOptions, StepOutput, StoppedStep, TraceEvent, Weather, step,
-    step_with,
+    StatsTable, StepError, StepOptions, StepOutput, StoppedStep, TraceEvent, Visibility, Weather,
+    step, step_with,
 };
 
 fn set(species: &str, ability: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -179,8 +179,10 @@ fn handlers_and_changes_are_traced_in_order_and_placed_in_the_log() {
             (Some(Position::P2A), -1, 0)
         ]
     );
+    // The last change in the log is White Herb used up; what comes after it, such as its
+    // state's number, only Showdown sees.
     assert!(matches!(
-        changes.last(),
+        changes.iter().rfind(|change| change.visibility() == Visibility::Log),
         Some(Change::ItemUsedUp { item, .. }) if item.as_str() == "whiteherb"
     ));
     assert!(output.trace.iter().all(|event| match event {
@@ -398,6 +400,7 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
             what: ConditionChange::CountedDown,
             left: Some(4),
             order,
+            ..
         } if *effect == rain && order.number() == 0
     )));
     // A move's PP is taken through the same operations.
@@ -525,7 +528,7 @@ fn a_status_is_a_change() {
     assert!(
         changes(&turn).iter().any(|change| matches!(
             change,
-            Change::Status { pokemon, status: ps_engine::StatusId::Par }
+            Change::Status { pokemon, status: ps_engine::StatusId::Par, .. }
                 if pokemon.position == Some(Position::P2A)
         )),
         "{:?}",

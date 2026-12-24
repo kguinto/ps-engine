@@ -23,7 +23,7 @@
 use crate::battle::Battle;
 use crate::conditions::{partiallytrapped, trapped};
 use crate::moves::ingrain;
-use crate::pokemon::Trapped;
+use crate::pokemon::Trapping;
 use crate::recharge;
 use crate::two_turn;
 use crate::{PokemonId, TypeName};
@@ -43,14 +43,15 @@ pub(crate) fn work_out(battle: &mut Battle<'_>, id: PokemonId) {
         && (ingrain::has(battle, id)
             || trapped::has(battle, id)
             || partiallytrapped::traps(battle, id));
-    let pokemon = battle.state.pokemon_mut(id);
+    let pokemon = battle.state.pokemon(id);
     // Being trapped openly wins over Shadow Tag's hidden trap, whichever comes first.
-    pokemon.trapped = if recharge::must(pokemon) || two_turn::locked(pokemon).is_some() || held {
-        Trapped::Openly
+    let trapped = if recharge::must(pokemon) || two_turn::locked(pokemon).is_some() || held {
+        Trapping::Openly
     } else if shadow_tag {
-        Trapped::Hidden
+        Trapping::Hidden
     } else {
-        Trapped::No
+        Trapping::No
     };
-    pokemon.unseen.maybe_trapped = shadow_tag;
+    battle.write_trapped(id, trapped);
+    battle.update_unseen(id, |unseen| unseen.maybe_trapped = shadow_tag);
 }

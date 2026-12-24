@@ -165,7 +165,7 @@ impl Battle<'_> {
                     continue;
                 };
                 if self.fainted(id) {
-                    self.state.pokemon_mut(id).mark_fainted();
+                    self.write_marked_fainted(id, true);
                     slots[side.index()][i] = true;
                 }
             }

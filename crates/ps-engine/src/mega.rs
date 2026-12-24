@@ -111,7 +111,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
         return Ok(());
     };
     let patch = battle.patch;
-    battle.state.pokemon_mut(user).change_forme(forme, patch);
+    battle.write_forme(user, forme, patch);
     // Showdown's `formeChange` gives it the forme's ability with `setAbility`, which
     // makes the ability's state anew.
     battle.number_ability(user);
@@ -145,13 +145,13 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     }
     let count = battle.state.side(user.side).pokemon().len();
     for index in (0..).take(count) {
-        battle
-            .state
-            .pokemon_mut(PokemonId {
+        battle.write_can_mega(
+            PokemonId {
                 side: user.side,
                 index,
-            })
-            .lose_mega_evolution();
+            },
+            None,
+        );
     }
     // Showdown's `AfterMega` event, which nothing in Champions has.
     battle.count_moment(Question::EffectOrder);

@@ -93,7 +93,7 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
         lineups.push(team_choice::read(side, choices.side(side), size, bring)?);
     }
     for (side, lineup) in SideId::ALL.into_iter().zip(lineups) {
-        battle.state.side_mut(side).lineup = lineup;
+        battle.write_lineup(side, lineup);
     }
     battle.add(LineKind::Spacer, Vec::new());
     for side in SideId::ALL {

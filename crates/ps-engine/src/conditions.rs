@@ -17,7 +17,7 @@
 //! slot's (`slot.rs`), a Pokémon's (`volatile.rs`) and statuses (`status.rs`). What each
 //! condition does is in the file of the move or effect that makes it, or in a file of its
 //! own here if several make it, such as `weather.rs` or `choicelock.rs`. Only the
-//! operations in `lifecycle.rs`, and in `status_operations.rs` for a status, change
+//! operations in `lifecycle.rs`, and in `state/writes/status.rs` for a status, change
 //! conditions: what's here can be read anywhere but changed only there, so every change
 //! is numbered, checked and traced in one place.
 //!
@@ -34,12 +34,12 @@ mod gem;
 mod lifecycle;
 pub(crate) mod metronome;
 pub(crate) mod partiallytrapped;
+pub(crate) mod replay;
 mod side;
 pub(crate) mod sleep;
 mod slot;
 mod stall;
 mod status;
-mod status_operations;
 pub(crate) mod terrain;
 pub(crate) mod toxic;
 pub(crate) mod trapped;
@@ -51,6 +51,7 @@ use serde::{Deserialize, Serialize};
 pub(crate) use field::counts_down;
 pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub(crate) use lifecycle::At;
+pub use replay::ConditionValue;
 pub use side::{
     LightScreen, Reflect, Safeguard, SideCondition, StealthRock, Tailwind, ToxicSpikes,
 };

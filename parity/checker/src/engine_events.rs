@@ -13,7 +13,7 @@
 
 use ps_engine::{
     Change, ConditionChange, DamageCalculation, Effect, Holder, LogEntry, RollId, RollRecord,
-    RollValue, TraceEvent,
+    RollValue, TraceEvent, Visibility,
 };
 use serde::{Deserialize, Serialize};
 
@@ -208,6 +208,11 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
                 .collect(),
             rolled: *rolled,
         },
+        // Showdown's private notes, which nobody sees, are left out until the view can be
+        // asked for them (#287).
+        TraceEvent::Change { change, .. } if change.visibility() == Visibility::Internal => {
+            return None;
+        }
         TraceEvent::Change { at, change } => EngineEvent::Change {
             at: place(at),
             text: change_text(change),
@@ -362,7 +367,9 @@ fn change_text(change: &Change) -> String {
         Change::ItemGiven { from, to, item } => {
             format!("{} gave {item} to {}", who(from), who(to))
         }
-        Change::Status { pokemon, status } => format!("{} status {status:?}", who(pokemon)),
+        Change::Status {
+            pokemon, status, ..
+        } => format!("{} status {status:?}", who(pokemon)),
         Change::StatusCured { pokemon, status } => {
             format!("{} status {status:?} cured", who(pokemon))
         }
@@ -394,6 +401,48 @@ fn change_text(change: &Change) -> String {
             };
             format!("{} on {on}: {passed}{left}", effect.name())
         }
+        Change::MarkedFainted { pokemon, marked } => {
+            let what = if *marked {
+                "marked"
+            } else {
+                "no longer marked"
+            };
+            format!("{} {what} fainted", who(pokemon))
+        }
+        Change::Switched { out, came_in } => {
+            format!("{} switched out for {}", who(out), who(came_in))
+        }
+        Change::LeftField { pokemon } => format!("{} left the field", who(pokemon)),
+        Change::Lineup { side, lineup } => {
+            let places: Vec<String> = lineup.iter().map(ToString::to_string).collect();
+            format!("{side} lineup {}", places.join(" "))
+        }
+        Change::Forme {
+            pokemon, species, ..
+        } => format!("{} forme → {species}", who(pokemon)),
+        Change::CanMega { pokemon, to } => match to {
+            Some(forme) => format!("{} can Mega Evolve into {forme}", who(pokemon)),
+            None => format!("{} can't Mega Evolve", who(pokemon)),
+        },
+        Change::ItemLost { pokemon, item } => format!("{} lost {item}", who(pokemon)),
+        Change::Disabled {
+            pokemon,
+            id,
+            disabled,
+            hidden,
+        } => {
+            let what = match (disabled, hidden) {
+                (false, _) => "not disabled",
+                (true, false) => "disabled",
+                (true, true) => "disabled out of sight",
+            };
+            format!("{} {id} {what}", who(pokemon))
+        }
+        Change::Trapped { pokemon, from, to } => {
+            format!("{} trapped {from:?} → {to:?}", who(pokemon))
+        }
+        Change::Unseen { pokemon, to, .. } => format!("{} unseen {to:?}", who(pokemon)),
+        Change::Revealed { side, revealed } => format!("{side} revealed {revealed:?}"),
         _ => "a change the viewer doesn't know yet".to_owned(),
     }
 }

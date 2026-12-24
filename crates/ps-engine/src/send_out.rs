@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::battle::Battle;
 use crate::self_switch;
-use crate::{Arg, Effect, HpInfo, LineKind, MoveId, PokemonId, Position, Slot, StepError, speed};
+use crate::{Arg, Effect, HpInfo, LineKind, MoveId, PokemonId, StepError, speed};
 
 /// A switch chosen for this turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,7 +52,7 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
     battle.leave_field(user);
-    take_place(battle, target, position);
+    battle.write_switch(target, position);
     come_in(battle, target, Entry::Switch);
     Ok(())
 }
@@ -75,9 +75,9 @@ pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction, source: Opt
         }
         battle.leave_field(user);
     } else {
-        battle.state.pokemon_mut(user).clear_fainted_status();
+        battle.write_marked_fainted(user, false);
     }
-    take_place(battle, target, position);
+    battle.write_switch(target, position);
     let entry = source.map_or(Entry::Switch, Entry::SwitchedOutBy);
     come_in(battle, target, entry);
 }
@@ -91,7 +91,7 @@ pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) {
         .position(user)
         .expect("a Pokémon forced out is on the field");
     battle.leave_field(user);
-    take_place(battle, target, position);
+    battle.write_switch(target, position);
     come_in(battle, target, Entry::Drag);
 }
 
@@ -107,27 +107,12 @@ pub(crate) enum Entry {
     Drag,
 }
 
-/// Puts a Pokémon in a position in its side's lineup, swapping places with whoever was
-/// there.
-fn take_place(battle: &mut Battle<'_>, id: PokemonId, position: Position) {
-    let lineup = &mut battle.state.side_mut(id.side).lineup;
-    let from = lineup
-        .iter()
-        .position(|&index| index == id.index)
-        .expect("it was brought");
-    let to = match position.slot {
-        Slot::A => 0,
-        Slot::B => 1,
-    };
-    lineup.swap(from, to);
-}
-
 /// Writes the line for a Pokémon that has just come onto the field, and records its
 /// Speed, as Showdown does when it queues what happens next, unless it was dragged in.
 /// Its ability's and item's states are made anew, and numbered (`numbering.rs`), and
 /// toxic poison counts from the start again.
 pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId, entry: Entry) {
-    battle.state.pokemon_mut(id).enter_field();
+    battle.write_came_in(id);
     battle.number_coming_in(id);
     // Showdown does this as it runs `SwitchIn`, saying nothing, so when can't matter.
     battle.restart_toxic(id);
@@ -151,7 +136,7 @@ pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId, entry: Entry) {
         return;
     }
     let speed = speed::action_speed(&battle.state, id);
-    battle.state.pokemon_mut(id).set_recorded_speed(speed);
+    battle.write_recorded_speed(id, speed);
 }
 
 /// Whether Showdown's check for Natural Cure, run when a Pokémon with a status switches

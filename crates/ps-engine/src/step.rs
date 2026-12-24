@@ -171,7 +171,7 @@ pub fn step_with(
         return Err(battle.stop(error));
     }
     // The step ends at a new decision, where nothing has been refused yet.
-    battle.state.forget_revealed();
+    battle.forget_revealed();
     Ok(battle.finish())
 }
 

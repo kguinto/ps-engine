@@ -18,8 +18,10 @@
 //!   `effects.rs` after a move and at each check for waiting effects, `end_of_turn.rs`,
 //!   `use_move.rs` for a move's own, and `changes.rs` for an ability that's just been
 //!   gained);
-//! - a change, by the operations in `changes.rs`, which effects change the battle
-//!   through, a Pokémon fainting, in `faint.rs`, and one dragged out, in `drag.rs`;
+//! - a change, by the writes in `state/writes/`, the only code that can change a Pokémon
+//!   or a side, and by `conditions/lifecycle.rs` for conditions, so every write to the
+//!   state is one (`trace/change.rs` says what each holds, and what's left out); and a
+//!   Pokémon fainting, in `faint.rs`, and one dragged out, in `drag.rs`;
 //! - a damage calculation's steps, by `damage.rs`, which keeps them only when the trace
 //!   is on;
 //! - an order, and a tie in it, by `speed_sort` in `speed.rs`, which nearly every sort by
@@ -42,27 +44,22 @@
 //!
 //! Effects that only change a calculation, such as Choice Scarf on Speed, run no handler
 //! here, so they aren't in the trace yet. Nor is the order of a Pokémon's own effects on
-//! a calculation, which has no tie to settle, or the engine's own bookkeeping between
-//! turns (`next_turn.rs`), except for a condition it ends, such as a Choice item's lock,
-//! which goes through the operations.
+//! a calculation, which has no tie to settle.
 //!
-//! Some changes don't go through the operations either, so they aren't recorded as
-//! changes: the switches in `send_out.rs`, Mega Evolution's change of forme, the move a
-//! Pokémon used last (`set_last_move`), the flags for being trapped, and the Speed
-//! recorded when a Pokémon comes in or is sorted. The handlers that run around them are
-//! in the trace, though.
+//! The recorder, which keeps the trace while a step runs, is in `trace/recorder.rs`.
 //!
 //! **The trace is unstable until the engine's first release.** Its events' names and
 //! shapes may change between versions before then, and will grow as the engine plays
 //! more: show it, but don't store it or parse it for logic. The enums are
 //! `#[non_exhaustive]`.
 
-use crate::battle::Battle;
-use crate::conditions::StartOrder;
-use crate::{
-    AbilityId, BoostStat, Effect, ItemId, Moment, MoveId, PokemonId, PokemonRef, Position, RollId,
-    SideId, StatusId,
-};
+mod change;
+mod recorder;
+
+pub use change::{Change, ConditionChange, OrderOf, Visibility};
+pub(crate) use recorder::{Bearer, Recorder, tied_groups};
+
+use crate::{Effect, Moment, MoveId, PokemonRef, Position, RollId, SideId};
 
 /// Something the engine did during a step. Each says where it happened in the step's
 /// log, `at`: how many entries of [`StepOutput::log`](crate::StepOutput::log) came
@@ -373,290 +370,4 @@ impl Handler {
             Self::AnyModifyDamage => "onAnyModifyDamage",
         }
     }
-}
-
-/// A change to the battle, made through one of the engine's operations.
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Change {
-    /// A stat stage.
-    Boost {
-        /// Whose.
-        pokemon: PokemonRef,
-        /// The stat.
-        stat: BoostStat,
-        /// The stage before.
-        from: i8,
-        /// The stage after.
-        to: i8,
-    },
-    /// HP.
-    Hp {
-        /// Whose.
-        pokemon: PokemonRef,
-        /// Before.
-        from: u16,
-        /// After.
-        to: u16,
-    },
-    /// A move's PP.
-    Pp {
-        /// Whose.
-        pokemon: PokemonRef,
-        /// The move.
-        id: MoveId,
-        /// Before.
-        from: u8,
-        /// After.
-        to: u8,
-    },
-    /// A Pokémon was given a status.
-    Status {
-        /// Whose.
-        pokemon: PokemonRef,
-        /// The status.
-        status: StatusId,
-    },
-    /// A Pokémon's status was cured or taken away.
-    StatusCured {
-        /// Whose.
-        pokemon: PokemonRef,
-        /// The status it had.
-        status: StatusId,
-    },
-    /// A Pokémon fainted, and left the field.
-    Fainted {
-        /// Who, as it was before it left.
-        pokemon: PokemonRef,
-    },
-    /// A move such as Roar dragged a Pokémon out, and another in, in its place.
-    Dragged {
-        /// The one dragged out, as it was before it left.
-        out: PokemonRef,
-        /// The one dragged in.
-        came_in: PokemonRef,
-    },
-    /// A Pokémon was given another ability, as Trace gives it.
-    Ability {
-        /// Whose.
-        pokemon: PokemonRef,
-        /// The ability before.
-        from: AbilityId,
-        /// The ability after.
-        to: AbilityId,
-    },
-    /// An item was used up, or popped, as an Air Balloon does.
-    ItemUsedUp {
-        /// Whose.
-        pokemon: PokemonRef,
-        /// The item.
-        item: ItemId,
-    },
-    /// A Pokémon gave its item to another, as Symbiosis does.
-    ItemGiven {
-        /// Who gave it.
-        from: PokemonRef,
-        /// Who got it.
-        to: PokemonRef,
-        /// The item.
-        item: ItemId,
-    },
-    /// A condition started, changed, counted down or ended: on the field, a side, a slot
-    /// or a Pokémon, or a Pokémon's status changed its state.
-    Condition {
-        /// What it's on.
-        on: Holder,
-        /// The condition, as the log names it.
-        effect: Effect,
-        /// What happened to it.
-        what: ConditionChange,
-        /// The turns it has left now, if it's still there and lasts a number of turns.
-        left: Option<u8>,
-        /// When its state was made: Showdown's `effectOrder`.
-        order: StartOrder,
-    },
-}
-
-/// What happened to a condition.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ConditionChange {
-    /// It started.
-    Started,
-    /// It counted down a turn, and is still there.
-    CountedDown,
-    /// Its own state changed, as when sleep, confusion or Metronome counts.
-    Changed,
-    /// It started again while it was there, which changed its state, as Showdown's
-    /// `onRestart`.
-    Restarted,
-    /// It was passed on by Baton Pass or Shed Tail to the Pokémon coming in, which now
-    /// has a copy.
-    Copied,
-    /// It ended, or was taken away.
-    Ended,
-}
-
-/// Where a step's trace is kept while it runs.
-#[derive(Default)]
-pub(crate) struct Recorder {
-    /// Whether the trace is wanted.
-    on: bool,
-    events: Vec<TraceEvent>,
-    /// How many of the dice's records are in the trace already.
-    rolls: usize,
-}
-
-impl Recorder {
-    pub(crate) fn new(on: bool) -> Self {
-        Self {
-            on,
-            ..Self::default()
-        }
-    }
-
-    /// The trace.
-    pub(crate) fn finish(self) -> Vec<TraceEvent> {
-        self.events
-    }
-}
-
-impl Battle<'_> {
-    /// Records that an effect's handler is about to run.
-    pub(crate) fn trace_handler(&mut self, effect: Effect, holder: Bearer, handler: Handler) {
-        if !self.recorder.on {
-            return;
-        }
-        let holder = self.holder(holder);
-        let moment = self.moment;
-        self.trace(|at| TraceEvent::Handler {
-            at,
-            effect,
-            holder,
-            handler,
-            moment,
-        });
-    }
-
-    /// Records an order. `entries` is only called if the trace is on.
-    pub(crate) fn trace_order(
-        &mut self,
-        name: RollId,
-        entries: impl FnOnce(&Self) -> Vec<OrderEntry>,
-    ) {
-        if self.recorder.on {
-            let entries = entries(self);
-            self.trace(|at| TraceEvent::Order { at, name, entries });
-        }
-    }
-
-    /// Records a tie, if there is one: `tied` has a group in it.
-    pub(crate) fn trace_tie(&mut self, name: RollId, tied: &[Vec<Position>], rolled: bool) {
-        if self.recorder.on && !tied.is_empty() {
-            let tied = tied.to_vec();
-            self.trace(|at| TraceEvent::Tie {
-                at,
-                name,
-                tied,
-                rolled,
-            });
-        }
-    }
-
-    /// Records the ties among everyone on the field by recorded speed, which Showdown
-    /// meets where it sorts them all to run an event on each (`eachEvent`) and the engine
-    /// has nothing to roll for, since nothing ported reacts.
-    pub(crate) fn trace_field_ties(&mut self, name: RollId) {
-        if !self.recorder.on {
-            return;
-        }
-        let mut active: Vec<(i32, Position)> = self
-            .state
-            .active()
-            .into_iter()
-            .filter(|(_, id)| !self.fainted(*id))
-            .map(|(position, id)| (self.state.pokemon(id).recorded_speed(), position))
-            .collect();
-        active.sort_by_key(|(speed, position)| (-speed, *position));
-        let tied = tied_groups(&active);
-        self.trace_tie(name, &tied, false);
-    }
-
-    /// Records a damage calculation. `calculation` is only called if the trace is on.
-    pub(crate) fn trace_damage(&mut self, calculation: impl FnOnce(&Self) -> DamageCalculation) {
-        if self.recorder.on {
-            let calculation = calculation(self);
-            self.trace(|at| TraceEvent::Damage { at, calculation });
-        }
-    }
-
-    /// Whether the trace is on, for work that's only needed for it.
-    pub(crate) const fn tracing(&self) -> bool {
-        self.recorder.on
-    }
-
-    /// Records a change. `change` is only called if the trace is on.
-    pub(crate) fn trace_change(&mut self, change: impl FnOnce(&Self) -> Change) {
-        if self.recorder.on {
-            let change = change(self);
-            self.trace(|at| TraceEvent::Change { at, change });
-        }
-    }
-
-    /// What a holder is called in the trace.
-    pub(crate) fn holder(&self, holder: Bearer) -> Holder {
-        match holder {
-            Bearer::Pokemon(id) => Holder::Pokemon(self.pokemon_ref(id)),
-            Bearer::Side(side) => Holder::Side(side),
-            Bearer::Slot(position) => Holder::Slot(position),
-            Bearer::Field => Holder::Field,
-        }
-    }
-
-    fn trace(&mut self, event: impl FnOnce(usize) -> TraceEvent) {
-        self.trace_rolls();
-        let at = self.log_len();
-        self.recorder.events.push(event(at));
-    }
-
-    /// Adds the rolls made since the last event to the trace. It's called before each
-    /// event and log line, and at the end of the step, so nothing comes between a roll
-    /// and its place in the trace.
-    pub(crate) fn trace_rolls(&mut self) {
-        let made = self.dice.records().len();
-        if !self.recorder.on || made == self.recorder.rolls {
-            return;
-        }
-        let at = self.log_len();
-        let drawn = self.dice.draws_numbers();
-        for roll in self.recorder.rolls..made {
-            let chosen = self.dice.records()[roll].chosen;
-            self.recorder.events.push(TraceEvent::Roll {
-                at,
-                roll,
-                drawn: drawn && !chosen,
-            });
-        }
-        self.recorder.rolls = made;
-    }
-}
-
-/// The groups of positions with the same key, in a list sorted by it, each of at least
-/// two.
-pub(crate) fn tied_groups<K: PartialEq>(sorted: &[(K, Position)]) -> Vec<Vec<Position>> {
-    sorted
-        .chunk_by(|a, b| a.0 == b.0)
-        .filter(|group| group.len() > 1)
-        .map(|group| group.iter().map(|(_, position)| *position).collect())
-        .collect()
-}
-
-/// Whose an effect is, or what a condition is on, inside the engine: a [`Holder`] with a
-/// Pokémon's id in place of its reference.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Bearer {
-    Pokemon(PokemonId),
-    Side(SideId),
-    Slot(Position),
-    Field,
 }

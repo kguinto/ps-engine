@@ -60,7 +60,7 @@ pub struct Pokemon {
     can_mega: Option<SpeciesId>,
     pub(crate) unseen: Unseen,
     marked_fainted: bool,
-    pub(crate) trapped: Trapped,
+    pub(crate) trapped: Trapping,
     /// Who has attacked it, oldest first (`attacked_by.rs`).
     #[serde(default)]
     attacked_by: Vec<Attacker>,
@@ -78,7 +78,7 @@ pub(crate) struct MoveWorked {
 /// (`trapping.rs`). Showdown's `trapped`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Trapped {
+pub enum Trapping {
     /// It can switch out.
     #[default]
     No,
@@ -94,7 +94,7 @@ pub(crate) enum Trapped {
 /// that something might be so (`ask.rs`), and a refused choice can show it
 /// (`reveal.rs`). They're worked out as each turn starts (`next_turn.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Unseen {
+pub struct Unseen {
     /// Some of its moves might be disabled: those disabled with [`MoveSlot::hidden`].
     pub maybe_disabled: bool,
     /// It might be locked into a move.
@@ -133,7 +133,7 @@ impl MoveSlot {
 /// What a Pokémon's ability keeps of its own, as Showdown's `abilityState`, for the
 /// abilities that need it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct AbilityState {
+pub struct AbilityState {
     /// Whether the ability has started, for one whose state says so: Trace's `seek`,
     /// waiting for something to copy, and Unnerve's `unnerved`.
     #[serde(default)]
@@ -223,7 +223,7 @@ impl Pokemon {
             can_mega,
             unseen: Unseen::default(),
             marked_fainted: false,
-            trapped: Trapped::No,
+            trapped: Trapping::No,
             attacked_by: Vec::new(),
         })
     }
@@ -396,16 +396,12 @@ impl Pokemon {
         self.marked_fainted
     }
 
-    /// Marks it fainted, waiting to be replaced.
-    pub(crate) const fn mark_fainted(&mut self) {
+    /// Marks it fainted, waiting to be replaced, or takes the mark away as it's replaced.
+    /// Either way it loses any other status: Showdown sets `fnt` in its place, and empties
+    /// it as the Pokémon is replaced.
+    pub(crate) const fn set_marked_fainted(&mut self, marked: bool) {
         self.status = None;
-        self.marked_fainted = true;
-    }
-
-    /// Takes away its status as a fainted Pokémon is replaced: Showdown empties it then.
-    pub(crate) const fn clear_fainted_status(&mut self) {
-        self.status = None;
-        self.marked_fainted = false;
+        self.marked_fainted = marked;
     }
 
     /// The forme it can Mega Evolve into, or `None` if it can't, or can't any more because
@@ -415,20 +411,15 @@ impl Pokemon {
         self.can_mega
     }
 
-    /// Stops it Mega Evolving, once a Pokémon on its side has.
-    pub(crate) const fn lose_mega_evolution(&mut self) {
-        self.can_mega = None;
+    pub(crate) const fn set_can_mega(&mut self, to: Option<SpeciesId>) {
+        self.can_mega = to;
     }
 
-    /// Changes it into another forme for the rest of the battle, as Showdown's
-    /// `formeChange` does when it's permanent: its species, types and stats become the
-    /// forme's, and its ability becomes the forme's first, as its base ability too. Its
-    /// recorded Speed becomes its new Speed stat, as Showdown's `setSpecies` sets it.
-    ///
-    /// Its HP stays as it is. Showdown works out the new maximum HP and heals by the
-    /// difference, but no forme the engine changes into has different base HP; the
-    /// caller checks that.
-    pub(crate) fn change_forme(&mut self, species: SpeciesId, patch: &Patch) {
+    /// The stats it would have in another forme, as Showdown's `formeChange` works them
+    /// out when it's permanent, keeping its HP. Showdown works out the new maximum HP and
+    /// heals by the difference, but no forme the engine changes into has different base
+    /// HP; the caller checks that.
+    pub(crate) fn forme_stats(&self, species: SpeciesId, patch: &Patch) -> StatsTable {
         let data = patch.pokedex[species.data_id()];
         let nature = patch.natures[self.nature.as_str()];
         let stats = stats::stats(&data.base_stats, &self.stat_points, nature);
@@ -436,18 +427,25 @@ impl Pokemon {
             stats.hp, self.stats.hp,
             "the caller checks HP doesn't change"
         );
-        let ability = AbilityId::new(&ps_data::to_id(&data.abilities.first))
-            .expect("a species' abilities exist");
-        self.species = species;
-        self.types.clone_from(&data.types);
-        self.stats = StatsTable {
+        StatsTable {
             hp: self.stats.hp,
             ..stats
-        };
-        self.recorded_speed = i32::from(stats.spe);
-        self.ability = ability;
-        self.ability_state = AbilityState::NONE;
-        self.base_ability = ability;
+        }
+    }
+
+    /// Changes it into another forme for the rest of the battle: its species, types,
+    /// stats and base ability. Its ability and recorded Speed are changed apart.
+    pub(crate) fn set_forme(
+        &mut self,
+        species: SpeciesId,
+        types: &[TypeName],
+        stats: StatsTable,
+        base_ability: AbilityId,
+    ) {
+        self.species = species;
+        self.types = types.to_vec();
+        self.stats = stats;
+        self.base_ability = base_ability;
     }
 
     /// Its conditions, which only `conditions/lifecycle.rs` can change.
@@ -460,8 +458,20 @@ impl Pokemon {
         &self.attacked_by
     }
 
-    pub(crate) const fn attacked_by_mut(&mut self) -> &mut Vec<Attacker> {
-        &mut self.attacked_by
+    pub(crate) fn set_attacked_by(&mut self, attackers: Vec<Attacker>) {
+        self.attacked_by = attackers;
+    }
+
+    pub(crate) const fn set_ability_state(&mut self, state: AbilityState) {
+        self.ability_state = state;
+    }
+
+    pub(crate) const fn set_trapped(&mut self, trapped: Trapping) {
+        self.trapped = trapped;
+    }
+
+    pub(crate) const fn set_unseen(&mut self, unseen: Unseen) {
+        self.unseen = unseen;
     }
 
     pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
@@ -469,23 +479,24 @@ impl Pokemon {
         self.ability_state = AbilityState::NONE;
     }
 
-    pub(crate) const fn set_last_move(&mut self, id: MoveId) {
-        self.last_move = Some(id);
+    pub(crate) const fn set_last_move(&mut self, id: Option<MoveId>) {
+        self.last_move = id;
     }
 
-    /// Says whether its move this turn worked, as Showdown's `moveThisTurnResult`.
-    pub(crate) const fn set_move_worked(&mut self, worked: bool) {
-        self.move_worked.this_turn = worked;
+    /// Whether its moves worked, this turn and last.
+    pub(crate) const fn move_worked(&self) -> (bool, bool) {
+        (self.move_worked.this_turn, self.move_worked.last_turn)
     }
 
-    /// Counts another turn on the field, and keeps whether its move this turn worked as
-    /// last turn's, as Showdown's `endTurn` does.
-    pub(crate) const fn end_turn_on_field(&mut self) {
-        self.active_turns = self.active_turns.saturating_add(1);
+    pub(crate) const fn set_move_worked(&mut self, this_turn: bool, last_turn: bool) {
         self.move_worked = MoveWorked {
-            this_turn: false,
-            last_turn: self.move_worked.this_turn,
+            this_turn,
+            last_turn,
         };
+    }
+
+    pub(crate) const fn set_active_turns(&mut self, turns: u16) {
+        self.active_turns = turns;
     }
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
@@ -502,15 +513,6 @@ impl Pokemon {
         self.attacked_by.clear();
     }
 
-    /// Starts counting its turns on the field again, and forgets which moves it used
-    /// there, as it comes in.
-    pub(crate) fn enter_field(&mut self) {
-        self.active_turns = 0;
-        for slot in &mut self.moves {
-            slot.used = false;
-        }
-    }
-
     pub(crate) const fn set_recorded_speed(&mut self, speed: i32) {
         self.recorded_speed = speed;
     }
@@ -519,7 +521,7 @@ impl Pokemon {
         self.hp = hp;
     }
 
-    /// Its status, which only `conditions/status_operations.rs` can change.
+    /// Its status, which only `state/writes/status.rs` can change.
     pub(crate) const fn status_mut(&mut self) -> &mut Option<Status> {
         &mut self.status
     }

@@ -25,7 +25,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            battle.state.pokemon_mut(holder).ability_state.seeking = true;
+            battle.update_ability_state(holder, |state| state.seeking = true);
             seek(battle, holder)
         },
     }),
