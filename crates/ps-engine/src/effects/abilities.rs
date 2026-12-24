@@ -21,6 +21,7 @@ mod guts;
 mod hugepower;
 mod hustle;
 mod hypercutter;
+mod icebody;
 mod innerfocus;
 mod insomnia;
 mod intimidate;
@@ -100,6 +101,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hugepower" => hugepower::HOOKS,
         "hustle" => hustle::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
+        "icebody" => icebody::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
         "insomnia" => insomnia::HOOKS,
         "intimidate" => intimidate::HOOKS,
