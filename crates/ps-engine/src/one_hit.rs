@@ -91,7 +91,7 @@ pub(crate) fn hit(
             dealt.push(None);
             continue;
         };
-        let amount = battle.damage(hit.target, amount, None);
+        let amount = battle.damage(hit.target, amount, None)?;
         dealt.push(Some(amount));
         if let Some((numerator, denominator)) = data.drain
             && amount > 0

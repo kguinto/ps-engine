@@ -21,7 +21,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         }
         let max = battle.state.pokemon(holder).stats().hp;
         let effect = Effect::Ability(AbilityId::new("solarpower").expect("an ability"));
-        battle.damage_by(holder, (max / 8).max(1), effect, holder);
+        battle.damage_by(holder, (max / 8).max(1), effect, holder)?;
         Ok(())
     }),
     ..Hooks::NONE

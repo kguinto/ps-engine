@@ -140,7 +140,7 @@ pub(crate) struct AttackHooks {
     pub side_effect: Option<OnSideEffect>,
     /// What it does to its user when it reaches none of its targets, as Showdown's
     /// `onMoveFail`.
-    pub move_fail: Option<fn(&mut Battle<'_>, PokemonId)>,
+    pub move_fail: Option<MoveFail>,
     /// Whether it goes on once its `move` line is written, given its user, its id and
     /// the position it was aimed at, as Showdown's `onTryMove`. A two-turn move stops
     /// there as it charges (`two_turn.rs`).
@@ -153,6 +153,9 @@ pub(crate) struct AttackHooks {
     /// having said why. Either way, the move hits nobody now.
     pub instead: Option<Instead>,
 }
+
+/// What an attack does to its user when it reaches none of its targets.
+pub(crate) type MoveFail = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
 
 /// What a move does instead of hitting, called with its user and its target: `None` if
 /// it worked, or how it failed.

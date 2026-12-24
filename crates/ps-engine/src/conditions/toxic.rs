@@ -11,7 +11,7 @@ use crate::battle::Battle;
 use crate::conditions::Status;
 use crate::effects::Residual;
 use crate::id::status_condition;
-use crate::{Effect, PokemonId, StatusId};
+use crate::{Effect, PokemonId, StatusId, StepError};
 
 /// The highest its stage goes.
 const MOST: u8 = 15;
@@ -20,13 +20,10 @@ const MOST: u8 = 15;
 pub(crate) const RESIDUAL: Residual = Residual {
     order: 9,
     sub_order: 0,
-    run: |battle, holder| {
-        hurt(battle, holder);
-        Ok(())
-    },
+    run: hurt,
 };
 
-fn hurt(battle: &mut Battle<'_>, holder: PokemonId) {
+fn hurt(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     battle.update_status(holder, |status| {
         if let Status::Toxic(toxic) = status {
             toxic.stage = (toxic.stage + 1).min(MOST);
@@ -34,9 +31,10 @@ fn hurt(battle: &mut Battle<'_>, holder: PokemonId) {
     });
     let pokemon = battle.state.pokemon(holder);
     let Some(Status::Toxic(toxic)) = pokemon.status_condition() else {
-        return;
+        return Ok(());
     };
     let amount = u32::from((pokemon.stats().hp / 16).max(1)) * u32::from(toxic.stage);
     let effect = Effect::Condition(status_condition(StatusId::Psn));
-    battle.damage(holder, amount, Some((effect, holder)));
+    battle.damage(holder, amount, Some((effect, holder)))?;
+    Ok(())
 }

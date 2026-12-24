@@ -145,8 +145,8 @@ pub enum TraceEvent {
         /// chosen by name or the likeliest.
         drawn: bool,
     },
-    /// Something unsupported was met inside a calculation that can't return an error, as
-    /// when a Focus Sash is used up in the damage step. The step carries on to the next
+    /// Something unsupported was met where an error can't be returned, as when a log
+    /// line would have to be taken back. The step carries on to the next
     /// check for waiting effects, or its end, then stops with the first such error,
     /// whatever else went wrong in between. This marks where it was met.
     Unsupported {

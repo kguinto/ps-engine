@@ -29,14 +29,14 @@ pub(super) const HOOKS: Hooks = Hooks {
             let (hp, max) = (pokemon.hp(), pokemon.stats().hp);
             // Only a move's hit, or a confused Pokémon hurting itself.
             if !crate::changes::by_move(cause) || hp != max || amount < u32::from(hp) {
-                return Some(amount);
+                return Ok(Some(amount));
             }
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(holder)),
                 Arg::Effect(sturdy()),
             ];
             battle.add(LineKind::Ability, args);
-            Some(u32::from(hp) - 1)
+            Ok(Some(u32::from(hp) - 1))
         },
     }),
     ..Hooks::NONE

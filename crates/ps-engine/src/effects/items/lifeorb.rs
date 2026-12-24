@@ -11,7 +11,7 @@ use ps_data::MoveCategory;
 use crate::battle::Battle;
 use crate::effects::{AfterMoveSecondarySelf, Hooks, ModifyDamage, Used};
 use crate::modifier::Modifier;
-use crate::{Effect, ItemId, PokemonId};
+use crate::{Effect, ItemId, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
     modify_damage: Some(ModifyDamage {
@@ -26,14 +26,15 @@ pub(super) const HOOKS: Hooks = Hooks {
 };
 
 /// Takes a tenth of its holder's maximum HP, rounded down, and at least 1.
-fn hurt(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) {
+fn hurt(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) -> Result<(), StepError> {
     if used.target == holder
         || used.usable.data.category == MoveCategory::Status
         || battle.forced_out(holder)
     {
-        return;
+        return Ok(());
     }
     let max = u32::from(battle.state.pokemon(holder).stats().hp);
     let item = Effect::Item(ItemId::new("lifeorb").expect("an item"));
-    battle.damage(holder, (max / 10).max(1), Some((item, holder)));
+    battle.damage(holder, (max / 10).max(1), Some((item, holder)))?;
+    Ok(())
 }

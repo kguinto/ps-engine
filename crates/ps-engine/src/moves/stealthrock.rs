@@ -35,17 +35,13 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 };
 
 /// Hurts a Pokémon coming onto the side.
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "every entry hazard's handler can stop the battle"
-)]
 pub(crate) fn switch_in(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(), StepError> {
     let holder = battle.state.pokemon(pokemon);
     let steps =
         type_chart::effectiveness(battle.patch, TypeName::Rock, holder.types()).clamp(-6, 6);
     let amount = share(u32::from(holder.stats().hp), steps);
     let id = MoveId::new("stealthrock").expect("a move");
-    battle.damage_by_move_condition(pokemon, amount, id);
+    battle.damage_by_move_condition(pokemon, amount, id)?;
     Ok(())
 }
 

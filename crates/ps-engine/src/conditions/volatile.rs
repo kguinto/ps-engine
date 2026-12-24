@@ -103,6 +103,7 @@ impl Volatile {
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
             Self::Charge(_) => &charge::EVENTS,
+            Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
             Self::Gem(_) => &gem::EVENTS,
             Self::HelpingHand(_) => &helpinghand::EVENTS,

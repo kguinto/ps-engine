@@ -218,9 +218,13 @@ pub(crate) struct Damage {
     pub priority: i8,
     /// The damage it lets through, given the damage and what deals it (`None` for an
     /// attack), or `None` to let none through and say nothing, as Rock Head does for
-    /// recoil.
-    pub run: fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Option<u32>,
+    /// recoil. It can return an error, as Focus Sash can when it's used up.
+    pub run: DamageRun,
 }
+
+/// A [`Damage`] hook's function.
+pub(crate) type DamageRun =
+    fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Result<Option<u32>, StepError>;
 
 /// What an effect does once its holder has used an attack, and its priority: higher goes
 /// first.
@@ -228,7 +232,7 @@ pub(crate) struct Damage {
 pub(crate) struct AfterMoveSecondarySelf {
     /// Showdown's `onAfterMoveSecondarySelfPriority`.
     pub priority: i8,
-    pub run: fn(&mut Battle<'_>, PokemonId, &Used<'_>),
+    pub run: fn(&mut Battle<'_>, PokemonId, &Used<'_>) -> Result<(), StepError>,
 }
 
 /// An attack its user has finished using, for the effects that act afterwards.
@@ -379,11 +383,15 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
 /// Runs a Pokémon's effects that act once it has used an attack that reached a target,
 /// by priority: Showdown's `AfterMoveSecondarySelf`. Showdown runs it for status moves
 /// too, but no ported effect does anything then.
+///
+/// # Errors
+///
+/// If one of the effects returns one, as when it takes HP.
 pub(crate) fn after_move_secondary_self(
     battle: &mut Battle<'_>,
     user: PokemonId,
     attack: &Used<'_>,
-) {
+) -> Result<(), StepError> {
     let mut hooks: Vec<_> = of(battle, user)
         .into_iter()
         .filter_map(|(effect, hooks)| hooks.after_move_secondary_self.map(|hook| (effect, hook)))
@@ -396,15 +404,24 @@ pub(crate) fn after_move_secondary_self(
                 Bearer::Pokemon(user),
                 Handler::AfterMoveSecondarySelf,
             );
-            (hook.run)(battle, user, attack);
+            (hook.run)(battle, user, attack)?;
         }
     }
+    Ok(())
 }
 
 /// Runs Life Orb's handler alone for an attack that landed without being used, as
 /// Showdown does once Future Sight's hit is over, if its user is still on the field and
 /// holds one: whether or not it hit.
-pub(crate) fn life_orb_after_landing(battle: &mut Battle<'_>, user: PokemonId, attack: &Used<'_>) {
+///
+/// # Errors
+///
+/// As [`after_move_secondary_self`].
+pub(crate) fn life_orb_after_landing(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    attack: &Used<'_>,
+) -> Result<(), StepError> {
     let life_orb = Effect::Item(ItemId::new("lifeorb").expect("an item"));
     let hook = of(battle, user)
         .into_iter()
@@ -416,8 +433,9 @@ pub(crate) fn life_orb_after_landing(battle: &mut Battle<'_>, user: PokemonId, a
             Bearer::Pokemon(user),
             Handler::AfterMoveSecondarySelf,
         );
-        (hook.run)(battle, user, attack);
+        (hook.run)(battle, user, attack)?;
     }
+    Ok(())
 }
 
 /// Runs the effects that act after a move: Showdown's `AfterMove` event, on the user's

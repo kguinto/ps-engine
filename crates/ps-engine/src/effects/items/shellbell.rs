@@ -7,7 +7,7 @@
 
 use crate::battle::Battle;
 use crate::effects::{AfterMoveSecondarySelf, Hooks, Used};
-use crate::{Effect, ItemId, PokemonId};
+use crate::{Effect, ItemId, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
     after_move_secondary_self: Some(AfterMoveSecondarySelf {
@@ -17,10 +17,15 @@ pub(super) const HOOKS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-fn heal(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) {
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every handler after a move can stop the battle"
+)]
+fn heal(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) -> Result<(), StepError> {
     if used.total_damage == 0 || battle.forced_out(holder) {
-        return;
+        return Ok(());
     }
     let item = Effect::Item(ItemId::new("shellbell").expect("an item"));
     battle.heal(holder, (used.total_damage / 8).max(1), (item, used.target));
+    Ok(())
 }

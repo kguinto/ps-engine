@@ -243,7 +243,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
             target,
             total_damage: 0,
         };
-        effects::life_orb_after_landing(battle, source, &used);
+        effects::life_orb_after_landing(battle, source, &used)?;
     }
     battle.clear_active_move();
     if !battle.state.ended() {

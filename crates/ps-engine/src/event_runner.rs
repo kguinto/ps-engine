@@ -21,9 +21,10 @@
 //! the trace, and a handler can end the event early, as Showdown's does by returning a
 //! falsy value. Every handler can return an error, which stops the battle.
 //!
-//! An event names the roll for its ties after the hit it's part of, such as
-//! `t3:p1a:earthquake:p2b:power-order`, which the harness gives Showdown's shuffle too
-//! (`names.ts`).
+//! An event in a hit names the roll for its ties after the hit, such as
+//! `t3:p1a:earthquake:p2b:power-order`, and the `Damage` event after the Pokémon about
+//! to lose HP and which time it is in the turn, such as `t3:hp-loss-p2a#2:effect-order`.
+//! The harness gives Showdown's shuffle the same names (`names.ts`).
 //!
 //! # The move's own handler
 //!

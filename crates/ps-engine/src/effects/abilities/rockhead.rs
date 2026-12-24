@@ -11,7 +11,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |_, _, amount, cause| {
             let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
-            (cause != Some(recoil)).then_some(amount)
+            Ok((cause != Some(recoil)).then_some(amount))
         },
     }),
     ..Hooks::NONE

@@ -57,9 +57,9 @@ pub(crate) struct Battle<'a> {
     /// The move being used, whose user's Mold Breaker may make others' abilities do
     /// nothing (`broken_abilities.rs`).
     pub active_move: Option<ActiveMove>,
-    /// Something unsupported met where an error can't be returned, as when an item is
-    /// used up inside a damage calculation. The step stops with it at the next check for
-    /// waiting effects, or at its end (`held_items.rs`).
+    /// Something unsupported met where an error can't be returned, as when a log line
+    /// would have to be taken back. The step stops with it at the next check for waiting
+    /// effects, or at its end.
     unsupported: Option<StepError>,
 }
 
