@@ -1,5 +1,5 @@
 {
-  "about": "Thunder Wave fails against a Pokémon that is already paralysed",
+  "about": "Thunder Wave fails against a Pokémon that is already paralyzed",
   "expect": ["|-fail|p2a: Snorlax|par"],
   "regulation": "M-D",
   "patch": null,

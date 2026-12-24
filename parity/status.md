@@ -1250,7 +1250,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/technician-and-silk-scarf | match |
 | attack/throat-chop-and-gravity | match |
 | attack/thunder-wave-does-not-affect-electric-or-ground-types | match |
-| attack/thunder-wave-on-a-paralysed-pokemon | match |
+| attack/thunder-wave-on-a-paralyzed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | match |
 | attack/triple-axel-accuracy-with-lowered-accuracy | match |
 | attack/triple-axel-accuracy-with-lowered-evasion | match |
