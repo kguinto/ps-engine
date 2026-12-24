@@ -88,7 +88,7 @@ fn hint(
     battle: &mut Battle<'_>,
     _: Bearer,
     _: PokemonId,
-    usable: &Usable,
+    usable: &mut Usable,
 ) -> Result<(), StepError> {
     let Some(stat) = usable.data.override_offensive_stat else {
         return Ok(());

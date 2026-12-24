@@ -293,6 +293,11 @@ pub enum Handler {
     FractionalPriority,
     /// The priority of the effect's holder's move is worked out: `onModifyPriority`.
     ModifyPriority,
+    /// A move checks whether it can affect a target, before accuracy: `onTryImmunity`.
+    TryImmunity,
+    /// The effect's holder is checked for being immune to a status or a weather's harm:
+    /// `onImmunity`.
+    Immunity,
     /// A move checks whether it can be used at all: `onTry`.
     Try,
     /// The effect's holder or its ally has just lost its item: `onAllyAfterUseItem`.
@@ -387,6 +392,8 @@ impl Handler {
             Self::ModifyMove => "onModifyMove",
             Self::FractionalPriority => "onFractionalPriority",
             Self::ModifyPriority => "onModifyPriority",
+            Self::TryImmunity => "onTryImmunity",
+            Self::Immunity => "onImmunity",
             Self::Try => "onTry",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
             Self::AfterSubDamage => "onAfterSubDamage",

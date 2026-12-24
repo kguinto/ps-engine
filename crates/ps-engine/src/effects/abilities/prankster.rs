@@ -1,7 +1,8 @@
 //! Prankster: raises the priority of its holder's status moves by 1, each time the
 //! moves are put in order (`move_priority.rs`), with Showdown's `onModifyPriority`.
 //!
-//! A move it made faster doesn't affect a Dark-type foe (`hit_immunity.rs`).
+//! A move it made faster doesn't affect a Dark-type foe, which Showdown checks
+//! directly too (`hit_immunity.rs`).
 
 use ps_data::MoveCategory;
 

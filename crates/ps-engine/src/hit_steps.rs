@@ -96,7 +96,7 @@ pub(crate) fn reached(
     // Dragon Darts' type immunity says nothing, for every target, until the step is over.
     let say = !*smart;
     for &target in targets {
-        if hit_immunity::immunity(battle, usable, user, target, say) {
+        if hit_immunity::immunity(battle, usable, target, say) {
             left.push(target);
         }
     }
@@ -104,7 +104,7 @@ pub(crate) fn reached(
     let mut affected = Vec::new();
     for &target in &left {
         if hit_immunity::powder_affects(battle, usable, user, target)
-            && hit_immunity::own_check_affects(battle, usable, target)
+            && hit_immunity::own_check_affects(battle, usable, user, target)?
             && hit_immunity::prankster_affects(battle, usable, user, target)
         {
             affected.push(target);

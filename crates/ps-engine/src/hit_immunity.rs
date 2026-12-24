@@ -3,37 +3,51 @@
 //! `hitStepAccuracy`, which `hit_steps.rs` runs in order, each over every target.
 //!
 //! The target's types can make it immune, unless the move ignores them, as status moves
-//! and Scrappy's do; then a Grass type is immune to a powder move such as Spore, then the
-//! move's own check can make it immune, as Mean Look's for a Ghost type, then a
+//! do and as Scrappy makes its holder's Normal and Fighting moves do (its `onModifyMove`,
+//! `modify_move.rs`); then a Grass type is immune to a powder move such as Spore, then
+//! the move's own check can make it immune, as Mean Look's for a Ghost type, then a
 //! Dark-type foe is immune to a move made faster by Prankster; then an Ice type to Sheer
 //! Cold. Each says so with `-immune`.
+//!
+//! Only the move's own check is an event, Showdown's `TryImmunity`, which it asks with
+//! `singleEvent`: the move's handler runs alone, from its hook table (`moves::events`),
+//! with nothing to sort it with ([`Battle::run_single_event`]). The rest Showdown checks
+//! directly, and so does the engine: being on the ground (`grounded.rs`), Levitate's
+//! message, and the powder, Prankster and Sheer Cold checks. Showdown's
+//! `runImmunity` also runs a `NegateImmunity` event, whose only handlers in Champions,
+//! Foresight's and Miracle Eye's, aren't ported, so a battle with either stops before
+//! it's asked.
 
 use ps_data::{MoveCategory, MoveFlag, Ohko};
 
 use crate::battle::Battle;
 use crate::grounded::Grounded;
 use crate::moves::{self, Usable};
+use crate::trace::Bearer;
 use crate::type_chart;
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag, TypeName};
+use crate::{AbilityId, Arg, Effect, Handler, LineKind, PokemonId, StepError, Tag, TypeName};
+
+/// A move's own check that it can affect a target: Showdown's `onTryImmunity`, called
+/// with the target and the move's user. It says whether the move can.
+pub(crate) type TryImmunity = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>;
 
 /// Whether the target's types let the move affect it, as Showdown's `runImmunity`, and
 /// says so if not and `say` is on (Dragon Darts keeps quiet, `smart_target.rs`). Status
-/// moves ignore types unless their data says otherwise, and Scrappy's holder's Normal
-/// and Fighting moves ignore them. A Ground move affects only Pokémon on the ground.
+/// moves ignore types unless their data says otherwise, and so do moves Scrappy changed
+/// (`moves::IgnoredImmunity`). A Ground move affects only Pokémon on the ground.
 pub(crate) fn immunity(
     battle: &mut Battle<'_>,
     usable: &Usable,
-    user: PokemonId,
     target: PokemonId,
     say: bool,
 ) -> bool {
-    if usable.ignores_immunity {
-        return true;
-    }
     // Showdown lets a typeless move, as Struggle, through any type.
     let Some(kind) = usable.kind else {
         return true;
     };
+    if usable.ignores_immunity(kind) {
+        return true;
+    }
     let mut args = vec![battle.pokemon_arg(target)];
     if kind == TypeName::Ground {
         match battle.grounded(target) {
@@ -47,11 +61,7 @@ pub(crate) fn immunity(
         }
     } else {
         let types = battle.state.pokemon(target).types();
-        // Scrappy makes its holder's Normal and Fighting moves ignore immunity.
-        let scrappy = AbilityId::new("scrappy").expect("an ability");
-        let ignored = battle.state.pokemon(user).ability() == scrappy
-            && matches!(kind, TypeName::Normal | TypeName::Fighting);
-        if ignored || !type_chart::immune(battle.patch, kind, types) {
+        if !type_chart::immune(battle.patch, kind, types) {
             return true;
         }
     }
@@ -87,19 +97,28 @@ pub(crate) fn powder_affects(
 /// Whether a move's own check lets it affect its target, and says so if not, as
 /// Showdown's `TryImmunity` event in `hitStepTryImmunity`: Mean Look's, which a Ghost
 /// type is immune to.
+///
+/// # Errors
+///
+/// If the check returns one.
 pub(crate) fn own_check_affects(
     battle: &mut Battle<'_>,
     usable: &Usable,
+    user: PokemonId,
     target: PokemonId,
-) -> bool {
-    let Some(check) = moves::try_immunity(usable.id) else {
-        return true;
+) -> Result<bool, StepError> {
+    let Some(check) = moves::events(usable.id).try_immunity else {
+        return Ok(true);
     };
-    if check(battle, target) {
-        return true;
+    let effect = Effect::Move(usable.id);
+    let holder = Bearer::Pokemon(target);
+    if battle.run_single_event(effect, holder, Handler::TryImmunity, |battle| {
+        check(battle, target, user)
+    })? {
+        return Ok(true);
     }
     battle.add_immune(target);
-    false
+    Ok(false)
 }
 
 /// Whether a move made faster by Prankster can affect its target, and says so if not:

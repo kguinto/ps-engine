@@ -6,17 +6,20 @@
 //! ([`Battle::run_single_event`]): Struggle's makes it typeless and says so. Then
 //! everyone else's, with `runEvent`, which the event runner (`event_runner.rs`) sorts:
 //! the user's own effects, its side's conditions and the field's, as Wonder Room's
-//! hints at the stat a move such as Body Press attacks with. Each comes from its
-//! effect's hook table ([`Hooks::modify_move`]; a move's own is `moves::events`).
+//! hints at the stat a move such as Body Press attacks with, and Scrappy makes its
+//! holder's Normal and Fighting moves ignore the target's types (`hit_immunity.rs`).
+//! Each comes from its effect's hook table ([`Hooks::modify_move`]; a move's own is
+//! `moves::events`), and may change the move for the rest of its use.
 //!
-//! No ported handler run here can tie with another: the only one is on the field, and
-//! no other field condition answers here. So the event has no roll name
-//! ([`Battle::run_untied_event`]). Gravity's and Throat Chop's `onModifyMove` stop a
-//! move another move calls, which nothing ported does. Other effects' `onModifyMove`,
-//! which change the move without saying anything, are still worked out where the change
-//! matters, as a Choice item's lock (`use_move.rs`), King's Rock's flinch
-//! (`side_effects.rs`) and Mold Breaker's (`broken_abilities.rs`); allies' and foes'
-//! handlers, which no ported effect has, aren't asked.
+//! No ported handler run here can tie with another: the user's ability and the field's
+//! condition never tie, as their sub-orders differ, and only one field condition
+//! answers here. So the event has no roll name ([`Battle::run_untied_event`]). Gravity's
+//! and Throat Chop's `onModifyMove` stop a move another move calls, which nothing ported
+//! does. Some other effects' `onModifyMove`, which change the move without saying
+//! anything, are still worked out where the change matters, as a Choice item's lock
+//! (`use_move.rs`), King's Rock's flinch (`side_effects.rs`) and Mold Breaker's
+//! (`broken_abilities.rs`); allies' and foes' handlers, which no ported effect has,
+//! aren't asked.
 
 use std::ops::ControlFlow;
 
@@ -33,8 +36,9 @@ use crate::{Effect, Handler, PokemonId, StepError};
 pub(crate) struct ModifyMove {
     /// Showdown's `onModifyMovePriority`.
     pub priority: i8,
-    /// Called with the effect's holder, the move's user and the move.
-    pub run: fn(&mut Battle<'_>, Bearer, PokemonId, &Usable) -> Result<(), StepError>,
+    /// Called with the effect's holder, the move's user and the move, which it may
+    /// change.
+    pub run: fn(&mut Battle<'_>, Bearer, PokemonId, &mut Usable) -> Result<(), StepError>,
 }
 
 /// Runs the `ModifyMove` event for a move its user is about to use: the move's own handler,
@@ -45,7 +49,7 @@ pub(crate) struct ModifyMove {
 /// If a handler returns one.
 pub(crate) fn run(
     battle: &mut Battle<'_>,
-    usable: &Usable,
+    usable: &mut Usable,
     user: PokemonId,
 ) -> Result<(), StepError> {
     if let Some(own) = moves::events(usable.id).modify_move {
