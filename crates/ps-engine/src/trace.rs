@@ -306,6 +306,31 @@ pub enum Handler {
     AfterSubDamage,
     /// The effect's holder may have lost half its HP: `onEmergencyExit`.
     EmergencyExit,
+    /// The effect's holder attacks, and the power is worked out: `onBasePower`.
+    BasePower,
+    /// Anyone attacks, and the power is worked out: `onAnyBasePower`.
+    AnyBasePower,
+    /// The effect's holder attacks with its Attack: `onModifyAtk`.
+    ModifyAtk,
+    /// The effect's holder attacks with its Special Attack: `onModifySpA`.
+    ModifySpA,
+    /// The effect's holder is hit by an attack using Attack: `onSourceModifyAtk`.
+    SourceModifyAtk,
+    /// The effect's holder is hit by an attack using Special Attack:
+    /// `onSourceModifySpA`.
+    SourceModifySpA,
+    /// The effect's holder is hit by an attack against its Defense: `onModifyDef`.
+    ModifyDef,
+    /// The effect's holder is hit by an attack against its Special Defense:
+    /// `onModifySpD`.
+    ModifySpD,
+    /// The final change to the damage of the holder's attack: `onModifyDamage`.
+    ModifyDamage,
+    /// The final change to the damage of an attack on the holder:
+    /// `onSourceModifyDamage`.
+    SourceModifyDamage,
+    /// The final change to the damage of anyone's attack: `onAnyModifyDamage`.
+    AnyModifyDamage,
 }
 
 impl Handler {
@@ -347,6 +372,17 @@ impl Handler {
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
             Self::AfterSubDamage => "onAfterSubDamage",
             Self::EmergencyExit => "onEmergencyExit",
+            Self::BasePower => "onBasePower",
+            Self::AnyBasePower => "onAnyBasePower",
+            Self::ModifyAtk => "onModifyAtk",
+            Self::ModifySpA => "onModifySpA",
+            Self::SourceModifyAtk => "onSourceModifyAtk",
+            Self::SourceModifySpA => "onSourceModifySpA",
+            Self::ModifyDef => "onModifyDef",
+            Self::ModifySpD => "onModifySpD",
+            Self::ModifyDamage => "onModifyDamage",
+            Self::SourceModifyDamage => "onSourceModifyDamage",
+            Self::AnyModifyDamage => "onAnyModifyDamage",
         }
     }
 }

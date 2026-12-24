@@ -11,7 +11,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 6,
         run: |battle, holder, _| {
             let status = battle.state.pokemon(holder).status();
-            status.is_some().then_some(Modifier::ONE_AND_A_HALF)
+            Ok(status.is_some().then_some(Modifier::ONE_AND_A_HALF))
         },
     }),
     ..Hooks::NONE

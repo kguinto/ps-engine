@@ -13,25 +13,22 @@ use crate::battle::Battle;
 use crate::conditions::{Gem, Volatile};
 use crate::damage::Hit;
 use crate::effects::Hooks;
-use crate::{PokemonId, TypeName};
+use crate::{PokemonId, StepError, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_try_primary_hit: Some(use_gem),
     ..Hooks::NONE
 };
 
-fn use_gem(battle: &mut Battle<'_>, holder: PokemonId, hit: &Hit<'_>) {
+fn use_gem(battle: &mut Battle<'_>, holder: PokemonId, hit: &Hit<'_>) -> Result<(), StepError> {
     if hit.target == holder
         || hit.usable.data.category == MoveCategory::Status
         || hit.kind() != Some(TypeName::Normal)
         || !battle.use_gem(holder, hit.usable.id)
     {
-        return;
+        return Ok(());
     }
-    // The calculation this is in can't return an error.
-    if let Err(error) = battle.use_up_item(holder) {
-        battle.stop_later(error);
-    }
+    battle.use_up_item(holder)?;
     // It lasts until the end of the turn. Showdown doesn't start it again if it's there
     // already, which takes a second gem in one turn.
     if battle
@@ -43,4 +40,5 @@ fn use_gem(battle: &mut Battle<'_>, holder: PokemonId, hit: &Hit<'_>) {
     {
         battle.start_volatile(holder, Volatile::Gem(Gem {}), Some(1));
     }
+    Ok(())
 }

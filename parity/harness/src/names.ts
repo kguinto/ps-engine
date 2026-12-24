@@ -7,6 +7,8 @@
 // targets work the same way. Ties within an effect are named after it, as
 // "t3:p1a:bulletseed:after-hits:effect-order", or for the effects that react once an item
 // has been used, after the item and its user: "t3:p2a:airballoon:after-use-item:effect-order".
+// Ties in the events of one hit, such as its power or its final modifiers to damage, are
+// named after the hit and the event: "t3:p1a:earthquake:p2b:power-order".
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
@@ -53,6 +55,23 @@ const EVENT_ORDERS: Record<string, string> = {
   WeatherChange: 'weather-order',
   TerrainChange: 'terrain-order',
 };
+
+/**
+ * The events of one hit whose ties are named after it, with the engine's name for a tie
+ * in each, and whether the Pokémon hit is the event's target rather than its source.
+ */
+const HIT_ORDERS: Record<string, { question: string; hitIsTarget: boolean }> = {
+  TryPrimaryHit: { question: 'primary-hit-order', hitIsTarget: true },
+  BasePower: { question: 'power-order', hitIsTarget: false },
+  ModifyAtk: { question: 'attack-order', hitIsTarget: false },
+  ModifySpA: { question: 'attack-order', hitIsTarget: false },
+  ModifyDef: { question: 'defense-order', hitIsTarget: true },
+  ModifySpD: { question: 'defense-order', hitIsTarget: true },
+  ModifyDamage: { question: 'damage-order', hitIsTarget: false },
+};
+
+/** The names of ties in one hit, which name each effect as well as its holder. */
+const HIT_QUESTIONS = new Set(Object.values(HIT_ORDERS).map(order => order.question));
 
 /** Moves whose random target only decides which name the log shows. */
 const SPREAD = new Set(['allAdjacent', 'allAdjacentFoes', 'foeSide']);
@@ -372,11 +391,13 @@ export class Names {
           // Named after the item that was used and its user, as Showdown passes the item.
           // Counted here, whether or not anything handles the event, as the engine counts.
           name = this.#afterUseItem((target as Pokemon).getSlot(), effectId(value));
-        } else if (event === 'ModifyDamage' && use && isPokemon(source)) {
-          const hit = use.stage?.startsWith('hit') ? use.stage : null;
-          name = [use.name, (source as Pokemon).getSlot(), hit, 'damage-order']
-            .filter(Boolean)
-            .join(':');
+        } else if (event in HIT_ORDERS && use && isPokemon(target) && isPokemon(source)) {
+          // Both are Pokémon only in an attack: a stat worked out for anything else, as
+          // `getStat` does, has no source.
+          const { question, hitIsTarget } = HIT_ORDERS[event] as (typeof HIT_ORDERS)[string];
+          const hit = (hitIsTarget ? target : source) as Pokemon;
+          const stage = use.stage?.startsWith('hit') ? use.stage : null;
+          name = [use.name, hit.getSlot(), stage, question].filter(Boolean).join(':');
         }
 
         return this.#sortingWith(this.#handlerSorting(event, name), run);
@@ -400,7 +421,8 @@ export class Names {
           return;
         }
 
-        const value: RollValue | null = name.endsWith('damage-order')
+        const question = name.slice(name.lastIndexOf(':') + 1);
+        const value: RollValue | null = HIT_QUESTIONS.has(question)
           ? effectOrder(handlers)
           : orderOf(handlers);
         this.#set(name, value, event, handlers.map(describe));

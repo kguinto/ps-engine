@@ -12,5 +12,5 @@ pub(super) const HOOKS: Hooks = Hooks {
 
 const PINCH: ModifyStat = ModifyStat {
     priority: super::PINCH_PRIORITY,
-    run: |battle, holder, hit| super::pinch(battle, holder, hit, TypeName::Grass),
+    run: |battle, holder, hit| Ok(super::pinch(battle, holder, hit, TypeName::Grass)),
 };

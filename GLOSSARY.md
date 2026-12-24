@@ -66,6 +66,9 @@ The scenarios in the folders `ability`, `item`, `move`, `condition` and `mega-st
 An effect that stays on something for a while: on the whole field (weather, terrain, or others such as Trick Room), on a side (Tailwind), on a slot, whoever is in it (Revival Blessing's mark), or on a Pokémon (Helping Hand's, which Showdown calls a volatile). Each kind is an enum with a variant per condition, named by Showdown's id.
 _Avoid_: effect (that's anything that can cause things, conditions included)
 
+**Event runner**:
+The one place that runs an event's handlers: it collects them from every effect involved, sorts them as Showdown does, settles ties with an effect-order roll, and runs each in turn. Turn steps name the event and leave the rest to it.
+
 **Start order**:
 The number Showdown gives an effect's state when it's made, from one count for the whole battle: its `effectOrder`. Conditions on a side or slot, and a Pokémon's ability, item, status and volatile conditions while it's on the field, are numbered; conditions on the whole field aren't. Showdown uses it to break some ties, such as between entry hazards.
 _Avoid_: effect order (that's the **question** that settles ties between effects in a step)

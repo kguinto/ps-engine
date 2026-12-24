@@ -17,7 +17,8 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{At, Charge, ConditionHooks, Volatile};
-use crate::effects::Hook;
+use crate::effects::{BasePower, Hook, Hooks};
+use crate::modifier::Modifier;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, TypeName};
 
 /// What the condition does beyond doubling power: it lasts until it's used up.
@@ -27,6 +28,15 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     drag_out: None,
+};
+
+/// What the condition does to its holder's Electric attacks.
+pub(crate) const EVENTS: Hooks = Hooks {
+    base_power: Some(BasePower {
+        priority: 9,
+        run: |_, _, hit, _| Ok((hit.kind() == Some(TypeName::Electric)).then_some(Modifier::DOUBLE)),
+    }),
+    ..Hooks::NONE
 };
 
 /// The move, whose condition is named after it.

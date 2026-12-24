@@ -229,7 +229,7 @@ pub(crate) fn move_aborted(
             occurrence: battle.next_use(position, effect),
             question: Question::EffectOrder,
         };
-        order = battle.dice.effect_order(name, &order)?;
+        order = battle.dice.effect_order(name, &[order])?.concat();
     }
     for (_, effect) in order {
         if effect.as_str() == ID {

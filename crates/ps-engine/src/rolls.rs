@@ -387,6 +387,14 @@ questions! {
     TerrainOrder = "terrain-order",
     /// Which damage modifiers apply first?
     DamageOrder = "damage-order",
+    /// Which effects that change an attack's power apply first?
+    PowerOrder = "power-order",
+    /// Which effects that change an attack's attacking stat apply first?
+    AttackOrder = "attack-order",
+    /// Which effects that change an attack's defending stat apply first?
+    DefenseOrder = "defense-order",
+    /// Which effects act first as an attack is about to hit a target?
+    PrimaryHitOrder = "primary-hit-order",
 
     /// Does a condition stop it from moving?
     Stopped = "stopped",

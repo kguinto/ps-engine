@@ -13,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 30,
         run: |_, _, hit, so_far| {
             let power = so_far.apply(hit.usable.data.base_power);
-            (power <= 60).then_some(Modifier::ONE_AND_A_HALF)
+            Ok((power <= 60).then_some(Modifier::ONE_AND_A_HALF))
         },
     }),
     ..Hooks::NONE
