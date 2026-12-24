@@ -319,6 +319,20 @@ fn accuracy(
     Ok(Some(accuracy))
 }
 
+/// Whether Showdown's `TryHit` event, run on its own, stops a move at a target, having
+/// said why: Psychic Terrain, then Protect, then the target's effects, as in the steps
+/// above. Perish Song runs it for each Pokémon on the field (`moves/perishsong.rs`).
+pub(crate) fn try_hit_stops(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<bool, StepError> {
+    Ok(psychic_terrain_stops(battle, usable, user, target)
+        || protect_stops(battle, usable, user, target)?
+        || !try_hit_effects(battle, usable, user, target)?)
+}
+
 /// Whether the target's effects let a move go on to hit it: Showdown's `onTryHit` on
 /// the target, by priority.
 fn try_hit_effects(

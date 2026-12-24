@@ -16,7 +16,7 @@ use super::{
 };
 use crate::moves::{
     charge, chillyreception, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
-    magnetrise, protect, substitute, taunt, throatchop, torment,
+    magnetrise, perishsong, protect, substitute, taunt, throatchop, torment,
 };
 use crate::{AbilityId, ConditionId, Effect, MoveId, Position, effects, recharge, two_turn};
 
@@ -59,6 +59,8 @@ pub enum Volatile {
     MagnetRise(MagnetRise),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
+    /// Perish Song's count: its holder faints when it runs out.
+    PerishSong(PerishSong),
     /// It's out of sight in the middle of Phantom Force, and every move misses it.
     PhantomForce(PhantomForce),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
@@ -98,6 +100,7 @@ impl Volatile {
             Self::Ingrain(_) => &ingrain::CONDITION,
             Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
+            Self::PerishSong(_) => &perishsong::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Substitute(_) => &substitute::CONDITION,
@@ -129,6 +132,7 @@ impl ConditionKind for Volatile {
             Self::Ingrain(_) => "ingrain",
             Self::MagnetRise(_) => "magnetrise",
             Self::MustRecharge(_) => "mustrecharge",
+            Self::PerishSong(_) => "perishsong",
             Self::PhantomForce(_) => "phantomforce",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
@@ -164,6 +168,7 @@ impl ConditionKind for Volatile {
             | Self::Imprison(_)
             | Self::Ingrain(_)
             | Self::MagnetRise(_)
+            | Self::PerishSong(_)
             | Self::PhantomForce(_)
             | Self::Protect(_)
             | Self::Substitute(_)
@@ -295,6 +300,11 @@ pub struct Taunt {}
 /// Torment's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Torment {}
+
+/// Perish Song's count's state: none of its own, as the turns left are the condition's
+/// duration.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PerishSong {}
 
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -486,6 +496,17 @@ impl ConditionState for MustRecharge {
     }
 }
 
+impl ConditionState for PerishSong {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::PerishSong(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Endure {
     type Kind = Volatile;
 
@@ -617,6 +638,7 @@ mod tests {
             Volatile::Ingrain(Ingrain {}),
             Volatile::MagnetRise(MagnetRise {}),
             Volatile::MustRecharge(MustRecharge {}),
+            Volatile::PerishSong(PerishSong {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),

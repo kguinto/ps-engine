@@ -1205,7 +1205,7 @@
     "move/parting-shot-with-no-one-to-bring-in-stays-in": "match",
     "move/payback-on-target-switching-in": "unported: move: Payback",
     "move/payback-stronger-after-target-moves": "unported: move: Payback",
-    "move/perish-song-counts-down": "unported: move: Perish Song",
+    "move/perish-song-counts-down": "match",
     "move/perish-song-misses-some": "unported: ability: Soundproof",
     "move/phantom-force-vanishes-then-hits": "match",
     "move/pluck-cannot-take-item": "unported: item: Leftovers",
@@ -1513,9 +1513,9 @@
     "start/trace-and-intimidate-tied": "match",
     "turn/agility-changes-order": "match",
     "turn/assault-vest-and-taunt": "match",
-    "turn/battle-ends-with-over-500-unsent-lines": "unported: move: Perish Song",
+    "turn/battle-ends-with-over-500-unsent-lines": "match",
     "turn/both-last-pokemon-faint-and-the-last-to-faint-wins": "match",
-    "turn/both-sides-faint-together-from-perish-song": "unported: move: Perish Song",
+    "turn/both-sides-faint-together-from-perish-song": "match",
     "turn/both-slots-switch": "match",
     "turn/burned-pokemon-comes-back-burned": "match",
     "turn/chlorophyll-and-choice-scarf": "match",
@@ -1810,9 +1810,9 @@
       "unported": 132
     },
     "move": {
-      "ported": 48,
+      "ported": 49,
       "quiet": 0,
-      "unported": 232
+      "unported": 231
     }
   }
 }

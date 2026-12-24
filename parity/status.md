@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 400 of 1558 |
-| Battle engine scenarios matched | 185 of 197 |
+| Scenarios matched | 403 of 1558 |
+| Battle engine scenarios matched | 187 of 197 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 38 of 47 |
+| &emsp;in `turn/` | 40 of 47 |
 | &emsp;in `attack/` | 106 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 215 of 1361 |
+| Effect scenarios matched | 216 of 1361 |
 | &emsp;in `ability/` | 55 of 427 |
 | &emsp;in `item/` | 41 of 152 |
-| &emsp;in `move/` | 109 of 634 |
+| &emsp;in `move/` | 110 of 634 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -27,8 +27,8 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 232 of 331 |
-| Battle engine blocks not run | 0 | 206 |
+| Battle engine methods run in full | 331 of 331 | 234 of 331 |
+| Battle engine blocks not run | 0 | 204 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
 | Effects tested in full | 665 of 665 | 86 of 665 |
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 162 | 14 | 631 | 807 |
+| Effects with code | 163 | 14 | 630 | 807 |
 | &emsp;Abilities | 62 | 6 | 247 | 315 |
 | &emsp;Items | 38 | 8 | 132 | 178 |
-| &emsp;Moves | 48 | 0 | 232 | 280 |
+| &emsp;Moves | 49 | 0 | 231 | 280 |
 | &emsp;Conditions | 14 | 0 | 20 | 34 |
 
 ## What stopped the scenarios
@@ -193,7 +193,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Low Kick | 3 |
 | unported: move: Magic Room | 3 |
 | unported: move: Mirror Coat | 3 |
-| unported: move: Perish Song | 3 |
 | unported: move: Quash | 3 |
 | unported: move: Solar Blade | 3 |
 | unported: move: Stone Axe | 3 |
@@ -1943,7 +1942,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/parting-shot-with-no-one-to-bring-in-stays-in | match |
 | move/payback-on-target-switching-in | unported: move: Payback |
 | move/payback-stronger-after-target-moves | unported: move: Payback |
-| move/perish-song-counts-down | unported: move: Perish Song |
+| move/perish-song-counts-down | match |
 | move/perish-song-misses-some | unported: ability: Soundproof |
 | move/phantom-force-vanishes-then-hits | match |
 | move/pluck-cannot-take-item | unported: item: Leftovers |
@@ -2251,9 +2250,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | start/trace-and-intimidate-tied | match |
 | turn/agility-changes-order | match |
 | turn/assault-vest-and-taunt | match |
-| turn/battle-ends-with-over-500-unsent-lines | unported: move: Perish Song |
+| turn/battle-ends-with-over-500-unsent-lines | match |
 | turn/both-last-pokemon-faint-and-the-last-to-faint-wins | match |
-| turn/both-sides-faint-together-from-perish-song | unported: move: Perish Song |
+| turn/both-sides-faint-together-from-perish-song | match |
 | turn/both-slots-switch | match |
 | turn/burned-pokemon-comes-back-burned | match |
 | turn/chlorophyll-and-choice-scarf | match |
