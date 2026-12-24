@@ -7,6 +7,8 @@
 // targets work the same way. Ties within an effect are named after it, as
 // "t3:p1a:bulletseed:after-hits:effect-order", or for the effects that react once an item
 // has been used, after the item and its user: "t3:p2a:airballoon:after-use-item:effect-order".
+// Those that check whether a move can be used, as Damp does, are named after the use:
+// "t3:p1a:explosion:try-move:effect-order".
 // Ties in the events of one hit, such as its power or its final modifiers to damage, are
 // named after the hit and the event: "t3:p1a:earthquake:p2b:power-order".
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
@@ -163,7 +165,7 @@ function once(sorting: Sorting): Sorting {
   };
 }
 
-/** Damage modifiers as a roll's value: each one's position and effect. */
+/** Handlers, such as damage modifiers, as a roll's value: each one's position and effect. */
 function effectOrder(handlers: Handler[]): RollValue | null {
   const order = handlers.map(h => [positionOf(h.effectHolder), effectId(h.effect)] as const);
 
@@ -385,6 +387,9 @@ export class Names {
           const { id } = effect as Effect;
           const n = this.#peek(`${slot}:${id}`);
           name = `${n > 1 ? `${slot}:${id}#${n}` : `${slot}:${id}`}:move-aborted:effect-order`;
+        } else if (event === 'TryMove' && use) {
+          // Named after the use, which was counted as it started, as the engine counts it.
+          name = `${use.name}:try-move:effect-order`;
         } else if (event === 'AfterMega') {
           name = this.#now('effect-order');
         } else if (event === 'AfterUseItem' && isPokemon(target) && (target as Pokemon).isActive) {
@@ -421,10 +426,10 @@ export class Names {
           return;
         }
 
+        // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
-        const value: RollValue | null = HIT_QUESTIONS.has(question)
-          ? effectOrder(handlers)
-          : orderOf(handlers);
+        const byEffect = HIT_QUESTIONS.has(question) || name.endsWith(':try-move:effect-order');
+        const value: RollValue | null = byEffect ? effectOrder(handlers) : orderOf(handlers);
         this.#set(name, value, event, handlers.map(describe));
       },
     };

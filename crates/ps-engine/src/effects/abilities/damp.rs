@@ -7,7 +7,12 @@
 //! the move and its user. It comes after PP is taken and before the user would faint,
 //! so the move isn't used at all. The move's `TryMove` is the first one with a handler
 //! that can stop it, so the first Damp to act stops the move: the fastest holder's.
-//! Showdown settles a speed tie between two holders at random, which isn't ported.
+//! Showdown shuffles holders tied for Speed, and the first of them stops the move and
+//! is named in the `cant` line. The roll `t3:p1a:explosion:try-move:effect-order`
+//! settles that, named after the move's use. Nothing else ported handles `TryMove` at
+//! Damp's priority, so only holders can tie there. Armor Tail, Dazzling and Queenly
+//! Majesty would, but they stop only moves with raised priority, which none of these
+//! moves can have, so their place among holders changes nothing.
 //!
 //! Damp is breakable, so a move whose user has Mold Breaker ignores it
 //! (`broken_abilities.rs`), and Explosion goes off.
@@ -16,12 +21,13 @@
 //! isn't ported, so a battle with it stops before it could act. Porting Aftermath means
 //! asking Damp there.
 
-use std::borrow::Cow;
-
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::trace::Bearer;
-use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
+use crate::{
+    AbilityId, Arg, Effect, EffectName, Handler, LineKind, MoveId, PokemonId, Position, RollId,
+    StepError, Tag,
+};
 
 /// Nothing goes through its hooks: the check is made in place, as a move is used.
 pub(super) const HOOKS: Hooks = Hooks::NONE;
@@ -30,37 +36,51 @@ pub(super) const HOOKS: Hooks = Hooks::NONE;
 const BLOWS_UP: [&str; 4] = ["explosion", "mindblown", "mistyexplosion", "selfdestruct"];
 
 /// Stops `user`'s move if it blows its user up and anyone on the field has Damp, saying
-/// so. Says whether it stopped it.
+/// so. Says whether it stopped it. A Speed tie between holders is settled by the roll
+/// `name`.
 ///
 /// # Errors
 ///
-/// If two Pokémon with Damp are tied for Speed, which Showdown settles at random.
+/// If the tie can't be rolled.
 pub(crate) fn stops(
     battle: &mut Battle<'_>,
     user: PokemonId,
     id: MoveId,
+    name: RollId,
 ) -> Result<bool, StepError> {
     if !BLOWS_UP.contains(&id.as_str()) {
         return Ok(false);
     }
-    let mut holders: Vec<(i32, PokemonId)> = battle
+    let damp = Effect::Ability(AbilityId::new("damp").expect("an ability"));
+    let mut holders: Vec<(i32, Position, PokemonId)> = battle
         .state
         .active()
         .into_iter()
-        .map(|(_, holder)| holder)
-        .filter(|&holder| !battle.fainted(holder) && battle.has_ability(holder, "damp"))
-        .map(|holder| (battle.state.pokemon(holder).recorded_speed(), holder))
+        .filter(|&(_, holder)| !battle.fainted(holder) && battle.has_ability(holder, "damp"))
+        .map(|(position, holder)| {
+            let speed = battle.state.pokemon(holder).recorded_speed();
+            (speed, position, holder)
+        })
         .collect();
-    holders.sort_by_key(|&(speed, _)| -speed);
-    let Some(&(speed, holder)) = holders.first() else {
+    holders.sort_by_key(|&(speed, position, _)| (-speed, position));
+    let Some(&(fastest, _, first)) = holders.first() else {
         return Ok(false);
     };
-    if holders.get(1).is_some_and(|&(other, _)| other == speed) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a Speed tie between two Pokémon with Damp",
-        )));
-    }
-    let damp = Effect::Ability(AbilityId::new("damp").expect("an ability"));
+    let tied: Vec<(Position, EffectName)> = holders
+        .iter()
+        .take_while(|&&(speed, _, _)| speed == fastest)
+        .map(|&(_, position, _)| (position, damp.name()))
+        .collect();
+    let holder = if tied.len() > 1 {
+        let order = battle.dice.effect_order(name, &[tied])?.concat();
+        let (position, _) = order[0];
+        holders
+            .iter()
+            .find(|&&(_, at, _)| at == position)
+            .map_or(first, |&(_, _, holder)| holder)
+    } else {
+        first
+    };
     battle.trace_handler(damp, Bearer::Pokemon(holder), Handler::AnyTryMove);
     battle.attr_last_move(Tag::Still, None);
     let of = Arg::Pokemon(battle.pokemon_ref(user));

@@ -20,7 +20,7 @@ use crate::battle::Battle;
 use crate::conditions::metronome;
 use crate::effects;
 use crate::moves::Usable;
-use crate::{PokemonId, StepError};
+use crate::{PokemonId, RollId, StepError};
 
 /// A Pokémon starts using a move, which hasn't worked yet.
 pub(crate) fn begin(battle: &mut Battle<'_>, user: PokemonId) {
@@ -28,17 +28,19 @@ pub(crate) fn begin(battle: &mut Battle<'_>, user: PokemonId) {
 }
 
 /// Showdown's `TryMove` for the move: Damp's handler, then Metronome's condition's.
-/// Says whether the move goes on.
+/// Says whether the move goes on. A Speed tie between Pokémon with Damp is settled by
+/// the roll `name`.
 ///
 /// # Errors
 ///
-/// If two Pokémon with Damp are tied for Speed.
+/// If the tie can't be rolled.
 pub(crate) fn try_move(
     battle: &mut Battle<'_>,
     user: PokemonId,
     usable: &Usable,
+    name: RollId,
 ) -> Result<bool, StepError> {
-    if effects::damp_stops(battle, user, usable.id)? {
+    if effects::damp_stops(battle, user, usable.id, name)? {
         return Ok(false);
     }
     metronome::try_move(battle, user, usable);

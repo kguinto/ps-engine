@@ -1,13 +1,17 @@
 //! Damp: while its holder is on the field, nobody can use Explosion and the like, and a
-//! move whose user has Mold Breaker ignores it.
+//! move whose user has Mold Breaker ignores it. A roll settles which of two holders tied
+//! for Speed stops it.
 //!
 //! Whether it acts as Showdown's does is checked against recordings of Showdown, in
 //! `parity/`.
 
+use std::collections::BTreeMap;
+
 use ps_engine::{
-    AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, GameType, Gender, LineKind, LogEntry,
-    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, RegulationId, Rolls, SideChoice, SideId,
-    SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, Tag, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, EffectName, GameType, Gender,
+    LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, RegulationId, Rest,
+    RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError,
+    StepOutput, Tag, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str], spe: u16) -> PokemonSet {
@@ -61,6 +65,11 @@ fn started(p1: [PokemonSet; 2], p2: [PokemonSet; 2]) -> BattleState {
 
 /// A turn in which everyone uses their first move, which needs no target.
 fn turn(state: &BattleState) -> Result<StepOutput, StepError> {
+    turn_with(state, Rolls::likeliest())
+}
+
+/// The same, with these rolls.
+fn turn_with(state: &BattleState, rolls: Rolls<'_>) -> Result<StepOutput, StepError> {
     let slot = || SlotChoice::Move {
         index: 0,
         target: None,
@@ -70,7 +79,7 @@ fn turn(state: &BattleState) -> Result<StepOutput, StepError> {
         p1: Some(SideChoice::Slots(vec![slot(), slot()])),
         p2: Some(SideChoice::Slots(vec![slot(), slot()])),
     };
-    step(state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error)
+    step(state, &choices, rolls).map_err(|stopped| stopped.error)
 }
 
 /// The `cant` lines, as everyone sees them.
@@ -161,8 +170,18 @@ fn mold_breaker_ignores_damp() {
     assert_eq!(output.state.pokemon(P1A).hp(), 0);
 }
 
+/// Which Pokémon the only `cant` line names.
+fn stopped_by(output: &StepOutput) -> PokemonId {
+    let cant = cant(output);
+    assert_eq!(cant.len(), 1);
+    match &cant[0][0] {
+        Arg::Pokemon(pokemon) => pokemon.id,
+        other => panic!("not a Pokémon: {other:?}"),
+    }
+}
+
 #[test]
-fn two_damps_tied_for_speed_are_unported() {
+fn a_roll_settles_two_damps_tied_for_speed() {
     let state = started(
         [
             set("snorlax", "honeygather", &["explosion"], 0),
@@ -170,5 +189,31 @@ fn two_damps_tied_for_speed_are_unported() {
         ],
         [plot("politoed", "damp"), plot("politoed", "damp")],
     );
-    assert!(matches!(turn(&state), Err(StepError::Unported(_))));
+    let p2 = |index| PokemonId {
+        side: SideId::P2,
+        index,
+    };
+    // Without a choice, the likeliest order is the field's.
+    assert_eq!(stopped_by(&turn(&state).unwrap()), p2(0));
+
+    let name: RollId = "t1:p1a:explosion:try-move:effect-order".parse().unwrap();
+    let damp = EffectName::new("damp").unwrap();
+    let order = vec![
+        ("p2b".parse().unwrap(), damp),
+        ("p2a".parse().unwrap(), damp),
+    ];
+    let chosen = BTreeMap::from([(name, RollValue::EffectOrder(order))]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let output = turn_with(&state, rolls).unwrap();
+    assert_eq!(stopped_by(&output), p2(1));
+    let record = output
+        .rolls
+        .iter()
+        .find(|record| record.id == name)
+        .unwrap();
+    assert!(record.chosen);
+    assert_eq!(record.options.len(), 2);
 }
