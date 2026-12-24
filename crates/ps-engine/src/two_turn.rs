@@ -213,7 +213,7 @@ pub(crate) fn move_aborted(battle: &mut Battle<'_>, user: PokemonId) -> Result<(
 }
 
 /// Brings a Pokémon down from Bounce, as Gravity does as it starts: both conditions go,
-/// and its move this turn is cancelled if it hasn't moved yet. Says whether it was up.
+/// and its move this turn is canceled if it hasn't moved yet. Says whether it was up.
 pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
     if battle
         .state

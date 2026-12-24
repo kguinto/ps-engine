@@ -328,7 +328,7 @@ questions! {
     Poison = "psn",
     /// Does a side effect badly poison?
     Toxic = "tox",
-    /// Does a side effect paralyse?
+    /// Does a side effect paralyze?
     Paralysis = "par",
     /// Does a side effect freeze?
     Freeze = "frz",

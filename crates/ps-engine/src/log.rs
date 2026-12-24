@@ -280,7 +280,7 @@ pub enum LineKind {
     Activate,
     /// An explanation of something that might be unclear.
     Hint,
-    /// A message centred on the field.
+    /// A message centered on the field.
     Center,
     /// A message from an effect.
     MinorMessage,

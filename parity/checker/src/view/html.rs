@@ -41,7 +41,7 @@ pub struct Around {
 }
 
 impl Around {
-    /// The effects, once `link` has made each one HTML, and no neighbours.
+    /// The effects, once `link` has made each one HTML, and no neighbors.
     #[must_use]
     pub fn effects(effects: &EffectsIn<'_>, link: impl Fn(&str) -> String) -> Self {
         let links = |names: &[&str]| names.iter().map(|name| link(name)).collect();
