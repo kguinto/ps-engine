@@ -174,6 +174,11 @@ impl<'a> Battle<'a> {
 
     /// Adds a detail to the last `move` line, as Showdown's `attrLastMove`. A move with
     /// no animation, marked `[still]`, doesn't show its target.
+    ///
+    /// # Errors
+    ///
+    /// [`StepError::Unported`] for `[still]` on a line that has an `-anim`, which Showdown
+    /// takes back out.
     pub(crate) fn attr_last_move(&mut self, tag: Tag, value: Option<Arg>) -> Result<(), StepError> {
         // Showdown takes an `-anim` line back out for `[still]`, which would move every
         // later line's place in the trace.
