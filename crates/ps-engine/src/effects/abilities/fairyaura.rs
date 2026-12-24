@@ -29,8 +29,8 @@ pub(super) const HOOKS: Hooks = Hooks {
     any_base_power: Some(BasePower {
         priority: 20,
         run: |_, _, hit, _| {
-            (hit.target != hit.user && hit.kind() == Some(TypeName::Fairy))
-                .then_some(Modifier::of(5448))
+            let boosted = hit.target != hit.user && hit.kind() == Some(TypeName::Fairy);
+            Ok(boosted.then_some(Modifier::of(5448)))
         },
     }),
     ..Hooks::NONE

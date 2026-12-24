@@ -7,8 +7,22 @@
 //! singles, as Showdown's `onAnyModifyDamage` (`damage.rs`). It counts down in step 26
 //! of the end of the turn, with its sub-order 2, and says so when it ends.
 
+use ps_data::MoveCategory;
+
 use super::MoveHooks;
 use crate::conditions::{ConditionHooks, ConditionResidual, LightScreen, SideCondition};
+use crate::damage::screens;
+use crate::effects::{Hooks, ModifyDamage};
+
+/// What the condition does to attacks on its side: one of the final modifiers to
+/// damage, at priority 0, as Showdown's `onAnyModifyDamage` (`damage/screens.rs`).
+pub(crate) const EVENTS: Hooks = Hooks {
+    any_modify_damage: Some(ModifyDamage {
+        priority: 0,
+        run: |battle, _, hit, landed| screens::weaken(battle, hit, landed, MoveCategory::Special),
+    }),
+    ..Hooks::NONE
+};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,

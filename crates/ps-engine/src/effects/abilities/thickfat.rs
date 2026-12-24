@@ -9,7 +9,7 @@ use crate::TypeName;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::Hit;
-use crate::effects::{Hooks, ModifyStat};
+use crate::effects::{Hooks, ModifierResult, ModifyStat};
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_atk: Some(ModifyStat {
@@ -23,6 +23,10 @@ pub(super) const HOOKS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-fn weaken(_: &Battle<'_>, _: PokemonId, hit: &Hit<'_>) -> Option<Modifier> {
-    matches!(hit.kind(), Some(TypeName::Fire | TypeName::Ice)).then_some(Modifier::HALF)
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every handler in a calculation can stop the battle"
+)]
+fn weaken(_: &Battle<'_>, _: PokemonId, hit: &Hit<'_>) -> ModifierResult {
+    Ok(matches!(hit.kind(), Some(TypeName::Fire | TypeName::Ice)).then_some(Modifier::HALF))
 }

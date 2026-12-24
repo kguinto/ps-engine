@@ -9,7 +9,7 @@ use crate::effects::{Hooks, ModifyDamage};
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {
         priority: 0,
-        run: |_, _, _, effectiveness| (effectiveness > 0).then_some(Modifier::THREE_QUARTERS),
+        run: |_, _, _, landed| Ok((landed.effectiveness > 0).then_some(Modifier::THREE_QUARTERS)),
     }),
     ..Hooks::NONE
 };

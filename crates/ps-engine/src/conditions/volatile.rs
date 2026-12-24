@@ -14,6 +14,7 @@ use super::{
     ConditionHooks, ConditionKind, ConditionState, choicelock, confusion, flinch, gem, metronome,
     partiallytrapped, stall, trapped,
 };
+use crate::effects::Hooks;
 use crate::moves::{
     charge, chillyreception, counter, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
     magnetrise, perishsong, protect, substitute, taunt, throatchop, torment,
@@ -98,6 +99,18 @@ pub enum Volatile {
 }
 
 impl Volatile {
+    /// What it does at the moments the event runner runs (`event_runner.rs`).
+    pub(crate) const fn events(&self) -> &'static Hooks {
+        match self {
+            Self::Charge(_) => &charge::EVENTS,
+            Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
+            Self::Gem(_) => &gem::EVENTS,
+            Self::HelpingHand(_) => &helpinghand::EVENTS,
+            Self::Metronome(_) => &metronome::EVENTS,
+            _ => &Hooks::NONE,
+        }
+    }
+
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
             Self::Bounce(_) | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,

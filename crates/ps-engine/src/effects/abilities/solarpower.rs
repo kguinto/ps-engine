@@ -14,7 +14,7 @@ use crate::{AbilityId, Effect};
 pub(super) const HOOKS: Hooks = Hooks {
     modify_spa: Some(ModifyStat {
         priority: 5,
-        run: |battle, _, _| super::sunny(battle).then_some(Modifier::ONE_AND_A_HALF),
+        run: |battle, _, _| Ok(super::sunny(battle).then_some(Modifier::ONE_AND_A_HALF)),
     }),
     weather: Some(|battle, holder, weather| {
         if weather != Weather::SunnyDay {

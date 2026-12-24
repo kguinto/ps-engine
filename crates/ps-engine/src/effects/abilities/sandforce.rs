@@ -15,7 +15,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                 hit.kind(),
                 Some(TypeName::Rock | TypeName::Ground | TypeName::Steel)
             );
-            (sand && kind).then_some(Modifier::of(5325))
+            Ok((sand && kind).then_some(Modifier::of(5325)))
         },
     }),
     ..Hooks::NONE

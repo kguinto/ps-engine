@@ -10,7 +10,7 @@ use crate::effects::{Hooks, ModifyStat};
 pub(super) const HOOKS: Hooks = Hooks {
     modify_atk: Some(ModifyStat {
         priority: 1,
-        run: |_, _, _| Some(Modifier::ONE_AND_A_HALF),
+        run: |_, _, _| Ok(Some(Modifier::ONE_AND_A_HALF)),
     }),
     ..Hooks::NONE
 };

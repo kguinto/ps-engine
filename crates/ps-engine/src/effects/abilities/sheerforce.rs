@@ -19,8 +19,8 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 21,
         run: |battle, holder, hit, _| {
             let boosted = hit.usable.data.has_sheer_force_boost == Some(true);
-            (boosted || drops_side_effects(battle, holder, hit.usable.data))
-                .then_some(Modifier::of(5325))
+            let dropped = drops_side_effects(battle, holder, hit.usable.data);
+            Ok((boosted || dropped).then_some(Modifier::of(5325)))
         },
     }),
     ..Hooks::NONE

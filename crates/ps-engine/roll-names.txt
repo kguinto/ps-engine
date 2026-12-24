@@ -74,6 +74,10 @@ t3:start:charge-order
 t3:start:move-order
 t3:switch-in:terrain-order
 t3:p1a:earthquake:p2b:damage-order
+t3:p1a:earthquake:p2b:power-order
+t3:p1a:earthquake:p2b:attack-order
+t3:p1a:bulletseed:p2a:hit2:defense-order
+t3:p1a:earthquake:p2b:primary-hit-order
 
 # Conditions
 t3:p1a:par:stopped

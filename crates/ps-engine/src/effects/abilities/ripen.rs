@@ -20,10 +20,10 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder, _, _| {
             let pokemon = battle.state.pokemon_mut(holder);
             if !pokemon.ability_state.berry_weaken {
-                return None;
+                return Ok(None);
             }
             pokemon.ability_state.berry_weaken = false;
-            Some(Modifier::HALF)
+            Ok(Some(Modifier::HALF))
         },
     }),
     ..Hooks::NONE

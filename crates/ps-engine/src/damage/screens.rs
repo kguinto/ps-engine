@@ -1,51 +1,44 @@
-//! Reflect and Light Screen in the damage calculation: the last of the final modifiers
-//! (`final_modifiers.rs`), as Showdown sorts a side condition's `onAnyModifyDamage` with a Speed
-//! of 0, after every Pokémon's effects.
+//! Reflect and Light Screen in the damage calculation: their `onAnyModifyDamage`, one of
+//! the final modifiers (`final_modifiers.rs`). Each is a condition on a side, which
+//! Showdown sorts with a Speed of 0, so it comes after every Pokémon's effects at the
+//! same priority, or before them under Trick Room, where their speeds are negative.
+//! The hook tables are in the moves' files (`moves/reflect.rs`, `moves/lightscreen.rs`).
 
 use std::borrow::Cow;
 
 use ps_data::MoveCategory;
 
-use super::Hit;
+use super::{Hit, Landed};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{LightScreen, Reflect};
-use crate::{AbilityId, Effect, GameType, MoveId, StepError};
+use crate::effects::ModifierResult;
+use crate::{AbilityId, GameType, StepError};
 
-/// What a screen on the target's side does to a hit from someone else, as Reflect's and
-/// Light Screen's `onAnyModifyDamage`: Reflect against a physical attack, Light Screen
-/// against a special one, unless it's a critical hit. It's ×2732/4096 in doubles and
-/// half in singles.
+/// What a screen on the target's side does to a hit from someone else, against attacks
+/// of `category`: Reflect physical ones, Light Screen special ones, unless it's a
+/// critical hit. It's ×2732/4096 in doubles and half in singles. Only a screen on the
+/// target's side is asked (`final_modifiers.rs`).
 ///
 /// # Errors
 ///
 /// If the user's Infiltrator would get through it, which isn't ported.
-pub(super) fn screen(
+pub(crate) fn weaken(
     battle: &Battle<'_>,
     hit: &Hit<'_>,
-    crit: bool,
-) -> Result<Option<(Modifier, Effect)>, StepError> {
-    let side = battle.state.side(hit.target.side).conditions();
-    let screen = match hit.usable.data.category {
-        MoveCategory::Physical => side.get::<Reflect>().map(|_| "reflect"),
-        MoveCategory::Special => side.get::<LightScreen>().map(|_| "lightscreen"),
-        MoveCategory::Status => None,
-    };
-    let Some(screen) = screen.filter(|_| hit.user != hit.target && !crit) else {
+    landed: Landed,
+    category: MoveCategory,
+) -> ModifierResult {
+    if hit.usable.data.category != category || hit.user == hit.target || landed.crit {
         return Ok(None);
-    };
+    }
     let infiltrator = AbilityId::new("infiltrator").expect("an ability");
     if battle.state.pokemon(hit.user).ability() == infiltrator {
         return Err(StepError::Unported(Cow::Borrowed(
             "ability: Infiltrator through a screen",
         )));
     }
-    let change = match battle.state.game_type() {
+    Ok(Some(match battle.state.game_type() {
         GameType::Doubles => Modifier::of(2732),
         GameType::Singles => Modifier::HALF,
-    };
-    Ok(Some((
-        change,
-        Effect::Move(MoveId::new(screen).expect("a move")),
-    )))
+    }))
 }

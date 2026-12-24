@@ -9,8 +9,8 @@
 
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::damage::Hit;
-use crate::effects::{Hooks, ModifyDamage};
+use crate::damage::{Hit, Landed};
+use crate::effects::{Hooks, ModifierResult, ModifyDamage};
 use crate::{Arg, Effect, ItemId, LineKind, PokemonId, Tag, TypeName};
 
 /// Each berry, and the type of hit it halves.
@@ -60,28 +60,30 @@ fn weaken(
     battle: &mut Battle<'_>,
     holder: PokemonId,
     hit: &Hit<'_>,
-    effectiveness: i8,
-) -> Option<Modifier> {
-    let berry = battle.state.pokemon(holder).item()?;
-    let &(_, kind) = BERRIES.iter().find(|(id, _)| *id == berry.as_str())?;
+    landed: Landed,
+) -> ModifierResult {
+    let Some(berry) = battle.state.pokemon(holder).item() else {
+        return Ok(None);
+    };
+    let Some(&(_, kind)) = BERRIES.iter().find(|(id, _)| *id == berry.as_str()) else {
+        return Ok(None);
+    };
     // A hit on its holder's substitute doesn't eat it.
     let behind = crate::moves::substitute::hits_substitute(battle, hit.usable, hit.user, holder);
-    let weakens =
-        !behind && hit.kind() == Some(kind) && (kind == TypeName::Normal || effectiveness > 0);
+    let weakens = !behind
+        && hit.kind() == Some(kind)
+        && (kind == TypeName::Normal || landed.effectiveness > 0);
     if !weakens || !battle.eat_item(holder) {
-        return None;
+        return Ok(None);
     }
-    // The calculation this is in can't return an error.
-    if let Err(error) = battle.use_up_item(holder) {
-        battle.stop_later(error);
-    }
+    battle.use_up_item(holder)?;
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(holder)),
         Arg::Effect(Effect::Item(berry)),
         Arg::Tag(Tag::Weaken, None),
     ];
     battle.add(LineKind::EndItem, args);
-    Some(Modifier::HALF)
+    Ok(Some(Modifier::HALF))
 }
 
 #[cfg(test)]

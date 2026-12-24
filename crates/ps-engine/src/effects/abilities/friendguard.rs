@@ -12,7 +12,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |_, holder, hit, _| {
             let ally = hit.target != holder && hit.target.side == holder.side;
-            ally.then_some(Modifier::THREE_QUARTERS)
+            Ok(ally.then_some(Modifier::THREE_QUARTERS))
         },
     }),
     ..Hooks::NONE

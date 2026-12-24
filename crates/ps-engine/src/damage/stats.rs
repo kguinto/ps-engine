@@ -8,9 +8,11 @@
 //! multipliers, applied once. The defending stat is the target's at its stage, which a
 //! critical hit or a move that ignores stages lowers to 0 if it's raised; the weather
 //! then raises it, rounded straight away, and the target's effects chain theirs.
-//! Effects that change the same stat go by priority, then their holders' recorded
-//! speed, then conditions, abilities and items. `damage.rs` uses these, and the trace
-//! shows them as the `attack-stat`, `attack`, `defense-stat` and `defense` steps.
+//! Each is one of Showdown's events (`ModifyAtk`, `ModifySpA`, `ModifyDef`,
+//! `ModifySpD`), which the event runner puts in order (`event_runner.rs`), settling ties
+//! with the hit's `attack-order` or `defense-order` roll. `damage.rs` uses these, and
+//! the trace shows them as the `attack-stat`, `attack`, `defense-stat` and `defense`
+//! steps.
 //!
 //! A physical move uses Attack against Defense and a special one Special Attack against
 //! Special Defense, unless its data names others, as Body Press's attacks with Defense
@@ -25,17 +27,22 @@
 //! So Body Press, under Wonder Room, attacks with Special Defense's stage and, by the
 //! first swap, Defense's value again. That's intended: it's what Showdown does.
 
+use std::ops::ControlFlow;
+
 use ps_data::{MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
 use super::Hit;
 use super::steps::{Step, Steps, changed};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::FlashFire;
-use crate::effects::{self, ModifyStat};
+use crate::effects::{Hooks, ModifyStat};
+use crate::event_runner;
 use crate::moves::wonderroom;
 use crate::speed::staged;
-use crate::{AbilityId, BoostStat, ConditionId, Effect, PokemonId, TypeName};
+use crate::{
+    AbilityId, BoostStat, ConditionId, Effect, Handler, PokemonId, Question, RollId, StepError,
+    TypeName,
+};
 
 /// The stat a hit attacks with, by its data, before Wonder Room.
 fn listed_attacking(hit: &Hit<'_>) -> StatIdExceptHp {
@@ -105,12 +112,16 @@ const fn boost_stat(stat: StatIdExceptHp) -> BoostStat {
 /// The attacking stat. Foul Play uses its target's. A critical hit ignores a lowered
 /// stage. Then the user's effects change it, by the stat used, with Flash Fire's condition
 /// on the user for a Fire move, and the target's, such as Thick Fat.
+///
+/// # Errors
+///
+/// If a handler returns one, or a tie between handlers can't be rolled.
 pub(super) fn attack_stat(
-    battle: &Battle<'_>,
+    battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     crit: bool,
     steps: &mut Steps,
-) -> u32 {
+) -> Result<u32, StepError> {
     let data = hit.usable.data;
     let attacker = match data.override_offensive_pokemon {
         Some(OverrideOffensivePokemon::Target) => hit.target,
@@ -137,13 +148,17 @@ pub(super) fn attack_stat(
     // effects can change it too, as Thick Fat does.
     let asked: [Asked; 2] = if data.category == MoveCategory::Physical {
         [
-            (hit.user, |hooks| hooks.modify_atk),
-            (hit.target, |hooks| hooks.source_modify_atk),
+            (hit.user, Handler::ModifyAtk, |hooks| hooks.modify_atk),
+            (hit.target, Handler::SourceModifyAtk, |hooks| {
+                hooks.source_modify_atk
+            }),
         ]
     } else {
         [
-            (hit.user, |hooks| hooks.modify_spa),
-            (hit.target, |hooks| hooks.source_modify_spa),
+            (hit.user, Handler::ModifySpA, |hooks| hooks.modify_spa),
+            (hit.target, Handler::SourceModifySpA, |hooks| {
+                hooks.source_modify_spa
+            }),
         ]
     };
     // Hustle changes the stat itself rather than chaining a multiplier with the others,
@@ -157,74 +172,45 @@ pub(super) fn attack_stat(
     } else {
         value
     };
-    // Flash Fire's condition on the user raises the stat for a Fire move.
-    let conditions: Vec<_> = battle
-        .state
-        .pokemon(hit.user)
-        .volatiles()
-        .get::<FlashFire>()
-        .map(|_| {
-            let effect = Effect::Ability(AbilityId::new("flashfire").expect("an ability"));
-            (hit.user, effect, FLASH_FIRE)
-        })
-        .into_iter()
-        .collect();
-    let (modifier, mut effects) = modifier(battle, hit, &asked, &conditions);
+    let name = hit.roll(battle, Question::AttackOrder);
+    let (modifier, mut effects) = modifier(battle, hit, &asked, name)?;
     let attack = modifier.apply(before);
     if hustled {
         effects.insert(0, Effect::Ability(hustle));
     }
     steps.push(changed("attack", value, attack, modifier, effects));
-    attack
+    Ok(attack)
 }
 
-/// A Pokémon whose effects are asked to change a stat, and which of their hooks.
-type Asked = (
-    PokemonId,
-    fn(&effects::Hooks) -> Option<effects::ModifyStat>,
-);
-
-/// Flash Fire's condition: half again to a Fire move's attacking stat, at priority 5.
-const FLASH_FIRE: ModifyStat = ModifyStat {
-    priority: 5,
-    run: |_, _, hit| (hit.kind() == Some(TypeName::Fire)).then_some(Modifier::ONE_AND_A_HALF),
-};
+/// A Pokémon whose effects are asked to change a stat, under which handler, and which of
+/// their hooks.
+type Asked = (PokemonId, Handler, fn(&Hooks) -> Option<ModifyStat>);
 
 /// What Pokémon's effects that change a stat make of it together, and the effects that
-/// changed it, with any of their conditions that change it too. They go in order of
-/// priority, then by their holders' recorded speed, then conditions, abilities and items.
+/// changed it, in the event runner's order, with ties settled by the roll `name`.
 fn modifier(
-    battle: &Battle<'_>,
+    battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     asked: &[Asked],
-    conditions: &[(PokemonId, Effect, ModifyStat)],
-) -> (Modifier, Vec<Effect>) {
-    let mut hooks = Vec::new();
-    // A holder's conditions go before its ability and item at the same priority and
-    // speed (Showdown's sub-order 2 for a condition), so they're gathered first.
-    for &(holder, effect, hook) in conditions {
-        let speed = battle.state.pokemon(holder).recorded_speed();
-        hooks.push((hook.priority, speed, holder, effect, hook));
+    name: RollId,
+) -> Result<(Modifier, Vec<Effect>), StepError> {
+    let mut found = Vec::new();
+    for &(holder, handler, which) in asked {
+        found.extend(event_runner::on_pokemon(battle, holder, handler, |hooks| {
+            which(hooks).map(|hook| (hook.priority, hook.run))
+        }));
     }
-    for &(holder, which) in asked {
-        let speed = battle.state.pokemon(holder).recorded_speed();
-        for (effect, hooks_of) in effects::of(battle, holder) {
-            if let Some(hook) = which(&hooks_of) {
-                hooks.push((hook.priority, speed, holder, effect, hook));
-            }
-        }
-    }
-    // Stable, so an ability stays before its holder's item.
-    hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
     let mut modifier = Modifier::ONE;
     let mut changed = Vec::new();
-    for (_, _, holder, effect, hook) in hooks {
-        if let Some(change) = (hook.run)(battle, holder, hit) {
+    battle.run_event(name, found, |battle, handler| {
+        let holder = handler.pokemon().expect("only Pokémon's effects are asked");
+        if let Some(change) = (handler.hook)(battle, holder, hit)? {
             modifier = modifier.chain(change);
-            changed.push(effect);
+            changed.push(handler.effect);
         }
-    }
-    (modifier, changed)
+        Ok(ControlFlow::Continue(()))
+    })?;
+    Ok((modifier, changed))
 }
 
 /// The defending stat. A critical hit ignores a raised stage, and so do moves that
@@ -232,12 +218,16 @@ fn modifier(
 /// Rock type's Special Defense, and snow an Ice type's Defense, each rounded straight
 /// away. Last, the target's effects change the stat, such as Marvel Scale's Defense or
 /// Assault Vest's Special Defense.
+///
+/// # Errors
+///
+/// If a handler returns one, or a tie between handlers can't be rolled.
 pub(super) fn defense_stat(
-    battle: &Battle<'_>,
+    battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     crit: bool,
     steps: &mut Steps,
-) -> u32 {
+) -> Result<u32, StepError> {
     let stat = defending(hit);
     let target = battle.state.pokemon(hit.target);
     let mut stage = target.boosts().get(boost_stat(stat));
@@ -269,12 +259,17 @@ pub(super) fn defense_stat(
         by.push(Modifier::ONE_AND_A_HALF);
     }
     let asked: Option<[Asked; 1]> = match stat {
-        StatIdExceptHp::Def => Some([(hit.target, |hooks| hooks.modify_defense)]),
-        StatIdExceptHp::Spd => Some([(hit.target, |hooks| hooks.modify_special_defense)]),
+        StatIdExceptHp::Def => {
+            Some([(hit.target, Handler::ModifyDef, |hooks| hooks.modify_defense)])
+        }
+        StatIdExceptHp::Spd => Some([(hit.target, Handler::ModifySpD, |hooks| {
+            hooks.modify_special_defense
+        })]),
         _ => None,
     };
     if let Some(asked) = asked {
-        let (modifier, changed) = modifier(battle, hit, &asked, &[]);
+        let name = hit.roll(battle, Question::DefenseOrder);
+        let (modifier, changed) = modifier(battle, hit, &asked, name)?;
         defense = modifier.apply(defense);
         if !changed.is_empty() {
             effects.extend(changed);
@@ -287,5 +282,5 @@ pub(super) fn defense_stat(
         [only] => step.by(only),
         _ => step,
     });
-    defense
+    Ok(defense)
 }

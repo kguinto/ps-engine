@@ -14,25 +14,18 @@
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
-//! The effects that can answer here are the field's weather and terrain, Helping Hand, a
-//! gem's condition, Metronome's condition, and the abilities and items ported with a hook for it
-//! (`effects.rs`): the user's, the target's for the attacking and defending stats and the
-//! final modifiers (such as a berry that halves a hit), and anyone's for the power and
-//! the final modifiers (Friend Guard), then a screen on the target's side (Reflect or
-//! Light Screen) last among the final modifiers. A battle stops before any other effect
-//! with code can be in play, so nothing else has to be asked.
+//! The power, the attacking and defending stats and the final modifiers are each one of
+//! Showdown's events, which the event runner runs (`event_runner.rs`): it asks the
+//! hook tables of the effects involved (`effects.rs`), the user's, the target's,
+//! anyone's on the field, the sides' and the field's, as each event does, and puts
+//! them in Showdown's order. Handlers still tied are settled by a roll named after the
+//! hit and the event: `power-order`, `attack-order`, `defense-order` and
+//! `damage-order` for the final modifiers. The weather's changes to damage and to the
+//! defending stat are made here. A battle stops before any other effect with code can
+//! be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
-//!
-//! Effects that change the same thing go by priority, then their holders' recorded
-//! speed. Showdown breaks a tie between different holders at the same priority and speed
-//! with a random order, which the harness records only for the final modifiers
-//! (`damage-order`). The engine keeps the order it gathered them in instead: the
-//! multipliers it has chain to the same result in either order, as two multipliers
-//! always do and each of these steps can have at most two from different holders at
-//! the same priority, and a second Fairy Aura adds nothing. An effect ported later that
-//! makes a third has to settle the tie as Showdown does.
 //!
 //! When the step's trace is on, each step is kept with its rounding and the effects that
 //! changed it ([`Steps`]), named as the harness names Showdown's, and the calculation goes
@@ -44,7 +37,7 @@ use ps_data::{Damage, MoveCategory};
 
 mod base_power;
 mod final_modifiers;
-mod screens;
+pub(crate) mod screens;
 mod stats;
 mod steps;
 
@@ -99,6 +92,15 @@ impl Hit<'_> {
     }
 }
 
+/// What the damage calculation has found of a hit by the time of its final modifiers.
+#[derive(Clone, Copy)]
+pub(crate) struct Landed {
+    /// Its type effectiveness in steps: 1 for super effective, -1 for resisted.
+    pub effectiveness: i8,
+    /// Whether it's a critical hit.
+    pub crit: bool,
+}
+
 /// The damage one hit does, before anything that stops or changes damage being dealt.
 ///
 /// # Errors
@@ -146,12 +148,12 @@ fn calculate(
     }
 
     let crit = crit(battle, hit, steps)?;
-    let power = base_power(battle, hit, steps);
+    let power = base_power(battle, hit, steps)?;
     if power == 0 {
         return Ok((0, crit));
     }
-    let attack = attack_stat(battle, hit, crit, steps);
-    let defense = defense_stat(battle, hit, crit, steps);
+    let attack = attack_stat(battle, hit, crit, steps)?;
+    let defense = defense_stat(battle, hit, crit, steps)?;
     // Showdown: trunc(trunc(trunc(trunc(2 * L / 5 + 2) * P * A) / D) / 50).
     let base = (2 * LEVEL / 5 + 2) * power * attack / defense.max(1) / 50;
     steps.push(Step::new("base-damage", None, base));
@@ -280,7 +282,11 @@ fn modify(
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));
         damage = burned;
     }
-    let (modifier, effects) = final_modifier(battle, hit, steps, crit)?;
+    let landed = Landed {
+        effectiveness: steps,
+        crit,
+    };
+    let (modifier, effects) = final_modifier(battle, hit, landed)?;
     let after_final = modifier.apply(damage);
     calculation.push(changed("final", damage, after_final, modifier, effects));
     damage = after_final;

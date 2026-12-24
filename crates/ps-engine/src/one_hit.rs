@@ -26,6 +26,7 @@
 //! and last the check for effects waiting to act.
 
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use ps_data::SelfSwitch;
 
@@ -37,11 +38,12 @@ use crate::damage::{self, Hit};
 use crate::drag;
 use crate::drain_and_recoil;
 use crate::effects;
+use crate::event_runner;
 use crate::hit_immunity;
 use crate::moves::{self, AttackHooks, counter, substitute};
 use crate::side_effects;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, LineKind, PokemonId, StepError, Tag};
+use crate::{Arg, Effect, Handler, LineKind, PokemonId, Question, StepError, Tag};
 
 /// One hit on every target, returning each target it did damage to, even 0, with the
 /// HP it took, or `None` if the hit affected none of them and failed, which ends the
@@ -70,7 +72,7 @@ pub(crate) fn hit(
     // target's substitute, which takes the hit instead.
     let mut behind = Vec::with_capacity(all.len());
     for hit in &all {
-        try_primary_hit(battle, hit);
+        try_primary_hit(battle, hit)?;
         behind.push(substitute::hit(battle, attack, hit)?);
     }
     let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
@@ -158,17 +160,18 @@ pub(crate) fn hit(
 }
 
 /// What the user's effects do as it's about to hit a target, before the damage is
-/// worked out: Showdown's `TryPrimaryHit`, as a gem is used up.
-fn try_primary_hit(battle: &mut Battle<'_>, hit: &Hit<'_>) {
-    for (effect, hooks) in effects::of(battle, hit.user) {
-        if let Some(hook) = hooks.source_try_primary_hit
-            && effects::still_has(battle, hit.user, effect)
-        {
-            let holder = Bearer::Pokemon(hit.user);
-            battle.trace_handler(effect, holder, Handler::SourceTryPrimaryHit);
-            hook(battle, hit.user, hit);
-        }
-    }
+/// worked out: Showdown's `TryPrimaryHit`, as a gem is used up, run by the event runner
+/// (`event_runner.rs`). The target's substitute's handler comes after them, at priority
+/// -1, and is asked on its own (`moves/substitute.rs`).
+fn try_primary_hit(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
+    let found = event_runner::on_pokemon(battle, hit.user, Handler::SourceTryPrimaryHit, |hooks| {
+        hooks.source_try_primary_hit.map(|hook| (0, hook))
+    });
+    let name = hit.roll(battle, Question::PrimaryHitOrder);
+    battle.run_event(name, found, |battle, handler| {
+        (handler.hook)(battle, hit.user, hit)?;
+        Ok(ControlFlow::Continue(()))
+    })
 }
 
 /// What the damage calculation gives for each target of a hit.

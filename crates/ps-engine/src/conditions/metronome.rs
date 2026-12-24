@@ -18,10 +18,10 @@
 use super::{At, ConditionHooks, Metronome, Volatile};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::damage::Hit;
-use crate::effects::Gathered;
+use crate::damage::{Hit, Landed};
+use crate::effects::{Hooks, ModifierResult, ModifyDamage};
 use crate::moves::Usable;
-use crate::{Effect, ItemId, PokemonId, two_turn};
+use crate::{ItemId, PokemonId, two_turn};
 
 /// What the condition does beyond counting and strengthening attacks.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
@@ -77,27 +77,24 @@ pub(crate) fn try_move(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable
     }
 }
 
-/// The condition's handler among the final modifiers to damage, if its holder has it.
-pub(crate) fn damage_handler(battle: &Battle<'_>, user: PokemonId) -> Option<Gathered<DamageRun>> {
-    battle.state.pokemon(user).volatiles().get::<Metronome>()?;
-    Some(Gathered {
-        holder: user,
-        effect: Effect::Item(item()),
+/// What the condition does to its holder's attacks: one of the final modifiers to
+/// damage, at priority 0.
+pub(crate) const EVENTS: Hooks = Hooks {
+    modify_damage: Some(ModifyDamage {
         priority: 0,
-        sub_order: 2,
-        hook: boost,
-    })
-}
+        run: boost,
+    }),
+    ..Hooks::NONE
+};
 
-/// How a final modifier to damage is worked out (`effects::ModifyDamage`).
-pub(crate) type DamageRun = fn(&mut Battle<'_>, PokemonId, &Hit<'_>, i8) -> Option<Modifier>;
-
-fn boost(battle: &mut Battle<'_>, holder: PokemonId, _: &Hit<'_>, _: i8) -> Option<Modifier> {
-    let state = battle
-        .state
-        .pokemon(holder)
-        .volatiles()
-        .get::<Metronome>()?;
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every handler in a calculation can stop the battle"
+)]
+fn boost(battle: &mut Battle<'_>, holder: PokemonId, _: &Hit<'_>, _: Landed) -> ModifierResult {
+    let Some(state) = battle.state.pokemon(holder).volatiles().get::<Metronome>() else {
+        return Ok(None);
+    };
     let count = usize::from(state.num_consecutive.min(5));
-    (count > 0).then(|| Modifier::of(BOOSTS[count]))
+    Ok((count > 0).then(|| Modifier::of(BOOSTS[count])))
 }
