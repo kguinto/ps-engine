@@ -4,7 +4,9 @@
 // matter. The engine only rolls for ties that matter, so the two can't share one list
 // of numbers for them. Instead, each order is recorded under the engine's name for that
 // moment, such as "t3:after-p2a:move-order", and given to the engine by name. Random
-// targets work the same way.
+// targets work the same way. Ties within an effect are named after it, as
+// "t3:p1a:bulletseed:after-hits:effect-order", or for the effects that react once an item
+// has been used, after the item and its user: "t3:p2a:airballoon:after-use-item:effect-order".
 //
 // A moment is counted whenever it comes up, tied or not. Otherwise a tie early in a turn
 // would change the names of later ones. Ties at moments without a name are recorded too,
@@ -343,7 +345,7 @@ export class Names {
         target: never,
         source: never,
         effect: never,
-        _value: never,
+        value: never,
         _on: never,
         fast: never,
       ) => {
@@ -364,6 +366,10 @@ export class Names {
           name = `${n > 1 ? `${slot}:${id}#${n}` : `${slot}:${id}`}:move-aborted:effect-order`;
         } else if (event === 'AfterMega') {
           name = this.#now('effect-order');
+        } else if (event === 'AfterUseItem' && isPokemon(target) && (target as Pokemon).isActive) {
+          // Named after the item that was used and its user, as Showdown passes the item.
+          // Counted here, whether or not anything handles the event, as the engine counts.
+          name = this.#afterUseItem((target as Pokemon).getSlot(), effectId(value));
         } else if (event === 'ModifyDamage' && use && isPokemon(source)) {
           const hit = use.stage?.startsWith('hit') ? use.stage : null;
           name = [use.name, (source as Pokemon).getSlot(), hit, 'damage-order']
@@ -374,6 +380,12 @@ export class Names {
         return this.#sortingWith(this.#handlerSorting(event, name), run);
       },
     );
+  }
+
+  /** The name for the effects that react once an item has been used, counting it. */
+  #afterUseItem(user: string, item: string): string {
+    const n = this.#count(`${user}:${item}:after-use-item`);
+    return `${user}:${item}${n > 1 ? `#${n}` : ''}:after-use-item:effect-order`;
   }
 
   #handlerSorting(event: string, name: string | null): Sorting {
