@@ -33,6 +33,7 @@ t3:p1a:bulletseed:after-hits:effect-order
 t3:p1a:bulletseed:after-move:effect-order
 t3:p1a:phantomforce:move-aborted:effect-order
 t3:p2a:airballoon:after-use-item:effect-order
+t3:p1a:explosion:try-move:effect-order
 
 # Attacks
 t3:p1a:rockslide:p2b:accuracy

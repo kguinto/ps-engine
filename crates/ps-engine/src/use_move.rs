@@ -125,7 +125,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
-    let after = after_move_name(battle, position, name, occurrence);
+    let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
+    let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
     moves::modify_move(battle, &usable, user);
     write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
@@ -140,7 +141,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         || (own_try_move.is_none_or(|try_move| {
             battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::TryMove);
             try_move(battle, user, id, action.target)
-        }) && move_result::try_move(battle, user, &usable)?);
+        }) && move_result::try_move(battle, user, &usable, try_move_name)?);
     if goes_on && aim.shown.is_some() {
         battle.self_destruct(&usable, user);
     }
@@ -264,12 +265,14 @@ fn reach(
     })
 }
 
-/// The name of the check for effects that act once the move is done.
-fn after_move_name(
+/// The name of a tie between effects at a stage of the move: as it's about to be used,
+/// or once it's done.
+fn stage_name(
     battle: &Battle<'_>,
     position: Position,
     name: crate::EffectName,
     occurrence: u8,
+    stage: Stage,
 ) -> RollId {
     RollId {
         turn: battle.state.turn(),
@@ -278,7 +281,7 @@ fn after_move_name(
             effect: name,
             target: None,
             hit: None,
-            stage: Some(Stage::AfterMove),
+            stage: Some(stage),
         }),
         occurrence,
         question: Question::EffectOrder,

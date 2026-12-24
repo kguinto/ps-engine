@@ -24,7 +24,8 @@
 //! numbered by Showdown. Ties within an effect are named after it and its part:
 //! `t3:p1a:bulletseed:after-hits:effect-order`, or
 //! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once
-//! an item has been used.
+//! an item has been used, or `t3:p1a:explosion:try-move:effect-order` for those that
+//! check whether a move can be used.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -248,8 +249,8 @@ pub enum RollTarget {
     Position(Position),
 }
 
-/// The parts of an effect after it has done what it does: of a move after its hits, of a
-/// move stopped before it was used, and of an item once it has been used.
+/// The parts of an effect around what it does: of a move as it's about to be used, after
+/// its hits, or stopped before it was used, and of an item once it has been used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Stage {
     /// After the last hit.
@@ -263,6 +264,9 @@ pub enum Stage {
     /// allies' effects react to it: `t3:p2a:airballoon:after-use-item:effect-order`.
     /// The effect is the item, and its user is whoever held it.
     AfterUseItem,
+    /// After the move's `move` line, as effects such as Damp check whether it can be
+    /// used: Showdown's `TryMove`. `t3:p1a:explosion:try-move:effect-order`.
+    TryMove,
 }
 
 /// A stat that can be raised and lowered in battle.
@@ -493,6 +497,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::AfterMove) => f.write_str(":after-move")?,
             Some(Stage::MoveAborted) => f.write_str(":move-aborted")?,
             Some(Stage::AfterUseItem) => f.write_str(":after-use-item")?,
+            Some(Stage::TryMove) => f.write_str(":try-move")?,
         }
     }
     Ok(())
@@ -573,6 +578,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "after-move" => Some(Stage::AfterMove),
             "move-aborted" => Some(Stage::MoveAborted),
             "after-use-item" => Some(Stage::AfterUseItem),
+            "try-move" => Some(Stage::TryMove),
             _ => None,
         });
         if stage.is_some() {

@@ -447,6 +447,7 @@
     "attack/damage-rounded-to-zero-deals-one": "match",
     "attack/damage-with-stat-stages": "match",
     "attack/damp-and-metronome": "match",
+    "attack/damp-holders-tied-for-speed": "match",
     "attack/draco-meteor-at-the-lowest-stage": "match",
     "attack/dragon-darts-hits-each-foe-once": "match",
     "attack/drain-heals-user": "match",

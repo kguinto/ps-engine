@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 450 of 1559 |
-| Battle engine scenarios matched | 197 of 197 |
+| Scenarios matched | 451 of 1560 |
+| Battle engine scenarios matched | 198 of 198 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 47 of 47 |
-| &emsp;in `attack/` | 109 of 109 |
+| &emsp;in `attack/` | 110 of 110 |
 | &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 253 of 1362 |
 | &emsp;in `ability/` | 57 of 427 |
@@ -1169,6 +1169,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/damage-rounded-to-zero-deals-one | match |
 | attack/damage-with-stat-stages | match |
 | attack/damp-and-metronome | match |
+| attack/damp-holders-tied-for-speed | match |
 | attack/draco-meteor-at-the-lowest-stage | match |
 | attack/dragon-darts-hits-each-foe-once | match |
 | attack/drain-heals-user | match |
