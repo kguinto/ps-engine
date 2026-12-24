@@ -13,7 +13,7 @@
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects::{Hooks, Residual};
-use crate::{AbilityId, Arg, Effect, ItemId, LineKind, PokemonId};
+use crate::{AbilityId, Arg, Effect, ItemId, PokemonId};
 
 pub(super) const HOOKS: Hooks = Hooks {
     residual: Some(Residual {
@@ -30,11 +30,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 fn heal(battle: &mut Battle<'_>, holder: PokemonId) {
     let ripen = AbilityId::new("ripen").expect("an ability");
     if battle.state.pokemon(holder).ability() == ripen {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Effect(Effect::Ability(ripen)),
-        ];
-        battle.add(LineKind::Activate, args);
+        battle.add_activate(holder, Arg::Effect(Effect::Ability(ripen)));
     }
     let max = u32::from(battle.state.pokemon(holder).stats().hp);
     let item = Effect::Item(ItemId::new("leftovers").expect("an item"));

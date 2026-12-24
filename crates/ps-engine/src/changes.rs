@@ -91,14 +91,10 @@ impl Battle<'_> {
         amount: u32,
         cause: Option<(Effect, PokemonId)>,
     ) -> Result<u32, StepError> {
-        let mut tags = Vec::new();
-        if let Some((effect, source)) = cause {
-            tags.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
-            if source != target || matches!(effect, Effect::Ability(_)) {
-                let of = Arg::Pokemon(self.pokemon_ref(source));
-                tags.push(Arg::Tag(Tag::Of, Some(Box::new(of))));
-            }
-        }
+        let tags = cause.map_or_else(Vec::new, |(effect, source)| {
+            let names_own = matches!(effect, Effect::Ability(_));
+            self.cause_tags(Arg::Effect(effect), source, target, names_own)
+        });
         self.take_hp(target, amount, cause.map(|(effect, _)| effect), tags)
     }
 
@@ -110,7 +106,7 @@ impl Battle<'_> {
         amount: u32,
         id: MoveId,
     ) -> Result<u32, StepError> {
-        let from = Arg::Tag(Tag::From, Some(Box::new(Arg::MoveCondition(id))));
+        let from = Arg::from_arg(Arg::MoveCondition(id));
         self.take_hp(target, amount, Some(Effect::Move(id)), vec![from])
     }
 
@@ -125,10 +121,7 @@ impl Battle<'_> {
         by_move: MoveId,
     ) -> Result<u32, StepError> {
         let tags = vec![
-            Arg::Tag(
-                Tag::From,
-                Some(Box::new(Arg::Effect(Effect::Move(by_move)))),
-            ),
+            Arg::from_effect(Effect::Move(by_move)),
             Arg::Tag(Tag::PartiallyTrapped, None),
         ];
         let cause = crate::conditions::partiallytrapped::effect();
@@ -161,10 +154,7 @@ impl Battle<'_> {
         if hp == 0 {
             self.queue_faint(target);
         }
-        let mut args = vec![
-            Arg::Pokemon(self.pokemon_ref(target)),
-            Arg::Hp(self.hp_info(target)),
-        ];
+        let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
         args.extend(tags);
         self.add_with_hp(target, LineKind::Damage, args);
         Ok(dealt)
@@ -240,15 +230,8 @@ impl Battle<'_> {
             HealedBy::Effect(effect) => Arg::Effect(effect),
             HealedBy::MoveCondition(id) => Arg::MoveCondition(id),
         };
-        let mut args = vec![
-            Arg::Pokemon(self.pokemon_ref(target)),
-            Arg::Hp(self.hp_info(target)),
-            Arg::Tag(Tag::From, Some(Box::new(from))),
-        ];
-        if source != target {
-            let of = Arg::Pokemon(self.pokemon_ref(source));
-            args.push(Arg::Tag(Tag::Of, Some(Box::new(of))));
-        }
+        let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
+        args.extend(self.cause_tags(from, source, target, false));
         self.add_with_hp(target, LineKind::Heal, args);
         healed - hp
     }
@@ -339,14 +322,11 @@ impl Battle<'_> {
             return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
         };
         let args = vec![
-            Arg::Pokemon(self.pokemon_ref(pokemon)),
+            self.pokemon_arg(pokemon),
             Arg::Effect(Effect::Ability(ability)),
             Arg::Effect(Effect::Ability(old)),
-            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
-            Arg::Tag(
-                Tag::Of,
-                Some(Box::new(Arg::Pokemon(self.pokemon_ref(source)))),
-            ),
+            Arg::from_effect(effect),
+            Arg::of(self.pokemon_arg(source)),
         ];
         self.add(LineKind::Ability, args);
         self.write_ability(pokemon, ability);
@@ -384,11 +364,8 @@ impl Battle<'_> {
     fn started_by(&self, what: Arg, source: PokemonId, effect: Effect) -> Vec<Arg> {
         let mut args = vec![what];
         if matches!(effect, Effect::Ability(_)) {
-            args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
-            args.push(Arg::Tag(
-                Tag::Of,
-                Some(Box::new(Arg::Pokemon(self.pokemon_ref(source)))),
-            ));
+            args.push(Arg::from_effect(effect));
+            args.push(Arg::of(self.pokemon_arg(source)));
         }
         args
     }

@@ -19,7 +19,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, FlashFire, Volatile};
 use crate::effects::{Hooks, ModifyStat};
 use crate::moves::Usable;
-use crate::{Arg, LineKind, PokemonId, TypeName};
+use crate::{Arg, PokemonId, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_hit: Some(|battle, holder, usable, user| {
@@ -41,11 +41,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                     return Ok(false);
                 }
                 battle.start_volatile(holder, Volatile::FlashFire(FlashFire {}), None);
-                let args = vec![
-                    Arg::Pokemon(battle.pokemon_ref(holder)),
-                    Arg::Effect(ability),
-                ];
-                battle.add(LineKind::VolatileStart, args);
+                battle.add_start(holder, Arg::Effect(ability));
                 Ok(true)
             },
         )

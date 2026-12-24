@@ -24,7 +24,7 @@ use crate::Handler;
 use crate::battle::Battle;
 use crate::effects;
 use crate::trace::Bearer;
-use crate::{Arg, BoostStat, Effect, LineKind, PokemonId, StepError, Tag};
+use crate::{Arg, BoostStat, Effect, LineKind, PokemonId, StepError};
 
 /// A change to stats that the target's effects may alter before it's made.
 pub(crate) struct Attempt {
@@ -105,7 +105,7 @@ impl Battle<'_> {
             };
             let line = |battle: &Self| {
                 vec![
-                    Arg::Pokemon(battle.pokemon_ref(target)),
+                    battle.pokemon_arg(target),
                     Arg::Stat(stat),
                     Arg::Number(i32::from(by)),
                 ]
@@ -116,23 +116,23 @@ impl Battle<'_> {
                     // Showdown names the stage the stat ends at, whatever the change.
                     Effect::Move(_) if crate::moves::bellydrum::sets_boost(effect) => {
                         let args = vec![
-                            Arg::Pokemon(self.pokemon_ref(target)),
+                            self.pokemon_arg(target),
                             Arg::Stat(stat),
                             Arg::Number(i32::from(after)),
-                            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))),
+                            Arg::from_effect(effect),
                         ];
                         self.add(LineKind::SetBoost, args);
                     }
                     Effect::Move(_) => self.add(kind, line(self)),
                     Effect::Item(_) => {
                         let mut args = line(self);
-                        args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
+                        args.push(Arg::from_effect(effect));
                         self.add(kind, args);
                     }
                     Effect::Ability(_) | Effect::Condition(_) => {
                         if matches!(effect, Effect::Ability(_)) && !shown {
                             let args = vec![
-                                Arg::Pokemon(self.pokemon_ref(target)),
+                                self.pokemon_arg(target),
                                 Arg::Effect(effect),
                                 Arg::Text("boost".into()),
                             ];

@@ -9,7 +9,7 @@
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::status_guards::{Attempt, Guard, Refusal};
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId};
 
 pub(super) const HOOKS: Hooks = Hooks {
     ally_stop_starting: Some(Guard {
@@ -21,12 +21,9 @@ pub(super) const HOOKS: Hooks = Hooks {
 
 fn refuse(battle: &mut Battle<'_>, holder: PokemonId, attempt: &Attempt) -> Refusal {
     let sweet_veil = Effect::Ability(AbilityId::new("sweetveil").expect("an ability"));
-    let of = Arg::Tag(
-        Tag::Of,
-        Some(Box::new(Arg::Pokemon(battle.pokemon_ref(holder)))),
-    );
+    let of = Arg::of(battle.pokemon_arg(holder));
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(attempt.target)),
+        battle.pokemon_arg(attempt.target),
         Arg::Effect(sweet_veil),
         of,
     ];

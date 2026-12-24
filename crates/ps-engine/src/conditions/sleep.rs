@@ -15,8 +15,8 @@ use crate::conditions::Status;
 use crate::id::status_condition;
 use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, Handler, LineKind, Moment, PokemonId, Question, RollId,
-    RollValue, StatusId, StepError,
+    AbilityId, Arg, Effect, EffectMoment, Handler, Moment, PokemonId, Question, RollId, RollValue,
+    StatusId, StepError,
 };
 
 /// Rolls how long a Pokémon that has just fallen asleep sleeps: Showdown's `onStart` for
@@ -86,10 +86,6 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId) -> bool {
         battle.cure_status(user);
         return false;
     }
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Text("slp".into()),
-    ];
-    battle.add(LineKind::Cant, args);
+    battle.add_cant(user, Arg::Text("slp".into()));
     true
 }

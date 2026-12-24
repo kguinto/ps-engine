@@ -51,10 +51,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 continue;
             }
             if two_turn::dodges(battle, &perish_song, user, pokemon) {
-                let args = vec![
-                    Arg::Pokemon(battle.pokemon_ref(user)),
-                    Arg::Pokemon(battle.pokemon_ref(pokemon)),
-                ];
+                let args = vec![battle.pokemon_arg(user), battle.pokemon_arg(pokemon)];
                 battle.add(LineKind::Miss, args);
                 worked = true;
                 continue;
@@ -122,7 +119,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 /// Says how many turns a Pokémon has left: `-start|p1a: Gengar|perish2`.
 fn count(battle: &mut Battle<'_>, pokemon: PokemonId, left: u8, silent: bool) {
     let mut args = vec![
-        Arg::Pokemon(battle.pokemon_ref(pokemon)),
+        battle.pokemon_arg(pokemon),
         Arg::Text(format!("perish{left}").into()),
     ];
     if silent {

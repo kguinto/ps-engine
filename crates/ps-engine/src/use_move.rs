@@ -53,8 +53,8 @@ use crate::targets;
 use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId,
-    Position, Question, RollId, Stage, StepError, Tag,
+    Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, Moment, MoveId, PokemonId, Position,
+    Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -142,7 +142,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     if goes_on && aim.targets.is_empty() {
         battle.attr_last_move(Tag::NoTarget, None)?;
-        battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
+        battle.add_fail(user);
     }
     // A move with no target ends here, as does one that's stopped or fails its own check.
     if !goes_on || aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user)?
@@ -348,17 +348,17 @@ fn write_move_line(
     aim: &targets::Aim,
     locked: bool,
 ) {
-    let shown = aim.shown.map_or(Arg::Text("null".into()), |shown| {
-        Arg::Pokemon(battle.pokemon_ref(shown))
-    });
+    let shown = aim
+        .shown
+        .map_or(Arg::Text("null".into()), |shown| battle.pokemon_arg(shown));
     let mut args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::Effect(Effect::Move(id)),
         shown,
     ];
     if locked {
         let from = Effect::Condition(ConditionId::new("lockedmove").expect("a condition"));
-        args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(from)))));
+        args.push(Arg::from_effect(from));
     }
     battle.add_move_line(args);
 }
@@ -367,11 +367,7 @@ fn write_move_line(
 /// `move` line names it (`targets.rs`).
 fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
     if let Some((holder, ability)) = aim.drawn_by {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Effect(Effect::Ability(ability)),
-        ];
-        battle.add(LineKind::Activate, args);
+        battle.add_activate(holder, Arg::Effect(Effect::Ability(ability)));
     }
 }
 

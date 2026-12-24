@@ -55,11 +55,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 brought_down = true;
             }
             if brought_down {
-                let args = vec![
-                    Arg::Pokemon(battle.pokemon_ref(pokemon)),
-                    Arg::Effect(condition.effect()),
-                ];
-                battle.add(LineKind::Activate, args);
+                battle.add_activate(pokemon, Arg::Effect(condition.effect()));
             }
         }
         Ok(true)
@@ -105,7 +101,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -
     }
     let gravity = Effect::Move(MoveId::new("gravity").expect("Gravity is a move"));
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::Effect(gravity),
         Arg::Effect(Effect::Move(id)),
     ];

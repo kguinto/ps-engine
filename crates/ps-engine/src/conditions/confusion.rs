@@ -64,11 +64,7 @@ pub(crate) fn try_start(
         return Ok(refusal.into());
     }
     battle.start_volatile(target, Volatile::Confusion(Confusion { time: 0 }), None);
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(target)),
-        Arg::Text(ID.into()),
-    ];
-    battle.add(LineKind::VolatileStart, args);
+    battle.add_start(target, Arg::Text(ID.into()));
     let Some(position) = battle.state.position(target) else {
         return Ok(Outcome::Started);
     };
@@ -100,7 +96,7 @@ pub(crate) fn stops_move(
     let effect = Effect::Condition(ConditionId::new(ID).expect("a condition"));
     battle.trace_handler(effect, Bearer::Pokemon(user), Handler::BeforeMove);
     set_time(battle, user, time);
-    let me = Arg::Pokemon(battle.pokemon_ref(user));
+    let me = battle.pokemon_arg(user);
     if time == 0 {
         battle.remove_condition(super::At::Volatile(user, ID));
         battle.add(LineKind::VolatileEnd, vec![me, Arg::Text(ID.into())]);

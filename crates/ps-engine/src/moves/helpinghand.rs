@@ -11,7 +11,7 @@ use super::MoveHooks;
 use crate::arithmetic::Modifier;
 use crate::conditions::{ConditionHooks, HelpingHand, Volatile};
 use crate::effects::{BasePower, Hooks};
-use crate::{Arg, LineKind, Tag};
+use crate::{Arg, LineKind};
 
 /// What the condition does beyond strengthening a move: it lasts until the end of the
 /// turn, and ends saying nothing.
@@ -43,14 +43,11 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             battle.start_volatile(target, Volatile::HelpingHand(HelpingHand {}), Some(1));
         }
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
+            battle.pokemon_arg(target),
             Arg::Effect(crate::Effect::Move(
                 crate::MoveId::new("helpinghand").expect("Helping Hand is a move"),
             )),
-            Arg::Tag(
-                Tag::Of,
-                Some(Box::new(Arg::Pokemon(battle.pokemon_ref(user)))),
-            ),
+            Arg::of(battle.pokemon_arg(user)),
         ];
         battle.add(LineKind::SingleTurn, args);
         Ok(true)

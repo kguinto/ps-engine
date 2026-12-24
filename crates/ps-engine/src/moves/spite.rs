@@ -34,7 +34,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         battle.set_pp(target, last, pp - taken);
         let spite = MoveId::new("spite").expect("Spite is a move");
         let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
+            battle.pokemon_arg(target),
             Arg::Effect(Effect::Move(spite)),
             Arg::Effect(Effect::Move(last)),
             Arg::Number(i32::from(taken)),

@@ -21,7 +21,7 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, SideCondition, ToxicSpikes};
 use crate::grounded::Grounded;
-use crate::{Arg, Effect, LineKind, PokemonId, StepError, Tag, TypeName};
+use crate::{Arg, Effect, LineKind, PokemonId, StepError, TypeName};
 
 /// The most layers there can be.
 const MOST: u8 = 2;
@@ -75,12 +75,8 @@ pub(crate) fn switch_in(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(
     if types.contains(&TypeName::Poison) {
         let side = pokemon.side;
         let spikes = Effect::Move(crate::MoveId::new("toxicspikes").expect("a move"));
-        let of = Arg::Pokemon(battle.pokemon_ref(pokemon));
-        let args = vec![
-            Arg::Side(side),
-            Arg::Effect(spikes),
-            Arg::Tag(Tag::Of, Some(Box::new(of))),
-        ];
+        let of = battle.pokemon_arg(pokemon);
+        let args = vec![Arg::Side(side), Arg::Effect(spikes), Arg::of(of)];
         battle.add(LineKind::SideEnd, args);
         battle.remove_condition(At::Side(side, "toxicspikes"));
         return Ok(());

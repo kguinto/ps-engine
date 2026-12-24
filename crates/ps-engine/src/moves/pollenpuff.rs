@@ -30,10 +30,7 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
             target,
             u16::try_from(healed).expect("it's at most the maximum"),
         );
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(target)),
-            Arg::Hp(battle.hp_info(target)),
-        ];
+        let args = vec![battle.pokemon_arg(target), Arg::Hp(battle.hp_info(target))];
         battle.add_with_hp(target, LineKind::Heal, args);
         Ok(())
     }),

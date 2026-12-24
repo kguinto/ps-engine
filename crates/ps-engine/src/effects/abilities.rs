@@ -79,7 +79,7 @@ use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::moves::Usable;
 use crate::stat_changes::Attempt;
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, Tag, TypeName};
+use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, TypeName};
 
 /// What an ability does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
@@ -182,13 +182,13 @@ fn blocks_intimidate(battle: &mut Battle<'_>, holder: PokemonId, attempt: &mut A
     }
     attempt.changes.retain(|&(stat, _)| stat != BoostStat::Atk);
     let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
-    let of = Arg::Pokemon(battle.pokemon_ref(holder));
+    let of = battle.pokemon_arg(holder);
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(holder)),
+        battle.pokemon_arg(holder),
         Arg::Text("unboost".into()),
         Arg::Stat(BoostStat::Atk),
-        Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(ability)))),
-        Arg::Tag(Tag::Of, Some(Box::new(of))),
+        Arg::from_effect(ability),
+        Arg::of(of),
     ];
     battle.add(LineKind::Fail, args);
 }
@@ -217,10 +217,7 @@ fn absorb(
     }
     let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
     if !act(battle, holder, user, ability)? {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(ability)))),
-        ];
+        let args = vec![battle.pokemon_arg(holder), Arg::from_effect(ability)];
         battle.add(LineKind::Immune, args);
     }
     Ok(false)

@@ -14,18 +14,14 @@ use crate::battle::Battle;
 use crate::effects::{Hook, Hooks};
 use crate::set_status::move_status;
 use crate::status_guards::{Attempt, Guard, Refusal, Starting};
-use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StatusId, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StatusId};
 
 pub(super) const HOOKS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
             if battle.state.pokemon(holder).status() == Some(StatusId::Slp) {
-                let args = vec![
-                    Arg::Pokemon(battle.pokemon_ref(holder)),
-                    Arg::Effect(insomnia()),
-                ];
-                battle.add(LineKind::Activate, args);
+                battle.add_activate(holder, Arg::Effect(insomnia()));
                 battle.cure_status(holder);
             }
             Ok(())
@@ -45,8 +41,8 @@ fn insomnia() -> Effect {
 fn refuse(battle: &mut Battle<'_>, holder: PokemonId, attempt: &Attempt) -> Refusal {
     let yawn = attempt.what == Starting::Volatile("yawn");
     if yawn || move_status(battle, attempt.effect).is_some() {
-        let from = Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(insomnia()))));
-        let args = vec![Arg::Pokemon(battle.pokemon_ref(holder)), from];
+        let from = Arg::from_effect(insomnia());
+        let args = vec![battle.pokemon_arg(holder), from];
         battle.add(LineKind::Immune, args);
     }
     if yawn { Refusal::Quiet } else { Refusal::Loud }

@@ -22,7 +22,7 @@ use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Ingrain, Volatile};
 use crate::trace::Bearer;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+use crate::{Arg, Effect, MoveId, PokemonId};
 
 fn id() -> MoveId {
     MoveId::new("ingrain").expect("Ingrain is a move")
@@ -36,11 +36,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(false);
         }
         battle.start_volatile(user, Volatile::Ingrain(Ingrain {}), None);
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Effect(Effect::Move(id())),
-        ];
-        battle.add(LineKind::VolatileStart, args);
+        battle.add_start(user, Arg::Effect(Effect::Move(id())));
         Ok(true)
     },
 };
@@ -66,11 +62,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     drag_out: Some(|battle, holder| {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(holder)),
-            Arg::Effect(Effect::Move(id())),
-        ];
-        battle.add(LineKind::Activate, args);
+        battle.add_activate(holder, Arg::Effect(Effect::Move(id())));
         false
     }),
 };

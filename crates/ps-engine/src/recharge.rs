@@ -58,7 +58,7 @@ pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId) {
     }
     let condition = Volatile::MustRecharge(MustRecharge {});
     battle.start_volatile(user, condition, Some(TURNS));
-    let args = vec![Arg::Pokemon(battle.pokemon_ref(user))];
+    let args = vec![battle.pokemon_arg(user)];
     battle.add(LineKind::MustRecharge, args);
 }
 
@@ -77,10 +77,6 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
         )));
     }
     battle.remove_condition(At::Volatile(user, ID));
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Text("recharge".into()),
-    ];
-    battle.add(LineKind::Cant, args);
+    battle.add_cant(user, Arg::Text("recharge".into()));
     Ok(())
 }

@@ -6,7 +6,7 @@
 //! Clear Body, it lets its holder lower its own accuracy.
 
 use crate::effects::{Hooks, TryBoost};
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, Tag};
+use crate::{AbilityId, Arg, BoostStat, Effect, LineKind};
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_boost: Some(TryBoost {
@@ -24,13 +24,13 @@ pub(super) const HOOKS: Hooks = Hooks {
             }
             let keen_eye = AbilityId::new("keeneye").expect("an ability");
             let from = Arg::Effect(Effect::Ability(keen_eye));
-            let of = Arg::Pokemon(battle.pokemon_ref(holder));
+            let of = battle.pokemon_arg(holder);
             let args = vec![
-                Arg::Pokemon(battle.pokemon_ref(holder)),
+                battle.pokemon_arg(holder),
                 Arg::Text("unboost".into()),
                 Arg::Stat(BoostStat::Accuracy),
-                Arg::Tag(Tag::From, Some(Box::new(from))),
-                Arg::Tag(Tag::Of, Some(Box::new(of))),
+                Arg::from_arg(from),
+                Arg::of(of),
             ];
             battle.add(LineKind::Fail, args);
             Ok(())

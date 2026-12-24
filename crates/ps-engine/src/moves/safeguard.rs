@@ -18,7 +18,7 @@ use crate::conditions::{ConditionHooks, ConditionResidual, Safeguard, SideCondit
 use crate::set_status::plain_move;
 use crate::status_guards::{Attempt, Refusal, Starting};
 use crate::trace::Bearer;
-use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError};
+use crate::{AbilityId, Arg, Effect, Handler, MoveId, PokemonId, StepError};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -89,11 +89,7 @@ pub(crate) fn refuses(
     let effect = Effect::Move(MoveId::new("safeguard").expect("a move"));
     battle.trace_handler(effect, Bearer::Side(attempt.target.side), handler);
     if plain_move(battle, attempt.effect) {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(attempt.target)),
-            Arg::Effect(effect),
-        ];
-        battle.add(LineKind::Activate, args);
+        battle.add_activate(attempt.target, Arg::Effect(effect));
     }
     Ok(Some(Refusal::Quiet))
 }

@@ -32,7 +32,7 @@ use crate::send_out;
 use crate::state::RestOfTurn;
 use crate::{
     Arg, Choices, Effect, LineKind, Moment, PokemonId, Position, Question, SideChoice, SlotChoice,
-    StepError, Tag, self_switch, switch_in, turn,
+    StepError, self_switch, switch_in, turn,
 };
 
 /// Whether the turn is waiting for whom to revive with Revival Blessing.
@@ -70,12 +70,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     let args = vec![
         Arg::Pokemon(shown),
         Arg::Hp(battle.hp_info(revived)),
-        Arg::Tag(
-            Tag::From,
-            Some(Box::new(Arg::Effect(Effect::Move(
-                self_switch::revival_blessing(),
-            )))),
-        ),
+        Arg::from_effect(Effect::Move(self_switch::revival_blessing())),
     ];
     battle.add_with_hp(revived, LineKind::Heal, args);
     // Showdown takes the mark off its user's slot once the Pokémon is revived.

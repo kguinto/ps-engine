@@ -50,11 +50,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Ok(false);
         }
         battle.start_volatile(user, Volatile::Imprison(Imprison {}), None);
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Effect(Effect::Move(imprison())),
-        ];
-        battle.add(LineKind::VolatileStart, args);
+        battle.add_start(user, Arg::Effect(Effect::Move(imprison())));
         Ok(true)
     },
 };
@@ -98,7 +94,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -
         return false;
     }
     let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
+        battle.pokemon_arg(user),
         Arg::Effect(Effect::Move(imprison())),
         Arg::Effect(Effect::Move(id)),
     ];
