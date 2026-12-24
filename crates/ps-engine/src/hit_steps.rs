@@ -257,9 +257,10 @@ fn break_protection(
 /// A move's chance to hit out of 100, or `None` if it can't miss, as Showdown's
 /// `hitStepAccuracy`. Effects change it first, such as the user's Wide Lens and the
 /// target's Bright Powder (`ModifyAccuracy`), then its user's accuracy and its target's
-/// evasion change it by stage, which Keen Eye's holder ignores. A one-hit knockout move ignores them: it hits 30 times in
-/// 100, or Sheer Cold 20 for a user that isn't an Ice type. No Guard still makes any
-/// move hit.
+/// evasion change it by stage, which Keen Eye's holder ignores. A one-hit knockout move
+/// ignores them: it hits 30 times in 100, or Sheer Cold 20 for a user that isn't an Ice
+/// type. No Guard still makes any move hit, and so does Toxic used by a Poison type,
+/// once the effects have had their say.
 fn accuracy(
     battle: &Battle<'_>,
     usable: &Usable,
@@ -296,6 +297,17 @@ fn accuracy(
         return Ok(None);
     }
     let mut accuracy = modified(battle, usable, user, target)?.apply(u32::from(accuracy));
+    // Toxic by a Poison type: Showdown skips the `Accuracy` event for it from generation
+    // 8 on, which Champions is past, but runs `ModifyAccuracy` first.
+    if usable.id.as_str() == "toxic"
+        && battle
+            .state
+            .pokemon(user)
+            .types()
+            .contains(&TypeName::Poison)
+    {
+        return Ok(None);
+    }
     let mut net = i32::from(battle.state.pokemon(user).boosts().get(BoostStat::Accuracy));
     // Keen Eye makes its holder's moves ignore evasion, as Showdown's `onModifyMove`.
     if usable.data.ignore_evasion != Some(true) && !has(user, "keeneye") {
