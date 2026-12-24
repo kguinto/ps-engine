@@ -231,7 +231,7 @@ fn assault_vest_raises_special_defense_and_disables_status_moves() {
         ])),
     };
     let output = step(&state, &choices, Rolls::likeliest()).unwrap();
-    let defense = calculation_step(&output, "defence");
+    let defense = calculation_step(&output, "defense");
     assert_eq!(defense.effects, [item("assaultvest")]);
     assert_eq!(defense.modifier, Some(6144));
     // 130 × 1.5.

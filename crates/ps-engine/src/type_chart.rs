@@ -32,7 +32,7 @@ pub(crate) fn immune(patch: &Patch, attacking: TypeName, types: &[TypeName]) -> 
 }
 
 /// Whether any of these types can't have a status condition, as Showdown's
-/// `getImmunity` for a status: Electric types can't be paralysed, Fire types burned, Ice
+/// `getImmunity` for a status: Electric types can't be paralyzed, Fire types burned, Ice
 /// types frozen, and Poison and Steel types poisoned.
 pub(crate) fn immune_to_status(status: StatusId, types: &[TypeName]) -> bool {
     let immune: &[TypeName] = match status {

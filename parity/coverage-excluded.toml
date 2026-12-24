@@ -1430,7 +1430,7 @@ blocks = [
 
 [[excluded]]
 kind = "other-formats"
-reason = "only in an older generation, in a check the coverage rule doesn't recognise"
+reason = "only in an older generation, in a check the coverage rule doesn't recognize"
 blocks = [
   { effect = "engine:battle", callback = "getCallback", code = '&& (effect.effectType === "Ability" || effect.effectType === "Status" && effect.id.split(":")[0] === "ability")' },
   { effect = "engine:battle", callback = "getCallback", code = '{ callback = this.turn === 0 ? effect.onAfterEntryHazard : void 0; }' },
@@ -2056,7 +2056,7 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "no move uses its user's defence against itself (`overrideDefensivePokemon`)"
+reason = "no move uses its user's defense against itself (`overrideDefensivePokemon`)"
 blocks = [
   { effect = "engine:actions", callback = "getDamage", code = '? source' },
 ]

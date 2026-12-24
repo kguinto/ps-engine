@@ -3,7 +3,7 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, paralysing, burning or putting to sleep, as Thunder Wave, Will-O-Wisp and Spore
+//! user, paralyzing, burning or putting to sleep, as Thunder Wave, Will-O-Wisp and Spore
 //! do, and forcing the target out, as Roar does, aimed at one Pokémon. Powder moves such
 //! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
 //! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
