@@ -6,16 +6,16 @@
 
 | | |
 |---|---|
-| Scenarios matched | 403 of 1558 |
-| Battle engine scenarios matched | 186 of 196 |
+| Scenarios matched | 407 of 1559 |
+| Battle engine scenarios matched | 189 of 197 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 42 of 47 |
-| &emsp;in `attack/` | 103 of 108 |
+| &emsp;in `attack/` | 106 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 217 of 1362 |
+| Effect scenarios matched | 218 of 1362 |
 | &emsp;in `ability/` | 56 of 427 |
 | &emsp;in `item/` | 41 of 152 |
-| &emsp;in `move/` | 110 of 635 |
+| &emsp;in `move/` | 111 of 635 |
 | &emsp;in `condition/` | 10 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
@@ -28,9 +28,9 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 | | Run by a scenario | Verified |
 |---|---|---|
 | Battle engine methods run in full | 331 of 331 | 234 of 331 |
-| Battle engine blocks not run | 0 | 205 |
+| Battle engine blocks not run | 0 | 203 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 58 of 63 |
-| Effects tested in full | 665 of 665 | 86 of 665 |
+| Effects tested in full | 665 of 665 | 87 of 665 |
 
 ## Effects ported
 
@@ -38,10 +38,10 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 164 | 14 | 629 | 807 |
+| Effects with code | 165 | 14 | 628 | 807 |
 | &emsp;Abilities | 63 | 6 | 246 | 315 |
 | &emsp;Items | 39 | 8 | 131 | 178 |
-| &emsp;Moves | 48 | 0 | 232 | 280 |
+| &emsp;Moves | 49 | 0 | 231 | 280 |
 | &emsp;Conditions | 14 | 0 | 20 | 34 |
 
 ## What stopped the scenarios
@@ -270,7 +270,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Crush Grip | 2 |
 | unported: move: Detect | 2 |
 | unported: move: Doodle | 2 |
-| unported: move: Dragon Energy | 2 |
 | unported: move: Electrify | 2 |
 | unported: move: Electro Shot | 2 |
 | unported: move: Endeavor | 2 |
@@ -488,7 +487,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Sticky Web | 1 |
 | unported: move: Stored Power | 1 |
 | unported: move: Supercell Slam | 1 |
-| unported: move: Sweet Scent | 1 |
 | unported: move: Synthesis | 1 |
 | unported: move: Teatime | 1 |
 | unported: move: Temper Flare | 1 |
@@ -1167,7 +1165,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/accuracy-miss | match |
 | attack/accuracy-raised-by-stages | match |
 | attack/ancient-power-raises-every-stat-only-sometimes | match |
-| attack/base-power-halved-to-zero-deals-no-damage | unported: move: Dragon Energy |
+| attack/base-power-halved-to-zero-deals-no-damage | match |
 | attack/blaze-and-thick-fat | match |
 | attack/bright-powder-and-gravity | match |
 | attack/bright-powder-and-wide-lens | match |
@@ -1249,6 +1247,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/spread-hits-only-the-partner-after-both-foes-faint | match |
 | attack/spread-hits-partner | match |
 | attack/spread-one-misses | match |
+| attack/spread-status-move-fails-at-substitute-first | match |
 | attack/stab-and-super-effective | match |
 | attack/steel-beam-costs-half-its-users-hp | match |
 | attack/steel-wing-raises-defense-only-sometimes | match |
@@ -1267,7 +1266,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/thunder-wave-on-a-paralysed-pokemon | match |
 | attack/tri-attack-usually-does-nothing-more | match |
 | attack/triple-axel-accuracy-with-lowered-accuracy | match |
-| attack/triple-axel-accuracy-with-lowered-evasion | unported: move: Sweet Scent |
+| attack/triple-axel-accuracy-with-lowered-evasion | match |
 | attack/triple-axel-accuracy-with-stages | match |
 | attack/triple-axel-stops-on-miss | match |
 | attack/volt-absorb-and-lightning-rod | match |
@@ -1729,7 +1728,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-past-fly | unported: move: Dragon Darts |
-| move/dragon-energy-weaker-when-hurt | unported: move: Dragon Energy |
+| move/dragon-energy-weaker-when-hurt | match |
 | move/dragon-tail-brings-in-intimidate-at-once | match |
 | move/eerie-spell-after-struggle | unported: move: Eerie Spell |
 | move/eerie-spell-cuts-pp | unported: move: Eerie Spell |

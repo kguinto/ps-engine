@@ -138,13 +138,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
     }
     if attack.spread {
-        let hit: Vec<String> = attack
-            .targets
-            .iter()
-            .filter_map(|&id| battle.state.position(id))
-            .map(|at| at.to_string())
-            .collect();
-        battle.attr_last_move(Tag::Spread, Some(Arg::Text(hit.join(",").into())));
+        mark_spread(battle, &attack.targets);
     }
     // An attack that reached none of its targets failed: Showdown's `MoveFail`.
     if let Some(move_fail) = attack.usable.attack.and_then(|hooks| hooks.move_fail)
@@ -180,6 +174,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         effects::after_move_secondary_self(battle, attack.user, &used);
     }
     Ok(())
+}
+
+/// Marks a spread move's `move` line `[spread]`, with the positions of the targets it
+/// reached once the steps of a hit were done, as Showdown's `trySpreadMoveHit`.
+pub(crate) fn mark_spread(battle: &mut Battle<'_>, targets: &[PokemonId]) {
+    let hit: Vec<String> = targets
+        .iter()
+        .filter_map(|&id| battle.state.position(id))
+        .map(|at| at.to_string())
+        .collect();
+    battle.attr_last_move(Tag::Spread, Some(Arg::Text(hit.join(",").into())));
 }
 
 /// Whether Parental Bond makes the attack hit twice, as Showdown's `onPrepareHit` for
