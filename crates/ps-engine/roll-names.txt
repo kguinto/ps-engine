@@ -1,12 +1,15 @@
-# Roll names, which are permanent: saved data refers to them.
+# Roll names, which are unstable until the first release: saved data refers to
+# them, so one is renamed or removed only on purpose, and the pull request says
+# why in a `## Roll names changed` section of its body. To be revisited after the
+# first release.
 #
 # Examples of the names the engine gives rolls, using each question and each
 # kind of moment and part. A test checks that each one is still read and
-# written the same way, so CI fails if a name is removed or changed, and that
+# written the same way, so the tests fail if a name is removed or changed, and that
 # every question the engine knows appears here. Nothing checks for new kinds
-# of moment or part, so add an example when adding one. CI also fails if a
-# line that the base branch has is missing here. To add a name, add a line;
-# never remove or change one.
+# of moment or part, so add an example when adding one. CI also fails a pull
+# request if a line that the base branch has is missing here, unless its body
+# has that section. To add a name, add a line.
 #
 # Lines starting with # are comments.
 
