@@ -13,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: -1,
         run: |battle, _, _| {
             let sand = battle.state.field().weather_is(Weather::Sandstorm);
-            sand.then_some(Modifier::of(3277))
+            Ok(sand.then_some(Modifier::of(3277)))
         },
     }),
     ..Hooks::NONE

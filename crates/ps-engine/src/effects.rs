@@ -22,7 +22,9 @@
 //! `onFoeDisableMove`) and whether it or a foe can switch out is worked out
 //! (`onTrapPokemon`, `onFoeTrapPokemon`, `onFoeMaybeTrapPokemon`), as Showdown asks
 //! what its holder is locked into (`onLockMove`), and as its holder goes to use a move
-//! (`onBeforeMove`) and just before the move's line (`onModifyMove`). After a move, a
+//! (`onBeforeMove`) and just before the move's line (`onModifyMove`), and as a move's
+//! accuracy is worked out (`onModifyAccuracy`, `onSourceModifyAccuracy`,
+//! `onAnyAccuracy`). After a move, a
 //! condition on its user can act among them too, as Charge ends (`onAfterMove`,
 //! Showdown's sub-order 2 for a condition, before abilities and items). Some act only
 //! in a calculation, such as Choice Scarf on Speed or Prankster on priority, and have
@@ -31,8 +33,8 @@
 //! calculation's moments, the moment a Pokémon is about to hit a target
 //! (`onSourceTryPrimaryHit`), the check for disabled moves (`disable_move.rs`), the
 //! work-out of who is trapped (`trap_pokemon.rs`), the question of a lock
-//! (`lock_move.rs`) and the moments before a move (`move_checks.rs`, `modify_move.rs`)
-//! are run by the event runner (`event_runner.rs`), which puts every effect's handlers
+//! (`lock_move.rs`), the moments before a move (`move_checks.rs`, `modify_move.rs`) and
+//! those of a move's accuracy (`accuracy.rs`) are run by the event runner (`event_runner.rs`), which puts every effect's handlers
 //! in Showdown's order; the other moments are still run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
@@ -76,11 +78,11 @@ pub(crate) struct Hook {
 
 /// The moments an effect acts at, each called with its holder. The hooks that a slot's,
 /// a side's or the field's condition answers through the event runner
-/// (`event_runner.rs`), so far [`BasePower`] and [`ModifyDamage`], are called with a
-/// [`Bearer`], which is a Pokémon for an ability, an item or a Pokémon's condition; the
-/// rest with the Pokémon, so only an ability's, an item's or a Pokémon's condition's
-/// table may set them: a runner event that reads one of those from another kind of
-/// table has to give it a `Bearer` first.
+/// (`event_runner.rs`), so far [`BasePower`], [`ModifyDamage`] and [`ModifyAccuracy`], are
+/// called with a [`Bearer`], which is a Pokémon for an ability, an item or a Pokémon's
+/// condition; the rest with the Pokémon, so only an ability's, an item's or a Pokémon's
+/// condition's table may set them: a runner event that reads one of those from another
+/// kind of table has to give it a `Bearer` first.
 #[derive(Clone, Copy)]
 pub(crate) struct Hooks {
     /// Its holder comes onto the field: Showdown's `onStart`, run during `SwitchIn`.
@@ -126,9 +128,12 @@ pub(crate) struct Hooks {
     /// Its holder attacks: Showdown's `onModifyCritRatio`, which changes the critical-hit
     /// stage, given and returned.
     pub modify_crit_ratio: Option<ModifyCritRatio>,
-    /// A move with an accuracy is aimed at its holder: Showdown's `onModifyAccuracy`.
+    /// A move with an accuracy is aimed at its holder, or anyone for the field's:
+    /// Showdown's `onModifyAccuracy`, run by the event runner (`accuracy.rs`). Called with a
+    /// [`Bearer`].
     pub modify_accuracy: Option<ModifyAccuracy>,
-    /// Its holder uses a move with an accuracy: Showdown's `onSourceModifyAccuracy`.
+    /// Its holder uses a move with an accuracy: Showdown's `onSourceModifyAccuracy`, run by
+    /// the event runner (`accuracy.rs`). Called with a [`Bearer`].
     pub source_modify_accuracy: Option<ModifyAccuracy>,
     /// Its holder attacks: Showdown's `onModifyDamage`, the final change to damage.
     pub modify_damage: Option<ModifyDamage>,
@@ -208,6 +213,12 @@ pub(crate) struct Hooks {
     /// line: Showdown's `onModifyMove`, run by the event runner (`modify_move.rs`), for
     /// the handlers that say something. Called with a [`Bearer`].
     pub modify_move: Option<crate::modify_move::ModifyMove>,
+    /// Anyone's move has its accuracy checked: Showdown's `onAnyAccuracy`, run by the event
+    /// runner (`accuracy.rs`). Called with a [`Bearer`].
+    pub any_accuracy: Option<crate::accuracy::AnyAccuracy>,
+    /// Its holder's moves ignore their targets' evasion: Showdown's `onModifyMove`
+    /// setting `ignoreEvasion`, read where accuracy is worked out (`accuracy.rs`).
+    pub ignores_evasion: bool,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -216,7 +227,7 @@ pub(crate) struct ModifyAccuracy {
     /// Showdown's `onModifyAccuracyPriority` or `onSourceModifyAccuracyPriority`.
     pub priority: i8,
     /// The multiplier, if it changes anything, given the holder and the move.
-    pub run: fn(&Battle<'_>, PokemonId, &Usable) -> Option<Modifier>,
+    pub run: fn(&Battle<'_>, Bearer, &Usable) -> ModifierResult,
 }
 
 /// The multiplier a handler in a calculation gives, if it changes anything.
@@ -410,6 +421,8 @@ impl Hooks {
         after_sub_damage: None,
         before_move: None,
         modify_move: None,
+        any_accuracy: None,
+        ignores_evasion: false,
     };
 }
 
@@ -622,7 +635,6 @@ const QUIET: &[&str] = &[
     "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
-    "noguard",    // only changes accuracy and whether a move can hit (accuracy.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "abomasite",       // a Mega Stone: only stops it being taken (held_items.rs)

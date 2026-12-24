@@ -116,16 +116,16 @@ pub(crate) fn reached(
             *smart = false;
             continue;
         }
+        let id = name(battle, target);
         let accuracy = if sure {
             None
         } else {
-            accuracy(battle, usable, user, target)?
+            accuracy(battle, usable, user, target, id)?
         };
         let Some(accuracy) = accuracy else {
             reached.push(target);
             continue;
         };
-        let id = name(battle, target);
         if battle.dice.chance(id, accuracy, 100)? {
             reached.push(target);
             continue;

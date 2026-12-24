@@ -32,6 +32,7 @@ mod lightningrod;
 mod marvelscale;
 mod mirrorarmor;
 mod moldbreaker;
+mod noguard;
 mod overgrow;
 mod parentalbond;
 mod prankster;
@@ -117,6 +118,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "marvelscale" => marvelscale::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
+        "noguard" => noguard::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
         "prankster" => prankster::HOOKS,

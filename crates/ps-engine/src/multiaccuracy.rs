@@ -5,12 +5,14 @@
 //! stops the hits without saying so (`attack.rs`). Showdown works it out in floating
 //! point, apart from the first hit's check (`hit_steps.rs`): the move's accuracy, times
 //! the user's accuracy stage and divided by the target's evasion stage, then the
-//! `ModifyAccuracy` effects. The engine works it out as a fraction and rounds it up,
-//! which agrees with Showdown below 100 for an accuracy of 90, every such move's, but
-//! not for 85 (the test below). So another accuracy stops the battle as unported, and so
-//! does an effect such as Wide Lens changing it. Keen Eye's holder, and a move whose data
-//! says so, ignore the target's evasion (Showdown's `ignoreEvasion`). No Guard still
-//! makes every hit land.
+//! `ModifyAccuracy` event, then the `Accuracy` event (`accuracy.rs`), whose ties are
+//! named after the hit too, as `t1:p1a:tripleaxel:p2a:hit2:accuracy-order`. The engine
+//! works it out as a fraction and rounds it up, which agrees with Showdown below 100 for
+//! an accuracy of 90, every such move's, but not for 85 (the test below). So another
+//! accuracy stops the battle as unported, and so does an effect such as Wide Lens
+//! changing it, unless the `Accuracy` event makes the hit sure, as No Guard does. A move
+//! can ignore the target's evasion, as Keen Eye's holder's do (Showdown's
+//! `ignoreEvasion`).
 
 use std::borrow::Cow;
 
@@ -21,7 +23,7 @@ use crate::arithmetic::Modifier;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::moves::Usable;
-use crate::{AbilityId, BoostStat, Effect, Moment, PokemonId, Question, RollId, StepError};
+use crate::{BoostStat, Effect, Moment, PokemonId, Question, RollId, StepError};
 
 /// Whether a move that checks its accuracy for each hit reaches its target again, at
 /// hit `number` (`hit_steps.rs`).
@@ -52,13 +54,13 @@ pub(crate) fn hits_again(
 /// target again, at hit 2 or later, as Showdown's `hitStepMoveHitLoop`. The user's
 /// accuracy and the target's evasion change it apart, by stage, with no rounding: the
 /// roll succeeds when it's below the exact result, which is the same as below the result
-/// rounded up, for the accuracy such moves have. No Guard still makes it hit. `name`
-/// names the roll.
+/// rounded up, for the accuracy such moves have. An effect such as No Guard can still
+/// make it hit. `name` names the roll, after which the events' ties are named.
 ///
 /// # Errors
 ///
-/// If the roll can't be made, the move's accuracy isn't 90, or an effect such as Wide
-/// Lens would change it.
+/// If the roll can't be made, a handler returns an error, ties can't be rolled, the
+/// move's accuracy isn't 90, or an effect such as Wide Lens would change it.
 fn roll(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -76,23 +78,18 @@ fn roll(
             "an accuracy checked for each hit, other than 90",
         )));
     }
-    let noguard = AbilityId::new("noguard").expect("an ability");
-    let has_noguard = |id: PokemonId| battle.state.pokemon(id).ability() == noguard;
-    if has_noguard(user) || has_noguard(target) {
+    // Showdown multiplies effects such as Wide Lens into its floating-point accuracy for
+    // a later hit, which the engine doesn't do, unless the hit is sure anyway.
+    let modifier = accuracy::modified(battle, usable, user, target, name)?;
+    if accuracy::sure_to_hit(battle, user, target, name)? {
         return Ok(true);
     }
-    // Showdown multiplies effects such as Wide Lens into its floating-point accuracy for
-    // a later hit, which the engine doesn't do.
-    if accuracy::modified(battle, usable, user, target)? != Modifier::ONE {
+    if modifier != Modifier::ONE {
         return Err(StepError::Unported(Cow::Borrowed(
             "an effect changing the accuracy of a later hit",
         )));
     }
-    // Keen Eye's `onModifyMove`, or the move's data, sets `ignoreEvasion`.
-    let keen_eye = AbilityId::new("keeneye").expect("an ability");
-    let evasion = if usable.data.ignore_evasion == Some(true)
-        || battle.state.pokemon(user).ability() == keen_eye
-    {
+    let evasion = if accuracy::ignores_evasion(battle, usable, user) {
         0
     } else {
         battle

@@ -1,5 +1,5 @@
 //! Keen Eye: stops others lowering its holder's accuracy, and its holder's moves ignore
-//! their targets' evasion (`hit_steps.rs`).
+//! their targets' evasion, as its `onModifyMove` sets `ignoreEvasion` (`accuracy.rs`).
 //!
 //! It takes a drop to accuracy out of a change that someone other than its holder causes,
 //! and says so, with `-fail`, unless the change comes from a move with side effects. As
@@ -36,5 +36,6 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok(())
         },
     }),
+    ignores_evasion: true,
     ..Hooks::NONE
 };
