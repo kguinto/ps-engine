@@ -17,8 +17,8 @@ use crate::{GameType, MoveId, MoveTarget, PokemonId, RollId, StepError};
 /// can stop it: one aimed its own way (`scripted`), in doubles. Showdown picks its foe
 /// when it's chosen, and the harness names that pick only if the move is used.
 pub(crate) fn aimed_late(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bool {
-    battle.state.game_type() == GameType::Doubles
-        && moves::target_type(battle.patch, battle.state.pokemon(user), id) == MoveTarget::Scripted
+    let kind = moves::target_type(battle.patch, battle.state.pokemon(user), id);
+    battle.state.game_type() == GameType::Doubles && kind == MoveTarget::Scripted
 }
 
 /// Who a move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed
