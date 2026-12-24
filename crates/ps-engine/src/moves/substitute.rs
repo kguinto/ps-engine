@@ -15,12 +15,16 @@
 //! substitute instead, at most what it has left (`hit`): the substitute says
 //! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
-//! at once, and draining heals by it, rounded up. The target is then left out of the
-//! rest of the hit: no damage line, side effects or anything that reacts to damage.
+//! at once, and draining heals by it, rounded up. Then the target's effects that react
+//! to a hit on its substitute act (`AfterSubDamage`), as an Air Balloon pops. The target
+//! is then left out of the rest of the hit: no damage line, side effects or anything
+//! that reacts to damage.
 //! The condition lasts until it's broken or its holder leaves the field.
 //!
 //! Showdown's condition also ends a partial trap as it starts, and moves such as Knock
 //! Off and abilities such as Disguise react to it; none of those are ported.
+
+use std::borrow::Cow;
 
 use ps_data::MoveFlag;
 
@@ -30,8 +34,11 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Substitute, Volatile};
 use crate::damage::{self, Hit};
 use crate::drain_and_recoil;
+use crate::effects;
+use crate::hit_immunity;
 use crate::moves::Usable;
-use crate::{AbilityId, Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag};
+use crate::trace::Holding;
+use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
 
 /// What the condition does beyond taking hits: it lasts until it's broken.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
@@ -191,6 +198,13 @@ pub(crate) fn hit(
         return Ok(false);
     }
     let data = attack.usable.data;
+    // Showdown's damage calculation checks type immunity first, which the first hit has
+    // passed already; a later hit of a multi-hit move could find the target immune.
+    if !hit_immunity::immunity(battle, attack.usable, attack.user, hit.target) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a move whose target behind a substitute has become immune to it",
+        )));
+    }
     let damage = damage::damage(battle, hit)?;
     let taken = take(battle, hit.target, damage, data.ohko.is_some());
     drain_and_recoil::recoil(battle, attack.user, attack.usable, taken);
@@ -199,6 +213,20 @@ pub(crate) fn hit(
     {
         let healed = (taken * numerator).div_ceil(denominator);
         drain_and_recoil::drain(battle, attack.user, healed, hit.target);
+    }
+    // Showdown's `AfterSubDamage`, as an Air Balloon pops. The move's own handler, as
+    // Ceaseless Edge's, comes first; none is ported.
+    for (effect, hooks) in effects::of(battle, hit.target) {
+        if let Some(react) = hooks.after_sub_damage
+            && effects::still_has(battle, hit.target, effect)
+        {
+            battle.trace_handler(
+                effect,
+                Holding::Pokemon(hit.target),
+                Handler::AfterSubDamage,
+            );
+            react(battle, hit.target)?;
+        }
     }
     Ok(true)
 }

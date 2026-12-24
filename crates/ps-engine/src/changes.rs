@@ -1,14 +1,14 @@
-//! The ways effects change a battle: HP, PP, stat stages, items, abilities, weather and
-//! terrain. Statuses are given and cured in `set_status.rs`.
+//! The ways effects change a battle: HP, PP, stat stages, abilities, weather and
+//! terrain. Statuses are given and cured in `set_status.rs`, and items used up or given
+//! in `held_items.rs`.
 //!
 //! Effects never change the state themselves; they call these, which change it and write
-//! the log lines, as Showdown's `damage`, `heal`, `useItem`, `setAbility`, `setWeather`
-//! and `setTerrain` do. Stats are changed in `stat_changes.rs`, where effects such as
+//! the log lines, as Showdown's `damage`, `heal`, `setAbility`, `setWeather` and
+//! `setTerrain` do. Stats are changed in `stat_changes.rs`, where effects such as
 //! Clear Body are asked first, and statuses in `set_status.rs`. Showdown also asks other
 //! effects whether each of these changes may happen, and tells them afterwards. Of the
 //! effects the engine has ported, Endure, Sturdy, Rock Head and Focus Sash answer for
-//! damage, and Unnerve for eating a berry; a battle stops before one that isn't ported
-//! can come in (`effects.rs`).
+//! damage; a battle stops before one that isn't ported can come in (`effects.rs`).
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
@@ -30,15 +30,6 @@ use crate::trace::Holding;
 use crate::{
     AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError, Tag,
 };
-
-/// How an item is used up, for its `-enditem` line.
-#[derive(Clone, Copy)]
-enum Ending {
-    Used,
-    Eaten,
-    /// A gem, strengthening this move.
-    Gem(MoveId),
-}
 
 /// How long weather and terrain last, unless their setter holds the item that makes
 /// them last longer.
@@ -244,86 +235,6 @@ impl Battle<'_> {
         self.damage(target, u32::from(amount), Some((effect, source)));
     }
 
-    /// Starts using up a Pokémon's item, as Showdown's `useItem`, and says whether it
-    /// can. The item's own effect comes next, then [`Battle::use_up_item`].
-    pub(crate) fn use_item(&mut self, holder: PokemonId) -> bool {
-        self.end_item(holder, Ending::Used)
-    }
-
-    /// Starts using up a Pokémon's gem as it strengthens a move, as Showdown's
-    /// `useItem` for one, and says whether it can. Unlike other items, a gem can be used
-    /// by a Pokémon with no HP left. [`Battle::use_up_item`] comes next.
-    pub(crate) fn use_gem(&mut self, holder: PokemonId, by: MoveId) -> bool {
-        self.end_item(holder, Ending::Gem(by))
-    }
-
-    /// Starts eating a Pokémon's berry, as Showdown's `eatItem`, and says whether it can.
-    /// It can't while a foe on the field has Unnerve and it has started, which says
-    /// nothing (Showdown's `onFoeTryEatItem`). Ripen says it's about to be eaten. The berry's own effect comes next, then
-    /// [`Battle::use_up_item`].
-    pub(crate) fn eat_item(&mut self, holder: PokemonId) -> bool {
-        let pokemon = self.state.pokemon(holder);
-        let Some(item) = pokemon.item() else {
-            return false;
-        };
-        if pokemon.hp() == 0 || self.state.position(holder).is_none() {
-            return false;
-        }
-        let unnerve = AbilityId::new("unnerve").expect("an ability");
-        let unnerved = self.foes(holder).into_iter().any(|foe| {
-            let foe = self.state.pokemon(foe);
-            foe.ability() == unnerve && foe.ability_state.seeking
-        });
-        if unnerved {
-            return false;
-        }
-        // Ripen says so as its holder is about to eat (`onTryEatItem`), and notes a berry
-        // that halves a hit, to halve it again (`onEatItem`).
-        let ripen = AbilityId::new("ripen").expect("an ability");
-        let ripened = self.state.pokemon(holder).ability() == ripen;
-        if ripened {
-            let args = vec![
-                Arg::Pokemon(self.pokemon_ref(holder)),
-                Arg::Effect(Effect::Ability(ripen)),
-            ];
-            self.add(LineKind::Activate, args);
-        }
-        let eaten = self.end_item(holder, Ending::Eaten);
-        if eaten && ripened {
-            self.state.pokemon_mut(holder).ability_state.berry_weaken = effects::halves_a_hit(item);
-        }
-        eaten
-    }
-
-    /// Writes the `-enditem` line for an item about to be used up, if it can be. Showdown
-    /// asks effects first (`UseItem`, and `TryEatItem` for a berry); of those ported,
-    /// only Unnerve and Ripen answer, in [`Battle::eat_item`].
-    fn end_item(&mut self, holder: PokemonId, ending: Ending) -> bool {
-        let pokemon = self.state.pokemon(holder);
-        let Some(item) = pokemon.item() else {
-            return false;
-        };
-        let out_of_hp = pokemon.hp() == 0 && !matches!(ending, Ending::Gem(_));
-        if out_of_hp || self.state.position(holder).is_none() {
-            return false;
-        }
-        let mut args = vec![
-            Arg::Pokemon(self.pokemon_ref(holder)),
-            Arg::Effect(Effect::Item(item)),
-        ];
-        match ending {
-            Ending::Used => {}
-            Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
-            Ending::Gem(by) => {
-                let name = self.patch.moves[by.as_str()].name.clone();
-                args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Text("gem".into())))));
-                args.push(Arg::Tag(Tag::Move, Some(Box::new(Arg::Text(name.into())))));
-            }
-        }
-        self.add(LineKind::EndItem, args);
-        true
-    }
-
     /// Sets a Pokémon's HP, with no line.
     pub(crate) fn set_hp(&mut self, pokemon: PokemonId, to: u16) {
         let from = self.state.pokemon(pokemon).hp();
@@ -357,20 +268,6 @@ impl Battle<'_> {
             id,
             from,
             to,
-        });
-    }
-
-    /// Takes a Pokémon's item away once it's been used, after [`Battle::use_item`] and
-    /// the item's own effect.
-    pub(crate) fn use_up_item(&mut self, holder: PokemonId) {
-        let Some(item) = self.state.pokemon(holder).item() else {
-            return;
-        };
-        self.state.pokemon_mut(holder).use_up_item();
-        self.forget_item_order(holder);
-        self.trace_change(|battle| Change::ItemUsedUp {
-            pokemon: battle.pokemon_ref(holder),
-            item,
         });
     }
 

@@ -513,6 +513,17 @@ impl Pokemon {
         self.last_item = self.item;
         self.item = None;
     }
+
+    /// Takes its item away without making it the last it used, as when an Air Balloon
+    /// pops or Symbiosis gives it away.
+    pub(crate) const fn lose_item(&mut self) {
+        self.item = None;
+    }
+
+    /// Gives it an item.
+    pub(crate) const fn set_item(&mut self, item: ItemId) {
+        self.item = Some(item);
+    }
 }
 
 fn find_species(id: SpeciesId, patch: &Patch) -> Result<&'static Species, SpecProblem> {
