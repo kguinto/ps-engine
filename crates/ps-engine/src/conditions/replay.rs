@@ -116,22 +116,60 @@ fn put<C: ConditionKind + Clone>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::conditions::{Stall, StartOrder, Taunt};
+    use crate::conditions::{
+        Bounce, ChoiceLock, Counter, Gem, Metronome, PhantomForce, RevivalBlessing, Stall,
+        StartOrder, Taunt, Trapped, Trapper, TwoTurnMove,
+    };
+    use crate::{MoveId, PokemonId, SideId};
 
+    fn state<C>(condition: C) -> EffectState<C> {
+        EffectState {
+            condition,
+            duration: None,
+            order: StartOrder::NONE,
+        }
+    }
+
+    /// Each condition with no line of its own is internal, and each with one is in the log.
     #[test]
     fn a_condition_says_who_sees_it() {
-        let volatile = |condition| {
-            ConditionValue::Volatile(EffectState {
-                condition,
-                duration: None,
-                order: StartOrder::NONE,
-            })
+        let move_id = MoveId::new("bounce").unwrap();
+        let foe = PokemonId {
+            side: SideId::P2,
+            index: 0,
         };
-        let stall = volatile(Volatile::Stall(Stall { counter: 3 }));
-        assert_eq!(stall.visibility(), Visibility::Internal);
-        assert_eq!(
-            volatile(Volatile::Taunt(Taunt {})).visibility(),
-            Visibility::Log
-        );
+        let silent = [
+            Volatile::Stall(Stall { counter: 3 }),
+            Volatile::ChoiceLock(ChoiceLock { move_id }),
+            Volatile::Metronome(Metronome::default()),
+            Volatile::Counter(Counter::default()),
+            Volatile::MirrorCoat(Counter::default()),
+            Volatile::Gem(Gem {}),
+            Volatile::Trapper(Trapper {}),
+            Volatile::TwoTurnMove(TwoTurnMove {
+                move_id,
+                target: None,
+            }),
+            Volatile::Bounce(Bounce {}),
+            Volatile::PhantomForce(PhantomForce {}),
+        ];
+        for condition in silent {
+            let id = condition.id();
+            let value = ConditionValue::Volatile(state(condition));
+            assert_eq!(value.visibility(), Visibility::Internal, "{id}");
+        }
+        let revival = SlotCondition::RevivalBlessing(RevivalBlessing {});
+        let value = ConditionValue::Slot(state(revival));
+        assert_eq!(value.visibility(), Visibility::Internal);
+        for condition in [
+            Volatile::Taunt(Taunt {}),
+            Volatile::Trapped(Trapped { source: foe }),
+        ] {
+            let id = condition.id();
+            let value = ConditionValue::Volatile(state(condition));
+            assert_eq!(value.visibility(), Visibility::Log, "{id}");
+        }
+        let weather = ConditionValue::Weather(state(Weather::RainDance));
+        assert_eq!(weather.visibility(), Visibility::Log);
     }
 }
