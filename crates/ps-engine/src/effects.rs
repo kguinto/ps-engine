@@ -36,7 +36,7 @@ mod items;
 
 pub(crate) use abilities::{FLASH_FIRE_CONDITION, flash_fire_took};
 pub(crate) use abilities::{damp_stops, drops_side_effects};
-pub(crate) use items::halves_a_hit;
+pub(crate) use items::{halves_a_hit, makes_neutral};
 
 use std::borrow::Cow;
 
@@ -572,12 +572,9 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 14] = [
+const QUIET: [&str; 13] = [
     // Abilities.
-    "earlybird", // no code: sleep checks for it (conditions/sleep.rs)
-    // Only cures or prevents poison. Side effects check for it (side_effects.rs), and no
-    // status move that poisons is ported (moves.rs).
-    "immunity",
+    "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)

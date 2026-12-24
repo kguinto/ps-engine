@@ -85,7 +85,7 @@ fn intimidated() -> BattleState {
         ],
         [
             set("garchomp", "sandveil", Some("whiteherb"), &["nastyplot"]),
-            set("snorlax", "immunity", None, &["nastyplot"]),
+            set("snorlax", "honeygather", None, &["nastyplot"]),
         ],
     )
 }
@@ -200,7 +200,7 @@ fn handlers_and_changes_are_traced_in_order_and_placed_in_the_log() {
 
 #[test]
 fn each_sort_is_traced_with_its_ties_before_their_roll() {
-    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let snorlax = || set("snorlax", "honeygather", None, &["nastyplot"]);
     let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
     let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
     let turn = step(&state, &own_moves(), Rolls::likeliest()).unwrap();
@@ -298,7 +298,7 @@ fn turning_the_trace_off_leaves_it_empty_and_changes_nothing_else() {
 
 #[test]
 fn each_roll_points_to_its_record_and_says_whether_it_was_drawn() {
-    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let snorlax = || set("snorlax", "honeygather", None, &["nastyplot"]);
     let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
     let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
     let rolls = |output: &StepOutput| -> Vec<(usize, bool)> {
@@ -339,7 +339,7 @@ fn the_weather_counting_down_is_traced_with_its_handler() {
         ],
         [
             set("garchomp", "sandveil", None, &["nastyplot"]),
-            set("snorlax", "immunity", None, &["nastyplot"]),
+            set("snorlax", "honeygather", None, &["nastyplot"]),
         ],
     );
     let started = step(&state, &teams(), Rolls::likeliest()).unwrap();
@@ -394,7 +394,7 @@ fn a_damage_calculation_is_traced_step_by_step() {
             set("metagross", "lightmetal", None, &["nastyplot"]),
         ],
         [
-            set("snorlax", "immunity", None, &["nastyplot"]),
+            set("snorlax", "honeygather", None, &["nastyplot"]),
             set("kangaskhan", "earlybird", None, &["nastyplot"]),
         ],
     );
@@ -474,7 +474,7 @@ fn a_status_is_a_change() {
             set("milotic", "honeygather", None, &["nastyplot"]),
         ],
         [
-            set("snorlax", "immunity", None, &["nastyplot"]),
+            set("snorlax", "honeygather", None, &["nastyplot"]),
             set("kangaskhan", "earlybird", None, &["nastyplot"]),
         ],
     );
@@ -520,7 +520,7 @@ fn ties(output: &StepOutput) -> Vec<(String, Vec<Vec<Position>>, bool)> {
 
 #[test]
 fn pokemon_coming_in_with_nothing_to_do_are_tied_but_not_rolled() {
-    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let snorlax = || set("snorlax", "honeygather", None, &["nastyplot"]);
     let state = preview([snorlax(), snorlax()], [snorlax(), snorlax()]);
     let output = step(&state, &teams(), Rolls::likeliest()).unwrap();
     let all = vec![Position::P1A, Position::P1B, Position::P2A, Position::P2B];
@@ -534,7 +534,7 @@ fn pokemon_coming_in_with_nothing_to_do_are_tied_but_not_rolled() {
 
 #[test]
 fn the_weathers_ties_are_traced_whether_or_not_they_are_rolled() {
-    let snorlax = || set("snorlax", "immunity", None, &["nastyplot"]);
+    let snorlax = || set("snorlax", "honeygather", None, &["nastyplot"]);
     let tied = vec![vec![Position::P2A, Position::P2B]];
 
     // The weather's event on everyone is its step's second moment, `end-1#2`. Rain does
@@ -578,7 +578,7 @@ fn the_weathers_ties_are_traced_whether_or_not_they_are_rolled() {
 
 #[test]
 fn conditions_that_run_out_together_are_tied_but_not_rolled() {
-    let helper = || set("snorlax", "immunity", None, &["helpinghand"]);
+    let helper = || set("snorlax", "honeygather", None, &["helpinghand"]);
     let state = preview([helper(), helper()], [helper(), helper()]);
     let state = step(&state, &teams(), Rolls::likeliest()).unwrap().state;
     let ally = |target| SlotChoice::Move {

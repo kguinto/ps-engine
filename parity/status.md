@@ -6,17 +6,17 @@
 
 | | |
 |---|---|
-| Scenarios matched | 417 of 1559 |
-| Battle engine scenarios matched | 191 of 197 |
+| Scenarios matched | 425 of 1559 |
+| Battle engine scenarios matched | 193 of 197 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 42 of 47 |
+| &emsp;in `turn/` | 44 of 47 |
 | &emsp;in `attack/` | 108 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
-| Effect scenarios matched | 226 of 1362 |
-| &emsp;in `ability/` | 56 of 427 |
-| &emsp;in `item/` | 41 of 152 |
-| &emsp;in `move/` | 119 of 635 |
-| &emsp;in `condition/` | 10 of 63 |
+| Effect scenarios matched | 232 of 1362 |
+| &emsp;in `ability/` | 57 of 427 |
+| &emsp;in `item/` | 43 of 152 |
+| &emsp;in `move/` | 121 of 635 |
+| &emsp;in `condition/` | 11 of 63 |
 | &emsp;in `mega-stone/` | 0 of 85 |
 | Random battles matched | 0 of 1000 |
 | Average share of a random battle matched | 6.0% |
@@ -27,10 +27,10 @@ What the scenarios run on Showdown, and what's verified: run by scenarios that t
 
 | | Run by a scenario | Verified |
 |---|---|---|
-| Battle engine methods run in full | 331 of 331 | 238 of 331 |
-| Battle engine blocks not run | 0 | 197 |
+| Battle engine methods run in full | 331 of 331 | 239 of 331 |
+| Battle engine blocks not run | 0 | 191 |
 | Outcomes of the battle engine's rolls | 63 of 63 | 59 of 63 |
-| Effects tested in full | 665 of 665 | 88 of 665 |
+| Effects tested in full | 665 of 665 | 89 of 665 |
 
 ## Effects ported
 
@@ -38,9 +38,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 
 | | Ported | Quiet | Unported | Of |
 |---|---|---|---|---|
-| Effects with code | 169 | 14 | 624 | 807 |
-| &emsp;Abilities | 63 | 6 | 246 | 315 |
-| &emsp;Items | 39 | 8 | 131 | 178 |
+| Effects with code | 171 | 13 | 623 | 807 |
+| &emsp;Abilities | 64 | 5 | 246 | 315 |
+| &emsp;Items | 40 | 8 | 130 | 178 |
 | &emsp;Moves | 53 | 0 | 227 | 280 |
 | &emsp;Conditions | 14 | 0 | 20 | 34 |
 
@@ -61,26 +61,24 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Stance Change | 9 |
 | unported: move: Facade | 9 |
 | unported: ability: Torrent | 8 |
-| unported: item: Iron Ball | 8 |
 | unported: move: Encore | 8 |
 | unported: move: Future Sight | 8 |
 | unported: move: Sleep Talk | 8 |
 | unported: move: Solar Beam | 8 |
+| unported: move: Stockpile | 8 |
 | unported: move: Trick | 8 |
 | unported: ability: Synchronize | 7 |
 | unported: item: Leppa Berry | 7 |
 | unported: move: Copycat | 7 |
+| unported: move: Dragon Darts | 7 |
 | unported: move: Focus Energy | 7 |
 | unported: move: Knock Off | 7 |
 | unported: move: Snowscape | 7 |
-| unported: move: Stockpile | 7 |
-| unported: move: Toxic | 7 |
 | unported: Yawn's drowsiness | 6 |
 | unported: ability: Effect Spore | 6 |
 | unported: ability: Sticky Hold | 6 |
 | unported: item: Gengarite | 6 |
 | unported: move: Aurora Veil | 6 |
-| unported: move: Dragon Darts | 6 |
 | unported: move: Fly | 6 |
 | unported: move: Instruct | 6 |
 | unported: move: Leech Seed | 6 |
@@ -105,6 +103,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Fling | 5 |
 | unported: move: Raging Bull | 5 |
 | unported: move: Skill Swap | 5 |
+| unported: move: Smack Down | 5 |
 | unported: move: Spiky Shield | 5 |
 | unported: move: Transform | 5 |
 | unported: move: Weather Ball | 5 |
@@ -121,6 +120,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Sand Rush | 4 |
 | unported: ability: Unburden | 4 |
 | unported: ability: Water Bubble | 4 |
+| unported: item: Black Belt | 4 |
 | unported: item: Lum Berry | 4 |
 | unported: item: Oran Berry | 4 |
 | unported: item: Victreebelite | 4 |
@@ -129,11 +129,12 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Confuse Ray | 4 |
 | unported: move: Destiny Bond | 4 |
 | unported: move: Dive | 4 |
+| unported: move: Electrify | 4 |
+| unported: move: Healing Wish | 4 |
 | unported: move: Magic Room | 4 |
 | unported: move: Octolock | 4 |
 | unported: move: Outrage | 4 |
 | unported: move: Simple Beam | 4 |
-| unported: move: Smack Down | 4 |
 | unported: move: Sparkling Aria | 4 |
 | unported: move: Switcheroo | 4 |
 | unported: status: frz | 4 |
@@ -161,7 +162,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: ability: Toxic Debris | 3 |
 | unported: ability: Vital Spirit | 3 |
 | unported: ability: Zero to Hero | 3 |
-| unported: item: Black Belt | 3 |
 | unported: item: Cheri Berry | 3 |
 | unported: item: Eelektrossite | 3 |
 | unported: item: Eject Button | 3 |
@@ -186,7 +186,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Forest's Curse | 3 |
 | unported: move: Gastro Acid | 3 |
 | unported: move: Heal Pulse | 3 |
-| unported: move: Healing Wish | 3 |
 | unported: move: Hurricane | 3 |
 | unported: move: Jaw Lock | 3 |
 | unported: move: Low Kick | 3 |
@@ -267,7 +266,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: move: Crush Grip | 2 |
 | unported: move: Detect | 2 |
 | unported: move: Doodle | 2 |
-| unported: move: Electrify | 2 |
 | unported: move: Electro Shot | 2 |
 | unported: move: Endeavor | 2 |
 | unported: move: Final Gambit | 2 |
@@ -537,6 +535,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Aspear Berry | 8 |
 | unported: item: Focus Band | 8 |
 | unported: item: Lum Berry | 8 |
+| unported: item: Magnet | 8 |
 | unported: ability: Cute Charm | 7 |
 | unported: ability: Disguise | 7 |
 | unported: ability: Good as Gold | 7 |
@@ -550,7 +549,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Cheri Berry | 7 |
 | unported: item: Eject Button | 7 |
 | unported: item: Flame Orb | 7 |
-| unported: item: Magnet | 7 |
 | unported: item: Muscle Band | 7 |
 | unported: item: Oran Berry | 7 |
 | unported: ability: Hunger Switch | 6 |
@@ -681,7 +679,6 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Feraligite | 2 |
 | unported: item: Garchompite | 2 |
 | unported: item: Glalitite | 2 |
-| unported: item: Iron Ball | 2 |
 | unported: item: Malamarite | 2 |
 | unported: item: Manectite | 2 |
 | unported: item: Metagrossite | 2 |
@@ -719,6 +716,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | unported: item: Floettite | 1 |
 | unported: item: Heatranite | 1 |
 | unported: item: Latiosite | 1 |
+| unported: item: Lucarionite | 1 |
 | unported: item: Mawilite | 1 |
 | unported: item: Mental Herb | 1 |
 | unported: item: Pinsirite | 1 |
@@ -877,7 +875,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/illuminate-stops-reflected-drop | unported: ability: Illuminate |
 | ability/illusion-breaks-when-hit | unported: ability: Illusion |
 | ability/illusion-skips-fainted | unported: ability: Illusion |
-| ability/immunity-blocks-poison | unported: move: Toxic |
+| ability/immunity-blocks-poison | match |
 | ability/immunity-cures-poison | unported: status: psn |
 | ability/imposter-becomes-foe | unported: ability: Imposter |
 | ability/imposter-copies-disguise-that-does-nothing | unported: ability: Imposter |
@@ -914,8 +912,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/light-metal-halves-weight | unported: move: Low Kick |
 | ability/lightning-rod-draws-ally-move | unported: ability: Static |
 | ability/lightning-rod-draws-electric-move | unported: ability: Static |
-| ability/lightning-rod-draws-electrified-dragon-darts | unported: item: Iron Ball |
-| ability/lightning-rod-draws-electrified-outrage | unported: item: Iron Ball |
+| ability/lightning-rod-draws-electrified-dragon-darts | unported: move: Electrify |
+| ability/lightning-rod-draws-electrified-outrage | unported: move: Electrify |
 | ability/lightning-rod-immune-at-highest-boost | unported: ability: Static |
 | ability/limber-blocks-paralysis | unported: ability: Limber |
 | ability/limber-cures-paralysis | unported: ability: Limber |
@@ -1284,7 +1282,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | choice/switch-choices-that-are-refused | match |
 | choice/switch-while-trapped-is-refused | match |
 | choice/team-choices-that-are-refused | match |
-| condition/bad-poison-grows-until-switching | unported: move: Toxic |
+| condition/bad-poison-grows-until-switching | match |
 | condition/burn-from-flame-body | match |
 | condition/choice-lock-after-magic-room | unported: move: Magic Room |
 | condition/choice-lock-ends-before-moving | unported: move: Knock Off |
@@ -1398,8 +1396,8 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | item/haban-berry-behind-substitute | unported: ability: Infiltrator |
 | item/haban-berry-halves-dragon | match |
 | item/hard-stone-boosts-rock | unported: item: Hard Stone |
-| item/iron-ball-grounds-and-slows | unported: item: Iron Ball |
-| item/iron-ball-in-gravity | unported: item: Iron Ball |
+| item/iron-ball-grounds-and-slows | match |
+| item/iron-ball-in-gravity | match |
 | item/kasib-berry-behind-substitute | unported: ability: Infiltrator |
 | item/kasib-berry-halves-ghost | match |
 | item/kebia-berry-behind-substitute | unported: ability: Infiltrator |
@@ -1719,7 +1717,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/dragon-cheer-fails-after-focus-energy | unported: move: Focus Energy |
 | move/dragon-cheer-on-another-type | match |
 | move/dragon-cheer-raises-critical-hits | match |
-| move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: item: Iron Ball |
+| move/dragon-darts-aimed-at-a-fainted-foe-hits-the-other | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-only-foe-twice-in-singles | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-after-missing-one | unported: move: Dragon Darts |
 | move/dragon-darts-hits-the-other-foe-twice-past-an-immune-one | unported: move: Dragon Darts |
@@ -1746,7 +1744,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/encore-repeats-last-move | unported: move: Encore |
 | move/endeavor-cuts-to-same-hp | unported: move: Endeavor |
 | move/endeavor-fails-on-lower-hp | unported: move: Endeavor |
-| move/endure-does-not-stop-poison | unported: move: Toxic |
+| move/endure-does-not-stop-poison | match |
 | move/endure-repeated-fails | match |
 | move/endure-survives-with-one-hp | match |
 | move/entrainment-cannot-replace-disguise | unported: ability: Limber |
@@ -1774,7 +1772,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/fling-flame-orb-burns | unported: item: Flame Orb |
 | move/fling-kings-rock-causes-flinch | unported: move: Fling |
 | move/fling-leppa-berry-restores-pp | unported: item: Leppa Berry |
-| move/fling-throws-item | unported: item: Iron Ball |
+| move/fling-throws-item | unported: item: Black Belt |
 | move/fling-white-herb-restores-stats | unported: move: Fling |
 | move/flip-turn-switches-its-user-out | match |
 | move/fly-avoids-most-moves | unported: move: Fly |
@@ -1830,7 +1828,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/heal-pulse-with-mega-launcher | unported: ability: Mega Launcher |
 | move/healing-wish-fails-without-replacement | unported: move: Healing Wish |
 | move/healing-wish-not-added-while-an-earlier-one-waits | unported: move: Healing Wish |
-| move/healing-wish-restores-next-pokemon | unported: move: Toxic |
+| move/healing-wish-restores-next-pokemon | unported: move: Healing Wish |
 | move/healing-wish-waits-for-hurt-pokemon | unported: move: Healing Wish |
 | move/heat-crash-on-heavy-targets | unported: move: Heat Crash |
 | move/heat-crash-on-light-targets | unported: move: Heat Crash |
@@ -2018,7 +2016,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/round-doubles-for-second-singer | unported: move: Round |
 | move/safeguard-allows-own-status | unported: Yawn's drowsiness |
 | move/safeguard-ignored-by-infiltrator | unported: ability: Infiltrator |
-| move/safeguard-prevents-status | unported: move: Toxic |
+| move/safeguard-prevents-status | unported: move: Stockpile |
 | move/safeguard-stops-added-confusion | match |
 | move/safeguard-stops-synchronize | unported: ability: Synchronize |
 | move/salt-cure-hurts-each-turn | unported: move: Salt Cure |
@@ -2047,7 +2045,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/smack-down-ends-magnet-rise | unported: move: Smack Down |
 | move/smack-down-grounds-target | unported: move: Smack Down |
 | move/smack-down-hits-flying-user | unported: move: Smack Down |
-| move/smack-down-without-effect-on-grounded | unported: item: Iron Ball |
+| move/smack-down-without-effect-on-grounded | unported: move: Smack Down |
 | move/snore-only-while-asleep | unported: move: Snore |
 | move/soak-makes-target-water | unported: move: Soak |
 | move/solar-beam-at-once-in-sun | unported: move: Solar Beam |
@@ -2217,7 +2215,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | move/worry-seed-cannot-replace-disguise | unported: ability: Disguise |
 | move/worry-seed-gives-insomnia | unported: move: Worry Seed |
 | move/worry-seed-stops-rest | unported: move: Worry Seed |
-| move/yawn-fails-on-status | unported: move: Toxic |
+| move/yawn-fails-on-status | match |
 | move/yawn-puts-target-to-sleep-later | unported: Yawn's drowsiness |
 | start/bring-four-of-six | match |
 | start/default-choices | match |
@@ -2268,9 +2266,9 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | turn/order-all-tied | match |
 | turn/order-by-priority | match |
 | turn/order-by-speed | match |
-| turn/paralysis-and-iron-ball | unported: item: Iron Ball |
+| turn/paralysis-and-iron-ball | match |
 | turn/paralysis-and-tailwind | match |
-| turn/poison-knocks-out-the-last-pokemon | unported: move: Toxic |
+| turn/poison-knocks-out-the-last-pokemon | match |
 | turn/recharge-and-paralysis | match |
 | turn/recover-heals-and-fails | match |
 | turn/replacements-count-earlier-switch-ins | match |
