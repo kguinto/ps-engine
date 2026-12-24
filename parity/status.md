@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Scenarios matched | 399 of 1557 |
-| Battle engine scenarios matched | 184 of 196 |
+| Scenarios matched | 400 of 1558 |
+| Battle engine scenarios matched | 185 of 197 |
 | &emsp;in `start/` | 24 of 24 |
 | &emsp;in `turn/` | 38 of 47 |
-| &emsp;in `attack/` | 105 of 108 |
+| &emsp;in `attack/` | 106 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 215 of 1361 |
 | &emsp;in `ability/` | 55 of 427 |
@@ -1250,6 +1250,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | attack/spread-hits-only-the-partner-after-both-foes-faint | match |
 | attack/spread-hits-partner | match |
 | attack/spread-one-misses | match |
+| attack/spread-status-move-fails-at-substitute-first | match |
 | attack/stab-and-super-effective | match |
 | attack/steel-beam-costs-half-its-users-hp | match |
 | attack/steel-wing-raises-defense-only-sometimes | match |

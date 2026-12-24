@@ -3,29 +3,30 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, paralysing, burning or putting to sleep, as Thunder Wave, Will-O-Wisp and Spore
+//! user, paralyzing, burning or putting to sleep, as Thunder Wave, Will-O-Wisp and Spore
 //! do, and forcing the target out, as Roar does, aimed at one Pokémon. Those that don't
 //! force anyone out can also be aimed at more than one, as Sweet Scent is at both foes
-//! (`status_move.rs`). Powder moves such
-//! as Spore don't affect Grass types (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used
-//! only if it's ported, in a file of its own under `moves/`. Ported moves can also be
-//! aimed at the whole field or either side, as Trick Room, Tailwind and Stealth Rock are, and their
-//! code does what their data's condition, weather or switching asks, as Revival
+//! (`status_move.rs`). Powder moves such as Spore don't affect Grass types
+//! (`hit_steps.rs`). A move with code of its own (`effects_with_code.rs`) is used only
+//! if it's ported, in a file of its own under `moves/`. Ported moves can also be aimed
+//! at the whole field or either side, as Trick Room, Tailwind and Stealth Rock are, and
+//! their code does what their data's condition, weather or switching asks, as Revival
 //! Blessing's and Chilly Reception's do, and Baton Pass's and Shed Tail's switches pass
-//! things on to the Pokémon that comes in (`self_switch.rs`). A ported move can also act before any move is
-//! used in the turn (`priority_charge.rs`), and say something as its user goes to use it.
-//! Attacks with no code are used if they hit one Pokémon or everyone next to their user,
-//! once or 2 to 5 times, with nothing more than damage, draining, recoil, changes to the
-//! user's stats, switching the user out, as U-turn does, forcing the target out,
-//! breaking protection, as Feint does, and side effects that change stats, give a
-//! status, or make the target flinch or confused, and one-hit knockout moves such as
-//! Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). An attack can be aimed at a foe
-//! at random, as Struggle is, which a Pokémon uses when it has no other move it can
-//! (`moves/struggle.rs`). Attacks with code of their own
-//! are used if it's ported too, with hooks for the points of an attack it acts at
-//! (`AttackHooks`), as Dragon Energy's, Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's, Thunder's
-//! and Tri Attack's are, and two-turn moves such as Bounce, which charge first
-//! (`two_turn.rs`). Anything else stops the battle with an error naming it when it's used.
+//! things on to the Pokémon that comes in (`self_switch.rs`). A ported move can also act
+//! before any move is used in the turn (`priority_charge.rs`), and say something as its
+//! user goes to use it. Attacks with no code are used if they hit one Pokémon or
+//! everyone next to their user, once or 2 to 5 times, with nothing more than damage,
+//! draining, recoil, changes to the user's stats, switching the user out, as U-turn
+//! does, forcing the target out, breaking protection, as Feint does, and side effects
+//! that change stats, give a status, or make the target flinch or confused, and one-hit
+//! knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). An attack
+//! can be aimed at a foe at random, as Struggle is, which a Pokémon uses when it has no
+//! other move it can (`moves/struggle.rs`). Attacks with code of their own are used if
+//! it's ported too, with hooks for the points of an attack it acts at (`AttackHooks`),
+//! as Dragon Energy's, Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's,
+//! Thunder's and Tri Attack's are, and two-turn moves such as Bounce, which charge first
+//! (`two_turn.rs`). Anything else stops the battle with an error naming it when it's
+//! used.
 
 mod batonpass;
 pub(crate) mod bellydrum;

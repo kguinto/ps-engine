@@ -9,9 +9,9 @@
 //! such as Sweet Scent says it failed against a substitute before it lowers the other
 //! target's evasion. A move aimed at the field or a side acts once.
 //!
-//! A spread status move is used only if it has no code, forces nobody out and doesn't
-//! make its user faint (`moves.rs`); no move in Champions does those. Showdown forces
-//! targets out only after it has acted on all of them, which this doesn't do.
+//! A spread status move that has code, forces anyone out or makes its user faint stops
+//! the battle instead (`moves.rs`): Showdown forces targets out only after it has acted
+//! on all of them, which this doesn't do.
 
 use crate::attack;
 use crate::battle::Battle;
