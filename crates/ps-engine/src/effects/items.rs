@@ -10,6 +10,7 @@ mod choicescarf;
 mod choicespecs;
 mod focussash;
 mod kingsrock;
+mod leftovers;
 mod lifeorb;
 mod lightclay;
 mod metronome;
@@ -39,6 +40,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "choicespecs" => choicespecs::HOOKS,
         "focussash" => focussash::HOOKS,
         "kingsrock" => kingsrock::HOOKS,
+        "leftovers" => leftovers::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
         "metronome" => metronome::HOOKS,
         "lightclay" => lightclay::HOOKS,
