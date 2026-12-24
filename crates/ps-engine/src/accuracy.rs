@@ -8,6 +8,8 @@
 //! No Guard makes any move hit. Moves that check their accuracy again for each hit use
 //! the effects' part too (`multiaccuracy.rs`).
 
+use std::borrow::Cow;
+
 use ps_data::{Accuracy, Ohko};
 
 use crate::battle::Battle;
@@ -101,19 +103,37 @@ pub(crate) fn modified(
     user: PokemonId,
     target: PokemonId,
 ) -> Result<Modifier, StepError> {
-    let gathered = effects::gather(battle, &[target, user], |holder, hooks| {
-        let hook = if holder == target {
-            hooks.modify_accuracy
-        } else {
-            hooks.source_modify_accuracy
-        };
-        hook.map(|hook| (hook.priority, hook.run))
-    });
-    let gathered = effects::sort_gathered(battle, gathered, "effects that change accuracy")?;
+    let mut gathered = Vec::new();
+    for holder in [target, user] {
+        for (effect, hooks) in effects::of(battle, holder) {
+            let hook = if holder == target {
+                hooks.modify_accuracy
+            } else {
+                hooks.source_modify_accuracy
+            };
+            if let Some(hook) = hook {
+                let speed = battle.state.pokemon(holder).recorded_speed();
+                let key = (
+                    -i32::from(hook.priority),
+                    -speed,
+                    effects::sub_order(effect),
+                );
+                gathered.push((key, holder, hook));
+            }
+        }
+    }
+    gathered.sort_by_key(|&(key, ..)| key);
+    // Two multipliers chain to the same result in either order; three might not. This
+    // event isn't run by the event runner yet, which would roll for the tie.
+    if gathered.len() > 2 && gathered.windows(2).any(|w| w[0].0 == w[1].0) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a tie in the order of effects that change accuracy",
+        )));
+    }
     let by_effects = gathered
         .into_iter()
-        .filter_map(|handler| {
-            (handler.hook)(battle, handler.holder, usable).map(|m| (handler.priority, m))
+        .filter_map(|(_, holder, hook)| {
+            (hook.run)(battle, holder, usable).map(|m| (hook.priority, m))
         })
         .collect();
     Ok(chain_with_gravity(

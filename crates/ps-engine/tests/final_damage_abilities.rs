@@ -4,11 +4,13 @@
 //! Each test reads the damage calculations from the step's trace. Whether the abilities
 //! act as Showdown's do is checked against recordings of Showdown, in `parity/`.
 
+use std::collections::BTreeMap;
+
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, CalculationStep, Choices, DamageCalculation, Effect,
-    GameType, Gender, LineKind, LogEntry, MoveId, NatureId, PlayerSpec, PokemonSet, Position,
-    RegulationId, Rolls, SideChoice, SlotChoice, SpeciesId, StatsTable, StepOutput, TraceEvent,
-    step,
+    EffectName, GameType, Gender, ItemId, LineKind, LogEntry, MoveId, NatureId, PlayerSpec,
+    PokemonSet, Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SlotChoice,
+    SpeciesId, StatsTable, StepOutput, TraceEvent, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -305,9 +307,9 @@ fn ripen_doubles_what_a_sitrus_berry_heals() {
 }
 
 #[test]
-fn a_tie_among_three_final_modifiers_is_not_supported_yet() {
-    // Snorlax, Snorlax and Slowbro are equally fast, so Life Orb, Solid Rock and Friend
-    // Guard tie, and Showdown would order them at random.
+fn a_tie_between_final_modifiers_is_settled_by_its_roll() {
+    // Snorlax, Snorlax and Slowbro are equally fast, so Solid Rock and Friend Guard tie,
+    // and Showdown orders them at random. Life Orb, an item, comes after them.
     let state = started(
         [
             holding(set("snorlax", "honeygather", &["closecombat"]), "lifeorb"),
@@ -330,10 +332,29 @@ fn a_tie_among_three_final_modifiers_is_not_supported_yet() {
         ])),
         p2: Some(SideChoice::Slots(vec![slot(None), slot(None)])),
     };
-    let stopped = step(&state, &choices, Rolls::likeliest()).unwrap_err();
-    assert!(
-        matches!(&stopped.error, ps_engine::StepError::Unported(what) if what.contains("effects that change damage")),
-        "{:?}",
-        stopped.error
+    let name: RollId = "t1:p1a:closecombat:p2a:damage-order".parse().unwrap();
+    let effect = |id: &str| EffectName::new(id).unwrap();
+    let order = vec![
+        (Position::P2B, effect("friendguard")),
+        (Position::P2A, effect("solidrock")),
+    ];
+    let chosen = BTreeMap::from([(name, RollValue::EffectOrder(order))]);
+    let rolls = Rolls {
+        chosen: &chosen,
+        rest: Rest::Likeliest,
+    };
+    let output = step(&state, &choices, rolls).unwrap();
+    let record = output
+        .rolls
+        .iter()
+        .find(|r| r.id == name)
+        .expect("the tie is rolled");
+    assert_eq!(record.options.len(), 2);
+    assert!(record.chosen);
+    let (_, effects) = modified(&output, "final");
+    let item = Effect::Item(ItemId::new("lifeorb").unwrap());
+    assert_eq!(
+        effects,
+        [ability("friendguard"), ability("solidrock"), item]
     );
 }

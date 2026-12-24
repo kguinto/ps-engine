@@ -16,7 +16,7 @@ use crate::{Effect, ItemId, PokemonId};
 pub(super) const HOOKS: Hooks = Hooks {
     modify_damage: Some(ModifyDamage {
         priority: 0,
-        run: |_, _, _, _| Some(Modifier::of(5324)),
+        run: |_, _, _, _| Ok(Some(Modifier::of(5324))),
     }),
     after_move_secondary_self: Some(AfterMoveSecondarySelf {
         priority: 0,

@@ -16,7 +16,8 @@
 
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, FlashFire, Volatile};
-use crate::effects::Hooks;
+use crate::effects::{Hooks, ModifyStat};
+use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::{Arg, LineKind, PokemonId, TypeName};
 
@@ -60,6 +61,19 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: true,
     drag_out: None,
+};
+
+/// What the condition does to its holder's Fire attacks: half again to the attacking
+/// stat, at priority 5.
+pub(crate) const EVENTS: Hooks = Hooks {
+    modify_atk: Some(BOOST),
+    modify_spa: Some(BOOST),
+    ..Hooks::NONE
+};
+
+const BOOST: ModifyStat = ModifyStat {
+    priority: 5,
+    run: |_, _, hit| Ok((hit.kind() == Some(TypeName::Fire)).then_some(Modifier::ONE_AND_A_HALF)),
 };
 
 /// Whether a target's Flash Fire took a move it stopped, which makes the move unable to
