@@ -8,7 +8,7 @@
 //! (`damage/base_power.rs`). It ends, saying `-end|p1a: Jolteon|Charge|[silent]`, once
 //! its holder has used an Electric move other than Charge (Showdown's `onAfterMove`,
 //! among the other effects that act after a move, `effects.rs`), or had one stopped
-//! before it was used (`onMoveAborted`, `use_move.rs`). Otherwise it lasts while its
+//! before it was used (`onMoveAborted`, `two_turn.rs`). Otherwise it lasts while its
 //! holder is on the field.
 //!
 //! Electromorphosis and Wind Power start it too, and say so differently; neither is
@@ -29,8 +29,13 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     drag_out: None,
 };
 
+/// The move, whose condition is named after it.
+pub(crate) fn id() -> MoveId {
+    MoveId::new("charge").expect("Charge is a move")
+}
+
 fn effect() -> Effect {
-    Effect::Move(MoveId::new("charge").expect("Charge is a move"))
+    Effect::Move(id())
 }
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -86,6 +91,7 @@ pub(crate) fn after_move(
 }
 
 /// The condition's `onMoveAborted`: an Electric move stopped before it was used ends it.
+/// It can tie with a two-turn move's (`two_turn.rs`).
 pub(crate) fn move_aborted(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     let charged = battle
         .state
