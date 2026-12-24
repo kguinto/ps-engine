@@ -12,9 +12,9 @@
 //! (×0.5), Swift Swim in rain (×2), Chlorophyll in the sun (×2) and Tailwind (×2).
 //! Showdown chains their multipliers in 4096ths, rounding each time, then applies the
 //! result rounding half down. These multipliers chain exactly, so their order doesn't
-//! matter. Paralysis comes after them all: it applies
-//! them, then halves what it gets. A battle stops before any other effect that changes
-//! Speed can come in or be used. Speed is at most 10,000.
+//! matter. Paralysis comes after them all: it applies them, then halves what it gets. A
+//! battle stops before any other effect that changes Speed can come in or be used.
+//! Speed is at most 10,000.
 
 use std::cmp::Ordering;
 

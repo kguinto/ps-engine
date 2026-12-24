@@ -30,7 +30,10 @@ pub(super) const HOOKS: Hooks = Hooks {
         },
     }),
     stop_starting: Some(Guard {
-        refuses: |_, _, attempt| matches!(attempt.what, Starting::Status(status) if poison(Some(status))),
+        refuses: |_, _, attempt| match attempt.what {
+            Starting::Status(status) => poison(Some(status)),
+            Starting::Volatile(_) => false,
+        },
         refuse,
     }),
     ..Hooks::NONE
