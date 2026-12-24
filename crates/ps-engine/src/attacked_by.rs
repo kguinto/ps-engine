@@ -6,7 +6,8 @@
 //! even 0, and that it was this turn (Showdown's `gotAttacked`). Records stay in the
 //! order they were made, and the last one from a foe is the one that counts (Showdown's
 //! `getLastDamagedBy`). A hit that a substitute took, or that failed against a target,
-//! leaves no record, and neither does an attack whose first hit affected nobody.
+//! leaves no record, and neither does an attack whose last hit affected nobody, as when
+//! a later hit finds every target immune.
 //!
 //! As each turn ends, Showdown keeps the records of attackers still on the field, no
 //! longer marked as this turn's, and drops the rest (`endTurn`). A Pokémon loses all of
