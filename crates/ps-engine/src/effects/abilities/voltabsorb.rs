@@ -19,7 +19,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             "voltabsorb",
             |battle, holder, user, ability| {
                 let max = u32::from(battle.state.pokemon(holder).stats().hp);
-                Ok(battle.heal(holder, hp_share(max, 1, 4), (ability, user)) > 0)
+                Ok(battle.heal(holder, hp_share(max, 1, 4), (ability, user))? > 0)
             },
         )
     }),

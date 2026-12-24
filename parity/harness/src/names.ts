@@ -6,7 +6,9 @@
 // moment, such as "t3:after-p2a:move-order", and given to the engine by name. Random
 // targets work the same way. Ties within an effect are named after it, as
 // "t3:p1a:bulletseed:after-hits:effect-order", or for the effects that react once an item
-// has been used, after the item and its user: "t3:p2a:airballoon:after-use-item:effect-order".
+// has been used, after the item and its user: "t3:p2a:airballoon:after-use-item:effect-order",
+// and those that may stop a berry being eaten, after the berry and its eater:
+// "t3:p2a:sitrusberry:try-eat-item:effect-order".
 // Those that check whether a move can be used, as Damp does, are named after the use:
 // "t3:p1a:explosion:try-move:effect-order".
 // Ties in the events of one hit, such as its power or its final modifiers to damage, are
@@ -408,6 +410,10 @@ export class Names {
           // Named after the item that was used and its user, as Showdown passes the item.
           // Counted here, whether or not anything handles the event, as the engine counts.
           name = this.#afterUseItem((target as Pokemon).getSlot(), effectId(value));
+        } else if (event === 'TryEatItem' && isPokemon(target)) {
+          // Named after the berry and its eater, as Showdown passes the berry. Counted
+          // every time, tied or not, as the engine counts.
+          name = this.#tryEatItem((target as Pokemon).getSlot(), effectId(value));
         } else if (event === 'Damage' && isPokemon(target)) {
           // Counted every time, tied or not, as the engine counts.
           name = this.#numbered(`hp-loss-${(target as Pokemon).getSlot()}`, 'effect-order');
@@ -438,6 +444,12 @@ export class Names {
     return `${user}:${item}${n > 1 ? `#${n}` : ''}:after-use-item:effect-order`;
   }
 
+  /** The name for the effects that may stop a berry being eaten, counting it. */
+  #tryEatItem(user: string, item: string): string {
+    const n = this.#count(`${user}:${item}:try-eat-item`);
+    return `${user}:${item}${n > 1 ? `#${n}` : ''}:try-eat-item:effect-order`;
+  }
+
   #handlerSorting(event: string, name: string | null): Sorting {
     const sorting: Sorting = {
       tie: (list, start, end) => {
@@ -450,12 +462,14 @@ export class Names {
 
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
-        // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too.
+        // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
+        // and the engine's event runner settles TryEatItem's by effect as well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
           event === 'Damage' ||
           event === 'DisableMove' ||
+          event === 'TryEatItem' ||
           event in TRAP_MOMENTS;
         const value: RollValue | null = byEffect ? effectOrder(handlers) : orderOf(handlers);
         this.#set(name, value, event, handlers.map(describe));

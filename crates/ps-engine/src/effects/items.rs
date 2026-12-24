@@ -1,5 +1,5 @@
 //! The items the engine has ported, one file each, or one for a group that works the same
-//! way, such as the berries that halve a hit of one type.
+//! way, such as the berries that halve a hit of one type, or the Mega Stones.
 
 mod airballoon;
 mod assaultvest;
@@ -14,6 +14,7 @@ mod kingsrock;
 mod leftovers;
 mod lifeorb;
 mod lightclay;
+mod megastones;
 mod metronome;
 mod normalgem;
 mod quickclaw;
@@ -55,6 +56,6 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sitrusberry" => sitrusberry::HOOKS,
         "whiteherb" => whiteherb::HOOKS,
         "widelens" => widelens::HOOKS,
-        _ => return resistberries::hooks(id),
+        _ => return resistberries::hooks(id).or_else(|| megastones::hooks(id)),
     })
 }
