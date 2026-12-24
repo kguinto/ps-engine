@@ -1,7 +1,9 @@
 //! Who can't switch out this turn, worked out as each turn starts, before the players
 //! choose: Showdown's `TrapPokemon` and `MaybeTrapPokemon` events in `endTurn`.
 //!
-//! Ingrain traps its holder openly, unless it's a Ghost type (`moves/ingrain.rs`). A
+//! Ingrain traps its holder openly, unless it's a Ghost type (`moves/ingrain.rs`), and so
+//! do a move such as Mean Look (`conditions/trapped.rs`) and partial trapping while the
+//! move's user is on the field (`conditions/partiallytrapped.rs`). A
 //! foe's Shadow Tag traps every Pokémon on the field next to it, which in doubles is
 //! every foe, unless that Pokémon has Shadow Tag too or is a Ghost type, which can't be
 //! trapped. It traps out of sight:
@@ -20,6 +22,7 @@
 //! once.
 
 use crate::battle::Battle;
+use crate::conditions::{partiallytrapped, trapped};
 use crate::moves::ingrain;
 use crate::pokemon::Trapped;
 use crate::recharge;
@@ -36,12 +39,14 @@ pub(crate) fn work_out(battle: &mut Battle<'_>, id: PokemonId) {
     let immune = pokemon.types().contains(&TypeName::Ghost) || has_shadow_tag(id);
     let shadow_tag = pokemon.hp() > 0 && !immune && battle.foes(id).into_iter().any(has_shadow_tag);
     // Showdown's `tryTrap`: a Ghost type can't be trapped.
-    let ingrained =
-        pokemon.hp() > 0 && !pokemon.types().contains(&TypeName::Ghost) && ingrain::has(battle, id);
+    let held = pokemon.hp() > 0
+        && !pokemon.types().contains(&TypeName::Ghost)
+        && (ingrain::has(battle, id)
+            || trapped::has(battle, id)
+            || partiallytrapped::traps(battle, id));
     let pokemon = battle.state.pokemon_mut(id);
     // Being trapped openly wins over Shadow Tag's hidden trap, whichever comes first.
-    pokemon.trapped = if recharge::must(pokemon) || two_turn::locked(pokemon).is_some() || ingrained
-    {
+    pokemon.trapped = if recharge::must(pokemon) || two_turn::locked(pokemon).is_some() || held {
         Trapped::Openly
     } else if shadow_tag {
         Trapped::Hidden

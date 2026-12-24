@@ -572,7 +572,7 @@ fn run_on_field(
 /// Abilities and items whose code in Showdown can't do anything in the battles the
 /// engine can play: it's only for things that can't happen yet, such as a side effect, or
 /// a status a Pokémon can't have yet. Where it can matter, the engine checks for it.
-const QUIET: [&str; 13] = [
+const QUIET: [&str; 14] = [
     // Abilities.
     "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
@@ -582,6 +582,7 @@ const QUIET: [&str; 13] = [
     // Items.
     "abomasite",       // a Mega Stone: only stops it being taken (held_items.rs)
     "aggronite",       // a Mega Stone: only stops it being taken (held_items.rs)
+    "bindingband",     // no code: partial trapping checks for it (conditions/partiallytrapped.rs)
     "damprock",        // no code: rain checks for it
     "heatrock",        // no code: sun checks for it
     "kangaskhanite",   // a Mega Stone: only stops it being taken (held_items.rs)

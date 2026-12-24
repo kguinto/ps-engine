@@ -19,10 +19,11 @@
 //! to a hit on its substitute act (`AfterSubDamage`), as an Air Balloon pops. The target
 //! is then left out of the rest of the hit: no damage line, side effects or anything
 //! that reacts to damage.
-//! The condition lasts until it's broken or its holder leaves the field.
+//! The condition lasts until it's broken or its holder leaves the field. As it starts, it
+//! ends any partial trapping on its holder, silently (`conditions/partiallytrapped.rs`).
 //!
-//! Showdown's condition also ends a partial trap as it starts, and moves such as Knock
-//! Off and abilities such as Disguise react to it; none of those are ported.
+//! Moves such as Knock Off and abilities such as Disguise react to it in Showdown; none
+//! of those are ported.
 
 use std::borrow::Cow;
 
@@ -31,7 +32,7 @@ use ps_data::MoveFlag;
 use super::MoveHooks;
 use crate::attack::Attack;
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionHooks, Substitute, Volatile};
+use crate::conditions::{At, ConditionHooks, Substitute, Volatile, partiallytrapped};
 use crate::damage::{self, Hit};
 use crate::drain_and_recoil;
 use crate::effects;
@@ -80,7 +81,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 
 /// Starts a substitute on a Pokémon, with a quarter of its maximum HP rounded down as
 /// its own, saying so: `-start|p2a: Snorlax|Substitute`, with `[from] move: Shed Tail`
-/// if Shed Tail made it.
+/// if Shed Tail made it. It ends any partial trapping on the Pokémon, silently
+/// (`conditions/partiallytrapped.rs`).
 pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId, by_shed_tail: bool) {
     let quarter = battle.state.pokemon(user).stats().hp / 4;
     battle.start_volatile(user, Volatile::Substitute(Substitute { hp: quarter }), None);
@@ -96,6 +98,8 @@ pub(crate) fn start(battle: &mut Battle<'_>, user: PokemonId, by_shed_tail: bool
         ));
     }
     battle.add(LineKind::VolatileStart, args);
+    // Showdown's `onStart` frees it from partial trapping, silently.
+    partiallytrapped::end_silently(battle, user);
 }
 
 /// Takes HP from a Pokémon with no cause, at least 1, as Showdown's `directDamage`,

@@ -22,8 +22,9 @@
 //!
 //! The end of the turn counts conditions down here (`end_of_turn.rs` gathers them): one
 //! that runs out is taken away, then its end handler runs. A Pokémon leaving the field
-//! loses its conditions with no handler (`Pokemon::leave_field`), as Showdown's
-//! `clearVolatile` does.
+//! loses its conditions with no handler ([`Battle::leave_field`]), as Showdown's
+//! `clearVolatile` does, and frees any Pokémon it trapped with a move such as Mean Look
+//! (`trapped.rs`).
 
 use super::{
     ConditionHooks, ConditionKind, ConditionResidual, Conditions, DragOut, EffectState,
@@ -68,6 +69,7 @@ impl At {
 #[derive(Clone, Copy)]
 struct Found {
     effect: Effect,
+    shown_as: Effect,
     hooks: &'static ConditionHooks,
     duration: Option<u8>,
     order: StartOrder,
@@ -79,6 +81,7 @@ fn found<C: ConditionKind>(
 ) -> Found {
     Found {
         effect: state.condition.effect(),
+        shown_as: state.condition.shown_as(),
         hooks: hooks(&state.condition),
         duration: state.duration,
         order: state.order,
@@ -239,6 +242,14 @@ impl Battle<'_> {
         }
     }
 
+    /// Takes a Pokémon off the field, as Showdown's `clearVolatile`: first the conditions
+    /// linked to it end, on it and on the others they link it to (`trapped.rs`), then it
+    /// loses the rest of what lasts only while it's on the field (`Pokemon::leave_field`).
+    pub(crate) fn leave_field(&mut self, pokemon: PokemonId) {
+        super::trapped::unlink(self, pokemon);
+        self.state.pokemon_mut(pokemon).leave_field();
+    }
+
     /// Changes the state of a condition on a Pokémon, if it's there, as Confusion counts
     /// the moves it has left.
     pub(crate) fn update_volatile(
@@ -305,7 +316,7 @@ impl Battle<'_> {
         }
         self.remove_condition(at);
         if let Some(end) = was.hooks.end {
-            end(self, at.holding(), was.effect);
+            end(self, at.holding(), was.shown_as);
         }
         false
     }

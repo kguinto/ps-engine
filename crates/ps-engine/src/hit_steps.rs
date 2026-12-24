@@ -13,7 +13,8 @@
 //! flag, each saying so with `-activate`, then the targets' effects can stop it
 //! (Sturdy's, Volt Absorb's), as Showdown's `TryHit` handlers at priorities 4, 3 and 0.
 //! Then the target's types can make it immune, then a Grass type is immune to a powder
-//! move such as Spore, and a Dark type to a move made faster by Prankster
+//! move such as Spore, then the move's own check can make it immune, as Mean Look's for
+//! a Ghost type, then a Dark type to a move made faster by Prankster
 //! (`hit_immunity.rs`), and then accuracy is rolled for each target (`accuracy.rs`),
 //! unless the move can't miss, as it can't once a target's Flash Fire has taken it. A
 //! one-hit knockout move's own immunity comes just before its accuracy. A miss is
@@ -101,6 +102,7 @@ pub(crate) fn reached(
     let mut affected = Vec::new();
     for &target in &left {
         if hit_immunity::powder_affects(battle, usable, user, target)
+            && hit_immunity::own_check_affects(battle, usable, target)
             && hit_immunity::prankster_affects(battle, usable, user, target)
         {
             affected.push(target);

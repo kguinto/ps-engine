@@ -163,10 +163,10 @@ pub use choice::{Choices, SideChoice, SlotChoice};
 pub use conditions::{
     Bounce, Burn, Charge, ChillyReception, ChoiceLock, ConditionKind, ConditionState, Conditions,
     Confusion, Counter, DragonCheer, EffectState, Field, FlashFire, Flinch, Gem, HelpingHand,
-    Imprison, Ingrain, LightScreen, MagnetRise, Metronome, MustRecharge, Paralysis, PerishSong,
-    PhantomForce, PseudoWeather, Reflect, RevivalBlessing, Safeguard, SideCondition, Sleep,
-    SlotCondition, StartOrder, Status, StealthRock, Substitute, Tailwind, Terrain, ThroatChop,
-    Toxic, ToxicSpikes, TwoTurnMove, Volatile, Weather,
+    Imprison, Ingrain, LightScreen, MagnetRise, Metronome, MustRecharge, Paralysis,
+    PartiallyTrapped, PerishSong, PhantomForce, PseudoWeather, Reflect, RevivalBlessing, Safeguard,
+    SideCondition, Sleep, SlotCondition, StartOrder, Status, StealthRock, Substitute, Tailwind,
+    Terrain, ThroatChop, Toxic, ToxicSpikes, Trapped, Trapper, TwoTurnMove, Volatile, Weather,
 };
 pub use id::{
     AbilityId, ConditionId, Effect, EffectName, ItemId, MoveId, NatureId, RegulationId, SpeciesId,

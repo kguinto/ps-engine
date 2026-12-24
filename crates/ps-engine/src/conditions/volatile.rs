@@ -12,13 +12,15 @@ use serde::{Deserialize, Serialize};
 use super::StartOrder;
 use super::{
     ConditionHooks, ConditionKind, ConditionState, choicelock, confusion, flinch, gem, metronome,
-    stall,
+    partiallytrapped, stall, trapped,
 };
 use crate::moves::{
     charge, chillyreception, counter, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
     magnetrise, perishsong, protect, substitute, taunt, throatchop, torment,
 };
-use crate::{AbilityId, ConditionId, Effect, MoveId, Position, effects, recharge, two_turn};
+use crate::{
+    AbilityId, ConditionId, Effect, MoveId, PokemonId, Position, effects, recharge, two_turn,
+};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,6 +57,9 @@ pub enum Volatile {
     Imprison(Imprison),
     /// Its Metronome item's count of the times it used the same move in a row.
     Metronome(Metronome),
+    /// It's held by a move such as Whirlpool: it's hurt at the end of each turn, and
+    /// can't switch out while the move's user is on the field.
+    PartiallyTrapped(PartiallyTrapped),
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
@@ -81,6 +86,12 @@ pub enum Volatile {
     Torment(Torment),
     /// It was hit by Throat Chop, and can't use sound moves.
     ThroatChop(ThroatChop),
+    /// It was trapped by a move such as Mean Look, and can't switch out while the move's
+    /// user is on the field.
+    Trapped(Trapped),
+    /// It trapped a Pokémon with a move such as Mean Look, which goes free when it leaves
+    /// the field.
+    Trapper(Trapper),
     /// It's charging a move that strikes next turn, such as Bounce, and is locked into
     /// it.
     TwoTurnMove(TwoTurnMove),
@@ -105,6 +116,7 @@ impl Volatile {
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
+            Self::PartiallyTrapped(_) => &partiallytrapped::HOOKS,
             Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::PerishSong(_) => &perishsong::CONDITION,
@@ -114,6 +126,8 @@ impl Volatile {
             Self::Taunt(_) => &taunt::CONDITION,
             Self::Torment(_) => &torment::CONDITION,
             Self::ThroatChop(_) => &throatchop::CONDITION,
+            Self::Trapped(_) => &trapped::TRAPPED,
+            Self::Trapper(_) => &trapped::TRAPPER,
             Self::TwoTurnMove(_) => &two_turn::CONDITION,
         }
     }
@@ -138,6 +152,7 @@ impl ConditionKind for Volatile {
             Self::Imprison(_) => "imprison",
             Self::Metronome(_) => "metronome",
             Self::Ingrain(_) => "ingrain",
+            Self::PartiallyTrapped(_) => "partiallytrapped",
             Self::MagnetRise(_) => "magnetrise",
             Self::MirrorCoat(_) => "mirrorcoat",
             Self::MustRecharge(_) => "mustrecharge",
@@ -149,6 +164,8 @@ impl ConditionKind for Volatile {
             Self::Taunt(_) => "taunt",
             Self::Torment(_) => "torment",
             Self::ThroatChop(_) => "throatchop",
+            Self::Trapped(_) => "trapped",
+            Self::Trapper(_) => "trapper",
             Self::TwoTurnMove(_) => "twoturnmove",
         }
     }
@@ -163,7 +180,10 @@ impl ConditionKind for Volatile {
             | Self::Flinch(_)
             | Self::Gem(_)
             | Self::MustRecharge(_)
+            | Self::PartiallyTrapped(_)
             | Self::Stall(_)
+            | Self::Trapped(_)
+            | Self::Trapper(_)
             | Self::TwoTurnMove(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
@@ -190,6 +210,13 @@ impl ConditionKind for Volatile {
             }
             // Showdown's `metronome` condition is the item's, not the move's.
             Self::Metronome(_) => Effect::Item(metronome::item()),
+        }
+    }
+
+    fn shown_as(&self) -> Effect {
+        match self {
+            Self::PartiallyTrapped(state) => Effect::Move(state.by_move),
+            _ => self.effect(),
         }
     }
 }
@@ -290,6 +317,35 @@ pub struct Metronome {
     /// Showdown's `numConsecutive`.
     pub num_consecutive: u8,
 }
+/// Partial trapping's state, which Showdown keeps on its `effectState`: who trapped its
+/// holder (`source`), with which move (`sourceEffect`), and what share of its holder's
+/// maximum HP it takes at the end of each turn (`boundDivisor`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PartiallyTrapped {
+    /// The Pokémon that used the move.
+    pub source: PokemonId,
+    /// The move, such as Whirlpool.
+    #[serde(rename = "move")]
+    pub by_move: MoveId,
+    /// It takes 1 over this of its holder's maximum HP: 8, or 6 if the move's user held
+    /// a Binding Band.
+    pub divisor: u8,
+}
+
+/// The state of being trapped by a move such as Mean Look: the Pokémon that trapped it,
+/// which Showdown links it to (`linkedPokemon`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trapped {
+    /// The move's user.
+    pub source: PokemonId,
+}
+
+/// The state of having trapped a Pokémon with a move such as Mean Look: none of its own.
+/// The Pokémon it trapped each name it in theirs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trapper {}
+
 /// Ingrain's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ingrain {}
@@ -352,291 +408,56 @@ pub struct TwoTurnMove {
     pub target: Option<Position>,
 }
 
-impl ConditionState for Charge {
-    type Kind = Volatile;
+/// Finds each condition's own state among a Pokémon's, by its type: the variant of
+/// [`Volatile`] with the same name holds it.
+macro_rules! states {
+    ($($name:ident),* $(,)?) => {
+        $(
+            impl ConditionState for $name {
+                type Kind = Volatile;
 
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Charge(state) => Some(state),
-            _ => None,
-        }
-    }
+                fn of(condition: &Volatile) -> Option<&Self> {
+                    match condition {
+                        Volatile::$name(state) => Some(state),
+                        _ => None,
+                    }
+                }
+            }
+        )*
+    };
 }
 
-impl ConditionState for DragonCheer {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::DragonCheer(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for ChillyReception {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::ChillyReception(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for ChoiceLock {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::ChoiceLock(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Confusion {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Confusion(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Flinch {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Flinch(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for FlashFire {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::FlashFire(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Gem {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Gem(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for HelpingHand {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::HelpingHand(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Imprison {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Imprison(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Substitute {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Substitute(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Ingrain {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Ingrain(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for MagnetRise {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::MagnetRise(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Metronome {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Metronome(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for MustRecharge {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::MustRecharge(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for PerishSong {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::PerishSong(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Endure {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Endure(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Protect {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Protect(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Stall {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Stall(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Disable {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Disable(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Taunt {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Taunt(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for ThroatChop {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::ThroatChop(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Torment {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Torment(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for Bounce {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::Bounce(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for PhantomForce {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::PhantomForce(state) => Some(state),
-            _ => None,
-        }
-    }
-}
-
-impl ConditionState for TwoTurnMove {
-    type Kind = Volatile;
-
-    fn of(condition: &Volatile) -> Option<&Self> {
-        match condition {
-            Volatile::TwoTurnMove(state) => Some(state),
-            _ => None,
-        }
-    }
-}
+states!(
+    Bounce,
+    Charge,
+    ChillyReception,
+    ChoiceLock,
+    Confusion,
+    Disable,
+    DragonCheer,
+    Endure,
+    FlashFire,
+    Flinch,
+    Gem,
+    HelpingHand,
+    Imprison,
+    Ingrain,
+    MagnetRise,
+    Metronome,
+    MustRecharge,
+    PartiallyTrapped,
+    PerishSong,
+    PhantomForce,
+    Protect,
+    Stall,
+    Substitute,
+    Taunt,
+    ThroatChop,
+    Torment,
+    Trapped,
+    Trapper,
+    TwoTurnMove,
+);
 
 #[cfg(test)]
 mod tests {
@@ -674,6 +495,21 @@ mod tests {
             Volatile::ThroatChop(ThroatChop {}),
             Volatile::Torment(Torment {}),
             Volatile::Bounce(Bounce {}),
+            Volatile::PartiallyTrapped(PartiallyTrapped {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 1,
+                },
+                by_move: MoveId::new("whirlpool").unwrap(),
+                divisor: 8,
+            }),
+            Volatile::Trapped(Trapped {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 0,
+                },
+            }),
+            Volatile::Trapper(Trapper {}),
             Volatile::PhantomForce(PhantomForce {}),
             Volatile::TwoTurnMove(TwoTurnMove {
                 move_id: lock,

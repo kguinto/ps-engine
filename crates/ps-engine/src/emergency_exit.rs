@@ -86,7 +86,8 @@ impl Battle<'_> {
         if holder.hp() == 0 || above_half(holder.hp(), max) || !above_half(before, max) {
             return false;
         }
-        if !self.can_bring_in(pokemon.side) || self.switching_out.is_some() {
+        let leaving = self.switching_out.is_some_and(|(id, _)| id == pokemon);
+        if !self.can_bring_in(pokemon.side) || leaving {
             return false;
         }
         let args = vec![

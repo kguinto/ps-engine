@@ -113,7 +113,7 @@ fn come_back(
     battle.moment = Moment::After(position);
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
-    battle.state.pokemon_mut(revived).leave_field();
+    battle.leave_field(revived);
     send_out::come_in(battle, revived, send_out::Entry::Switch);
     if battle.after_action()? {
         return Ok(());

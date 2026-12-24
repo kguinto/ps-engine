@@ -108,6 +108,27 @@ impl Battle<'_> {
         self.take_hp(target, amount, Some(Effect::Move(id)), vec![from])
     }
 
+    /// Takes HP from a Pokémon held by a move such as Whirlpool, at the end of the turn,
+    /// which the line names after the move: `[from] move: Whirlpool|[partiallytrapped]`.
+    /// The Pokémon's effects see the condition as the cause. Otherwise as
+    /// [`Battle::damage`].
+    pub(crate) fn damage_by_partial_trap(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        by_move: MoveId,
+    ) -> u32 {
+        let tags = vec![
+            Arg::Tag(
+                Tag::From,
+                Some(Box::new(Arg::Effect(Effect::Move(by_move)))),
+            ),
+            Arg::Tag(Tag::PartiallyTrapped, None),
+        ];
+        let cause = crate::conditions::partiallytrapped::effect();
+        self.take_hp(target, amount, Some(cause), tags)
+    }
+
     /// What [`Battle::damage`] does, with the tags for its line.
     fn take_hp(
         &mut self,
