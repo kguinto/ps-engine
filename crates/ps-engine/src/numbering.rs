@@ -24,44 +24,44 @@
 //! (`conditions/lifecycle.rs`). Showdown uses the numbers to break some ties, such as
 //! between entry hazards; nothing the engine plays reads them yet.
 
-use crate::PokemonId;
 use crate::battle::Battle;
 use crate::conditions::StartOrder;
+use crate::{OrderOf, PokemonId};
 
 impl Battle<'_> {
     /// Numbers the states of a Pokémon's ability and item as it comes onto the field.
     pub(crate) fn number_coming_in(&mut self, id: PokemonId) {
-        let ability = self.state.take_start_order(true);
+        let ability = self.take_start_order(true);
         let has_item = self.state.pokemon(id).item().is_some();
-        let item = self.state.take_start_order(has_item);
-        let pokemon = self.state.pokemon_mut(id);
-        pokemon.set_ability_order(ability);
-        pokemon.set_item_order(item);
+        let item = self.take_start_order(has_item);
+        self.write_order(id, OrderOf::Ability, ability);
+        self.write_order(id, OrderOf::Item, item);
     }
 
     /// Numbers the state of a Pokémon's new ability.
     pub(crate) fn number_ability(&mut self, id: PokemonId) {
-        let on_field = self.state.position(id).is_some();
-        let order = self.state.take_start_order(on_field);
-        self.state.pokemon_mut(id).set_ability_order(order);
+        self.number(id, OrderOf::Ability);
     }
 
     /// Numbers the state of an item given to a Pokémon.
     pub(crate) fn number_item(&mut self, id: PokemonId) {
-        let on_field = self.state.position(id).is_some();
-        let order = self.state.take_start_order(on_field);
-        self.state.pokemon_mut(id).set_item_order(order);
+        self.number(id, OrderOf::Item);
     }
 
     /// Numbers the state of a Pokémon's new status.
     pub(crate) fn number_status(&mut self, id: PokemonId) {
+        self.number(id, OrderOf::Status);
+    }
+
+    /// Numbers one of a Pokémon's states, if it's on the field.
+    fn number(&mut self, id: PokemonId, of: OrderOf) {
         let on_field = self.state.position(id).is_some();
-        let order = self.state.take_start_order(on_field);
-        self.state.pokemon_mut(id).set_status_order(order);
+        let order = self.take_start_order(on_field);
+        self.write_order(id, of, order);
     }
 
     /// Empties the state of a Pokémon's item as it's used up or taken.
     pub(crate) fn forget_item_order(&mut self, id: PokemonId) {
-        self.state.pokemon_mut(id).set_item_order(StartOrder::NONE);
+        self.write_order(id, OrderOf::Item, StartOrder::NONE);
     }
 }

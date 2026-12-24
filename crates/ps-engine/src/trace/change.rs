@@ -1,0 +1,406 @@
+//! What a change in the trace says: [`Change`], one for every write to the battle's state
+//! that a step makes, and who Showdown lets see it ([`Visibility`]).
+//!
+//! Each change holds enough to make it again: [`BattleState::apply`] does, which the
+//! parity checker's trace-consistency test uses to check that a step's changes, made on
+//! the state before it, give the state after it. Only four things are left out, which
+//! repeat what the step says elsewhere: the counts that name its rolls, the turn (the
+//! `|turn|` line), how far the battle has got and the rest of a turn waiting for a switch
+//! (where the step stopped). A change is recorded only when the value differs, so a write
+//! of the same value, such as recording a Speed that hasn't changed, says nothing.
+//!
+//! Most changes are a value before and after. A few name what happened, and
+//! [`BattleState::apply`] does it again from the state before: a Pokémon leaving the
+//! field ([`Change::LeftField`]) loses everything that lasts only there at once, as
+//! Showdown's `clearVolatile` does, and [`Change::Fainted`] and [`Change::Dragged`] write
+//! nothing of their own; the writes around them are recorded as they happen.
+//!
+//! [`BattleState::apply`]: crate::BattleState::apply
+
+use crate::attacked_by::Attacker;
+use crate::conditions::{ConditionValue, StartOrder, Status};
+use crate::pokemon::{AbilityState, Trapping, Unseen};
+use crate::reveal::Revealed;
+use crate::trace::Holder;
+use crate::{
+    AbilityId, BoostStat, Effect, ItemId, MoveId, PokemonRef, SideId, SpeciesId, StatsTable,
+    StatusId, TypeName,
+};
+
+/// A write to the battle's state, made through one of the engine's operations.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Change {
+    /// A stat stage.
+    Boost {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The stat.
+        stat: BoostStat,
+        /// The stage before.
+        from: i8,
+        /// The stage after.
+        to: i8,
+    },
+    /// HP.
+    Hp {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: u16,
+        /// After.
+        to: u16,
+    },
+    /// A move's PP.
+    Pp {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The move.
+        id: MoveId,
+        /// Before.
+        from: u8,
+        /// After.
+        to: u8,
+    },
+    /// A Pokémon was given a status, in place of any it had.
+    Status {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The status.
+        status: StatusId,
+        /// The status, with its state.
+        state: Status,
+    },
+    /// A Pokémon's status was cured or taken away.
+    StatusCured {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The status it had.
+        status: StatusId,
+    },
+    /// A Pokémon fainted. It writes nothing of its own: its HP went to 0 before, and it
+    /// leaves the field next ([`Change::LeftField`]).
+    Fainted {
+        /// Who, as it was before it left.
+        pokemon: PokemonRef,
+    },
+    /// A move such as Roar dragged a Pokémon out, and another in, in its place. It writes
+    /// nothing of its own: the switch comes before it ([`Change::Switched`]).
+    Dragged {
+        /// The one dragged out, as it was before it left.
+        out: PokemonRef,
+        /// The one dragged in.
+        came_in: PokemonRef,
+    },
+    /// A Pokémon was given another ability, as Trace gives it.
+    Ability {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The ability before.
+        from: AbilityId,
+        /// The ability after.
+        to: AbilityId,
+    },
+    /// An item was used up, and is the last its holder used.
+    ItemUsedUp {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The item.
+        item: ItemId,
+    },
+    /// A Pokémon gave its item to another, as Symbiosis does.
+    ItemGiven {
+        /// Who gave it.
+        from: PokemonRef,
+        /// Who got it.
+        to: PokemonRef,
+        /// The item.
+        item: ItemId,
+    },
+    /// A condition started, changed, counted down or ended: on the field, a side, a slot
+    /// or a Pokémon, or a Pokémon's status changed its state.
+    Condition {
+        /// What it's on.
+        on: Holder,
+        /// The condition, as the log names it.
+        effect: Effect,
+        /// What happened to it.
+        what: ConditionChange,
+        /// The turns it has left now, if it's still there and lasts a number of turns.
+        left: Option<u8>,
+        /// When its state was made: Showdown's `effectOrder`.
+        order: StartOrder,
+        /// Its whole state now, or as it was when it ended.
+        state: ConditionValue,
+    },
+    /// A Pokémon was given the status Showdown gives one that fainted on the field and is
+    /// to be replaced (`fnt`), or lost it as it was. Either way, any other status is gone.
+    MarkedFainted {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Whether it has it now.
+        marked: bool,
+    },
+    /// A Pokémon came onto the field in another's place, which swapped the two in their
+    /// side's lineup.
+    Switched {
+        /// The one that was there, as it was before it left.
+        out: PokemonRef,
+        /// The one that came in.
+        came_in: PokemonRef,
+    },
+    /// A Pokémon left the field, and lost what lasts only there: its stat stages and
+    /// conditions, an ability it was given, its last move and whether it worked, its
+    /// attackers, and its recorded Speed, which goes back to its Speed stat. Showdown's
+    /// `clearVolatile`.
+    LeftField {
+        /// Who, as it was before it left.
+        pokemon: PokemonRef,
+    },
+    /// A side's lineup was chosen at team preview.
+    Lineup {
+        /// Whose.
+        side: SideId,
+        /// The Pokémon it brought, by their place in the team, its leads first.
+        lineup: Vec<u8>,
+    },
+    /// A Pokémon changed forme for the rest of the battle, as it does when it Mega
+    /// Evolves. Its ability and recorded Speed change apart.
+    Forme {
+        /// Whose, as it was before.
+        pokemon: PokemonRef,
+        /// The forme now.
+        species: SpeciesId,
+        /// Its types now.
+        types: Vec<TypeName>,
+        /// Its stats now.
+        stats: StatsTable,
+        /// Its base ability now: the forme's.
+        base_ability: AbilityId,
+    },
+    /// Whether a Pokémon can Mega Evolve changed. Showdown takes it from every Pokémon on
+    /// a side once one has, so it's a change of its own rather than part of
+    /// [`Change::Forme`].
+    CanMega {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The forme it can Mega Evolve into now.
+        to: Option<SpeciesId>,
+    },
+    /// What a Pokémon's ability keeps of its own: Showdown's `abilityState`.
+    AbilityState {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: AbilityState,
+        /// After.
+        to: AbilityState,
+    },
+    /// An item was lost without being the last its holder used, as when an Air Balloon
+    /// pops.
+    ItemLost {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The item.
+        item: ItemId,
+    },
+    /// The number of the state of a Pokémon's ability, item or status
+    /// (`effectOrder`).
+    StartOrder {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Which state.
+        of: OrderOf,
+        /// Before.
+        from: StartOrder,
+        /// After.
+        to: StartOrder,
+    },
+    /// The battle handed out a number for an effect's state: the next it hands out is one
+    /// more. Showdown's `battle.effectOrder`.
+    Numbered {
+        /// The number handed out.
+        order: StartOrder,
+    },
+    /// A Pokémon's recorded Speed, which orders effects: Showdown's `pokemon.speed`.
+    RecordedSpeed {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: i32,
+        /// After.
+        to: i32,
+    },
+    /// The last move a Pokémon used.
+    LastMove {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: Option<MoveId>,
+        /// After.
+        to: Option<MoveId>,
+    },
+    /// Whether a Pokémon's moves worked, this turn and last, as far as whether Showdown's
+    /// `moveThisTurnResult` and `moveLastTurnResult` are truthy.
+    MoveWorked {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// This turn's, now.
+        this_turn: bool,
+        /// Last turn's, now.
+        last_turn: bool,
+    },
+    /// How many turns a Pokémon has ended on the field since it came in: Showdown's
+    /// `activeTurns`.
+    ActiveTurns {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: u16,
+        /// After.
+        to: u16,
+    },
+    /// Whether one of a Pokémon's moves has been used since it came in.
+    MoveUsed {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The move.
+        id: MoveId,
+        /// Whether it has, now.
+        used: bool,
+    },
+    /// Whether one of a Pokémon's moves is disabled.
+    Disabled {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The move.
+        id: MoveId,
+        /// Whether it's disabled, now.
+        disabled: bool,
+        /// Whether its player isn't told, now.
+        hidden: bool,
+    },
+    /// Whether a Pokémon can switch out this turn.
+    Trapped {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: Trapping,
+        /// After.
+        to: Trapping,
+    },
+    /// What a Pokémon's player isn't told while it's the last on its side's field.
+    Unseen {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: Unseen,
+        /// After.
+        to: Unseen,
+    },
+    /// Who has attacked a Pokémon: Showdown's `attackedBy`.
+    AttackedBy {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Its attackers now, oldest first.
+        attackers: Vec<Attacker>,
+    },
+    /// What refused choices have shown a side's player in the current decision.
+    Revealed {
+        /// Whose.
+        side: SideId,
+        /// What has been shown, now.
+        revealed: Revealed,
+    },
+}
+
+/// Which of a Pokémon's states is numbered, in [`Change::StartOrder`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum OrderOf {
+    /// Its ability's.
+    Ability,
+    /// Its item's.
+    Item,
+    /// Its status's.
+    Status,
+}
+
+/// Who Showdown lets see a change: the widest audience it gives it. They're in order,
+/// from everyone to nobody.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Visibility {
+    /// Everyone, in the log: HP, stat stages, status, fainting, switching, a change of
+    /// forme, abilities, items and conditions.
+    Log,
+    /// Only its Pokémon's player, in Showdown's request: PP, disabled moves, being
+    /// trapped, what the last Pokémon on the field isn't told, whether it can Mega
+    /// Evolve, the lineup and what refused choices showed.
+    Player,
+    /// Nobody: notes Showdown keeps for later checks, such as the recorded Speed, the
+    /// last move, whether it worked, attackers, the ability's own state, turns on the
+    /// field and the numbers of effects' states.
+    Internal,
+}
+
+impl Change {
+    /// Who Showdown lets see it.
+    #[must_use]
+    pub const fn visibility(&self) -> Visibility {
+        match self {
+            Self::Boost { .. }
+            | Self::Hp { .. }
+            | Self::Status { .. }
+            | Self::StatusCured { .. }
+            | Self::Fainted { .. }
+            | Self::MarkedFainted { .. }
+            | Self::Dragged { .. }
+            | Self::Switched { .. }
+            | Self::LeftField { .. }
+            | Self::Forme { .. }
+            | Self::Ability { .. }
+            | Self::ItemUsedUp { .. }
+            | Self::ItemLost { .. }
+            | Self::ItemGiven { .. }
+            // Some conditions are silent, such as `stall`; each will say so once the
+            // conditions' hooks have one table (#286).
+            | Self::Condition { .. } => Visibility::Log,
+            Self::Pp { .. }
+            | Self::Disabled { .. }
+            | Self::Trapped { .. }
+            | Self::Unseen { .. }
+            | Self::CanMega { .. }
+            | Self::Lineup { .. }
+            | Self::Revealed { .. } => Visibility::Player,
+            Self::AbilityState { .. }
+            | Self::StartOrder { .. }
+            | Self::Numbered { .. }
+            | Self::RecordedSpeed { .. }
+            | Self::LastMove { .. }
+            | Self::MoveWorked { .. }
+            | Self::ActiveTurns { .. }
+            | Self::MoveUsed { .. }
+            | Self::AttackedBy { .. } => Visibility::Internal,
+        }
+    }
+}
+
+/// What happened to a condition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ConditionChange {
+    /// It started.
+    Started,
+    /// It counted down a turn, and is still there.
+    CountedDown,
+    /// Its own state changed, as when sleep, confusion or Metronome counts.
+    Changed,
+    /// It started again while it was there, which changed its state, as Showdown's
+    /// `onRestart`.
+    Restarted,
+    /// It was passed on by Baton Pass or Shed Tail to the Pokémon coming in, which now
+    /// has a copy.
+    Copied,
+    /// It ended, or was taken away.
+    Ended,
+}

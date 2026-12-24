@@ -101,7 +101,7 @@ impl Battle<'_> {
                 continue;
             }
             let speed = action_speed(&self.state, id);
-            self.state.pokemon_mut(id).set_recorded_speed(speed);
+            self.write_recorded_speed(id, speed);
         }
     }
 

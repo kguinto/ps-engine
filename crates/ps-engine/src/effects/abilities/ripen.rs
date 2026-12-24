@@ -18,11 +18,10 @@ pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {
         priority: -1,
         run: |battle, holder, _, _| {
-            let pokemon = battle.state.pokemon_mut(holder);
-            if !pokemon.ability_state.berry_weaken {
+            if !battle.state.pokemon(holder).ability_state.berry_weaken {
                 return Ok(None);
             }
-            pokemon.ability_state.berry_weaken = false;
+            battle.update_ability_state(holder, |state| state.berry_weaken = false);
             Ok(Some(Modifier::HALF))
         },
     }),

@@ -72,3 +72,10 @@ The one place that runs an event's handlers: it collects them from every effect 
 **Start order**:
 The number Showdown gives an effect's state when it's made, from one count for the whole battle: its `effectOrder`. Conditions on a side or slot, and a Pokémon's ability, item, status and volatile conditions while it's on the field, are numbered; conditions on the whole field aren't. Showdown uses it to break some ties, such as between entry hazards.
 _Avoid_: effect order (that's the **question** that settles ties between effects in a step)
+
+**Write**:
+A change to a Pokémon or a side. Only the writes in `state/writes/`, and `conditions/lifecycle.rs` for conditions, make one, and each is recorded in the step's trace as a change, which the trace-consistency test checks.
+_Avoid_: setter
+
+**Visibility** (of a change):
+Who Showdown lets see it: everyone, in the log; only its Pokémon's player; or nobody.

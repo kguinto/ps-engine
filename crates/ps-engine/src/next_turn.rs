@@ -33,7 +33,7 @@ use crate::trapping;
 use ps_data::MoveFlag;
 
 use crate::conditions::{At, ChoiceLock};
-use crate::{Arg, LineKind, MoveId, PatchId, PokemonId, StepError};
+use crate::{Arg, LineKind, MoveId, MoveSlot, PatchId, PokemonId, StepError};
 
 /// The first patch in which Last Resort disables itself.
 const LAST_RESORT_DISABLES: PatchId = PatchId {
@@ -52,7 +52,7 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
     battle.state.turn += 1;
     for (_, id) in battle.state.active() {
         if battle.state.pokemon(id).hp() > 0 {
-            battle.state.pokemon_mut(id).end_turn_on_field();
+            battle.write_end_of_turn(id);
         }
         battle.age_attacks(id);
         trapping::work_out(battle, id);
@@ -98,16 +98,20 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
         let locked = choice_lock(battle, id);
         let gravity = crate::moves::gravity::on(battle);
         let patch = battle.patch;
-        let pokemon = battle.state.pokemon_mut(id);
-        pokemon.unseen.maybe_disabled = imprisoned.is_some();
-        pokemon.unseen.maybe_locked = false;
+        let maybe_disabled = imprisoned.is_some();
+        battle.update_unseen(id, |unseen| {
+            unseen.maybe_disabled = maybe_disabled;
+            unseen.maybe_locked = false;
+        });
+        let pokemon = battle.state.pokemon(id);
         let last = pokemon.last_move();
         let others_unused = pokemon.moves().len() < 2
             || pokemon
                 .moves()
                 .iter()
                 .any(|slot| !slot.used && slot.id.as_str() != "lastresort");
-        for (slot, by_effect) in pokemon.moves_mut().iter_mut().zip(disabled_by_effects) {
+        let slots: Vec<MoveSlot> = pokemon.moves().to_vec();
+        for (slot, by_effect) in slots.iter().zip(disabled_by_effects) {
             let twice = patch.moves[slot.id.as_str()]
                 .flags
                 .contains(&MoveFlag::Cantusetwice)
@@ -126,8 +130,7 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
             let hidden = imprisoned
                 .as_ref()
                 .is_some_and(|ids| ids.contains(&slot.id));
-            slot.disabled = shown || hidden;
-            slot.hidden = hidden && !shown;
+            battle.write_disabled(id, slot.id, shown || hidden, hidden && !shown);
         }
     }
     let turn = i32::from(battle.state.turn);

@@ -24,7 +24,7 @@ use crate::{PokemonId, RollId, StepError};
 
 /// A Pokémon starts using a move, which hasn't worked yet.
 pub(crate) fn begin(battle: &mut Battle<'_>, user: PokemonId) {
-    battle.state.pokemon_mut(user).set_move_worked(false);
+    battle.write_move_worked_this_turn(user, false);
 }
 
 /// Showdown's `TryMove` for the move: Damp's handler, then Metronome's condition's.
@@ -49,5 +49,5 @@ pub(crate) fn try_move(
 
 /// The move has reached its targets, or none: it worked if it reached any.
 pub(crate) fn finish(battle: &mut Battle<'_>, user: PokemonId, reached_any: bool) {
-    battle.state.pokemon_mut(user).set_move_worked(reached_any);
+    battle.write_move_worked_this_turn(user, reached_any);
 }

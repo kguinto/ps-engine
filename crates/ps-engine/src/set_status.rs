@@ -6,7 +6,7 @@
 //! may stop it (`status_guards.rs`): Insomnia, Sweet Veil, Safeguard and the terrains.
 //! Showdown says why only for some causes: a status move such as Will-O-Wisp is told it
 //! failed or the target is immune, where a side effect is told nothing. Last, the status
-//! starts (`conditions/status_operations.rs`) and says so, naming the ability that gave it, or for
+//! starts (`state/writes/status.rs`) and says so, naming the ability that gave it, or for
 //! sleep the move. Sleep then rolls for how long it lasts (`conditions/sleep.rs`).
 //!
 //! `trySetStatus`, which most causes use, gives a Pokémon that has a status the same one

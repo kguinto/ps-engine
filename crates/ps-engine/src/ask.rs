@@ -26,7 +26,7 @@
 //! A Pokémon that used Revival Blessing is shown as `reviving` while its player is asked
 //! whom to revive.
 
-use crate::pokemon::Trapped;
+use crate::pokemon::Trapping;
 use crate::state::Progress;
 use crate::{
     ActiveOptions, BattleState, Locked, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId,
@@ -152,9 +152,9 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
     // the field is told only that it might be, until trying to switch shows it.
     let can_switch = can_switch_in(state, position.side);
     let trapped_shown = match pokemon.trapped {
-        Trapped::No => false,
-        Trapped::Hidden => !last || revealed.trapped,
-        Trapped::Openly => true,
+        Trapping::No => false,
+        Trapping::Hidden => !last || revealed.trapped,
+        Trapping::Openly => true,
     };
     ActiveOptions {
         moves,

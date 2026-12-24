@@ -59,15 +59,15 @@ pub(crate) fn take(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool
     if moves::struggle::is(id) {
         return true;
     }
-    let slot = battle
+    battle.write_move_used(user, id, true);
+    let pp = battle
         .state
-        .pokemon_mut(user)
-        .moves_mut()
-        .iter_mut()
+        .pokemon(user)
+        .moves()
+        .iter()
         .find(|slot| slot.id == id)
-        .expect("a chosen move is one of its user's");
-    slot.used = true;
-    let pp = slot.pp;
+        .expect("a chosen move is one of its user's")
+        .pp;
     if pp == 0 {
         let args = vec![
             battle.pokemon_arg(user),

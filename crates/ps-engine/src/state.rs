@@ -7,11 +7,19 @@
 //! Conditions on the field, a side or a slot are kept as `conditions.rs` describes. The
 //! battle also keeps the next number for an effect's state (`StartOrder`), which only
 //! goes up.
+//!
+//! Only the writes in `state/writes/` can change a Pokémon or a side: the ways to reach
+//! one mutably are private to this module, and the writes are its children. Each records
+//! itself in the step's trace as a `Change`, and [`BattleState::apply`] makes one again.
+//! Conditions are changed in `conditions/lifecycle.rs`, which reaches a holder's list of
+//! them here and records its own changes; nothing else can change that list.
+
+mod writes;
 
 use ps_data::Patch;
 use serde::{Deserialize, Serialize};
 
-use crate::conditions::{Conditions, Field, SideCondition, SlotCondition, StartOrder};
+use crate::conditions::{Conditions, Field, SideCondition, SlotCondition, StartOrder, Volatile};
 use crate::reveal::Revealed;
 use crate::send_out::SwitchAction;
 use crate::spec::SpecError;
@@ -35,7 +43,7 @@ pub struct BattleState {
     pub(crate) progress: Progress,
     pub(crate) turn: u16,
     pub(crate) field: Field,
-    pub(crate) sides: [Side; 2],
+    sides: [Side; 2],
     /// The number the next effect's state to be numbered gets: Showdown's
     /// `battle.effectOrder`.
     start_order: u32,
@@ -237,7 +245,7 @@ impl BattleState {
     /// does, if Showdown numbers it; otherwise it's [`StartOrder::NONE`] and the count
     /// doesn't move. Showdown numbers a state that has an id and something it's on, if
     /// that's a side, or a Pokémon on the field.
-    pub(crate) const fn take_start_order(&mut self, numbered: bool) -> StartOrder {
+    const fn take_start_order(&mut self, numbered: bool) -> StartOrder {
         if !numbered {
             return StartOrder::NONE;
         }
@@ -262,7 +270,7 @@ impl BattleState {
         &self.sides[side.index()]
     }
 
-    pub(crate) const fn side_mut(&mut self, side: SideId) -> &mut Side {
+    const fn side_mut(&mut self, side: SideId) -> &mut Side {
         &mut self.sides[side.index()]
     }
 
@@ -272,8 +280,46 @@ impl BattleState {
         &self.side(id.side).pokemon[usize::from(id.index)]
     }
 
-    pub(crate) fn pokemon_mut(&mut self, id: PokemonId) -> &mut Pokemon {
+    fn pokemon_mut(&mut self, id: PokemonId) -> &mut Pokemon {
         &mut self.side_mut(id.side).pokemon[usize::from(id.index)]
+    }
+
+    /// A Pokémon to change in a test, for setting up a state no battle reaches.
+    #[cfg(test)]
+    pub(crate) fn pokemon_for_test(&mut self, id: PokemonId) -> &mut Pokemon {
+        self.pokemon_mut(id)
+    }
+
+    /// A Pokémon's conditions, for `conditions/lifecycle.rs`, the only code that can
+    /// change them.
+    pub(crate) fn volatiles_mut(&mut self, id: PokemonId) -> &mut Conditions<Volatile> {
+        self.pokemon_mut(id).volatiles_mut()
+    }
+
+    /// A side's conditions, for `conditions/lifecycle.rs`, the only code that can change
+    /// them.
+    pub(crate) const fn side_conditions_mut(
+        &mut self,
+        side: SideId,
+    ) -> &mut Conditions<SideCondition> {
+        &mut self.side_mut(side).conditions
+    }
+
+    /// A slot's conditions, for `conditions/lifecycle.rs`, the only code that can change
+    /// them.
+    pub(crate) fn slot_conditions_mut(
+        &mut self,
+        position: Position,
+    ) -> &mut Conditions<SlotCondition> {
+        &mut self.side_mut(position.side).slots[position.slot.index()]
+    }
+
+    /// A copy of the state with what refused choices showed a side's player changed, for
+    /// a refused choice: it isn't a step, so it has no trace.
+    pub(crate) fn with_revealed(&self, side: SideId, change: impl FnOnce(&mut Revealed)) -> Self {
+        let mut next = self.clone();
+        change(&mut next.side_mut(side).revealed);
+        next
     }
 
     /// Whether the Pokémon are on the field yet.
