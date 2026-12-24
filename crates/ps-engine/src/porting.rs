@@ -15,7 +15,7 @@ use crate::conditions::{ConditionKind, Status, Volatile, Weather};
 use crate::effects_with_code::listed;
 use crate::{
     AbilityId, Burn, ChoiceLock, Confusion, Effect, Flinch, Gem, ItemId, MoveId, MustRecharge,
-    Paralysis, Sleep, Toxic,
+    Paralysis, Sleep, Toxic, TwoTurnMove,
 };
 
 /// How far the engine has an effect.
@@ -70,7 +70,7 @@ fn porting(effect: &str) -> Porting {
 /// The ids of every condition one of the kinds has, of those that are conditions in
 /// Showdown rather than a move's. A condition named after the move that makes it, such as
 /// Tailwind, is counted with the move.
-fn conditions() -> [&'static str; 13] {
+fn conditions() -> [&'static str; 14] {
     let lock = ChoiceLock {
         move_id: MoveId::new("closecombat").expect("Close Combat is a move"),
     };
@@ -84,6 +84,11 @@ fn conditions() -> [&'static str; 13] {
         Volatile::Flinch(Flinch {}).id(),
         Volatile::Gem(Gem {}).id(),
         Volatile::MustRecharge(MustRecharge {}).id(),
+        Volatile::TwoTurnMove(TwoTurnMove {
+            move_id: lock.move_id,
+            target: None,
+        })
+        .id(),
         Status::Burn(Burn {}).id(),
         Status::Paralysis(Paralysis {}).id(),
         Status::Sleep(Sleep::default()).id(),

@@ -16,14 +16,16 @@ use super::{
 };
 use crate::moves::{
     charge, chillyreception, disable, dragoncheer, endure, helpinghand, imprison, ingrain,
-    magnetrise, protect, substitute, taunt, throatchop, torment,
+    magnetrise, perishsong, protect, substitute, taunt, throatchop, torment,
 };
-use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge};
+use crate::{AbilityId, ConditionId, Effect, MoveId, Position, effects, recharge, two_turn};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
 pub enum Volatile {
+    /// It's in the air in the middle of Bounce, and most moves miss it.
+    Bounce(Bounce),
     /// Charge, which doubles its holder's next Electric move.
     Charge(Charge),
     /// Chilly Reception's mark on its user before any move is used this turn.
@@ -57,6 +59,10 @@ pub enum Volatile {
     MagnetRise(MagnetRise),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
+    /// Perish Song's count: its holder faints when it runs out.
+    PerishSong(PerishSong),
+    /// It's out of sight in the middle of Phantom Force, and every move misses it.
+    PhantomForce(PhantomForce),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
     /// It used Protect or Endure, and using one again soon may not work.
@@ -69,11 +75,15 @@ pub enum Volatile {
     Torment(Torment),
     /// It was hit by Throat Chop, and can't use sound moves.
     ThroatChop(ThroatChop),
+    /// It's charging a move that strikes next turn, such as Bounce, and is locked into
+    /// it.
+    TwoTurnMove(TwoTurnMove),
 }
 
 impl Volatile {
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
+            Self::Bounce(_) | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,
             Self::Charge(_) => &charge::CONDITION,
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
@@ -90,12 +100,14 @@ impl Volatile {
             Self::Ingrain(_) => &ingrain::CONDITION,
             Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
+            Self::PerishSong(_) => &perishsong::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Substitute(_) => &substitute::CONDITION,
             Self::Taunt(_) => &taunt::CONDITION,
             Self::Torment(_) => &torment::CONDITION,
             Self::ThroatChop(_) => &throatchop::CONDITION,
+            Self::TwoTurnMove(_) => &two_turn::CONDITION,
         }
     }
 }
@@ -103,6 +115,7 @@ impl Volatile {
 impl ConditionKind for Volatile {
     fn id(&self) -> &'static str {
         match self {
+            Self::Bounce(_) => "bounce",
             Self::Charge(_) => "charge",
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
@@ -119,12 +132,15 @@ impl ConditionKind for Volatile {
             Self::Ingrain(_) => "ingrain",
             Self::MagnetRise(_) => "magnetrise",
             Self::MustRecharge(_) => "mustrecharge",
+            Self::PerishSong(_) => "perishsong",
+            Self::PhantomForce(_) => "phantomforce",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
             Self::Taunt(_) => "taunt",
             Self::Torment(_) => "torment",
             Self::ThroatChop(_) => "throatchop",
+            Self::TwoTurnMove(_) => "twoturnmove",
         }
     }
 
@@ -138,10 +154,12 @@ impl ConditionKind for Volatile {
             | Self::Flinch(_)
             | Self::Gem(_)
             | Self::MustRecharge(_)
-            | Self::Stall(_) => {
+            | Self::Stall(_)
+            | Self::TwoTurnMove(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
-            Self::Charge(_)
+            Self::Bounce(_)
+            | Self::Charge(_)
             | Self::ChillyReception(_)
             | Self::Disable(_)
             | Self::DragonCheer(_)
@@ -150,6 +168,8 @@ impl ConditionKind for Volatile {
             | Self::Imprison(_)
             | Self::Ingrain(_)
             | Self::MagnetRise(_)
+            | Self::PerishSong(_)
+            | Self::PhantomForce(_)
             | Self::Protect(_)
             | Self::Substitute(_)
             | Self::Taunt(_)
@@ -281,9 +301,35 @@ pub struct Taunt {}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Torment {}
 
+/// Perish Song's count's state: none of its own, as the turns left are the condition's
+/// duration.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PerishSong {}
+
 /// Having to recharge: it has no state of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MustRecharge {}
+
+/// Bounce's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bounce {}
+
+/// Phantom Force's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhantomForce {}
+
+/// The state of charging a move that strikes next turn: the move, which Showdown keeps
+/// as `effectState.move`, and where it was aimed, which Showdown keeps on the move's own
+/// condition as `targetLoc`. Both conditions start and end together, so keeping it here
+/// comes to the same thing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TwoTurnMove {
+    /// The move.
+    #[serde(rename = "move")]
+    pub move_id: MoveId,
+    /// The position it was aimed at, if one was chosen.
+    pub target: Option<Position>,
+}
 
 impl ConditionState for Charge {
     type Kind = Volatile;
@@ -450,6 +496,17 @@ impl ConditionState for MustRecharge {
     }
 }
 
+impl ConditionState for PerishSong {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::PerishSong(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 impl ConditionState for Endure {
     type Kind = Volatile;
 
@@ -527,6 +584,39 @@ impl ConditionState for Torment {
     }
 }
 
+impl ConditionState for Bounce {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::Bounce(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for PhantomForce {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::PhantomForce(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for TwoTurnMove {
+    type Kind = Volatile;
+
+    fn of(condition: &Volatile) -> Option<&Self> {
+        match condition {
+            Volatile::TwoTurnMove(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -548,6 +638,7 @@ mod tests {
             Volatile::Ingrain(Ingrain {}),
             Volatile::MagnetRise(MagnetRise {}),
             Volatile::MustRecharge(MustRecharge {}),
+            Volatile::PerishSong(PerishSong {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::Stall(Stall { counter: 3 }),
@@ -556,6 +647,12 @@ mod tests {
             Volatile::Taunt(Taunt {}),
             Volatile::ThroatChop(ThroatChop {}),
             Volatile::Torment(Torment {}),
+            Volatile::Bounce(Bounce {}),
+            Volatile::PhantomForce(PhantomForce {}),
+            Volatile::TwoTurnMove(TwoTurnMove {
+                move_id: lock,
+                target: None,
+            }),
         ] {
             let json = serde_json::to_value(&volatile).unwrap();
             assert_eq!(json["id"], volatile.id());

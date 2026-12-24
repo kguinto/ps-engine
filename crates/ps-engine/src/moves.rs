@@ -22,7 +22,8 @@
 //! (`moves/struggle.rs`). Attacks with code of their own
 //! are used if it's ported too, with hooks for the points of an attack it acts at
 //! (`AttackHooks`), as Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's, Thunder's
-//! and Tri Attack's are. Anything else stops the battle with an error naming it when it's used.
+//! and Tri Attack's are, and two-turn moves such as Bounce, which charge first
+//! (`two_turn.rs`). Anything else stops the battle with an error naming it when it's used.
 
 mod batonpass;
 pub(crate) mod bellydrum;
@@ -41,6 +42,7 @@ pub(crate) mod ingrain;
 pub(crate) mod lightscreen;
 pub(crate) mod magnetrise;
 mod partingshot;
+pub(crate) mod perishsong;
 mod pollenpuff;
 pub(crate) mod protect;
 pub(crate) mod reflect;
@@ -127,7 +129,15 @@ pub(crate) struct AttackHooks {
     /// What it does to its user when it reaches none of its targets, as Showdown's
     /// `onMoveFail`.
     pub move_fail: Option<fn(&mut Battle<'_>, PokemonId)>,
+    /// Whether it goes on once its `move` line is written, given its user, its id and
+    /// the position it was aimed at, as Showdown's `onTryMove`. A two-turn move stops
+    /// there as it charges (`two_turn.rs`).
+    pub try_move: Option<TryMove>,
 }
+
+/// A move's `onTryMove`, called with its user, its id and the position it was aimed at.
+/// It says whether the move goes on.
+pub(crate) type TryMove = fn(&mut Battle<'_>, PokemonId, MoveId, Option<Position>) -> bool;
 
 impl AttackHooks {
     /// No hooks, to fill in the rest of a move's.
@@ -139,6 +149,7 @@ impl AttackHooks {
         hit: None,
         side_effect: None,
         move_fail: None,
+        try_move: None,
     };
 }
 
@@ -178,6 +189,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "lightscreen" => lightscreen::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "partingshot" => partingshot::HOOKS,
+        "perishsong" => perishsong::HOOKS,
         "protect" => protect::HOOKS,
         "reflect" => reflect::HOOKS,
         "rest" => rest::HOOKS,
@@ -205,6 +217,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 /// What a ported attack does beyond its data, or `None` if it has no code in Showdown.
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
+        "bounce" | "phantomforce" => crate::two_turn::HOOKS,
         "pollenpuff" => pollenpuff::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "struggle" => struggle::HOOKS,

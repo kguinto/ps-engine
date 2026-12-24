@@ -54,6 +54,10 @@ pub(crate) struct Battle<'a> {
     /// The move being used, whose user's Mold Breaker may make others' abilities do
     /// nothing (`broken_abilities.rs`).
     pub active_move: Option<ActiveMove>,
+    /// Something unsupported met where an error can't be returned, as when an item is
+    /// used up inside a damage calculation. The step stops with it at the next check for
+    /// waiting effects, or at its end (`held_items.rs`).
+    unsupported: Option<StepError>,
 }
 
 impl<'a> Battle<'a> {
@@ -84,7 +88,23 @@ impl<'a> Battle<'a> {
             switching_out: None,
             recorder: Recorder::new(trace),
             active_move: None,
+            unsupported: None,
         }
+    }
+
+    /// Notes something unsupported, met inside a calculation that can't return an error,
+    /// for the step to stop with at the next check for waiting effects or at its end.
+    /// Anywhere an error can be returned, return it instead. The first one noted is kept,
+    /// and wins over any error the step meets after it, which may have come of carrying
+    /// on past it. The trace marks where each was noted.
+    pub(crate) fn stop_later(&mut self, error: StepError) {
+        self.trace_unsupported(&error);
+        self.unsupported.get_or_insert(error);
+    }
+
+    /// Stops with what [`Battle::stop_later`] noted, if anything.
+    pub(crate) fn check_unsupported(&mut self) -> Result<(), StepError> {
+        self.unsupported.take().map_or(Ok(()), Err)
     }
 
     /// How many entries the log has so far.
@@ -174,15 +194,18 @@ impl<'a> Battle<'a> {
 
     /// Counts the current moment for a question, and names a roll for it.
     pub(crate) fn count_moment(&mut self, question: Question) -> RollId {
+        self.count_at(self.moment, question)
+    }
+
+    /// Counts a moment for a question, and names a roll for it, as
+    /// [`Battle::count_moment`] does for the current one.
+    pub(crate) fn count_at(&mut self, moment: Moment, question: Question) -> RollId {
         let turn = self.state.turn();
-        let count = self
-            .counts
-            .entry((turn, self.moment, question))
-            .or_insert(0);
+        let count = self.counts.entry((turn, moment, question)).or_insert(0);
         *count += 1;
         RollId {
             turn,
-            moment: self.moment,
+            moment,
             occurrence: *count,
             question,
         }

@@ -5,14 +5,13 @@
 //! `onResidualOrder`, then by the recorded speed of their holders, then by kind. The
 //! engine has these: the weather (step 1), Grassy Terrain healing each Pokémon (step 5),
 //! Ingrain (step 7), toxic poison (step 9), burn (step 10), Magnet Rise's condition
-//! (step 18), Throat Chop's condition (step 22), Tailwind and Safeguard on each side
-//! (step 26), Trick Room then the terrain (step 27), Speed Boost (step 28), White Herb
-//! (step 29), and
-//! conditions on a Pokémon that last a set number of turns, such as Helping Hand's,
-//! which have no step and come last. Weather, Tailwind, Trick Room, terrain and those
-//! conditions count down first, and end instead of acting when they run out. Tailwind on
-//! both sides is tied, as sides have no Speed, and goes by the step's roll as Pokémon do,
-//! each side by its first position.
+//! (step 18), Throat Chop's condition (step 22), Perish Song's count (step 24), Tailwind
+//! and Safeguard on each side (step 26), Trick Room then the terrain (step 27), Speed
+//! Boost (step 28), White Herb (step 29), and conditions on a Pokémon that last a set
+//! number of turns, such as Helping Hand's, which have no step and come last. Weather,
+//! Tailwind, Trick Room, terrain and those conditions count down first, and end instead
+//! of acting when they run out. Tailwind on both sides is tied, as sides have no Speed,
+//! and goes by the step's roll as Pokémon do, each side by its first position.
 //!
 //! Each step that has effects in it is a moment for rolls, `t3:end-28:effect-order`,
 //! counted once when the effects are gathered, whether or not they're tied. The weather
@@ -20,7 +19,10 @@
 //! moment (`end-1#2`), and checks for waiting effects, its third.
 //!
 //! Pokémon knocked out by an effect faint once it's done (`faint.rs`), and if that wins
-//! the battle, the end of the turn stops there, without its `upkeep` line.
+//! the battle, the end of the turn stops there, without its `upkeep` line. Showdown tells
+//! of knockouts only after an effect that acted, not after one that ran out or was
+//! passed over, so Pokémon that Perish Song's end knocks out wait for the next effect
+//! that acts, or for after `upkeep`.
 //!
 //! Conditions on the field, a side or a slot come in with their steps from their own
 //! hooks (`conditions.rs`); this counts down those that last a number of turns, through
@@ -103,9 +105,11 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             .filter(|w| w.step() == step)
             .collect();
         for w in order(battle, here, name)? {
-            act(battle, w)?;
-            // Showdown tells of knockouts after each effect, and stops if the battle is won.
-            battle.resolve_faints(true, false);
+            // Showdown tells of knockouts after each effect that acted, and stops if the
+            // battle is won.
+            if act(battle, w)? == Acted::Ran {
+                battle.resolve_faints(true, false);
+            }
             if battle.state.ended() {
                 return Ok(());
             }
@@ -307,11 +311,23 @@ fn trace_lasting_ties(battle: &mut Battle<'_>, fixed: &[Waiting], name: RollId) 
     battle.trace_tie(name, &tied_groups(&lasting), false);
 }
 
-fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
+/// What came of an effect's turn, which decides whether knockouts are told after it, as
+/// Showdown's `fieldEvent` tells them only after an effect that acted.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Acted {
+    /// It acted, or counted down.
+    Ran,
+    /// It ran out, and its end ran instead.
+    RanOut,
+    /// It was gone, or its holder had fainted, so it was passed over.
+    Skipped,
+}
+
+fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
     match waiting {
         Waiting::Condition { at, residual, .. } => {
             let Some(effect) = battle.condition_effect(at) else {
-                return Ok(());
+                return Ok(Acted::Skipped);
             };
             let handler = match at {
                 At::Weather | At::Terrain | At::PseudoWeather(_) => Handler::FieldResidual,
@@ -322,12 +338,13 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             if let Some(error) = residual.unported.and_then(|unported| unported(battle)) {
                 return Err(error);
             }
-            if battle.count_down(at)
-                && let Some(run) = residual.run
-            {
+            if !battle.count_down(at) {
+                return Ok(Acted::RanOut);
+            }
+            if let Some(run) = residual.run {
                 run(battle, at.holding())?;
             }
-            Ok(())
+            Ok(Acted::Ran)
         }
         Waiting::Effect {
             holder,
@@ -335,16 +352,18 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             residual,
             ..
         } => {
-            if effects::still_has(battle, holder, effect) {
-                battle.trace_handler(effect, Holding::Pokemon(holder), Handler::Residual);
-                (residual.run)(battle, holder)?;
+            if !effects::still_has(battle, holder, effect) {
+                return Ok(Acted::Skipped);
             }
-            Ok(())
+            battle.trace_handler(effect, Holding::Pokemon(holder), Handler::Residual);
+            (residual.run)(battle, holder)?;
+            Ok(Acted::Ran)
         }
-        Waiting::Lasting { holder, id } => {
-            battle.count_down(At::Volatile(holder, id));
-            Ok(())
-        }
+        Waiting::Lasting { holder, id } => Ok(if battle.count_down(At::Volatile(holder, id)) {
+            Acted::Ran
+        } else {
+            Acted::RanOut
+        }),
         Waiting::OnPokemon {
             holder,
             effect,
@@ -352,13 +371,16 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<(), StepError> {
             ..
         } => {
             // The terrain may have changed since, or its holder fainted.
-            if battle.condition_effect(At::Terrain) == Some(effect)
-                && battle.state.pokemon(holder).hp() > 0
-            {
+            if battle.condition_effect(At::Terrain) != Some(effect) || battle.fainted(holder) {
+                return Ok(Acted::Skipped);
+            }
+            // Showdown runs it for a Pokémon waiting to faint, but healing one does
+            // nothing.
+            if battle.state.pokemon(holder).hp() > 0 {
                 battle.trace_handler(effect, Holding::Field, Handler::Residual);
                 (residual.run)(battle, holder)?;
             }
-            Ok(())
+            Ok(Acted::Ran)
         }
     }
 }

@@ -6,8 +6,9 @@
 //! As its holder tries to use a move (Showdown's `TryMove`, priority -2), it counts: one
 //! more if the move is the one used last and that one worked last turn, and otherwise
 //! back to 0. If the holder no longer has the item, the condition goes instead. A move
-//! that calls another doesn't count, and Showdown counts a two-turn move's second turn
-//! differently; neither kind of move is ported. Among the final modifiers to damage
+//! that calls another doesn't count; none is ported. A two-turn move's charge doesn't
+//! count at all, as it stops before `TryMove` (`two_turn.rs`), and its strike counts one
+//! more if the move used last was the same, and otherwise goes to 1. Among the final modifiers to damage
 //! (`damage.rs`), it gives ×4096, ×4915, ×5734, ×6553, ×7372 or ×8192 in 4096ths by the
 //! count, from 0 to 5 or more.
 //!
@@ -20,7 +21,7 @@ use crate::damage::Hit;
 use crate::effects::Gathered;
 use crate::modifier::Modifier;
 use crate::moves::Usable;
-use crate::{Effect, ItemId, PokemonId};
+use crate::{Effect, ItemId, PokemonId, two_turn};
 
 /// What the condition does beyond counting and strengthening attacks.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
@@ -53,9 +54,17 @@ pub(crate) fn try_move(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable
     if usable.data.calls_move == Some(true) {
         return;
     }
-    let repeated = state.last_move == Some(usable.id) && pokemon.move_worked_last_turn();
-    let num_consecutive = if repeated {
+    let same = state.last_move == Some(usable.id);
+    // The strike of a two-turn move counts even though its charge didn't work: from 1 if
+    // the move before it was another.
+    let num_consecutive = if same && pokemon.move_worked_last_turn() {
         state.num_consecutive.saturating_add(1)
+    } else if two_turn::locked(pokemon).is_some() {
+        if same {
+            state.num_consecutive.saturating_add(1)
+        } else {
+            1
+        }
     } else {
         0
     };

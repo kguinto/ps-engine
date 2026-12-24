@@ -56,9 +56,10 @@ pub use slot::{RevivalBlessing, SlotCondition};
 pub(crate) use stall::works as stall_works;
 pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
 pub use volatile::{
-    Charge, ChillyReception, ChoiceLock, Confusion, Disable, DragonCheer, Endure, FlashFire,
-    Flinch, Gem, HelpingHand, Imprison, Ingrain, MagnetRise, Metronome, MustRecharge, Protect,
-    Stall, Substitute, Taunt, ThroatChop, Torment, Volatile,
+    Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Disable, DragonCheer, Endure,
+    FlashFire, Flinch, Gem, HelpingHand, Imprison, Ingrain, MagnetRise, Metronome, MustRecharge,
+    PerishSong, PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop, Torment, TwoTurnMove,
+    Volatile,
 };
 
 use crate::battle::Battle;

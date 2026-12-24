@@ -4,8 +4,10 @@
 //! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
 //! (`moves/chillyreception.rs`). Sleep, a flinch, Throat Chop, a foe's Imprison,
 //! confusion or paralysis may stop the move (`move_checks.rs`). PP is taken, or the move
-//! can't be used if there's none left. The log says the move was used. Damp may stop it,
-//! and if not, Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`).
+//! can't be used if there's none left, and more for a foe's Pressure once the log says
+//! the move was used (`pp.rs`). The move's own `onTryMove` may stop it, as a two-turn
+//! move does as it charges (`two_turn.rs`). Damp may stop it, and if not, Metronome's
+//! condition counts it (Showdown's `TryMove`, `move_result.rs`).
 //! The move's own checks that it can be used come next, as Rest's and Protect's
 //! (`move_checks.rs`). Then the steps that decide which targets it reaches run
 //! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
@@ -31,7 +33,7 @@
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
-use ps_data::{MoveCategory, MoveFlag};
+use ps_data::MoveCategory;
 use serde::{Deserialize, Serialize};
 
 use crate::attack::{self, Attack};
@@ -43,13 +45,15 @@ use crate::hit_steps;
 use crate::move_checks;
 use crate::move_result;
 use crate::moves::{self, Usable};
+use crate::pp;
 use crate::recharge;
 use crate::set_status::Outcome;
 use crate::targets;
 use crate::trace::Holding;
+use crate::two_turn;
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveTarget,
-    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
+    Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, PokemonId,
+    Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -102,32 +106,35 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
         // Showdown's `MoveAborted`.
+        two_turn::move_aborted(battle, user)?;
         moves::charge::move_aborted(battle, user, id);
         return Ok(());
     }
 
-    if !take_pp(battle, user, id) {
+    // The strike of a two-turn move is a locked move: it costs no PP, even for Pressure.
+    let locked = two_turn::locked(battle.state.pokemon(user)).is_some();
+    if !locked && !pp::take(battle, user, id) {
         return Ok(());
     }
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
     let after = after_move_name(battle, position, name, occurrence);
-    let shown = aim.shown.map_or(Arg::Text("null".into()), |shown| {
-        Arg::Pokemon(battle.pokemon_ref(shown))
-    });
-    let args = vec![
-        Arg::Pokemon(battle.pokemon_ref(user)),
-        Arg::Effect(Effect::Move(id)),
-        shown,
-    ];
     moves::modify_move(battle, &usable, user);
-    battle.add_move_line(args);
+    write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
-    pressure(battle, &usable, user, &aim.targets);
-    // With somebody to aim at, even if there's nobody to hit, Damp may stop the move, and
-    // Explosion and the like make their user faint before anything is hit.
-    let goes_on = aim.shown.is_none() || move_result::try_move(battle, user, &usable)?;
+    if !locked {
+        pp::pressure(battle, &usable, user, &aim.targets);
+    }
+    // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
+    // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
+    // the like make their user faint before anything is hit.
+    let own_try_move = usable.attack.and_then(|hooks| hooks.try_move);
+    let goes_on = aim.shown.is_none()
+        || (own_try_move.is_none_or(|try_move| {
+            battle.trace_handler(Effect::Move(id), Holding::Pokemon(user), Handler::TryMove);
+            try_move(battle, user, id, action.target)
+        }) && move_result::try_move(battle, user, &usable)?);
     if goes_on && aim.shown.is_some() {
         battle.self_destruct(&usable, user);
     }
@@ -264,6 +271,30 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     }
 }
 
+/// Writes the `move` line, naming whom the move is aimed at, or `null` for nobody. A
+/// locked move's ends `[from] lockedmove`.
+fn write_move_line(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    aim: &targets::Aim,
+    locked: bool,
+) {
+    let shown = aim.shown.map_or(Arg::Text("null".into()), |shown| {
+        Arg::Pokemon(battle.pokemon_ref(shown))
+    });
+    let mut args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Effect(Effect::Move(id)),
+        shown,
+    ];
+    if locked {
+        let from = Effect::Condition(ConditionId::new("lockedmove").expect("a condition"));
+        args.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(from)))));
+    }
+    battle.add_move_line(args);
+}
+
 /// Says which Pokémon's ability drew the move to it, as Lightning Rod does, once the
 /// `move` line names it (`targets.rs`).
 fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
@@ -274,74 +305,6 @@ fn say_drawn(battle: &mut Battle<'_>, aim: &targets::Aim) {
         ];
         battle.add(LineKind::Activate, args);
     }
-}
-
-/// Takes another PP for each Pokémon the move is aimed at whose Pressure counts against
-/// it, as Showdown's `DeductPP` event: a foe's, not an ally's. A move aimed at the whole
-/// field counts its user's foes; one aimed at either side, none. Some moves, such as
-/// those that strike later, name every foe in their data instead. A move with no target
-/// left counts nobody.
-fn pressure(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId, targets: &[PokemonId]) {
-    // Struggle has no PP to take.
-    if targets.is_empty() || moves::struggle::is(usable.id) {
-        return;
-    }
-    let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
-        battle.foes(user)
-    } else {
-        match usable.data.target {
-            MoveTarget::All => battle.foes(user),
-            MoveTarget::AllySide | MoveTarget::FoeSide => Vec::new(),
-            _ => targets.to_vec(),
-        }
-    };
-    let pressure = AbilityId::new("pressure").expect("an ability");
-    let extra = pressured
-        .iter()
-        .filter(|&&id| id.side != user.side && battle.state.pokemon(id).ability() == pressure)
-        .count();
-    if extra == 0 {
-        return;
-    }
-    let id = usable.id;
-    let pp = battle
-        .state
-        .pokemon(user)
-        .moves()
-        .iter()
-        .find(|slot| slot.id == id)
-        .expect("a chosen move is one of its user's")
-        .pp;
-    let extra = u8::try_from(extra).expect("at most a few foes");
-    battle.set_pp(user, id, pp.saturating_sub(extra));
-}
-
-/// Takes a PP for the move, or says it can't be used if there's none left. The move
-/// counts as used either way. Struggle isn't one of its user's moves, and takes none.
-fn take_pp(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
-    if moves::struggle::is(id) {
-        return true;
-    }
-    let slot = battle
-        .state
-        .pokemon_mut(user)
-        .moves_mut()
-        .iter_mut()
-        .find(|slot| slot.id == id)
-        .expect("a chosen move is one of its user's");
-    slot.used = true;
-    let pp = slot.pp;
-    if pp == 0 {
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Text("nopp".into()),
-            Arg::Effect(Effect::Move(id)),
-        ];
-        battle.add(LineKind::Cant, args);
-        return false;
-    }
-    battle.set_pp(user, id, pp - 1);
-    true
 }
 
 /// What a move does on hitting, as Showdown's `runMoveEffects` for one target, then

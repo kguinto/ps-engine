@@ -31,6 +31,8 @@
 //!   end of the turn (`end_of_turn.rs`). Each Showdown tie then has a counterpart, though
 //!   Showdown can meet a tie the engine doesn't know of, between effects it hasn't
 //!   ported;
+//! - something unsupported met where an error can't be returned, by
+//!   `Battle::stop_later` in `battle.rs`;
 //! - a roll, from the records in `dice.rs`. Each is added just before the next event or
 //!   log line, so it lands in the right place without `dice.rs` knowing about the trace.
 //!   An event points to its record in [`StepOutput::rolls`](crate::StepOutput::rolls)
@@ -55,7 +57,7 @@ use crate::battle::Battle;
 use crate::conditions::StartOrder;
 use crate::{
     AbilityId, BoostStat, Effect, ItemId, Moment, MoveId, PokemonId, PokemonRef, Position, RollId,
-    SideId, StatusId,
+    SideId, StatusId, StepError,
 };
 
 /// Something the engine did during a step. Each says where it happened in the step's
@@ -136,6 +138,16 @@ pub enum TraceEvent {
         /// Whether its result came from the caller's list of numbers, rather than being
         /// chosen by name or the likeliest.
         drawn: bool,
+    },
+    /// Something unsupported was met inside a calculation that can't return an error, as
+    /// when a Focus Sash is used up in the damage step. The step carries on to the next
+    /// check for waiting effects, or its end, then stops with the first such error,
+    /// whatever else went wrong in between. This marks where it was met.
+    Unsupported {
+        /// How many entries of the log came before it.
+        at: usize,
+        /// The error the step stops with.
+        error: StepError,
     },
 }
 
@@ -237,6 +249,10 @@ pub enum Handler {
     SideResidual,
     /// A move checks whether it can hit: `onTryHit`.
     TryHit,
+    /// A move is about to be used, after its `move` line: the move's own `onTryMove`.
+    TryMove,
+    /// A move checks whether the effect's holder is out of its reach: `onInvulnerability`.
+    Invulnerability,
     /// A move hit: `onHit`.
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
@@ -273,6 +289,10 @@ pub enum Handler {
     BeforeMove,
     /// A move checks whether it can be used at all: `onTry`.
     Try,
+    /// The effect's holder or its ally has just lost its item: `onAllyAfterUseItem`.
+    AllyAfterUseItem,
+    /// A move hit the substitute of the effect's holder: `onAfterSubDamage`.
+    AfterSubDamage,
 }
 
 impl Handler {
@@ -285,6 +305,8 @@ impl Handler {
             Self::SwitchIn => "onSwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",
             Self::AnyTryMove => "onAnyTryMove",
+            Self::TryMove => "onTryMove",
+            Self::Invulnerability => "onInvulnerability",
             Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",
@@ -307,6 +329,8 @@ impl Handler {
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
             Self::BeforeMove => "onBeforeMove",
             Self::Try => "onTry",
+            Self::AllyAfterUseItem => "onAllyAfterUseItem",
+            Self::AfterSubDamage => "onAfterSubDamage",
         }
     }
 }
@@ -381,10 +405,19 @@ pub enum Change {
         /// The ability after.
         to: AbilityId,
     },
-    /// An item was used up.
+    /// An item was used up, or popped, as an Air Balloon does.
     ItemUsedUp {
         /// Whose.
         pokemon: PokemonRef,
+        /// The item.
+        item: ItemId,
+    },
+    /// A Pokémon gave its item to another, as Symbiosis does.
+    ItemGiven {
+        /// Who gave it.
+        from: PokemonRef,
+        /// Who got it.
+        to: PokemonRef,
         /// The item.
         item: ItemId,
     },
@@ -474,6 +507,14 @@ impl Battle<'_> {
         if self.recorder.on {
             let entries = entries(self);
             self.trace(|at| TraceEvent::Order { at, name, entries });
+        }
+    }
+
+    /// Records where something unsupported was met, for [`Battle::stop_later`].
+    pub(crate) fn trace_unsupported(&mut self, error: &StepError) {
+        if self.recorder.on {
+            let error = error.clone();
+            self.trace(|at| TraceEvent::Unsupported { at, error });
         }
     }
 
