@@ -66,6 +66,7 @@
  "attack/charcoal-and-helping-hand",
  "attack/charge-and-electric-terrain",
  "attack/charge-beam-raises-special-attack-only-sometimes",
+ "attack/comeuppance-fails-without-damage-taken",
  "attack/compound-eyes-and-bright-powder",
  "attack/compound-eyes-and-gravity",
  "attack/compound-eyes-and-sand-veil",
@@ -141,6 +142,7 @@
  "attack/stab-and-super-effective",
  "attack/steel-beam-costs-half-its-users-hp",
  "attack/steel-wing-raises-defense-only-sometimes",
+ "attack/storm-drain-and-counter",
  "attack/sturdy-and-endure",
  "attack/sturdy-and-focus-sash",
  "attack/sturdy-and-rock-head",
@@ -239,6 +241,10 @@
  "move/chilly-reception-snow-and-switch",
  "move/chilly-reception-twice-in-a-turn",
  "move/chilly-reception-with-no-one-to-bring-in-stays-in",
+ "move/comeuppance-fails-without-damage",
+ "move/comeuppance-returns-damage",
+ "move/counter-fails-against-special-attack",
+ "move/counter-returns-physical-damage",
  "move/curse-fails-when-no-stat-can-change",
  "move/curse-from-others-changes-stats",
  "move/disable-blocks-last-move",
@@ -268,6 +274,10 @@
  "move/light-screen-light-clay-lasts-longer",
  "move/light-screen-weakens-special-attacks",
  "move/magnet-rise-avoids-ground-moves",
+ "move/metal-burst-fails-without-damage",
+ "move/metal-burst-returns-damage",
+ "move/mirror-coat-fails-against-physical-attack",
+ "move/mirror-coat-returns-special-damage",
  "move/misty-terrain-extender-lasts-longer",
  "move/misty-terrain-weakens-dragon-moves",
  "move/parting-shot-lowers-stats-and-switches",
@@ -442,7 +452,7 @@
   "ability:sandforce": {"scenarios":["attack/sand-force-and-magnet-rise"],"not_run":["onBasePower"],"missed":{"onImmunity":["return false;"]},"subject_of":["attack/sand-force-and-magnet-rise"]},
   "ability:sandstream": {"scenarios":["ability/sand-stream-starts-sandstorm","attack/compound-eyes-and-sand-veil","attack/sand-force-and-magnet-rise","attack/sandstorm-and-assault-vest","condition/sandstorm-from-sand-stream","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"],"subject_of":["ability/sand-stream-starts-sandstorm","start/sand-stream-and-snow-warning-p1-faster","start/sand-stream-and-snow-warning-p2-faster","start/sand-stream-and-snow-warning-tied"]},
   "ability:sandveil": {"scenarios":["attack/compound-eyes-and-sand-veil","attack/crit-ignores-defense-boost","attack/damage-with-stat-stages","attack/focus-sash","attack/helping-hand","attack/lowers-own-stats","attack/neutral-hit","attack/priority-beats-speed","attack/recoil-hurts-user","attack/resist-berry","attack/resisted-hit","attack/secondary-lowers-stat","attack/sitrus-berry-between-hits","attack/special-attack","attack/spread-hits-both-foes","attack/targets-partner","turn/agility-changes-order","turn/order-all-tied","turn/order-by-priority","turn/order-by-speed","turn/recover-heals-and-fails","turn/stat-boosts-to-limit","turn/stat-drops-to-limit","turn/white-herb-after-intimidate"],"subject_of":["attack/compound-eyes-and-sand-veil"]},
-  "ability:scrappy": {"scenarios":["ability/scrappy-blocks-intimidate"],"missed":{"onModifyMove":["move.ignoreImmunity = {};","{ move.ignoreImmunity[\"Fighting\"] = true; move.ignoreImmunity[\"Normal\"] = true; }"]},"subject_of":["ability/scrappy-blocks-intimidate"]},
+  "ability:scrappy": {"scenarios":["ability/scrappy-blocks-intimidate","attack/comeuppance-fails-without-damage-taken"],"subject_of":["ability/scrappy-blocks-intimidate"]},
   "ability:shadowtag": {"scenarios":["choice/switch-while-trapped-is-refused"]},
   "ability:sheerforce": {"scenarios":["ability/sheer-force-does-not-stop-rough-skin","ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/sheer-force-and-kings-rock"],"subject_of":["ability/sheer-force-does-not-stop-rough-skin","ability/sheer-force-keeps-life-orb-recoil-on-plain-moves","ability/sheer-force-stops-life-orb-recoil","attack/sheer-force-and-kings-rock"]},
   "ability:shielddust": {"scenarios":["ability/shield-dust-blocks-added-effects","attack/parental-bond-and-shield-dust"],"subject_of":["ability/shield-dust-blocks-added-effects","attack/parental-bond-and-shield-dust"]},
@@ -451,7 +461,7 @@
   "ability:solarpower": {"scenarios":["attack/solar-power-and-choice-specs","attack/solar-power-and-thick-fat"],"missed":{"onWeather":["|| effect.id === \"desolateland\""]},"subject_of":["attack/solar-power-and-choice-specs","attack/solar-power-and-thick-fat"]},
   "ability:solidrock": {"scenarios":["attack/friend-guard-and-solid-rock"],"subject_of":["attack/friend-guard-and-solid-rock"]},
   "ability:speedboost": {"scenarios":["ability/speed-boost-raises-speed"],"subject_of":["ability/speed-boost-raises-speed"]},
-  "ability:stormdrain": {"scenarios":["ability/storm-drain-immune-at-highest-boost"],"missed":{"onAnyRedirectTarget":["? \"normal\""]},"subject_of":["ability/storm-drain-immune-at-highest-boost"]},
+  "ability:stormdrain": {"scenarios":["ability/storm-drain-immune-at-highest-boost","attack/storm-drain-and-counter"],"missed":{"onAnyRedirectTarget":["? \"normal\""]},"subject_of":["ability/storm-drain-immune-at-highest-boost","attack/storm-drain-and-counter"]},
   "ability:sturdy": {"scenarios":["ability/sturdy-survives","attack/sturdy-and-endure","attack/sturdy-and-focus-sash","attack/sturdy-and-rock-head"],"subject_of":["ability/sturdy-survives","attack/sturdy-and-endure","attack/sturdy-and-focus-sash","attack/sturdy-and-rock-head"]},
   "ability:suctioncups": {"scenarios":["ability/suction-cups-stops-dragging"],"subject_of":["ability/suction-cups-stops-dragging"]},
   "ability:sweetveil": {"scenarios":["ability/sweet-veil-blocks-rest","attack/sweet-veil-and-electric-terrain"],"not_run":["onAllyTryAddVolatile"],"subject_of":["ability/sweet-veil-blocks-rest","attack/sweet-veil-and-electric-terrain"]},
@@ -504,6 +514,8 @@
   "move:bounce": {"scenarios":["attack/throat-chop-and-gravity"],"missed":{"onTryMove":["{ return; }"]},"not_run":["condition.onInvulnerability","condition.onSourceBasePower"]},
   "move:charge": {"scenarios":["attack/charge-and-electric-terrain","move/charge-boosts-next-electric-move","move/charge-kept-until-electric-move","move/charge-lost-when-electric-move-is-stopped","move/electric-terrain-from-electric-surge"],"missed":{"condition.onStart":["{ this.add(\"-start\", pokemon, \"Charge\", this.activeMove.name, \"[from] ability: \" + effect.name); }"],"condition.onRestart":["{ this.add(\"-start\", pokemon, \"Charge\", this.activeMove.name, \"[from] ability: \" + effect.name); }"]},"subject_of":["attack/charge-and-electric-terrain","move/charge-boosts-next-electric-move","move/charge-kept-until-electric-move","move/charge-lost-when-electric-move-is-stopped"]},
   "move:chillyreception": {"scenarios":["move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in"],"missed":{"condition.onBeforeMove":["return;"]},"subject_of":["move/chilly-reception-fails-in-snow-with-no-one-left","move/chilly-reception-snow-and-switch","move/chilly-reception-twice-in-a-turn","move/chilly-reception-with-no-one-to-bring-in-stays-in"]},
+  "move:comeuppance": {"scenarios":["attack/comeuppance-fails-without-damage-taken","move/comeuppance-fails-without-damage","move/comeuppance-returns-damage"],"missed":{"damageCallback":["|| 1"]},"subject_of":["move/comeuppance-fails-without-damage","move/comeuppance-returns-damage"]},
+  "move:counter": {"scenarios":["attack/storm-drain-and-counter","move/counter-fails-against-special-attack","move/counter-returns-physical-damage"],"missed":{"damageCallback":["|| 1"],"onTry":["return false;"],"condition.onRedirectTarget":["return;"]},"subject_of":["attack/storm-drain-and-counter","move/counter-fails-against-special-attack","move/counter-returns-physical-damage"]},
   "move:curse": {"scenarios":["ability/sand-stream-starts-sandstorm","choice/default-skips-move-blocked-by-imprison-in-singles","choice/move-blocked-by-imprison-is-refused-in-singles","move/curse-fails-when-no-stat-can-change","move/curse-from-others-changes-stats"],"missed":{"onModifyMove":["else if (!target || source !== target && source.isAlly(target)) { move.target = \"randomNormal\"; }"],"onTryHit":["&& target.volatiles[\"curse\"]","{ return false; }"],"onHit":["this.directDamage(source.maxhp / 2, source, source); if (source.isAlly(target)) { const random = this.getRandomTarget(so…"]},"not_run":["condition.onStart","condition.onResidual"],"subject_of":["move/curse-fails-when-no-stat-can-change","move/curse-from-others-changes-stats"]},
   "move:disable": {"scenarios":["move/disable-blocks-last-move","move/disable-fails-before-first-move","move/disable-fails-without-pp","move/disable-stops-chosen-move","turn/disable-and-imprison"],"missed":{"condition.onStart":["&& this.activeMove","&& !this.activeMove.isExternal","{ this.add(\"-start\", pokemon, \"Disable\", pokemon.lastMove.name, \"[from] ability: \" + effect.name, `[of] ${source}`); }"]},"subject_of":["move/disable-blocks-last-move","move/disable-fails-before-first-move","move/disable-fails-without-pp","move/disable-stops-chosen-move","turn/disable-and-imprison"]},
   "move:dragoncheer": {"scenarios":["attack/scope-lens-and-dragon-cheer","move/dragon-cheer-on-another-type","move/dragon-cheer-raises-critical-hits"],"missed":{"condition.onStart":["return false;","{ this.add(\"-start\", target, \"move: Dragon Cheer\", \"[silent]\"); }"]},"subject_of":["attack/scope-lens-and-dragon-cheer","move/dragon-cheer-on-another-type","move/dragon-cheer-raises-critical-hits"]},
@@ -519,6 +531,8 @@
   "move:lastresort": {"scenarios":["choice/disabled-move-is-refused-as-unavailable-then-invalid","move/last-resort-as-only-move"],"not_run":["onTry"],"subject_of":["move/last-resort-as-only-move"]},
   "move:lightscreen": {"scenarios":["attack/friend-guard-and-light-screen","attack/payapa-berry-and-light-screen","move/light-screen-halves-damage-in-singles","move/light-screen-ignored-by-critical-hit","move/light-screen-light-clay-lasts-longer","move/light-screen-weakens-special-attacks"],"subject_of":["attack/friend-guard-and-light-screen","attack/payapa-berry-and-light-screen","move/light-screen-halves-damage-in-singles","move/light-screen-ignored-by-critical-hit","move/light-screen-light-clay-lasts-longer","move/light-screen-weakens-special-attacks"]},
   "move:magnetrise": {"scenarios":["attack/sand-force-and-magnet-rise","move/magnet-rise-avoids-ground-moves"],"missed":{"onTry":["return false;"]},"not_run":["condition.onImmunity"],"subject_of":["attack/sand-force-and-magnet-rise","move/magnet-rise-avoids-ground-moves"]},
+  "move:metalburst": {"scenarios":["move/metal-burst-fails-without-damage","move/metal-burst-returns-damage"],"missed":{"damageCallback":["|| 1"]},"subject_of":["move/metal-burst-fails-without-damage","move/metal-burst-returns-damage"]},
+  "move:mirrorcoat": {"scenarios":["move/mirror-coat-fails-against-physical-attack","move/mirror-coat-returns-special-damage"],"missed":{"damageCallback":["|| 1"],"onTry":["return false;"],"condition.onRedirectTarget":["return;"]},"subject_of":["move/mirror-coat-fails-against-physical-attack","move/mirror-coat-returns-special-damage"]},
   "move:mistyterrain": {"scenarios":["move/misty-terrain-extender-lasts-longer","move/misty-terrain-weakens-dragon-moves"],"not_run":["condition.onSetStatus","condition.onTryAddVolatile"],"subject_of":["move/misty-terrain-extender-lasts-longer","move/misty-terrain-weakens-dragon-moves"]},
   "move:partingshot": {"scenarios":["ability/clear-body-ignored-by-mold-breaker","move/parting-shot-lowers-stats-and-switches","move/parting-shot-no-switch-if-stats-stay","move/parting-shot-switches-against-mirror-armor","move/parting-shot-with-no-one-to-bring-in-stays-in"],"subject_of":["move/parting-shot-lowers-stats-and-switches","move/parting-shot-no-switch-if-stats-stay","move/parting-shot-switches-against-mirror-armor","move/parting-shot-with-no-one-to-bring-in-stays-in"]},
   "move:perishsong": {"scenarios":["move/perish-song-counts-down","turn/battle-ends-with-over-500-unsent-lines","turn/both-sides-faint-together-from-perish-song"],"missed":{"onHitField":["{ this.add(\"-miss\", source, pokemon); result = true; }","{ result = true; }"]},"subject_of":["move/perish-song-counts-down"]},
@@ -574,7 +588,6 @@
   "not_run": [
    "skillSwap",
    "swapPosition",
-   "getAtSlot",
    "getOverflowedTurnCount"
   ],
   "missed": {
@@ -587,7 +600,6 @@
     "&& eventid !== \"FieldEnd\""
    ],
    "runEvent": [
-    "{ if (Array.isArray(target)) throw new Error(\"\"); handlers.unshift(this.resolvePriority({ effect: sourceEffect, callback…",
     "&& !(targetRelayVars[handler.index] === 0 && eventid === \"DamagingHit\")",
     "continue;",
     "{ if (eventid !== \"Update\") { this.debug(eventid + \" handler suppressed by Embargo, Klutz or Magic Room\"); } continue; }",
@@ -636,7 +648,6 @@
    ],
    "validTargetLoc": [
     "case \"randomNormal\":",
-    "case \"scripted\":",
     "case \"adjacentAllyOrSelf\": return isAdjacent && !isFoe || isSelf;",
     "case \"adjacentFoe\": return isAdjacent && isFoe;"
    ],
@@ -659,9 +670,6 @@
    ],
    "resolveFaints": [
     "{ if (pokemon.pursuitActivated && this.gen <= 2) break; if (!(pokemon.pursuitActivated && this.gen <= 4)) checkWin = tru…"
-   ],
-   "runAction": [
-    "case \"beforeTurnMove\": if (!action.pokemon.isActive) return false; if (action.pokemon.fainted) return false; this.debug(…"
    ]
   },
   "spans": {
@@ -674,7 +682,6 @@
     "1843-1868"
    ],
    "runEvent": [
-    "770-1059",
     "2061-2132",
     "2134-2143",
     "4066-4226",
@@ -723,7 +730,6 @@
    ],
    "validTargetLoc": [
     "674-694",
-    "701-717",
     "836-909",
     "916-971"
    ],
@@ -746,9 +752,6 @@
    ],
    "resolveFaints": [
     "2541-2693"
-   ],
-   "runAction": [
-    "2226-2730"
    ]
   }
  },
@@ -929,9 +932,6 @@
    "changeAction"
   ],
   "missed": {
-   "resolveAction": [
-    "{ actions.unshift(...this.resolveAction({ choice: \"beforeTurnMove\", pokemon: action.pokemon, move: action.move, targetLo…"
-   ],
    "willAct": [
     "return null;"
    ],
@@ -940,9 +940,6 @@
    ]
   },
   "spans": {
-   "resolveAction": [
-    "1255-1477"
-   ],
    "willAct": [
     "166-186"
    ],
@@ -1037,7 +1034,6 @@
    "getWeight",
    "allies",
    "getSmartTargets",
-   "getLastDamagedBy",
    "positiveBoosts",
    "transformInto",
    "clearStatus",
@@ -1336,7 +1332,7 @@
   "hits": {"seen":[2,3,4,5]},
   "par": {"seen":[false,true]},
   "psn": {"seen":[false],"missing":[true]},
-  "spa-down": {"seen":[true],"missing":[false]},
+  "spa-down": {"seen":[false,true]},
   "spa-up": {"seen":[false,true]},
   "spd-down": {"seen":[false,true]},
   "spe-down": {"seen":[true]},

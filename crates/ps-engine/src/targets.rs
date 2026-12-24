@@ -28,6 +28,11 @@
 //! Pokémon to their holder, if it could have been aimed there, saying so after the
 //! `move` line, which names their holder (`drawn`).
 //!
+//! A move aimed its own way (`scripted`), as Counter and Comeuppance are, is chosen with
+//! no target. In doubles Showdown aims it at a foe at random, the roll
+//! `t1:p1a:counter:target`, and then the move's code may aim it elsewhere: at whoever
+//! last hurt its user (`moves/counter.rs`, `moves/comeuppance.rs`).
+//!
 //! Champions' `commanding` volatile also steers targets in Showdown, but nothing ported
 //! starts it.
 
@@ -82,6 +87,14 @@ pub(crate) const fn at_field_or_side(kind: MoveTarget) -> bool {
         kind,
         MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
     )
+}
+
+/// Whether a move is aimed only once its user is sure to use it, after the checks that
+/// can stop it: one aimed its own way (`scripted`), in doubles. Showdown picks its foe
+/// when it's chosen, and the harness names that pick only if the move is used.
+pub(crate) fn aimed_late(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    battle.state.game_type() == GameType::Doubles
+        && moves::target_type(battle.patch, battle.state.pokemon(user), id) == MoveTarget::Scripted
 }
 
 /// Whether a move aimed this way hits everyone next to its user.
@@ -161,6 +174,9 @@ pub(crate) fn aim(
         });
     }
     let name = roll(battle, Question::Target);
+    if kind == MoveTarget::Scripted {
+        return scripted(battle, user, id, name);
+    }
     // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random
     // whatever was chosen.
     let target = if kind == MoveTarget::RandomNormal {
@@ -171,6 +187,42 @@ pub(crate) fn aim(
             Err(aim) => return Ok(aim),
         }
     };
+    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
+    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
+    let mut aim = land(battle, target);
+    aim.drawn_by = drawn_by;
+    Ok(aim)
+}
+
+/// Who a move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed
+/// at. It's chosen with no target, so Showdown aims it at a foe picked at random by the
+/// roll `name`, in doubles, or at the foe, in singles; then where the move's own code
+/// says, as Comeuppance's `onModifyTarget` does; at a foe picked at random again if a
+/// foe it's aimed at has fainted; then, in doubles, where its user's condition says, as
+/// Counter's `onRedirectTarget` does, or to an ability's holder that draws it.
+///
+/// Showdown picks the first foe when the move is chosen, and again if that foe has
+/// fainted. The engine picks once, when the move is used, from the foes left then, which
+/// gives the same result under the same name.
+fn scripted(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    name: RollId,
+) -> Result<Aim, StepError> {
+    let kind = MoveTarget::Scripted;
+    let mut target = random_target(battle, user, kind, name)?;
+    if let Some(at) = moves::comeuppance::modify_target(battle, user, id) {
+        target = battle.state.at(at);
+    }
+    if target.is_none_or(|target| target.side != user.side && battle.fainted(target)) {
+        target = random_target(battle, user, kind, name)?;
+    }
+    if battle.state.game_type() == GameType::Doubles
+        && let Some(at) = moves::counter::redirect(battle, user, id)
+    {
+        target = battle.state.at(at);
+    }
     let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
     let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
     let mut aim = land(battle, target);

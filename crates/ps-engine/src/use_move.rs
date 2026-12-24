@@ -95,13 +95,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // the action ends (`turn.rs` clears it).
     battle.start_active_move(user);
     let name = Effect::Move(id).name();
-    let aim = targets::aim(
-        battle,
-        user,
-        id,
-        action.target,
-        battle.next_use(position, name),
-    )?;
+    let next_use = battle.next_use(position, name);
+    // A move aimed its own way is aimed once it's sure to be used: Showdown picks its
+    // foe at random when it's chosen, and the harness names that pick only then.
+    let early = !targets::aimed_late(battle, user, id);
+    let aimed_early = if early {
+        Some(targets::aim(battle, user, id, action.target, next_use)?)
+    } else {
+        None
+    };
     // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
     moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
@@ -110,6 +112,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         moves::charge::move_aborted(battle, user, id);
         return Ok(());
     }
+    let aim = match aimed_early {
+        Some(aim) => aim,
+        None => targets::aim(battle, user, id, action.target, next_use)?,
+    };
 
     // The strike of a two-turn move is a locked move: it costs no PP, even for Pressure.
     let locked = two_turn::locked(battle.state.pokemon(user)).is_some();

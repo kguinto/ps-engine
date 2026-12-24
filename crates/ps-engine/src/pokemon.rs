@@ -17,6 +17,7 @@
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
+use crate::attacked_by::Attacker;
 use crate::conditions::{Conditions, StartOrder, Status, Volatile};
 use crate::spec::SpecProblem;
 use crate::{
@@ -60,6 +61,9 @@ pub struct Pokemon {
     pub(crate) unseen: Unseen,
     marked_fainted: bool,
     pub(crate) trapped: Trapped,
+    /// Who has attacked it, oldest first (`attacked_by.rs`).
+    #[serde(default)]
+    attacked_by: Vec<Attacker>,
 }
 
 /// Whether a Pokémon's moves worked, this turn and last, as far as whether Showdown's
@@ -212,6 +216,7 @@ impl Pokemon {
             unseen: Unseen::default(),
             marked_fainted: false,
             trapped: Trapped::No,
+            attacked_by: Vec::new(),
         })
     }
 
@@ -441,6 +446,15 @@ impl Pokemon {
         &mut self.volatiles
     }
 
+    /// Who has attacked it, oldest first (`attacked_by.rs`).
+    pub(crate) fn attacked_by(&self) -> &[Attacker] {
+        &self.attacked_by
+    }
+
+    pub(crate) const fn attacked_by_mut(&mut self) -> &mut Vec<Attacker> {
+        &mut self.attacked_by
+    }
+
     pub(crate) const fn set_ability(&mut self, ability: AbilityId) {
         self.ability = ability;
         self.ability_state = AbilityState::NONE;
@@ -476,6 +490,7 @@ impl Pokemon {
         self.last_move = None;
         self.move_worked = MoveWorked::default();
         self.recorded_speed = i32::from(self.stats.spe);
+        self.attacked_by.clear();
     }
 
     /// Starts counting its turns on the field again, and forgets which moves it used
