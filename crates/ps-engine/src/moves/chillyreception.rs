@@ -3,8 +3,9 @@
 //! Before any move is used in the turn, it marks its user with a condition that lasts
 //! until the end of the turn (`priority_charge.rs`), which says nothing. When the user
 //! goes to use Chilly Reception, the condition writes `-prepare` first, before anything
-//! that could stop the move, as Showdown's `onBeforeMove` at priority 100. If the user
-//! ends up using another move, as when Encore makes it, nothing is said.
+//! that could stop the move, as Showdown's `onBeforeMove` at priority 100, which the
+//! event runner runs from the condition's hook table (`move_checks.rs`). If the user ends
+//! up using another move, as when Encore makes it, nothing is said.
 //!
 //! The move sets the snow, as Snow Warning does (`changes.rs`), then switches its user
 //! out (`self_switch.rs`). It fails only if both fail: the snow is already there, and its
@@ -17,7 +18,10 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile, Weather};
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
+use crate::effects::Hooks;
+use crate::move_checks::BeforeMove;
+use crate::trace::Bearer;
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag};
 use serde::{Deserialize, Serialize};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -56,23 +60,34 @@ pub(super) fn charge(battle: &mut Battle<'_>, user: PokemonId) {
     }
 }
 
-/// Writes the joke, if the user was marked and is about to use Chilly Reception.
-pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveId) {
-    let marked = battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .get::<ChillyReception>()
-        .is_some();
-    if !marked || chosen != id() {
-        return;
+/// What the mark does at the moments the event runner runs: the joke, before anything
+/// else in `BeforeMove`.
+pub(crate) const EVENTS: Hooks = Hooks {
+    before_move: Some(BeforeMove {
+        priority: 100,
+        run: joke,
+    }),
+    ..Hooks::NONE
+};
+
+/// Writes the joke if its marked holder is about to use Chilly Reception. The move goes
+/// on either way.
+#[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
+fn joke(
+    battle: &mut Battle<'_>,
+    _: Bearer,
+    user: PokemonId,
+    chosen: MoveId,
+) -> Result<bool, StepError> {
+    if chosen == id() {
+        let args = vec![
+            battle.pokemon_arg(user),
+            Arg::Effect(Effect::Move(id())),
+            Arg::Tag(Tag::Premajor, None),
+        ];
+        battle.add(LineKind::Prepare, args);
     }
-    let args = vec![
-        battle.pokemon_arg(user),
-        Arg::Effect(Effect::Move(id())),
-        Arg::Tag(Tag::Premajor, None),
-    ];
-    battle.add(LineKind::Prepare, args);
+    Ok(true)
 }
 
 /// Chilly Reception's mark's state: it has none of its own.

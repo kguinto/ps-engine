@@ -105,6 +105,7 @@ impl Volatile {
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
             Self::Charge(_) => &charge::EVENTS,
+            Self::ChillyReception(_) => &chillyreception::EVENTS,
             Self::ChoiceLock(_) => &choicelock::EVENTS,
             Self::Disable(_) => &disable::EVENTS,
             Self::Endure(_) => &endure::EVENTS,

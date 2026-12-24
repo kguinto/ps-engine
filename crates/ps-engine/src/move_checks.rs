@@ -2,7 +2,14 @@
 //! event for the user's conditions, then, once the log says the move was used, the
 //! move's own `onTry` and `PrepareHit` (`use_move.rs` runs them in that order).
 //!
-//! In `BeforeMove`, by Showdown's priorities: sleep (`conditions/sleep.rs`, 10), a
+//! In `BeforeMove`, by Showdown's priorities: first the handlers that answer through the
+//! event runner (`event_runner.rs`), each from its effect's hook table
+//! ([`Hooks::before_move`]), as Chilly Reception's mark tells its joke
+//! (`moves/chillyreception.rs`, 100). The runner collects the user's own, its side's
+//! conditions' and the field's; no handler of a foe answers through it yet. Only the
+//! mark does so far, and only one can be on a Pokémon, so nothing there can tie and the
+//! event has no roll name ([`Battle::run_untied_event`]). Then, still checked here by
+//! hand, all with lower priorities than the runner's: sleep (`conditions/sleep.rs`, 10), a
 //! flinch (8), Disable (`moves/disable.rs`, 7), Throat Chop (`moves/throatchop.rs`, 6),
 //! Gravity (`moves/gravity.rs`, 6, after Throat Chop as a field condition sorts with a
 //! Speed of 0), Taunt (`moves/taunt.rs`, 5), a foe's Imprison (`moves/imprison.rs`, 4),
@@ -10,27 +17,65 @@
 //! first that stops the move ends the event, as
 //! Showdown's `runEvent` stops at the first `false`. A move stopped there takes no PP.
 
+use std::ops::ControlFlow;
+
 use crate::battle::Battle;
 use crate::conditions::{Flinch, confusion, sleep};
+use crate::effects::Hooks;
+use crate::event_runner;
 use crate::moves::{self, Usable};
 use crate::paralysis;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, Handler, MoveId, PokemonId, Position, StepError, Tag};
 
+/// What an effect does as its holder is about to use a move, and its priority: higher goes
+/// first.
+#[derive(Clone, Copy)]
+pub(crate) struct BeforeMove {
+    /// Showdown's `onBeforeMovePriority`.
+    pub priority: i8,
+    /// Called with the effect's holder, the move's user and the move. It says whether the
+    /// move goes on, having said why not.
+    pub run: fn(&mut Battle<'_>, Bearer, PokemonId, MoveId) -> Result<bool, StepError>,
+}
+
 /// Whether something stops a Pokémon's move before it's used, saying so: Showdown's
-/// `BeforeMove` for the user's conditions and a foe's Imprison.
+/// `BeforeMove`.
 ///
 /// # Errors
 ///
-/// If a roll can't be made.
+/// If a handler returns one, or a roll can't be made.
 pub(crate) fn stopped_before(
     battle: &mut Battle<'_>,
     user: PokemonId,
     position: Position,
     id: MoveId,
 ) -> Result<bool, StepError> {
-    Ok(sleep::stops_move(battle, user)
+    let hook = |hooks: &Hooks| hooks.before_move.map(|hook| (hook.priority, hook.run));
+    let mut found = event_runner::on_pokemon(battle, user, Handler::BeforeMove, hook);
+    found.extend(event_runner::on_side(
+        &battle.state,
+        user.side,
+        Handler::BeforeMove,
+        hook,
+    ));
+    found.extend(event_runner::on_field(
+        &battle.state,
+        Handler::BeforeMove,
+        hook,
+    ));
+    let mut stopped = false;
+    battle.run_untied_event(found, |battle, handler| {
+        stopped = !(handler.hook)(battle, handler.holder, user, id)?;
+        Ok(if stopped {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        })
+    })?;
+    Ok(stopped
+        || sleep::stops_move(battle, user)
         || flinched(battle, user)
         || moves::disable::stops_move(battle, user, id)
         || moves::throatchop::stops_move(battle, user, id)

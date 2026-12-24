@@ -88,6 +88,7 @@ use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MultiHit, SecondaryEffe
 
 use crate::battle::Battle;
 use crate::damage::Hit;
+use crate::effects::Hooks;
 use crate::status_guards::Refusal;
 use crate::{
     BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StatusId, StepError,
@@ -282,17 +283,14 @@ pub(crate) fn charge(id: MoveId) -> Option<Charge> {
     }
 }
 
-/// Writes what a ported move's condition on its user says as it's about to use a move,
-/// as Showdown's `onBeforeMove` for it: Chilly Reception's joke.
-pub(crate) fn before_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
-    chillyreception::before_move(battle, user, id);
-}
-
-/// Writes what Showdown's `ModifyMove` says before the `move` line: the move's own
-/// handler, as Struggle's, then the others', as Wonder Room's hint.
-pub(crate) fn modify_move(battle: &mut Battle<'_>, usable: &Usable, user: PokemonId) {
-    struggle::announce(battle, usable, user);
-    wonderroom::hint(battle, usable);
+/// A ported move's own hook table, for the moments the event runner runs
+/// (`event_runner.rs`), such as its `onModifyMove` (`modify_move.rs`).
+pub(crate) fn events(id: MoveId) -> &'static Hooks {
+    if struggle::is(id) {
+        &struggle::EVENTS
+    } else {
+        &Hooks::NONE
+    }
 }
 
 /// Whether a ported move can go ahead once its targets are known, as Showdown's

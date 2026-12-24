@@ -48,6 +48,14 @@
 //! then sub-order 0, which puts it ahead of every condition, ability and item at the
 //! same priority and speed. No ported move has a handler for these events yet; one
 //! joins the list here with that place.
+//!
+//! For others, such as `ModifyMove`, Showdown runs the move's own handler on its own
+//! first, with `singleEvent`, and leaves it out of the `runEvent` that follows: it isn't
+//! sorted with anything, so it can't tie ([`Battle::run_single_event`]). A move gives
+//! its handlers in the same hook table as every other effect (`moves::events`).
+//!
+//! An event none of whose ported handlers can tie yet, such as `BeforeMove`, has no roll
+//! name, and runs with [`Battle::run_untied_event`].
 
 use std::borrow::Cow;
 use std::cmp::Ordering;
@@ -328,13 +336,59 @@ impl Battle<'_> {
     pub(crate) fn run_event<T>(
         &mut self,
         name: RollId,
+        found: Vec<Found<T>>,
+        run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
+    ) -> Result<(), StepError> {
+        self.run_sorted(Some(name), found, run)
+    }
+
+    /// Runs the handlers of an event none of whose ported handlers can tie, as
+    /// [`Battle::run_event`] does but with no roll to name: such as `BeforeMove`, where
+    /// only one ported handler, on the Pokémon about to move, answers through the runner
+    /// so far (`move_checks.rs`). The harness has no name for Showdown's shuffle there
+    /// either (`names.ts` records it as unnamed). A handler added later that can tie with
+    /// another has to name the event's roll and use [`Battle::run_event`].
+    ///
+    /// # Errors
+    ///
+    /// If a handler returns one, or if two handlers tie after all, naming the event.
+    pub(crate) fn run_untied_event<T>(
+        &mut self,
+        found: Vec<Found<T>>,
+        run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
+    ) -> Result<(), StepError> {
+        self.run_sorted(None, found, run)
+    }
+
+    /// Runs one effect's own handler for an event, as Showdown's `singleEvent` does: alone,
+    /// so with nothing to sort and no roll, after putting it in the trace. A move's own
+    /// `onModifyMove` runs this way, before the event's other handlers
+    /// (`modify_move.rs`).
+    ///
+    /// # Errors
+    ///
+    /// If the handler returns one.
+    pub(crate) fn run_single_event<R>(
+        &mut self,
+        effect: Effect,
+        holder: Bearer,
+        handler: Handler,
+        run: impl FnOnce(&mut Self) -> Result<R, StepError>,
+    ) -> Result<R, StepError> {
+        self.trace_handler(effect, holder, handler);
+        run(self)
+    }
+
+    fn run_sorted<T>(
+        &mut self,
+        name: Option<RollId>,
         mut found: Vec<Found<T>>,
         mut run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
     ) -> Result<(), StepError> {
         // Stable, so the likeliest order of a tie is the order the handlers were found.
         found.sort_by_key(|f| f.place);
         let order = self.settle_ties(name, &found)?;
-        if found.len() > 1 {
+        if let Some(name) = name.filter(|_| found.len() > 1) {
             self.trace_order(name, |battle| {
                 order
                     .iter()
@@ -356,10 +410,10 @@ impl Battle<'_> {
     }
 
     /// The order to run sorted handlers in, by their indexes, with each group of tied
-    /// ones put in order by the event's roll.
+    /// ones put in order by the event's roll, if it has one.
     fn settle_ties<T>(
         &mut self,
-        name: RollId,
+        name: Option<RollId>,
         found: &[Found<T>],
     ) -> Result<Vec<usize>, StepError> {
         let mut order: Vec<usize> = (0..found.len()).collect();
@@ -371,6 +425,12 @@ impl Battle<'_> {
         if groups.is_empty() {
             return Ok(order);
         }
+        let Some(name) = name else {
+            let handler = found[groups[0][0]].handler.showdown_name();
+            return Err(StepError::Unported(Cow::Owned(format!(
+                "a tie between `{handler}` handlers, which have no roll name"
+            ))));
+        };
         let mut named = Vec::with_capacity(groups.len());
         for group in &groups {
             let group_named = group

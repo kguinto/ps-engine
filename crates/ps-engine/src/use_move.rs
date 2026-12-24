@@ -1,9 +1,9 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: its targets are found (`targets.rs`). Chilly Reception's joke is told
-//! (`moves/chillyreception.rs`). Sleep, a flinch, Throat Chop, a foe's Imprison,
-//! confusion or paralysis may stop the move (`move_checks.rs`). PP is taken, or the move
+//! In order: its targets are found (`targets.rs`). Showdown's `BeforeMove` runs
+//! (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
+//! Chop, a foe's Imprison, confusion or paralysis may stop the move. PP is taken, or the move
 //! can't be used if there's none left, and more for a foe's Pressure once the log says
 //! the move was used (`pp.rs`). The move's own `onTryMove` may stop it, as a two-turn
 //! move does as it charges (`two_turn.rs`). Damp may stop it, and if not, Metronome's
@@ -44,6 +44,7 @@ use crate::conditions::{ChoiceLock, Volatile};
 use crate::effects;
 use crate::hit_steps;
 use crate::lock_move;
+use crate::modify_move;
 use crate::move_checks;
 use crate::move_result;
 use crate::moves::{self, Usable};
@@ -104,8 +105,6 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let aimed = (!late)
         .then(|| targets::aim(battle, user, id, action.target, next_use))
         .transpose()?;
-    // Chilly Reception's joke comes first in Showdown's `BeforeMove`, at priority 100.
-    moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
         // Showdown's `MoveAborted`.
         two_turn::move_aborted(battle, user, position, id)?;
@@ -129,7 +128,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let occurrence = battle.count_use(position, name);
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
     let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
-    moves::modify_move(battle, &usable, user);
+    modify_move::run(battle, &usable, user)?;
     write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {

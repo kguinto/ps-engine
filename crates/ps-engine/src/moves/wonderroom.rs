@@ -7,7 +7,8 @@
 //! the target's other defending stat, though with the stages and effects of the one it
 //! would have used, as Showdown's `calculateStat` (`damage/stats.rs`). A move that attacks
 //! with a defending stat, as Body Press does with Defense, attacks with the other, and
-//! Showdown hints at it: its `onModifyMove`. It counts down in step 27 of the end of the
+//! Showdown hints at it: its `onModifyMove`, which the event runner runs from its hook
+//! table (`modify_move.rs`). It counts down in step 27 of the end of the
 //! turn, with its sub-order 5, and says so when it ends.
 
 use ps_data::StatIdExceptHp;
@@ -16,8 +17,10 @@ use super::{MoveHooks, Usable};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
+use crate::effects::Hooks;
+use crate::modify_move::ModifyMove;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, LineKind};
+use crate::{Arg, Effect, LineKind, PokemonId, StepError};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -69,14 +72,29 @@ pub(crate) const fn swapped(stat: StatIdExceptHp) -> StatIdExceptHp {
     }
 }
 
+/// What the condition does at the moments the event runner runs: the hint.
+pub(crate) const EVENTS: Hooks = Hooks {
+    modify_move: Some(ModifyMove {
+        priority: 0,
+        run: hint,
+    }),
+    ..Hooks::NONE
+};
+
 /// Showdown's hint as Wonder Room changes the stat a move attacks with, as Body Press's:
 /// `Body Press uses Def boosts when Wonder Room is active.`
-pub(crate) fn hint(battle: &mut Battle<'_>, usable: &Usable) {
+#[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
+fn hint(
+    battle: &mut Battle<'_>,
+    _: Bearer,
+    _: PokemonId,
+    usable: &Usable,
+) -> Result<(), StepError> {
     let Some(stat) = usable.data.override_offensive_stat else {
-        return;
+        return Ok(());
     };
-    if !on(battle) || !matches!(stat, StatIdExceptHp::Def | StatIdExceptHp::Spd) {
-        return;
+    if !matches!(stat, StatIdExceptHp::Def | StatIdExceptHp::Spd) {
+        return Ok(());
     }
     let special = if stat == StatIdExceptHp::Spd {
         "Sp. "
@@ -88,4 +106,5 @@ pub(crate) fn hint(battle: &mut Battle<'_>, usable: &Usable) {
         usable.data.name
     );
     battle.add(LineKind::Hint, vec![Arg::Text(text.into())]);
+    Ok(())
 }
