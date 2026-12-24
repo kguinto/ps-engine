@@ -107,7 +107,11 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
                 text::effect(*effect)?
             }
             (
-                LineKind::FieldStart | LineKind::FieldEnd | LineKind::SideStart | LineKind::SideEnd,
+                LineKind::FieldStart
+                | LineKind::FieldEnd
+                | LineKind::FieldActivate
+                | LineKind::SideStart
+                | LineKind::SideEnd,
                 Effect::Move(_),
             ) => text::full_effect(*effect)?,
             // Endure's condition names its move with its kind as it starts, though
@@ -253,6 +257,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Weather => "-weather",
         LineKind::FieldStart => "-fieldstart",
         LineKind::FieldEnd => "-fieldend",
+        LineKind::FieldActivate => "-fieldactivate",
         LineKind::SideStart => "-sidestart",
         LineKind::SideEnd => "-sideend",
         other => return Err(format!("how Showdown writes a {other:?} line")),
