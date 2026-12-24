@@ -5,7 +5,7 @@
 //! disabled, forgets attacks by Pokémon no longer on the field and marks the rest as
 //! from an earlier turn (`attacked_by.rs`), has who is trapped worked out, and, if it
 //! hasn't fainted, counts another turn there. What stops it using a move or switching
-//! out is kept in the state (`restrictions.rs`).
+//! out is kept in the state (`options.rs`).
 //!
 //! Showdown also warns a player that their Pokémon might be trapped, without saying
 //! by what, if a foe's species could have Shadow Tag, Arena Trap or Magnet Pull. That
@@ -14,7 +14,7 @@
 use std::borrow::Cow;
 
 use crate::battle::Battle;
-use crate::restrictions;
+use crate::options;
 use crate::state::Progress;
 
 use crate::{Arg, LineKind, StepError};
@@ -28,9 +28,9 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
     // so leads have one by the end of the first turn.
     battle.state.turn += 1;
     for (_, id) in battle.state.active() {
-        restrictions::disable(battle, id)?;
+        options::disable(battle, id)?;
         battle.age_attacks(id);
-        restrictions::trap(battle, id)?;
+        options::trap(battle, id)?;
         for foe in battle.foes(id) {
             let foe = battle.state.pokemon(foe);
             let species = &battle.patch.pokedex[foe.species().data_id()].abilities;

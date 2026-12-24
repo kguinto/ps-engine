@@ -1,7 +1,7 @@
 //! What stops a Pokémon using a move or switching out this turn, worked out as the turn
 //! starts and kept in the state, as Showdown keeps `moveSlot.disabled` and
-//! `pokemon.trapped`. This is the one place that writes them; the request (`ask.rs`)
-//! and the check of a choice (`turn_choice.rs`) only read them.
+//! `pokemon.trapped`. This is the one place that writes them; the options
+//! (`offered.rs`) and the check of a choice (`turn_choice.rs`) only read them.
 //!
 //! [`disable`] clears each slot's disabled mark and sets it afresh, as Showdown's
 //! `endTurn` does: first the Pokémon's effects, its foes' and the field's answer the
@@ -18,7 +18,7 @@
 //! [`trap`] works out whether the Pokémon is trapped, and whether its player is told
 //! it might be, from the `TrapPokemon` and `MaybeTrapPokemon` events
 //! (`trap_pokemon.rs`). A Pokémon locked into something, such as recharging or striking
-//! with a two-turn move, is trapped too, openly (`lock_move.rs`): Showdown sets that as
+//! with a two-turn move, is trapped too, openly (`lock.rs`): Showdown sets that as
 //! it makes the request (`getMoveRequestData`), which comes to the same thing, as
 //! nothing between the two changes a lock.
 //!
@@ -28,7 +28,9 @@ use ps_data::MoveFlag;
 
 use crate::battle::Battle;
 use crate::pokemon::Trapping;
-use crate::{MoveSlot, PatchId, PokemonId, StepError, disable_move, lock_move, trap_pokemon};
+use crate::{MoveSlot, PatchId, PokemonId, StepError, disable_move, trap_pokemon};
+
+use super::lock;
 
 /// The first patch in which Last Resort disables itself.
 const LAST_RESORT_DISABLES: PatchId = PatchId {
@@ -88,7 +90,7 @@ pub(crate) fn disable(battle: &mut Battle<'_>, id: PokemonId) -> Result<(), Step
 /// If a tie's roll can't be made.
 pub(crate) fn trap(battle: &mut Battle<'_>, id: PokemonId) -> Result<(), StepError> {
     let traps = trap_pokemon::run(battle, id)?;
-    let trapped = if lock_move::locked_move(&battle.state, id).is_some() {
+    let trapped = if lock::locked_move(&battle.state, id).is_some() {
         Trapping::Openly
     } else {
         traps.trapped
