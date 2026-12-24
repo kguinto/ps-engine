@@ -16,12 +16,15 @@
 //! blocked. Showdown sorts their `BeforeMove` handlers by Speed, which can tie and roll,
 //! but the order can't change anything: whichever blocks the move writes the same line,
 //! which doesn't name it, and stops the move. So the engine doesn't roll for it.
+//!
+//! It also holds the state struct [`Imprison`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, Imprison, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond blocking moves: it lasts while its user is on the
 /// field.
@@ -103,3 +106,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -
     battle.add(LineKind::Cant, args);
     true
 }
+
+/// Imprison's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Imprison {}

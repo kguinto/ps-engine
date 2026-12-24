@@ -24,7 +24,10 @@
 //!
 //! Moves such as Knock Off and abilities such as Disguise react to it in Showdown; none
 //! of those are ported.
+//!
+//! It also holds the state struct [`Substitute`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
+use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
 use ps_data::MoveFlag;
@@ -33,7 +36,7 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::attack::Attack;
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionHooks, Substitute, Volatile, partiallytrapped};
+use crate::conditions::{At, ConditionHooks, Volatile, partiallytrapped};
 use crate::damage::{self, Hit};
 use crate::drain_and_recoil;
 use crate::effects;
@@ -220,4 +223,11 @@ pub(crate) fn hit(
         }
     }
     Ok(true)
+}
+
+/// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Substitute {
+    /// What it can still take.
+    pub hp: u16,
 }

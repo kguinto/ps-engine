@@ -14,8 +14,10 @@
 //!
 //! Showdown's `TryMove` has other handlers that go first, such as Damp's, which can stop
 //! the move before Metronome counts (`move_result.rs` asks it first).
+//!
+//! It also holds the state struct [`Metronome`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
-use super::{At, ConditionHooks, Metronome, Volatile};
+use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
@@ -23,7 +25,8 @@ use crate::damage::{Hit, Landed};
 use crate::effects::{Hooks, ModifierResult, ModifyDamage};
 use crate::moves::Usable;
 use crate::trace::Bearer;
-use crate::{ItemId, PokemonId, two_turn};
+use crate::{ItemId, MoveId, PokemonId, two_turn};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond counting and strengthening attacks.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
@@ -104,4 +107,16 @@ fn boost(battle: &mut Battle<'_>, holder: Bearer, _: &Hit<'_>, _: Landed) -> Mod
     };
     let count = usize::from(state.num_consecutive.min(5));
     Ok((count > 0).then(|| Modifier::of(BOOSTS[count])))
+}
+
+/// Metronome's count, which Showdown keeps in the condition's `effectState`: the move its
+/// holder last tried to use, and how many times in a row it has used it after the first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Metronome {
+    /// The move it last tried to use, or `None` before any: Showdown's `lastMove`.
+    pub last_move: Option<MoveId>,
+    /// How many times in a row it has used that move after the first:
+    /// Showdown's `numConsecutive`.
+    pub num_consecutive: u8,
 }

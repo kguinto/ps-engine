@@ -2,11 +2,14 @@
 //! (`effects/items/normalgem.rs`), has its attacks strengthened by 30% for the rest of
 //! the turn, as Showdown's `gem` condition does, at priority 14 in the `BasePower`
 //! event (`damage/base_power.rs`). It goes at the end of the turn, saying nothing.
+//!
+//! It also holds the state struct [`Gem`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use super::ConditionHooks;
 use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hooks};
+use serde::{Deserialize, Serialize};
 
 /// What the condition does to its holder's attacks.
 pub(crate) const EVENTS: Hooks = Hooks {
@@ -27,3 +30,7 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     visibility: Visibility::Internal,
     drag_out: None,
 };
+
+/// A gem's boost's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Gem {}

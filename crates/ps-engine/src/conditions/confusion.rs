@@ -15,11 +15,14 @@
 //!
 //! Its rolls are named after its holder's position: `t3:p2a:confusion:turns`,
 //! `t3:p2a:confusion:hurts-itself` and `t3:p2a:confusion:damage`.
+//!
+//! It also holds the state struct [`Confusion`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use crate::Visibility;
 use ps_data::StatIdExceptHp;
+use serde::{Deserialize, Serialize};
 
-use super::{ConditionHooks, Confusion, Volatile};
+use super::{ConditionHooks, Volatile};
 use crate::battle::Battle;
 use crate::damage;
 use crate::set_status::Outcome;
@@ -160,4 +163,12 @@ fn roll(battle: &Battle<'_>, position: Position, occurrence: u8, question: Quest
         occurrence,
         question,
     }
+}
+
+/// Confusion's state: Showdown's `time`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Confusion {
+    /// How many more times its holder will try to move before it's over, counting the
+    /// one it ends on.
+    pub time: u8,
 }

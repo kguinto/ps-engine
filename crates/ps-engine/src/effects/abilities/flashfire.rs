@@ -13,14 +13,17 @@
 //! has Flash Fire, and losing the ability doesn't end it: it lasts while its holder is
 //! on the field, goes, saying nothing, when it leaves, and isn't passed on by Baton Pass
 //! (Showdown's `noCopy`). Mold Breaker would ignore the ability, but isn't ported.
+//!
+//! It also holds the state struct [`FlashFire`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
 use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, FlashFire, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{Hooks, ModifyStat};
 use crate::moves::Usable;
 use crate::{Arg, PokemonId, TypeName};
+use serde::{Deserialize, Serialize};
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_hit: Some(|battle, holder, usable, user| {
@@ -84,3 +87,7 @@ pub(crate) fn took(
 ) -> bool {
     target != user && usable.kind == Some(TypeName::Fire) && battle.has_ability(target, "flashfire")
 }
+
+/// Flash Fire's boost's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FlashFire {}

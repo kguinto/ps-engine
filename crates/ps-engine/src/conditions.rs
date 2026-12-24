@@ -49,22 +49,44 @@ mod weather;
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::effects::FlashFire;
+pub use crate::moves::charge::Charge;
+pub use crate::moves::chillyreception::ChillyReception;
+pub use crate::moves::counter::Counter;
+pub use crate::moves::disable::Disable;
+pub use crate::moves::dragoncheer::DragonCheer;
+pub use crate::moves::endure::Endure;
+pub use crate::moves::helpinghand::HelpingHand;
+pub use crate::moves::imprison::Imprison;
+pub use crate::moves::ingrain::Ingrain;
+pub use crate::moves::magnetrise::MagnetRise;
+pub use crate::moves::perishsong::PerishSong;
+pub use crate::moves::protect::Protect;
+pub use crate::moves::substitute::Substitute;
+pub use crate::moves::taunt::Taunt;
+pub use crate::moves::throatchop::ThroatChop;
+pub use crate::moves::torment::Torment;
+pub use crate::recharge::MustRecharge;
+pub use crate::two_turn::{Bounce, PhantomForce, TwoTurnMove};
+pub use choicelock::ChoiceLock;
+pub use confusion::Confusion;
 pub(crate) use field::counts_down;
 pub use field::{Field, PseudoWeather, Terrain, Weather};
+pub use flinch::Flinch;
+pub use gem::Gem;
 pub(crate) use lifecycle::At;
+pub use metronome::Metronome;
+pub use partiallytrapped::PartiallyTrapped;
 pub use replay::ConditionValue;
 pub use side::{
     LightScreen, Reflect, Safeguard, SideCondition, StealthRock, Tailwind, ToxicSpikes,
 };
 pub use slot::{FutureMove, RevivalBlessing, SlotCondition};
+pub use stall::Stall;
 pub(crate) use stall::works as stall_works;
 pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
-pub use volatile::{
-    Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Counter, Disable, DragonCheer, Endure,
-    FlashFire, Flinch, Gem, HelpingHand, Imprison, Ingrain, MagnetRise, Metronome, MustRecharge,
-    PartiallyTrapped, PerishSong, PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop,
-    Torment, Trapped, Trapper, TwoTurnMove, Volatile,
-};
+pub use trapped::{Trapped, Trapper};
+pub use volatile::Volatile;
 
 use crate::battle::Battle;
 use crate::trace::Bearer;

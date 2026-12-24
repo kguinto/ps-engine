@@ -28,8 +28,10 @@
 //!
 //! Showdown asks `hasItem` for the Binding Band, which nothing that makes an item do
 //! nothing (Klutz, Embargo, Magic Room) can change, as none is ported.
+//!
+//! It also holds the state struct [`PartiallyTrapped`], which the matching variant of [`Volatile`](crate::Volatile) wraps.
 
-use super::{At, ConditionHooks, ConditionResidual, PartiallyTrapped, Volatile};
+use super::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
@@ -38,6 +40,7 @@ use crate::{
     Arg, ConditionId, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question,
     RollId, RollValue, StepError, Tag,
 };
+use serde::{Deserialize, Serialize};
 
 /// Its id.
 const ID: &str = "partiallytrapped";
@@ -189,4 +192,20 @@ fn end_line(battle: &mut Battle<'_>, holder: PokemonId, by_move: MoveId, silent:
 /// The condition, as an effect.
 pub(crate) fn effect() -> Effect {
     Effect::Condition(ConditionId::new(ID).expect("a condition"))
+}
+
+/// Partial trapping's state, which Showdown keeps on its `effectState`: who trapped its
+/// holder (`source`), with which move (`sourceEffect`), and what share of its holder's
+/// maximum HP it takes at the end of each turn (`boundDivisor`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PartiallyTrapped {
+    /// The Pokémon that used the move.
+    pub source: PokemonId,
+    /// The move, such as Whirlpool.
+    #[serde(rename = "move")]
+    pub by_move: MoveId,
+    /// It takes 1 over this of its holder's maximum HP: 8, or 6 if the move's user held
+    /// a Binding Band.
+    pub divisor: u8,
 }
