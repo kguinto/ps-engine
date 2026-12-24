@@ -1,5 +1,5 @@
 {
-  "about": "Flower Veil stops Nuzzle paralysing a Grass ally, and a foe's Static too, without a message",
+  "about": "Flower Veil stops Nuzzle paralyzing a Grass ally, and a foe's Static too, without a message",
   "subjects": ["ability:flowerveil", "ability:static"],
   "expect": [
     "|-damage|p1b: Meowscarada"

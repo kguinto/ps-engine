@@ -22,7 +22,7 @@ use super::{ConditionHooks, Confusion, Volatile};
 use crate::battle::Battle;
 use crate::damage;
 use crate::set_status::Outcome;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
     Position, Question, RollId, RollValue, StepError,
@@ -98,7 +98,7 @@ pub(crate) fn stops_move(
     };
     let time = confusion.time.saturating_sub(1);
     let effect = Effect::Condition(ConditionId::new(ID).expect("a condition"));
-    battle.trace_handler(effect, Holding::Pokemon(user), Handler::BeforeMove);
+    battle.trace_handler(effect, Bearer::Pokemon(user), Handler::BeforeMove);
     set_time(battle, user, time);
     let me = Arg::Pokemon(battle.pokemon_ref(user));
     if time == 0 {

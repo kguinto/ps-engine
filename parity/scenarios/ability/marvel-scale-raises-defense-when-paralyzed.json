@@ -1,22 +1,25 @@
 {
-  "about": "A Pokémon that touches one with Static can be paralysed",
-  "subjects": ["ability:static"],
+  "about": "Marvel Scale raises Defense by half once its holder is paralyzed",
+  "subjects": [
+    "ability:marvelscale"
+  ],
   "expect": [
-    "|-status|p2a: Machamp|par|[from] ability: Static|[of] p1a: Ampharos"
+    "|move|p2a: Raichu|Thunder Wave|p1a: Milotic\n|-status|p1a: Milotic|par",
+    "|move|p2b: Kangaskhan|Aerial Ace|p1a: Milotic"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000003",
+  "seed": "sodium,00000000000000000000000000000001",
   "players": [
     {
       "name": "Red",
       "team": [
         {
           "nickname": null,
-          "species": "ampharos",
+          "species": "milotic",
           "gender": "M",
           "shiny": false,
-          "ability": "static",
+          "ability": "marvelscale",
           "item": null,
           "nature": "serious",
           "stat_points": {
@@ -28,7 +31,7 @@
             "spe": 0
           },
           "moves": [
-            "cottonguard"
+            "nastyplot"
           ]
         },
         {
@@ -58,7 +61,7 @@
       "team": [
         {
           "nickname": null,
-          "species": "machamp",
+          "species": "raichu",
           "gender": "M",
           "shiny": false,
           "ability": "honeygather",
@@ -73,12 +76,12 @@
             "spe": 0
           },
           "moves": [
-            "throatchop"
+            "thunderwave"
           ]
         },
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "kangaskhan",
           "gender": "M",
           "shiny": false,
           "ability": "honeygather",
@@ -93,7 +96,7 @@
             "spe": 0
           },
           "moves": [
-            "nastyplot"
+            "aerialace"
           ]
         }
       ]
@@ -106,7 +109,7 @@
     },
     {
       "p1": "move 1, move 1",
-      "p2": "move 1 1, move 1"
+      "p2": "move 1 1, move 1 1"
     }
   ]
 }

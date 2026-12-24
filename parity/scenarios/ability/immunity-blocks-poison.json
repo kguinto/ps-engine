@@ -1,5 +1,5 @@
 {
-  "about": "A Pokémon with Immunity can't be poisoned by Toxic, but can be paralysed",
+  "about": "A Pokémon with Immunity can't be poisoned by Toxic, but can be paralyzed",
   "subjects": ["ability:immunity"],
   "expect": [
     "|-immune|p1a: Zangoose|[from] ability: Immunity",

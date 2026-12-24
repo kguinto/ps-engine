@@ -3,19 +3,18 @@
 //!
 //! Ingrain traps its holder openly, unless it's a Ghost type (`moves/ingrain.rs`), and so
 //! do a move such as Mean Look (`conditions/trapped.rs`) and partial trapping while the
-//! move's user is on the field (`conditions/partiallytrapped.rs`). A
-//! foe's Shadow Tag traps every Pokémon on the field next to it, which in doubles is
-//! every foe, unless that Pokémon has Shadow Tag too or is a Ghost type, which can't be
-//! trapped. It traps out of sight:
-//! the last Pokémon on its side's field is only told it might be trapped until its
-//! player tries to switch (`ask.rs`, `reveal.rs`).
+//! move's user is on the field (`conditions/partiallytrapped.rs`). A foe's Shadow Tag
+//! traps every Pokémon on the field next to it, which in doubles is every foe, unless
+//! that Pokémon has Shadow Tag too or is a Ghost type, which can't be trapped. It traps
+//! out of sight: the last Pokémon on its side's field is only told it might be trapped
+//! until its player tries to switch (`ask.rs`, `reveal.rs`).
 //!
 //! A foe's Shadow Tag counts only while it hasn't fainted, as Showdown's `foes()` leaves
 //! fainted Pokémon out, and a fainted Pokémon isn't trapped.
 //!
 //! A Pokémon that has to recharge, or is striking with a two-turn move, is trapped too,
-//! openly (`recharge.rs`, `two_turn.rs`): Showdown sets
-//! that as it makes the request (`getMoveRequestData`), which comes to the same thing.
+//! openly (`recharge.rs`, `two_turn.rs`): Showdown sets that as it makes the request
+//! (`getMoveRequestData`), which comes to the same thing.
 //!
 //! Showdown runs the two events separately, one setting `trapped` and the other
 //! `maybeTrapped`, but for Shadow Tag they come to the same thing, so this sets both at

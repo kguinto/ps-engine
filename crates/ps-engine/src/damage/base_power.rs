@@ -57,7 +57,7 @@ pub(super) fn base_power(battle: &Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) 
             priority: 14,
             speed: user.recorded_speed(),
             effect: Effect::Condition(ConditionId::new("gem").expect("a condition")),
-            by: By::Fixed(Modifier::TERRAIN),
+            by: By::Fixed(Modifier::GEM),
         });
     }
     // Showdown multiplies by 1.5 again if Helping Hand is used on the same Pokémon twice

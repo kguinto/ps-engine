@@ -21,7 +21,7 @@
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, StartOrder};
 use crate::effects::{self, Hook};
-use crate::trace::{Holding, OrderEntry, tied_groups};
+use crate::trace::{Bearer, OrderEntry, tied_groups};
 use crate::{Effect, Handler, Moment, PokemonId, Position, Question, RollId, StepError};
 
 /// An effect waiting to act.
@@ -121,7 +121,7 @@ pub(crate) fn run_effects(
     }
     for w in waiting {
         if battle.state.pokemon(w.holder).hp() > 0 && w.still_there(battle) {
-            battle.trace_handler(w.effect, Holding::Pokemon(w.holder), w.handler);
+            battle.trace_handler(w.effect, Bearer::Pokemon(w.holder), w.handler);
             (w.hook.run)(battle, w.holder)?;
             battle.resolve_faints(true, false);
             if battle.state.ended() {

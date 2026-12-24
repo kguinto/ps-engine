@@ -39,7 +39,7 @@ pub mod frame;
 pub mod gate;
 pub mod job_summary;
 pub mod pages;
-pub mod ported;
+pub mod ported_counts;
 pub mod recording;
 pub mod refusals;
 pub mod report;

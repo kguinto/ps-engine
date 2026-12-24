@@ -38,7 +38,7 @@ use crate::moves::{self, Usable};
 use crate::multiaccuracy;
 use crate::one_hit;
 use crate::smart_target;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     AbilityId, Arg, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
     Position, Question, RollId, RollTarget, RollValue, Stage, StepError, Tag,
@@ -183,7 +183,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         && attack.targets.is_empty()
     {
         let effect = Effect::Move(attack.usable.id);
-        battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::MoveFail);
+        battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::MoveFail);
         move_fail(battle, attack.user);
     }
     if let Some(own) = &data.self_boost

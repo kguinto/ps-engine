@@ -20,7 +20,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Counter, Volatile};
 use crate::damage::Hit;
 use crate::status_guards::Refusal;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Effect, Handler, MoveId, PokemonId, Position};
 use ps_data::MoveCategory;
 
@@ -127,7 +127,7 @@ pub(crate) fn damaging_hit(battle: &mut Battle<'_>, hit: &Hit<'_>, damage: u32) 
         }
         battle.trace_handler(
             Effect::Move(id),
-            Holding::Pokemon(hit.target),
+            Bearer::Pokemon(hit.target),
             Handler::DamagingHit,
         );
         if hit.user.side == hit.target.side || category != kind {

@@ -18,7 +18,7 @@ use super::{ConditionHooks, ConditionKind, Terrain};
 use crate::battle::Battle;
 use crate::effects::Residual;
 use crate::grounded::Grounded;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{Arg, Effect, LineKind, PokemonId, Question, Tag};
 
@@ -72,7 +72,7 @@ fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
 }
 
 /// The terrain has run out.
-fn end(battle: &mut Battle<'_>, _: Holding, effect: Effect) {
+fn end(battle: &mut Battle<'_>, _: Bearer, effect: Effect) {
     battle.add(LineKind::FieldEnd, vec![Arg::Effect(effect)]);
     // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
     let name = battle.count_moment(Question::TerrainOrder);

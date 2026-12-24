@@ -42,7 +42,7 @@ use crate::conditions::{
 use crate::effects::{self, Used};
 use crate::hit_steps;
 use crate::status_guards::Refusal;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     AbilityId, Arg, Effect, Handler, LineKind, Moment, MoveId, PokemonId, Position, Question,
     RollId, StepError,
@@ -59,8 +59,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: Some(ConditionResidual {
         order: Some(3),
         sub_order: 3,
-        run: Some(|battle, holding| match holding {
-            Holding::Slot(position) => residual(battle, position),
+        run: Some(|battle, bearer| match bearer {
+            Bearer::Slot(position) => residual(battle, position),
             _ => unreachable!("Future Sight's condition is on a slot"),
         }),
         unported: None,
@@ -91,7 +91,7 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
         .state
         .position(user)
         .expect("a move's user is on the field");
-    let holding = Holding::Slot(slot);
+    let bearer = Bearer::Slot(slot);
     let marked = battle
         .state
         .side(slot.side)
@@ -99,7 +99,7 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
         .get::<FutureMove>()
         .copied();
     if let Some(marked) = marked {
-        battle.trace_handler(condition_effect(), holding, Handler::Restart);
+        battle.trace_handler(condition_effect(), bearer, Handler::Restart);
         if marked.ending_turn >= NEVER {
             hint(
                 battle,
@@ -116,7 +116,7 @@ fn foresee(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId) -> Optio
         ending_turn,
     };
     battle.start_slot_condition(slot, SlotCondition::FutureMove(state), None);
-    battle.trace_handler(condition_effect(), holding, Handler::Start);
+    battle.trace_handler(condition_effect(), bearer, Handler::Start);
     if ending_turn >= NEVER {
         hint(
             battle,
@@ -159,7 +159,7 @@ fn residual(battle: &mut Battle<'_>, slot: Position) -> Result<(), StepError> {
 
 /// Its `onEnd`: the attack lands on whoever is in the slot.
 fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<(), StepError> {
-    battle.trace_handler(condition_effect(), Holding::Slot(slot), Handler::End);
+    battle.trace_handler(condition_effect(), Bearer::Slot(slot), Handler::End);
     let target = battle
         .state
         .at(slot)

@@ -346,7 +346,8 @@ fn holder_name(holder: &Holder) -> Option<String> {
         )),
         Holder::Side(side) => Some(side.to_string()),
         Holder::Slot(position) => Some(position.to_string()),
-        Holder::Field => None,
+        // The whole field has no place, nor does a kind of holder added later.
+        _ => None,
     }
 }
 

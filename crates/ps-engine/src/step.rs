@@ -129,11 +129,23 @@ pub fn step(
 }
 
 /// How to take a step, for [`step_with`]. [`step`] takes the default.
+///
+/// Start from [`StepOptions::default`], so that a new option doesn't break callers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct StepOptions {
     /// Whether to record [`StepOutput::trace`]. It's on by default. Off, the trace is
-    /// left empty and costs nothing; nothing else changes.
+    /// left empty and costs little; nothing else changes.
     pub trace: bool,
+}
+
+impl StepOptions {
+    /// These options, with the trace on or off.
+    #[must_use]
+    pub const fn with_trace(mut self, trace: bool) -> Self {
+        self.trace = trace;
+        self
+    }
 }
 
 impl Default for StepOptions {

@@ -1,5 +1,5 @@
 {
-  "about": "Static paralyses a Pokémon that makes contact",
+  "about": "Static paralyzes a Pokémon that makes contact",
   "subjects": ["condition:par"],
   "expect": [
     "|-status|p1a: Machamp|par|[from] ability: Static|[of] p2a: Raichu"

@@ -2,10 +2,11 @@
 //! Room, which Showdown calls pseudo-weather.
 //!
 //! Showdown keeps these in three places: one weather, one terrain, and any number of
-//! pseudo-weathers. So there are three enums, and [`Field`] holds one of each of the first
-//! two and a list of the third. None of them has state of its own beyond how long it has
-//! left, and Showdown never numbers their states (their [`StartOrder`] is 0), because it
-//! makes them without a target.
+//! pseudo-weathers. So there are three enums, and [`Field`] holds one of each of the
+//! first two and a list of the third. None of them has state of its own beyond how long
+//! it has left, and Showdown never numbers their states (their
+//! [`StartOrder`](crate::conditions::StartOrder) is 0), because it makes them without a
+//! target.
 //!
 //! Only the conditions the engine plays are here. What they do is in `weather.rs`,
 //! `terrain.rs` and `moves/trickroom.rs`.

@@ -7,7 +7,7 @@
 
 use super::{ConditionKind, StartOrder, Status, Toxic};
 use crate::battle::Battle;
-use crate::trace::{ConditionChange, Holding};
+use crate::trace::{Bearer, ConditionChange};
 use crate::{Change, PokemonId};
 
 impl Battle<'_> {
@@ -36,7 +36,7 @@ impl Battle<'_> {
             return;
         }
         self.trace_change(|battle| Change::Condition {
-            on: battle.holder(Holding::Pokemon(pokemon)),
+            on: battle.holder(Bearer::Pokemon(pokemon)),
             effect: after.effect(),
             what: ConditionChange::Changed,
             left: None,

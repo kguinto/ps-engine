@@ -13,7 +13,7 @@
 use crate::battle::Battle;
 use crate::conditions::Status;
 use crate::id::status_condition;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     AbilityId, Arg, Effect, EffectMoment, Handler, LineKind, Moment, PokemonId, Question, RollId,
     RollValue, StatusId, StepError,
@@ -70,7 +70,7 @@ pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId) -> bool {
         return false;
     }
     let effect = Effect::Condition(status_condition(StatusId::Slp));
-    battle.trace_handler(effect, Holding::Pokemon(user), Handler::BeforeMove);
+    battle.trace_handler(effect, Bearer::Pokemon(user), Handler::BeforeMove);
     let pokemon = battle.state.pokemon(user);
     let early_bird = pokemon.ability() == AbilityId::new("earlybird").expect("an ability");
     let by = if early_bird { 2 } else { 1 };

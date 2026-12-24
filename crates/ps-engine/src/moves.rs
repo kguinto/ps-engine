@@ -13,24 +13,24 @@
 //! Room, Tailwind and Stealth Rock are, and their code does what their data's condition,
 //! weather or switching asks, as Revival Blessing's and Chilly Reception's do, and Baton
 //! Pass's and Shed Tail's switches pass things on to the Pokémon that comes in
-//! (`self_switch.rs`). A ported move can also act
-//! before any move is used in the turn (`priority_charge.rs`), and say something as its
-//! user goes to use it. Attacks with no code are used if they hit one Pokémon or
-//! everyone next to their user, once or 2 to 5 times, with nothing more than damage,
-//! draining, recoil, changes to the user's stats, switching the user out, as U-turn
-//! does, forcing the target out, breaking protection, as Feint does, partially trapping
-//! the target, as Whirlpool does (`conditions/partiallytrapped.rs`), and side effects
-//! that change stats, give a status, or make the target flinch or confused, and one-hit
-//! knockout moves such as Fissure (`hit_steps.rs`, `damage.rs`, `attack.rs`). An attack
-//! can be aimed at a foe at random, as Struggle is, which a Pokémon uses when it has no
-//! other move it can (`moves/struggle.rs`). Attacks with code of their own are used if
-//! it's ported too, with hooks for the points of an attack it acts at (`AttackHooks`),
-//! as Dragon Energy's, Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's,
-//! Thunder's and Tri Attack's are, two-turn moves such as Bounce, which charge first
-//! (`two_turn.rs`), moves aimed their own way that hit back at whoever hurt their
-//! user, as Counter and Comeuppance do (`moves/counter.rs`, `moves/comeuppance.rs`), and
-//! Future Sight, which lands at the end of a later turn (`moves/futuresight.rs`).
-//! Anything else stops the battle with an error naming it when it's used.
+//! (`self_switch.rs`). A ported move can also act before any move is used in the turn
+//! (`priority_charge.rs`), and say something as its user goes to use it. Attacks with no
+//! code are used if they hit one Pokémon or everyone next to their user, once or 2 to 5
+//! times, with nothing more than damage, draining, recoil, changes to the user's stats,
+//! switching the user out, as U-turn does, forcing the target out, breaking protection,
+//! as Feint does, partially trapping the target, as Whirlpool does
+//! (`conditions/partiallytrapped.rs`), and side effects that change stats, give a status,
+//! or make the target flinch or confused, and one-hit knockout moves such as Fissure
+//! (`hit_steps.rs`, `damage.rs`, `attack.rs`). An attack can be aimed at a foe at random,
+//! as Struggle is, which a Pokémon uses when it has no other move it can
+//! (`moves/struggle.rs`). Attacks with code of their own are used if it's ported too,
+//! with hooks for the points of an attack it acts at (`AttackHooks`), as Dragon Energy's,
+//! Pollen Puff's, Steel Beam's, Super Fang's, Throat Chop's, Thunder's and Tri Attack's
+//! are, two-turn moves such as Bounce, which charge first (`two_turn.rs`), moves aimed
+//! their own way that hit back at whoever hurt their user, as Counter and Comeuppance do
+//! (`moves/counter.rs`, `moves/comeuppance.rs`), and Future Sight, which lands at the end
+//! of a later turn (`moves/futuresight.rs`). Anything else stops the battle with an error
+//! naming it when it's used.
 
 mod batonpass;
 pub(crate) mod bellydrum;
@@ -306,8 +306,8 @@ pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
 }
 
 /// A ported move's own check that it can affect a target, called with the target, as
-/// Showdown's `onTryImmunity`: Mean Look's and Block's, which a Ghost type is immune to. If not, the
-/// target is immune (`hit_immunity.rs`).
+/// Showdown's `onTryImmunity`: Mean Look's and Block's, which a Ghost type is immune to.
+/// If not, the target is immune (`hit_immunity.rs`).
 pub(crate) fn try_immunity(id: MoveId) -> Option<fn(&Battle<'_>, PokemonId) -> bool> {
     match id.as_str() {
         "block" | "meanlook" => Some(meanlook::try_immunity),
@@ -417,7 +417,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.struggle_recoil.is_some() && !struggle::is(id))
         || data.sleep_usable.is_some()
         || data.thaws_target.is_some()
-        // An attack's stat changes come from its side effects, which aren't ported.
+        // An attack's own `boosts` and `heal` aren't acted on: its stat changes come from
+        // its side effects (`side_effects.rs`).
         || (attack && (data.boosts.is_some() || data.heal.is_some()))
         // Damage that doesn't depend on stats is only for attacks.
         || (!attack && data.damage.is_some());

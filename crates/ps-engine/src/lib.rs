@@ -1,7 +1,7 @@
 //! A Pokémon Champions battle engine that matches Pokémon Showdown.
 //!
 //! A battle is a value. [`BattleState::new`] builds one from a [`BattleSpec`],
-//! and [`step`] takes a state, the players' [`Choices`] and the [`Rolls`], and
+//! and [`step()`] takes a state, the players' [`Choices`] and the [`Rolls`], and
 //! returns the state at the next decision. The same inputs always give the same
 //! result, and the state passed in is never changed. With the state come the step's
 //! log, its rolls, and a trace of what the engine did ([`TraceEvent`]), which
