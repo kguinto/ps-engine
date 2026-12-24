@@ -125,7 +125,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
-    let after = after_move_name(battle, position, name, occurrence);
+    let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
+    let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
     moves::modify_move(battle, &usable, user);
     write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
@@ -135,7 +136,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
     // the like make their user faint before anything is hit.
-    let goes_on = goes_on(battle, &usable, user, &aim, action.target)?;
+    let goes_on = goes_on(battle, &usable, user, &aim, action.target, try_move_name)?;
     if goes_on && aim.shown.is_some() {
         battle.self_destruct(&usable, user);
     }
@@ -220,6 +221,7 @@ fn goes_on(
     user: PokemonId,
     aim: &targets::Aim,
     target: Option<Position>,
+    try_move_name: RollId,
 ) -> Result<bool, StepError> {
     if aim.shown.is_none() {
         return Ok(true);
@@ -231,7 +233,7 @@ fn goes_on(
             return Ok(false);
         }
     }
-    move_result::try_move(battle, user, usable)
+    move_result::try_move(battle, user, usable, try_move_name)
 }
 
 /// Whom a move reaches of those it's aimed at, and how it hits them.
@@ -283,12 +285,14 @@ fn reach(
     })
 }
 
-/// The name of the check for effects that act once the move is done.
-fn after_move_name(
+/// The name of a tie between effects at a stage of the move: as it's about to be used,
+/// or once it's done.
+fn stage_name(
     battle: &Battle<'_>,
     position: Position,
     name: crate::EffectName,
     occurrence: u8,
+    stage: Stage,
 ) -> RollId {
     RollId {
         turn: battle.state.turn(),
@@ -297,7 +301,7 @@ fn after_move_name(
             effect: name,
             target: None,
             hit: None,
-            stage: Some(Stage::AfterMove),
+            stage: Some(stage),
         }),
         occurrence,
         question: Question::EffectOrder,
