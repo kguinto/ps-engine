@@ -86,17 +86,8 @@ pub enum Rest<'a> {
     Likeliest,
     /// These numbers, in order, each turned into a result as Showdown would.
     ///
-    /// Ties are shuffled fairly with Showdown's Fisher–Yates, but from the engine's own
-    /// starting order, so they won't match Showdown's order for the same numbers. The
-    /// engine rolls only ties that can change something, while Showdown spends numbers
-    /// on ties that can't, so a Showdown seed can't be replayed here anyway; parity sets
-    /// ties by name. A game server can pass its own numbers here, read
-    /// [`StepOutput::rolls`](crate::StepOutput::rolls) for the named ties that were
-    /// decided, and replay a turn by passing each record's `value` back by name. A
-    /// deterministic searcher can play with [`Rolls::likeliest`], read each tie's name
-    /// and `options`, and replay from the same state with `chosen` set by name, one
-    /// branch per order; names don't shift between branches, because moments are counted
-    /// whether or not they tie.
+    /// Ties are shuffled from the engine's own starting order, so their order won't
+    /// match Showdown's for the same numbers. See the module docs, "Ties".
     List(&'a [u32]),
 }
 
@@ -700,7 +691,7 @@ mod tests {
     fn listed_names_survive_being_read_and_written() {
         for text in listed_names() {
             let id = text.parse::<RollId>().unwrap_or_else(|error| {
-                panic!("{error}. Roll names are unstable until the first release, but change only on purpose: see roll-names.txt")
+                panic!("{error}. Roll names change only on purpose: see roll-names.txt")
             });
             assert_eq!(id.to_string(), text);
         }
