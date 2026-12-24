@@ -11,7 +11,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::conditions::{ConditionKind, FutureMove, SlotCondition, Status, Volatile, Weather};
+use crate::conditions::{
+    ConditionKind, FutureMove, SlotCondition, Stall, Status, Volatile, Weather,
+};
 use crate::effects_with_code::listed;
 use crate::{
     AbilityId, Burn, ChoiceLock, Confusion, Effect, Flinch, Gem, ItemId, MoveId, MustRecharge,
@@ -71,7 +73,7 @@ fn porting(effect: &str) -> Porting {
 /// The ids of every condition one of the kinds has, of those that are conditions in
 /// Showdown rather than a move's. A condition named after the move that makes it, such as
 /// Tailwind, is counted with the move.
-fn conditions() -> [&'static str; 17] {
+fn conditions() -> [&'static str; 18] {
     let lock = ChoiceLock {
         move_id: MoveId::new("closecombat").expect("Close Combat is a move"),
     };
@@ -89,6 +91,7 @@ fn conditions() -> [&'static str; 17] {
         Volatile::Flinch(Flinch {}).id(),
         Volatile::Gem(Gem {}).id(),
         Volatile::MustRecharge(MustRecharge {}).id(),
+        Volatile::Stall(Stall { counter: 3 }).id(),
         Volatile::PartiallyTrapped(PartiallyTrapped {
             source: holder,
             by_move: lock.move_id,
