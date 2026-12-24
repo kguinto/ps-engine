@@ -154,12 +154,12 @@ pub(crate) fn hp_share(value: impl Into<u32>, numerator: u32, denominator: u32) 
 }
 
 /// As [`hp_share`], but rounded to the nearest, halves up, as Showdown does where it
-/// writes `Math.round` (a move's `heal`, recoil, and drain). It's a whole number
-/// already, so a share that rounds to 0 stays 0: Showdown's HP operations then do
-/// nothing, or give a `-damage` line for no damage.
+/// writes `clampIntRange(Math.round(x), 1)`: recoil and Struggle's recoil. Where it
+/// rounds without clamping (a drain, a move's `heal`), use [`round_fraction`]: a share
+/// that rounds to 0 stays 0.
 #[must_use]
 pub(crate) fn hp_share_rounded(value: impl Into<u32>, numerator: u32, denominator: u32) -> u32 {
-    round_fraction(value.into(), numerator, denominator)
+    round_fraction(value.into(), numerator, denominator).max(1)
 }
 
 #[cfg(test)]
@@ -256,8 +256,9 @@ mod tests {
         // 10 / 4 = 2.5, and 9 / 4 = 2.25.
         assert_eq!(hp_share_rounded(10_u16, 1, 4), 3);
         assert_eq!(hp_share_rounded(9_u16, 1, 4), 2);
-        // A share that rounds to 0 stays 0.
-        assert_eq!(hp_share_rounded(1_u16, 1, 4), 0);
+        // Recoil is at least 1, a drain isn't.
+        assert_eq!(hp_share_rounded(1_u16, 1, 4), 1);
+        assert_eq!(round_fraction(1, 1, 4), 0);
         assert_eq!(round_fraction(7, 3, 2), 11);
         assert_eq!(trunc_fraction(7, 3, 2), 10);
     }

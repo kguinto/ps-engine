@@ -29,7 +29,7 @@ use std::borrow::Cow;
 
 use ps_data::SelfSwitch;
 
-use crate::arithmetic::hp_share_rounded;
+use crate::arithmetic::round_fraction;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::partiallytrapped;
@@ -96,7 +96,7 @@ pub(crate) fn hit(
             && amount > 0
         {
             // Showdown rounds to the nearest, halves up.
-            let healed = hp_share_rounded(amount, numerator, denominator);
+            let healed = round_fraction(amount, numerator, denominator);
             drain_and_recoil::drain(battle, attack.user, healed, hit.target);
         }
     }
