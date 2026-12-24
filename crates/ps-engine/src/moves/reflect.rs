@@ -4,8 +4,22 @@
 //! It works as Light Screen does for special attacks (`moves/lightscreen.rs`), and
 //! counts down with its sub-order 1.
 
+use ps_data::MoveCategory;
+
 use super::MoveHooks;
 use crate::conditions::{ConditionHooks, ConditionResidual, Reflect, SideCondition};
+use crate::damage::screens;
+use crate::effects::{Hooks, ModifyDamage};
+
+/// What the condition does to attacks on its side: one of the final modifiers to
+/// damage, at priority 0, as Showdown's `onAnyModifyDamage` (`damage/screens.rs`).
+pub(crate) const EVENTS: Hooks = Hooks {
+    any_modify_damage: Some(ModifyDamage {
+        priority: 0,
+        run: |battle, _, hit, landed| screens::weaken(battle, hit, landed, MoveCategory::Physical),
+    }),
+    ..Hooks::NONE
+};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,

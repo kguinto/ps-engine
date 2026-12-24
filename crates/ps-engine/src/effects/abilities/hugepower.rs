@@ -6,7 +6,7 @@ use crate::modifier::Modifier;
 pub(super) const HOOKS: Hooks = Hooks {
     modify_atk: Some(ModifyStat {
         priority: 5,
-        run: |_, _, _| Some(Modifier::DOUBLE),
+        run: |_, _, _| Ok(Some(Modifier::DOUBLE)),
     }),
     ..Hooks::NONE
 };

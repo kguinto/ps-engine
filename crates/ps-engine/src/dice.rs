@@ -108,14 +108,14 @@ impl<'a> Dice<'a> {
         Ok(ordered)
     }
 
-    /// Puts tied effects in order, as Showdown shuffles tied handlers: for effects of one
-    /// Pokémon, which an order of positions can't tell apart. The group comes in the
-    /// order the likeliest result gives it.
+    /// Puts each group of tied effects in order, as Showdown shuffles tied handlers: for
+    /// effects, which an order of positions can't tell apart when one Pokémon has more
+    /// than one of them. Each group comes in the order the likeliest result gives it.
     pub(crate) fn effect_order(
         &mut self,
         id: RollId,
-        group: &[(Position, EffectName)],
-    ) -> Result<Vec<(Position, EffectName)>, StepError> {
+        groups: &[Vec<(Position, EffectName)>],
+    ) -> Result<Vec<Vec<(Position, EffectName)>>, StepError> {
         let chosen = match self.rolls.chosen.get(&id) {
             Some(RollValue::EffectOrder(order)) => Some(order),
             Some(_) => {
@@ -126,16 +126,27 @@ impl<'a> Dice<'a> {
         };
         let ordered = if let Some(order) = chosen {
             self.came_up.insert(id);
-            let mut ordered = group.to_vec();
-            ordered.sort_by_key(|e| order.iter().position(|o| o == e).unwrap_or(usize::MAX));
-            ordered
+            groups
+                .iter()
+                .map(|group| {
+                    let mut group = group.clone();
+                    group.sort_by_key(|e| order.iter().position(|o| o == e).unwrap_or(usize::MAX));
+                    group
+                })
+                .collect()
         } else {
             match self.rolls.rest {
-                Rest::Likeliest => group.to_vec(),
-                Rest::List(_) => self.shuffle(group)?,
+                Rest::Likeliest => groups.to_vec(),
+                Rest::List(_) => {
+                    let mut ordered = Vec::with_capacity(groups.len());
+                    for group in groups {
+                        ordered.push(self.shuffle(group)?);
+                    }
+                    ordered
+                }
             }
         };
-        let options = permutations(group);
+        let options = every_order(groups);
         let total = u32::try_from(options.len()).expect("ties are between a few effects");
         self.records.push(RollRecord {
             id,
@@ -149,11 +160,15 @@ impl<'a> Dice<'a> {
                     },
                 })
                 .collect(),
-            default: RollValue::EffectOrder(group.to_vec()),
-            value: RollValue::EffectOrder(ordered.clone()),
+            default: RollValue::EffectOrder(groups.concat()),
+            value: RollValue::EffectOrder(ordered.concat()),
             chosen: chosen.is_some(),
             matters: true,
-            numbers: numbers_for(group, &ordered),
+            numbers: groups
+                .iter()
+                .zip(&ordered)
+                .flat_map(|(start, end)| numbers_for(start, end))
+                .collect(),
         });
         Ok(ordered)
     }
@@ -415,7 +430,7 @@ fn numbers_for<T: Copy + PartialEq>(start: &[T], end: &[T]) -> Vec<u32> {
 }
 
 /// Every order the groups can come in, each group in every order.
-fn every_order(groups: &[Vec<Position>]) -> Vec<Vec<Position>> {
+fn every_order<T: Copy>(groups: &[Vec<T>]) -> Vec<Vec<T>> {
     groups.iter().fold(vec![Vec::new()], |sofar, group| {
         let orders = permutations(group);
         sofar
