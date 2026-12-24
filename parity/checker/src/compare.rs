@@ -10,10 +10,10 @@
 //! the recording also has would otherwise give the wrong order without a word, and
 //! show only as a different log. So each name has to fit: Showdown has a tie under
 //! it, of the same kind, settling every position the engine tied (or every effect, for
-//! a tie between effects of one Pokémon), and the engine uses it once. That can't catch a wrong name whose order happens to include everyone,
-//! such as an effect order of every Pokémon in the battle. A tie under a name Showdown
-//! doesn't have takes numbers meant for later rolls, so rolls and ties are taken in
-//! the order the engine made them.
+//! a tie between effects of one Pokémon), and the engine uses it once. That can't catch
+//! a wrong name whose order happens to include everyone, such as an effect order of
+//! every Pokémon in the battle. A tie under a name Showdown doesn't have takes numbers
+//! meant for later rolls, so rolls and ties are taken in the order the engine made them.
 
 use std::collections::BTreeSet;
 
