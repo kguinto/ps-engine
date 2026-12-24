@@ -291,7 +291,15 @@ mod tests {
 
     #[test]
     fn changes_are_shown_up_to_the_level_asked_for() {
-        let view = view();
+        let mut view = view();
+        for level in [ChangeLevel::Log, ChangeLevel::Player, ChangeLevel::Internal] {
+            view.steps[1].engine_trace.push(EngineEvent::Change {
+                at: 0,
+                level,
+                who: "p1a".to_owned(),
+                text: "something".to_owned(),
+            });
+        }
         let at = |changes| {
             text(
                 &view,
