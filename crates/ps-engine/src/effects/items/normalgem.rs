@@ -28,7 +28,10 @@ fn use_gem(battle: &mut Battle<'_>, holder: PokemonId, hit: &Hit<'_>) {
     {
         return;
     }
-    battle.use_up_item(holder);
+    // The calculation this is in can't return an error.
+    if let Err(error) = battle.use_up_item(holder) {
+        battle.stop_later(error);
+    }
     // It lasts until the end of the turn. Showdown doesn't start it again if it's there
     // already, which takes a second gem in one turn.
     if battle

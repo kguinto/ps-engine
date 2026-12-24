@@ -21,7 +21,10 @@
 //! Speed ties are rolls too. They're named after the moment rather than the
 //! Pokémon involved: `t3:start:move-order`, `t3:after-p2a:move-order`,
 //! `t3:end-10:effect-order`. The number is the step of the end of the turn, as
-//! numbered by Showdown.
+//! numbered by Showdown. Ties within an effect are named after it and its part:
+//! `t3:p1a:bulletseed:after-hits:effect-order`, or
+//! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once
+//! an item has been used.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -204,7 +207,8 @@ pub struct EffectMoment {
     pub target: Option<RollTarget>,
     /// Which hit, from 1, for moves that hit more than once.
     pub hit: Option<u8>,
-    /// Which part of the move, for rolls between its hits and the next action.
+    /// Which part of the effect, for rolls between a move's hits and the next action,
+    /// or once an item has been used.
     pub stage: Option<Stage>,
 }
 
@@ -217,13 +221,18 @@ pub enum RollTarget {
     Position(Position),
 }
 
-/// The parts of a move after its hits.
+/// The parts of an effect after it has done what it does: of a move after its hits, and
+/// of an item once it has been used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Stage {
     /// After the last hit.
     AfterHits,
     /// After everything else in the move.
     AfterMove,
+    /// After an item has been used up, eaten or popped, when its holder's and its
+    /// allies' effects react to it: `t3:p2a:airballoon:after-use-item:effect-order`.
+    /// The effect is the item, and its user is whoever held it.
+    AfterUseItem,
 }
 
 /// A stat that can be raised and lowered in battle.
@@ -452,6 +461,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             None => {}
             Some(Stage::AfterHits) => f.write_str(":after-hits")?,
             Some(Stage::AfterMove) => f.write_str(":after-move")?,
+            Some(Stage::AfterUseItem) => f.write_str(":after-use-item")?,
         }
     }
     Ok(())
@@ -530,6 +540,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
         let stage = parts.peek().and_then(|part| match *part {
             "after-hits" => Some(Stage::AfterHits),
             "after-move" => Some(Stage::AfterMove),
+            "after-use-item" => Some(Stage::AfterUseItem),
             _ => None,
         });
         if stage.is_some() {

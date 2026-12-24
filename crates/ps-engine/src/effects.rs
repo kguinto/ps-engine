@@ -16,7 +16,8 @@
 //! anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), as anyone
 //! uses a move it could draw to its holder (`onAnyRedirectTarget`), and before a status
 //! or condition starts on it or an ally (`onSetStatus`, `onTryAddVolatile` and their
-//! `Ally` forms). After a move, a
+//! `Ally` forms), once it or an ally has lost its item (`onAllyAfterUseItem`), and once
+//! a move has hit its substitute (`onAfterSubDamage`). After a move, a
 //! condition on its user can act among them too, as Charge ends (`onAfterMove`,
 //! Showdown's sub-order 2 for a condition, before abilities and items). Some act only in
 //! a calculation, such as Choice Scarf on Speed or Prankster on priority, and have no
@@ -157,6 +158,13 @@ pub(crate) struct Hooks {
     /// A status or a condition is about to start on its holder or an ally: Showdown's
     /// `onAllySetStatus` and `onAllyTryAddVolatile`.
     pub ally_stop_starting: Option<Guard>,
+    /// Its holder or an ally has just lost its item, used up or popped: Showdown's
+    /// `onAllyAfterUseItem` (`held_items.rs`). Called with the holder and the Pokémon
+    /// that lost its item.
+    pub ally_after_use_item: Option<AfterUseItem>,
+    /// A move hit its holder's substitute: Showdown's `onAfterSubDamage`
+    /// (`moves/substitute.rs`).
+    pub after_sub_damage: Option<AfterSubDamage>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -231,6 +239,14 @@ pub(crate) struct TryBoost {
     pub run: fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>,
 }
 
+/// What an effect does once its holder or an ally has lost its item, called with the
+/// holder and the Pokémon that lost it.
+pub(crate) type AfterUseItem = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
+
+/// What an effect does once a move has hit its holder's substitute, called with the
+/// holder.
+pub(crate) type AfterSubDamage = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
+
 /// How an effect reacts to the weather, called with its holder and the weather.
 pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<(), StepError>;
 
@@ -239,9 +255,14 @@ pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<
 pub(crate) type TryHit =
     fn(&mut Battle<'_>, PokemonId, &Usable, PokemonId) -> Result<bool, StepError>;
 
-/// What an effect does once an attack has hurt its holder, called with the holder and
-/// the hit.
-pub(crate) type DamagingHit = fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
+/// What an effect does once an attack has hurt its holder, and when.
+#[derive(Clone, Copy)]
+pub(crate) struct DamagingHit {
+    /// Showdown's `onDamagingHitOrder`: lower goes first, and none goes last.
+    pub order: Option<u8>,
+    /// Called with the holder and the hit.
+    pub run: fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>,
+}
 
 /// How an effect changes one of the numbers of an attack: a stat or the power. Its
 /// priority: higher goes first.
@@ -310,6 +331,8 @@ impl Hooks {
         try_hit: None,
         ally_try_boost: None,
         redirect: None,
+        ally_after_use_item: None,
+        after_sub_damage: None,
     };
 }
 
@@ -448,7 +471,9 @@ pub(crate) fn after_move(
 /// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
 /// field after each action. They go as in [`after_move`].
 pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
-    run_on_field(battle, name, Handler::Update, None, |hooks| hooks.update)
+    battle.check_unsupported()?;
+    run_on_field(battle, name, Handler::Update, None, |hooks| hooks.update)?;
+    battle.check_unsupported()
 }
 
 /// Showdown's sub-order for an ability's or an item's handler, which puts abilities
@@ -558,13 +583,13 @@ const QUIET: [&str; 14] = [
     "noguard",    // only changes accuracy and whether a move can hit (use_move.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
-    "abomasite", // a Mega Stone: only stops it being taken, and nothing takes items yet
-    "aggronite", // a Mega Stone: only stops it being taken, and nothing takes items yet
-    "damprock",  // no code: rain checks for it
-    "heatrock",  // no code: sun checks for it
-    "kangaskhanite", // a Mega Stone: only stops it being taken, and nothing takes items yet
-    "icyrock",   // no code: snow checks for it
-    "smoothrock", // no code: sandstorm checks for it
+    "abomasite",       // a Mega Stone: only stops it being taken (held_items.rs)
+    "aggronite",       // a Mega Stone: only stops it being taken (held_items.rs)
+    "damprock",        // no code: rain checks for it
+    "heatrock",        // no code: sun checks for it
+    "kangaskhanite",   // a Mega Stone: only stops it being taken (held_items.rs)
+    "icyrock",         // no code: snow checks for it
+    "smoothrock",      // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
 ];
 

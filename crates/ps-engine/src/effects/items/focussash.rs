@@ -24,6 +24,9 @@ fn hang_on(battle: &mut Battle<'_>, holder: PokemonId, damage: u32, cause: Optio
     {
         return damage;
     }
-    battle.use_up_item(holder);
+    // The calculation this is in can't return an error.
+    if let Err(error) = battle.use_up_item(holder) {
+        battle.stop_later(error);
+    }
     hp - 1
 }

@@ -9,13 +9,14 @@
 //! - as a Pokémon comes in, its ability's state, then its item's, which has no id and so
 //!   no number if it holds nothing (`switchIn`);
 //! - a new ability, from Mega Evolution or Trace (`setAbility`);
+//! - an item given to a Pokémon, as Symbiosis gives one (`setItem`);
 //! - a status (`setStatus`), once nothing has stopped it;
 //! - a volatile condition (`addVolatile`), once nothing has stopped it, unless the
 //!   Pokémon has it already (`conditions/lifecycle.rs`). The number is taken before the
 //!   condition starts, and isn't given back if starting fails.
 //!
-//! Using up an item empties its state, which sets its number back to 0
-//! (`clearEffectState`). Leaving the field or fainting changes none of these numbers.
+//! Using up an item, or having it taken, empties its state, which sets its number back
+//! to 0 (`clearEffectState`). Leaving the field or fainting changes none of these numbers.
 //!
 //! Conditions on the field, a side, a slot or a Pokémon are numbered as they start
 //! (`conditions/lifecycle.rs`). Showdown uses the numbers to break some ties, such as
@@ -43,6 +44,13 @@ impl Battle<'_> {
         self.state.pokemon_mut(id).set_ability_order(order);
     }
 
+    /// Numbers the state of an item given to a Pokémon.
+    pub(crate) fn number_item(&mut self, id: PokemonId) {
+        let on_field = self.state.position(id).is_some();
+        let order = self.state.take_start_order(on_field);
+        self.state.pokemon_mut(id).set_item_order(order);
+    }
+
     /// Numbers the state of a Pokémon's new status.
     pub(crate) fn number_status(&mut self, id: PokemonId) {
         let on_field = self.state.position(id).is_some();
@@ -50,7 +58,7 @@ impl Battle<'_> {
         self.state.pokemon_mut(id).set_status_order(order);
     }
 
-    /// Empties the state of a Pokémon's item as it's used up.
+    /// Empties the state of a Pokémon's item as it's used up or taken.
     pub(crate) fn forget_item_order(&mut self, id: PokemonId) {
         self.state.pokemon_mut(id).set_item_order(StartOrder::NONE);
     }
