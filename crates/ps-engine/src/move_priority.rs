@@ -24,7 +24,10 @@
 //!
 //! Showdown keeps the priority last worked out on the move, which Psychic Terrain reads
 //! as the move hits ([`as_used`]); the engine works it out again there, from the same
-//! handlers, without the trace.
+//! handlers, without the trace. The two differ only if the user's handlers changed
+//! between the last sort and the hit, as if it lost or gained Prankster partway through
+//! the turn, as Trace could if it copied Prankster between the two; no scenario reaches
+//! that, so it's left until one does.
 
 use std::ops::ControlFlow;
 

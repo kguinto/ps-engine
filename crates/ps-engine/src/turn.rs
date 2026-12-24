@@ -20,9 +20,9 @@
 //! it, saying so before the turn's first line.
 //!
 //! Moves go in order of priority, worked out at each sort by the `ModifyPriority` event,
-//! then of Speed. Showdown sorts the moves still to come
-//! before each one, after recording everyone's Speed again, so a Pokémon whose Speed
-//! changed partway through the turn moves at its new Speed. Pokémon with the same
+//! then of Speed. Showdown sorts the moves still to come before each one, after
+//! recording everyone's Speed again, so a Pokémon whose Speed changed partway through
+//! the turn moves at its new Speed. Pokémon with the same
 //! priority and Speed are tied, and the tie is settled again at each sort, by the roll
 //! for that moment: `t3:start:move-order` before the first move, and
 //! `t3:after-p1a:move-order` after the move, or Mega Evolution, of whoever is in `p1a`.
