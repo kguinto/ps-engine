@@ -112,7 +112,7 @@ mod tests {
         assert_eq!(of("ability:drizzle"), Porting::Ported);
         assert_eq!(of("ability:levitate"), Porting::Quiet);
         assert_eq!(of("item:lifeorb"), Porting::Ported);
-        assert_eq!(of("item:leftovers"), Porting::Unported);
+        assert_eq!(of("item:mentalherb"), Porting::Unported);
         assert_eq!(of("item:heatrock"), Porting::Quiet);
         assert_eq!(of("move:tailwind"), Porting::Ported);
         assert_eq!(of("move:protect"), Porting::Ported);
