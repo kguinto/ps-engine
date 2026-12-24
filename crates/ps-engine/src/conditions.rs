@@ -20,7 +20,7 @@
 //! operations in `lifecycle.rs`, and in `state/writes/status.rs` for a status, change
 //! conditions: what's here can be read anywhere but changed only there, so every change
 //! is numbered, checked and traced in one place. The compiler holds this: reaching a
-//! holder's list to change it takes a [`Writer`], which only code here can make.
+//! holder's list to change it takes a `Writer`, which only code here can make.
 //!
 //! A status is one per Pokémon and has no duration, so it isn't kept in an
 //! [`EffectState`]: the Pokémon keeps its status, and its status's number apart, because
@@ -68,25 +68,41 @@ pub use crate::moves::taunt::Taunt;
 pub use crate::moves::throatchop::ThroatChop;
 pub use crate::moves::torment::Torment;
 pub use crate::recharge::MustRecharge;
-pub use crate::two_turn::{Bounce, PhantomForce, TwoTurnMove};
+pub use crate::two_turn::Bounce;
+pub use crate::two_turn::PhantomForce;
+pub use crate::two_turn::TwoTurnMove;
 pub use choicelock::ChoiceLock;
 pub use confusion::Confusion;
+pub use field::Field;
+pub use field::PseudoWeather;
+pub use field::Terrain;
+pub use field::Weather;
 pub(crate) use field::counts_down;
-pub use field::{Field, PseudoWeather, Terrain, Weather};
 pub use flinch::Flinch;
 pub use gem::Gem;
 pub(crate) use lifecycle::At;
 pub use metronome::Metronome;
 pub use partiallytrapped::PartiallyTrapped;
 pub use replay::ConditionValue;
-pub use side::{
-    LightScreen, Reflect, Safeguard, SideCondition, StealthRock, Tailwind, ToxicSpikes,
-};
-pub use slot::{FutureMove, RevivalBlessing, SlotCondition};
+pub use side::LightScreen;
+pub use side::Reflect;
+pub use side::Safeguard;
+pub use side::SideCondition;
+pub use side::StealthRock;
+pub use side::Tailwind;
+pub use side::ToxicSpikes;
+pub use slot::FutureMove;
+pub use slot::RevivalBlessing;
+pub use slot::SlotCondition;
 pub use stall::Stall;
 pub(crate) use stall::works as stall_works;
-pub use status::{Burn, Paralysis, Sleep, Status, Toxic};
-pub use trapped::{Trapped, Trapper};
+pub use status::Burn;
+pub use status::Paralysis;
+pub use status::Sleep;
+pub use status::Status;
+pub use status::Toxic;
+pub use trapped::Trapped;
+pub use trapped::Trapper;
 pub use volatile::Volatile;
 
 use crate::battle::Battle;

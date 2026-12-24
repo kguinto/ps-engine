@@ -8,11 +8,12 @@
 
 use std::collections::BTreeMap;
 
+use ps_engine::conditions::ThroatChop;
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, ConditionId, Effect, GameType, Gender,
     ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Pick, PlayerSpec, PokemonId, PokemonSet,
     Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice,
-    SpeciesId, StatsTable, StatusId, StepError, StepOutput, Tag, ThroatChop, step,
+    SpeciesId, StatsTable, StatusId, StepError, StepOutput, Tag, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {

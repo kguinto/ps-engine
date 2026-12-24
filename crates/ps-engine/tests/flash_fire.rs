@@ -132,7 +132,7 @@ fn flash_fire_takes_a_fire_move_and_boosts_its_holders_fire_moves() {
     assert_eq!(started_lines.len(), 1);
     assert_eq!(started_lines[0][1], Arg::Effect(ability("flashfire")));
     let boosted = first.state.pokemon(P1A).volatiles();
-    assert!(boosted.get::<ps_engine::FlashFire>().is_some());
+    assert!(boosted.get::<ps_engine::conditions::FlashFire>().is_some());
     // Arcanine's Fire Punch then attacks with half again its Attack.
     let attack = first
         .trace
@@ -189,7 +189,12 @@ fn flash_fire_leaves_other_moves_alone() {
     let output = step(&state, &choices, Rolls::likeliest()).unwrap();
     let arcanine = output.state.pokemon(P1A);
     assert!(arcanine.hp() < arcanine.stats().hp);
-    assert!(arcanine.volatiles().get::<ps_engine::FlashFire>().is_none());
+    assert!(
+        arcanine
+            .volatiles()
+            .get::<ps_engine::conditions::FlashFire>()
+            .is_none()
+    );
 }
 
 #[test]

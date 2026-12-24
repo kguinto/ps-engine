@@ -30,7 +30,7 @@
 //! nothing (Klutz, Embargo, Magic Room) can change, as none is ported.
 //!
 //! It also holds the state struct [`PartiallyTrapped`], which the matching variant of
-//! [`Volatile`](crate::Volatile) wraps.
+//! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::Visibility;
