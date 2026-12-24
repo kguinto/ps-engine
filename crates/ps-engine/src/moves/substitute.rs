@@ -215,7 +215,7 @@ pub(crate) fn hit(
     }
     let damage = damage::damage(battle, hit)?;
     let taken = take(battle, hit.target, damage, data.ohko.is_some());
-    drain_and_recoil::recoil(battle, attack.user, attack.usable, taken);
+    drain_and_recoil::recoil(battle, attack.user, attack.usable, taken)?;
     if let Some((numerator, denominator)) = data.drain
         && taken > 0
     {

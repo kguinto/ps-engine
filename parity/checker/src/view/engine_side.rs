@@ -137,7 +137,6 @@ pub fn engine_event(event: &EngineEvent) -> String {
             format!("{name}: {}{rolled}", groups.join("; "))
         }
         EngineEvent::Change { text, .. } => text.clone(),
-        EngineEvent::Unsupported { text, .. } => format!("{text} (stops at the next check)"),
         EngineEvent::Damage { trace, .. } => text::damage_summary(trace),
         EngineEvent::Roll {
             id,
@@ -226,7 +225,7 @@ fn first_difference<'a>(
 }
 
 /// What kind of event of the engine's trace it is, as a tag: `handler`, `change`,
-/// `damage`, `roll`, `order`, `tie` or `unsupported`.
+/// `damage`, `roll`, `order` or `tie`.
 #[must_use]
 pub const fn engine_event_kind(event: &EngineEvent) -> &'static str {
     match event {
@@ -236,7 +235,6 @@ pub const fn engine_event_kind(event: &EngineEvent) -> &'static str {
         EngineEvent::Roll { .. } => "roll",
         EngineEvent::Order { .. } => "order",
         EngineEvent::Tie { .. } => "tie",
-        EngineEvent::Unsupported { .. } => "unsupported",
     }
 }
 
@@ -481,8 +479,7 @@ pub(crate) mod tests {
                 | EngineEvent::Damage { at, .. }
                 | EngineEvent::Roll { at, .. }
                 | EngineEvent::Order { at, .. }
-                | EngineEvent::Tie { at, .. }
-                | EngineEvent::Unsupported { at, .. } => *at += 1,
+                | EngineEvent::Tie { at, .. } => *at += 1,
             }
         }
         let placed = step.engine_trace_by_showdown_line();

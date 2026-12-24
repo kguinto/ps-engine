@@ -21,8 +21,10 @@
 //! Speed ties are rolls too. They're named after the moment rather than the
 //! Pokémon involved: `t3:start:move-order`, `t3:after-p2a:move-order`,
 //! `t3:end-10:effect-order`. The number is the step of the end of the turn, as
-//! numbered by Showdown. Ties within an effect are named after it and its part:
-//! `t3:p1a:bulletseed:after-hits:effect-order`, or
+//! numbered by Showdown. The effects that can change how much HP a Pokémon is about
+//! to lose are named after its position, counting each time in the turn:
+//! `t3:hp-loss-p2a#2:effect-order`. Ties within an effect are named after it and its
+//! part: `t3:p1a:bulletseed:after-hits:effect-order`, or
 //! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once
 //! an item has been used, or `t3:p1a:explosion:try-move:effect-order` for those that
 //! check whether a move can be used.
@@ -216,6 +218,9 @@ pub enum Moment {
     SwitchIn,
     /// After whoever is in this position has acted.
     After(Position),
+    /// As whoever is in this position is about to lose HP, when its effects can change
+    /// how much: Showdown's `Damage` event. Counted each time it comes up in the turn.
+    HpLoss(Position),
     /// A step of the end of the turn, by Showdown's number for it.
     EndStep(u8),
     /// Once the turn is over.
@@ -480,6 +485,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
         Moment::Start => f.write_str("start")?,
         Moment::SwitchIn => f.write_str("switch-in")?,
         Moment::After(position) => write!(f, "after-{position}")?,
+        Moment::HpLoss(position) => write!(f, "hp-loss-{position}")?,
         Moment::EndStep(step) => write!(f, "end-{step}")?,
         Moment::End => f.write_str("end")?,
         Moment::Effect(EffectMoment { user, effect, .. }) => write!(f, "{user}:{effect}")?,
@@ -625,6 +631,8 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
 fn parse_numbered_moment(name: &str) -> Option<Moment> {
     if let Some(position) = name.strip_prefix("after-") {
         position.parse().ok().map(Moment::After)
+    } else if let Some(position) = name.strip_prefix("hp-loss-") {
+        position.parse().ok().map(Moment::HpLoss)
     } else {
         name.strip_prefix("end-")
             .and_then(number)

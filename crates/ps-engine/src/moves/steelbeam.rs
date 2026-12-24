@@ -11,7 +11,7 @@ use crate::MoveId;
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     move_fail: Some(|battle, user| {
         let id = MoveId::new("steelbeam").expect("Steel Beam is a move");
-        crate::drain_and_recoil::half_hp_recoil(battle, user, id);
+        crate::drain_and_recoil::half_hp_recoil(battle, user, id)
     }),
     ..AttackHooks::NONE
 };

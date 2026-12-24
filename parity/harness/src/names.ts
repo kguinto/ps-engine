@@ -10,7 +10,9 @@
 // Those that check whether a move can be used, as Damp does, are named after the use:
 // "t3:p1a:explosion:try-move:effect-order".
 // Ties in the events of one hit, such as its power or its final modifiers to damage, are
-// named after the hit and the event: "t3:p1a:earthquake:p2b:power-order".
+// named after the hit and the event: "t3:p1a:earthquake:p2b:power-order". Ties in the
+// Damage event, as a Pokémon is about to lose HP, are named after its position, counting
+// each Damage event on it in the turn: "t3:hp-loss-p2a#2:effect-order".
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
@@ -396,6 +398,9 @@ export class Names {
           // Named after the item that was used and its user, as Showdown passes the item.
           // Counted here, whether or not anything handles the event, as the engine counts.
           name = this.#afterUseItem((target as Pokemon).getSlot(), effectId(value));
+        } else if (event === 'Damage' && isPokemon(target)) {
+          // Counted every time, tied or not, as the engine counts.
+          name = this.#numbered(`hp-loss-${(target as Pokemon).getSlot()}`, 'effect-order');
         } else if (event in HIT_ORDERS && use && isPokemon(target) && isPokemon(source)) {
           // Both are Pokémon only in an attack: a stat worked out for anything else, as
           // `getStat` does, has no source.
@@ -428,7 +433,11 @@ export class Names {
 
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
-        const byEffect = HIT_QUESTIONS.has(question) || name.endsWith(':try-move:effect-order');
+        // One Pokémon's effects can tie in the Damage event too.
+        const byEffect =
+          HIT_QUESTIONS.has(question) ||
+          name.endsWith(':try-move:effect-order') ||
+          event === 'Damage';
         const value: RollValue | null = byEffect ? effectOrder(handlers) : orderOf(handlers);
         this.#set(name, value, event, handlers.map(describe));
       },

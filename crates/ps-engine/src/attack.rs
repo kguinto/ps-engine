@@ -168,7 +168,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         }
         // Showdown takes it only when the hits did damage (`totalDamage`): a hit that did
         // none costs nothing, and isn't a failed move either.
-        drain_and_recoil::recoil(battle, attack.user, attack.usable, total);
+        drain_and_recoil::recoil(battle, attack.user, attack.usable, total)?;
         // A one-hit knockout move says so once its target has fainted.
         if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
             battle.add(LineKind::Ohko, Vec::new());
@@ -184,7 +184,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     {
         let effect = Effect::Move(attack.usable.id);
         battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::MoveFail);
-        move_fail(battle, attack.user);
+        move_fail(battle, attack.user)?;
     }
     if let Some(own) = &data.self_boost
         && !attack.targets.is_empty()
@@ -198,15 +198,18 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             true,
         )?;
     }
-    after_secondary_self(battle, attack, total);
-    Ok(())
+    after_secondary_self(battle, attack, total)
 }
 
 /// Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
 /// skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't
 /// hurt then, and for Future Sight's hit, which runs Life Orb's itself
 /// (`moves/futuresight.rs`).
-fn after_secondary_self(battle: &mut Battle<'_>, attack: &Attack<'_>, total: u32) {
+fn after_secondary_self(
+    battle: &mut Battle<'_>,
+    attack: &Attack<'_>,
+    total: u32,
+) -> Result<(), StepError> {
     if !attack.targets.is_empty()
         && !attack.usable.data.flags.contains(&MoveFlag::Futuremove)
         && !effects::drops_side_effects(battle, attack.user, attack.usable.data)
@@ -216,8 +219,9 @@ fn after_secondary_self(battle: &mut Battle<'_>, attack: &Attack<'_>, total: u32
             target: attack.aimed_at,
             total_damage: total,
         };
-        effects::after_move_secondary_self(battle, attack.user, &used);
+        effects::after_move_secondary_self(battle, attack.user, &used)?;
     }
+    Ok(())
 }
 
 /// Shows whom a hit of Dragon Darts hits: the first makes the `move` line name it, a

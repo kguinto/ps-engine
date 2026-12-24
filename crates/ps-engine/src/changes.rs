@@ -18,17 +18,20 @@
 //! `next_turn.rs`, doesn't come through here.
 
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use ps_data::AbilityFlag;
 
 use crate::Handler;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{ConditionKind, Endure, Terrain, Weather};
+use crate::conditions::{ConditionKind, Terrain, Weather};
 use crate::effects;
+use crate::event_runner;
 use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Change, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError, Tag,
+    AbilityId, Arg, Change, Effect, ItemId, LineKind, Moment, MoveId, PokemonId, Position,
+    Question, StepError, Tag,
 };
 
 /// How long weather and terrain last, unless their setter holds the item that makes
@@ -79,12 +82,16 @@ impl Battle<'_> {
     /// from someone else or from an ability. The Pokémon's effects can change it first
     /// (`onDamage`): Sturdy and Focus Sash leave 1 HP, and Rock Head stops recoil, with
     /// no line. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
+    ///
+    /// # Errors
+    ///
+    /// If one of the Pokémon's effects returns one as it changes the damage.
     pub(crate) fn damage(
         &mut self,
         target: PokemonId,
         amount: u32,
         cause: Option<(Effect, PokemonId)>,
-    ) -> u32 {
+    ) -> Result<u32, StepError> {
         let mut tags = Vec::new();
         if let Some((effect, source)) = cause {
             tags.push(Arg::Tag(Tag::From, Some(Box::new(Arg::Effect(effect)))));
@@ -103,7 +110,7 @@ impl Battle<'_> {
         target: PokemonId,
         amount: u32,
         id: MoveId,
-    ) -> u32 {
+    ) -> Result<u32, StepError> {
         let from = Arg::Tag(Tag::From, Some(Box::new(Arg::MoveCondition(id))));
         self.take_hp(target, amount, Some(Effect::Move(id)), vec![from])
     }
@@ -117,7 +124,7 @@ impl Battle<'_> {
         target: PokemonId,
         amount: u32,
         by_move: MoveId,
-    ) -> u32 {
+    ) -> Result<u32, StepError> {
         let tags = vec![
             Arg::Tag(
                 Tag::From,
@@ -136,14 +143,17 @@ impl Battle<'_> {
         amount: u32,
         cause: Option<Effect>,
         tags: Vec<Arg>,
-    ) -> u32 {
+    ) -> Result<u32, StepError> {
         // Showdown writes the line even for no damage, but takes none from a Pokémon
-        // with no HP left.
+        // with no HP left, or one that isn't on the field.
         if self.state.pokemon(target).hp() == 0 {
-            return 0;
+            return Ok(0);
         }
-        let Some(amount) = self.damage_event(target, amount, cause) else {
-            return 0;
+        let Some(position) = self.state.position(target) else {
+            return Ok(0);
+        };
+        let Some(amount) = self.damage_event(target, position, amount, cause)? else {
+            return Ok(0);
         };
         let pokemon = self.state.pokemon(target);
         let dealt = amount.min(u32::from(pokemon.hp()));
@@ -158,43 +168,41 @@ impl Battle<'_> {
         ];
         args.extend(tags);
         self.add_with_hp(target, LineKind::Damage, args);
-        dealt
+        Ok(dealt)
     }
 
-    /// The damage a Pokémon's effects let through, as Showdown's `Damage` event, by
-    /// priority, or `None` if one lets none through. Damage that isn't 0 is at least 1
-    /// before and after.
+    /// The damage a Pokémon's effects let through, as Showdown's `Damage` event, run by
+    /// the event runner (`event_runner.rs`), or `None` if one lets none through. Damage
+    /// that isn't 0 is at least 1 before and after. Its ties are named after the
+    /// Pokémon's position, counted each time it comes up in the turn, tie or not:
+    /// `t3:hp-loss-p2a#2:effect-order`. Only the Pokémon's own effects answer it so far,
+    /// and two of them tie only if two of its conditions have a hook at the same
+    /// priority, which none ported does.
     fn damage_event(
         &mut self,
         target: PokemonId,
+        position: Position,
         amount: u32,
         cause: Option<Effect>,
-    ) -> Option<u32> {
+    ) -> Result<Option<u32>, StepError> {
         let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
-        let mut amount = at_least_one(amount);
-        let mut hooks: Vec<_> = effects::of(self, target)
-            .into_iter()
-            .filter_map(|(effect, hooks)| hooks.damage.map(|hook| (effect, hook)))
-            .collect();
-        // Endure's condition answers too, at priority -10.
-        let endure = self
-            .state
-            .pokemon(target)
-            .volatiles()
-            .get::<Endure>()
-            .is_some();
-        if endure {
-            hooks.push((crate::moves::endure::effect(), crate::moves::endure::DAMAGE));
-        }
-        hooks.sort_by_key(|(_, hook)| -hook.priority);
-        for (effect, hook) in hooks {
-            let condition = endure && effect == crate::moves::endure::effect();
-            if condition || effects::still_has(self, target, effect) {
-                self.trace_handler(effect, Bearer::Pokemon(target), Handler::Damage);
-                amount = (hook.run)(self, target, amount, cause)?;
-            }
-        }
-        Some(at_least_one(amount))
+        let mut amount = Some(at_least_one(amount));
+        let found = event_runner::on_pokemon(self, target, Handler::Damage, |hooks| {
+            hooks.damage.map(|hook| (hook.priority, hook.run))
+        });
+        let name = self.count_at(Moment::HpLoss(position), Question::EffectOrder);
+        self.run_event(name, found, |battle, handler| {
+            let Some(before) = amount else {
+                return Ok(ControlFlow::Break(()));
+            };
+            amount = (handler.hook)(battle, target, before, cause)?;
+            Ok(if amount.is_some() {
+                ControlFlow::Continue(())
+            } else {
+                ControlFlow::Break(())
+            })
+        })?;
+        Ok(amount.map(at_least_one))
     }
 
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
@@ -247,14 +255,18 @@ impl Battle<'_> {
     }
 
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
+    ///
+    /// # Errors
+    ///
+    /// As [`Battle::damage`].
     pub(crate) fn damage_by(
         &mut self,
         target: PokemonId,
         amount: u32,
         effect: Effect,
         source: PokemonId,
-    ) {
-        self.damage(target, amount, Some((effect, source)));
+    ) -> Result<u32, StepError> {
+        self.damage(target, amount, Some((effect, source)))
     }
 
     /// Sets a Pokémon's HP, with no line.

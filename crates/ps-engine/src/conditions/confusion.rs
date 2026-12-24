@@ -117,7 +117,7 @@ pub(crate) fn stops_move(
         user,
         roll(battle, position, occurrence, Question::Damage),
     )?;
-    battle.damage(user, amount, Some((effect, user)));
+    battle.damage(user, amount, Some((effect, user)))?;
     Ok(true)
 }
 

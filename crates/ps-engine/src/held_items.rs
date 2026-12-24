@@ -14,11 +14,10 @@
 //! goes first, the user's own then takes the item it was just given and gives it back
 //! to itself, starting it again (an Air Balloon announces itself twice).
 //!
-//! These operations return errors, from that roll or a given item's start. Some items
-//! are used up inside calculations that can't return one (Focus Sash in the damage step,
-//! resist berries among its modifiers, gems in its base power); their callers hand the
-//! error to [`Battle::stop_later`], which stops the step at the next check for waiting
-//! effects.
+//! These operations return errors, from that roll or a given item's start. Items used up
+//! inside the damage calculation or as HP is lost (gems in its base power, resist
+//! berries among its modifiers, Focus Sash in the `Damage` event) pass them on too, as
+//! those return errors.
 //!
 //! Showdown asks effects whether an item may be taken (`TakeItem`) and given, and runs
 //! the taken item's `End`. Of the ported effects only Mega Stones answer, and none has
@@ -134,8 +133,7 @@ impl Battle<'_> {
     /// # Errors
     ///
     /// If a roll for the order of those effects can't be made, or the item given needs
-    /// something unported as it starts. Where an error can't be returned, as in a damage
-    /// calculation, the caller hands it to [`Battle::stop_later`].
+    /// something unported as it starts.
     pub(crate) fn use_up_item(&mut self, holder: PokemonId) -> Result<(), StepError> {
         let Some(item) = self.state.pokemon(holder).item() else {
             return Ok(());

@@ -49,7 +49,7 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
         sub_order: 2,
         run: Some(|battle, bearer| {
             if let Bearer::Pokemon(holder) = bearer {
-                hurt(battle, holder);
+                hurt(battle, holder)?;
             }
             Ok(())
         }),
@@ -144,7 +144,7 @@ pub(crate) fn end_silently(battle: &mut Battle<'_>, holder: PokemonId) {
 }
 
 /// Showdown's `onResidual`, once it has counted down.
-fn hurt(battle: &mut Battle<'_>, holder: PokemonId) {
+fn hurt(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let Some(state) = battle
         .state
         .pokemon(holder)
@@ -152,16 +152,17 @@ fn hurt(battle: &mut Battle<'_>, holder: PokemonId) {
         .get::<PartiallyTrapped>()
         .copied()
     else {
-        return;
+        return Ok(());
     };
     let source = battle.state.pokemon(state.source);
     if !on_field(battle, state.source) || source.active_turns() == 0 {
         end_silently(battle, holder);
-        return;
+        return Ok(());
     }
     let max = u32::from(battle.state.pokemon(holder).stats().hp);
     let amount = hp_share(max, 1, u32::from(state.divisor));
-    battle.damage_by_partial_trap(holder, amount, state.by_move);
+    battle.damage_by_partial_trap(holder, amount, state.by_move)?;
+    Ok(())
 }
 
 /// Whether the move's user is on the field and hasn't fainted: Showdown's `isActive`.

@@ -12,35 +12,54 @@
 use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
-use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, Tag};
+use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, StepError, Tag};
 
 /// The cost to an attack's user of `dealt` damage, if the move has one and the damage
 /// isn't 0: Showdown's `applyRecoilDamage`.
-pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable, dealt: u32) {
+///
+/// # Errors
+///
+/// If the user's effects return one as it loses HP.
+pub(crate) fn recoil(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    usable: &Usable,
+    dealt: u32,
+) -> Result<(), StepError> {
     if dealt == 0 {
-        return;
+        return Ok(());
     }
     let data = usable.data;
     if data.struggle_recoil == Some(true) {
         crate::moves::struggle::recoil(battle, user);
     } else if data.mind_blown_recoil == Some(true) {
-        half_hp_recoil(battle, user, usable.id);
+        half_hp_recoil(battle, user, usable.id)?;
     } else if let Some((numerator, denominator)) = data.recoil {
         let amount = hp_share_rounded(dealt, numerator, denominator);
         let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
-        battle.damage(user, amount, Some((recoil, user)));
+        battle.damage(user, amount, Some((recoil, user)))?;
     }
+    Ok(())
 }
 
 /// Hurts an attack's user by half its maximum HP, rounded, as Steel Beam does. Showdown
 /// says it's from a condition named after the move, which doesn't exist, so the log
 /// shows the move's id: `[from] steelbeam`.
-pub(crate) fn half_hp_recoil(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+///
+/// # Errors
+///
+/// If the user's effects return one as it loses HP.
+pub(crate) fn half_hp_recoil(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+) -> Result<(), StepError> {
     let max = u32::from(battle.state.pokemon(user).stats().hp);
     let cause = ConditionId::new(id.as_str())
         .expect("every move ported with this recoil has its id among the conditions");
     let cause = Effect::Condition(cause);
-    battle.damage(user, max.div_ceil(2), Some((cause, user)));
+    battle.damage(user, max.div_ceil(2), Some((cause, user)))?;
+    Ok(())
 }
 
 /// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,

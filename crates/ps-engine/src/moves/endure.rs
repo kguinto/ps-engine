@@ -7,12 +7,13 @@
 //!
 //! The condition leaves its holder 1 HP when a move would do as much damage as it has
 //! left, or more, saying `-activate|p1a: Regidrago|move: Endure` first, as Showdown's
-//! `onDamage` at priority -10, before Sturdy's (-30) and Focus Sash's (-40)
-//! (`changes.rs`). Damage that isn't from a move, such as poison, isn't stopped.
+//! `onDamage` at priority -10, before Sturdy's (-30) and Focus Sash's (-40), in the
+//! `Damage` event (`changes.rs`). Damage that isn't from a move, such as poison, isn't
+//! stopped.
 
 use super::MoveHooks;
 use crate::conditions::{ConditionHooks, Endure, Volatile};
-use crate::effects::Damage;
+use crate::effects::{Damage, Hooks};
 use crate::{Arg, Effect, LineKind, MoveId};
 
 /// What the condition does beyond leaving 1 HP: it lasts until the end of the turn, and
@@ -47,19 +48,24 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 
 /// The condition's `onDamage`: a move's hit that would take all its holder's HP leaves
 /// it 1.
-pub(crate) const DAMAGE: Damage = Damage {
+pub(crate) const EVENTS: Hooks = Hooks {
+    damage: Some(DAMAGE),
+    ..Hooks::NONE
+};
+
+const DAMAGE: Damage = Damage {
     priority: -10,
     run: |battle, holder, amount, cause| {
         let hp = u32::from(battle.state.pokemon(holder).hp());
         // Only a move's hit: `cause` is `None` for one.
         if cause.is_some() || amount < hp {
-            return Some(amount);
+            return Ok(Some(amount));
         }
         let args = vec![
             Arg::Pokemon(battle.pokemon_ref(holder)),
             Arg::Effect(effect()),
         ];
         battle.add(LineKind::Activate, args);
-        Some(hp - 1)
+        Ok(Some(hp - 1))
     },
 };
