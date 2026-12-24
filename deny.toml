@@ -4,7 +4,7 @@
 all-features = true
 
 [licenses]
-# Only licences that fit with this repo's MIT.
+# Only licenses that fit with this repo's MIT.
 allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
 # Skips crates marked `publish = false`: this workspace's own, and ps-data.
 private = { ignore = true }
