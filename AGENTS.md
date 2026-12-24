@@ -14,7 +14,7 @@ but much else isn't supported yet.
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
 | `crates/ps-engine/effects-with-code.txt` | The effects Showdown has code for, so the engine can tell one it hasn't ported from one with nothing to port. Written by `cargo xtask parity coverage`; never edit it by hand |
 | `parity` | Everything for checking the engine against Showdown. Its README explains how |
-| `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
+| `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and a copy of how Showdown turns a random number into a result, which its tests check against Showdown (the engine does that itself) |
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
 | `parity/checker/tests/example` | A scenario, its recording and the recording's trace, for the checker's tests. The recording and trace are written by `parity/harness`; never edit them by hand |
 | `parity/files` | The `parity-files` crate. Where parity's files are, and how to read the two written by hand. `xtask` and `parity` share it, so it can't depend on `ps-engine` |

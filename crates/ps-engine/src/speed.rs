@@ -3,10 +3,10 @@
 //! Showdown works out Speed from the stat and its stage, then lets effects change it
 //! (`getStat`), and orders actions by the result, made negative under Trick Room
 //! (Champions' `getActionSpeed`). It keeps the last result as `pokemon.speed`, and
-//! records it again at set points: when choices are made, before each action (the
-//! engine does both of the first together, as nothing can change Speed between them),
-//! and at the end of the turn. Between those points the recorded speed lags
-//! behind changes, and the order of effects follows the lagging value.
+//! records it again at set points: when choices are made, before each action (the engine
+//! does both of the first together, as nothing can change Speed between them), and at the
+//! end of the turn. Between those points the recorded speed lags behind changes, and the
+//! order of effects follows the lagging value.
 //!
 //! The effects the engine has that change Speed are Choice Scarf (×1.5), Iron Ball
 //! (×0.5), Swift Swim in rain (×2), Chlorophyll in the sun (×2) and Tailwind (×2).

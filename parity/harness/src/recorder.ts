@@ -240,9 +240,11 @@ export class Session {
     return this.battle.sides[side === 'p1' ? 0 : 1]?.activeRequest ?? null;
   }
 
-  /** Tries the choices a scenario says Showdown refuses, then makes both sides' choices.
+  /**
+   * Tries the choices a scenario says Showdown refuses, then makes both sides' choices.
    * Throws if Showdown accepts one it should refuse, or refuses one it should accept. The
-   * session can't be used afterwards, since Showdown has changed its state. */
+   * session can't be used afterwards, since Showdown has changed its state.
+   */
   choose(choices: Choices) {
     for (const refused of choices.refused ?? []) {
       this.#refuse(refused);

@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "fdaa30912a0a06f437d619acd80c96a49c2640c4725a24470ce502fae40a022b",
+"scenario": "1a9304d500efb833cb2e470fd257bfebbbd5a7fc092fbd74aa5f20abfbb17e0f",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"florges","position":null,"hp":153,"maxhp":153,"status":null,"item":null,"ability":"flowerveil","types":["Fairy"],"stats":{"atk":85,"def":88,"spa":132,"spd":174,"spe":95},"boosts":{},"speed":95,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"meowscarada","position":null,"hp":151,"maxhp":151,"status":null,"item":null,"ability":"honeygather","types":["Grass","Dark"],"stats":{"atk":130,"def":90,"spa":101,"spd":90,"spe":143},"boosts":{},"speed":143,"volatiles":{},"moves":[["quickattack",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"raichu","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"static","types":["Electric"],"stats":{"atk":110,"def":75,"spa":110,"spd":100,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["nuzzle",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

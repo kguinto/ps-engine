@@ -8,7 +8,7 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, Tag};
 
 /// How many turns it lasts.
@@ -44,6 +44,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     drag_out: None,
 };
 
-fn end(battle: &mut Battle<'_>, _: Holding, effect: Effect) {
+fn end(battle: &mut Battle<'_>, _: Bearer, effect: Effect) {
     battle.add(LineKind::FieldEnd, vec![Arg::Effect(effect)]);
 }

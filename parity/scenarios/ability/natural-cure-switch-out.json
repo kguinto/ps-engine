@@ -1,5 +1,5 @@
 {
-  "about": "A paralysed Pokémon with Natural Cure is cured as it switches out",
+  "about": "A paralyzed Pokémon with Natural Cure is cured as it switches out",
   "subjects": ["ability:naturalcure"],
   "expect": [
     "|-status|p1a: Starmie|par",

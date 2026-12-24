@@ -38,7 +38,7 @@ use crate::drain_and_recoil;
 use crate::effects;
 use crate::hit_immunity;
 use crate::moves::Usable;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
 
 /// What the condition does beyond taking hits: it lasts until it's broken.
@@ -224,11 +224,7 @@ pub(crate) fn hit(
         if let Some(react) = hooks.after_sub_damage
             && effects::still_has(battle, hit.target, effect)
         {
-            battle.trace_handler(
-                effect,
-                Holding::Pokemon(hit.target),
-                Handler::AfterSubDamage,
-            );
+            battle.trace_handler(effect, Bearer::Pokemon(hit.target), Handler::AfterSubDamage);
             react(battle, hit.target)?;
         }
     }

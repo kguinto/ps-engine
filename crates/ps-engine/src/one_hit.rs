@@ -39,7 +39,7 @@ use crate::effects;
 use crate::hit_immunity;
 use crate::moves::{self, AttackHooks, counter, substitute};
 use crate::side_effects;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, Handler, LineKind, PokemonId, StepError, Tag};
 
 /// One hit on every target, returning each target it did damage to, even 0, with the
@@ -107,7 +107,7 @@ pub(crate) fn hit(
         }
         if let Some(hit_hook) = hooks.hit {
             let effect = Effect::Move(attack.usable.id);
-            battle.trace_handler(effect, Holding::Pokemon(attack.user), Handler::Hit);
+            battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::Hit);
             hit_hook(battle, attack.user, hit.target)?;
         }
     }
@@ -163,7 +163,7 @@ fn try_primary_hit(battle: &mut Battle<'_>, hit: &Hit<'_>) {
         if let Some(hook) = hooks.source_try_primary_hit
             && effects::still_has(battle, hit.user, effect)
         {
-            let holder = Holding::Pokemon(hit.user);
+            let holder = Bearer::Pokemon(hit.user);
             battle.trace_handler(effect, holder, Handler::SourceTryPrimaryHit);
             hook(battle, hit.user, hit);
         }
@@ -258,7 +258,7 @@ fn react_to_damage(battle: &mut Battle<'_>, damaged: &[&Hit<'_>]) -> Result<(), 
     });
     for (_, hit, effect, react) in found {
         if effects::still_has(battle, hit.target, effect) {
-            let holder = Holding::Pokemon(hit.target);
+            let holder = Bearer::Pokemon(hit.target);
             battle.trace_handler(effect, holder, Handler::DamagingHit);
             (react.run)(battle, hit.target, hit)?;
         }

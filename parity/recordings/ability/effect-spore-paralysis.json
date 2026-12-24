@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "b09ae1236fdc70aec165c0d6df63330fb69b83f36d399647a6d28bcc39d5f0ce",
+"scenario": "1ca24812c52c5da3d5d56d63b2cf0a0861c672e9e40300e3dee5b2f1fabf5a17",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"vileplume","position":null,"hp":150,"maxhp":150,"status":null,"item":null,"ability":"effectspore","types":["Grass","Poison"],"stats":{"atk":100,"def":105,"spa":130,"spd":110,"spe":70},"boosts":{},"speed":70,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"machamp","position":null,"hp":165,"maxhp":165,"status":null,"item":null,"ability":"honeygather","types":["Fighting"],"stats":{"atk":150,"def":100,"spa":85,"spd":105,"spe":75},"boosts":{},"speed":75,"volatiles":{},"moves":[["brickbreak",16,16]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]}]},
 "steps": [

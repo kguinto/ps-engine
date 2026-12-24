@@ -1,5 +1,5 @@
 {
-  "about": "Tri Attack usually only does damage: its chance to burn, freeze or paralyse doesn't come up here",
+  "about": "Tri Attack usually only does damage: its chance to burn, freeze or paralyze doesn't come up here",
   "expect": [
     "|-damage|p2a: Snorlax|80/100\n|move|p2b: Snorlax|Nasty Plot|p2b: Snorlax"
   ],

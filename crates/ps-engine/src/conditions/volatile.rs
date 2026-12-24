@@ -32,10 +32,6 @@ pub enum Volatile {
     Charge(Charge),
     /// Chilly Reception's mark on its user before any move is used this turn.
     ChillyReception(ChillyReception),
-    /// Disable, which stops its holder using the move it used last.
-    Disable(Disable),
-    /// Dragon Cheer, which raises its holder's critical-hit stage.
-    DragonCheer(DragonCheer),
     /// A Choice item's lock into the move its holder used.
     ChoiceLock(ChoiceLock),
     /// It's confused, and may hurt itself instead of moving.
@@ -43,6 +39,10 @@ pub enum Volatile {
     /// It chose Counter, and notes the last physical attack by a foe that hurt it this
     /// turn.
     Counter(Counter),
+    /// Disable, which stops its holder using the move it used last.
+    Disable(Disable),
+    /// Dragon Cheer, which raises its holder's critical-hit stage.
+    DragonCheer(DragonCheer),
     /// It used Endure, and can't be knocked out by a move this turn.
     Endure(Endure),
     /// Flash Fire's boost, after a Fire move hit its holder.
@@ -55,21 +55,21 @@ pub enum Volatile {
     HelpingHand(HelpingHand),
     /// It used Imprison, which stops its foes using the moves it knows.
     Imprison(Imprison),
-    /// Its Metronome item's count of the times it used the same move in a row.
-    Metronome(Metronome),
-    /// It's held by a move such as Whirlpool: it's hurt at the end of each turn, and
-    /// can't switch out while the move's user is on the field.
-    PartiallyTrapped(PartiallyTrapped),
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
     /// It used Magnet Rise, and floats off the ground.
     MagnetRise(MagnetRise),
+    /// Its Metronome item's count of the times it used the same move in a row.
+    Metronome(Metronome),
     /// It chose Mirror Coat, and notes the last special attack by a foe that hurt it
     /// this turn.
     MirrorCoat(Counter),
     /// It has to recharge after a move such as Hyper Beam.
     MustRecharge(MustRecharge),
+    /// It's held by a move such as Whirlpool: it's hurt at the end of each turn, and
+    /// can't switch out while the move's user is on the field.
+    PartiallyTrapped(PartiallyTrapped),
     /// Perish Song's count: its holder faints when it runs out.
     PerishSong(PerishSong),
     /// It's out of sight in the middle of Phantom Force, and every move misses it.
@@ -82,10 +82,10 @@ pub enum Volatile {
     Substitute(Substitute),
     /// Taunt, which stops its holder using status moves.
     Taunt(Taunt),
-    /// Torment, which stops its holder using the same move twice in a row.
-    Torment(Torment),
     /// It was hit by Throat Chop, and can't use sound moves.
     ThroatChop(ThroatChop),
+    /// Torment, which stops its holder using the same move twice in a row.
+    Torment(Torment),
     /// It was trapped by a move such as Mean Look, and can't switch out while the move's
     /// user is on the field.
     Trapped(Trapped),

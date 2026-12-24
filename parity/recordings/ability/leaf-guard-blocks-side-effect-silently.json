@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "fb3220e47dfe8bbf24622745f0e7e2849448d8127d9a0538c69b4839b0f2fcf1",
+"scenario": "8f2118df8294031b2863f52210b44acd4757c0ed1afd996cb1f7346a55eeeb15",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"meganium","position":null,"hp":155,"maxhp":155,"status":null,"item":null,"ability":"leafguard","types":["Grass"],"stats":{"atk":102,"def":120,"spa":103,"spd":120,"spe":100},"boosts":{},"speed":100,"volatiles":{},"moves":[["rest",8,8]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"raichu","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"honeygather","types":["Electric"],"stats":{"atk":110,"def":75,"spa":110,"spd":100,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["nuzzle",20,20]]},{"species":"ninetales","position":null,"hp":148,"maxhp":148,"status":null,"item":null,"ability":"honeygather","types":["Fire"],"stats":{"atk":96,"def":95,"spa":101,"spd":120,"spe":120},"boosts":{},"speed":120,"volatiles":{},"moves":[["sunnyday",8,8],["nastyplot",20,20]]}]}]},
 "steps": [

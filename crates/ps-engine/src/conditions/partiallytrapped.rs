@@ -31,7 +31,7 @@
 
 use super::{At, ConditionHooks, ConditionResidual, PartiallyTrapped, Volatile};
 use crate::battle::Battle;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question,
     RollId, RollValue, StepError, Tag,
@@ -46,16 +46,16 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     residual: Some(ConditionResidual {
         order: Some(13),
         sub_order: 2,
-        run: Some(|battle, holding| {
-            if let Holding::Pokemon(holder) = holding {
+        run: Some(|battle, bearer| {
+            if let Bearer::Pokemon(holder) = bearer {
                 hurt(battle, holder);
             }
             Ok(())
         }),
         unported: None,
     }),
-    end: Some(|battle, holding, shown_as| {
-        if let (Holding::Pokemon(holder), Effect::Move(by_move)) = (holding, shown_as) {
+    end: Some(|battle, bearer, shown_as| {
+        if let (Bearer::Pokemon(holder), Effect::Move(by_move)) = (bearer, shown_as) {
             end_line(battle, holder, by_move, false);
         }
     }),
@@ -168,6 +168,8 @@ fn on_field(battle: &Battle<'_>, source: PokemonId) -> bool {
     battle.state.position(source).is_some() && battle.state.pokemon(source).hp() > 0
 }
 
+/// Writes the line that says the condition has ended: `-end|…|[partiallytrapped]`, with
+/// `[silent]` when it ended with no handler of its own, as `end_silently` does.
 fn end_line(battle: &mut Battle<'_>, holder: PokemonId, by_move: MoveId, silent: bool) {
     let mut args = vec![
         Arg::Pokemon(battle.pokemon_ref(holder)),

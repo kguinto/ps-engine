@@ -20,7 +20,7 @@ use super::MoveHooks;
 use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Ingrain, Volatile};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 fn id() -> MoveId {
@@ -51,8 +51,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: Some(ConditionResidual {
         order: Some(7),
         sub_order: 2,
-        run: Some(|battle, holding| {
-            if let Holding::Pokemon(holder) = holding {
+        run: Some(|battle, bearer| {
+            if let Bearer::Pokemon(holder) = bearer {
                 // Showdown heals at least 1 for a share that isn't 0.
                 let max = u32::from(battle.state.pokemon(holder).stats().hp);
                 let cause = (HealedBy::MoveCondition(id()), holder);

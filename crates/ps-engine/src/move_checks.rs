@@ -15,7 +15,7 @@ use crate::conditions::{Flinch, confusion, sleep};
 use crate::moves::{self, Usable};
 use crate::paralysis;
 use crate::status_guards::Refusal;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, Handler, LineKind, MoveId, PokemonId, Position, StepError, Tag};
 
 /// Whether something stops a Pokémon's move before it's used, saying so: Showdown's
@@ -51,11 +51,7 @@ pub(crate) fn passes_own_check(battle: &mut Battle<'_>, usable: &Usable, user: P
     let Some(try_use) = try_use else {
         return true;
     };
-    battle.trace_handler(
-        Effect::Move(usable.id),
-        Holding::Pokemon(user),
-        Handler::Try,
-    );
+    battle.trace_handler(Effect::Move(usable.id), Bearer::Pokemon(user), Handler::Try);
     let refusal = try_use(battle, user);
     passes(battle, user, refusal)
 }

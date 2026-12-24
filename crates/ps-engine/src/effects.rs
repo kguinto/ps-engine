@@ -51,7 +51,7 @@ use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
 use crate::stat_changes::Attempt;
 use crate::status_guards::Guard;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{
     AbilityId, Effect, Handler, ItemId, MoveId, PokemonId, Question, RollId, StepError, TypeName,
 };
@@ -138,8 +138,10 @@ pub(crate) struct Hooks {
     pub disable_move: Option<fn(&Battle<'_>, PokemonId, MoveId) -> bool>,
     /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
     /// its holder may be forced out. Every ability and item in Champions with one has
-    /// the same priority, 1, and only one of them, an ability, can be on a Pokémon at
-    /// once. Conditions with one come after (`drag.rs`).
+    /// priority 1, and only one of them, an ability, can be on a Pokémon at once.
+    /// Ingrain's condition has priority 0, so it comes after (`drag.rs`). Commanding's
+    /// has 2, and comes first: when Commander is ported, this needs three results, to
+    /// allow, to block quietly and to block and fail.
     pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
     /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
     /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
@@ -389,8 +391,8 @@ pub(crate) fn gather<T>(
 /// speed, then their kinds: conditions, then abilities, then items. Showdown breaks
 /// what's still tied at random. Each handler that can be gathered so far only gives a
 /// multiplier, besides what a berry says as it's eaten, so the order of two can't change
-/// anything: multipliers are chained by rounding their product once. Three or more could round differently, so a
-/// tie among them stops the battle, naming `what`.
+/// anything: multipliers are chained by rounding their product once. Three or more could
+/// round differently, so a tie among them stops the battle, naming `what`.
 ///
 /// # Errors
 ///
@@ -446,7 +448,7 @@ pub(crate) fn after_move_secondary_self(
         if still_has(battle, user, effect) {
             battle.trace_handler(
                 effect,
-                Holding::Pokemon(user),
+                Bearer::Pokemon(user),
                 Handler::AfterMoveSecondarySelf,
             );
             (hook.run)(battle, user, attack);
@@ -466,7 +468,7 @@ pub(crate) fn life_orb_after_landing(battle: &mut Battle<'_>, user: PokemonId, a
     if let Some(hook) = hook {
         battle.trace_handler(
             life_orb,
-            Holding::Pokemon(user),
+            Bearer::Pokemon(user),
             Handler::AfterMoveSecondarySelf,
         );
         (hook.run)(battle, user, attack);
@@ -581,7 +583,7 @@ fn run_on_field(
             } else {
                 handler
             };
-            battle.trace_handler(effect, Holding::Pokemon(holder), traced);
+            battle.trace_handler(effect, Bearer::Pokemon(holder), traced);
             (hook.run)(battle, holder)?;
         }
     }
@@ -604,8 +606,8 @@ const QUIET: [&str; 14] = [
     "bindingband",     // no code: partial trapping checks for it (conditions/partiallytrapped.rs)
     "damprock",        // no code: rain checks for it
     "heatrock",        // no code: sun checks for it
-    "kangaskhanite",   // a Mega Stone: only stops it being taken (held_items.rs)
     "icyrock",         // no code: snow checks for it
+    "kangaskhanite",   // a Mega Stone: only stops it being taken (held_items.rs)
     "smoothrock",      // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
 ];

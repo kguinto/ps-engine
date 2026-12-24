@@ -4,17 +4,18 @@
 //! the hit.
 //!
 //! Each change to stats and side effect rolls a number from 100, even when it always
-//! happens, as Showdown does; having to recharge doesn't roll. The
-//! roll is named after what the effect does: `t1:p1a:shadowball:p2a:spd-down`,
-//! `t1:p1a:ancientpower:self:all-up`, `t1:p1a:flamethrower:p2a:brn`, or
-//! `…:effect` for anything else, such as Close Combat lowering two stats.
+//! happens, as Showdown does; having to recharge doesn't roll. The roll is named after
+//! what the effect does: `t1:p1a:shadowball:p2a:spd-down`,
+//! `t1:p1a:ancientpower:self:all-up`, `t1:p1a:flamethrower:p2a:brn`, or `…:effect` for
+//! anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
 //! target flinch or confuse it (`conditions/confusion.rs`), or do what its own code does,
-//! as Tri Attack's (`moves/triattack.rs`). Poison and freeze aren't ported, so if one
-//! would start, the battle stops. A status can't start on a Pokémon whose type is immune
-//! to it, or freeze one in the sun, or poison one with Immunity, and that's checked
-//! first.
+//! as Tri Attack's (`moves/triattack.rs`). Burn, paralysis, sleep and toxic poison can
+//! start; plain poison and freeze aren't ported, so if one would start, the battle
+//! stops. Whether a status could start is checked first: a type immune to it, the sun
+//! for freeze, and Immunity for poison stop it without stopping the battle.
+//!
 //! Shield Dust keeps only the side effects on the user. Sheer Force takes away both the
 //! side effects and the changes to the user's stats, unless the move has no side effects
 //! (`effects/abilities/sheerforce.rs`). The user's effects can add one after what's left
@@ -32,7 +33,7 @@ use crate::damage::Hit;
 use crate::effects;
 use crate::moves;
 use crate::recharge;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::type_chart;
 use crate::{
     BoostStat, Direction, Effect, Handler, Moment, Question, RollId, RollTarget, StepError,
@@ -175,7 +176,7 @@ fn apply(
     // substitute it doesn't run, so Tri Attack picks no status.
     if let Some(code) = hit.usable.attack.and_then(|hooks| hooks.side_effect) {
         let effect = Effect::Move(hit.usable.id);
-        battle.trace_handler(effect, Holding::Pokemon(hit.user), Handler::Hit);
+        battle.trace_handler(effect, Bearer::Pokemon(hit.user), Handler::Hit);
         code(battle, hit)?;
     }
     own_boosts(battle, hit, effect)

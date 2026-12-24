@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "536c07621eba65433a40a0e6410feeedc94e89431c0b368bcb38ab397ff272cb",
+"scenario": "74b6a46382f8cb02cdc6d742b137c7ec7df443b6486b3a71c49e3f5685f90278",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"milotic","position":null,"hp":170,"maxhp":170,"status":null,"item":null,"ability":"marvelscale","types":["Water"],"stats":{"atk":80,"def":99,"spa":120,"spd":145,"spe":101},"boosts":{},"speed":101,"volatiles":{},"moves":[["nastyplot",20,20]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["nastyplot",20,20]]}]},{"conditions":{},"slots":[{},{}],"pokemon":[{"species":"raichu","position":null,"hp":135,"maxhp":135,"status":null,"item":null,"ability":"honeygather","types":["Electric"],"stats":{"atk":110,"def":75,"spa":110,"spd":100,"spe":130},"boosts":{},"speed":130,"volatiles":{},"moves":[["thunderwave",20,20]]},{"species":"kangaskhan","position":null,"hp":180,"maxhp":180,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":115,"def":100,"spa":60,"spd":100,"spe":110},"boosts":{},"speed":110,"volatiles":{},"moves":[["aerialace",20,20]]}]}]},
 "steps": [

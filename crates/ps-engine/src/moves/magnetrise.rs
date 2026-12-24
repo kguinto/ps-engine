@@ -21,7 +21,7 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, MagnetRise, Volatile};
 use crate::moves::ingrain;
 use crate::status_guards::Refusal;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 /// How many turns it lasts.
@@ -59,8 +59,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         run: None,
         unported: None,
     }),
-    end: Some(|battle, holding, effect| {
-        if let Holding::Pokemon(holder) = holding {
+    end: Some(|battle, bearer, effect| {
+        if let Bearer::Pokemon(holder) = bearer {
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(holder)),
                 Arg::Effect(effect),

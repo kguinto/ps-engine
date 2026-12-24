@@ -5,7 +5,7 @@
 //! (`-fieldstart|move: Wonder Room|[of] p1a: Snorlax`). Using it again while it's there
 //! ends it instead, as its `onFieldRestart`. While it's there, an attack's damage uses
 //! the target's other defending stat, though with the stages and effects of the one it
-//! would have used, as Showdown's `calculateStat` (`damage.rs`). A move that attacks
+//! would have used, as Showdown's `calculateStat` (`damage/stats.rs`). A move that attacks
 //! with a defending stat, as Body Press does with Defense, attacks with the other, and
 //! Showdown hints at it: its `onModifyMove`. It counts down in step 27 of the end of the
 //! turn, with its sub-order 5, and says so when it ends.
@@ -15,7 +15,7 @@ use ps_data::StatIdExceptHp;
 use super::{MoveHooks, Usable};
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, Tag};
 
 /// How many turns it lasts.
@@ -51,7 +51,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     drag_out: None,
 };
 
-fn end(battle: &mut Battle<'_>, _: Holding, effect: Effect) {
+fn end(battle: &mut Battle<'_>, _: Bearer, effect: Effect) {
     battle.add(LineKind::FieldEnd, vec![Arg::Effect(effect)]);
 }
 
