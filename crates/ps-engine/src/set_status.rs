@@ -112,7 +112,7 @@ impl Battle<'_> {
                 self.add(LineKind::Fail, args);
             } else if by_move.is_some() {
                 self.add(LineKind::Fail, vec![Arg::Pokemon(self.pokemon_ref(source))]);
-                self.attr_last_move(Tag::Still, None);
+                self.attr_last_move(Tag::Still, None)?;
             }
             return Ok(Outcome::Failed);
         }

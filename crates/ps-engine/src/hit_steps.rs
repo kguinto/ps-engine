@@ -64,7 +64,7 @@ pub(crate) fn reached(
     let mut in_reach = Vec::new();
     for &target in targets {
         if two_turn::dodges(battle, usable, user, target) {
-            miss(battle, user, target, spread, smart);
+            miss(battle, user, target, spread, smart)?;
         } else {
             in_reach.push(target);
         }
@@ -130,7 +130,7 @@ pub(crate) fn reached(
             reached.push(target);
             continue;
         }
-        miss(battle, user, target, spread, smart);
+        miss(battle, user, target, spread, smart)?;
     }
     if usable.data.breaks_protect == Some(true) {
         break_protection(battle, usable, &reached)?;
@@ -147,18 +147,19 @@ fn miss(
     target: PokemonId,
     spread: bool,
     smart: &mut bool,
-) {
+) -> Result<(), StepError> {
     if std::mem::take(smart) {
-        return;
+        return Ok(());
     }
     if !spread {
-        battle.attr_last_move(Tag::Miss, None);
+        battle.attr_last_move(Tag::Miss, None)?;
     }
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
         Arg::Pokemon(battle.pokemon_ref(target)),
     ];
     battle.add(LineKind::Miss, args);
+    Ok(())
 }
 
 /// Whether Psychic Terrain stops the move at a target, as its `onTryHit`, and says so if

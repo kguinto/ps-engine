@@ -106,7 +106,7 @@ pub(crate) fn try_move(
     user: PokemonId,
     id: MoveId,
     target: Option<Position>,
-) -> bool {
+) -> Result<bool, StepError> {
     let own = own(id);
     if battle
         .state
@@ -116,7 +116,7 @@ pub(crate) fn try_move(
         .is_some()
     {
         battle.remove_condition(At::Volatile(user, own.id()));
-        return true;
+        return Ok(true);
     }
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(user)),
@@ -129,8 +129,8 @@ pub(crate) fn try_move(
     };
     battle.start_volatile(user, Volatile::TwoTurnMove(charging), Some(TURNS));
     battle.start_volatile(user, own, Some(TURNS));
-    battle.attr_last_move(Tag::Still, None);
-    false
+    battle.attr_last_move(Tag::Still, None)?;
+    Ok(false)
 }
 
 /// The move a Pokémon is locked into striking with, and where it's aimed, as
