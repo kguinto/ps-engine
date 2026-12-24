@@ -71,7 +71,9 @@ pub(crate) struct Hook {
 /// a side's or the field's condition answers through the event runner
 /// (`event_runner.rs`), so far [`BasePower`] and [`ModifyDamage`], are called with a
 /// [`Bearer`], which is a Pokémon for an ability, an item or a Pokémon's condition; the
-/// rest with the Pokémon.
+/// rest with the Pokémon, so only an ability's, an item's or a Pokémon's condition's
+/// table may set them: a runner event that reads one of those from another kind of
+/// table has to give it a `Bearer` first.
 #[derive(Clone, Copy)]
 pub(crate) struct Hooks {
     /// Its holder comes onto the field: Showdown's `onStart`, run during `SwitchIn`.

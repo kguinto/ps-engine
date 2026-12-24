@@ -11,7 +11,7 @@ use super::{
     Terrain, Volatile, Weather, Writer,
 };
 use crate::trace::ConditionChange;
-use crate::{BattleState, Holder, Visibility};
+use crate::{BattleState, Holder, PokemonId, Visibility};
 
 /// A condition's whole state, as [`Change::Condition`](crate::Change::Condition) holds it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,6 +47,11 @@ impl ConditionValue {
             Self::Status(_) => Visibility::Log,
         }
     }
+}
+
+/// Makes a Pokémon's leaving the field again, which takes away its conditions.
+pub(crate) fn left_field(state: &mut BattleState, pokemon: PokemonId) {
+    state.left_field(pokemon, Writer::new());
 }
 
 /// Makes a change to a condition other than a status again.
@@ -117,8 +122,8 @@ fn put<C: ConditionKind + Clone>(
 mod tests {
     use super::*;
     use crate::conditions::{
-        Bounce, ChoiceLock, Counter, Gem, Metronome, PhantomForce, RevivalBlessing, Stall,
-        StartOrder, Taunt, Trapped, Trapper, TwoTurnMove,
+        Bounce, ChoiceLock, Counter, Flinch, Gem, Metronome, PhantomForce, RevivalBlessing, Stall,
+        StartOrder, Taunt, ThroatChop, Trapped, Trapper, TwoTurnMove,
     };
     use crate::{MoveId, PokemonId, SideId};
 
@@ -130,7 +135,8 @@ mod tests {
         }
     }
 
-    /// Each condition with no line of its own is internal, and each with one is in the log.
+    /// Each silent condition is internal, and each whose handlers write a line is in the
+    /// log.
     #[test]
     fn a_condition_says_who_sees_it() {
         let move_id = MoveId::new("bounce").unwrap();
@@ -162,6 +168,8 @@ mod tests {
         let value = ConditionValue::Slot(state(revival));
         assert_eq!(value.visibility(), Visibility::Internal);
         for condition in [
+            Volatile::Flinch(Flinch {}),
+            Volatile::ThroatChop(ThroatChop {}),
             Volatile::Taunt(Taunt {}),
             Volatile::Trapped(Trapped { source: foe }),
         ] {

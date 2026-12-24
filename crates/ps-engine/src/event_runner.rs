@@ -69,7 +69,13 @@ pub(crate) struct Place {
 
 impl Ord for Place {
     fn cmp(&self, other: &Self) -> Ordering {
-        let order = |place: &Self| place.order.map_or(u16::MAX, u16::from);
+        // Showdown's `order || 4294967296` takes an order of 0 as none, too.
+        let order = |place: &Self| {
+            place
+                .order
+                .filter(|&order| order != 0)
+                .map_or(u16::MAX, u16::from)
+        };
         order(self)
             .cmp(&order(other))
             .then(other.priority.cmp(&self.priority))

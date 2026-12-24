@@ -261,7 +261,7 @@ impl Battle<'_> {
     /// loses the rest of what lasts only while it's on the field (`Pokemon::leave_field`).
     pub(crate) fn leave_field(&mut self, pokemon: PokemonId) {
         super::trapped::unlink(self, pokemon);
-        self.write_left_field(pokemon);
+        self.write_left_field(pokemon, Writer::new());
     }
 
     /// Changes the state of a condition on a Pokémon, if it's there, as Confusion counts

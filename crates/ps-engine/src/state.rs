@@ -302,6 +302,12 @@ impl BattleState {
         self.pokemon_mut(id).volatiles_mut(key)
     }
 
+    /// Takes away what lasts only while a Pokémon is on the field (`Pokemon::leave_field`),
+    /// its conditions among them, so only `conditions/` can.
+    pub(crate) fn left_field(&mut self, id: PokemonId, key: Writer) {
+        self.pokemon_mut(id).leave_field(key);
+    }
+
     /// A side's conditions, to change: only `conditions/` can, as for
     /// [`volatiles_mut`](Self::volatiles_mut).
     pub(crate) const fn side_conditions_mut(

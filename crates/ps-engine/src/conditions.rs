@@ -278,9 +278,12 @@ pub(crate) struct ConditionHooks {
     /// `noCopy`. Only a Pokémon's conditions can be passed on.
     pub no_copy: bool,
     /// Who Showdown lets see it start, change and end ([`Change::visibility`]):
-    /// [`Visibility::Log`] for most, which say so in the log, and
-    /// [`Visibility::Internal`] for the silent ones, which only Showdown's later checks
-    /// read, such as `stall`.
+    /// [`Visibility::Log`] for most, and [`Visibility::Internal`] for the silent ones,
+    /// which only Showdown's later checks read, such as `stall`. Silent means none of
+    /// the condition's own handlers writes a line: a line the move that starts it
+    /// writes doesn't count, as Bounce's `-prepare` for `bounce`, but one its handler
+    /// writes does, even one marked `[silent]` such as Throat Chop's `-start`, or
+    /// flinching's `cant`.
     ///
     /// [`Change::visibility`]: crate::Change::visibility
     pub visibility: Visibility,

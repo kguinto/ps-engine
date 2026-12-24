@@ -345,8 +345,8 @@ pub enum Visibility {
     Player,
     /// Nobody: notes Showdown keeps for later checks, such as the recorded Speed, the
     /// last move, whether it worked, attackers, the ability's own state, turns on the
-    /// field, the numbers of effects' states, and the conditions that have no line of
-    /// their own, such as `stall`.
+    /// field, the numbers of effects' states, and the silent conditions: those none of
+    /// whose own handlers writes a line, such as `stall`.
     Internal,
 }
 

@@ -43,6 +43,9 @@ pub(super) fn base_power(
             ));
         }
     }
+    // Showdown would also find the attacker's side's conditions' `onBasePower`, and any
+    // side's `onAnyBasePower`, but no side's condition has either, so no side's
+    // conditions are asked. One that gets one needs `on_side` here.
     found.extend(event_runner::on_field(
         battle,
         Handler::BasePower,
