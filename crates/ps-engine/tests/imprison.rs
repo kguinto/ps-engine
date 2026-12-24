@@ -196,11 +196,18 @@ fn a_move_disabled_for_another_reason_too_is_shown_disabled() {
 }
 
 #[test]
-fn two_foes_with_imprison_stop_the_battle() {
-    let state = with_p2b(set("gengar", &["imprison", "nastyplot"]));
-    let error = step(&state, &imprison_turn(), Rolls::likeliest()).unwrap_err();
-    assert_eq!(
-        error.to_string(),
-        "not supported yet: Imprison used by two foes"
-    );
+fn with_two_foes_imprison_blocks_what_either_knows() {
+    let state = with_p2b(set("gengar", &["imprison", "swordsdance"]));
+    let turn = step(&state, &imprison_turn(), Rolls::likeliest()).unwrap();
+    // Each Snorlax's Nasty Plot, chosen before, is stopped once, by one line.
+    let stopped = lines(&turn.log)
+        .into_iter()
+        .filter(|(kind, _)| *kind == LineKind::Cant)
+        .count();
+    assert_eq!(stopped, 2);
+    // Then the first Gengar's Nasty Plot and the second's Swords Dance are both disabled.
+    for index in [0, 1] {
+        let moves = turn.state.pokemon(snorlax(index)).moves();
+        assert!(moves[0].disabled && moves[1].disabled);
+    }
 }

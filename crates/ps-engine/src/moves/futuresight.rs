@@ -28,8 +28,9 @@
 //! slot.
 //!
 //! Showdown makes the hit ignore protection if its user has Infiltrator, and makes it a
-//! Normal move if its user has Normalize. Neither ability is ported, so the battle stops
-//! there, naming it.
+//! Normal move if its user has Normalize, as `hasAbility` says: only while the user is on
+//! the field, since one off it, fainted or not, has its ability ignored. Neither ability
+//! is ported, so the battle stops there, naming it, if the user is still on the field.
 
 use std::borrow::Cow;
 
@@ -180,8 +181,11 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         Arg::Effect(Effect::Move(id())),
     ];
     battle.add(LineKind::VolatileEnd, args);
+    let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
     for ability in ["infiltrator", "normalize"] {
-        if battle.state.pokemon(source).ability() == AbilityId::new(ability).expect("an ability") {
+        let has =
+            battle.state.pokemon(source).ability() == AbilityId::new(ability).expect("an ability");
+        if source_active && has {
             let name = &battle.patch.abilities[ability].name;
             return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
         }

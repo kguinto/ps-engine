@@ -36,7 +36,7 @@ pub(crate) fn stopped_before(
         || moves::throatchop::stops_move(battle, user, id)
         || moves::gravity::stops_move(battle, user, id)
         || moves::taunt::stops_move(battle, user, id)
-        || moves::imprison::stops_move(battle, user, id)?
+        || moves::imprison::stops_move(battle, user, id)
         || confusion::stops_move(battle, user, position)?
         || paralysis::stops_move(battle, user, position)?)
 }
