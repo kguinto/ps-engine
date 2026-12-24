@@ -26,11 +26,7 @@ pub(crate) fn immunity(
     target: PokemonId,
     say: bool,
 ) -> bool {
-    let data = usable.data;
-    if data
-        .ignore_immunity
-        .unwrap_or(data.category == MoveCategory::Status)
-    {
+    if usable.ignores_immunity {
         return true;
     }
     // Showdown lets a typeless move, as Struggle, through any type.

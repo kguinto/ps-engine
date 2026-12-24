@@ -7,6 +7,8 @@
 // targets work the same way. Ties within an effect are named after it, as
 // "t3:p1a:bulletseed:after-hits:effect-order", or for the effects that react once an item
 // has been used, after the item and its user: "t3:p2a:airballoon:after-use-item:effect-order".
+// Future Sight's hit, at the end of a later turn, is named as another use of the move by
+// the position its user was in when it used it.
 //
 // A moment is counted whenever it comes up, tied or not. Otherwise a tie early in a turn
 // would change the names of later ones. Ties at moments without a name are recorded too,
@@ -670,6 +672,35 @@ export class Names {
         this.#lastUse = use;
       }
     });
+
+    // Future Sight lands at the end of a turn without being used. Its hit is named as a
+    // use by the position its user was in when it used it, Showdown's `sourceSlot`, and
+    // not after the end-of-turn step it lands in.
+    wrap(
+      battle.actions,
+      'trySpreadMoveHit',
+      (run, _targets: never, _user: never, move: never, notActive?: boolean) => {
+        const slot = battle.effectState.sourceSlot;
+
+        if (!notActive || slot === undefined) {
+          return run();
+        }
+
+        const { id } = move as ActiveMove;
+        const n = this.#count(`${slot}:${id}`);
+        const name = n > 1 ? `${slot}:${id}#${n}` : `${slot}:${id}`;
+        const step = this.#step;
+        this.#step = null;
+        this.#uses.push({ user: slot, move: id, name, stage: null });
+
+        try {
+          return run();
+        } finally {
+          this.#uses.pop();
+          this.#step = step;
+        }
+      },
+    );
 
     wrap(battle.actions, 'hitStepMoveHitLoop', run => {
       const before = this.#hitLoop;

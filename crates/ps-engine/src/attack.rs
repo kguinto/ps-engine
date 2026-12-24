@@ -180,8 +180,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     }
     // Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown
     // skips it for a move whose side effects Sheer Force took away, so Life Orb doesn't
-    // hurt then, and for Future Sight's hit, which isn't ported.
+    // hurt then, and for Future Sight's hit, which runs Life Orb's itself
+    // (`moves/futuresight.rs`).
     if !attack.targets.is_empty()
+        && !data.flags.contains(&MoveFlag::Futuremove)
         && !effects::drops_side_effects(battle, attack.user, attack.usable.data)
     {
         let used = effects::Used {

@@ -454,6 +454,25 @@ pub(crate) fn after_move_secondary_self(
     }
 }
 
+/// Runs Life Orb's handler alone for an attack that landed without being used, as
+/// Showdown does once Future Sight's hit is over, if its user is still on the field and
+/// holds one: whether or not it hit.
+pub(crate) fn life_orb_after_landing(battle: &mut Battle<'_>, user: PokemonId, attack: &Used<'_>) {
+    let life_orb = Effect::Item(ItemId::new("lifeorb").expect("an item"));
+    let hook = of(battle, user)
+        .into_iter()
+        .find(|(effect, _)| *effect == life_orb)
+        .and_then(|(_, hooks)| hooks.after_move_secondary_self);
+    if let Some(hook) = hook {
+        battle.trace_handler(
+            life_orb,
+            Holding::Pokemon(user),
+            Handler::AfterMoveSecondarySelf,
+        );
+        (hook.run)(battle, user, attack);
+    }
+}
+
 /// Runs the effects that act after a move: Showdown's `AfterMove` event, on the user's
 /// conditions (`own`, such as Charge's) and anyone's effects that act after any move.
 /// They go by priority, then recorded speed, a condition before abilities before items,

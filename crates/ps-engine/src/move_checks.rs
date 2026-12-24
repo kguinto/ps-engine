@@ -52,7 +52,14 @@ pub(crate) fn passes_own_check(battle: &mut Battle<'_>, usable: &Usable, user: P
         Holding::Pokemon(user),
         Handler::Try,
     );
-    match try_use(battle, user) {
+    let refusal = try_use(battle, user);
+    passes(battle, user, refusal)
+}
+
+/// Whether a move's `onTry` let it go on, saying `-fail` and marking the move `[still]`
+/// if it failed loudly, as Showdown does for `false`.
+pub(crate) fn passes(battle: &mut Battle<'_>, user: PokemonId, refusal: Option<Refusal>) -> bool {
+    match refusal {
         None => true,
         Some(Refusal::Quiet) => false,
         Some(Refusal::Loud) => {

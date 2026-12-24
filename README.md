@@ -10,7 +10,7 @@ Early days. It plays singles and doubles battles from team preview to the end:
 - Mega Evolution.
 - Entry hazards, which hurt or poison Pokémon that switch in.
 - Partial support for status conditions and confusion.
-- Partial support for weather, terrains and other conditions on a side or the whole field.
+- Partial support for weather, terrains and other conditions on a position, a side or the whole field, such as an attack set to land there later.
 
 Only part of Showdown's moves, abilities and items are ported. When a battle comes to one that isn't, it stops with an error naming it. [parity/status.md](parity/status.md) has the exact counts of what matches so far, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows each test battle step by step.
 

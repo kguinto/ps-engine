@@ -570,12 +570,12 @@
     "condition/freeze-thawed-by-being-scalded": "unported: move: Scald",
     "condition/freeze-thawed-by-fire-attack": "unported: status: frz",
     "condition/freeze-thawed-by-using-scald": "unported: status: frz",
-    "condition/future-move-at-fainted-target": "unported: move: Future Sight",
-    "condition/future-move-at-its-user": "unported: move: Future Sight",
-    "condition/future-move-lands-two-turns-later": "unported: move: Future Sight",
-    "condition/future-move-on-turn-255": "unported: move: Future Sight",
+    "condition/future-move-at-fainted-target": "match",
+    "condition/future-move-at-its-user": "unported: move: Ally Switch",
+    "condition/future-move-lands-two-turns-later": "match",
+    "condition/future-move-on-turn-255": "match",
     "condition/future-move-with-infiltrator": "unported: ability: Infiltrator",
-    "condition/future-move-with-life-orb": "unported: move: Future Sight",
+    "condition/future-move-with-life-orb": "match",
     "condition/locked-move-ends-in-confusion": "unported: move: Outrage",
     "condition/locked-move-ends-with-sleep": "unported: move: Outrage",
     "condition/locked-move-stopped-early": "unported: move: Outrage",
@@ -1059,8 +1059,8 @@
     "move/follow-me-draws-outrage": "unported: move: Follow Me",
     "move/forests-curse-adds-grass-type": "unported: move: Forest's Curse",
     "move/freeze-dry-strong-against-water": "unported: move: Freeze-Dry",
-    "move/future-sight-aimed-at-the-partner-after-ally-switch": "unported: move: Future Sight",
-    "move/future-sight-hits-two-turns-later": "unported: move: Future Sight",
+    "move/future-sight-aimed-at-the-partner-after-ally-switch": "unported: move: Ally Switch",
+    "move/future-sight-hits-two-turns-later": "match",
     "move/gastro-acid-fails-on-some-abilities": "unported: ability: Stance Change",
     "move/gastro-acid-not-passed-to-some-abilities": "unported: move: Gastro Acid",
     "move/gastro-acid-passed-by-baton-pass": "unported: move: Gastro Acid",
@@ -1526,7 +1526,7 @@
     "turn/chosen-move-runs-out-of-pp": "match",
     "turn/disable-and-imprison": "match",
     "turn/emergency-exit-on-stealth-rock-during-double-switch": "unported: ability: Emergency Exit",
-    "turn/future-sight-ends-the-battle": "unported: move: Future Sight",
+    "turn/future-sight-ends-the-battle": "match",
     "turn/gigaton-hammer-cannot-be-used-twice-in-a-row": "match",
     "turn/ice-body-in-sun": "match",
     "turn/last-pokemon-knocked-out-wins": "match",
@@ -1799,9 +1799,9 @@
       "unported": 246
     },
     "condition": {
-      "ported": 14,
+      "ported": 15,
       "quiet": 0,
-      "unported": 20
+      "unported": 19
     },
     "item": {
       "ported": 40,
@@ -1809,9 +1809,9 @@
       "unported": 130
     },
     "move": {
-      "ported": 49,
+      "ported": 50,
       "quiet": 0,
-      "unported": 231
+      "unported": 230
     }
   }
 }
