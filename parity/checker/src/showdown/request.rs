@@ -6,7 +6,7 @@
 //! Showdown adds `noCancel` when only one side is asked something, as when only one side
 //! has Pokémon to replace.
 
-use ps_engine::{ActiveOptions, MoveOption, PokemonInfo, Request, Requests, SideInfo};
+use ps_engine::{ActiveOptions, Locked, MoveOption, PokemonInfo, Request, Requests, SideInfo};
 use serde_json::{Map, Value, json};
 
 use super::text;
@@ -62,11 +62,14 @@ pub fn request(request: &Request) -> Value {
 
 fn active(options: &ActiveOptions) -> Value {
     let mut data = Map::new();
-    // Recharge isn't a move, so it has no PP, target or `disabled`.
-    let moves = if options.recharge {
-        json!([{ "move": "Recharge", "id": "recharge" }])
-    } else {
-        options.moves.iter().map(move_option).collect()
+    // What a Pokémon is locked into is shown with no PP, target or `disabled`.
+    let moves = match options.locked {
+        Some(Locked::Recharge) => json!([{ "move": "Recharge", "id": "recharge" }]),
+        Some(Locked::Move(id)) => {
+            let name = text::effect(ps_engine::Effect::Move(id)).expect("moves have names");
+            json!([{ "move": name, "id": id.to_string() }])
+        }
+        None => options.moves.iter().map(move_option).collect(),
     };
     data.insert("moves".to_owned(), moves);
     let flags = [

@@ -23,7 +23,8 @@
 //! the next goes by the order already made.
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
-//! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is cancelled.
+//! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is cancelled,
+//! as is the move of a Pokémon Gravity brings down from Bounce (`two_turn.rs`).
 //! A move that switches its user out, as U-turn does, stops the turn there until its
 //! player chooses who comes in (`self_switch.rs`), and the turn then goes on.
 //!
@@ -161,6 +162,8 @@ pub(crate) fn play_moves(
         }
         use_move::run(battle, action)?;
         drag::run(battle)?;
+        // A move can cancel others still to come, as Gravity does a Pokémon's in the air.
+        actions.retain(|(action, _)| battle.pending.contains(&action.user));
         // Showdown clears the active move once Pokémon it forced out are dragged out.
         battle.clear_active_move();
         if battle.after_action()? || self_switch::stop(battle, &actions)? {

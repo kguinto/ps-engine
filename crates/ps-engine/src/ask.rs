@@ -12,11 +12,12 @@
 //! (`reveal.rs`). Showdown edits the request it sent rather than making a new one, so
 //! whether to offer Struggle is still decided by what the request first showed.
 //!
-//! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle or has
-//! to recharge, as Showdown leaves it out when a Pokémon is locked into a move.
+//! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle or is
+//! locked, as Showdown leaves it out when a Pokémon is locked into a move.
 //!
-//! A Pokémon that has to recharge is offered only Recharge, and told it's trapped, with
-//! nothing hidden (`recharge.rs`).
+//! A Pokémon that has to recharge is offered only Recharge, and one striking with a
+//! two-turn move only that move; either is told it's trapped, with nothing hidden
+//! (`recharge.rs`, `two_turn.rs`).
 //!
 //! A Pokémon that used Revival Blessing is shown as `reviving` while its player is asked
 //! whom to revive.
@@ -24,8 +25,9 @@
 use crate::pokemon::Trapped;
 use crate::state::Progress;
 use crate::{
-    ActiveOptions, BattleState, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId, PokemonInfo,
-    Position, Request, Requests, SideId, SideInfo, TypeName, patch_data, recharge, reveal,
+    ActiveOptions, BattleState, Locked, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId,
+    PokemonInfo, Position, Request, Requests, SideId, SideInfo, TypeName, patch_data, recharge,
+    reveal, two_turn,
 };
 
 /// Each side's request.
@@ -95,11 +97,16 @@ pub(crate) fn offers_only_struggle(state: &BattleState, position: Position, id: 
 pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) -> ActiveOptions {
     let patch = patch_data::patch(state.patch());
     let pokemon = state.pokemon(id);
-    // Locked into recharging, it's told it's trapped, and nothing is hidden.
-    if recharge::must(pokemon) {
+    // Locked into recharging or a move, it's told it's trapped, and nothing is hidden.
+    let locked = if recharge::must(pokemon) {
+        Some(Locked::Recharge)
+    } else {
+        two_turn::locked(pokemon).map(|(id, _)| Locked::Move(id))
+    };
+    if locked.is_some() {
         return ActiveOptions {
             moves: Vec::new(),
-            recharge: true,
+            locked,
             can_mega: false,
             trapped: true,
             maybe_trapped: false,
@@ -151,7 +158,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
     };
     ActiveOptions {
         moves,
-        recharge: false,
+        locked: None,
         can_mega: pokemon.can_mega_evolve().is_some() && !struggles,
         trapped: can_switch && trapped_shown,
         maybe_trapped: can_switch && last && !trapped_shown && unseen.maybe_trapped,

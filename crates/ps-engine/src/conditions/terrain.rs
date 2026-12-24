@@ -9,9 +9,9 @@
 //! Grassy Terrain heals everyone on the ground at the end of the turn, earlier, in step 5
 //! with sub-order 2, by their recorded speed (`end_of_turn.rs`): a sixteenth of their
 //! maximum HP, rounded down and at least 1, saying `-heal|…|[from] Grassy Terrain`, and
-//! nothing for one at full HP. Showdown also leaves out a Pokémon that's semi-invulnerable,
-//! for the healing and for Dragon moves' halving; nothing ported makes one, so whoever ports
-//! Fly or Dig has to add that.
+//! nothing for one at full HP. It leaves out a Pokémon in the middle of a two-turn move
+//! such as Bounce (`two_turn.rs`), as the terrains do for their changes to power and
+//! statuses.
 
 use super::field::counts_down;
 use super::{ConditionHooks, ConditionKind, Terrain};
@@ -19,6 +19,7 @@ use crate::battle::Battle;
 use crate::effects::Residual;
 use crate::grounded::Grounded;
 use crate::trace::Holding;
+use crate::two_turn;
 use crate::{Arg, Effect, LineKind, PokemonId, Question, Tag};
 
 /// What every terrain does.
@@ -52,10 +53,10 @@ pub(crate) fn on_pokemon(battle: &Battle<'_>) -> Option<(Effect, Residual)> {
 
 /// Grassy Terrain heals a Pokémon on the ground by a sixteenth of its maximum HP.
 fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
-    if battle.grounded(pokemon) != Grounded::Yes {
+    let state = battle.state.pokemon(pokemon);
+    if battle.grounded(pokemon) != Grounded::Yes || two_turn::semi_invulnerable(state) {
         return;
     }
-    let state = battle.state.pokemon(pokemon);
     let (hp, max) = (state.hp(), state.stats().hp);
     if hp == 0 || hp >= max {
         return;

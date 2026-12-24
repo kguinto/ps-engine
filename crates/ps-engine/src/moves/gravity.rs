@@ -16,10 +16,12 @@
 //!   after flinching and before Imprison (`use_move.rs`).
 //!
 //! It counts down in step 27 of the end of the turn, with its sub-order 2, and says so
-//! when it ends. As it starts it brings down every Pokémon held up by Magnet Rise, in
-//! the order of the field: the condition goes without an `-end`, and
-//! `-activate|p2b: Metagross|move: Gravity` says so. It also ends Telekinesis and Pokémon
-//! being in the air from Fly, Bounce or Sky Drop; none of those is ported.
+//! when it ends. As it starts it brings down every Pokémon held up by Magnet Rise or in
+//! the air from Bounce, in the order of the field: the conditions go without an `-end`,
+//! and `-activate|p2b: Metagross|move: Gravity` says so, once for each Pokémon. One
+//! brought down from Bounce that hasn't moved yet this turn doesn't strike
+//! (`two_turn.rs`). It also ends Telekinesis and Pokémon being in the air from Fly or
+//! Sky Drop; none of those is ported.
 
 use ps_data::MoveFlag;
 
@@ -28,6 +30,7 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::modifier::Modifier;
 use crate::trace::Holding;
+use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 /// How many turns it lasts.
@@ -43,11 +46,15 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
         battle.add(LineKind::FieldStart, vec![Arg::Effect(condition.effect())]);
-        // It brings down everyone held up by Magnet Rise, in the order of the field,
-        // saying so for each, with no `-end` for the condition.
+        // It brings down everyone in the air from Bounce or held up by Magnet Rise, in the
+        // order of the field, saying so once for each, with no `-end` for the conditions.
         for (_, pokemon) in battle.state.active() {
+            let mut brought_down = two_turn::bring_down(battle, pokemon);
             if super::magnetrise::has(battle, pokemon) {
                 battle.remove_condition(At::Volatile(pokemon, "magnetrise"));
+                brought_down = true;
+            }
+            if brought_down {
                 let args = vec![
                     Arg::Pokemon(battle.pokemon_ref(pokemon)),
                     Arg::Effect(condition.effect()),

@@ -249,6 +249,10 @@ pub enum Handler {
     SideResidual,
     /// A move checks whether it can hit: `onTryHit`.
     TryHit,
+    /// A move is about to be used, after its `move` line: the move's own `onTryMove`.
+    TryMove,
+    /// A move checks whether the effect's holder is out of its reach: `onInvulnerability`.
+    Invulnerability,
     /// A move hit: `onHit`.
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
@@ -301,6 +305,8 @@ impl Handler {
             Self::SwitchIn => "onSwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",
             Self::AnyTryMove => "onAnyTryMove",
+            Self::TryMove => "onTryMove",
+            Self::Invulnerability => "onInvulnerability",
             Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",
