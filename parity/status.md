@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| Scenarios matched | 450 of 1559 |
-| Battle engine scenarios matched | 197 of 197 |
+| Scenarios matched | 451 of 1560 |
+| Battle engine scenarios matched | 198 of 198 |
 | &emsp;in `start/` | 24 of 24 |
-| &emsp;in `turn/` | 47 of 47 |
+| &emsp;in `turn/` | 48 of 48 |
 | &emsp;in `attack/` | 109 of 109 |
 | &emsp;in `choice/` | 17 of 17 |
 | Effect scenarios matched | 253 of 1362 |
@@ -2247,6 +2247,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | turn/choice-scarf-and-tailwind | match |
 | turn/chosen-move-runs-out-of-pp | match |
 | turn/disable-and-imprison | match |
+| turn/emergency-exit-at-the-end-of-the-turn | match |
 | turn/emergency-exit-on-stealth-rock-during-double-switch | match |
 | turn/future-sight-ends-the-battle | match |
 | turn/gigaton-hammer-cannot-be-used-twice-in-a-row | match |

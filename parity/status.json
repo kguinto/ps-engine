@@ -1525,6 +1525,7 @@
     "turn/choice-scarf-and-tailwind": "match",
     "turn/chosen-move-runs-out-of-pp": "match",
     "turn/disable-and-imprison": "match",
+    "turn/emergency-exit-at-the-end-of-the-turn": "match",
     "turn/emergency-exit-on-stealth-rock-during-double-switch": "match",
     "turn/future-sight-ends-the-battle": "match",
     "turn/gigaton-hammer-cannot-be-used-twice-in-a-row": "match",
