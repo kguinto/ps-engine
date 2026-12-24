@@ -337,7 +337,7 @@ pub enum OrderOf {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Visibility {
     /// Everyone, in the log: HP, stat stages, status, fainting, switching, a change of
-    /// forme, abilities, items and conditions.
+    /// forme, abilities, items and most conditions.
     Log,
     /// Only its Pokémon's player, in Showdown's request: PP, disabled moves, being
     /// trapped, what the last Pokémon on the field isn't told, whether it can Mega
@@ -345,7 +345,8 @@ pub enum Visibility {
     Player,
     /// Nobody: notes Showdown keeps for later checks, such as the recorded Speed, the
     /// last move, whether it worked, attackers, the ability's own state, turns on the
-    /// field and the numbers of effects' states.
+    /// field, the numbers of effects' states, and the silent conditions: those none of
+    /// whose own handlers writes a line, such as `stall`.
     Internal,
 }
 
@@ -367,10 +368,9 @@ impl Change {
             | Self::Ability { .. }
             | Self::ItemUsedUp { .. }
             | Self::ItemLost { .. }
-            | Self::ItemGiven { .. }
-            // Some conditions are silent, such as `stall`; each will say so once the
-            // conditions' hooks have one table (#286).
-            | Self::Condition { .. } => Visibility::Log,
+            | Self::ItemGiven { .. } => Visibility::Log,
+            // Each condition says, as some are silent, such as `stall`.
+            Self::Condition { state, .. } => state.visibility(),
             Self::Pp { .. }
             | Self::Disabled { .. }
             | Self::Trapped { .. }

@@ -35,6 +35,7 @@
 use std::borrow::Cow;
 
 use super::{AttackHooks, Usable};
+use crate::Visibility;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::{
@@ -68,6 +69,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

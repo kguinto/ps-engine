@@ -14,6 +14,7 @@
 //! will hold when it shouldn't.
 
 use super::ConditionHooks;
+use crate::Visibility;
 
 /// What the condition does beyond disabling moves.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
@@ -21,5 +22,7 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: true,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };

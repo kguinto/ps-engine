@@ -5,6 +5,7 @@
 //! turn, with its sub-order 5, and says so when it ends.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::conditions::{ConditionHooks, ConditionResidual, SideCondition, Tailwind};
 
 /// How many turns it lasts.
@@ -30,5 +31,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: Some(super::side_condition::end),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };

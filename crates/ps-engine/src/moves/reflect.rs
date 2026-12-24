@@ -7,6 +7,7 @@
 use ps_data::MoveCategory;
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::conditions::{ConditionHooks, ConditionResidual, Reflect, SideCondition};
 use crate::damage::screens;
 use crate::effects::{Hooks, ModifyDamage};
@@ -16,7 +17,9 @@ use crate::effects::{Hooks, ModifyDamage};
 pub(crate) const EVENTS: Hooks = Hooks {
     any_modify_damage: Some(ModifyDamage {
         priority: 0,
-        run: |battle, _, hit, landed| screens::weaken(battle, hit, landed, MoveCategory::Physical),
+        run: |battle, holder, hit, landed| {
+            screens::weaken(battle, holder, hit, landed, MoveCategory::Physical)
+        },
     }),
     ..Hooks::NONE
 };
@@ -42,5 +45,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: Some(super::side_condition::end),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };

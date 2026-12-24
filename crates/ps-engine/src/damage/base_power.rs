@@ -43,6 +43,9 @@ pub(super) fn base_power(
             ));
         }
     }
+    // Showdown would also find the attacker's side's conditions' `onBasePower`, and any
+    // side's `onAnyBasePower`, but no side's condition has either, so no side's
+    // conditions are asked. One that gets one needs `on_side` here.
     found.extend(event_runner::on_field(
         battle,
         Handler::BasePower,
@@ -59,8 +62,7 @@ pub(super) fn base_power(
         if aura && effects.contains(&handler.effect) {
             return Ok(ControlFlow::Continue(()));
         }
-        let holder = handler.pokemon().unwrap_or(hit.user);
-        if let Some(by) = (handler.hook)(battle, holder, hit, modifier)? {
+        if let Some(by) = (handler.hook)(battle, handler.holder, hit, modifier)? {
             modifier = modifier.chain(by);
             effects.push(handler.effect);
         }

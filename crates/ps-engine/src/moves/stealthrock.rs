@@ -12,6 +12,7 @@
 //! but Champions has no Heavy-Duty Boots.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, SideCondition, StealthRock};
@@ -32,6 +33,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

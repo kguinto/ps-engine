@@ -9,6 +9,7 @@
 //! the counter goes and the move fails.
 
 use super::ConditionHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, Stall, Volatile};
 use crate::{EffectMoment, Moment, MoveId, PokemonId, Question, RollId, StepError};
@@ -19,6 +20,8 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };
 

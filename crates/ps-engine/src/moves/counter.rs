@@ -16,6 +16,7 @@
 //! immunity and accuracy still apply.
 
 use super::AttackHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Counter, Volatile};
 use crate::damage::Hit;
@@ -58,6 +59,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: true,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };
 

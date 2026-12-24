@@ -18,6 +18,7 @@
 use std::borrow::Cow;
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, SideCondition, ToxicSpikes};
 use crate::grounded::Grounded;
@@ -59,6 +60,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

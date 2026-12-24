@@ -23,6 +23,7 @@
 //! (`effects/abilities/cursedbody.rs`).
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Disable, Volatile};
 use crate::trace::Bearer;
@@ -91,6 +92,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: Some(end),
     no_copy: true,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

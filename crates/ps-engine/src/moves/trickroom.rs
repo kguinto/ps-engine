@@ -6,6 +6,7 @@
 //! sub-order is 1, the terrain's 7), and says so when it ends.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::trace::Bearer;
@@ -38,6 +39,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: Some(crate::conditions::counts_down(27, 1)),
     end: Some(end),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

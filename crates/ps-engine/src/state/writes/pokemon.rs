@@ -6,7 +6,7 @@ use ps_data::Patch;
 
 use crate::attacked_by::Attacker;
 use crate::battle::Battle;
-use crate::conditions::StartOrder;
+use crate::conditions::{StartOrder, Writer};
 use crate::pokemon::{AbilityState, Trapping, Unseen};
 use crate::{AbilityId, BoostStat, Change, ItemId, OrderOf, PokemonId, SpeciesId};
 
@@ -190,10 +190,11 @@ impl Battle<'_> {
     }
 
     /// Takes away what lasts only while a Pokémon is on the field, as it leaves:
-    /// Showdown's `clearVolatile` (`Pokemon::leave_field`).
-    pub(crate) fn write_left_field(&mut self, pokemon: PokemonId) {
+    /// Showdown's `clearVolatile` (`Pokemon::leave_field`). It takes away its conditions,
+    /// so it takes a [`Writer`]: only `conditions/lifecycle.rs` calls it.
+    pub(crate) fn write_left_field(&mut self, pokemon: PokemonId, key: Writer) {
         let shown = self.tracing().then(|| self.pokemon_ref(pokemon));
-        self.state.pokemon_mut(pokemon).leave_field();
+        self.state.pokemon_mut(pokemon).leave_field(key);
         if let Some(pokemon) = shown {
             self.trace_change(|_| Change::LeftField { pokemon });
         }

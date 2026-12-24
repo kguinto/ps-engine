@@ -17,6 +17,7 @@
 //! Baton Pass passes it on (`moves/batonpass.rs`).
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::changes::HealedBy;
@@ -61,6 +62,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: Some(|battle, holder| {
         battle.add_activate(holder, Arg::Effect(Effect::Move(id())));
         false

@@ -11,7 +11,9 @@ pub(super) const HOOKS: Hooks = Hooks {
     any_modify_damage: Some(ModifyDamage {
         priority: 0,
         run: |_, holder, hit, _| {
-            let ally = hit.target != holder && hit.target.side == holder.side;
+            let ally = holder
+                .pokemon()
+                .is_some_and(|holder| hit.target != holder && hit.target.side == holder.side);
             Ok(ally.then_some(Modifier::THREE_QUARTERS))
         },
     }),

@@ -16,6 +16,7 @@
 //! Its rolls are named after its holder's position: `t3:p2a:confusion:turns`,
 //! `t3:p2a:confusion:hurts-itself` and `t3:p2a:confusion:damage`.
 
+use crate::Visibility;
 use ps_data::StatIdExceptHp;
 
 use super::{ConditionHooks, Confusion, Volatile};
@@ -35,6 +36,7 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     end: None,
     // Showdown's confusion has no `noCopy`: Baton Pass passes it on.
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

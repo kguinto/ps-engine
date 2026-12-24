@@ -26,6 +26,7 @@
 
 use std::borrow::Cow;
 
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, MustRecharge, Volatile};
 use crate::{Arg, LineKind, Pokemon, PokemonId, StepError};
@@ -40,6 +41,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

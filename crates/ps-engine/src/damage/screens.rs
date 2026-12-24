@@ -12,23 +12,28 @@ use super::{Hit, Landed};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::ModifierResult;
+use crate::trace::Bearer;
 use crate::{AbilityId, GameType, StepError};
 
-/// What a screen on the target's side does to a hit from someone else, against attacks
-/// of `category`: Reflect physical ones, Light Screen special ones, unless it's a
-/// critical hit. It's ×2732/4096 in doubles and half in singles. Only a screen on the
-/// target's side is asked (`final_modifiers.rs`).
+/// What a screen on `holder`, a side, does to a hit from someone else on that side,
+/// against attacks of `category`: Reflect physical ones, Light Screen special ones,
+/// unless it's a critical hit. It's ×2732/4096 in doubles and half in singles. Every
+/// side's screens are asked (`final_modifiers.rs`), and each checks the target is on its
+/// side, as Showdown's does.
 ///
 /// # Errors
 ///
 /// If the user's Infiltrator would get through it, which isn't ported.
 pub(crate) fn weaken(
     battle: &Battle<'_>,
+    holder: Bearer,
     hit: &Hit<'_>,
     landed: Landed,
     category: MoveCategory,
 ) -> ModifierResult {
-    if hit.usable.data.category != category || hit.user == hit.target || landed.crit {
+    let on_its_side = holder == Bearer::Side(hit.target.side);
+    if !on_its_side || hit.usable.data.category != category || hit.user == hit.target || landed.crit
+    {
         return Ok(None);
     }
     let infiltrator = AbilityId::new("infiltrator").expect("an ability");

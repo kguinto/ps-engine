@@ -22,6 +22,7 @@
 use ps_data::MoveCategory;
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Taunt, Volatile};
 use crate::trace::Bearer;
@@ -74,6 +75,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: Some(end),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

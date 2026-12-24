@@ -67,7 +67,13 @@ pub(crate) struct Hook {
     pub run: fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>,
 }
 
-/// The moments an effect acts at, each called with its holder.
+/// The moments an effect acts at, each called with its holder. The hooks that a slot's,
+/// a side's or the field's condition answers through the event runner
+/// (`event_runner.rs`), so far [`BasePower`] and [`ModifyDamage`], are called with a
+/// [`Bearer`], which is a Pokémon for an ability, an item or a Pokémon's condition; the
+/// rest with the Pokémon, so only an ability's, an item's or a Pokémon's condition's
+/// table may set them: a runner event that reads one of those from another kind of
+/// table has to give it a `Bearer` first.
 #[derive(Clone, Copy)]
 pub(crate) struct Hooks {
     /// Its holder comes onto the field: Showdown's `onStart`, run during `SwitchIn`.
@@ -192,9 +198,9 @@ pub(crate) struct ModifyDamage {
     /// Showdown's `onModifyDamagePriority`, `onSourceModifyDamagePriority` or
     /// `onAnyModifyDamagePriority`.
     pub priority: i8,
-    /// The multiplier, if it changes anything, given the hit and what the calculation
-    /// has found of it. A condition on a side is called with the hit's target.
-    pub run: fn(&mut Battle<'_>, PokemonId, &Hit<'_>, Landed) -> ModifierResult,
+    /// The multiplier, if it changes anything, given its holder, the hit and what the
+    /// calculation has found of it.
+    pub run: fn(&mut Battle<'_>, Bearer, &Hit<'_>, Landed) -> ModifierResult,
 }
 
 /// How an effect changes its holder's critical-hit stage, given and returned.
@@ -294,8 +300,8 @@ pub(crate) struct BasePower {
     pub priority: i8,
     /// The multiplier, if it changes anything, for a hit by the attacker, called with
     /// the holder, the hit and the multiplier the effects before it made together,
-    /// which Technician needs. A condition on the field is called with the attacker.
-    pub run: fn(&Battle<'_>, PokemonId, &Hit<'_>, Modifier) -> ModifierResult,
+    /// which Technician needs.
+    pub run: fn(&Battle<'_>, Bearer, &Hit<'_>, Modifier) -> ModifierResult,
 }
 
 /// What an effect does at the end of the turn, and when. Lower orders go first.

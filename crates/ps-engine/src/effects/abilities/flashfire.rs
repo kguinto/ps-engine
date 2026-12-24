@@ -14,6 +14,7 @@
 //! on the field, goes, saying nothing, when it leaves, and isn't passed on by Baton Pass
 //! (Showdown's `noCopy`). Mold Breaker would ignore the ability, but isn't ported.
 
+use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, FlashFire, Volatile};
@@ -56,6 +57,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: true,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

@@ -13,6 +13,7 @@
 use ps_data::StatIdExceptHp;
 
 use super::{MoveHooks, Usable};
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::trace::Bearer;
@@ -45,6 +46,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: Some(crate::conditions::counts_down(27, 5)),
     end: Some(end),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

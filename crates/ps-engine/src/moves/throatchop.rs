@@ -20,6 +20,7 @@
 //! condition on, as Showdown has no `noCopy` for it.
 
 use super::AttackHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, ThroatChop, Volatile};
 use crate::trace::Bearer;
@@ -69,6 +70,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         }
     }),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

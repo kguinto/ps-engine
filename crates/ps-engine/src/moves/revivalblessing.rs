@@ -11,6 +11,7 @@
 
 use super::MoveHooks;
 use crate::PokemonId;
+use crate::Visibility;
 use crate::conditions::{ConditionHooks, ConditionResidual, RevivalBlessing, SlotCondition};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -47,5 +48,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     end: None,
     no_copy: false,
+    // It has no line of its own.
+    visibility: Visibility::Internal,
     drag_out: None,
 };

@@ -29,7 +29,7 @@
 use super::{
     ConditionHooks, ConditionKind, ConditionResidual, ConditionValue, Conditions, DragOut,
     EffectState, PseudoWeather, SideCondition, SlotCondition, StartOrder, Terrain, Volatile,
-    Weather,
+    Weather, Writer,
 };
 use ps_data::SelfSwitch;
 
@@ -128,21 +128,26 @@ impl Battle<'_> {
     ) {
         let (id, hooks) = (condition.id(), condition.hooks());
         let state = self.new_state(condition, duration, hooks, true);
-        self.state.side_conditions_mut(side).push(state);
+        self.state
+            .side_conditions_mut(side, Writer::new())
+            .push(state);
         self.trace_condition(At::Side(side, id), ConditionChange::Started);
     }
 
     /// Changes the state of a condition on a side that's there, as Toxic Spikes' layers,
-    /// keeping when it started and the turns it has left.
+    /// keeping when it started and the turns it has left. It's recorded only if the state
+    /// differs.
     pub(crate) fn change_side_condition(&mut self, side: SideId, condition: SideCondition) {
         let id = condition.id();
         let state = self
             .state
-            .side_conditions_mut(side)
+            .side_conditions_mut(side, Writer::new())
             .find_mut(id)
             .expect("it's there");
-        state.condition = condition;
-        self.trace_condition(At::Side(side, id), ConditionChange::Changed);
+        if state.condition != condition {
+            state.condition = condition;
+            self.trace_condition(At::Side(side, id), ConditionChange::Changed);
+        }
     }
 
     /// Starts a condition on a slot, which isn't there yet.
@@ -154,7 +159,9 @@ impl Battle<'_> {
     ) {
         let (id, hooks) = (condition.id(), condition.hooks());
         let state = self.new_state(condition, duration, hooks, true);
-        self.state.slot_conditions_mut(position).push(state);
+        self.state
+            .slot_conditions_mut(position, Writer::new())
+            .push(state);
         self.trace_condition(At::Slot(position, id), ConditionChange::Started);
     }
 
@@ -169,18 +176,25 @@ impl Battle<'_> {
         let (id, hooks) = (condition.id(), condition.hooks());
         let on_field = self.state.position(pokemon).is_some();
         let state = self.new_state(condition, duration, hooks, on_field);
-        self.state.volatiles_mut(pokemon).push(state);
+        self.state.volatiles_mut(pokemon, Writer::new()).push(state);
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
     }
 
     /// Changes the state of a condition on a Pokémon, as Metronome's count, if it has it.
+    /// It's recorded only if the state differs.
     pub(crate) fn change_volatile(&mut self, pokemon: PokemonId, condition: Volatile) {
         let id = condition.id();
-        let Some(state) = self.state.volatiles_mut(pokemon).find_mut(id) else {
+        let Some(state) = self
+            .state
+            .volatiles_mut(pokemon, Writer::new())
+            .find_mut(id)
+        else {
             return;
         };
-        state.condition = condition;
-        self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
+        if state.condition != condition {
+            state.condition = condition;
+            self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Changed);
+        }
     }
 
     /// Changes the state and the turns left of a condition on a Pokémon that's there,
@@ -197,7 +211,7 @@ impl Battle<'_> {
             duration.is_none() || condition.hooks().lasts,
             "{id} doesn't last a number of turns"
         );
-        let volatiles = self.state.volatiles_mut(pokemon);
+        let volatiles = self.state.volatiles_mut(pokemon, Writer::new());
         let state = volatiles.find_mut(id).expect("it's there");
         state.condition = condition;
         state.duration = duration;
@@ -237,7 +251,7 @@ impl Battle<'_> {
             .collect();
         for copy in copies {
             let id = copy.condition.id();
-            self.state.volatiles_mut(to).push(copy);
+            self.state.volatiles_mut(to, Writer::new()).push(copy);
             self.trace_condition(At::Volatile(to, id), ConditionChange::Copied);
         }
     }
@@ -247,7 +261,7 @@ impl Battle<'_> {
     /// loses the rest of what lasts only while it's on the field (`Pokemon::leave_field`).
     pub(crate) fn leave_field(&mut self, pokemon: PokemonId) {
         super::trapped::unlink(self, pokemon);
-        self.write_left_field(pokemon);
+        self.write_left_field(pokemon, Writer::new());
     }
 
     /// Changes the state of a condition on a Pokémon, if it's there, as Confusion counts
@@ -259,7 +273,11 @@ impl Battle<'_> {
         change: impl FnOnce(&mut Volatile),
     ) {
         let tracing = self.tracing();
-        let Some(state) = self.state.volatiles_mut(pokemon).find_mut(id) else {
+        let Some(state) = self
+            .state
+            .volatiles_mut(pokemon, Writer::new())
+            .find_mut(id)
+        else {
             return;
         };
         // Only copied to compare when the trace is on, as the other writes do.
@@ -285,13 +303,17 @@ impl Battle<'_> {
                 self.state.field.pseudo_weather.remove(condition.id());
             }
             At::Side(side, id) => {
-                self.state.side_conditions_mut(side).remove(id);
+                self.state
+                    .side_conditions_mut(side, Writer::new())
+                    .remove(id);
             }
             At::Slot(position, id) => {
-                self.state.slot_conditions_mut(position).remove(id);
+                self.state
+                    .slot_conditions_mut(position, Writer::new())
+                    .remove(id);
             }
             At::Volatile(pokemon, id) => {
-                self.state.volatiles_mut(pokemon).remove(id);
+                self.state.volatiles_mut(pokemon, Writer::new()).remove(id);
             }
         }
         self.trace_change(|battle| Change::Condition {
@@ -342,14 +364,14 @@ impl Battle<'_> {
         for side in SideId::ALL {
             let info = self.state.side(side);
             all.extend(
-                info.conditions
+                info.conditions()
                     .iter()
                     .map(|state| At::Side(side, state.condition.id())),
             );
             for &slot in self.state.slots() {
                 let position = Position::new(side, slot);
                 all.extend(
-                    info.slots[slot.index()]
+                    info.slot_conditions(slot)
                         .iter()
                         .map(|state| At::Slot(position, state.condition.id())),
                 );
@@ -405,9 +427,13 @@ impl Battle<'_> {
             At::PseudoWeather(condition) => {
                 find(&field.pseudo_weather, condition.id(), |c| c.hooks())
             }
-            At::Side(side, id) => find(&self.state.side(side).conditions, id, SideCondition::hooks),
+            At::Side(side, id) => {
+                find(self.state.side(side).conditions(), id, SideCondition::hooks)
+            }
             At::Slot(position, id) => find(
-                &self.state.side(position.side).slots[position.slot.index()],
+                self.state
+                    .side(position.side)
+                    .slot_conditions(position.slot),
                 id,
                 SlotCondition::hooks,
             ),
@@ -428,15 +454,15 @@ impl Battle<'_> {
                 .find_mut(condition.id())
                 .map(|s| &mut s.duration),
             At::Side(side, id) => state
-                .side_conditions_mut(side)
+                .side_conditions_mut(side, Writer::new())
                 .find_mut(id)
                 .map(|s| &mut s.duration),
             At::Slot(position, id) => state
-                .slot_conditions_mut(position)
+                .slot_conditions_mut(position, Writer::new())
                 .find_mut(id)
                 .map(|s| &mut s.duration),
             At::Volatile(pokemon, id) => state
-                .volatiles_mut(pokemon)
+                .volatiles_mut(pokemon, Writer::new())
                 .find_mut(id)
                 .map(|s| &mut s.duration),
         }
@@ -491,11 +517,14 @@ impl Battle<'_> {
             At::Side(side, id) => self
                 .state
                 .side(side)
-                .conditions
+                .conditions()
                 .find(id)
                 .cloned()
                 .map(ConditionValue::Side),
-            At::Slot(position, id) => self.state.side(position.side).slots[position.slot.index()]
+            At::Slot(position, id) => self
+                .state
+                .side(position.side)
+                .slot_conditions(position.slot)
                 .find(id)
                 .cloned()
                 .map(ConditionValue::Slot),
@@ -507,5 +536,43 @@ impl Battle<'_> {
                 .cloned()
                 .map(ConditionValue::Volatile),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::conditions::Substitute;
+    use crate::{Rolls, TraceEvent, sample_battle};
+
+    #[test]
+    fn a_change_to_the_same_state_is_not_recorded() {
+        let holder = PokemonId {
+            side: SideId::P1,
+            index: 0,
+        };
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), true);
+        let substitute = |hp| Volatile::Substitute(Substitute { hp });
+        battle.start_volatile(holder, substitute(50), None);
+        battle.change_volatile(holder, substitute(50));
+        battle.change_volatile(holder, substitute(20));
+        let changed = std::mem::take(&mut battle.recorder)
+            .finish()
+            .into_iter()
+            .filter(|event| {
+                matches!(
+                    event,
+                    TraceEvent::Change {
+                        change: Change::Condition {
+                            what: ConditionChange::Changed,
+                            ..
+                        },
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(changed, 1);
     }
 }

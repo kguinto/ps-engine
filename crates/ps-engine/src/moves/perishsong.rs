@@ -24,6 +24,7 @@
 //! Baton Pass passes the condition on, as Showdown has no `noCopy` for it.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, PerishSong, Volatile};
 use crate::hit_steps::try_hit_stops;
@@ -113,6 +114,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         }
     }),
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

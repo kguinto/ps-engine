@@ -11,6 +11,7 @@
 //! started is used even if it was the last one.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Torment, Volatile};
 use crate::{Arg, Effect, MoveId, PokemonId};
@@ -47,6 +48,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: true,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

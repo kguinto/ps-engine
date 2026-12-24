@@ -11,6 +11,7 @@
 //! side has no one to bring in.
 
 use super::MoveHooks;
+use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ChillyReception, ConditionHooks, Volatile, Weather};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
@@ -37,6 +38,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     residual: None,
     end: None,
     no_copy: false,
+    visibility: Visibility::Log,
     drag_out: None,
 };
 

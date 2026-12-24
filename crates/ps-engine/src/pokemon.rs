@@ -18,7 +18,7 @@ use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
 use crate::attacked_by::Attacker;
-use crate::conditions::{Conditions, StartOrder, Status, Volatile};
+use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
 use crate::spec::SpecProblem;
 use crate::{
     AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId, StatsTable,
@@ -448,8 +448,8 @@ impl Pokemon {
         self.base_ability = base_ability;
     }
 
-    /// Its conditions, which only `conditions/lifecycle.rs` can change.
-    pub(crate) const fn volatiles_mut(&mut self) -> &mut Conditions<Volatile> {
+    /// Its conditions, to change: only `conditions/` can make the [`Writer`] it takes.
+    pub(crate) const fn volatiles_mut(&mut self, _: Writer) -> &mut Conditions<Volatile> {
         &mut self.volatiles
     }
 
@@ -501,8 +501,9 @@ impl Pokemon {
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
     /// `clearVolatile`. Its ability goes back to the one it normally has, and its
-    /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it.
-    pub(crate) fn leave_field(&mut self) {
+    /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it. It loses its
+    /// conditions, so it takes a [`Writer`], which only `conditions/` can make.
+    pub(crate) fn leave_field(&mut self, _: Writer) {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();
         self.ability = self.base_ability;

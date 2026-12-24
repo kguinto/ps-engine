@@ -18,6 +18,9 @@ pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {
         priority: 21,
         run: |battle, holder, hit, _| {
+            let Some(holder) = holder.pokemon() else {
+                return Ok(None);
+            };
             let boosted = hit.usable.data.has_sheer_force_boost == Some(true);
             let dropped = drops_side_effects(battle, holder, hit.usable.data);
             Ok((boosted || dropped).then_some(Modifier::of(5325)))
