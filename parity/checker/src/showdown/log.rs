@@ -5,8 +5,10 @@
 //! that side sees, then the one everyone else sees.
 //!
 //! Showdown names an effect on its own by its name (`White Herb`), and after `[from]`
-//! with its kind (`item: White Herb`). Terrain is the exception: its lines name it with
-//! its kind, as `move: Electric Terrain`.
+//! with its kind (`item: White Herb`). Lines about a field or side name a move with its
+//! kind, as `move: Electric Terrain`, and a few lines of other kinds do too. The checker
+//! only applies a default per line kind: where Showdown differs for one effect, the
+//! engine says so with `Arg::BareEffect` or `Arg::KindedEffect`.
 //!
 //! Pokémon are named as they were when the line was written, from the state after the
 //! step for what can't change: their names, genders and whether they're shiny.

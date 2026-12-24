@@ -52,7 +52,7 @@ impl Battle<'_> {
         self.add(LineKind::Activate, args);
     }
 
-    /// Says a condition started on a Pokémon: `-start|pokemon|what`.
+    /// Says a volatile condition started on a Pokémon: `-start|pokemon|what`.
     pub(crate) fn add_start(&mut self, pokemon: PokemonId, what: Arg) {
         let args = vec![self.pokemon_arg(pokemon), what];
         self.add(LineKind::VolatileStart, args);

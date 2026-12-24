@@ -53,7 +53,9 @@ pub enum Arg {
     /// writes one.
     Effect(Effect),
     /// An effect written without its kind where lines of its kind usually give it: Showdown
-    /// writes `Reflect`, not `move: Reflect`, as it starts and ends.
+    /// writes `Reflect`, not `move: Reflect`, as it starts and ends. Where lines choose
+    /// between the two for a kind of effect, such as a side condition's, a function beside
+    /// them does, like `named` in `moves/side_condition.rs`.
     BareEffect(Effect),
     /// An effect written with its kind where lines of its kind usually leave it out.
     KindedEffect(Effect),
