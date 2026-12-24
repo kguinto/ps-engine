@@ -16,10 +16,10 @@
 //! the move before Metronome counts (`move_result.rs` asks it first).
 
 use super::{At, ConditionHooks, Metronome, Volatile};
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::Gathered;
-use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::{Effect, ItemId, PokemonId, two_turn};
 

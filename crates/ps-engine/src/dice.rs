@@ -13,6 +13,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::arithmetic::{self, random};
 use crate::{
     EffectName, Odds, Position, Rest, RollId, RollOption, RollRecord, RollValue, Rolls, StepError,
 };
@@ -188,7 +189,10 @@ impl<'a> Dice<'a> {
                 Rest::Likeliest => (likeliest, None),
                 Rest::List(_) => {
                     let number = self.number()?;
-                    (random(number, denominator) < numerator, Some(number))
+                    (
+                        arithmetic::chance(number, numerator, denominator),
+                        Some(number),
+                    )
                 }
             }
         };
@@ -318,7 +322,12 @@ impl<'a> Dice<'a> {
                 Rest::Likeliest => (likeliest.clone(), None),
                 Rest::List(_) => {
                     let number = self.number()?;
-                    (list[random(number, len) as usize].clone(), Some(number))
+                    (
+                        arithmetic::sample(number, list)
+                            .expect("the list has something in it")
+                            .clone(),
+                        Some(number),
+                    )
                 }
             }
         };
@@ -388,11 +397,6 @@ impl<'a> Dice<'a> {
             unused: unused.into_iter().collect(),
         }
     }
-}
-
-/// Showdown's `random(n)`: a result from 0 up to, but not including, `n`.
-const fn random(number: u32, n: u32) -> u32 {
-    ((number as u64 * n as u64) >> 32) as u32
 }
 
 /// The numbers that make [`Dice::shuffle`] turn `start` into `end`.

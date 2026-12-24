@@ -80,6 +80,7 @@
 //! ```
 
 mod accuracy;
+mod arithmetic;
 mod ask;
 mod attack;
 mod attacked_by;
@@ -106,7 +107,6 @@ mod hit_steps;
 mod id;
 mod log;
 mod mega;
-mod modifier;
 mod move_checks;
 mod move_result;
 mod moves;

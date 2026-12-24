@@ -6,10 +6,10 @@
 
 use crate::PokemonId;
 use crate::TypeName;
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::{Hooks, ModifyStat};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_atk: Some(ModifyStat {

@@ -13,6 +13,7 @@
 //! the battle instead (`moves.rs`): Showdown forces targets out only after it has acted
 //! on all of them, which this doesn't do.
 
+use crate::arithmetic::hp_share_rounded;
 use crate::attack;
 use crate::battle::Battle;
 use crate::drag;
@@ -93,7 +94,7 @@ fn apply(
             return Ok(());
         }
         // Showdown rounds to the nearest, halves up, and heals at least 1.
-        let amount = ((max * numerator * 2 + denominator) / (denominator * 2)).max(1);
+        let amount = hp_share_rounded(max, numerator, denominator);
         let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
         battle.set_hp(target, healed);
         let line = vec![

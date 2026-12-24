@@ -15,6 +15,7 @@
 
 use super::field::counts_down;
 use super::{ConditionHooks, ConditionKind, Terrain};
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects::Residual;
 use crate::grounded::Grounded;
@@ -61,7 +62,11 @@ fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
     if hp == 0 || hp >= max {
         return;
     }
-    battle.set_hp(pokemon, hp.saturating_add((max / 16).max(1)).min(max));
+    let healed = (u32::from(hp) + hp_share(max, 1, 16)).min(u32::from(max));
+    battle.set_hp(
+        pokemon,
+        u16::try_from(healed).expect("it's at most the maximum"),
+    );
     let from = Arg::Effect(Terrain::GrassyTerrain.effect());
     let args = vec![
         Arg::Pokemon(battle.pokemon_ref(pokemon)),

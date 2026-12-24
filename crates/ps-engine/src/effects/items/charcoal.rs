@@ -2,8 +2,8 @@
 //! Helping Hand and the terrain (`damage/base_power.rs`).
 
 use crate::TypeName;
+use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hooks};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {

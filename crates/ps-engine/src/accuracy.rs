@@ -10,9 +10,9 @@
 
 use ps_data::{Accuracy, Ohko};
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects;
-use crate::modifier::Modifier;
 use crate::moves::{self, Usable};
 use crate::{AbilityId, BoostStat, MoveTarget, PokemonId, StepError, TypeName};
 

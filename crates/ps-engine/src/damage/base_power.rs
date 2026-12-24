@@ -12,11 +12,11 @@
 
 use super::Hit;
 use super::steps::{Steps, changed};
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{Charge, Gem, HelpingHand};
 use crate::effects;
 use crate::grounded::Grounded;
-use crate::modifier::Modifier;
 use crate::{ConditionId, Effect, MoveId, PokemonId, TypeName};
 
 /// The move's power, after effects that change it, as Showdown's `BasePower` event:

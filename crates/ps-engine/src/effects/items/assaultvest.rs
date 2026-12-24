@@ -4,8 +4,8 @@
 
 use ps_data::MoveCategory;
 
+use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyStat};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     modify_special_defense: Some(ModifyStat {

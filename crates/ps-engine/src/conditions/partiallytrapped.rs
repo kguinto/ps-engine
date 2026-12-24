@@ -30,6 +30,7 @@
 //! nothing (Klutz, Embargo, Magic Room) can change, as none is ported.
 
 use super::{At, ConditionHooks, ConditionResidual, PartiallyTrapped, Volatile};
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::trace::Bearer;
 use crate::{
@@ -159,7 +160,7 @@ fn hurt(battle: &mut Battle<'_>, holder: PokemonId) {
         return;
     }
     let max = u32::from(battle.state.pokemon(holder).stats().hp);
-    let amount = (max / u32::from(state.divisor)).max(1);
+    let amount = hp_share(max, 1, u32::from(state.divisor));
     battle.damage_by_partial_trap(holder, amount, state.by_move);
 }
 

@@ -7,9 +7,9 @@ use std::borrow::Cow;
 use ps_data::MoveCategory;
 
 use super::Hit;
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{LightScreen, Reflect};
-use crate::modifier::Modifier;
 use crate::{AbilityId, Effect, GameType, MoveId, StepError};
 
 /// What a screen on the target's side does to a hit from someone else, as Reflect's and

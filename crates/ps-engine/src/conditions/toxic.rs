@@ -7,6 +7,7 @@
 //! (`conditions/status_operations.rs`). Poison and Steel types can't be poisoned
 //! (`type_chart.rs`), nor a Pokémon with Immunity (`side_effects.rs`).
 
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::conditions::Status;
 use crate::effects::Residual;
@@ -36,7 +37,7 @@ fn hurt(battle: &mut Battle<'_>, holder: PokemonId) {
     let Some(Status::Toxic(toxic)) = pokemon.status_condition() else {
         return;
     };
-    let amount = u32::from((pokemon.stats().hp / 16).max(1)) * u32::from(toxic.stage);
+    let amount = hp_share(pokemon.stats().hp, 1, 16) * u32::from(toxic.stage);
     let effect = Effect::Condition(status_condition(StatusId::Psn));
     battle.damage(holder, amount, Some((effect, holder)));
 }

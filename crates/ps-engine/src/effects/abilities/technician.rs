@@ -5,8 +5,8 @@
 //! multiplier made so far would leave it, which only an effect at the same priority
 //! could have changed.
 
+use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hooks};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {

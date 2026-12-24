@@ -17,9 +17,9 @@ use std::borrow::Cow;
 use ps_data::Accuracy;
 
 use crate::accuracy;
+use crate::arithmetic::Modifier;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
-use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::{AbilityId, BoostStat, Effect, Moment, PokemonId, Question, RollId, StepError};
 

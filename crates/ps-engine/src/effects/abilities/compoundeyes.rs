@@ -3,8 +3,8 @@
 //! Showdown's `onSourceModifyAccuracy`, at priority -1. It doesn't change a one-hit
 //! knockout move's, which ignores changes to accuracy, or a move's that can't miss.
 
+use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyAccuracy};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_accuracy: Some(ModifyAccuracy {

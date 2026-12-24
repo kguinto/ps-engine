@@ -3,8 +3,8 @@
 //! A burn doesn't halve the damage of its holder's physical moves either, which
 //! `damage.rs` checks for, as Showdown's `modifyDamage` does.
 
+use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyStat};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     modify_atk: Some(ModifyStat {

@@ -14,7 +14,7 @@
 // next, since that's where a mistake would show. It also tries the lowest and
 // highest numbers.
 //
-// The Rust tests in parity/checker/src/arithmetic.rs check the engine against
+// The Rust tests in crates/ps-engine/src/arithmetic.rs check the engine against
 // this output. The output is committed, so those tests don't need Node or
 // Showdown. Run this script again only if Showdown changes how it converts
 // numbers.

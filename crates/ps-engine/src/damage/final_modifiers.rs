@@ -13,10 +13,10 @@
 //! `damage.rs` applies the result once.
 
 use super::{Hit, screens};
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::metronome;
 use crate::effects;
-use crate::modifier::Modifier;
 use crate::{Effect, PokemonId, StepError};
 
 /// What the final modifiers make together, and the effects that changed the damage.

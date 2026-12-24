@@ -71,10 +71,10 @@ pub(crate) use flashfire::{CONDITION as FLASH_FIRE_CONDITION, took as flash_fire
 pub(crate) use sheerforce::drops_side_effects;
 
 use super::Hooks;
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::damage::Hit;
-use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::stat_changes::Attempt;
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, Tag, TypeName};
