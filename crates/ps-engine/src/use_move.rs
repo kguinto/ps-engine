@@ -93,7 +93,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if battle.state.pokemon(user).hp() == 0 {
         return Ok(());
     }
-    let usable = moves::usable(battle, id)?;
+    let mut usable = moves::usable(battle, id)?;
     move_result::begin(battle, user);
     // Showdown's active move, which Mold Breaker makes ignore others' abilities until
     // the action ends (`turn.rs` clears it).
@@ -128,7 +128,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let occurrence = battle.count_use(position, name);
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
     let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
-    modify_move::run(battle, &usable, user)?;
+    modify_move::run(battle, &mut usable, user)?;
     write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {

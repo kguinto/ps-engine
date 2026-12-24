@@ -284,12 +284,15 @@ pub(crate) fn charge(id: MoveId) -> Option<Charge> {
 }
 
 /// A ported move's own hook table, for the moments the event runner runs
-/// (`event_runner.rs`), such as its `onModifyMove` (`modify_move.rs`).
+/// (`event_runner.rs`), such as its `onModifyMove` (`modify_move.rs`) and its
+/// `onTryImmunity` (`hit_immunity.rs`).
 pub(crate) fn events(id: MoveId) -> &'static Hooks {
     if struggle::is(id) {
-        &struggle::EVENTS
-    } else {
-        &Hooks::NONE
+        return &struggle::EVENTS;
+    }
+    match id.as_str() {
+        "block" | "meanlook" => &meanlook::EVENTS,
+        _ => &Hooks::NONE,
     }
 }
 
@@ -307,16 +310,6 @@ pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     }
 }
 
-/// A ported move's own check that it can affect a target, called with the target, as
-/// Showdown's `onTryImmunity`: Mean Look's and Block's, which a Ghost type is immune to.
-/// If not, the target is immune (`hit_immunity.rs`).
-pub(crate) fn try_immunity(id: MoveId) -> Option<fn(&Battle<'_>, PokemonId) -> bool> {
-    match id.as_str() {
-        "block" | "meanlook" => Some(meanlook::try_immunity),
-        _ => None,
-    }
-}
-
 /// A move the engine can use: its data, and what it does beyond that.
 pub(crate) struct Usable {
     pub id: MoveId,
@@ -328,10 +321,37 @@ pub(crate) struct Usable {
     /// same-type bonus, every type takes it normally, and nothing that acts on a type acts
     /// on it.
     pub kind: Option<TypeName>,
-    /// Whether the target's types can't make it immune: Showdown's `ignoreImmunity`,
-    /// which is a status move's unless its data says otherwise. Future Sight ignores
-    /// them as it's used, but not as it lands (`moves/futuresight.rs`).
-    pub ignores_immunity: bool,
+    /// Which types the target's types can't make it immune to: Showdown's
+    /// `ignoreImmunity`, from its data, which `onModifyMove` handlers such as Scrappy's
+    /// can change (`modify_move.rs`). Future Sight ignores them as it's used, but not as
+    /// it lands (`moves/futuresight.rs`).
+    pub ignored_immunity: IgnoredImmunity,
+}
+
+/// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum IgnoredImmunity {
+    /// Every type's: `true`, as a status move's is unless its data says otherwise.
+    All,
+    /// None: `false`.
+    None,
+    /// Normal's and Fighting's, as Scrappy's `onModifyMove` makes a move ignore that
+    /// ignored none: `{ Normal: true, Fighting: true }`.
+    NormalAndFighting,
+}
+
+impl Usable {
+    /// Whether the target's types can't make it immune to the move, of its type:
+    /// Showdown's check of `ignoreImmunity` in `runImmunity`.
+    pub(crate) const fn ignores_immunity(&self, kind: TypeName) -> bool {
+        match self.ignored_immunity {
+            IgnoredImmunity::All => true,
+            IgnoredImmunity::None => false,
+            IgnoredImmunity::NormalAndFighting => {
+                matches!(kind, TypeName::Normal | TypeName::Fighting)
+            }
+        }
+    }
 }
 
 /// The move, if the engine can use it.
@@ -433,9 +453,16 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         hooks,
         attack: attack_hooks,
         kind: (!struggle::is(id)).then_some(data.r#type),
-        ignores_immunity: data
+        // Showdown fills it in as it loads the move, so Scrappy finds a status move's
+        // already ignoring every type's.
+        ignored_immunity: if data
             .ignore_immunity
-            .unwrap_or(data.category == MoveCategory::Status),
+            .unwrap_or(data.category == MoveCategory::Status)
+        {
+            IgnoredImmunity::All
+        } else {
+            IgnoredImmunity::None
+        },
     })
 }
 

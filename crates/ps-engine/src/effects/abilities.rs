@@ -80,6 +80,7 @@ use crate::conditions::Weather;
 use crate::damage::Hit;
 use crate::moves::Usable;
 use crate::stat_changes::Attempt;
+use crate::status_immunity::{Immunity, ImmunityTo};
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, TypeName};
 
 /// What an ability does, or `None` if it isn't ported.
@@ -199,6 +200,13 @@ fn blocks_intimidate(battle: &mut Battle<'_>, holder: PokemonId, attempt: &mut A
 fn sunny(battle: &Battle<'_>) -> bool {
     battle.state.field().weather_is(Weather::SunnyDay)
 }
+
+/// Sand Veil's and Sand Force's `onImmunity`: a sandstorm doesn't hurt their holder
+/// (`status_immunity.rs`).
+const SANDSTORM_IMMUNITY: Immunity = Immunity {
+    priority: 0,
+    run: |_, _, _, to| to == ImmunityTo::Sandstorm,
+};
 
 /// Volt Absorb's, Lightning Rod's and Storm Drain's `onTryHit`: a move of their type
 /// aimed at their holder by someone else does nothing to it. `act` says whether the

@@ -24,8 +24,9 @@
 //! holder's or a foe's moves are checked for being disabled (`onDisableMove`,
 //! `onFoeDisableMove`) and whether it or a foe can switch out is worked out
 //! (`onTrapPokemon`, `onFoeTrapPokemon`, `onFoeMaybeTrapPokemon`), as Showdown asks
-//! what its holder is locked into (`onLockMove`), and as its holder goes to use a move
-//! (`onBeforeMove`) and just before the move's line (`onModifyMove`). After a move, a
+//! what its holder is locked into (`onLockMove`), as its holder goes to use a move
+//! (`onBeforeMove`) and just before the move's line (`onModifyMove`), and as it's checked
+//! for being immune to a status or a sandstorm's harm (`onImmunity`). After a move, a
 //! condition on its user can act among them too, as Charge ends (`onAfterMove`,
 //! Showdown's sub-order 2 for a condition, before abilities and items). Some act only
 //! in a calculation, such as Choice Scarf on Speed or Prankster on priority, and have
@@ -34,11 +35,11 @@
 //! calculation's moments, the moment a Pokémon is about to hit a target
 //! (`onSourceTryPrimaryHit`), the check for disabled moves (`disable_move.rs`), the
 //! work-out of who is trapped (`trap_pokemon.rs`), the question of a lock
-//! (`options/lock.rs`), the moments before a move (`move_checks.rs`,
-//! `modify_move.rs`), eating and taking items (`held_items.rs`) and healing
-//! (`try_heal.rs`) are run by the event runner (`event_runner.rs`), which puts every
-//! effect's handlers in Showdown's order; the other moments are still run where they
-//! happen.
+//! (`options/lock.rs`), the moments before a move (`move_checks.rs`, `modify_move.rs`),
+//! the check for immunity (`status_immunity.rs`), eating and taking items
+//! (`held_items.rs`) and healing (`try_heal.rs`) are run by the event runner
+//! (`event_runner.rs`), which puts every effect's handlers in Showdown's order; the
+//! other moments are still run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -229,8 +230,15 @@ pub(crate) struct Hooks {
     pub before_move: Option<crate::move_checks::BeforeMove>,
     /// Its holder, or for a move its user, is about to use a move, just before its `move`
     /// line: Showdown's `onModifyMove`, run by the event runner (`modify_move.rs`), for
-    /// the handlers that say something. Called with a [`Bearer`].
+    /// the handlers ported there, which may change the move. Called with a [`Bearer`].
     pub modify_move: Option<crate::modify_move::ModifyMove>,
+    /// A move's own check that it can affect a target, before accuracy: Showdown's
+    /// `onTryImmunity`, run alone (`hit_immunity.rs`). Only a move's table sets it.
+    pub try_immunity: Option<crate::hit_immunity::TryImmunity>,
+    /// Its holder is checked for being immune to a status or a weather's harm:
+    /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
+    /// with a [`Bearer`].
+    pub immunity: Option<crate::status_immunity::Immunity>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -472,6 +480,8 @@ impl Hooks {
         after_sub_damage: None,
         before_move: None,
         modify_move: None,
+        try_immunity: None,
+        immunity: None,
     };
 }
 

@@ -8,8 +8,9 @@
 //! third.
 //!
 //! They react fastest first. A sandstorm takes a sixteenth of the HP of each that isn't
-//! a Rock, Ground or Steel type and has neither Sand Veil nor Sand Force; then each one's
-//! abilities and items react (Showdown's `onWeather`), as Solar Power does in the sun.
+//! a Rock, Ground or Steel type and that no effect makes immune, as Sand Veil does (the
+//! `Immunity` event, `status_immunity.rs`); then each one's abilities and items react
+//! (Showdown's `onWeather`), as Solar Power does in the sun.
 //! Showdown puts the weather between a Pokémon's own conditions (sub-order 2), which
 //! would react before it, and its ability and item (7 and 8), but none of those
 //! conditions reacts to weather. One knocked out faints once the weather is done
@@ -17,17 +18,21 @@
 //!
 //! How long a weather lasts is worked out as it starts, from its setter's item
 //! (`changes.rs`).
+//!
+//! The sun also keeps a Pokémon from being frozen: its `onImmunity`, which the event
+//! runner runs from its hook table ([`SUN_EVENTS`]) as a status is about to start
+//! (`set_status.rs`).
 
 use super::{ConditionHooks, ConditionKind, ConditionResidual, Weather};
 use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
-use crate::effects;
+use crate::effects::{self, Hooks};
 use crate::speed::{self, Precedence, Ranked};
+use crate::status_immunity::{self, Immunity, ImmunityTo};
 use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Effect, Handler, LineKind, PokemonId, Question, RollId, StepError, Tag,
-    TypeName,
+    Arg, Effect, Handler, LineKind, PokemonId, Question, RollId, StatusId, StepError, Tag, TypeName,
 };
 
 /// What every weather does.
@@ -79,7 +84,7 @@ fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), 
             let own = effects::of(battle, *id)
                 .iter()
                 .any(|(_, hooks)| hooks.weather.is_some());
-            battle.state.pokemon(*id).hp() > 0 && ((sand && hurt_by_sandstorm(battle, *id)) || own)
+            battle.state.pokemon(*id).hp() > 0 && ((sand && hurt_ahead(battle, *id)) || own)
         })
         .map(|(position, id)| {
             let speed = battle.state.pokemon(id).recorded_speed();
@@ -93,7 +98,7 @@ fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), 
     }
     for position in battle.speed_sort(reacting, name)? {
         let id = battle.state.at(position).expect("it's on the field");
-        if sand && hurt_by_sandstorm(battle, id) {
+        if sand && hurt_by_sandstorm(battle, id)? {
             sandstorm_hurts(battle, id);
         }
         for (effect, hooks) in effects::of(battle, id) {
@@ -108,20 +113,48 @@ fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), 
     Ok(())
 }
 
-/// Whether a sandstorm hurts a Pokémon: not a Rock, Ground or Steel type, and without
-/// Sand Veil or Sand Force.
-fn hurt_by_sandstorm(battle: &Battle<'_>, id: PokemonId) -> bool {
+/// Whether a sandstorm hurts a Pokémon: it has HP left, isn't a Rock, Ground or Steel
+/// type, and no effect makes it immune, as Showdown's `spreadDamage` asks
+/// `runStatusImmunity`.
+fn hurt_by_sandstorm(battle: &mut Battle<'_>, id: PokemonId) -> Result<bool, StepError> {
+    if !hurt_by_types(battle, id) {
+        return Ok(false);
+    }
+    Ok(!status_immunity::made_immune(
+        battle,
+        id,
+        ImmunityTo::Sandstorm,
+    )?)
+}
+
+/// Whether a sandstorm will hurt a Pokémon, asked before it hurts anyone, so the
+/// `Immunity` event isn't run (nor traced) twice.
+fn hurt_ahead(battle: &Battle<'_>, id: PokemonId) -> bool {
+    hurt_by_types(battle, id) && !status_immunity::immune_ahead(battle, id, ImmunityTo::Sandstorm)
+}
+
+/// Whether a Pokémon has HP left and its types don't keep a sandstorm from hurting it:
+/// Rock, Ground and Steel types are immune.
+fn hurt_by_types(battle: &Battle<'_>, id: PokemonId) -> bool {
     let pokemon = battle.state.pokemon(id);
     let immune = pokemon
         .types()
         .iter()
         .any(|t| matches!(t, TypeName::Rock | TypeName::Ground | TypeName::Steel));
-    let ability = pokemon.ability();
-    let shielded = ["sandveil", "sandforce"]
-        .iter()
-        .any(|id| ability == AbilityId::new(id).expect("an ability"));
-    pokemon.hp() > 0 && !immune && !shielded
+    pokemon.hp() > 0 && !immune
 }
+
+/// What the sun does at the moments the event runner runs: its `onImmunity`, which keeps
+/// a Pokémon from being frozen. Showdown asks whether the weather is in effect for the
+/// Pokémon, which Utility Umbrella would change, but it isn't in Champions, and Cloud
+/// Nine and Air Lock, which aren't ported.
+pub(super) const SUN_EVENTS: Hooks = Hooks {
+    immunity: Some(Immunity {
+        priority: 0,
+        run: |_, _, _, to| to == ImmunityTo::Status(StatusId::Frz),
+    }),
+    ..Hooks::NONE
+};
 
 /// A sandstorm takes a sixteenth of a Pokémon's HP.
 fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) {
