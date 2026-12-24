@@ -1,6 +1,9 @@
 //! The steps that decide whether a move reaches each of its targets: Showdown's
-//! `hitStepTryHitEvent`, `hitStepTypeImmunity`, `hitStepAccuracy` and
-//! `hitStepBreakProtect`, in that order.
+//! `hitStepInvulnerabilityEvent`, `hitStepTryHitEvent`, `hitStepTypeImmunity`,
+//! `hitStepAccuracy` and `hitStepBreakProtect`, in that order.
+//!
+//! First, a target in the middle of a two-turn move, such as Bounce, dodges most moves
+//! (`two_turn.rs`), which is written as a miss, as for accuracy below.
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A status move's own check that it
@@ -33,6 +36,7 @@ use crate::hit_immunity;
 use crate::modifier::Modifier;
 use crate::moves::{self, Usable};
 use crate::trace::Holding;
+use crate::two_turn;
 use crate::{
     AbilityId, Arg, BoostStat, Effect, LineKind, MoveId, MoveTarget, PokemonId, RollId, StepError,
     Tag, TypeName,
@@ -52,6 +56,15 @@ pub(crate) fn reached(
     spread: bool,
     name: impl Fn(&Battle<'_>, PokemonId) -> RollId,
 ) -> Result<Vec<PokemonId>, StepError> {
+    let mut in_reach = Vec::new();
+    for &target in targets {
+        if two_turn::dodges(battle, usable, user, target) {
+            miss(battle, user, target, spread);
+        } else {
+            in_reach.push(target);
+        }
+    }
+    let targets = &in_reach[..];
     // Showdown's `TryHit` event, target by target: Psychic Terrain at priority 4, then
     // Protect at 3, then the targets' effects, as Sturdy does for a one-hit knockout move.
     let mut tried = Vec::new();
@@ -103,19 +116,25 @@ pub(crate) fn reached(
             reached.push(target);
             continue;
         }
-        if !spread {
-            battle.attr_last_move(Tag::Miss, None);
-        }
-        let args = vec![
-            Arg::Pokemon(battle.pokemon_ref(user)),
-            Arg::Pokemon(battle.pokemon_ref(target)),
-        ];
-        battle.add(LineKind::Miss, args);
+        miss(battle, user, target, spread);
     }
     if usable.data.breaks_protect == Some(true) {
         break_protection(battle, usable, &reached)?;
     }
     Ok(reached)
+}
+
+/// Writes that the move missed a target: `[miss]` on its `move` line, unless it's a
+/// spread move, then `-miss`.
+fn miss(battle: &mut Battle<'_>, user: PokemonId, target: PokemonId, spread: bool) {
+    if !spread {
+        battle.attr_last_move(Tag::Miss, None);
+    }
+    let args = vec![
+        Arg::Pokemon(battle.pokemon_ref(user)),
+        Arg::Pokemon(battle.pokemon_ref(target)),
+    ];
+    battle.add(LineKind::Miss, args);
 }
 
 /// Whether Psychic Terrain stops the move at a target, as its `onTryHit`, and says so if
@@ -300,9 +319,23 @@ fn accuracy(
     Ok(Some(accuracy))
 }
 
+/// Whether Showdown's `TryHit` event, run on its own, stops a move at a target, having
+/// said why: Psychic Terrain, then Protect, then the target's effects, as in the steps
+/// above. Perish Song runs it for each Pokémon on the field (`moves/perishsong.rs`).
+pub(crate) fn try_hit_stops(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<bool, StepError> {
+    Ok(psychic_terrain_stops(battle, usable, user, target)
+        || protect_stops(battle, usable, user, target)?
+        || !try_hit_effects(battle, usable, user, target)?)
+}
+
 /// Whether the target's effects let a move go on to hit it: Showdown's `onTryHit` on
 /// the target, by priority.
-pub(crate) fn try_hit_effects(
+fn try_hit_effects(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,

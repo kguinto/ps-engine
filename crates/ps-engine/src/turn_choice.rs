@@ -18,7 +18,8 @@
 //! choice. Showdown checks those last, after the move itself.
 //!
 //! A Pokémon that has to recharge can only choose Recharge, as its first move
-//! (`recharge.rs`).
+//! (`recharge.rs`), and one striking with a two-turn move only that move, aimed where it
+//! was aimed as it charged (`two_turn.rs`).
 //!
 //! A switch is refused as invalid if there's no Pokémon in that place, it's already on
 //! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
@@ -39,6 +40,7 @@ use crate::pokemon::Trapped;
 use crate::recharge;
 use crate::reveal;
 use crate::send_out::SwitchAction;
+use crate::two_turn;
 use crate::use_move::{Chosen, MoveAction};
 use crate::{Choices, GameType, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError};
 
@@ -220,7 +222,10 @@ fn read_slot(
     // In singles, a move that would need a target in doubles can be left without one.
     let doubles = battle.state.game_type() == GameType::Doubles;
     if recharge::must(pokemon) {
-        return read_recharge(position, user, choice);
+        return read_locked(position, user, Chosen::Recharge, None, choice);
+    }
+    if let Some((id, target)) = two_turn::locked(pokemon) {
+        return read_locked(position, user, Chosen::Move(id), target, choice);
     }
     let usable = |index: usize| {
         pokemon
@@ -343,27 +348,30 @@ fn read_struggle(
     }
 }
 
-/// The choice of a Pokémon that has to recharge, whose only option is Recharge, as its
-/// first move with no target. Showdown takes it before looking at Mega Evolution, so a
-/// choice to Mega Evolve too is taken, and the Mega Evolution left out.
-fn read_recharge(
+/// The choice of a Pokémon that's locked into recharging or a two-turn move's strike,
+/// whose only option is its first move with no target, aimed at `target`. Showdown takes
+/// it before looking at Mega Evolution, so a choice to Mega Evolve too is taken, and the
+/// Mega Evolution left out.
+fn read_locked(
     position: Position,
     user: PokemonId,
+    id: Chosen,
+    target: Option<Position>,
     choice: SlotChoice,
 ) -> Result<MoveAction, StepError> {
     let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
     match choice {
         SlotChoice::Move { index, .. } if index > 0 => Err(invalid(format!(
-            "it has to recharge, so it doesn't have a move {}",
+            "it's locked, so it doesn't have a move {}",
             index + 1
         ))),
         SlotChoice::Move {
             target: Some(_), ..
-        } => Err(invalid("Recharge can't be given a target".to_owned())),
+        } => Err(invalid("a locked move can't be given a target".to_owned())),
         SlotChoice::Move { .. } | SlotChoice::Default => Ok(MoveAction {
             user,
-            id: Chosen::Recharge,
-            target: None,
+            id,
+            target,
             mega: false,
         }),
         SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),

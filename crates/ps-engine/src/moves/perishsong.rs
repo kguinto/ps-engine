@@ -2,16 +2,17 @@
 //! third turn after this one, unless it leaves the field first.
 //!
 //! It's aimed at the whole field, and its code is the field's `onHitField`. It goes
-//! through the Pokémon on the field that haven't fainted, in the order of the field. A
-//! Pokémon whose abilities or items stop the move as it's about to hit (Showdown's
-//! `TryHit` event, `hit_steps.rs`) is passed over, as one already counting down is.
-//! Showdown's Soundproof would stop it this way, and isn't ported. Each of the rest gets
-//! the condition, with `-start|p1a: Gengar|perish3|[silent]`; Showdown writes that line
-//! even if something stops the condition starting, which nothing the engine has does.
-//! Then, if any got it, `-fieldactivate|move: Perish Song` once. It fails if no one got
-//! it and no one stopped it. Showdown first asks each Pokémon whether it's out of reach
-//! (the `Invulnerability` event), which only a move that takes its user off the field
-//! for a turn, such as Fly, answers, and none is ported.
+//! through the Pokémon on the field that haven't fainted, in the order of the field. One
+//! out of reach in the middle of a two-turn move, such as Bounce, dodges it, written
+//! `-miss|p1a: Gengar|p2a: Noivern` (Showdown's `Invulnerability` event, `two_turn.rs`).
+//! One the move is stopped at as it's about to hit (the `TryHit` event, `hit_steps.rs`:
+//! Psychic Terrain against a Perish Song sped up by Prankster, or the Pokémon's
+//! abilities and items) is passed over, as is one already counting down. Showdown's
+//! Soundproof would stop it this way, and isn't ported. Each of the rest gets the
+//! condition, with `-start|p1a: Gengar|perish3|[silent]`; Showdown writes that line even
+//! if something stops the condition starting, which nothing the engine has does. Then,
+//! if any got it, `-fieldactivate|move: Perish Song` once. It fails if no one got it,
+//! dodged it or stopped it.
 //!
 //! The condition lasts 4 turns. It counts down in step 24 of the end of the turn, by its
 //! holder's recorded speed (`end_of_turn.rs`), saying the turns left as it does:
@@ -25,9 +26,10 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, PerishSong, Volatile};
-use crate::hit_steps::try_hit_effects;
+use crate::hit_steps::try_hit_stops;
 use crate::moves::usable;
 use crate::trace::Holding;
+use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 
 /// How many turns it lasts.
@@ -48,7 +50,16 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             if battle.fainted(pokemon) {
                 continue;
             }
-            if !try_hit_effects(battle, &perish_song, user, pokemon)? {
+            if two_turn::dodges(battle, &perish_song, user, pokemon) {
+                let args = vec![
+                    Arg::Pokemon(battle.pokemon_ref(user)),
+                    Arg::Pokemon(battle.pokemon_ref(pokemon)),
+                ];
+                battle.add(LineKind::Miss, args);
+                worked = true;
+                continue;
+            }
+            if try_hit_stops(battle, &perish_song, user, pokemon)? {
                 worked = true;
                 continue;
             }

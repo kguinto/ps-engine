@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 
 use ps_engine::{
     AbilityId, ActiveOptions, Arg, BattleSpec, BattleState, Choices, Gender, ItemId, LineKind,
-    LogEntry, MoveId, NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId,
-    Request, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable,
-    StepError, step,
+    Locked, LogEntry, MoveId, NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position,
+    RegulationId, Request, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice,
+    SpeciesId, StatsTable, StepError, step,
 };
 
 fn set(moves: &[&str]) -> PokemonSet {
@@ -132,7 +132,7 @@ fn hyper_beam_leaves_its_user_only_recharge_then_a_turn_spent_recharging() {
     let (state, log) = hyper_beam(&[]);
     assert!(kinds(&log).contains(&LineKind::MustRecharge));
     let options = p1a_options(&state);
-    assert!(options.recharge && options.moves.is_empty());
+    assert!(options.locked == Some(Locked::Recharge) && options.moves.is_empty());
     // Told it's trapped, though player 1 has someone to switch to.
     assert!(options.trapped && !options.maybe_trapped);
 
@@ -162,7 +162,7 @@ fn hyper_beam_leaves_its_user_only_recharge_then_a_turn_spent_recharging() {
     assert_eq!(turn.state.pokemon(P1A).moves()[0].pp, hyper_beam_pp);
     // It can choose its moves again.
     let options = p1a_options(&turn.state);
-    assert!(!options.recharge && !options.trapped);
+    assert!(options.locked.is_none() && !options.trapped);
     assert_eq!(options.moves.len(), 2);
 }
 
@@ -170,14 +170,14 @@ fn hyper_beam_leaves_its_user_only_recharge_then_a_turn_spent_recharging() {
 fn leaving_the_choice_to_showdown_recharges() {
     let (state, _) = hyper_beam(&[]);
     let turn = step(&state, &p1_chooses(SlotChoice::Default), Rolls::likeliest()).unwrap();
-    assert!(!p1a_options(&turn.state).recharge);
+    assert!(p1a_options(&turn.state).locked.is_none());
 }
 
 #[test]
 fn a_hyper_beam_that_misses_needs_no_recharge() {
     let (state, log) = hyper_beam(&[("t1:p1a:hyperbeam:p2a:accuracy", RollValue::Happens(false))]);
     assert!(!kinds(&log).contains(&LineKind::MustRecharge));
-    assert!(!p1a_options(&state).recharge);
+    assert!(p1a_options(&state).locked.is_none());
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn a_pokemon_that_has_to_recharge_isnt_offered_mega_evolution() {
     assert!(p1a_options(&state).can_mega);
     let (state, _) = hyper_beam_from(&state, &[]);
     let options = p1a_options(&state);
-    assert!(options.recharge && !options.can_mega);
+    assert!(options.locked == Some(Locked::Recharge) && !options.can_mega);
     // Asking to Mega Evolve with Recharge is taken, and the Mega Evolution left out, as
     // Showdown takes the lock first.
     let mega_recharge = SlotChoice::Move {

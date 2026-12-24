@@ -185,12 +185,15 @@ impl Battle<'_> {
     /// Electric Terrain keeps sleep and Yawn off grounded Pokémon, and Misty Terrain
     /// every status and confusion. Each says so for a move with no side effects, or
     /// Yawn; Misty Terrain for a status move rather than any move. Neither works on a
-    /// Pokémon in the middle of Fly or the like, which isn't ported.
+    /// Pokémon in the middle of a two-turn move such as Bounce (`two_turn.rs`).
     fn terrain_refuses(&mut self, attempt: &Attempt) -> Option<Refusal> {
         let field = self.state.field();
         let electric = field.terrain_is(Terrain::ElectricTerrain);
         let misty = field.terrain_is(Terrain::MistyTerrain);
-        if !(electric || misty) || self.grounded(attempt.target) != Grounded::Yes {
+        if !(electric || misty)
+            || self.grounded(attempt.target) != Grounded::Yes
+            || crate::two_turn::semi_invulnerable(self.state.pokemon(attempt.target))
+        {
             return None;
         }
         let terrain = if electric {
