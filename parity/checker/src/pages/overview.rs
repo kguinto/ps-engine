@@ -10,7 +10,7 @@ use std::fmt::Write;
 use ps_engine::Porting;
 
 use super::battles::table;
-use super::levels;
+use super::coverage_levels;
 use super::{Contents, Entry, Main};
 use crate::coverage::Coverage;
 use crate::exercised::{Effect, Exercised};
@@ -30,7 +30,7 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
         section: Section::Overview,
         top: "",
         body: &body,
-        style: &format!("{}{TWO}", levels::STYLE),
+        style: &format!("{}{TWO}", coverage_levels::STYLE),
         script: "",
     }
     .html()

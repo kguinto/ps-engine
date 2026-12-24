@@ -10,8 +10,8 @@
 use std::fmt::Write;
 
 use super::Contents;
+use super::coverage_levels::{self, Total};
 use super::effects::missed_code;
-use super::levels::{self, Total};
 use super::not_counted::{self, Part};
 use super::outcomes;
 use crate::coverage::Coverage;
@@ -65,7 +65,7 @@ pub(super) fn page(contents: &Contents<'_>) -> String {
         section: Section::BattleEngine,
         top: "",
         body: &body,
-        style: &format!("{}{STYLE}{}", levels::STYLE, not_counted::STYLE),
+        style: &format!("{}{STYLE}{}", coverage_levels::STYLE, not_counted::STYLE),
         script: "",
     }
     .html()
@@ -82,7 +82,7 @@ fn body(coverage: &Coverage) -> String {
          there, and how much of that is verified: run by scenarios the engine matches from \
          start to end.</p>{}",
         escape(&commit),
-        levels::strip(
+        coverage_levels::strip(
             "How far the battle engine has got",
             &[
                 Total {
