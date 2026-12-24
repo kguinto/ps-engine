@@ -22,7 +22,7 @@
 use super::AttackHooks;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, ThroatChop, Volatile};
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 use ps_data::MoveFlag;
 
@@ -58,8 +58,8 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         run: None,
         unported: None,
     }),
-    end: Some(|battle, holding, effect| {
-        if let Holding::Pokemon(holder) = holding {
+    end: Some(|battle, bearer, effect| {
+        if let Bearer::Pokemon(holder) = bearer {
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(holder)),
                 Arg::Effect(effect),

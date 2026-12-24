@@ -9,6 +9,9 @@
 //!
 //! Showdown's condition also fails to start on a Pokémon with Focus Energy's, and Psych
 //! Up and Costar copy it; none of those are ported.
+//!
+//! In Champions the move has the sound flag, which will matter once Soundproof is
+//! ported: it keeps sound moves from landing, an ally's included.
 
 use super::MoveHooks;
 use crate::conditions::{ConditionHooks, DragonCheer, Volatile};

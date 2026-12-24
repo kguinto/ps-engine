@@ -9,8 +9,8 @@
 //! off a Ghost type themselves, as Mean Look's `onTryImmunity` does.
 //!
 //! As each turn starts, `trapped` traps its holder openly, unless it's a Ghost type
-//! (`trapping.rs`), as its `onTrapPokemon`. Neither condition does anything else, and Baton Pass passes neither
-//! on (`noCopy`).
+//! (`trapping.rs`), as its `onTrapPokemon`. Neither condition does anything else, and
+//! Baton Pass passes neither on (`noCopy`).
 //!
 //! Both end when either Pokémon leaves the field, by switching or fainting, with no line:
 //! Showdown's `clearVolatile` unlinks each condition it takes away

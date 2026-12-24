@@ -14,7 +14,7 @@ but much else isn't supported yet.
 | `crates/ps-engine` | The engine. Knows nothing about Showdown's text formats |
 | `crates/ps-engine/effects-with-code.txt` | The effects Showdown has code for, so the engine can tell one it hasn't ported from one with nothing to port. Written by `cargo xtask parity coverage`; never edit it by hand |
 | `parity` | Everything for checking the engine against Showdown. Its README explains how |
-| `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and how it turns random numbers into results |
+| `parity/checker` | The `parity` crate. Compares the engine with recordings of Showdown. Holds everything about Showdown's text formats, and a copy of how Showdown turns a random number into a result, which its tests check against Showdown (the engine does that itself) |
 | `parity/checker/tests/arithmetic.json` | Showdown's output, for tests. Written by `parity/harness`; never edit it by hand |
 | `parity/checker/tests/example` | A scenario, its recording and the recording's trace, for the checker's tests. The recording and trace are written by `parity/harness`; never edit them by hand |
 | `parity/files` | The `parity-files` crate. Where parity's files are, and how to read the two written by hand. `xtask` and `parity` share it, so it can't depend on `ps-engine` |
@@ -120,7 +120,9 @@ again. A scenario that has matched must keep matching.
   and never reads the clock, files or environment.
 - **Roll names are unstable until the first release.** Saved data refers to
   them, so rename or remove one only on purpose, and say why in a
-  `## Roll names changed` section of the PR body (CI fails without it). To be
+  `## Roll names changed` section of the PR body (CI fails without it). CI reads
+  the body from the event, so adding the section later doesn't re-run the check,
+  and neither does "Re-run jobs": push a commit, or close and reopen the PR. To be
   revisited after the first release. `crates/ps-engine/src/rolls.rs` describes
   them, and `crates/ps-engine/roll-names.txt` lists them: add a line for a new
   one.

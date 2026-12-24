@@ -6,7 +6,8 @@
 //! many turns it has hurt for, which sets how much it hurts next, and sleep keeps how many
 //! more moves it stops. Poison and freeze aren't ported. What each does is in its own file
 //! (`paralysis.rs`, `conditions/burn.rs`, `conditions/toxic.rs`, `conditions/sleep.rs`);
-//! only `conditions/lifecycle.rs` changes a Pokémon's status.
+//! only `conditions/status_operations.rs` changes a Pokémon's status, not
+//! `conditions/lifecycle.rs`, whose operations are for the other conditions.
 
 use serde::{Deserialize, Serialize};
 

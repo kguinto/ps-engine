@@ -1,5 +1,5 @@
 {
-  "about": "Effect Spore sometimes paralyses it when a Pokémon touches the one that has it",
+  "about": "Effect Spore sometimes paralyzes it when a Pokémon touches the one that has it",
   "subjects": ["ability:effectspore"],
   "expect": [
     "|-status|p2a: Machamp|par|[from] ability: Effect Spore|[of] p1a: Vileplume"

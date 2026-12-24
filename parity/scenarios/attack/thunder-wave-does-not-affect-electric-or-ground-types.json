@@ -1,5 +1,5 @@
 {
-  "about": "Thunder Wave doesn't affect Electric types, which can't be paralysed, or Ground types, which are immune to Electric moves",
+  "about": "Thunder Wave doesn't affect Electric types, which can't be paralyzed, or Ground types, which are immune to Electric moves",
   "expect": [
     "|move|p1a: Rotom|Thunder Wave|p2a: Jolteon\n|-immune|p2a: Jolteon",
     "|move|p1b: Raichu|Thunder Wave|p2b: Garchomp\n|-immune|p2b: Garchomp"

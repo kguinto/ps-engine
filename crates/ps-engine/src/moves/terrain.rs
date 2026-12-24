@@ -2,10 +2,10 @@
 //! Psychic Terrain.
 //!
 //! Each sets its terrain for 5 turns, or 8 if its user holds Terrain Extender, replacing
-//! any other, and says so (`-fieldstart|move: Misty Terrain`), as Showdown's
-//! `setTerrain` (`changes.rs`). It fails if its terrain is there already. What the
-//! terrains do is where it's worked out (`conditions/terrain.rs`,
-//! `damage/base_power.rs`, `hit_steps.rs`), and Electric and Misty Terrain keeping statuses and conditions off
+//! any other, and says so (`-fieldstart|move: Misty Terrain`), as Showdown's `setTerrain`
+//! (`changes.rs`). It fails if its terrain is there already. What the terrains do is
+//! where it's worked out (`conditions/terrain.rs`, `damage/base_power.rs`,
+//! `hit_steps.rs`), and Electric and Misty Terrain keeping statuses and conditions off
 //! grounded Pokémon is with the other guards, before Safeguard (`status_guards.rs`).
 
 use super::MoveHooks;

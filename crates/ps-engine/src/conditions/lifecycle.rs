@@ -33,7 +33,7 @@ use super::{
 use ps_data::SelfSwitch;
 
 use crate::battle::Battle;
-use crate::trace::{ConditionChange, Holding};
+use crate::trace::{Bearer, ConditionChange};
 use crate::{Change, Effect, PokemonId, Position, SideId};
 
 /// Where a condition is, and which it is.
@@ -55,12 +55,12 @@ pub(crate) enum At {
 
 impl At {
     /// What it's on.
-    pub(crate) const fn holding(self) -> Holding {
+    pub(crate) const fn bearer(self) -> Bearer {
         match self {
-            Self::Weather | Self::Terrain | Self::PseudoWeather(_) => Holding::Field,
-            Self::Side(side, _) => Holding::Side(side),
-            Self::Slot(position, _) => Holding::Slot(position),
-            Self::Volatile(pokemon, _) => Holding::Pokemon(pokemon),
+            Self::Weather | Self::Terrain | Self::PseudoWeather(_) => Bearer::Field,
+            Self::Side(side, _) => Bearer::Side(side),
+            Self::Slot(position, _) => Bearer::Slot(position),
+            Self::Volatile(pokemon, _) => Bearer::Pokemon(pokemon),
         }
     }
 }
@@ -291,7 +291,7 @@ impl Battle<'_> {
             }
         }
         self.trace_change(|battle| Change::Condition {
-            on: battle.holder(at.holding()),
+            on: battle.holder(at.bearer()),
             effect: was.effect,
             what: ConditionChange::Ended,
             left: None,
@@ -316,7 +316,7 @@ impl Battle<'_> {
         }
         self.remove_condition(at);
         if let Some(end) = was.hooks.end {
-            end(self, at.holding(), was.shown_as);
+            end(self, at.bearer(), was.shown_as);
         }
         false
     }
@@ -464,7 +464,7 @@ impl Battle<'_> {
             return;
         };
         self.trace_change(|battle| Change::Condition {
-            on: battle.holder(at.holding()),
+            on: battle.holder(at.bearer()),
             effect: now.effect,
             what,
             left: now.duration,

@@ -1,5 +1,5 @@
 {
-  "about": "In sun, Leaf Guard stops Nuzzle paralysing its holder without a message, and makes its own Rest fail",
+  "about": "In sun, Leaf Guard stops Nuzzle paralyzing its holder without a message, and makes its own Rest fail",
   "subjects": ["ability:leafguard"],
   "expect": [
     "|-status|p1b: Snorlax|par",

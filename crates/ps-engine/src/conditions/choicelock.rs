@@ -7,6 +7,11 @@
 //! disabled, and the lock ends if the item isn't a Choice item any more or the Pokémon
 //! doesn't know the move (`next_turn.rs`). It lasts until then, or until its holder
 //! leaves the field.
+//!
+//! Showdown neither disables the other moves nor refuses them when its holder is
+//! `ignoringItem`, which Klutz, Embargo and Magic Room cause. Once one of those is
+//! ported, `next_turn.rs` and the check before a move need the same test, or the lock
+//! will hold when it shouldn't.
 
 use super::ConditionHooks;
 

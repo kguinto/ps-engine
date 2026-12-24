@@ -1,5 +1,5 @@
 {
-  "about": "A Pokémon that must recharge after Hyper Beam, and is paralysed, loses its turn to the recharge",
+  "about": "A Pokémon that must recharge after Hyper Beam, and is paralyzed, loses its turn to the recharge",
   "subjects": [
     "condition:mustrecharge",
     "condition:par"

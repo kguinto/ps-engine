@@ -930,7 +930,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/magician-takes-life-orb | unported: ability: Magician |
 | ability/magma-armor-blocks-freeze | unported: ability: Magma Armor |
 | ability/magma-armor-cures-freeze | unported: ability: Magma Armor |
-| ability/marvel-scale-raises-defense-when-paralysed | match |
+| ability/marvel-scale-raises-defense-when-paralyzed | match |
 | ability/marvel-scale-when-statused | unported: move: Facade |
 | ability/mega-launcher-boosts-pulses | unported: ability: Mega Launcher |
 | ability/mega-sol-hides-sun-from-leaf-guard | unported: item: Meganiumite |
@@ -1077,7 +1077,7 @@ Of the effects that Showdown has code for: **Ported:** the engine does it. **Unp
 | ability/stamina-raises-defense | unported: ability: Stamina |
 | ability/stance-change-by-move | unported: ability: Stance Change |
 | ability/stance-change-not-for-ditto | unported: ability: Stance Change |
-| ability/static-paralyses | unported: ability: Static |
+| ability/static-paralyzes | unported: ability: Static |
 | ability/steadfast-raises-speed-on-flinch | unported: ability: Steadfast |
 | ability/steely-spirit-boosts-both | unported: ability: Steely Spirit |
 | ability/stench-adds-nothing-to-dark-pulse | unported: ability: Stench |

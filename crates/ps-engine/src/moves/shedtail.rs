@@ -2,7 +2,8 @@
 //! switches out, and the Pokémon that comes in gets the substitute and nothing else.
 //!
 //! Before anything, Showdown's `onTryHit` checks, writing its own line and stopping the
-//! move without `[still]`:
+//! move without `[still]`. The engine checks in `hit`, which comes to the same for a move
+//! that targets its user:
 //!
 //! - its user's side has no one to bring in: `-fail|p1a: Sceptile`. Showdown also fails
 //!   it for a Pokémon in Commander's mouth, which isn't ported;

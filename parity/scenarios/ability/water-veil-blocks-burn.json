@@ -1,5 +1,5 @@
 {
-  "about": "A Pokémon with Water Veil can't be burned, but can be paralysed",
+  "about": "A Pokémon with Water Veil can't be burned, but can be paralyzed",
   "subjects": ["ability:waterveil"],
   "expect": [
     "|-immune|p1a: Dondozo|[from] ability: Water Veil",

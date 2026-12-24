@@ -345,6 +345,10 @@ fn aimed(
 /// They're asked fastest first, then by when their abilities started, and the first
 /// that can draws it, with no roll (Showdown's `compareRedirectOrder`). A move that
 /// keeps its target whatever happens, or a Pledge move, isn't drawn.
+///
+/// It reads the move's type from its data. Electrify, Liquid Voice and Weather Ball
+/// change a move's type first (Showdown's `ModifyType` event), so once they're ported
+/// this needs the changed type, as `absorb` in `effects/abilities.rs` has.
 fn drawer(
     battle: &Battle<'_>,
     user: PokemonId,

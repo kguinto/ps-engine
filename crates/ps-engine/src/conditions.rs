@@ -65,7 +65,7 @@ pub use volatile::{
 };
 
 use crate::battle::Battle;
-use crate::trace::Holding;
+use crate::trace::Bearer;
 use crate::{Effect, PokemonId, StepError};
 
 /// When an effect's state was made, among all effects' states in the battle: Showdown's
@@ -274,10 +274,10 @@ pub(crate) type DragOut = fn(&mut Battle<'_>, PokemonId) -> bool;
 
 /// What a condition does when it ends, called with what it was on and the effect its
 /// lines name it by.
-pub(crate) type EndHandler = fn(&mut Battle<'_>, Holding, Effect);
+pub(crate) type EndHandler = fn(&mut Battle<'_>, Bearer, Effect);
 
 /// A condition's handler, called with what it's on.
-pub(crate) type ConditionHandler = fn(&mut Battle<'_>, Holding) -> Result<(), StepError>;
+pub(crate) type ConditionHandler = fn(&mut Battle<'_>, Bearer) -> Result<(), StepError>;
 
 /// When a condition acts at the end of the turn, and what it does.
 #[derive(Clone, Copy)]

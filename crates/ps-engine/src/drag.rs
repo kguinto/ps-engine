@@ -21,7 +21,7 @@
 use crate::battle::Battle;
 use crate::effects;
 use crate::send_out::{self, SwitchAction};
-use crate::trace::{Change, Holding};
+use crate::trace::{Bearer, Change};
 use crate::{
     EffectMoment, Handler, Moment, Pick, PokemonId, Question, RollId, RollValue, StepError,
     switch_in,
@@ -62,14 +62,15 @@ impl Battle<'_> {
 }
 
 /// Whether the target's effects let it be forced out: Showdown's `DragOut` event. Its
-/// ability's and item's handlers come first, at a higher priority than its conditions'.
+/// ability's and item's handlers come first, at a higher priority than Ingrain's
+/// condition. Commanding's would be higher than both, which isn't ported yet.
 fn may_drag_out(battle: &mut Battle<'_>, target: PokemonId) -> bool {
     let handlers = effects::of(battle, target)
         .into_iter()
         .filter_map(|(effect, hooks)| hooks.drag_out.map(|drag_out| (effect, drag_out)))
         .chain(battle.drag_out_volatiles(target));
     for (effect, drag_out) in handlers.collect::<Vec<_>>() {
-        battle.trace_handler(effect, Holding::Pokemon(target), Handler::DragOut);
+        battle.trace_handler(effect, Bearer::Pokemon(target), Handler::DragOut);
         if !drag_out(battle, target) {
             return false;
         }

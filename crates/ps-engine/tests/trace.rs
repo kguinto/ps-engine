@@ -281,7 +281,7 @@ fn turning_the_trace_off_leaves_it_empty_and_changes_nothing_else() {
         &state,
         &teams(),
         Rolls::likeliest(),
-        StepOptions { trace: false },
+        StepOptions::default().with_trace(false),
     )
     .unwrap();
     assert!(!on.trace.is_empty());
@@ -459,7 +459,7 @@ fn a_damage_calculation_is_traced_step_by_step() {
         &state,
         &choices,
         Rolls::likeliest(),
-        StepOptions { trace: false },
+        StepOptions::default().with_trace(false),
     )
     .unwrap();
     assert!(off.trace.is_empty());
@@ -680,7 +680,13 @@ fn a_step_that_stops_gives_back_its_trace_as_far_as_it_got() {
     assert_eq!(last_roll, Some(stopped.rolls.len() - 1));
 
     // Off, the trace is left out and nothing else changes.
-    let off = step_with(&state, &choices, rolls(), StepOptions { trace: false }).unwrap_err();
+    let off = step_with(
+        &state,
+        &choices,
+        rolls(),
+        StepOptions::default().with_trace(false),
+    )
+    .unwrap_err();
     assert!(off.trace.is_empty());
     assert_eq!(
         StoppedStep {

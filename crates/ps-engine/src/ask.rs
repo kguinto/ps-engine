@@ -8,9 +8,11 @@
 //! The last Pokémon on a side's field has some things hidden from its player, as in
 //! Showdown's `getMoveRequestData`: a move disabled out of sight looks usable, and the
 //! request says only that a move might be disabled, or that it might be locked into one
-//! or trapped. A refused choice can show them, and what it showed is in the state
-//! (`reveal.rs`). Showdown edits the request it sent rather than making a new one, so
-//! whether to offer Struggle is still decided by what the request first showed.
+//! or trapped. In singles the only Pokémon is the last, so it has this (`maybeDisabled`,
+//! `maybeLocked` and `maybeTrapped`). A refused choice can show them, and what it showed
+//! is in the state (`reveal.rs`). Showdown edits the request it sent rather than making
+//! a new one, so whether to offer Struggle is still decided by what the request first
+//! showed.
 //!
 //! A Pokémon that can Mega Evolve is offered it, unless it's offered only Struggle or is
 //! locked, as Showdown leaves it out when a Pokémon is locked into a move.
