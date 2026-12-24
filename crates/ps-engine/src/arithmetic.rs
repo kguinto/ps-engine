@@ -137,10 +137,10 @@ pub(crate) const fn round_fraction(value: u32, numerator: u32, denominator: u32)
     result
 }
 
-/// A share of a Pokémon's HP (or of a damage dealt), `numerator` over `denominator` of `value`, rounded down
-/// and at least 1: Showdown's `clampIntRange(value * numerator / denominator, 1)`, which
-/// it writes as a division such as `maxhp / 16`. The result is 0 only when the share is
-/// exactly 0.
+/// A share of a Pokémon's HP (or of a damage dealt), `numerator` over `denominator` of
+/// `value`, rounded down and at least 1: Showdown's
+/// `clampIntRange(value * numerator / denominator, 1)`, which it writes as a division such
+/// as `maxhp / 16`. The result is 0 only when the share is exactly 0.
 #[must_use]
 pub(crate) fn hp_share(value: impl Into<u32>, numerator: u32, denominator: u32) -> u32 {
     let value = value.into();
@@ -157,6 +157,9 @@ pub(crate) fn hp_share(value: impl Into<u32>, numerator: u32, denominator: u32) 
 /// writes `clampIntRange(Math.round(x), 1)`: recoil and Struggle's recoil. Where it
 /// rounds without clamping (a drain, a move's `heal`), use [`round_fraction`]: a share
 /// that rounds to 0 stays 0.
+///
+/// A `value` of 0 gives 1, which is fine: recoil follows damage dealt, so it's never asked
+/// for after 0 damage, and Showdown's clamp gives 1 there too.
 #[must_use]
 pub(crate) fn hp_share_rounded(value: impl Into<u32>, numerator: u32, denominator: u32) -> u32 {
     round_fraction(value.into(), numerator, denominator).max(1)

@@ -134,6 +134,7 @@ mod roll_name;
 mod rolls;
 #[cfg(test)]
 mod sample_battle;
+mod scripted_target;
 mod self_switch;
 mod send_out;
 mod set_status;

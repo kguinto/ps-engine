@@ -48,6 +48,7 @@ use crate::move_result;
 use crate::moves::{self, Usable};
 use crate::pp;
 use crate::recharge;
+use crate::scripted_target;
 use crate::status_move;
 use crate::targets;
 use crate::trace::Bearer;
@@ -98,7 +99,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let name = Effect::Move(id).name();
     let next_use = battle.next_use(position, name);
     // Most moves are aimed now; one aimed its own way only once it's sure to be used.
-    let late = targets::aimed_late(battle, user, id);
+    let late = scripted_target::aimed_late(battle, user, id);
     let aimed = (!late)
         .then(|| targets::aim(battle, user, id, action.target, next_use))
         .transpose()?;

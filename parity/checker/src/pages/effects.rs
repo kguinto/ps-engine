@@ -1,6 +1,7 @@
 //! The list of effects, and a page for each: how far it's got, up to whether it's verified
-//! (`coverage_levels.rs`), which scenarios are written to test it, which others run it, the code none of them runs, and the outcomes of its rolls none of them gives
-//! (`outcomes.rs`). The list ends with a link to the battle engine's page (`engine.rs`), and
+//! (`coverage_levels.rs`), which scenarios are written to test it, which others run it, the
+//! code none of them runs, and the outcomes of its rolls none of them gives (`outcomes.rs`).
+//! The list ends with a link to the battle engine's page (`engine.rs`), and
 //! what of the effects isn't counted (`not_counted.rs`).
 //!
 //! How many random battles ran an effect is on its page, but changes no status: they run it by

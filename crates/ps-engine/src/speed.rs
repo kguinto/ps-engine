@@ -8,10 +8,10 @@
 //! end of the turn. Between those points the recorded speed lags behind changes, and the
 //! order of effects follows the lagging value.
 //!
-//! The effects the engine has that change Speed are Choice Scarf (×1.5), Iron Ball
-//! (×0.5), Swift Swim in rain (×2), Chlorophyll in the sun (×2) and Tailwind (×2).
-//! Showdown chains their multipliers in 4096ths, rounding each time, then applies the
-//! result rounding half down. These multipliers chain exactly, so their order doesn't
+//! An item, an ability, a weather or a side's condition can change Speed (`effects/` and
+//! `conditions/` have them, one file each). Showdown chains their multipliers in 4096ths,
+//! rounding each time, then applies the result rounding half down. The multipliers the
+//! engine has, such as Choice Scarf's ×1.5, chain exactly, so their order doesn't
 //! matter. Paralysis comes after them all: it applies them, then halves what it gets. A
 //! battle stops before any other effect that changes Speed can come in or be used.
 //! Speed is at most 10,000.

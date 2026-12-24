@@ -7,8 +7,9 @@
 //! `setTerrain` do. Stats are changed in `stat_changes.rs`, where effects such as
 //! Clear Body are asked first, and statuses in `set_status.rs`. Showdown also asks other
 //! effects whether each of these changes may happen, and tells them afterwards. Of the
-//! effects the engine has ported, Endure, Sturdy, Rock Head and Focus Sash answer for
-//! damage; a battle stops before one that isn't ported can come in (`effects.rs`).
+//! effects the engine has ported, those that keep a Pokémon up at 1 HP or spare it recoil
+//! answer for damage (`effects/`); a battle stops before one that isn't ported can come in
+//! (`effects.rs`).
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start

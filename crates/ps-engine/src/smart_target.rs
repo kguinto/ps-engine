@@ -27,10 +27,13 @@
 //! hits, and the second writes an `-anim` line naming its own. It never writes how many
 //! times it hit. These happen whether the move is still smart or not.
 
+use std::borrow::Cow;
+
 use ps_data::Move;
 
-use crate::PokemonId;
 use crate::battle::Battle;
+use crate::targets::random_target;
+use crate::{GameType, MoveTarget, PokemonId, Position, RollId, StepError};
 
 #[cfg(doc)]
 use crate::targets::Aim;
@@ -68,5 +71,25 @@ pub(crate) fn targets(
             }
         }
         _ => (vec![target], false),
+    }
+}
+
+/// Whom a move such as Dragon Darts is aimed at, as Showdown's `getTarget` for it: the
+/// Pokémon chosen, unless it has fainted, even a partner; otherwise a foe at random.
+pub(crate) fn aimed_at(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    kind: MoveTarget,
+    chosen: Option<Position>,
+    name: RollId,
+) -> Result<Option<PokemonId>, StepError> {
+    match chosen.and_then(|at| battle.state.at(at)) {
+        Some(target) if !battle.fainted(target) => Ok(Some(target)),
+        // In doubles, Showdown aims a move without a target at random when it's chosen,
+        // before the turn's order is known.
+        _ if chosen.is_none() && battle.state.game_type() == GameType::Doubles => {
+            Err(StepError::Unported(Cow::Borrowed("a move aimed at random")))
+        }
+        _ => random_target(battle, user, kind, name),
     }
 }
