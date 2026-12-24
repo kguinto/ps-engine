@@ -199,7 +199,7 @@ pub(crate) fn hit(
     let data = attack.usable.data;
     // Showdown's damage calculation checks type immunity first, which the first hit has
     // passed already; a later hit of a multi-hit move could find the target immune.
-    if !hit_immunity::immunity(battle, attack.usable, attack.user, hit.target, true) {
+    if !hit_immunity::immunity(battle, attack.usable, hit.target, true) {
         return Err(StepError::Unported(Cow::Borrowed(
             "a move whose target behind a substitute has become immune to it",
         )));

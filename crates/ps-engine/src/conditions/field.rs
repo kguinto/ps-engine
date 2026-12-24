@@ -104,16 +104,16 @@ impl Weather {
         &weather::HOOKS
     }
 
-    /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet.
-    /// Its changes to damage and to a defending stat are worked out in the damage
-    /// calculation (`damage.rs`, `damage/stats.rs`), as Showdown applies them straight
-    /// away rather than chaining them with other effects'.
-    #[expect(
-        clippy::unused_self,
-        reason = "every weather's, asked of each as of other kinds"
-    )]
+    /// What it does at the moments the event runner runs (`event_runner.rs`): the sun
+    /// keeps a Pokémon from being frozen (`weather.rs`). Its changes to damage and to a
+    /// defending stat are worked out in the damage calculation (`damage.rs`,
+    /// `damage/stats.rs`), as Showdown applies them straight away rather than chaining
+    /// them with other effects'.
     pub(crate) const fn events(self) -> &'static Hooks {
-        &Hooks::NONE
+        match self {
+            Self::SunnyDay => &weather::SUN_EVENTS,
+            Self::RainDance | Self::Sandstorm | Self::Snowscape => &Hooks::NONE,
+        }
     }
 }
 
