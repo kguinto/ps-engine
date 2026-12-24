@@ -1,5 +1,7 @@
 //! What each player is asked, worked out from the battle's state, as Showdown's
-//! `getRequests` does. Nothing here changes the state or rolls.
+//! `getRequests` does. Nothing here changes the state or rolls. A turn's choices are
+//! checked against the options worked out here (`turn_choice.rs`), so what a Pokémon is
+//! offered and what it can choose can't drift apart.
 //!
 //! Showdown also works some of this out when it makes a request: which moves are
 //! disabled and who is trapped. The engine does that in the step that ends at the
@@ -28,7 +30,7 @@ use crate::pokemon::Trapped;
 use crate::state::Progress;
 use crate::{
     ActiveOptions, BattleState, Locked, MoveId, MoveOption, MoveSlot, MoveTarget, PokemonId,
-    PokemonInfo, Position, Request, Requests, SideId, SideInfo, TypeName, patch_data, recharge,
+    PokemonInfo, Position, Request, Requests, SideId, SideInfo, moves, patch_data, recharge,
     reveal, two_turn,
 };
 
@@ -86,7 +88,7 @@ fn shown_disabled(slot: &MoveSlot, hiding: bool) -> bool {
 /// Whether a Pokémon on the field is offered only Struggle, as Showdown's
 /// `getMoveRequestData` when it shows every move as disabled. That's decided by what the
 /// request first showed, not by what a refused choice showed since.
-pub(crate) fn offers_only_struggle(state: &BattleState, position: Position, id: PokemonId) -> bool {
+fn offers_only_struggle(state: &BattleState, position: Position, id: PokemonId) -> bool {
     let last = reveal::is_last_active(state, position);
     state
         .pokemon(id)
@@ -124,11 +126,7 @@ pub(crate) fn options(state: &BattleState, position: Position, id: PokemonId) ->
         .moves()
         .iter()
         .map(|slot| {
-            let mut target = patch.moves[slot.id.as_str()].target;
-            // Curse is a different move for Ghost types.
-            if slot.id.as_str() == "curse" && !pokemon.types().contains(&TypeName::Ghost) {
-                target = MoveTarget::Self_;
-            }
+            let target = moves::target_type(patch, pokemon, slot.id);
             let refused = revealed.refused.contains(&slot.id);
             MoveOption {
                 id: slot.id,

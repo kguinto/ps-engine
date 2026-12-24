@@ -226,6 +226,13 @@ CI's parity job fingerprints every battle twice, in separate processes, then run
 check and the fingerprints as WebAssembly and compares them with Linux's. CI only runs
 on Linux; the commands work the same on macOS.
 
+The engine also has to take a turn's choice exactly when its request offers it. The
+checker's test `offered_choices` plays every scenario and recorded random battle as the
+check does, and at each decision tries every choice the request offers, which has to be
+taken, and a sample of others, which have to be refused. It runs with the other tests, over
+the scenarios alone when the random battles aren't recorded, and CI's parity job runs it
+again after recording them.
+
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.
