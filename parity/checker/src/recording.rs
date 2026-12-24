@@ -203,6 +203,53 @@ pub struct Snapshot {
     pub field: Timed,
     /// Player 1's side, then player 2's.
     pub sides: [SideSnapshot; 2],
+    /// The number each effect's state was given as it started.
+    pub orders: EffectOrders,
+}
+
+/// Effects by Showdown's id, with the number each one's state was given as it started.
+pub type Ordered = BTreeMap<String, u32>;
+
+/// When each effect state in a battle was made: Showdown's `effectOrder`, from the
+/// battle's one count, or 0 where Showdown doesn't number it. Laid out as [`Snapshot`] is.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EffectOrders {
+    /// The weather's state, which is there even when there's no weather.
+    pub weather: u32,
+    /// The terrain's state, which is there even when there's no terrain.
+    pub terrain: u32,
+    /// Other effects on the whole field.
+    pub field: Ordered,
+    /// Player 1's side, then player 2's.
+    pub sides: [SideOrders; 2],
+}
+
+/// One side of [`EffectOrders`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SideOrders {
+    /// Effects on the side.
+    pub conditions: Ordered,
+    /// Effects on each slot.
+    pub slots: Vec<Ordered>,
+    /// Its Pokémon, by place in the team. `None` for those that weren't brought.
+    pub pokemon: Vec<Option<PokemonOrders>>,
+}
+
+/// One Pokémon in [`EffectOrders`]. Its status, ability and item always have a state,
+/// even when it has no status or item.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PokemonOrders {
+    /// Its status's state.
+    pub status: u32,
+    /// Its ability's state.
+    pub ability: u32,
+    /// Its item's state.
+    pub item: u32,
+    /// The states of the conditions on it.
+    pub volatiles: Ordered,
 }
 
 /// One side of a [`Snapshot`].
