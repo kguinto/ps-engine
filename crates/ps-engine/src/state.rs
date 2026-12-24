@@ -70,6 +70,7 @@ pub(crate) struct TurnQueue {
     /// The Pokémon that Mega Evolve, already in order (`mega.rs`).
     pub megas: Vec<PokemonId>,
     /// The users of moves with a charge hook, already in order (`priority_charge.rs`).
+    /// Each has its move among `moves`, where the hook is looked up again.
     pub charges: Vec<PokemonId>,
     /// The moves, each with the fraction of priority it was given when choices were
     /// made (`turn.rs`).
