@@ -5,10 +5,10 @@
 //! against recordings of Showdown, in `parity/`.
 
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
-    Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request, RevivalBlessing,
-    Rolls, SideChoice, SideId, Slot, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput,
-    step,
+    AbilityId, BattleSpec, BattleState, Change, Choices, Gender, LineKind, LogEntry, MoveId,
+    NatureId, Phase, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Request,
+    RevivalBlessing, Rolls, SideChoice, SideId, Slot, SlotChoice, SpeciesId, StatsTable, StepError,
+    StepOutput, TraceEvent, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -202,6 +202,14 @@ fn the_pokemon_revived_comes_back_with_half_its_hp_and_the_turn_goes_on() {
         .unwrap();
         let snorlax = rest.state.pokemon(red(0));
         assert_eq!(snorlax.hp(), snorlax.stats().hp / 2);
+        // The revival is traced as an HP change, like any other.
+        let revived = rest.trace.iter().any(|event| {
+            matches!(event, TraceEvent::Change {
+                change: Change::Hp { pokemon, from: 0, to },
+                ..
+            } if pokemon.id == red(0) && *to == snorlax.stats().hp / 2)
+        });
+        assert!(revived);
         assert_eq!(rest.state.position(red(0)), None);
         assert_eq!(lines(&rest, LineKind::Heal).len(), 1);
         assert_eq!(lines(&rest, LineKind::Boost).len(), 3);
