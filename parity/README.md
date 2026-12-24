@@ -59,8 +59,8 @@ Showdown never uses a random number directly: it draws a 32-bit number and turns
 it into a result, such as a damage roll from 16 options. The engine has to do the
 same with the same number, or the two battles part ways.
 
-`checker/src/arithmetic.rs` does that conversion. Its tests compare it with
-`checker/tests/arithmetic.json`, which `harness/src/arithmetic-reference.ts`
+The engine's `crates/ps-engine/src/arithmetic.rs` does that conversion. Its tests
+compare it with `checker/tests/arithmetic.json`, which `harness/src/arithmetic-reference.ts`
 writes by asking Showdown. That file is Showdown's output: don't edit it by hand.
 To write it again:
 

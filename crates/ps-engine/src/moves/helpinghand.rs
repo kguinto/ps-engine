@@ -8,9 +8,9 @@
 //! Pokémon twice in a turn, which takes Instruct or Dancer; neither is ported.
 
 use super::MoveHooks;
+use crate::arithmetic::Modifier;
 use crate::conditions::{ConditionHooks, HelpingHand, Volatile};
 use crate::effects::{BasePower, Hooks};
-use crate::modifier::Modifier;
 use crate::{Arg, LineKind, Tag};
 
 /// What the condition does beyond strengthening a move: it lasts until the end of the

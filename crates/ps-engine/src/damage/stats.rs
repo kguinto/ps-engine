@@ -33,10 +33,10 @@ use ps_data::{MoveCategory, OverrideOffensivePokemon, StatIdExceptHp};
 
 use super::Hit;
 use super::steps::{Step, Steps, changed};
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::{Hooks, ModifyStat};
 use crate::event_runner;
-use crate::modifier::Modifier;
 use crate::moves::wonderroom;
 use crate::speed::staged;
 use crate::{

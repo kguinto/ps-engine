@@ -5,6 +5,7 @@
 //! Showdown doesn't heal a holder that's being forced out, as by a foe's Red Card, which
 //! isn't ported.
 
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects::{AfterMoveSecondarySelf, Hooks, Used};
 use crate::{Effect, ItemId, PokemonId, StepError};
@@ -26,6 +27,10 @@ fn heal(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) -> Result<(
         return Ok(());
     }
     let item = Effect::Item(ItemId::new("shellbell").expect("an item"));
-    battle.heal(holder, (used.total_damage / 8).max(1), (item, used.target));
+    battle.heal(
+        holder,
+        hp_share(used.total_damage, 1, 8),
+        (item, used.target),
+    );
     Ok(())
 }

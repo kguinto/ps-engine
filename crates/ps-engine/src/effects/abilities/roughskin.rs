@@ -1,6 +1,7 @@
 //! Rough Skin: hurts an attacker that makes contact with its holder by an eighth of the
 //! attacker's maximum HP.
 
+use crate::arithmetic::hp_share;
 use crate::effects::{DamagingHit, Hooks};
 use ps_data::MoveFlag;
 
@@ -16,7 +17,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             }
             let max = battle.state.pokemon(hit.user).stats().hp;
             let effect = Effect::Ability(AbilityId::new("roughskin").expect("an ability"));
-            battle.damage_by(hit.user, (max / 8).max(1), effect, holder)?;
+            battle.damage_by(hit.user, hp_share(max, 1, 8), effect, holder)?;
             Ok(())
         },
     }),

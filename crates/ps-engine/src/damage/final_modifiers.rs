@@ -13,9 +13,9 @@
 use std::ops::ControlFlow;
 
 use super::{Hit, Landed};
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::event_runner::{self, Found};
-use crate::modifier::Modifier;
 use crate::trace::Bearer;
 use crate::{Effect, Handler, Question, SideId, StepError};
 

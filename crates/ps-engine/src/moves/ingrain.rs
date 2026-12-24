@@ -17,6 +17,7 @@
 //! Baton Pass passes it on (`moves/batonpass.rs`).
 
 use super::MoveHooks;
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Ingrain, Volatile};
@@ -56,7 +57,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
                 // Showdown heals at least 1 for a share that isn't 0.
                 let max = u32::from(battle.state.pokemon(holder).stats().hp);
                 let cause = (HealedBy::MoveCondition(id()), holder);
-                battle.heal(holder, (max / 16).max(1), cause);
+                battle.heal(holder, hp_share(max, 1, 16), cause);
             }
             Ok(())
         }),

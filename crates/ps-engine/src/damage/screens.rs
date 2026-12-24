@@ -9,9 +9,9 @@ use std::borrow::Cow;
 use ps_data::MoveCategory;
 
 use super::{Hit, Landed};
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::ModifierResult;
-use crate::modifier::Modifier;
 use crate::{AbilityId, GameType, StepError};
 
 /// What a screen on the target's side does to a hit from someone else, against attacks

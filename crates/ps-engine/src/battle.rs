@@ -57,10 +57,6 @@ pub(crate) struct Battle<'a> {
     /// The move being used, whose user's Mold Breaker may make others' abilities do
     /// nothing (`broken_abilities.rs`).
     pub active_move: Option<ActiveMove>,
-    /// Something unsupported met where an error can't be returned, as when a log line
-    /// would have to be taken back. The step stops with it at the next check for waiting
-    /// effects, or at its end.
-    unsupported: Option<StepError>,
 }
 
 impl<'a> Battle<'a> {
@@ -92,23 +88,7 @@ impl<'a> Battle<'a> {
             exit_unchecked: Vec::new(),
             recorder: Recorder::new(trace),
             active_move: None,
-            unsupported: None,
         }
-    }
-
-    /// Notes something unsupported, met inside a calculation that can't return an error,
-    /// for the step to stop with at the next check for waiting effects or at its end.
-    /// Anywhere an error can be returned, return it instead. The first one noted is kept,
-    /// and wins over any error the step meets after it, which may have come of carrying
-    /// on past it. The trace marks where each was noted.
-    pub(crate) fn stop_later(&mut self, error: StepError) {
-        self.trace_unsupported(&error);
-        self.unsupported.get_or_insert(error);
-    }
-
-    /// Stops with what [`Battle::stop_later`] noted, if anything.
-    pub(crate) fn check_unsupported(&mut self) -> Result<(), StepError> {
-        self.unsupported.take().map_or(Ok(()), Err)
     }
 
     /// How many entries the log has so far.
@@ -174,21 +154,25 @@ impl<'a> Battle<'a> {
 
     /// Adds a detail to the last `move` line, as Showdown's `attrLastMove`. A move with
     /// no animation, marked `[still]`, doesn't show its target.
-    pub(crate) fn attr_last_move(&mut self, tag: Tag, value: Option<Arg>) {
+    ///
+    /// # Errors
+    ///
+    /// [`StepError::Unported`] for `[still]` on a line that has an `-anim`, which Showdown
+    /// takes back out.
+    pub(crate) fn attr_last_move(&mut self, tag: Tag, value: Option<Arg>) -> Result<(), StepError> {
         // Showdown takes an `-anim` line back out for `[still]`, which would move every
         // later line's place in the trace.
         if tag == Tag::Still
             && let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get(i))
             && line.kind == LineKind::Anim
         {
-            self.stop_later(StepError::Unported(std::borrow::Cow::Borrowed(
+            return Err(StepError::Unported(std::borrow::Cow::Borrowed(
                 "a later hit's animation taken back for a failed hit",
             )));
-            return;
         }
         let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get_mut(i))
         else {
-            return;
+            return Ok(());
         };
         if tag == Tag::Still
             && let Some(target) = line.args.get_mut(2)
@@ -196,6 +180,7 @@ impl<'a> Battle<'a> {
             *target = Arg::Text("".into());
         }
         line.args.push(Arg::Tag(tag, value.map(Box::new)));
+        Ok(())
     }
 
     /// Whether anyone still has to act this turn, as Showdown's `willAct`: a Pokémon that
@@ -295,28 +280,5 @@ impl<'a> Battle<'a> {
             rolls: self.dice.finish().records,
             trace,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::borrow::Cow;
-
-    use super::*;
-    use crate::sample_battle;
-
-    fn unported(what: &'static str) -> StepError {
-        StepError::Unported(Cow::Borrowed(what))
-    }
-
-    #[test]
-    fn the_first_unsupported_thing_noted_wins_over_a_later_one() {
-        let state = sample_battle::holding("focussash");
-        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
-        battle.stop_later(unported("first"));
-        battle.stop_later(unported("second"));
-        assert_eq!(battle.check_unsupported(), Err(unported("first")));
-        // It's given back once, so the next check finds nothing.
-        assert_eq!(battle.check_unsupported(), Ok(()));
     }
 }

@@ -125,7 +125,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.state.pokemon_mut(user).set_last_move(id);
     lock_choice(battle, user, id);
     let occurrence = battle.count_use(position, name);
-    let after = after_move_name(battle, position, name, occurrence);
+    let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
+    let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
     moves::modify_move(battle, &usable, user);
     write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
@@ -135,21 +136,17 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
     // the like make their user faint before anything is hit.
-    let own_try_move = usable.attack.and_then(|hooks| hooks.try_move);
-    let goes_on = aim.shown.is_none()
-        || (own_try_move.is_none_or(|try_move| {
-            battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::TryMove);
-            try_move(battle, user, id, action.target)
-        }) && move_result::try_move(battle, user, &usable)?);
+    let goes_on = goes_on(battle, &usable, user, &aim, action.target, try_move_name)?;
     if goes_on && aim.shown.is_some() {
         battle.self_destruct(&usable, user);
     }
     if goes_on && aim.targets.is_empty() {
-        battle.attr_last_move(Tag::NoTarget, None);
+        battle.attr_last_move(Tag::NoTarget, None)?;
         battle.add(LineKind::Fail, vec![Arg::Pokemon(battle.pokemon_ref(user))]);
     }
     // A move with no target ends here, as does one that's stopped or fails its own check.
-    if !goes_on || aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user) {
+    if !goes_on || aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user)?
+    {
         effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
@@ -158,7 +155,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // A move such as Future Sight does something else instead of hitting, and has
     // worked unless it failed doing it.
     if let Some(instead) = usable.attack.and_then(|hooks| hooks.instead) {
-        act_instead(battle, instead, user, id, aim.targets[0]);
+        act_instead(battle, instead, user, id, aim.targets[0])?;
         effects::after_move(battle, after, own_after_move(battle, user, id))?;
         battle.resolve_move_faints();
         return Ok(());
@@ -174,7 +171,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if usable.data.category == MoveCategory::Status {
         status_move::run(battle, &usable, user, &reached, occurrence)?;
         if spread && prepared {
-            attack::mark_spread(battle, &reached);
+            attack::mark_spread(battle, &reached)?;
         }
         if !reached.is_empty() {
             battle.resolve_hit_faints(user);
@@ -208,11 +205,35 @@ fn act_instead(
     user: PokemonId,
     id: MoveId,
     target: PokemonId,
-) {
+) -> Result<(), StepError> {
     battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::Try);
     let refusal = instead(battle, user, target);
-    let worked = move_checks::passes(battle, user, refusal);
+    let worked = move_checks::passes(battle, user, refusal)?;
     move_result::finish(battle, user, worked);
+    Ok(())
+}
+
+/// Whether the move goes on past its own `onTryMove` and the checks that follow it, if it
+/// has somebody to aim at.
+fn goes_on(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    aim: &targets::Aim,
+    target: Option<Position>,
+    try_move_name: RollId,
+) -> Result<bool, StepError> {
+    if aim.shown.is_none() {
+        return Ok(true);
+    }
+    if let Some(try_move) = usable.attack.and_then(|hooks| hooks.try_move) {
+        let id = usable.id;
+        battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::TryMove);
+        if !try_move(battle, user, id, target)? {
+            return Ok(false);
+        }
+    }
+    move_result::try_move(battle, user, usable, try_move_name)
 }
 
 /// Whom a move reaches of those it's aimed at, and how it hits them.
@@ -264,12 +285,14 @@ fn reach(
     })
 }
 
-/// The name of the check for effects that act once the move is done.
-fn after_move_name(
+/// The name of a tie between effects at a stage of the move: as it's about to be used,
+/// or once it's done.
+fn stage_name(
     battle: &Battle<'_>,
     position: Position,
     name: crate::EffectName,
     occurrence: u8,
+    stage: Stage,
 ) -> RollId {
     RollId {
         turn: battle.state.turn(),
@@ -278,7 +301,7 @@ fn after_move_name(
             effect: name,
             target: None,
             hit: None,
-            stage: Some(Stage::AfterMove),
+            stage: Some(stage),
         }),
         occurrence,
         question: Question::EffectOrder,

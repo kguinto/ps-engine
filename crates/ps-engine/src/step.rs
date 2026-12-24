@@ -167,10 +167,7 @@ pub fn step_with(
 ) -> Result<StepOutput, StoppedStep> {
     let mut battle = Battle::new(state, rolls, options.trace);
     let played = play(&mut battle, choices).and_then(|()| battle.exit_unchecked());
-    // Something unsupported noted where it couldn't be returned (`Battle::stop_later`)
-    // wins over a later error, such as running out of numbers, which may have come of
-    // carrying on past it.
-    if let Err(error) = battle.check_unsupported().and(played) {
+    if let Err(error) = played {
         return Err(battle.stop(error));
     }
     // The step ends at a new decision, where nothing has been refused yet.

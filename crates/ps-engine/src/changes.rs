@@ -23,11 +23,11 @@ use std::ops::ControlFlow;
 use ps_data::AbilityFlag;
 
 use crate::Handler;
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Terrain, Weather};
 use crate::effects;
 use crate::event_runner;
-use crate::modifier::Modifier;
 use crate::trace::Bearer;
 use crate::{
     AbilityId, Arg, Change, Effect, ItemId, LineKind, Moment, MoveId, PokemonId, Position,
@@ -208,8 +208,9 @@ impl Battle<'_> {
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
     /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
     /// who it's from if that's someone else. Nothing is healed at full HP or with none
-    /// left. Showdown rounds a share down, but heals at least 1 for a share that isn't 0;
-    /// the caller does that.
+    /// left. Showdown heals at least 1 for a share that isn't 0; the amount is a whole
+    /// number here, so a share rounded down to 0 can't be told from none, and
+    /// `hp_share` gives it that 1.
     pub(crate) fn heal(
         &mut self,
         target: PokemonId,
@@ -261,11 +262,11 @@ impl Battle<'_> {
     pub(crate) fn damage_by(
         &mut self,
         target: PokemonId,
-        amount: u16,
+        amount: u32,
         effect: Effect,
         source: PokemonId,
     ) -> Result<u32, StepError> {
-        self.damage(target, u32::from(amount), Some((effect, source)))
+        self.damage(target, amount, Some((effect, source)))
     }
 
     /// Sets a Pokémon's HP, with no line.

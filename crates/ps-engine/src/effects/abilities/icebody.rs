@@ -6,6 +6,7 @@
 //! and it does nothing but in snow. Its other code, immunity to hail, can't matter:
 //! Champions has no hail.
 
+use crate::arithmetic::hp_share;
 use crate::conditions::Weather;
 use crate::effects::Hooks;
 use crate::{AbilityId, Effect};
@@ -17,7 +18,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         }
         let max = u32::from(battle.state.pokemon(holder).stats().hp);
         let effect = Effect::Ability(AbilityId::new("icebody").expect("an ability"));
-        battle.heal(holder, (max / 16).max(1), (effect, holder));
+        battle.heal(holder, hp_share(max, 1, 16), (effect, holder));
         Ok(())
     }),
     ..Hooks::NONE

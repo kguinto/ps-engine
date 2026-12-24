@@ -31,8 +31,6 @@
 //!   end of the turn (`end_of_turn.rs`). Each Showdown tie then has a counterpart, though
 //!   Showdown can meet a tie the engine doesn't know of, between effects it hasn't
 //!   ported;
-//! - something unsupported met where an error can't be returned, by
-//!   `Battle::stop_later` in `battle.rs`;
 //! - a roll, from the records in `dice.rs`. Each is added just before the next event or
 //!   log line, so it lands in the right place without `dice.rs` knowing about the trace.
 //!   An event points to its record in [`StepOutput::rolls`](crate::StepOutput::rolls)
@@ -63,7 +61,7 @@ use crate::battle::Battle;
 use crate::conditions::StartOrder;
 use crate::{
     AbilityId, BoostStat, Effect, ItemId, Moment, MoveId, PokemonId, PokemonRef, Position, RollId,
-    SideId, StatusId, StepError,
+    SideId, StatusId,
 };
 
 /// Something the engine did during a step. Each says where it happened in the step's
@@ -144,16 +142,6 @@ pub enum TraceEvent {
         /// Whether its result came from the caller's list of numbers, rather than being
         /// chosen by name or the likeliest.
         drawn: bool,
-    },
-    /// Something unsupported was met where an error can't be returned, as when a log
-    /// line would have to be taken back. The step carries on to the next
-    /// check for waiting effects, or its end, then stops with the first such error,
-    /// whatever else went wrong in between. This marks where it was met.
-    Unsupported {
-        /// How many entries of the log came before it.
-        at: usize,
-        /// The error the step stops with.
-        error: StepError,
     },
 }
 
@@ -559,14 +547,6 @@ impl Battle<'_> {
         if self.recorder.on {
             let entries = entries(self);
             self.trace(|at| TraceEvent::Order { at, name, entries });
-        }
-    }
-
-    /// Records where something unsupported was met, for [`Battle::stop_later`].
-    pub(crate) fn trace_unsupported(&mut self, error: &StepError) {
-        if self.recorder.on {
-            let error = error.clone();
-            self.trace(|at| TraceEvent::Unsupported { at, error });
         }
     }
 

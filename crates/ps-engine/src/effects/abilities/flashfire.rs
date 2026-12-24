@@ -14,10 +14,10 @@
 //! on the field, goes, saying nothing, when it leaves, and isn't passed on by Baton Pass
 //! (Showdown's `noCopy`). Mold Breaker would ignore the ability, but isn't ported.
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, FlashFire, Volatile};
 use crate::effects::{Hooks, ModifyStat};
-use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::{Arg, LineKind, PokemonId, TypeName};
 

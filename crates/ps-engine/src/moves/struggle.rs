@@ -17,6 +17,7 @@
 //! once, as other recoil (`moves/substitute.rs`).
 
 use super::AttackHooks;
+use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
@@ -55,7 +56,7 @@ pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId) {
         return;
     }
     let max = u32::from(pokemon.stats().hp);
-    let amount = ((max + 2) / 4).max(1);
+    let amount = hp_share_rounded(max, 1, 4);
     let hp = u32::from(pokemon.hp()).saturating_sub(amount);
     let hp = u16::try_from(hp).expect("it's less than it had");
     battle.set_hp(user, hp);

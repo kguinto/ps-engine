@@ -8,9 +8,10 @@
 
 use ps_data::MoveCategory;
 
+use crate::arithmetic::Modifier;
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects::{AfterMoveSecondarySelf, Hooks, ModifyDamage, Used};
-use crate::modifier::Modifier;
 use crate::{Effect, ItemId, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -35,6 +36,6 @@ fn hurt(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) -> Result<(
     }
     let max = u32::from(battle.state.pokemon(holder).stats().hp);
     let item = Effect::Item(ItemId::new("lifeorb").expect("an item"));
-    battle.damage(holder, (max / 10).max(1), Some((item, holder)))?;
+    battle.damage(holder, hp_share(max, 1, 10), Some((item, holder)))?;
     Ok(())
 }

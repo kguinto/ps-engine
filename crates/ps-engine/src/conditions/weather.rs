@@ -19,6 +19,7 @@
 //! (`changes.rs`).
 
 use super::{ConditionHooks, ConditionKind, ConditionResidual, Weather};
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects;
 use crate::speed::{self, Precedence, Ranked};
@@ -125,7 +126,8 @@ fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) {
     let sandstorm = Weather::Sandstorm.effect();
     let pokemon = battle.state.pokemon(id);
     let max = pokemon.stats().hp;
-    let hp = pokemon.hp().saturating_sub((max / 16).max(1));
+    let hp = u32::from(pokemon.hp()).saturating_sub(hp_share(max, 1, 16));
+    let hp = u16::try_from(hp).expect("it's less than it had");
     battle.set_hp(id, hp);
     if hp == 0 {
         battle.queue_faint(id);

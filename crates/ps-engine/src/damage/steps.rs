@@ -3,7 +3,7 @@
 //! them as it works the damage out, and they're kept only when the trace is on, so a
 //! step without a trace keeps nothing.
 
-use crate::modifier::Modifier;
+use crate::arithmetic::Modifier;
 use crate::{CalculationStep, Effect};
 
 /// The steps of a calculation, kept only when the trace is on.

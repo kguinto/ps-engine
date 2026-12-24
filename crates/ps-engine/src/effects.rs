@@ -46,10 +46,10 @@ use std::borrow::Cow;
 
 use ps_data::SecondaryEffect;
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::damage::{Hit, Landed};
-use crate::modifier::Modifier;
 use crate::moves::Usable;
 use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
@@ -455,9 +455,7 @@ pub(crate) fn after_move(
 /// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
 /// field after each action. They go as in [`after_move`].
 pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
-    battle.check_unsupported()?;
-    run_on_field(battle, name, Handler::Update, None, |hooks| hooks.update)?;
-    battle.check_unsupported()
+    run_on_field(battle, name, Handler::Update, None, |hooks| hooks.update)
 }
 
 /// Showdown's sub-order for an ability's or an item's handler, which puts abilities

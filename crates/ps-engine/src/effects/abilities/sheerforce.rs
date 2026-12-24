@@ -9,9 +9,9 @@
 
 use ps_data::Move;
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::{BasePower, Hooks};
-use crate::modifier::Modifier;
 use crate::{AbilityId, PokemonId};
 
 pub(super) const HOOKS: Hooks = Hooks {

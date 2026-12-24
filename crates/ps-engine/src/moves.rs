@@ -163,7 +163,8 @@ pub(crate) type Instead = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Option<Re
 
 /// A move's `onTryMove`, called with its user, its id and the position it was aimed at.
 /// It says whether the move goes on.
-pub(crate) type TryMove = fn(&mut Battle<'_>, PokemonId, MoveId, Option<Position>) -> bool;
+pub(crate) type TryMove =
+    fn(&mut Battle<'_>, PokemonId, MoveId, Option<Position>) -> Result<bool, StepError>;
 
 impl AttackHooks {
     /// No hooks, to fill in the rest of a move's.

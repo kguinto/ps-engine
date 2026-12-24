@@ -4,8 +4,8 @@
 //! event (`damage/base_power.rs`). It goes at the end of the turn, saying nothing.
 
 use super::ConditionHooks;
+use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hooks};
-use crate::modifier::Modifier;
 
 /// What the condition does to its holder's attacks.
 pub(crate) const EVENTS: Hooks = Hooks {

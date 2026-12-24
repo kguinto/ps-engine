@@ -5,6 +5,7 @@
 //! turn: `-damage|p2a: Snorlax|221/235 brn|[from] brn`. Fire types can't be burned
 //! (`type_chart.rs`).
 
+use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::effects::Residual;
 use crate::id::status_condition;
@@ -21,6 +22,6 @@ pub(crate) const RESIDUAL: Residual = Residual {
 fn hurt(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let max = battle.state.pokemon(holder).stats().hp;
     let effect = Effect::Condition(status_condition(StatusId::Brn));
-    battle.damage(holder, u32::from((max / 16).max(1)), Some((effect, holder)))?;
+    battle.damage(holder, hp_share(max, 1, 16), Some((effect, holder)))?;
     Ok(())
 }

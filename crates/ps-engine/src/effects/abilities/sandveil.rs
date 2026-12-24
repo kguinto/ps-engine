@@ -4,9 +4,9 @@
 //! Showdown's `onModifyAccuracy`, at priority -1. Mold Breaker would ignore it, but isn't
 //! ported.
 
+use crate::arithmetic::Modifier;
 use crate::conditions::Weather;
 use crate::effects::{Hooks, ModifyAccuracy};
-use crate::modifier::Modifier;
 
 pub(super) const HOOKS: Hooks = Hooks {
     modify_accuracy: Some(ModifyAccuracy {

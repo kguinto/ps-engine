@@ -14,9 +14,9 @@ use std::ops::ControlFlow;
 
 use super::Hit;
 use super::steps::{Steps, changed};
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::event_runner;
-use crate::modifier::Modifier;
 use crate::{Effect, Handler, Question, StepError};
 
 /// The move's power, after effects that change it, as Showdown's `BasePower` event:
