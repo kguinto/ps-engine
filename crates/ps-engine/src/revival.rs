@@ -59,10 +59,11 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     battle.update_speed();
     battle.moment = Moment::After(rest.after);
     battle.add(LineKind::Spacer, Vec::new());
-    let pokemon = battle.state.pokemon_mut(revived);
-    pokemon.clear_fainted_status();
-    let hp = pokemon.stats().hp / 2;
-    pokemon.set_hp(hp);
+    battle.state.pokemon_mut(revived).clear_fainted_status();
+    // Showdown's `sethp`, which runs no event; coming up from 0 never crosses half for
+    // Emergency Exit either.
+    let hp = battle.state.pokemon(revived).stats().hp / 2;
+    battle.set_hp(revived, hp);
     // Showdown names it off the field, even one that fainted there.
     let mut shown = battle.pokemon_ref(revived);
     shown.position = None;
