@@ -480,8 +480,10 @@ export class Names {
     };
   }
 
-  /** Moves are sorted again before the first one is used, so their order when choices are
-   * made decides nothing. */
+  /**
+   * Moves are sorted again before the first one is used, so their order when choices are
+   * made decides nothing.
+   */
   #committing = false;
 
   #actionQuestion(action: Action): string | undefined {

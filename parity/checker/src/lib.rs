@@ -43,6 +43,7 @@ pub mod refusals;
 pub mod report;
 pub mod scenario_kinds;
 pub mod showdown;
+mod shown_steps;
 pub mod site;
 pub mod starting_pokemon;
 pub mod threads;

@@ -35,6 +35,7 @@ use crate::engine_events::{self, EngineEvent};
 use crate::recording::{Choices, Recording, Requests, Roll, Scenario, Snapshot, Step};
 use crate::refusals;
 use crate::showdown;
+use crate::shown_steps::{Progress, Shown};
 use crate::starting_pokemon::{self, StartingPokemon};
 use crate::verdict::{Difference, Failure, Mismatch, Part, Place, Verdict};
 
@@ -150,34 +151,6 @@ fn checking(
     }
 }
 
-/// How far a check has got.
-#[derive(Default)]
-struct Progress<'a> {
-    /// The engine's trace of each step, if it's wanted.
-    traces: Option<&'a mut Vec<Vec<EngineEvent>>>,
-    /// Lines of the log in the steps that matched.
-    lines: usize,
-    /// Steps that matched.
-    steps: usize,
-    /// The step being played, if any.
-    step: Option<usize>,
-    /// The engine's log of a step that differs, or that it stopped at.
-    engine_log: Option<Vec<String>>,
-    /// Whether the engine stopped partway through that step.
-    engine_partway: bool,
-}
-
-impl Progress<'_> {
-    /// Keeps what the engine did in the step it stopped at, to show.
-    fn stopped(&mut self, shown: Shown) {
-        if let Some(traces) = self.traces.as_deref_mut() {
-            traces.push(shown.trace);
-        }
-        self.engine_log = shown.log;
-        self.engine_partway = shown.partway;
-    }
-}
-
 fn play(
     scenario: &Scenario,
     recording: &Recording,
@@ -281,46 +254,6 @@ impl Stop {
 }
 
 type Taken = (compare::Played, StepOutput);
-
-/// What the engine did in a step that couldn't be compared, to show.
-struct Shown {
-    /// Its log in Showdown's form, unless the checker can't write it.
-    log: Option<Vec<String>>,
-    /// Its trace.
-    trace: Vec<EngineEvent>,
-    /// Whether it stopped partway, with an error.
-    partway: bool,
-}
-
-impl Shown {
-    /// What a step that returned an error did before it stopped. Its log is written
-    /// with the state before the step, which has what can't change in it, such as names.
-    /// One that stopped before doing anything, such as at a choice it doesn't support,
-    /// has nothing to show.
-    fn partway(stopped: &StoppedStep, before: &BattleState) -> Self {
-        if stopped.log.is_empty() && stopped.trace.is_empty() {
-            return Self {
-                log: None,
-                trace: Vec::new(),
-                partway: false,
-            };
-        }
-        Self {
-            log: showdown::log::lines(&stopped.log, before).ok(),
-            trace: engine_events::events(&stopped.log, &stopped.rolls, &stopped.trace),
-            partway: true,
-        }
-    }
-
-    /// What a step the engine finished did.
-    fn finished(output: &StepOutput) -> Self {
-        Self {
-            log: showdown::log::lines(&output.log, &output.state).ok(),
-            trace: engine_events::events(&output.log, &output.rolls, &output.trace),
-            partway: false,
-        }
-    }
-}
 
 /// How many numbers are added when they run out, to see what used them up.
 const MORE_NUMBERS: usize = 1000;

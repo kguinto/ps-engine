@@ -36,13 +36,17 @@ export interface Player {
   team: PokemonSet[];
 }
 
-/** What both sides choose at one decision, in Showdown's syntax. A side that isn't
- * asked to choose is left out. */
+/**
+ * What both sides choose at one decision, in Showdown's syntax. A side that isn't
+ * asked to choose is left out.
+ */
 export interface Choices {
   p1?: string;
   p2?: string;
-  /** Choices Showdown refuses, tried in order before these. After the battle ends, one last
-   * step can have only these. */
+  /**
+   * Choices Showdown refuses, tried in order before these. After the battle ends, one last
+   * step can have only these.
+   */
   refused?: OneSidedChoice[];
 }
 
@@ -101,8 +105,10 @@ export interface Step {
   choices: Choices;
   /** Every number drawn, for replaying the step on Showdown. */
   numbers: number[];
-  /** The rolls the engine makes as well, in order: how many results were possible,
-   * and the number drawn. */
+  /**
+   * The rolls the engine makes as well, in order: how many results were possible,
+   * and the number drawn.
+   */
   rolls: [number, number][];
   /** Speed ties and random targets, which are given to the engine by name. */
   named: Record<string, RollValue>;
@@ -172,8 +178,10 @@ export interface Snapshot {
 /** Effects by id, with the number Showdown gave each one's state as it started. */
 export type Ordered = Record<string, number>;
 
-/** When each effect state in a battle was made: Showdown's `effectOrder`, from the battle's
- * one count, or 0 where Showdown doesn't number it. Laid out as {@link Snapshot} is. */
+/**
+ * When each effect state in a battle was made: Showdown's `effectOrder`, from the battle's
+ * one count, or 0 where Showdown doesn't number it. Laid out as {@link Snapshot} is.
+ */
 export interface EffectOrders {
   weather: number;
   terrain: number;
@@ -282,8 +290,10 @@ export type TraceEvent =
       result: number;
       /** For a roll, its place in the step's rolls. */
       roll: number | null;
-      /** For a roll, Showdown's stack trace when it was made, as its place in the trace's
-       * `stacks`. */
+      /**
+       * For a roll, Showdown's stack trace when it was made, as its place in the trace's
+       * `stacks`.
+       */
       stack: number | null;
     }
   | { kind: 'named'; at: number; id: string; value: RollValue }
@@ -308,7 +318,9 @@ export interface Trace {
   /** The Showdown commit it was traced on. */
   showdown: string;
   steps: StepTrace[];
-  /** Showdown's stack traces for rolls, each once, innermost frame first. Most rolls are
-   * made by a few places in its code, so this keeps the trace small. */
+  /**
+   * Showdown's stack traces for rolls, each once, innermost frame first. Most rolls are
+   * made by a few places in its code, so this keeps the trace small.
+   */
   stacks: StackFrame[][];
 }

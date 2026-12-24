@@ -69,8 +69,10 @@ export function watchPairs(battle: Battle, seen: (pair: [string, string], event:
 export class PairCount {
   readonly #pairs = new Map<string, Pair>();
 
-  /** Starts a battle: a scenario's name, or null for a random battle. Gives what to call for
-   * each pair found in it. */
+  /**
+   * Starts a battle: a scenario's name, or null for a random battle. Gives what to call for
+   * each pair found in it.
+   */
   battle(name: string | null): (effects: [string, string], event: string) => void {
     const inThis = new Set<string>();
 
