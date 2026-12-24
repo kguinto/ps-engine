@@ -122,14 +122,32 @@ fn anchor(class: &str) -> Option<String> {
     plain.then(|| format!("class-{class}"))
 }
 
-/// A row for each class.
+/// A row for each class. The verified columns count different things, so they say so.
 fn classes(coverage: &Coverage) -> String {
-    let mut out = "<h2>Classes</h2><div class=\"scroll\"><table class=\"list\"><tr>\
-                   <th>Class</th><th class=\"wide\">What it does</th><th class=\"r\">Methods</th>\
-                   <th class=\"r\">Not run</th><th class=\"r\">Partly run</th>\
-                   <th class=\"r\">Blocks missed</th><th class=\"r\">Methods verified</th>\
-                   <th class=\"r\">Blocks not verified</th><th class=\"r\">Not counted</th></tr>"
-        .to_owned();
+    let excluded_in = |class: &str| {
+        let effect = format!("engine:{class}");
+        coverage
+            .excluded
+            .iter()
+            .flat_map(|exclusion| &exclusion.blocks)
+            .filter(|block| block.effect == effect)
+            .count()
+    };
+    // The list of exclusions is below, but only when something in this part is left out.
+    let any_excluded = coverage.exercised.engine.keys().any(|c| excluded_in(c) > 0);
+    let blocks_excluded = if any_excluded {
+        "<a href=\"#not-counted\">Blocks excluded</a>"
+    } else {
+        "Blocks excluded"
+    };
+    let mut out = format!(
+        "<h2>Classes</h2><p class=\"mute\">Verified counts methods, out of the class's \
+         methods. Not verified counts blocks of code, in the methods the matching scenarios \
+         don't run all of.</p><div class=\"scroll\"><table class=\"list\"><tr>\
+         <th>Class</th><th class=\"wide\">What it does</th><th class=\"r\">Methods</th>\
+         <th class=\"r\">Verified (methods)</th><th class=\"r\">Not verified (blocks)</th>\
+         <th class=\"r\">{blocks_excluded}</th></tr>"
+    );
     let count = |n: usize| {
         if n == 0 {
             "–".to_owned()
@@ -146,10 +164,6 @@ fn classes(coverage: &Coverage) -> String {
             Some(anchor) => format!("<a href=\"#{anchor}\">{}</a>", escape(name)),
             None => escape(name),
         };
-        let missed = match class.blocks_missed() {
-            0 => "<span class=\"status all\">none</span>".to_owned(),
-            n => format!("<span class=\"status partly\">{n}</span>"),
-        };
         let verified = coverage.verified.engine.get(name);
         let (verified, unverified) = match verified.filter(|_| coverage.verified.is_measured()) {
             None => ("–".to_owned(), "–".to_owned()),
@@ -159,26 +173,17 @@ fn classes(coverage: &Coverage) -> String {
                     0 => "<span class=\"status all\">none</span>".to_owned(),
                     n => n.to_string(),
                 };
-                (verified.methods.saturating_sub(partly).to_string(), blocks)
+                let methods = verified.methods.saturating_sub(partly);
+                (format!("{methods} of {}", verified.methods), blocks)
             }
         };
-        let effect = format!("engine:{name}");
-        let excluded = coverage
-            .excluded
-            .iter()
-            .flat_map(|exclusion| &exclusion.blocks)
-            .filter(|block| block.effect == effect)
-            .count();
         let _ = write!(
             out,
             "<tr><td><code>{shown}</code></td><td class=\"mute wide\">{about}</td>\
-             <td class=\"r\">{}</td><td class=\"r\">{}</td><td class=\"r\">{}</td>\
-             <td class=\"r\">{missed}</td><td class=\"r\">{verified}</td>\
+             <td class=\"r\">{}</td><td class=\"r\">{verified}</td>\
              <td class=\"r\">{unverified}</td><td class=\"r mute\">{}</td></tr>",
             class.methods,
-            count(class.not_run.len()),
-            count(class.missed.len()),
-            count(excluded)
+            count(excluded_in(name))
         );
     }
     out + "</table></div>"
@@ -243,12 +248,12 @@ mod tests {
              One Pokémon"
         ));
         assert!(page.contains("<b>Verified</b><strong>95</strong>scenarios the engine matches"));
-        // Methods, not run, partly run, missed, verified, not verified, not counted.
+        // Methods, verified, not verified, excluded.
         assert!(page.contains(
-            "<td class=\"r\">97</td><td class=\"r\">1</td><td class=\"r\">1</td><td class=\"r\">\
-             <span class=\"status partly\">2</span></td><td class=\"r\">95</td>\
-             <td class=\"r\">2</td><td class=\"r mute\">1</td>"
+            "<td class=\"r\">97</td><td class=\"r\">95 of 97</td><td class=\"r\">2</td>\
+             <td class=\"r mute\">1</td>"
         ));
+        assert!(page.contains("<a href=\"#not-counted\">Blocks excluded</a>"));
         let at = |text: &str| page.find(text).unwrap_or_else(|| panic!("{text}"));
         assert!(at("<p class=\"mute\">2 blocks.</p>") < at("id=\"class-pokemon\""));
         assert!(page.contains("<p><code>getNature</code>: all of it</p>"));
@@ -266,7 +271,6 @@ mod tests {
         pokemon.missed.clear();
         let page = page_of(Some(&coverage));
         assert!(page.contains("<td><code>pokemon</code></td>"));
-        assert!(page.contains("<span class=\"status all\">none</span>"));
         assert!(page.contains("None: scenarios run all of it."));
         assert!(!page.contains("class-pokemon"));
     }
