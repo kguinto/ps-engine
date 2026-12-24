@@ -23,6 +23,10 @@
 //! first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`, `multiaccuracy.rs`), and stops at a
 //! miss. Pokémon knocked out faint after the last hit, before the hit count and recoil
 //! (`faint.rs`).
+//!
+//! Dragon Darts, aimed at two, hits each once, the first then the second. Its first hit
+//! makes the `move` line name the Pokémon hit, its second writes an `-anim` line naming
+//! its own, and it never says how many times it hit (`smart_target.rs`).
 
 use ps_data::{MoveFlag, MultiHit};
 
@@ -32,6 +36,7 @@ use crate::effects;
 use crate::moves::{self, Usable};
 use crate::multiaccuracy;
 use crate::one_hit;
+use crate::smart_target;
 use crate::trace::Holding;
 use crate::{
     AbilityId, Arg, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
@@ -50,6 +55,9 @@ pub(crate) struct Attack<'a> {
     pub aimed_at: PokemonId,
     /// Whether it was aimed at more than one Pokémon, which weakens it.
     pub spread: bool,
+    /// Whether it hits each of its targets once, as Dragon Darts can
+    /// (`smart_target.rs`).
+    pub smart: bool,
     /// Which use of the move this is in the turn.
     pub occurrence: u8,
 }
@@ -89,6 +97,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     if !attack.targets.is_empty() {
         let bond = parental_bond(battle, attack);
         let hits = if bond { 2 } else { hits(battle, attack)? };
+        let smart_move = smart_target::is(data);
         let mut done: u8 = 0;
         for hit in 1..=hits {
             // Hits stop once every target is out of HP, or once the user is, if it has
@@ -101,6 +110,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
                 break;
             }
             let number = (data.multihit.is_some() || bond).then_some(hit);
+            // Dragon Darts aimed at two hits one of them each time.
+            let each = (attack.smart && attack.targets.len() > 1).then(|| Attack {
+                targets: vec![attack.targets[usize::from(hit - 1)]],
+                ..*attack
+            });
+            let this_hit = each.as_ref().unwrap_or(attack);
+            if smart_move {
+                show_hit(battle, this_hit, hit);
+            }
             // A move such as Triple Axel checks its accuracy again before each later hit,
             // and stops at a miss without saying so.
             if hit > 1
@@ -109,7 +127,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             {
                 break;
             }
-            let Some(dealt) = one_hit::hit(battle, attack, number, bond && hit > 1)? else {
+            let Some(dealt) = one_hit::hit(battle, this_hit, number, bond && hit > 1)? else {
                 break;
             };
             total += dealt;
@@ -121,7 +139,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         // The hits' knockouts are told now, before the hit count and recoil.
         battle.resolve_hit_faints(attack.user);
         // Parental Bond says so only if it hit twice.
-        if data.multihit.is_some() || (bond && done > 1) {
+        if (data.multihit.is_some() && !smart_move) || (bond && done > 1) {
             let args = vec![
                 Arg::Pokemon(battle.pokemon_ref(attack.targets[0])),
                 Arg::Number(i32::from(done)),
@@ -174,6 +192,22 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         effects::after_move_secondary_self(battle, attack.user, &used);
     }
     Ok(())
+}
+
+/// Shows whom a hit of Dragon Darts hits: the first makes the `move` line name it, a
+/// later one writes an `-anim` line.
+fn show_hit(battle: &mut Battle<'_>, this_hit: &Attack<'_>, hit: u8) {
+    let target = this_hit.targets[0];
+    if hit == 1 {
+        battle.retarget_last_move(target);
+    } else {
+        let args = vec![
+            Arg::Pokemon(battle.pokemon_ref(this_hit.user)),
+            Arg::Effect(Effect::Move(this_hit.usable.id)),
+            Arg::Pokemon(battle.pokemon_ref(target)),
+        ];
+        battle.add_anim_line(args);
+    }
 }
 
 /// Marks a spread move's `move` line `[spread]`, with the positions of the targets it

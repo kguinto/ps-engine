@@ -85,6 +85,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod accuracy;
 mod ask;
 mod attack;
 mod battle;
@@ -133,6 +134,7 @@ mod self_switch;
 mod send_out;
 mod set_status;
 mod side_effects;
+mod smart_target;
 mod spec;
 mod speed;
 mod start;

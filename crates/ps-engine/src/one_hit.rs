@@ -187,7 +187,7 @@ fn damage_each(
         if behind {
             continue;
         }
-        if !hit_immunity::immunity(battle, attack.usable, attack.user, hit.target) {
+        if !hit_immunity::immunity(battle, attack.usable, attack.user, hit.target, true) {
             *immune = true;
             continue;
         }
