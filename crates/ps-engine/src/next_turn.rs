@@ -111,6 +111,10 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
                 .iter()
                 .any(|slot| !slot.used && slot.id.as_str() != "lastresort");
         let slots: Vec<MoveSlot> = pokemon.moves().to_vec();
+        // Nothing in this loop reads a slot's `disabled` or `hidden` as it was: Showdown
+        // clears them before it runs `DisableMove` (`battle.ts`, `endTurn`), so each turn
+        // sets them afresh from what disables the move now, and the writes only trace
+        // those that change.
         for (slot, by_effect) in slots.iter().zip(disabled_by_effects) {
             let twice = patch.moves[slot.id.as_str()]
                 .flags

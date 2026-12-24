@@ -128,7 +128,12 @@ impl BattleState {
         }
     }
 
-    fn move_slot(&mut self, pokemon: PokemonId, id: crate::MoveId) -> &mut crate::MoveSlot {
+    /// One of a Pokémon's moves, for the writes in `moves.rs` and for [`Self::apply`].
+    pub(super) fn move_slot(
+        &mut self,
+        pokemon: PokemonId,
+        id: crate::MoveId,
+    ) -> &mut crate::MoveSlot {
         self.pokemon_mut(pokemon)
             .moves_mut()
             .iter_mut()

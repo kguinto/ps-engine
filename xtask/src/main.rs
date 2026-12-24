@@ -42,10 +42,12 @@ usage: cargo xtask <command>
                                       write a fingerprint of everything the engine
                                       gives back for each battle; --same-as fails if
                                       they differ from another run's
-  parity view <scenario> [--html | --step <n>]
+  parity view <scenario> [--html | --step <n>] [--changes log|player|all]
                                       show a scenario, or a random battle such as
                                       random/0279, step by step; --html writes a page
-                                      in .cache/parity/views/
+                                      in .cache/parity/views/; --changes picks which
+                                      of the engine's changes to show: those in the log,
+                                      those its player sees too (the default), or all
   parity views [<scenario>...]        write pages for scenarios, folders of them or
                                       random battles (every scenario if none is
                                       named), and for every effect

@@ -51,7 +51,8 @@
 //! **The trace is unstable until the engine's first release.** Its events' names and
 //! shapes may change between versions before then, and will grow as the engine plays
 //! more: show it, but don't store it or parse it for logic. The enums are
-//! `#[non_exhaustive]`.
+//! `#[non_exhaustive]`, except [`Change`], which the parity viewer words without a
+//! catch-all.
 
 mod change;
 mod recorder;
@@ -114,7 +115,8 @@ pub enum TraceEvent {
         /// its ties.
         rolled: bool,
     },
-    /// Something in the battle changed. A change to the same value isn't recorded.
+    /// Something in the battle changed. A write of the same value isn't recorded, but one
+    /// that names an event, such as a switch, is.
     Change {
         /// How many entries of the log came before it.
         at: usize,

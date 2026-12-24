@@ -27,6 +27,7 @@ use std::process::ExitCode;
 use parity::battle_files::BattleFiles;
 use parity::coverage::Coverage;
 use parity::disk::{json_files, read_json, write_file};
+use parity::engine_events::Level;
 use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
 use parity::pages;
@@ -39,7 +40,7 @@ const USAGE: &str = "\
 usage: parity check [--write | --compare <before folder> <reports folder>]
        parity fingerprint <file> [--same-as <file>]
        parity view <scenario> <trace.json> <view.json>
-       parity render <view.json> [--step <n>]
+       parity render <view.json> [--step <n>] [--changes log|player|all]
        parity pages <folder> <scenario>...
        parity data <traces folder> <folder> <scenario>...
        parity site main <data folder> <site folder> [<status.md>]
@@ -148,18 +149,40 @@ fn to_json(view: &View) -> String {
 /// Prints a saved view, or one step of it, in color if it goes to a terminal.
 fn render(input: &str, options: &[&str]) -> Result<(), String> {
     let view: View = read_json(Path::new(input))?;
-    let step = match *options {
-        [] => None,
-        ["--step", n] => Some(n.parse().map_err(|_| format!("not a step: {n}"))?),
-        _ => return Err(USAGE.to_owned()),
-    };
+    let mut step = None;
+    let mut changes = Level::Player;
+    let mut rest = options.iter();
+    while let Some(option) = rest.next() {
+        match (*option, rest.next()) {
+            ("--step", Some(n)) => {
+                step = Some(n.parse().map_err(|_| format!("not a step: {n}"))?);
+            }
+            ("--changes", Some(&"log")) => changes = Level::Log,
+            ("--changes", Some(&"player")) => changes = Level::Player,
+            ("--changes", Some(&"all")) => changes = Level::Internal,
+            ("--changes", other) => {
+                return Err(format!(
+                    "--changes is log, player or all, not {}",
+                    other.unwrap_or(&"nothing")
+                ));
+            }
+            _ => return Err(USAGE.to_owned()),
+        }
+    }
     if step.is_some_and(|n| n >= view.steps.len()) {
         return Err(format!("there are only {} steps", view.steps.len()));
     }
     let color = std::io::stdout().is_terminal() && env::var_os("NO_COLOR").is_none();
     print!(
         "{}",
-        view::text::text(&view, view::text::Options { step, color })
+        view::text::text(
+            &view,
+            view::text::Options {
+                step,
+                color,
+                changes,
+            }
+        )
     );
     Ok(())
 }

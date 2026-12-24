@@ -12,13 +12,49 @@
 //! things at different places.
 
 use ps_engine::{
-    Change, ConditionChange, DamageCalculation, Effect, Holder, LogEntry, RollId, RollRecord,
-    RollValue, TraceEvent, Visibility,
+    DamageCalculation, Effect, Holder, LogEntry, RollId, RollRecord, RollValue, TraceEvent,
+    Visibility,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::showdown::log::stat_name;
 use crate::trace::{CalculationStep, DamageTrace, EffectTrace};
+use crate::wording::{change_words, effect_name, holder_name};
+
+/// Who Showdown lets see a change, as the viewer keeps it: [`Visibility`] in the engine's
+/// terms. They're in order, from everyone to nobody.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Level {
+    /// Everyone, in the log.
+    Log,
+    /// Only its Pokémon's player.
+    #[default]
+    Player,
+    /// Nobody: notes Showdown keeps for later checks.
+    Internal,
+}
+
+impl Level {
+    /// How a line names it: `log`, `player` or `internal`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Log => "log",
+            Self::Player => "player",
+            Self::Internal => "internal",
+        }
+    }
+}
+
+impl From<Visibility> for Level {
+    fn from(visibility: Visibility) -> Self {
+        match visibility {
+            Visibility::Log => Self::Log,
+            Visibility::Player => Self::Player,
+            Visibility::Internal => Self::Internal,
+        }
+    }
+}
 
 /// Something the engine did during a step.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,7 +100,14 @@ pub enum EngineEvent {
     Change {
         /// Where in the engine's log.
         at: usize,
-        /// What, in a few words, such as `p2a atk 0 → -1`.
+        /// Who Showdown lets see it. A view made before changes had one has them all at
+        /// the level the view showed then.
+        #[serde(default)]
+        level: Level,
+        /// Whom it's about: `p2a`, `p1` for a side, or `field`.
+        #[serde(default)]
+        who: String,
+        /// What, in a few words, such as `atk 0 → -1`.
         text: String,
     },
     /// A damage calculation, step by step, in the same terms as Showdown's.
@@ -128,6 +171,13 @@ pub enum RollFrom {
 }
 
 impl EngineEvent {
+    /// Whether a view that shows changes up to a level shows it: only a change has one,
+    /// and the rest of the trace is always shown.
+    #[must_use]
+    pub fn is_shown(&self, changes: Level) -> bool {
+        !matches!(self, Self::Change { level, .. } if *level > changes)
+    }
+
     /// Where in the engine's log it happened.
     #[must_use]
     pub const fn at(&self) -> usize {
@@ -208,15 +258,15 @@ fn event_of(event: &TraceEvent, lines: &[usize], rolls: &[RollRecord]) -> Option
                 .collect(),
             rolled: *rolled,
         },
-        // Showdown's private notes, which nobody sees, are left out until the view can be
-        // asked for them (#287).
-        TraceEvent::Change { change, .. } if change.visibility() == Visibility::Internal => {
-            return None;
+        TraceEvent::Change { at, change } => {
+            let (who, text) = change_words(change);
+            EngineEvent::Change {
+                at: place(at),
+                level: change.visibility().into(),
+                who,
+                text,
+            }
         }
-        TraceEvent::Change { at, change } => EngineEvent::Change {
-            at: place(at),
-            text: change_text(change),
-        },
         TraceEvent::Damage { at, calculation } => EngineEvent::Damage {
             at: place(at),
             trace: damage_trace(calculation),
@@ -315,136 +365,6 @@ fn adds_up(steps: &[ps_engine::CalculationStep], damage: u32) -> bool {
         .windows(2)
         .all(|pair| pair[1].from == Some(pair[0].to))
         && chain.last().is_some_and(|last| last.to == damage)
-}
-
-/// An effect as coverage names it: `ability:intimidate`.
-fn effect_name(effect: Effect) -> String {
-    let kind = match effect {
-        Effect::Move(_) => "move",
-        Effect::Ability(_) => "ability",
-        Effect::Item(_) => "item",
-        Effect::Condition(_) => "condition",
-    };
-    format!("{kind}:{}", effect.name())
-}
-
-/// Where a holder is: `p1a`, or `p1` for a side or a Pokémon off the field.
-fn holder_name(holder: &Holder) -> Option<String> {
-    match holder {
-        Holder::Pokemon(pokemon) => Some(pokemon.position.map_or_else(
-            || pokemon.looks_like.side.to_string(),
-            |position| position.to_string(),
-        )),
-        Holder::Side(side) => Some(side.to_string()),
-        Holder::Slot(position) => Some(position.to_string()),
-        // The whole field has no place, nor does a kind of holder added later.
-        _ => None,
-    }
-}
-
-fn change_text(change: &Change) -> String {
-    let who = |pokemon: &ps_engine::PokemonRef| {
-        holder_name(&Holder::Pokemon(*pokemon)).unwrap_or_default()
-    };
-    match change {
-        Change::Boost {
-            pokemon,
-            stat,
-            from,
-            to,
-        } => format!("{} {} {from} → {to}", who(pokemon), stat_name(*stat)),
-        Change::Hp { pokemon, from, to } => format!("{} HP {from} → {to}", who(pokemon)),
-        Change::Pp {
-            pokemon,
-            id,
-            from,
-            to,
-        } => format!("{} {id} PP {from} → {to}", who(pokemon)),
-        Change::Ability { pokemon, from, to } => {
-            format!("{} ability {from} → {to}", who(pokemon))
-        }
-        Change::ItemUsedUp { pokemon, item } => format!("{} used up {item}", who(pokemon)),
-        Change::ItemGiven { from, to, item } => {
-            format!("{} gave {item} to {}", who(from), who(to))
-        }
-        Change::Status {
-            pokemon, status, ..
-        } => format!("{} status {status:?}", who(pokemon)),
-        Change::StatusCured { pokemon, status } => {
-            format!("{} status {status:?} cured", who(pokemon))
-        }
-        Change::Fainted { pokemon } => format!("{} fainted", who(pokemon)),
-        Change::Dragged { out, came_in } => {
-            format!("{} dragged out for {}", who(out), who(came_in))
-        }
-        Change::Condition {
-            on,
-            effect,
-            what,
-            left,
-            ..
-        } => {
-            let on = holder_name(on).unwrap_or_else(|| "field".to_owned());
-            let left = match (what, left) {
-                (ConditionChange::Ended, _) => "ended".to_owned(),
-                (ConditionChange::Changed, _) => "changed".to_owned(),
-                (_, Some(1)) => "1 turn left".to_owned(),
-                (_, Some(turns)) => format!("{turns} turns left"),
-                (_, None) => "until it's ended".to_owned(),
-            };
-            // Baton Pass's copy says so, as the one it came from ends without a change, and
-            // a condition started again says its state changed.
-            let passed = match what {
-                ConditionChange::Copied => "passed on, ",
-                ConditionChange::Restarted => "started again, ",
-                _ => "",
-            };
-            format!("{} on {on}: {passed}{left}", effect.name())
-        }
-        Change::MarkedFainted { pokemon, marked } => {
-            let what = if *marked {
-                "marked"
-            } else {
-                "no longer marked"
-            };
-            format!("{} {what} fainted", who(pokemon))
-        }
-        Change::Switched { out, came_in } => {
-            format!("{} switched out for {}", who(out), who(came_in))
-        }
-        Change::LeftField { pokemon } => format!("{} left the field", who(pokemon)),
-        Change::Lineup { side, lineup } => {
-            let places: Vec<String> = lineup.iter().map(ToString::to_string).collect();
-            format!("{side} lineup {}", places.join(" "))
-        }
-        Change::Forme {
-            pokemon, species, ..
-        } => format!("{} forme → {species}", who(pokemon)),
-        Change::CanMega { pokemon, to } => match to {
-            Some(forme) => format!("{} can Mega Evolve into {forme}", who(pokemon)),
-            None => format!("{} can't Mega Evolve", who(pokemon)),
-        },
-        Change::ItemLost { pokemon, item } => format!("{} lost {item}", who(pokemon)),
-        Change::Disabled {
-            pokemon,
-            id,
-            disabled,
-            hidden,
-        } => {
-            let what = match (disabled, hidden) {
-                (false, _) => "not disabled",
-                (true, false) => "disabled",
-                (true, true) => "disabled out of sight",
-            };
-            format!("{} {id} {what}", who(pokemon))
-        }
-        Change::Trapped { pokemon, from, to } => {
-            format!("{} trapped {from:?} → {to:?}", who(pokemon))
-        }
-        Change::Unseen { pokemon, to, .. } => format!("{} unseen {to:?}", who(pokemon)),
-        Change::Revealed { side, revealed } => format!("{side} revealed {revealed:?}"),
-        _ => "a change the viewer doesn't know yet".to_owned(),
-    }
 }
 
 #[cfg(test)]

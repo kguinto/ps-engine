@@ -6,8 +6,10 @@
 //! the state before it, give the state after it. Only four things are left out, which
 //! repeat what the step says elsewhere: the counts that name its rolls, the turn (the
 //! `|turn|` line), how far the battle has got and the rest of a turn waiting for a switch
-//! (where the step stopped). A change is recorded only when the value differs, so a write
-//! of the same value, such as recording a Speed that hasn't changed, says nothing.
+//! (where the step stopped). A change that sets a value is recorded only when it differs,
+//! so a write of the same value, such as recording a Speed that hasn't changed, says
+//! nothing. One that names an event, such as a switch, an item given or a change of
+//! forme, is recorded whenever it happens.
 //!
 //! Most changes are a value before and after. A few name what happened, and
 //! [`BattleState::apply`] does it again from the state before: a Pokémon leaving the
@@ -28,8 +30,10 @@ use crate::{
 };
 
 /// A write to the battle's state, made through one of the engine's operations.
+///
+/// Unlike the other trace enums it isn't `#[non_exhaustive]`, so that the parity viewer's
+/// wording names every change and a new one can't go unworded.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
 pub enum Change {
     /// A stat stage.
     Boost {
@@ -134,7 +138,9 @@ pub enum Change {
         state: ConditionValue,
     },
     /// A Pokémon was given the status Showdown gives one that fainted on the field and is
-    /// to be replaced (`fnt`), or lost it as it was. Either way, any other status is gone.
+    /// to be replaced (`fnt`), or lost it as it was. Either way it also clears the status
+    /// it had, with no [`Change::StatusCured`]. Its status's start order stays, as
+    /// Showdown's `statusState` isn't touched by setting `status` directly.
     MarkedFainted {
         /// Whose.
         pokemon: PokemonRef,

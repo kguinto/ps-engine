@@ -7,10 +7,8 @@
 //! `view/log_diff.rs` lines the two up, and an event goes before the Showdown line its
 //! engine line is paired with.
 
-use std::fmt::Write;
-
-use super::{EngineStep, Row, StepView, log_diff, modifier, roll_value, text};
-use crate::engine_events::{EngineEvent, OrderEntry, RollFrom};
+use super::{EngineStep, Row, StepView, log_diff};
+use crate::engine_events::{EngineEvent, Level};
 use crate::trace::{CalculationStep, DamageTrace};
 
 impl StepView {
@@ -63,12 +61,13 @@ impl StepView {
     /// engine stopped partway through, what it did after its last line goes right after
     /// that line, where it stopped. Without the engine's log, it all goes at the end.
     #[must_use]
-    pub fn engine_trace_by_showdown_line(&self) -> Vec<(usize, &EngineEvent)> {
+    pub fn engine_trace_by_showdown_line(&self, changes: Level) -> Vec<(usize, &EngineEvent)> {
         let showdown = self.showdown_log();
         let Some(engine) = self.engine_log() else {
             return self
                 .engine_trace
                 .iter()
+                .filter(|event| event.is_shown(changes))
                 .map(|event| (showdown.len(), event))
                 .collect();
         };
@@ -96,103 +95,9 @@ impl StepView {
         };
         self.engine_trace
             .iter()
+            .filter(|event| event.is_shown(changes))
             .map(|event| (before(event.at()), event))
             .collect()
-    }
-}
-
-/// One event of the engine's trace in a few words.
-#[must_use]
-pub fn engine_event(event: &EngineEvent) -> String {
-    match event {
-        EngineEvent::Handler {
-            effect,
-            holder,
-            handler,
-            moment,
-            ..
-        } => {
-            let mut text = format!(
-                "{effect} ({}) {handler}",
-                holder.as_deref().unwrap_or("field")
-            );
-            if !moment.is_empty() {
-                let _ = write!(text, " at {moment}");
-            }
-            text
-        }
-        EngineEvent::Order { name, entries, .. } => {
-            let entries: Vec<_> = entries.iter().map(order_entry).collect();
-            format!("{name}: {}", entries.join(" → "))
-        }
-        EngineEvent::Tie {
-            name, tied, rolled, ..
-        } => {
-            let groups: Vec<_> = tied.iter().map(|group| group.join(", ")).collect();
-            let rolled = if *rolled {
-                ""
-            } else {
-                " (not rolled: the order couldn't change anything)"
-            };
-            format!("{name}: {}{rolled}", groups.join("; "))
-        }
-        EngineEvent::Change { text, .. } => text.clone(),
-        EngineEvent::Damage { trace, .. } => text::damage_summary(trace),
-        EngineEvent::Roll {
-            id,
-            value,
-            from,
-            numbers,
-            ..
-        } => {
-            let from = match from {
-                RollFrom::Drawn => {
-                    let numbers: Vec<_> = numbers.iter().map(ToString::to_string).collect();
-                    format!("drawn: {}", numbers.join(", "))
-                }
-                RollFrom::Chosen => "given by name".to_owned(),
-                RollFrom::Likeliest => "the likeliest".to_owned(),
-            };
-            format!("{id} = {} ({from})", roll_value(value))
-        }
-    }
-}
-
-/// One thing in an order, as Showdown's order shows a move: `p2b nastyplot (priority 0,
-/// speed 50)`, with a fraction of priority written into the priority, as Showdown adds
-/// it, and a sub-order if there is one.
-fn order_entry(entry: &OrderEntry) -> String {
-    let mut text = entry.who.clone();
-    if let Some(what) = &entry.what {
-        let _ = write!(text, " {what}");
-    }
-    let mut parts = Vec::new();
-    if let Some(priority) = entry.priority {
-        parts.push(format!(
-            "priority {}",
-            tenths(i32::from(priority) * 10 + i32::from(entry.fraction.unwrap_or(0)))
-        ));
-    }
-    if let Some(speed) = entry.speed {
-        parts.push(format!("speed {speed}"));
-    }
-    if let Some(sub_order) = entry.sub_order {
-        parts.push(format!("sub-order {sub_order}"));
-    }
-    if !parts.is_empty() {
-        let _ = write!(text, " ({})", parts.join(", "));
-    }
-    text
-}
-
-/// A number of tenths as a decimal, as JavaScript writes it: `1`, `0.1`, `-0.1`.
-fn tenths(tenths: i32) -> String {
-    let sign = if tenths < 0 { "-" } else { "" };
-    let (whole, tenth) = (tenths.abs() / 10, tenths.abs() % 10);
-    if tenth == 0 {
-        format!("{sign}{whole}")
-    } else {
-        format!("{sign}{whole}.{tenth}")
     }
 }
 
@@ -250,27 +155,12 @@ pub const fn engine_event_filter(event: &EngineEvent) -> Option<&'static str> {
     }
 }
 
-/// A step of a calculation in a few words: `stab 51 → 76 ×1.5`.
-#[must_use]
-pub fn step_in_words(step: &CalculationStep) -> String {
-    let mut text = step.name.clone();
-    if let Some(from) = &step.from {
-        let _ = write!(text, " {from} →");
-    }
-    let _ = write!(text, " {}", step.to);
-    if let Some(m) = step.modifier {
-        let _ = write!(text, " ×{}", modifier(m));
-    }
-    if let Some(stage) = step.stage {
-        let _ = write!(text, " stage {stage:+}");
-    }
-    text
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::engine_events::OrderEntry;
     use crate::view::tests::view;
+    use crate::wording::{engine_event, step_in_words, tenths};
 
     #[test]
     fn a_step_the_engine_finished_has_its_trace_and_others_have_none() {
@@ -295,7 +185,7 @@ pub(crate) mod tests {
         assert!(view.steps[2].engine_trace.is_empty());
         // Each is placed before the line of the log that follows it.
         let lines = view.steps[1].showdown_log();
-        for (before, event) in view.steps[1].engine_trace_by_showdown_line() {
+        for (before, event) in view.steps[1].engine_trace_by_showdown_line(Level::Internal) {
             assert_eq!(before, event.at());
             if let EngineEvent::Handler { effect, .. } = event
                 && effect == "ability:intimidate"
@@ -482,7 +372,7 @@ pub(crate) mod tests {
                 | EngineEvent::Tie { at, .. } => *at += 1,
             }
         }
-        let placed = step.engine_trace_by_showdown_line();
+        let placed = step.engine_trace_by_showdown_line(Level::Internal);
         assert!(!placed.is_empty());
         for (before, event) in placed {
             assert_eq!(before + 1, event.at());
@@ -516,7 +406,7 @@ pub(crate) mod tests {
     fn a_step_stopped_partway_has_its_trace_up_to_where_it_stopped() {
         let mut step = stopped_at_intimidate();
         let stopped = step.engine_log().unwrap().len();
-        let placed = step.engine_trace_by_showdown_line();
+        let placed = step.engine_trace_by_showdown_line(Level::Internal);
         assert!(placed.iter().any(|(_, event)| event.at() == stopped));
         // What it did after its last line goes right after that line, not at the end.
         for (before, event) in placed {
@@ -527,7 +417,7 @@ pub(crate) mod tests {
         };
         *partway = false;
         let showdown = step.showdown_log().len();
-        let at_the_end = step.engine_trace_by_showdown_line();
+        let at_the_end = step.engine_trace_by_showdown_line(Level::Internal);
         assert!(
             at_the_end
                 .iter()
@@ -543,7 +433,7 @@ pub(crate) mod tests {
             partway: true,
         };
         let showdown = step.showdown_log().len();
-        let placed = step.engine_trace_by_showdown_line();
+        let placed = step.engine_trace_by_showdown_line(Level::Internal);
         assert!(!placed.is_empty());
         assert!(placed.iter().all(|(before, _)| *before == showdown));
     }
