@@ -106,7 +106,7 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
     for level in Level::ALL {
         let _ = write!(out, "<th>{}</th>", level.name());
     }
-    out += "<th class=\"r\">Code missed</th><th class=\"r\">Outcomes missed</th></tr>";
+    out += "</tr>";
     for (name, effect) in sorted(coverage, kind) {
         let _ = write!(
             out,
@@ -132,19 +132,7 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
         for level in Level::ALL {
             out += &levels::cell(level, coverage, name, effect);
         }
-        let count = |n: usize| {
-            if n == 0 {
-                "–".to_owned()
-            } else {
-                n.to_string()
-            }
-        };
-        let _ = write!(
-            out,
-            "<td class=\"r\">{}</td><td class=\"r\">{}</td></tr>",
-            count(effect.blocks_missed()),
-            count(effect.outcomes_missing())
-        );
+        out += "</tr>";
     }
     out + "</table></div></section>"
 }

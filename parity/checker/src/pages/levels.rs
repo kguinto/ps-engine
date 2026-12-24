@@ -1,7 +1,8 @@
 //! The four levels every effect goes through: listed, has a scenario, ported, verified. They're
 //! shown as totals over all effects, as the columns of the list, and on each effect's page.
-//! The battle engine's page has a strip of its own levels, counted in methods, drawn by
-//! [`strip`] too.
+//! The battle engine's page has a strip of its own, counted in methods and with three levels
+//! (listed, run by a scenario, verified; there's no list of which methods the engine has, so
+//! no ported), drawn by [`strip`] too.
 //!
 //! Ported is what the engine says of each effect (`ps_engine::effects_with_code`): an effect
 //! that needs nothing yet in the battles it can play (quiet) counts as ported. Verified comes
@@ -78,7 +79,7 @@ impl Level {
     }
 }
 
-pub(super) const STYLE: &str = ".levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0;padding:0;list-style:none}.levels li{border-top:4px solid var(--line);padding-top:7px;color:var(--mute);font-size:14px}.levels li.on{border-color:var(--good);color:var(--fg)}.levels b{display:block}.levels strong{display:block;font-size:24px;line-height:1.3;color:var(--fg)}.levels .share{display:block;height:4px;margin-top:-11px;margin-bottom:7px;background:var(--good)}@media(max-width:600px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}";
+pub(super) const STYLE: &str = ".levels{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;margin:16px 0;padding:0;list-style:none}.levels li{border-top:4px solid var(--line);padding-top:7px;color:var(--mute);font-size:14px}.levels li.on{border-color:var(--good);color:var(--fg)}.levels b{display:block}.levels strong{display:block;font-size:24px;line-height:1.3;color:var(--fg)}.levels .share{display:block;height:4px;margin-top:-11px;margin-bottom:7px;background:var(--good)}@media(max-width:600px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}";
 
 /// One level of a strip of totals.
 pub(super) struct Total<'a> {
@@ -96,7 +97,11 @@ pub(super) struct Total<'a> {
 
 /// A strip of levels, each with how many have got there and a bar for its share.
 pub(super) fn strip(label: &str, totals: &[Total<'_>]) -> String {
-    let mut out = format!("<ol class=\"levels\" aria-label=\"{}\">", escape(label));
+    let mut out = format!(
+        "<ol class=\"levels\" style=\"--n:{}\" aria-label=\"{}\">",
+        totals.len(),
+        escape(label)
+    );
     for total in totals {
         let (count, share) = match total.count {
             Some(count) if total.of > 0 => (count.to_string(), count * 1000 / total.of),
