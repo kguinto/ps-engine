@@ -8,7 +8,7 @@
 // check is that the effect isn't there, it stays the battle engine's.
 //
 // The check has to be in one of the ways Showdown writes them, and on the block's own line,
-// where Showdown's build puts the whole of a condition. One that isn't recognised leaves the
+// where Showdown's build puts the whole of a condition. One that isn't recognized leaves the
 // block with the battle engine, so nothing goes uncounted.
 //
 // Coverage does this twice, through `countTowardsEffects`: with what ran in scenarios, for

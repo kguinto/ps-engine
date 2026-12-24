@@ -1,4 +1,4 @@
-//! The status page: how much of Showdown's behaviour the engine matches.
+//! The status page: how much of Showdown's behavior the engine matches.
 //!
 //! `parity/status.json` keeps each scenario's verdict and a summary of the random
 //! battles, and `parity/status.md` shows them, with a link to the site that shows each

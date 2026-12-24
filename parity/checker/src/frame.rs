@@ -89,7 +89,7 @@ placeholder=\"Go to an effect or battle\" aria-label=\"Go to an effect or battle
 }
 
 /// The trail at the top of a page, such as `Battles / turn / leftovers`, with the pages
-/// before and after it. Every part is HTML; the neighbours are addresses.
+/// before and after it. Every part is HTML; the neighbors are addresses.
 #[must_use]
 pub fn trail(parts: &[String], previous: Option<&str>, next: Option<&str>) -> String {
     let link = |address: Option<&str>, text: &str| {
@@ -105,7 +105,7 @@ pub fn trail(parts: &[String], previous: Option<&str>, next: Option<&str>) -> St
     )
 }
 
-/// How a verdict is shown: a class, which gives its colour and mark, and words.
+/// How a verdict is shown: a class, which gives its color and mark, and words.
 #[must_use]
 pub fn verdict(verdict: &Verdict) -> String {
     let (class, words) = match verdict {
@@ -133,8 +133,8 @@ pub fn escape(text: &str) -> String {
     out
 }
 
-/// Colours are at least 4.5:1 against their background, in light and dark. A status has a
-/// mark as well as a colour.
+/// Colors are at least 4.5:1 against their background, in light and dark. A status has a
+/// mark as well as a color.
 const STYLE: &str = "
 :root{color-scheme:light dark;--bg:#fff;--fg:#1d1d1f;--mute:#5c5c62;--line:#dedee3;--panel:#f3f3f6;--link:#0757bd;--bad:#b3001b;--badbg:#fdeaec;--good:#176c2d;--warn:#8a5200;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f7;--mute:#a5a5ab;--line:#3a3a3d;--panel:#29292c;--link:#7db5ff;--bad:#ff8a80;--badbg:#40201f;--good:#62d685;--warn:#f0b458}}

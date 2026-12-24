@@ -106,12 +106,14 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     moves::before_move(battle, user, id);
     if move_checks::stopped_before(battle, user, position, id)? {
         // Showdown's `MoveAborted`.
-        two_turn::move_aborted(battle, user)?;
-        moves::charge::move_aborted(battle, user, id);
+        two_turn::move_aborted(battle, user, position, id)?;
         return Ok(());
     }
 
     // The strike of a two-turn move is a locked move: it costs no PP, even for Pressure.
+    // `twoturnmove` stays until the end of the turn, so a second move by the same Pokémon
+    // this turn would count as locked too; nothing ported, such as Dancer or Instruct,
+    // can give it one.
     let locked = two_turn::locked(battle.state.pokemon(user)).is_some();
     if !locked && !pp::take(battle, user, id) {
         return Ok(());

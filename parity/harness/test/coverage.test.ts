@@ -153,7 +153,7 @@ test('a block is numbered by the same code anywhere before it, collapsed as its 
   );
 });
 
-test('code that only runs in another generation is recognised after each kind of check', () => {
+test('code that only runs in another generation is recognized after each kind of check', () => {
   for (const [before, code] of [
     ['if (this.gen <= 4) ', '{ old(); }'],
     ['if (this.battle.gen === 4 && x) ', '{ old(); }'],
