@@ -83,6 +83,8 @@ t3:p1a:earthquake:p2b:power-order
 t3:p1a:earthquake:p2b:attack-order
 t3:p1a:bulletseed:p2a:hit2:defense-order
 t3:p1a:earthquake:p2b:primary-hit-order
+t3:p1a:rockslide:p2b:accuracy-order
+t3:p1a:tripleaxel:p2b:hit2:accuracy-check-order
 
 # Conditions
 t3:p1a:par:stopped

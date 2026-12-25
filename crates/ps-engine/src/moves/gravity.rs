@@ -5,11 +5,11 @@
 //! as it starts (`-fieldstart|move: Gravity`). While it's there:
 //!
 //! - every Pokémon is on the ground (`grounded.rs`), so Ground moves hit Flying types;
-//! - a move's accuracy is multiplied by 6840/4096 (`hit_steps.rs`). Its
-//!   `onModifyAccuracy` has priority 0, and a field condition sorts with a Speed of 0,
-//!   so it comes after the Pokémon's effects at priority 0 or above and before those
-//!   below, such as Compound Eyes, Hustle, Bright Powder and Wide Lens; the order
-//!   matters, as each change is rounded;
+//! - a move's accuracy is multiplied by 6840/4096, in the `ModifyAccuracy` event
+//!   (`accuracy.rs`). Its `onModifyAccuracy` has priority 0, and a field condition
+//!   sorts with a Speed of 0, so it comes after the Pokémon's effects at priority 0 or
+//!   above and before those below, such as Compound Eyes's at -1 and Wide Lens's at -2;
+//!   the order matters, as each change is rounded;
 //! - moves with the `gravity` flag, such as High Jump Kick, are disabled as each turn
 //!   starts, in the `DisableMove` event (`disable_move.rs`), and one chosen before it
 //!   started can't be used: `cant|p1a: Snorlax|move: Gravity|High Jump Kick`, at
@@ -31,7 +31,7 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::disable_move::disable_each;
-use crate::effects::Hooks;
+use crate::effects::{Hooks, ModifyAccuracy};
 use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
@@ -84,15 +84,15 @@ pub(crate) fn on(battle: &Battle<'_>) -> bool {
     battle.state.field().has(PseudoWeather::Gravity)
 }
 
-/// What Gravity does to a move's accuracy, if it's there.
-pub(crate) fn accuracy(battle: &Battle<'_>) -> Option<Modifier> {
-    on(battle).then(|| Modifier::of(6840))
-}
-
 /// What Gravity does at the moments the event runner runs: as each turn starts, it
-/// disables the moves that need to be in the air. As a field condition it has a Speed
-/// of 0, and comes after every Pokémon's handler.
+/// disables the moves that need to be in the air, and it makes moves more accurate. As
+/// a field condition it has a Speed of 0, and comes after every Pokémon's handler at
+/// the same priority.
 pub(crate) const EVENTS: Hooks = Hooks {
+    modify_accuracy: Some(ModifyAccuracy {
+        priority: 0,
+        run: |_, _, _| Ok(Some(Modifier::of(6840))),
+    }),
     disable_move: Some(|battle, _, pokemon, disabled| {
         let battle = &*battle;
         disable_each(battle, pokemon, disabled, |id| airborne(battle, id));
