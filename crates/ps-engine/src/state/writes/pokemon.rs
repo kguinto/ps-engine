@@ -1,13 +1,15 @@
 //! The writes to a Pokémon other than its moves and status: HP, stat stages, ability,
-//! item and what it keeps of its items, whether its Supersweet Syrup has acted, the
-//! numbers of their states, forme, recorded Speed, its marks for fainting and being
-//! trapped, attackers, and what it loses as it leaves the field.
+//! item, what its item keeps of its own and what it keeps of its items, whether its
+//! Supersweet Syrup has acted, the numbers of their states, forme, recorded Speed, its
+//! marks for fainting and being trapped, attackers, and what it loses as it leaves the
+//! field.
 
 use ps_data::Patch;
 
 use crate::attacked_by::Attacker;
 use crate::battle::Battle;
 use crate::conditions::{StartOrder, Writer};
+use crate::copied_boosts::ItemState;
 use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
 use crate::{AbilityId, BoostStat, Change, ItemHistory, ItemId, OrderOf, PokemonId, SpeciesId};
 
@@ -68,6 +70,25 @@ impl Battle<'_> {
         if from != to {
             self.state.pokemon_mut(pokemon).set_ability_state(to);
             self.trace_change(|battle| Change::AbilityState {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Changes what a Pokémon's item keeps of its own (`copied_boosts.rs`).
+    pub(crate) fn update_item_state(
+        &mut self,
+        pokemon: PokemonId,
+        change: impl FnOnce(&mut ItemState),
+    ) {
+        let from = self.state.pokemon(pokemon).item_state;
+        let mut to = from;
+        change(&mut to);
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_item_state(to);
+            self.trace_change(|battle| Change::ItemState {
                 pokemon: battle.pokemon_ref(pokemon),
                 from,
                 to,

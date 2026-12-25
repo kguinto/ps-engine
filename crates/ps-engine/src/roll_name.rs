@@ -39,7 +39,8 @@
 //! `t3:p2a:confusion:try-add-volatile:effect-order` for those that may stop a status or
 //! condition starting on a Pokémon, named after it and what would start, or
 //! `t3:p2a:charm:try-boost:effect-order` for those that may change or stop a change to a
-//! Pokémon's stats, named after it and what caused the change.
+//! Pokémon's stats, named after it and what caused the change, and
+//! `t3:p2a:dragondance:after-boost:effect-order` for those that react once it's made.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -181,6 +182,11 @@ pub enum Stage {
     /// `t3:p2a:charm:try-boost:effect-order`. The effect is what caused the change, and
     /// its user is the Pokémon whose stats change.
     TryBoost,
+    /// Once a Pokémon's stats have changed, or been asked to, when its effects and its
+    /// foes' react, as Mirror Herb notes a foe's raise: Showdown's `AfterBoost`.
+    /// `t3:p2a:dragondance:after-boost:effect-order`. The effect is what caused the
+    /// change, and its user is the Pokémon whose stats changed.
+    AfterBoost,
     /// Once an attack's hits are done, when its targets' effects react to it, as freeze
     /// thaws after Scald: Showdown's `AfterMoveSecondary`.
     /// `t3:p1a:matchagotcha:after-move-secondary:effect-order`, counted as the use.
@@ -440,6 +446,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::SetStatus) => f.write_str(":set-status")?,
             Some(Stage::TryAddVolatile) => f.write_str(":try-add-volatile")?,
             Some(Stage::TryBoost) => f.write_str(":try-boost")?,
+            Some(Stage::AfterBoost) => f.write_str(":after-boost")?,
             Some(Stage::AfterMoveSecondary) => f.write_str(":after-move-secondary")?,
         }
     }
@@ -528,6 +535,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "set-status" => Some(Stage::SetStatus),
             "try-add-volatile" => Some(Stage::TryAddVolatile),
             "try-boost" => Some(Stage::TryBoost),
+            "after-boost" => Some(Stage::AfterBoost),
             "after-move-secondary" => Some(Stage::AfterMoveSecondary),
             _ => None,
         });

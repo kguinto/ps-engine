@@ -108,6 +108,7 @@ mod noguard;
 mod normal_type_change;
 mod oblivious;
 mod one_status;
+mod opportunist;
 mod overgrow;
 mod owntempo;
 mod parentalbond;
@@ -324,6 +325,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "mummy" => mummy::HOOKS,
         "noguard" => noguard::HOOKS,
         "oblivious" => oblivious::HOOKS,
+        "opportunist" => opportunist::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "owntempo" => owntempo::HOOKS,
         "parentalbond" => parentalbond::HOOKS,

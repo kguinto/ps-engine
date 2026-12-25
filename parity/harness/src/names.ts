@@ -17,7 +17,8 @@
 // starting on a Pokémon are named after it and what would start:
 // "t3:p2a:slp:set-status:effect-order", "t3:p2a:confusion:try-add-volatile:effect-order",
 // and those that may change or stop a change to a Pokémon's stats, as Clear Body does, after
-// it and what caused the change: "t3:p2a:charm:try-boost:effect-order".
+// it and what caused the change: "t3:p2a:charm:try-boost:effect-order", and those that react
+// once it's made, as Mirror Herb does: "t3:p2a:dragondance:after-boost:effect-order".
 // Ties in the events of one hit, such as its power or its final modifiers to damage, are
 // named after the hit and the event: "t3:p1a:earthquake:p2b:power-order", or
 // "t3:p1a:fakeout:p2a:secondaries-order" for those that may take its side effects away.
@@ -483,6 +484,9 @@ export class Names {
           // Named after the Pokémon whose stats change and what caused it, as Showdown
           // passes the effect. Counted every time, tied or not, as the engine counts.
           name = this.#tryBoost((target as Pokemon).getSlot(), effectId(effect));
+        } else if (event === 'AfterBoost' && isPokemon(target) && effect) {
+          // Once the change is made, named the same way, and counted every time too.
+          name = this.#afterBoost((target as Pokemon).getSlot(), effectId(effect));
         } else if (event === 'Damage' && isPokemon(target)) {
           // Counted every time, tied or not, as the engine counts.
           name = this.#numbered(`hp-loss-${(target as Pokemon).getSlot()}`, 'effect-order');
@@ -534,6 +538,12 @@ export class Names {
     return `${target}:${cause}${n > 1 ? `#${n}` : ''}:try-boost:effect-order`;
   }
 
+  /** The name for the effects that react once a Pokémon's stats have changed, counting it. */
+  #afterBoost(target: string, cause: string): string {
+    const n = this.#count(`${target}:${cause}:after-boost`);
+    return `${target}:${cause}${n > 1 ? `#${n}` : ''}:after-boost:effect-order`;
+  }
+
   /** The name for the effects that may change how much a Pokémon is healed, counting it. */
   #tryHeal(target: string, cause: string): string {
     const n = this.#count(`${target}:${cause}:try-heal`);
@@ -560,8 +570,8 @@ export class Names {
         const question = name.slice(name.lastIndexOf(':') + 1);
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
         // and the engine's event runner settles TryEatItem's, TryHeal's, BeforeMove's, MoveAborted's,
-        // AfterMove's, AfterMoveSecondary's, AfterUseItem's, SetStatus's, TryAddVolatile's and
-        // TryBoost's by effect as well.
+        // AfterMove's, AfterMoveSecondary's, AfterUseItem's, SetStatus's, TryAddVolatile's,
+        // TryBoost's and AfterBoost's by effect as well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
@@ -575,6 +585,7 @@ export class Names {
           event === 'TryHeal' ||
           event === 'AfterUseItem' ||
           event === 'TryBoost' ||
+          event === 'AfterBoost' ||
           event in STARTING_STAGES ||
           event in TRAP_MOMENTS;
         const named = positioned(handlers, groups);

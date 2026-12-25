@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attacked_by::Attacker;
 use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
+use crate::copied_boosts::{CopiedBoosts, ItemState};
 use crate::item_history::ItemHistory;
 use crate::spec::SpecProblem;
 use crate::turn_history::TurnHistory;
@@ -58,6 +59,10 @@ pub struct Pokemon {
     #[serde(default)]
     pub(crate) ability_state: AbilityState,
     item: Option<ItemId>,
+    /// What its item keeps of its own: Showdown's `itemState` (`copied_boosts.rs`).
+    /// Changing or losing its item, or leaving the field, clears it.
+    #[serde(default)]
+    pub(crate) item_state: ItemState,
     /// What it keeps of the items it has held (`item_history.rs`).
     #[serde(default)]
     item_history: ItemHistory,
@@ -209,6 +214,11 @@ pub struct AbilityState {
     /// The berry Cud Chew will eat again: Showdown's `berry`.
     #[serde(default)]
     pub berry: Option<ItemId>,
+    /// The raises Opportunist has copied from foes and not yet made, once it has seen a
+    /// foe's stats change, even if none was a raise: Showdown's `boosts`
+    /// (`copied_boosts.rs`).
+    #[serde(default)]
+    pub copied: Option<CopiedBoosts>,
 }
 
 impl AbilityState {
@@ -220,6 +230,7 @@ impl AbilityState {
         fallen: 0,
         busted: false,
         berry: None,
+        copied: None,
     };
 }
 impl Pokemon {
@@ -276,6 +287,7 @@ impl Pokemon {
             ability: set.ability,
             ability_state: AbilityState::NONE,
             item: set.item,
+            item_state: ItemState::NONE,
             item_history: ItemHistory::default(),
             syrup_triggered: false,
             bond_triggered: false,
@@ -659,6 +671,7 @@ impl Pokemon {
         self.volatiles = Conditions::new();
         self.ability = self.base_ability;
         self.ability_state = AbilityState::NONE;
+        self.item_state = ItemState::NONE;
         if let Some(base) = self.base_forme.take() {
             self.species = base.species;
             self.types = base.types;
@@ -697,11 +710,17 @@ impl Pokemon {
     /// written apart (`item_history.rs`).
     pub(crate) const fn lose_item(&mut self) {
         self.item = None;
+        self.item_state = ItemState::NONE;
     }
 
     /// Gives it an item, or takes its item away.
     pub(crate) const fn set_item(&mut self, item: Option<ItemId>) {
         self.item = item;
+        self.item_state = ItemState::NONE;
+    }
+
+    pub(crate) const fn set_item_state(&mut self, state: ItemState) {
+        self.item_state = state;
     }
 
     pub(crate) const fn set_item_history(&mut self, history: ItemHistory) {
