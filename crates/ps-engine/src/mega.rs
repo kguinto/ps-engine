@@ -15,8 +15,8 @@
 //! Mega Evolving changes the Pokémon's forme for the rest of the battle: its species,
 //! types, stats and ability become the forme's (`Pokemon::change_forme`), and the log says
 //! `detailschange`, then `-mega`. Its new ability then starts, as when it comes in, which
-//! for Mega Abomasnow's Snow Warning brings snow. Showdown then runs `AfterMega`, which
-//! nothing in Champions has, and checks for waiting effects (`Update`); both are moments,
+//! for Mega Abomasnow's Snow Warning brings snow. Showdown then runs `AfterMega`, where
+//! White Herb checks again, and checks for waiting effects (`Update`); both are moments,
 //! counted so that later rolls are named as the harness names them.
 //!
 //! Champions doesn't change it back when it faints, unlike Showdown's other formats: its
@@ -29,6 +29,7 @@
 //! would heal by the difference, which isn't supported.
 
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use ps_data::Patch;
 
@@ -36,7 +37,7 @@ use crate::battle::Battle;
 use crate::speed::{Precedence, Ranked};
 use crate::{
     Arg, Effect, Handler, ItemId, LineKind, PokemonId, Position, Question, SpeciesId, StepError,
-    effects, speed,
+    effects, event_runner, speed,
 };
 
 /// The forme a species Mega Evolves into with an item, if it's a Mega Stone for it.
@@ -156,9 +157,37 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
             None,
         );
     }
-    // Showdown's `AfterMega` event, which nothing in Champions has.
-    battle.count_moment(Question::EffectOrder);
-    Ok(())
+    after_mega(battle)
+}
+
+/// Showdown's `AfterMega` event, run by the event runner: the effects of everyone on the
+/// field that haven't fainted that act after anyone Mega Evolves (`onAnyAfterMega`), as
+/// White Herb checks again. Nothing in Champions has an `onAfterMega` of its own. Ties are
+/// settled by the roll named after the moment, as the harness names it.
+/// Opportunist, Mirror Herb and Eject Pack have one too, but none is ported.
+fn after_mega(battle: &mut Battle<'_>) -> Result<(), StepError> {
+    let name = battle.count_moment(Question::EffectOrder);
+    let mut found = Vec::new();
+    for (_, holder) in battle.state.active() {
+        if battle.fainted(holder) {
+            continue;
+        }
+        found.extend(event_runner::on_pokemon(
+            battle,
+            holder,
+            Handler::AnyAfterMega,
+            |hooks| {
+                hooks
+                    .any_after_mega
+                    .map(|hook| (hook.priority, (hook, holder)))
+            },
+        ));
+    }
+    battle.run_event(name, found, |battle, handler| {
+        let (hook, holder) = handler.hook;
+        (hook.run)(battle, holder)?;
+        Ok(ControlFlow::Continue(()))
+    })
 }
 
 fn position(battle: &Battle<'_>, id: PokemonId) -> Position {

@@ -22,10 +22,12 @@ mod metronome;
 mod normalgem;
 mod quickclaw;
 mod resistberries;
+mod rockyhelmet;
 mod scopelens;
 mod shellbell;
 mod sitrusberry;
 mod typeboosters;
+mod weaknesspolicy;
 mod whiteherb;
 mod widelens;
 
@@ -55,9 +57,11 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "muscleband" => categoryboosters::MUSCLE_BAND,
         "normalgem" => normalgem::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
+        "rockyhelmet" => rockyhelmet::HOOKS,
         "scopelens" => scopelens::HOOKS,
         "shellbell" => shellbell::HOOKS,
         "sitrusberry" => sitrusberry::HOOKS,
+        "weaknesspolicy" => weaknesspolicy::HOOKS,
         "whiteherb" => whiteherb::HOOKS,
         "widelens" => widelens::HOOKS,
         "wiseglasses" => categoryboosters::WISE_GLASSES,
