@@ -29,6 +29,10 @@
 // Future Sight's hit, at the end of a later turn, is named as another use of the move by
 // the position its user was in when it used it.
 //
+// An order of handlers leaves out those with no position, such as a terrain's or the
+// weather's, as the engine does: the field has no Speed, so its handlers never tie with a
+// Pokémon's or a side's. A tie between two of the field's own has no name.
+//
 // A moment is counted whenever it comes up, tied or not. Otherwise a tie early in a turn
 // would change the names of later ones. Ties at moments without a name are recorded too,
 // by event.
@@ -52,8 +56,11 @@ interface Use {
 interface Sorting {
   /** Called before sorting, to count the moments in the list. */
   prepare?: (list: unknown[]) => void;
-  /** Called for each group of tied items, once the whole list is in order. */
-  tie: (list: unknown[], start: number, end: number) => void;
+  /**
+   * Called for each group of tied items, once the whole list is in order, with every
+   * group that was tied in it.
+   */
+  tie: (list: unknown[], start: number, end: number, groups: [number, number][]) => void;
 }
 
 /** Where a number came from, which decides what the engine is told about it. */
@@ -198,6 +205,26 @@ function once(sorting: Sorting): Sorting {
   };
 }
 
+/** Whether a handler's holder has a position. */
+const placed = (h: Handler) => positionOf(h.effectHolder) !== null;
+
+/**
+ * The handlers a roll can name: all but those with no position, such as the field's
+ * conditions, or null if one of those is tied.
+ *
+ * @remarks
+ * The field has no Speed, so its conditions only tie with each other, and the engine
+ * leaves them out of a roll that settles a tie between the others, as it gives them no
+ * position. A roll whose value names them couldn't be told to the engine.
+ */
+function positioned(handlers: Handler[], groups: [number, number][]): Handler[] | null {
+  if (groups.some(([start, end]) => !handlers.slice(start, end).every(placed))) {
+    return null;
+  }
+
+  return handlers.filter(placed);
+}
+
 /** Handlers, such as damage modifiers, as a roll's value: each one's position and effect. */
 function effectOrder(handlers: Handler[]): RollValue | null {
   const order = handlers.map(h => [positionOf(h.effectHolder), effectId(h.effect)] as const);
@@ -327,8 +354,10 @@ export class Names {
       this.#shuffled = [];
       sort();
 
-      for (const [start, end] of this.#shuffled) {
-        sorting.tie(list, start, end);
+      const groups = this.#shuffled;
+
+      for (const [start, end] of groups) {
+        sorting.tie(list, start, end, groups);
       }
     });
   }
@@ -493,7 +522,7 @@ export class Names {
 
   #handlerSorting(event: string, name: string | null): Sorting {
     const sorting: Sorting = {
-      tie: (list, start, end) => {
+      tie: (list, start, end, groups) => {
         const handlers = list as Handler[];
 
         if (!name) {
@@ -515,7 +544,13 @@ export class Names {
           event === 'TryEatItem' ||
           event in STARTING_STAGES ||
           event in TRAP_MOMENTS;
-        const value: RollValue | null = byEffect ? effectOrder(handlers) : orderOf(handlers);
+        const named = positioned(handlers, groups);
+        let value: RollValue | null = null;
+
+        if (named) {
+          value = byEffect ? effectOrder(named) : orderOf(named);
+        }
+
         this.#set(name, value, event, handlers.map(describe));
       },
     };
