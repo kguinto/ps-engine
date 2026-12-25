@@ -1,46 +1,14 @@
 //! What abilities and items do, as far as the engine has them, and which it hasn't
 //! ported yet.
 //!
-//! Each ported effect is a constant in a file of its own under `effects/`, listing the
-//! moments it acts at, each with Showdown's priority or order: when its holder comes in
-//! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
-//! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each
-//! action (`onUpdate`), at the end of the turn (`onResidual`), as the weather makes
-//! everyone react to it (`onWeather`), as its holder or anyone attacks (`onBasePower`,
-//! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
-//! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
-//! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
-//! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces
-//! it out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to
-//! lose HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or
-//! on anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), as anyone
-//! uses a move it could draw to its holder (`onAnyRedirectTarget`), and before a status
-//! or condition starts on it or an ally (`onSetStatus`, `onTryAddVolatile` and their
-//! `Ally` forms), once it or an ally has lost its item (`onAllyAfterUseItem`), as it or
-//! a foe is about to eat a berry and once it has (`onTryEatItem`, `onFoeTryEatItem`,
-//! `onEatItem`, and the berry's own `onEat`), as its item is about to be taken or given
-//! (`onTakeItem`), as it's about to be healed (`onTryHeal`), once a
-//! move has hit its substitute (`onAfterSubDamage`), and as the turn starts and its
-//! holder's or a foe's moves are checked for being disabled (`onDisableMove`,
-//! `onFoeDisableMove`) and whether it or a foe can switch out is worked out
-//! (`onTrapPokemon`, `onFoeTrapPokemon`, `onFoeMaybeTrapPokemon`), as Showdown asks
-//! what its holder is locked into (`onLockMove`), as its holder goes to use a move
-//! (`onBeforeMove`) and just before the move's line (`onModifyMove`), as it's checked
-//! for being immune to a status or a sandstorm's harm (`onImmunity`), and as moves are
-//! put in order (`onFractionalPriority`, `onModifyPriority`). After a move, a condition
-//! on its user can act among them too, as Charge ends (`onAfterMove`, Showdown's
-//! sub-order 2 for a condition, before abilities and items). Some act only in a
-//! calculation, such as Choice Scarf on Speed, and have no moments: their files say
-//! where the calculation is. Conditions give the same hook table for the moments they
-//! act at (`Volatile::events` and its kin). The damage calculation's moments, the
-//! moment a Pokémon is about to hit a target (`onSourceTryPrimaryHit`), the check for
-//! disabled moves (`disable_move.rs`), the work-out of who is trapped
-//! (`trap_pokemon.rs`), the question of a lock (`options/lock.rs`), the moments before
-//! a move (`move_checks.rs`, `modify_move.rs`), the check for immunity
-//! (`status_immunity.rs`), a move's priority (`move_priority.rs`), eating and taking
-//! items (`held_items.rs`) and healing (`try_heal.rs`) are run by the event runner
-//! (`event_runner.rs`), which puts every effect's handlers in Showdown's order; the
-//! other moments are still run where they happen.
+//! Each ported ability or item is a constant in a file of its own under `effects/`: a
+//! hook table ([`Hooks`]) with an entry for each moment it acts at, named after
+//! Showdown's handler (`onStart`, `onModifyAccuracy` and so on) and carrying its
+//! priority or order there. Conditions and moves give the same table (`conditions/`,
+//! `moves/`). Most moments are run by the event runner (`event_runner.rs`), which
+//! collects every effect's entry for the moment and puts them in Showdown's order; each
+//! field of [`Hooks`] says where its moment is run. Some effects act only in a
+//! calculation, such as Choice Scarf on Speed, and their files say where it is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -83,11 +51,11 @@ pub(crate) struct Hook {
 
 /// The moments an effect acts at, each called with its holder. The hooks that a slot's,
 /// a side's or the field's condition answers through the event runner
-/// (`event_runner.rs`), so far [`BasePower`] and [`ModifyDamage`], are called with a
-/// [`Bearer`], which is a Pokémon for an ability, an item or a Pokémon's condition; the
-/// rest with the Pokémon, so only an ability's, an item's or a Pokémon's condition's
-/// table may set them: a runner event that reads one of those from another kind of
-/// table has to give it a `Bearer` first.
+/// (`event_runner.rs`), so far [`BasePower`], [`ModifyDamage`] and [`ModifyAccuracy`], are
+/// called with a [`Bearer`], which is a Pokémon for an ability, an item or a Pokémon's
+/// condition; the rest with the Pokémon, so only an ability's, an item's or a Pokémon's
+/// condition's table may set them: a runner event that reads one of those from another
+/// kind of table has to give it a `Bearer` first.
 #[derive(Clone, Copy)]
 pub(crate) struct Hooks {
     /// Its holder comes onto the field: Showdown's `onStart`, run during `SwitchIn`.
@@ -133,9 +101,12 @@ pub(crate) struct Hooks {
     /// Its holder attacks: Showdown's `onModifyCritRatio`, which changes the critical-hit
     /// stage, given and returned.
     pub modify_crit_ratio: Option<ModifyCritRatio>,
-    /// A move with an accuracy is aimed at its holder: Showdown's `onModifyAccuracy`.
+    /// A move with an accuracy is aimed at its holder, or anyone for the field's:
+    /// Showdown's `onModifyAccuracy`, run by the event runner (`accuracy.rs`). Called with a
+    /// [`Bearer`].
     pub modify_accuracy: Option<ModifyAccuracy>,
-    /// Its holder uses a move with an accuracy: Showdown's `onSourceModifyAccuracy`.
+    /// Its holder uses a move with an accuracy: Showdown's `onSourceModifyAccuracy`, run by
+    /// the event runner (`accuracy.rs`). Called with a [`Bearer`].
     pub source_modify_accuracy: Option<ModifyAccuracy>,
     /// Its holder attacks: Showdown's `onModifyDamage`, the final change to damage.
     pub modify_damage: Option<ModifyDamage>,
@@ -233,6 +204,9 @@ pub(crate) struct Hooks {
     /// line: Showdown's `onModifyMove`, run by the event runner (`modify_move.rs`), for
     /// the handlers ported there, which may change the move. Called with a [`Bearer`].
     pub modify_move: Option<crate::modify_move::ModifyMove>,
+    /// Anyone's move has its accuracy checked: Showdown's `onAnyAccuracy`, run by the event
+    /// runner (`accuracy.rs`). Called with a [`Bearer`].
+    pub any_accuracy: Option<crate::accuracy::AnyAccuracy>,
     /// The fraction of priority its holder's move gets this turn, worked out as choices
     /// are made: Showdown's `onFractionalPriority`, run by the event runner
     /// (`move_priority.rs`).
@@ -255,7 +229,7 @@ pub(crate) struct ModifyAccuracy {
     /// Showdown's `onModifyAccuracyPriority` or `onSourceModifyAccuracyPriority`.
     pub priority: i8,
     /// The multiplier, if it changes anything, given the holder and the move.
-    pub run: fn(&Battle<'_>, PokemonId, &Usable) -> Option<Modifier>,
+    pub run: fn(&Battle<'_>, Bearer, &Usable) -> ModifierResult,
 }
 
 /// The multiplier a handler in a calculation gives, if it changes anything.
@@ -488,6 +462,7 @@ impl Hooks {
         after_sub_damage: None,
         before_move: None,
         modify_move: None,
+        any_accuracy: None,
         fractional_priority: None,
         modify_priority: None,
         try_immunity: None,
@@ -704,7 +679,6 @@ const QUIET: &[&str] = &[
     "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
-    "noguard",    // only changes accuracy and whether a move can hit (accuracy.rs)
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "bindingband", // no code: partial trapping checks for it (conditions/partiallytrapped.rs)

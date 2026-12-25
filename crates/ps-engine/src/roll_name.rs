@@ -281,6 +281,10 @@ questions! {
     DefenseOrder = "defense-order",
     /// Which effects act first as an attack is about to hit a target?
     PrimaryHitOrder = "primary-hit-order",
+    /// Which effects that change a move's accuracy apply first?
+    AccuracyOrder = "accuracy-order",
+    /// Which effects act first as a move's accuracy is checked, as No Guard does?
+    AccuracyCheckOrder = "accuracy-check-order",
 
     /// Does a condition stop it from moving?
     Stopped = "stopped",

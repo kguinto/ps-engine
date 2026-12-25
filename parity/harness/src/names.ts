@@ -12,7 +12,9 @@
 // Those that check whether a move can be used, as Damp does, are named after the use:
 // "t3:p1a:explosion:try-move:effect-order".
 // Ties in the events of one hit, such as its power or its final modifiers to damage, are
-// named after the hit and the event: "t3:p1a:earthquake:p2b:power-order". Ties in the
+// named after the hit and the event: "t3:p1a:earthquake:p2b:power-order". Those in its
+// accuracy are named so too, "t3:p1a:rockslide:p2b:accuracy-order", with the hit for one
+// checked again before a later hit: "t3:p1a:tripleaxel:p2b:hit2:accuracy-check-order". Ties in the
 // Damage event, as a Pokémon is about to lose HP, are named after its position, counting
 // each Damage event on it in the turn: "t3:hp-loss-p2a#2:effect-order". Ties in the
 // DisableMove event, as the turn starts, are named after the Pokémon whose moves are
@@ -78,7 +80,12 @@ const HIT_ORDERS: Record<string, { question: string; hitIsTarget: boolean }> = {
   ModifyDef: { question: 'defense-order', hitIsTarget: true },
   ModifySpD: { question: 'defense-order', hitIsTarget: true },
   ModifyDamage: { question: 'damage-order', hitIsTarget: false },
+  ModifyAccuracy: { question: 'accuracy-order', hitIsTarget: true },
+  Accuracy: { question: 'accuracy-check-order', hitIsTarget: true },
 };
+
+/** The events that check a move's accuracy, again before each later hit for some moves. */
+const ACCURACY_EVENTS = new Set(['ModifyAccuracy', 'Accuracy']);
 
 /** The names of ties in one hit, which name each effect as well as its holder. */
 const HIT_QUESTIONS = new Set(Object.values(HIT_ORDERS).map(order => order.question));
@@ -429,7 +436,16 @@ export class Names {
           // `getStat` does, has no source.
           const { question, hitIsTarget } = HIT_ORDERS[event] as (typeof HIT_ORDERS)[string];
           const hit = (hitIsTarget ? target : source) as Pokemon;
-          const stage = use.stage?.startsWith('hit') ? use.stage : null;
+          let stage = use.stage?.startsWith('hit') ? use.stage : null;
+
+          if (ACCURACY_EVENTS.has(event)) {
+            // A move that checks its accuracy again does it before the hit, in the hit
+            // loop, once it has counted the hit but before the hit has set the stage.
+            const { hit: number } = effect as ActiveMove & { hit?: number };
+            stage =
+              this.#hitLoop === use && number !== undefined && number > 1 ? `hit${number}` : null;
+          }
+
           name = [use.name, hit.getSlot(), stage, question].filter(Boolean).join(':');
         }
 
