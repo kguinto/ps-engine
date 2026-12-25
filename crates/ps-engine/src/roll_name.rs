@@ -33,7 +33,9 @@
 //! may stop a berry being eaten, `t3:p1a:explosion:try-move:effect-order` for those
 //! that check whether a move can be used, or `t3:p2a:slp:set-status:effect-order` and
 //! `t3:p2a:confusion:try-add-volatile:effect-order` for those that may stop a status or
-//! condition starting on a Pokémon, named after it and what would start.
+//! condition starting on a Pokémon, named after it and what would start, or
+//! `t3:p2a:charm:try-boost:effect-order` for those that may change or stop a change to a
+//! Pokémon's stats, named after it and what caused the change.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -165,6 +167,11 @@ pub enum Stage {
     /// `TryAddVolatile`. `t3:p2a:confusion:try-add-volatile:effect-order`. The effect is
     /// the condition, and its user is the Pokémon it would start on.
     TryAddVolatile,
+    /// As a Pokémon's stats are about to change, when its effects and its allies' may
+    /// change or stop that, as Clear Body and Flower Veil do: Showdown's `TryBoost`.
+    /// `t3:p2a:charm:try-boost:effect-order`. The effect is what caused the change, and
+    /// its user is the Pokémon whose stats change.
+    TryBoost,
 }
 
 /// A stat that can be raised and lowered in battle.
@@ -418,6 +425,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::TryMove) => f.write_str(":try-move")?,
             Some(Stage::SetStatus) => f.write_str(":set-status")?,
             Some(Stage::TryAddVolatile) => f.write_str(":try-add-volatile")?,
+            Some(Stage::TryBoost) => f.write_str(":try-boost")?,
         }
     }
     Ok(())
@@ -503,6 +511,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "try-move" => Some(Stage::TryMove),
             "set-status" => Some(Stage::SetStatus),
             "try-add-volatile" => Some(Stage::TryAddVolatile),
+            "try-boost" => Some(Stage::TryBoost),
             _ => None,
         });
         if stage.is_some() {

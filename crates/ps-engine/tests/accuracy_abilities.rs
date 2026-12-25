@@ -256,9 +256,10 @@ fn flower_veil_keeps_a_status_off_a_grass_type_beside_it() {
 }
 
 #[test]
-fn a_tie_between_flower_veil_and_another_handler_is_not_supported_yet() {
-    // Venusaur and Meganium are equally fast, so Showdown would order Clear Body and
-    // Flower Veil at random, and only the first would say it kept the drop out.
+fn a_tie_between_flower_veil_and_clear_body_is_rolled() {
+    // Venusaur and Meganium are equally fast, so Showdown orders Clear Body and Flower
+    // Veil at random, and only the first says it kept the drop out. The likeliest order
+    // is the one the handlers were found in: the target's own first.
     let state = started(
         [
             set("kangaskhan", "honeygather", &["charm"]),
@@ -269,8 +270,12 @@ fn a_tie_between_flower_veil_and_another_handler_is_not_supported_yet() {
             set("meganium", "flowerveil", &["nastyplot"]),
         ],
     );
-    assert_eq!(
-        turn(&state, true).unwrap_err(),
-        StepError::Unported("a tie between effects that stop stat changes".into())
-    );
+    let output = turn(&state, true).unwrap();
+    let roll = output
+        .rolls
+        .iter()
+        .find(|roll| roll.id.to_string() == "t1:p2a:charm:try-boost:effect-order");
+    assert!(roll.is_some(), "the tie is rolled by name");
+    assert_eq!(lines(&output, LineKind::Fail).len(), 1);
+    assert!(lines(&output, LineKind::Block).is_empty());
 }
