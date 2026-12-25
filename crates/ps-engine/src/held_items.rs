@@ -344,16 +344,4 @@ impl Battle<'_> {
         })?;
         Ok(allowed)
     }
-
-    /// Whether an item is a Mega Stone for a Pokémon's species, which Showdown won't let
-    /// anyone take from or give to it.
-    pub(crate) fn mega_stone_of(&self, item: ItemId, pokemon: PokemonId) -> bool {
-        let species = self.state.pokemon(pokemon).species();
-        let data = &self.patch.pokedex[species.data_id()];
-        let base = data.base_species.as_deref().unwrap_or(&data.name);
-        self.patch.items[item.as_str()]
-            .mega_stone
-            .as_ref()
-            .is_some_and(|stones| stones.contains_key(base))
-    }
 }
