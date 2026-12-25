@@ -312,6 +312,8 @@ pub enum Handler {
     SetStatus,
     /// A status is about to start on the effect's holder or its ally: `onAllySetStatus`.
     AllySetStatus,
+    /// A status has just started on the effect's holder: `onAfterSetStatus`.
+    AfterSetStatus,
     /// A condition is about to start on the effect's holder: `onTryAddVolatile`.
     TryAddVolatile,
     /// A condition is about to start on the effect's holder or its ally:
@@ -480,6 +482,7 @@ impl Handler {
             Self::AllyTryBoost => "onAllyTryBoost",
             Self::SetStatus => "onSetStatus",
             Self::AllySetStatus => "onAllySetStatus",
+            Self::AfterSetStatus => "onAfterSetStatus",
             Self::TryAddVolatile => "onTryAddVolatile",
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
             Self::ModifySecondaries => "onModifySecondaries",

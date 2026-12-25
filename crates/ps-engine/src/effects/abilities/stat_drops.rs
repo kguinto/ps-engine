@@ -7,9 +7,9 @@ use crate::battle::Battle;
 use crate::stat_changes::Attempt;
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError};
 
-/// Inner Focus and Scrappy keep Intimidate from lowering their holder's Attack, and say
-/// so with `-fail`, whoever caused it: Showdown's `onTryBoost` for them, which only
-/// looks at a change to Attack that isn't 0.
+/// Inner Focus, Oblivious, Own Tempo and Scrappy keep Intimidate from lowering their
+/// holder's Attack, and say so with `-fail`, whoever caused it: Showdown's
+/// `onTryBoost` for them, which only looks at a change to Attack that isn't 0.
 pub(super) fn blocks_intimidate(
     battle: &mut Battle<'_>,
     holder: PokemonId,

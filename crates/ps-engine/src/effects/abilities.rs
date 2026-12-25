@@ -4,6 +4,7 @@ mod adaptability;
 mod aftermath;
 mod analytic;
 mod angerpoint;
+mod aromaveil;
 mod auraguard;
 mod battlearmor;
 mod bigpecks;
@@ -15,6 +16,7 @@ mod compoundeyes;
 mod contact_status;
 mod contrary;
 mod corrosion;
+mod curiousmedicine;
 mod cursedbody;
 mod damp;
 mod defiant;
@@ -39,6 +41,7 @@ mod gooey;
 mod grassysurge;
 mod guarddog;
 mod guts;
+mod healer;
 mod heatproof;
 mod hugepower;
 mod hustle;
@@ -55,7 +58,9 @@ mod ironfist;
 mod justified;
 mod keeneye;
 mod lightningrod;
+mod limber;
 mod longreach;
+mod magmaarmor;
 mod marvelscale;
 mod megalauncher;
 mod merciless;
@@ -65,9 +70,13 @@ mod moldbreaker;
 mod moody;
 mod multiscale;
 mod noguard;
+mod oblivious;
+mod one_status;
 mod overgrow;
+mod owntempo;
 mod parentalbond;
 mod plus;
+mod poisonheal;
 mod poisonpoint;
 mod poisontouch;
 mod prankster;
@@ -91,6 +100,7 @@ mod scrappy;
 mod seedsower;
 mod shadowtag;
 mod sharpness;
+mod shedskin;
 mod sheerforce;
 mod shellarmor;
 mod shielddust;
@@ -123,6 +133,7 @@ mod swarm;
 mod sweetveil;
 mod swiftswim;
 mod symbiosis;
+mod synchronize;
 mod tangledfeet;
 mod technician;
 mod teravolt;
@@ -136,9 +147,11 @@ mod transistor;
 mod turboblaze;
 mod unaware;
 mod unnerve;
+mod vitalspirit;
 mod voltabsorb;
 mod waterbubble;
 mod watercompaction;
+mod waterveil;
 mod weakarmor;
 mod whitesmoke;
 
@@ -169,6 +182,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "aftermath" => aftermath::HOOKS,
         "analytic" => analytic::HOOKS,
         "angerpoint" => angerpoint::HOOKS,
+        "aromaveil" => aromaveil::HOOKS,
         "auraguard" => auraguard::HOOKS,
         "battlearmor" => battlearmor::HOOKS,
         "bigpecks" => bigpecks::HOOKS,
@@ -179,6 +193,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,
         "corrosion" => corrosion::HOOKS,
+        "curiousmedicine" => curiousmedicine::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
         "defiant" => defiant::HOOKS,
@@ -203,6 +218,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
+        "healer" => healer::HOOKS,
         "heatproof" => heatproof::HOOKS,
         "hugepower" => hugepower::HOOKS,
         "hustle" => hustle::HOOKS,
@@ -219,7 +235,9 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
+        "limber" => limber::HOOKS,
         "longreach" => longreach::HOOKS,
+        "magmaarmor" => magmaarmor::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "megalauncher" => megalauncher::HOOKS,
         "merciless" => merciless::HOOKS,
@@ -229,9 +247,12 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "moody" => moody::HOOKS,
         "multiscale" => multiscale::HOOKS,
         "noguard" => noguard::HOOKS,
+        "oblivious" => oblivious::HOOKS,
         "overgrow" => overgrow::HOOKS,
+        "owntempo" => owntempo::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
         "plus" => plus::HOOKS,
+        "poisonheal" => poisonheal::HOOKS,
         "poisonpoint" => poisonpoint::HOOKS,
         "poisontouch" => poisontouch::HOOKS,
         "prankster" => prankster::HOOKS,
@@ -255,6 +276,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "seedsower" => seedsower::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "sharpness" => sharpness::HOOKS,
+        "shedskin" => shedskin::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
         "shellarmor" => shellarmor::HOOKS,
         "shielddust" => shielddust::HOOKS,
@@ -286,6 +308,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "symbiosis" => symbiosis::HOOKS,
+        "synchronize" => synchronize::HOOKS,
         "tangledfeet" => tangledfeet::HOOKS,
         "technician" => technician::HOOKS,
         "teravolt" => teravolt::HOOKS,
@@ -299,9 +322,11 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "turboblaze" => turboblaze::HOOKS,
         "unaware" => unaware::HOOKS,
         "unnerve" => unnerve::HOOKS,
+        "vitalspirit" => vitalspirit::HOOKS,
         "voltabsorb" => voltabsorb::HOOKS,
         "waterbubble" => waterbubble::HOOKS,
         "watercompaction" => watercompaction::HOOKS,
+        "waterveil" => waterveil::HOOKS,
         "weakarmor" => weakarmor::HOOKS,
         "whitesmoke" => whitesmoke::HOOKS,
         _ => return None,

@@ -32,16 +32,23 @@ use crate::effects::Hooks;
 use crate::modify_boost;
 use crate::move_checks::BeforeMove;
 use crate::set_status::Outcome;
+use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, EffectName, LineKind, Moment, PokemonId, Position,
     Question, RollId, RollValue, StepError,
 };
 
-/// What the condition does beyond what's here.
+/// What the condition does beyond what's here: it says so when it ends, as it runs out
+/// or is cured.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
-    end: None,
+    end: Some(|battle, bearer, _| {
+        if let Bearer::Pokemon(holder) = bearer {
+            let args = vec![battle.pokemon_arg(holder), Arg::Text(ID.into())];
+            battle.add(LineKind::VolatileEnd, args);
+        }
+    }),
     // Showdown's confusion has no `noCopy`: Baton Pass passes it on.
     no_copy: false,
     visibility: Visibility::Log,
@@ -120,12 +127,11 @@ fn stops_move(
     let time = confusion.time.saturating_sub(1);
     let effect = Effect::Condition(ConditionId::new(ID).expect("a condition"));
     set_time(battle, user, time);
-    let me = battle.pokemon_arg(user);
     if time == 0 {
-        battle.remove_condition(super::At::Volatile(user, ID));
-        battle.add(LineKind::VolatileEnd, vec![me, Arg::Text(ID.into())]);
+        battle.end_condition(super::At::Volatile(user, ID));
         return Ok(false);
     }
+    let me = battle.pokemon_arg(user);
     battle.add(LineKind::Activate, vec![me, Arg::Text(ID.into())]);
     let occurrence = battle.count_use(position, name());
     let roll_name = roll(battle, position, occurrence, Question::HurtsItself);

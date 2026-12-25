@@ -1,6 +1,6 @@
 //! The items the engine has ported, one file each, or one for a group that works the same
-//! way, such as the berries that halve a hit of one type, the items that boost moves of
-//! one type, or the Mega Stones.
+//! way, such as the berries that halve a hit of one type or cure a status, the items that
+//! boost moves of one type, or the Mega Stones.
 
 mod adrenalineorb;
 mod airballoon;
@@ -10,6 +10,7 @@ mod categoryboosters;
 mod choiceband;
 mod choicescarf;
 mod choicespecs;
+mod cureberries;
 mod expertbelt;
 mod focussash;
 mod ironball;
@@ -20,8 +21,10 @@ mod lifeorb;
 mod lightball;
 mod lightclay;
 mod megastones;
+mod mentalherb;
 mod metronome;
 mod normalgem;
+mod orbs;
 mod quickclaw;
 mod resistberries;
 mod rockyhelmet;
@@ -50,6 +53,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "choicescarf" => choicescarf::HOOKS,
         "choicespecs" => choicespecs::HOOKS,
         "expertbelt" => expertbelt::HOOKS,
+        "flameorb" => orbs::FLAME_ORB,
         "focussash" => focussash::HOOKS,
         "ironball" => ironball::HOOKS,
         "kingsrock" => kingsrock::HOOKS,
@@ -58,6 +62,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "lifeorb" => lifeorb::HOOKS,
         "lightball" => lightball::HOOKS,
         "lightclay" => lightclay::HOOKS,
+        "mentalherb" => mentalherb::HOOKS,
         "metronome" => metronome::HOOKS,
         "muscleband" => categoryboosters::MUSCLE_BAND,
         "normalgem" => normalgem::HOOKS,
@@ -66,6 +71,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "scopelens" => scopelens::HOOKS,
         "shellbell" => shellbell::HOOKS,
         "sitrusberry" => sitrusberry::HOOKS,
+        "toxicorb" => orbs::TOXIC_ORB,
         "weaknesspolicy" => weaknesspolicy::HOOKS,
         "whiteherb" => whiteherb::HOOKS,
         "widelens" => widelens::HOOKS,
@@ -73,6 +79,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "zoomlens" => zoomlens::HOOKS,
         _ => {
             return resistberries::hooks(id)
+                .or_else(|| cureberries::hooks(id))
                 .or_else(|| megastones::hooks(id))
                 .or_else(|| typeboosters::hooks(id));
         }

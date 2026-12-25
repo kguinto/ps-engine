@@ -11,7 +11,6 @@
 //! so a move whose user has Mold Breaker ignores it (`broken_abilities.rs`).
 
 use crate::effects::{DamagingHit, Hook, Hooks};
-use crate::set_status::move_status;
 use crate::status_guards::{Refusal, Starting};
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, StatusId, TypeName};
 
@@ -45,7 +44,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         if attempt.what != Starting::Status(StatusId::Brn) {
             return Ok(None);
         }
-        if move_status(battle, attempt.effect).is_some() {
+        if attempt.named.is_some() {
             let from = Arg::from_effect(thermal_exchange());
             let args = vec![battle.pokemon_arg(attempt.target), from];
             battle.add(LineKind::Immune, args);
