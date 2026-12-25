@@ -83,8 +83,7 @@ impl Battle<'_> {
     ///
     /// # Errors
     ///
-    /// If a handler returns one, as a foe's Infiltrator getting past Safeguard does, or a
-    /// roll can't be made.
+    /// If a handler returns one, or a roll can't be made.
     pub(crate) fn status_refused(
         &mut self,
         target: PokemonId,
@@ -105,8 +104,7 @@ impl Battle<'_> {
     ///
     /// # Errors
     ///
-    /// If a handler returns one, as a foe's Infiltrator getting past Safeguard does, or a
-    /// roll can't be made.
+    /// If a handler returns one, or a roll can't be made.
     pub(crate) fn volatile_refused(
         &mut self,
         target: PokemonId,

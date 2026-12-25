@@ -172,7 +172,7 @@ pub(crate) fn modified(
         ..name
     };
     battle.run_event(name, found, |battle, handler| {
-        if let Some(by) = (handler.hook)(battle, handler.holder, usable)? {
+        if let Some(by) = (handler.hook)(battle, handler.holder, usable, target)? {
             modifier = modifier.chain(by);
         }
         Ok(ControlFlow::Continue(()))

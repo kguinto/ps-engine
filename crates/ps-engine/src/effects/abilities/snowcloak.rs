@@ -11,7 +11,7 @@ use crate::effects::{Hooks, ModifyAccuracy};
 pub(super) const HOOKS: Hooks = Hooks {
     modify_accuracy: Some(ModifyAccuracy {
         priority: -1,
-        run: |battle, _, _| {
+        run: |battle, _, _, _| {
             let snowing = battle.state.field().weather_is(Weather::Snowscape);
             Ok(snowing.then_some(Modifier::of(3277)))
         },

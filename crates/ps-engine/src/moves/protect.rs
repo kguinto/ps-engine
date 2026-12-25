@@ -50,9 +50,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
                 return Ok(true);
             }
             let unseen_fist = AbilityId::new("unseenfist").expect("an ability");
-            if battle.state.pokemon(at.user).ability() == unseen_fist
-                && flags.contains(&MoveFlag::Contact)
-            {
+            if battle.state.pokemon(at.user).ability() == unseen_fist && at.usable.contact {
                 return Err(StepError::Unported(Cow::Borrowed(
                     "ability: Unseen Fist through Protect, as Champions has it",
                 )));

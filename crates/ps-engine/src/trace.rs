@@ -278,6 +278,8 @@ pub enum Handler {
     AnyDamage,
     /// The effect's holder is about to take a critical hit: `onCriticalHit`.
     CriticalHit,
+    /// The effect's holder has just flinched: `onFlinch`.
+    Flinch,
     /// A move's effectiveness against one of the effect's holder's types is being worked
     /// out: `onEffectiveness`.
     Effectiveness,
@@ -456,6 +458,7 @@ impl Handler {
             Self::Damage => "onDamage",
             Self::AnyDamage => "onAnyDamage",
             Self::CriticalHit => "onCriticalHit",
+            Self::Flinch => "onFlinch",
             Self::Effectiveness => "onEffectiveness",
             Self::AfterBoost => "onAfterBoost",
             Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",

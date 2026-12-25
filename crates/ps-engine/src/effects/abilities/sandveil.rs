@@ -12,7 +12,7 @@ use crate::effects::{Hooks, ModifyAccuracy};
 pub(super) const HOOKS: Hooks = Hooks {
     modify_accuracy: Some(ModifyAccuracy {
         priority: -1,
-        run: |battle, _, _| {
+        run: |battle, _, _, _| {
             let sand = battle.state.field().weather_is(Weather::Sandstorm);
             Ok(sand.then_some(Modifier::of(3277)))
         },

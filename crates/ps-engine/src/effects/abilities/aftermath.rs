@@ -5,8 +5,6 @@
 //! the field stops the damage, with no line (`damp.rs`). Protective Pads would stop it,
 //! but no item that does is ported.
 
-use ps_data::MoveFlag;
-
 use crate::arithmetic::hp_share;
 use crate::effects::{DamagingHit, Hooks};
 use crate::{AbilityId, Effect};
@@ -15,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(DamagingHit {
         order: Some(1),
         run: |battle, holder, hit, _| {
-            let contact = hit.usable.data.flags.contains(&MoveFlag::Contact);
+            let contact = hit.usable.contact;
             if battle.state.pokemon(holder).hp() > 0 || !contact {
                 return Ok(());
             }

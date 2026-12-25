@@ -142,6 +142,9 @@ pub(crate) struct Hooks {
     /// Its holder is about to take a critical hit: Showdown's `onCriticalHit`, which can
     /// make it an ordinary hit (`damage/crit.rs`).
     pub critical_hit: Option<crate::damage::CriticalHit>,
+    /// Its holder has just flinched, after its `cant` line: Showdown's `onFlinch`, run by
+    /// the event runner (`conditions/flinch.rs`).
+    pub flinch: Option<Hook>,
     /// A move's effectiveness against one of its holder's types is worked out: Showdown's
     /// `onEffectiveness`, which can change it (`damage/effectiveness.rs`).
     pub effectiveness: Option<crate::damage::Effectiveness>,
@@ -329,8 +332,8 @@ pub(crate) struct Hooks {
 pub(crate) struct ModifyAccuracy {
     /// Showdown's `onModifyAccuracyPriority` or `onSourceModifyAccuracyPriority`.
     pub priority: i8,
-    /// The multiplier, if it changes anything, given the holder and the move.
-    pub run: fn(&Battle<'_>, Bearer, &Usable) -> ModifierResult,
+    /// The multiplier, if it changes anything, given the holder, the move and its target.
+    pub run: fn(&Battle<'_>, Bearer, &Usable, PokemonId) -> ModifierResult,
 }
 
 /// The multiplier a handler in a calculation gives, if it changes anything.
@@ -531,6 +534,7 @@ impl Hooks {
         base_power: None,
         modify_crit_ratio: None,
         critical_hit: None,
+        flinch: None,
         effectiveness: None,
         modify_accuracy: None,
         source_modify_accuracy: None,

@@ -3,12 +3,11 @@
 
 use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hooks};
-use ps_data::MoveFlag;
 
 pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {
         priority: 21,
-        run: |_, _, hit, _| Ok(super::flagged(hit, MoveFlag::Contact).then_some(Modifier::of(5325))),
+        run: |_, _, hit, _| Ok(hit.usable.contact.then_some(Modifier::of(5325))),
     }),
     ..Hooks::NONE
 };
