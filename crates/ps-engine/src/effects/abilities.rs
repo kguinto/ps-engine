@@ -1,24 +1,32 @@
 //! The abilities the engine has ported, one file each.
 
+mod adaptability;
+mod analytic;
+mod auraguard;
 mod blaze;
 mod chlorophyll;
 mod clearbody;
 mod compoundeyes;
 mod cursedbody;
 mod damp;
+mod dragonsmaw;
 mod drizzle;
 mod drought;
 mod electricsurge;
 mod emergencyexit;
 mod fairyaura;
+mod filter;
+mod firemane;
 mod flamebody;
 mod flashfire;
 mod flowerveil;
+mod fluffy;
 mod friendguard;
 mod furcoat;
 mod grassysurge;
 mod guarddog;
 mod guts;
+mod heatproof;
 mod hugepower;
 mod hustle;
 mod hypercutter;
@@ -27,18 +35,29 @@ mod immunity;
 mod innerfocus;
 mod insomnia;
 mod intimidate;
+mod ironfist;
 mod keeneye;
 mod lightningrod;
 mod marvelscale;
+mod megalauncher;
+mod minus;
 mod mirrorarmor;
 mod moldbreaker;
+mod multiscale;
 mod noguard;
 mod overgrow;
 mod parentalbond;
+mod plus;
 mod prankster;
 mod pressure;
 mod psychicsurge;
+mod punkrock;
+mod purepower;
+mod purifyingsalt;
+mod quickfeet;
+mod reckless;
 mod ripen;
+mod rivalry;
 mod rockhead;
 mod roughskin;
 mod sandforce;
@@ -46,33 +65,45 @@ mod sandstream;
 mod sandveil;
 mod scrappy;
 mod shadowtag;
+mod sharpness;
 mod sheerforce;
 mod shielddust;
+mod sniper;
 mod snowcloak;
 mod snowwarning;
 mod solarpower;
 mod solidrock;
 mod speedboost;
+mod stakeout;
 mod stall;
+mod steelyspirit;
 mod stormdrain;
+mod strongjaw;
 mod sturdy;
 mod suctioncups;
+mod swarm;
 mod sweetveil;
 mod swiftswim;
 mod symbiosis;
 mod technician;
 mod teravolt;
 mod thickfat;
+mod torrent;
+mod toughclaws;
 mod trace;
+mod transistor;
 mod turboblaze;
 mod unnerve;
 mod voltabsorb;
+mod waterbubble;
 
 pub use flashfire::FlashFire;
 pub(crate) use flashfire::{
     CONDITION as FLASH_FIRE_CONDITION, EVENTS as FLASH_FIRE_EVENTS, took as flash_fire_took,
 };
 pub(crate) use sheerforce::drops_side_effects;
+
+use ps_data::MoveFlag;
 
 use super::Hooks;
 use crate::arithmetic::Modifier;
@@ -87,25 +118,33 @@ use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, T
 /// What an ability does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
+        "adaptability" => adaptability::HOOKS,
+        "analytic" => analytic::HOOKS,
+        "auraguard" => auraguard::HOOKS,
         "blaze" => blaze::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
+        "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "emergencyexit" => emergencyexit::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
+        "filter" => filter::HOOKS,
+        "firemane" => firemane::HOOKS,
         "flamebody" => flamebody::HOOKS,
         "flashfire" => flashfire::HOOKS,
         "flowerveil" => flowerveil::HOOKS,
+        "fluffy" => fluffy::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
+        "heatproof" => heatproof::HOOKS,
         "hugepower" => hugepower::HOOKS,
         "hustle" => hustle::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
@@ -114,18 +153,29 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "innerfocus" => innerfocus::HOOKS,
         "insomnia" => insomnia::HOOKS,
         "intimidate" => intimidate::HOOKS,
+        "ironfist" => ironfist::HOOKS,
         "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
+        "megalauncher" => megalauncher::HOOKS,
+        "minus" => minus::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
+        "multiscale" => multiscale::HOOKS,
         "noguard" => noguard::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
+        "plus" => plus::HOOKS,
         "prankster" => prankster::HOOKS,
         "pressure" => pressure::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
+        "punkrock" => punkrock::HOOKS,
+        "purepower" => purepower::HOOKS,
+        "purifyingsalt" => purifyingsalt::HOOKS,
+        "quickfeet" => quickfeet::HOOKS,
+        "reckless" => reckless::HOOKS,
         "ripen" => ripen::HOOKS,
+        "rivalry" => rivalry::HOOKS,
         "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
@@ -133,34 +183,44 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sandveil" => sandveil::HOOKS,
         "scrappy" => scrappy::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
+        "sharpness" => sharpness::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
         "shielddust" => shielddust::HOOKS,
+        "sniper" => sniper::HOOKS,
         "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "solarpower" => solarpower::HOOKS,
         "solidrock" => solidrock::HOOKS,
         "speedboost" => speedboost::HOOKS,
+        "stakeout" => stakeout::HOOKS,
         "stall" => stall::HOOKS,
+        "steelyspirit" => steelyspirit::HOOKS,
         "stormdrain" => stormdrain::HOOKS,
+        "strongjaw" => strongjaw::HOOKS,
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
+        "swarm" => swarm::HOOKS,
         "sweetveil" => sweetveil::HOOKS,
-        "symbiosis" => symbiosis::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
+        "symbiosis" => symbiosis::HOOKS,
         "technician" => technician::HOOKS,
         "teravolt" => teravolt::HOOKS,
         "thickfat" => thickfat::HOOKS,
+        "torrent" => torrent::HOOKS,
+        "toughclaws" => toughclaws::HOOKS,
         "trace" => trace::HOOKS,
+        "transistor" => transistor::HOOKS,
         "turboblaze" => turboblaze::HOOKS,
         "unnerve" => unnerve::HOOKS,
         "voltabsorb" => voltabsorb::HOOKS,
+        "waterbubble" => waterbubble::HOOKS,
         _ => return None,
     })
 }
 
-/// The boost of Blaze and Overgrow: half again to moves of one type once the holder is
-/// down to a third of its HP or less. Showdown's priority for it is 5, for both Attack
-/// and Special Attack.
+/// The boost of the pinch abilities, such as Blaze: half again to moves of one type once
+/// the holder is down to a third of its HP or less. Showdown's priority for it is 5, for
+/// both Attack and Special Attack.
 fn pinch(
     battle: &Battle<'_>,
     holder: PokemonId,
@@ -173,8 +233,23 @@ fn pinch(
     (hit.kind() == Some(kind) && low).then_some(Modifier::ONE_AND_A_HALF)
 }
 
-/// Showdown's priority for Blaze and Overgrow.
+/// Showdown's priority for the pinch abilities.
 const PINCH_PRIORITY: i8 = 5;
+
+/// Whether a hit's move has a flag in its data, as Showdown's `move.flags`.
+fn flagged(hit: &Hit<'_>, flag: MoveFlag) -> bool {
+    hit.usable.data.flags.contains(&flag)
+}
+
+/// The boost of Plus and Minus: half again to their holder's Special Attack while an
+/// ally on the field has either, at priority 5. Showdown's `allies` leaves out the
+/// holder and those with no HP left.
+fn plus_or_minus(battle: &Battle<'_>, holder: PokemonId) -> Option<Modifier> {
+    let partner = battle.allies_and_self(holder).into_iter().any(|ally| {
+        ally != holder && (battle.has_ability(ally, "plus") || battle.has_ability(ally, "minus"))
+    });
+    partner.then_some(Modifier::ONE_AND_A_HALF)
+}
 
 /// Inner Focus and Scrappy keep Intimidate from lowering their holder's Attack, and say
 /// so with `-fail`, whoever caused it: Showdown's `onTryBoost` for them, which only

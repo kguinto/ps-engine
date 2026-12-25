@@ -6,19 +6,19 @@
 //! with its stage and then what effects make of it (`damage/stats.rs`). They give the
 //! base damage, which goes through Champions' steps in order: two is added, then the
 //! spread modifier (or Parental Bond's, for its second hit), the weather, a critical
-//! hit, the damage roll, the same-type bonus, type effectiveness, a burn, and the final
-//! modifiers, such as Life Orb's and Solid Rock's (`damage/final_modifiers.rs`). Damage
-//! of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move skips all of that
-//! and takes its target's maximum HP, and a move that works out its damage its own way,
-//! as Super Fang does, skips it too.
+//! hit, the damage roll, the same-type bonus (`damage/stab.rs`), type effectiveness, a
+//! burn, and the final modifiers, such as Life Orb's and Solid Rock's
+//! (`damage/final_modifiers.rs`). Damage of 0 becomes 1, and it's cut to 16 bits. A
+//! one-hit knockout move skips all of that and takes its target's maximum HP, and a
+//! move that works out its damage its own way, as Super Fang does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
-//! The power, the attacking and defending stats and the final modifiers are each one of
-//! Showdown's events, which the event runner runs (`event_runner.rs`): it asks the
-//! hook tables of the effects involved (`effects.rs`), the user's, the target's,
-//! anyone's on the field, the sides' and the field's, as each event does, and puts
-//! them in Showdown's order. Handlers still tied are settled by a roll named after the
+//! The power, the attacking and defending stats, the same-type bonus and the final
+//! modifiers are each one of Showdown's events, which the event runner runs
+//! (`event_runner.rs`): it asks the hook tables of the effects involved (`effects.rs`),
+//! the user's, the target's, anyone's on the field, the sides' and the field's, as each
+//! event does, and puts them in Showdown's order. Handlers still tied are settled by a roll named after the
 //! hit and the event: `power-order`, `attack-order`, `defense-order` and
 //! `damage-order` for the final modifiers. The weather's changes to damage and to the
 //! defending stat are made here. A battle stops before any other effect with code can
@@ -38,6 +38,7 @@ use ps_data::{Damage, MoveCategory};
 mod base_power;
 mod final_modifiers;
 pub(crate) mod screens;
+mod stab;
 mod stats;
 mod steps;
 
@@ -53,6 +54,8 @@ use crate::{
 };
 use base_power::base_power;
 use final_modifiers::final_modifier;
+pub(crate) use stab::ModifyStab;
+use stab::stab;
 pub(crate) use stats::stat_at;
 use stats::{attack_stat, defense_stat};
 use steps::{Step, Steps, changed};
@@ -239,14 +242,7 @@ fn modify(
     calculation.push(Step::new("random", Some(damage), rolled));
     damage = rolled;
 
-    let user = battle.state.pokemon(hit.user);
-    if kind.is_some_and(|kind| user.types().contains(&kind)) {
-        let stab = Modifier::ONE_AND_A_HALF.apply(damage);
-        calculation.push(Step::new("stab", Some(damage), stab).by(Modifier::ONE_AND_A_HALF));
-        damage = stab;
-    } else {
-        calculation.push(Step::new("stab", Some(damage), damage));
-    }
+    damage = stab(battle, hit, damage, calculation)?;
 
     let target_types = battle.state.pokemon(hit.target).types().to_vec();
     // Every type takes a typeless move normally, and an Iron Ball can make every type

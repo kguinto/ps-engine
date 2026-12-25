@@ -3,7 +3,7 @@
 //! A paralyzed Pokémon's Speed is halved, as Showdown's `onModifySpe` (`speed.rs`): at
 //! priority −101, after every other effect, it applies their multipliers itself, then
 //! halves the result, rounding down. Showdown skips the halving for Quick Feet, which
-//! isn't ported, so a battle stops before a Pokémon with it comes in.
+//! raises Speed instead (`effects/abilities/quickfeet.rs`).
 //!
 //! Before each move it rolls 1 in 8 to be stopped: Champions' chance, where Showdown's
 //! other formats use 1 in 4. A stopped move isn't used at all: no PP is taken and
@@ -25,9 +25,11 @@ use crate::{
 pub(crate) const EVENTS: Hooks = Hooks {
     modify_spe: Some(ModifySpe {
         priority: -101,
-        run: |_, _, speed| {
+        run: |battle, holder, speed| {
             let applied = speed.apply_so_far();
-            speed.set(applied * 50 / 100);
+            if !battle.has_ability(holder, "quickfeet") {
+                speed.set(applied * 50 / 100);
+            }
         },
     }),
     // Showdown's `onBeforeMovePriority` 1, which Champions' own handler inherits.
