@@ -5,9 +5,9 @@
 //! them as Showdown does is checked against recordings of Showdown, in `parity/`.
 
 use ps_engine::{
-    AbilityId, BattleSpec, BattleState, Choices, Gender, MoveId, NatureId, Phase, PlayerSpec,
-    PokemonId, PokemonSet, RegulationId, Request, Rolls, SideChoice, SideId, SlotChoice, SpeciesId,
-    StatsTable, step,
+    AbilityId, Arg, BattleSpec, BattleState, Choices, Gender, LineKind, LogEntry, MoveId, NatureId,
+    Phase, PlayerSpec, PokemonId, PokemonSet, RegulationId, Request, Rolls, SideChoice, SideId,
+    SlotChoice, SpeciesId, StatsTable, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -95,6 +95,23 @@ fn a_forme_for_while_on_the_field_changes_stats_and_goes_back_as_it_leaves() {
     assert!(blade.stats().atk > shield.stats().atk);
     assert_eq!(blade.stats().hp, shield.stats().hp);
     assert_eq!(blade.ability(), shield.ability());
+
+    // The log says `-formechange`, with an empty message and no `[from]`, as Champions'
+    // `formeChange` has no source for Stance Change's call.
+    let forme_lines: Vec<_> = attacked
+        .log
+        .iter()
+        .filter_map(|entry| match entry {
+            LogEntry::Line(line) if line.kind == LineKind::FormeChange => Some(&line.args),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(forme_lines.len(), 1);
+    assert!(matches!(
+        forme_lines[0].as_slice(),
+        [Arg::Pokemon(_), Arg::Species(species), Arg::Text(message)]
+            if species.as_str() == "aegislashblade" && message.is_empty()
+    ));
 
     // The request shows its details, which keep its base forme, and its stats now.
     let Phase::Awaiting(requests) = attacked.state.phase() else {

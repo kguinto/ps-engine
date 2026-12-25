@@ -551,8 +551,8 @@ impl Pokemon {
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
     /// `clearVolatile`. Its ability goes back to the one it normally has, its forme to its
     /// base forme, and its recorded Speed to its Speed stat, as Showdown's `setSpecies`
-    /// sets it. It loses its
-    /// conditions, so it takes a [`Writer`], which only `conditions/` can make.
+    /// sets it. It loses its conditions, so it takes a [`Writer`], which only
+    /// `conditions/` can make.
     pub(crate) fn leave_field(&mut self, _: Writer) {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();
