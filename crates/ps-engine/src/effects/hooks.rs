@@ -344,6 +344,9 @@ pub(crate) struct Hooks {
     /// `onEmergencyExit`, run by the event runner (`emergency_exit.rs`), called with
     /// that Pokémon and its HP before.
     pub emergency_exit: Option<crate::emergency_exit::EmergencyExit>,
+    /// Its holder is about to switch out with HP left: Showdown's `onSwitchOut`, run by
+    /// the event runner (`switch_out.rs`).
+    pub switch_out: Option<crate::switch_out::SwitchOut>,
 }
 
 impl Hooks {
@@ -446,6 +449,7 @@ impl Hooks {
         modify_spe: None,
         modify_weight: None,
         emergency_exit: None,
+        switch_out: None,
         after_move_secondary: None,
         after_set_status: None,
     };

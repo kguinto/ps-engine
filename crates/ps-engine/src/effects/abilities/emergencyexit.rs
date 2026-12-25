@@ -26,7 +26,7 @@ fn exit(battle: &mut Battle<'_>, holder: PokemonId, before: u16) -> Result<bool,
     if pokemon.hp() == 0 || above_half(pokemon.hp(), max) || !above_half(before, max) {
         return Ok(false);
     }
-    let leaving = battle.switching_out.is_some_and(|(id, _)| id == holder);
+    let leaving = battle.marked_to_switch(holder);
     if !battle.can_bring_in(holder.side) || leaving {
         return Ok(false);
     }

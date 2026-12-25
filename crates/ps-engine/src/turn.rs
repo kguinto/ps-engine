@@ -196,7 +196,8 @@ pub(crate) fn play_moves(
         if let Some(place) = battle.pending.iter().position(|id| *id == action.user) {
             battle.pending.remove(place);
         }
-        battle.moment = Moment::After(position(battle, action.user));
+        let at = position(battle, action.user);
+        battle.moment = Moment::After(at);
         // A Pokémon that has fainted doesn't act, and Showdown skips everything that
         // follows an action.
         if battle.state.pokemon(action.user).hp() == 0 {
@@ -212,7 +213,7 @@ pub(crate) fn play_moves(
         actions.retain(|(action, _)| battle.pending.contains(&action.user));
         // Showdown clears the active move once Pokémon it forced out are dragged out.
         battle.end_action_move();
-        if battle.after_action()? || self_switch::stop(battle, &actions)? {
+        if battle.after_action()? || self_switch::stop(battle, at, &actions)? {
             return Ok(());
         }
     }

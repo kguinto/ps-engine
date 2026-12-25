@@ -27,20 +27,28 @@
 //! `moves/shedtail.rs`). Their `self` effect sets Showdown's `skipPursuit`, so Pursuit
 //! gets no chance and there's no check for waiting effects before the request. The
 //! Pokémon chosen gets what they pass on as it comes in (`send_out.rs`).
+//!
+//! An Eject Button marks its holder too, with no move (Showdown's `switchFlag = true`,
+//! `effects/items/ejectbutton.rs`). Champions' Eject Button, unlike the main games',
+//! leaves a U-turn user's mark, so both can be marked after one action: each gets
+//! Pursuit's chance in turn, by sides then slots, and one request asks both players at
+//! once (`replacements.rs`). Only the Pokémon whose action it was has its move named on
+//! the switch line. Marks of Pokémon no longer on the field, as one a Red Card dragged
+//! out (`drag.rs`), or out of HP, are dropped.
 
 use ps_data::SelfSwitch;
 
 use crate::battle::Battle;
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
 use crate::use_move::MoveAction;
-use crate::{MoveId, PokemonId, Slot, StepError};
+use crate::{MoveId, PokemonId, Position, Slot, StepError};
 
 impl Battle<'_> {
     /// Marks a Pokémon to switch out once its move's action is over, if it still has HP
     /// and its side has someone to bring in.
     pub(crate) fn switch_out(&mut self, user: PokemonId, id: MoveId) {
         if self.state.pokemon(user).hp() > 0 && self.can_bring_in(user.side) {
-            self.switching_out = Some((user, id));
+            self.mark_switching_out(user, Some(id));
         }
     }
 
@@ -48,8 +56,33 @@ impl Battle<'_> {
     /// action is over. Showdown marks it as switching out, whoever can come in.
     pub(crate) fn revive_later(&mut self, user: PokemonId) {
         if self.state.pokemon(user).hp() > 0 {
-            self.switching_out = Some((user, revival_blessing()));
+            self.mark_switching_out(user, Some(revival_blessing()));
         }
+    }
+
+    /// Marks a Pokémon to switch out once the action is over, by `by`, the move it used
+    /// that switches it out, or by nothing, as an Eject Button marks its holder
+    /// (Showdown's `switchFlag = true`). A mark it had already is replaced.
+    pub(crate) fn mark_switching_out(&mut self, pokemon: PokemonId, by: Option<MoveId>) {
+        self.unmark_switching_out(pokemon);
+        self.switching_out.push((pokemon, by));
+    }
+
+    /// Takes away a Pokémon's mark to switch out, if it has one.
+    pub(crate) fn unmark_switching_out(&mut self, pokemon: PokemonId) {
+        self.switching_out.retain(|(id, _)| *id != pokemon);
+    }
+
+    /// Whether a Pokémon is marked to switch out once the action is over: Showdown's
+    /// `switchFlag`, set to anything.
+    pub(crate) fn marked_to_switch(&self, pokemon: PokemonId) -> bool {
+        self.switching_out.iter().any(|(id, _)| *id == pokemon)
+    }
+
+    /// Whether anyone is marked to switch out by something other than their own move,
+    /// as by an Eject Button: Showdown's `switchFlag === true`.
+    pub(crate) fn anyone_marked_without_move(&self) -> bool {
+        self.switching_out.iter().any(|(_, by)| by.is_none())
     }
 }
 
@@ -67,33 +100,53 @@ pub(crate) fn revival_blessing() -> MoveId {
     MoveId::new("revivalblessing").expect("Revival Blessing is a move")
 }
 
-/// After an action, stops the turn to ask who replaces a Pokémon its move switched out,
-/// keeping `actions`, the moves still to come. Says whether it stopped.
+/// After the action of the Pokémon at `after`, stops the turn to ask who replaces each
+/// Pokémon marked to switch out, keeping `actions`, the moves still to come. Says
+/// whether it stopped.
 pub(crate) fn stop(
     battle: &mut Battle<'_>,
+    after: Position,
     actions: &[(MoveAction, i8)],
 ) -> Result<bool, StepError> {
-    let Some((user, source)) = battle.switching_out.take() else {
-        return Ok(false);
-    };
-    let Some(position) = battle.state.position(user) else {
-        return Ok(false);
-    };
-    let reviving = source == revival_blessing();
-    if battle.state.pokemon(user).hp() == 0 || !(reviving || battle.can_bring_in(user.side)) {
+    let marked = std::mem::take(&mut battle.switching_out);
+    let mut leaving: Vec<(Position, PokemonId, Option<MoveId>)> = marked
+        .into_iter()
+        .filter_map(|(pokemon, by)| {
+            let position = battle.state.position(pokemon)?;
+            let reviving = by == Some(revival_blessing());
+            let able = battle.state.pokemon(pokemon).hp() > 0
+                && (reviving || battle.can_bring_in(pokemon.side));
+            able.then_some((position, pokemon, by))
+        })
+        .collect();
+    if leaving.is_empty() {
         return Ok(false);
     }
-    // Pursuit's chance, then the check for waiting effects after it. Showdown skips it
-    // for Revival Blessing, whose user doesn't leave, and for Baton Pass and Shed Tail.
-    if !reviving && passes(battle, source).is_none() {
-        battle.check_waiting()?;
-    }
+    // Showdown goes through the sides, then their slots.
+    leaving.sort_by_key(|&(position, _, _)| position);
     let mut slots = [[false; 2]; 2];
-    let slot = match position.slot {
-        Slot::A => 0,
-        Slot::B => 1,
-    };
-    slots[user.side.index()][slot] = true;
+    for &(position, pokemon, by) in &leaving {
+        // Pursuit's chance, then the check for waiting effects after it. Showdown skips
+        // it for Revival Blessing, whose user doesn't leave, and for Baton Pass and
+        // Shed Tail.
+        let reviving = by == Some(revival_blessing());
+        let passing = by.is_some_and(|by| passes(battle, by).is_some());
+        if !reviving && !passing {
+            battle.check_waiting()?;
+        }
+        let slot = match position.slot {
+            Slot::A => 0,
+            Slot::B => 1,
+        };
+        slots[pokemon.side.index()][slot] = true;
+    }
+    // The line for one coming in names the move that switched out the Pokémon whose
+    // action it was, if it's leaving by its own move.
+    let cause = leaving
+        .iter()
+        .find(|&&(position, _, _)| position == after)
+        .and_then(|&(_, _, by)| by)
+        .map_or(SwitchCause::Action, SwitchCause::Move);
     battle.state.progress = Progress::Switch(slots);
     battle.state.rest_of_turn = Some(RestOfTurn {
         queue: TurnQueue {
@@ -101,8 +154,8 @@ pub(crate) fn stop(
             ..TurnQueue::default()
         },
         turn_ended: false,
-        after: position,
-        cause: SwitchCause::Move(source),
+        after,
+        cause,
     });
     Ok(true)
 }

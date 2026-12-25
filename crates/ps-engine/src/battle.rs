@@ -58,9 +58,10 @@ pub(crate) struct Battle<'a> {
     /// Pokémon a move has forced out, each with the name of the roll for who replaces
     /// it, waiting for the move's action to end (`drag.rs`).
     pub forced_out: Vec<(PokemonId, RollId)>,
-    /// A Pokémon whose move has switched it out, with the move, waiting for the move's
-    /// action to end (`self_switch.rs`): Showdown's `switchFlag`.
-    pub switching_out: Option<(PokemonId, MoveId)>,
+    /// Pokémon marked to switch out, each with the move it used that switches it out,
+    /// if one did, waiting for the action to end (`self_switch.rs`): Showdown's
+    /// `switchFlag`.
+    pub switching_out: Vec<(PokemonId, Option<MoveId>)>,
     /// Pokémon with an effect answering the `EmergencyExit` event, with that effect,
     /// whose HP has fallen past half since the event was last run for them
     /// (`emergency_exit.rs`).
@@ -99,7 +100,7 @@ impl<'a> Battle<'a> {
             last_move_line: None,
             faint_queue: Vec::new(),
             forced_out: Vec::new(),
-            switching_out: None,
+            switching_out: Vec::new(),
             exit_unchecked: Vec::new(),
             recorder: Recorder::new(trace),
             active_move: None,
