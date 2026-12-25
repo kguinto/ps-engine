@@ -65,6 +65,7 @@ mod speedboost;
 mod spicyspray;
 mod stall;
 mod stamina;
+mod stancechange;
 mod r#static;
 mod stormdrain;
 mod sturdy;
@@ -171,6 +172,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "spicyspray" => spicyspray::HOOKS,
         "stall" => stall::HOOKS,
         "stamina" => stamina::HOOKS,
+        "stancechange" => stancechange::HOOKS,
         "static" => r#static::HOOKS,
         "stormdrain" => stormdrain::HOOKS,
         "sturdy" => sturdy::HOOKS,

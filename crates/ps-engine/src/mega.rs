@@ -12,10 +12,10 @@
 //! choices are made, and aren't sorted again between them, since Showdown only sorts the
 //! queue again before a move. Ties are settled by `t3:start:mega-order`.
 //!
-//! Mega Evolving changes the Pokémon's forme for the rest of the battle: its species,
-//! types, stats and ability become the forme's (`Pokemon::change_forme`), and the log says
-//! `detailschange`, then `-mega`. Its new ability then starts, as when it comes in, which
-//! for Mega Abomasnow's Snow Warning brings snow. Showdown then runs `AfterMega`, where
+//! Mega Evolving changes the Pokémon's forme for the rest of the battle, caused by its
+//! Mega Stone (`forme_change.rs`): its species, types, stats and ability become the
+//! forme's, and the log says `detailschange`, then `-mega`. Its new ability then starts,
+//! as when it comes in, which for Mega Abomasnow's Snow Warning brings snow. Showdown then runs `AfterMega`, where
 //! White Herb checks again, and checks for waiting effects (`Update`); both are moments,
 //! counted so that later rolls are named as the harness names them.
 //!
@@ -26,9 +26,9 @@
 //!
 //! The engine only plays a Mega Evolution whose forme's ability it has ported, and whose
 //! forme has the same base HP, as every Mega forme in ps-data does; otherwise Showdown
-//! would heal by the difference, which isn't supported.
+//! would heal by the difference, which isn't supported. Both are checked before the turn
+//! starts.
 
-use std::borrow::Cow;
 use std::ops::ControlFlow;
 
 use ps_data::Patch;
@@ -36,8 +36,8 @@ use ps_data::Patch;
 use crate::battle::Battle;
 use crate::speed::{Precedence, Ranked};
 use crate::{
-    Arg, Effect, Handler, ItemId, LineKind, PokemonId, Position, Question, SpeciesId, StepError,
-    effects, event_runner, speed,
+    Effect, FormeLasts, Handler, ItemId, PokemonId, Position, Question, SpeciesId, StepError,
+    event_runner, forme_change, speed,
 };
 
 /// The forme a species Mega Evolves into with an item, if it's a Mega Stone for it.
@@ -53,27 +53,29 @@ pub(crate) fn forme(patch: &Patch, species: &str, item: ItemId) -> Option<Specie
 }
 
 /// Checks that the engine can play a Pokémon's Mega Evolution, before anything happens in
-/// the turn.
+/// the turn (`forme_change::supported`).
 pub(crate) fn usable(battle: &Battle<'_>, user: PokemonId) -> Result<(), StepError> {
-    let pokemon = battle.state.pokemon(user);
-    let Some(forme) = pokemon.can_mega_evolve() else {
-        return Ok(());
-    };
-    let data = battle.patch.pokedex[forme.data_id()];
-    let base = battle.patch.pokedex[pokemon.species().data_id()];
-    if data.base_stats.hp != base.base_stats.hp {
-        return Err(StepError::Unported(Cow::Owned(format!(
-            "Mega Evolution into {}, whose base HP differs",
-            data.name
-        ))));
+    match battle.state.pokemon(user).can_mega_evolve() {
+        Some(forme) => forme_change::supported(
+            battle,
+            user,
+            forme,
+            Some(stone(battle, forme)),
+            FormeLasts::RestOfBattle,
+        ),
+        None => Ok(()),
     }
-    let ability = crate::AbilityId::new(&ps_data::to_id(&data.abilities.first))
-        .expect("a species' abilities exist");
-    if effects::ability(ability).is_none() {
-        let name = &battle.patch.abilities[ability.as_str()].name;
-        return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
-    }
-    Ok(())
+}
+
+/// The Mega Stone a Mega forme needs, which is what Showdown passes as the cause of the
+/// change of forme.
+fn stone(battle: &Battle<'_>, forme: SpeciesId) -> Effect {
+    let stone = battle.patch.pokedex[forme.data_id()]
+        .required_item
+        .as_deref()
+        .and_then(|name| ItemId::new(&ps_data::to_id(name)))
+        .expect("a Mega forme needs an item");
+    Effect::Item(stone)
 }
 
 /// The Pokémon that chose to Mega Evolve, in the order they will, as Showdown sorts its
@@ -114,39 +116,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     let Some(forme) = battle.state.pokemon(user).can_mega_evolve() else {
         return Ok(());
     };
-    let patch = battle.patch;
-    battle.write_forme(user, forme, patch);
-    // Showdown's `formeChange` gives it the forme's ability with `setAbility`, which
-    // makes the ability's state anew.
-    battle.number_ability(user);
-    let shown = battle.pokemon_ref(user);
-    battle.add(
-        LineKind::DetailsChange,
-        vec![Arg::Pokemon(shown), Arg::Details(shown)],
-    );
-    let data = patch.pokedex[forme.data_id()];
-    let base = data.base_species.as_deref().unwrap_or(&data.name);
-    let base = SpeciesId::new(&ps_data::to_id(base)).expect("a forme's base species exists");
-    let stone = data
-        .required_item
-        .as_deref()
-        .and_then(|name| ItemId::new(&ps_data::to_id(name)))
-        .expect("a Mega forme needs an item");
-    battle.add(
-        LineKind::Mega,
-        vec![
-            Arg::Pokemon(shown),
-            Arg::Species(base),
-            Arg::Effect(Effect::Item(stone)),
-        ],
-    );
-    // Its old ability ends, which nothing the engine has reacts to, and its new one starts.
-    let ability = battle.state.pokemon(user).ability();
-    if let Some(hook) = effects::ability(ability).and_then(|hooks| hooks.switch_in) {
-        let effect = Effect::Ability(ability);
-        battle.trace_handler(effect, crate::trace::Bearer::Pokemon(user), Handler::Start);
-        (hook.run)(battle, user)?;
-    }
+    let stone = stone(battle, forme);
+    forme_change::change_forme(battle, user, forme, Some(stone), FormeLasts::RestOfBattle)?;
     let count = battle.state.side(user.side).pokemon().len();
     for index in (0..).take(count) {
         battle.write_can_mega(

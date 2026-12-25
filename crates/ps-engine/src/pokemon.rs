@@ -5,7 +5,11 @@
 //! nickname or the base species, cut to 20 UTF-16 units.
 //!
 //! Its nature and Stat Points are kept so that its stats can be worked out again when it
-//! changes forme for good, as when it Mega Evolves (`mega.rs`). Whether it can Mega Evolve
+//! changes forme (`forme_change.rs`). A forme that lasts only while it's on the field
+//! keeps the one it goes back to as it leaves, as Showdown's `baseSpecies` and
+//! `baseStoredStats` do: Showdown's `clearVolatile` sets its species back to its base
+//! species. Its details (in the log and the request) show only the forme it has for the
+//! rest of the battle, as Showdown's `details` do. Whether it can Mega Evolve
 //! is settled when the battle is set up, from the item it starts with, as Showdown's
 //! `canMegaEvo` is: losing the item later doesn't change it.
 //!
@@ -31,6 +35,10 @@ pub struct Pokemon {
     name: String,
     species: SpeciesId,
     types: Vec<TypeName>,
+    /// The forme it goes back to as it leaves the field, while it has one that lasts only
+    /// until then; `None` while its forme is its base forme.
+    #[serde(default)]
+    base_forme: Option<Forme>,
     gender: Gender,
     shiny: bool,
     base_ability: AbilityId,
@@ -64,6 +72,26 @@ pub struct Pokemon {
     /// Who has attacked it, oldest first (`attacked_by.rs`).
     #[serde(default)]
     attacked_by: Vec<Attacker>,
+}
+
+/// A forme as a Pokémon has it: its species, the types and the stats it gives.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct Forme {
+    species: SpeciesId,
+    types: Vec<TypeName>,
+    stats: StatsTable,
+}
+
+/// How long a change of forme lasts: Showdown's `isPermanent`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FormeLasts {
+    /// For the rest of the battle, as Mega Evolution does: it becomes the Pokémon's base
+    /// forme, which its details show.
+    RestOfBattle,
+    /// Until the Pokémon leaves the field, as Stance Change's formes do: it then goes back
+    /// to its base forme.
+    WhileOnField,
 }
 
 /// Whether a Pokémon's moves worked, this turn and last, as far as whether Showdown's
@@ -197,6 +225,7 @@ impl Pokemon {
             name: name(set, species),
             species: set.species,
             types: species.types.clone(),
+            base_forme: None,
             gender,
             shiny: set.shiny,
             base_ability: set.ability,
@@ -238,6 +267,16 @@ impl Pokemon {
     #[must_use]
     pub const fn species(&self) -> SpeciesId {
         self.species
+    }
+
+    /// The forme it has for the rest of the battle, which its details show: Showdown's
+    /// base species. It differs from [`species`](Self::species) only while it has a forme
+    /// that lasts until it leaves the field.
+    #[must_use]
+    pub fn base_species(&self) -> SpeciesId {
+        self.base_forme
+            .as_ref()
+            .map_or(self.species, |base| base.species)
     }
 
     /// Its types.
@@ -415,33 +454,43 @@ impl Pokemon {
         self.can_mega = to;
     }
 
-    /// The stats it would have in another forme, as Showdown's `formeChange` works them
-    /// out when it's permanent, keeping its HP. Showdown works out the new maximum HP and
-    /// heals by the difference, but no forme the engine changes into has different base
-    /// HP; the caller checks that.
+    /// The stats it would have in another forme, as Showdown's `setSpecies` works them
+    /// out, keeping its HP: Showdown only works out the new maximum HP for a forme that
+    /// lasts the rest of the battle, and the caller checks that it doesn't change.
     pub(crate) fn forme_stats(&self, species: SpeciesId, patch: &Patch) -> StatsTable {
         let data = patch.pokedex[species.data_id()];
         let nature = patch.natures[self.nature.as_str()];
         let stats = stats::stats(&data.base_stats, &self.stat_points, nature);
-        debug_assert_eq!(
-            stats.hp, self.stats.hp,
-            "the caller checks HP doesn't change"
-        );
         StatsTable {
             hp: self.stats.hp,
             ..stats
         }
     }
 
-    /// Changes it into another forme for the rest of the battle: its species, types,
-    /// stats and base ability. Its ability and recorded Speed are changed apart.
+    /// Changes it into another forme: its species, types, stats and base ability. One that
+    /// lasts the rest of the battle becomes its base forme; one that lasts while it's on
+    /// the field keeps the base forme to go back to. Its ability and recorded Speed are
+    /// changed apart.
     pub(crate) fn set_forme(
         &mut self,
         species: SpeciesId,
         types: &[TypeName],
         stats: StatsTable,
         base_ability: AbilityId,
+        lasts: FormeLasts,
     ) {
+        match lasts {
+            FormeLasts::RestOfBattle => self.base_forme = None,
+            FormeLasts::WhileOnField => {
+                if self.base_forme.is_none() {
+                    self.base_forme = Some(Forme {
+                        species: self.species,
+                        types: self.types.clone(),
+                        stats: self.stats,
+                    });
+                }
+            }
+        }
         self.species = species;
         self.types = types.to_vec();
         self.stats = stats;
@@ -500,14 +549,20 @@ impl Pokemon {
     }
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
-    /// `clearVolatile`. Its ability goes back to the one it normally has, and its
-    /// recorded Speed to its Speed stat, as Showdown's `setSpecies` sets it. It loses its
+    /// `clearVolatile`. Its ability goes back to the one it normally has, its forme to its
+    /// base forme, and its recorded Speed to its Speed stat, as Showdown's `setSpecies`
+    /// sets it. It loses its
     /// conditions, so it takes a [`Writer`], which only `conditions/` can make.
     pub(crate) fn leave_field(&mut self, _: Writer) {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();
         self.ability = self.base_ability;
         self.ability_state = AbilityState::NONE;
+        if let Some(base) = self.base_forme.take() {
+            self.species = base.species;
+            self.types = base.types;
+            self.stats = base.stats;
+        }
         self.last_move = None;
         self.move_worked = MoveWorked::default();
         self.recorded_speed = i32::from(self.stats.spe);

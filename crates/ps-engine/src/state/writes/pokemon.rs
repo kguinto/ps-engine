@@ -7,7 +7,7 @@ use ps_data::Patch;
 use crate::attacked_by::Attacker;
 use crate::battle::Battle;
 use crate::conditions::{StartOrder, Writer};
-use crate::pokemon::{AbilityState, Trapping, Unseen};
+use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
 use crate::{AbilityId, BoostStat, Change, ItemId, OrderOf, PokemonId, SpeciesId};
 
 impl Battle<'_> {
@@ -137,31 +137,36 @@ impl Battle<'_> {
         }
     }
 
-    /// Changes a Pokémon into another forme for the rest of the battle, as Showdown's
-    /// `formeChange` does when it's permanent: its species, types and stats become the
-    /// forme's, and its ability becomes the forme's first, as its base ability too, with
-    /// its state made anew. Its recorded Speed becomes its new Speed stat, as Showdown's
-    /// `setSpecies` sets it. Its HP stays as it is (`Pokemon::forme_stats`).
-    pub(crate) fn write_forme(&mut self, pokemon: PokemonId, species: SpeciesId, patch: &Patch) {
+    /// Changes a Pokémon into another forme, as Showdown's `setSpecies` does: its species,
+    /// types and stats become the forme's, keeping its HP (`Pokemon::forme_stats`), and
+    /// its recorded Speed becomes its new Speed stat. Its base ability becomes the one
+    /// given, which is the forme's when the change gives it the forme's ability; the
+    /// ability it has now is written apart (`forme_change.rs`).
+    pub(crate) fn write_forme(
+        &mut self,
+        pokemon: PokemonId,
+        species: SpeciesId,
+        base_ability: AbilityId,
+        lasts: FormeLasts,
+        patch: &Patch,
+    ) {
         let data = patch.pokedex[species.data_id()];
         let stats = self.state.pokemon(pokemon).forme_stats(species, patch);
-        let ability = AbilityId::new(&ps_data::to_id(&data.abilities.first))
-            .expect("a species' abilities exist");
         let shown = self.tracing().then(|| self.pokemon_ref(pokemon));
         self.state
             .pokemon_mut(pokemon)
-            .set_forme(species, &data.types, stats, ability);
+            .set_forme(species, &data.types, stats, base_ability, lasts);
         if let Some(shown) = shown {
             self.trace_change(|_| Change::Forme {
                 pokemon: shown,
                 species,
                 types: data.types.clone(),
                 stats,
-                base_ability: ability,
+                base_ability,
+                lasts,
             });
         }
         self.write_recorded_speed(pokemon, i32::from(stats.spe));
-        self.write_ability(pokemon, ability);
     }
 
     /// Sets the forme a Pokémon can Mega Evolve into.
