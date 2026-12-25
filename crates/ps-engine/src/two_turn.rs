@@ -25,9 +25,9 @@
 //! While the move's own condition is there, moves aimed at its holder miss it, as the
 //! first of the steps that decide which targets a move reaches (`hit_steps.rs`), through
 //! the `Invulnerability` event (`invulnerability.rs`): Bounce is reached only by a few
-//! moves, Phantom Force by none, unless No Guard lets the move through. Terrains don't heal it or keep
-//! a status off it (`conditions/terrain.rs`, `status_guards.rs`). Gravity brings down a
-//! Pokémon in the middle of Bounce (`moves/gravity.rs`).
+//! moves, Phantom Force by none, unless No Guard lets the move through. Terrains don't
+//! heal it or keep a status off it (`conditions/terrain.rs`, `status_guards.rs`).
+//! Gravity brings down a Pokémon in the middle of Bounce (`moves/gravity.rs`).
 //!
 //! A strike stopped before it's used, as by paralysis, ends `twoturnmove`
 //! (`onMoveAborted`), which takes the move's condition with it (`onEnd`). If its user also
