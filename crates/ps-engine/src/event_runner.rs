@@ -37,6 +37,10 @@
 //! `t3:p2a:slp:set-status:effect-order`, and the `ModifySecondaries` event after the hit,
 //! such as `t3:p1a:fakeout:p2a:secondaries-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
+//! The roll's value names each tied handler by its holder's position and its effect. The
+//! field's handlers have no position, and no Speed, so they only tie with each other: a
+//! tie among the others is named whether or not the field has a handler too, and a tie
+//! between two of the field's stops the battle, as the recordings can't name it.
 //!
 //! A few events, `Invulnerability` among them, Showdown sorts by order and priority alone,
 //! with no shuffle, keeping tied handlers in the order they were found:
