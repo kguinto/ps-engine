@@ -260,6 +260,9 @@ pub enum Handler {
     Invulnerability,
     /// A move checks whether anyone is out of its reach: `onAnyInvulnerability`.
     AnyInvulnerability,
+    /// The effect's holder uses a move, which checks whether its target is out of its
+    /// reach: `onSourceInvulnerability`.
+    SourceInvulnerability,
     /// A move hit: `onHit`.
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
@@ -421,6 +424,8 @@ pub enum Handler {
     SourceModifyAccuracy,
     /// Anyone's move has its accuracy checked: `onAnyAccuracy`.
     AnyAccuracy,
+    /// The effect's holder's move has its accuracy checked: `onSourceAccuracy`.
+    SourceAccuracy,
     /// A move is about to hit, once Showdown knows whether it's a spread move:
     /// `onPrepareHit`.
     PrepareHit,
@@ -444,6 +449,7 @@ impl Handler {
             Self::DeductPp => "onDeductPP",
             Self::Invulnerability => "onInvulnerability",
             Self::AnyInvulnerability => "onAnyInvulnerability",
+            Self::SourceInvulnerability => "onSourceInvulnerability",
             Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",
@@ -518,6 +524,7 @@ impl Handler {
             Self::ModifyAccuracy => "onModifyAccuracy",
             Self::SourceModifyAccuracy => "onSourceModifyAccuracy",
             Self::AnyAccuracy => "onAnyAccuracy",
+            Self::SourceAccuracy => "onSourceAccuracy",
             Self::PrepareHit => "onPrepareHit",
         }
     }

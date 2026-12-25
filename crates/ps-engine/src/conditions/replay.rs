@@ -124,8 +124,10 @@ mod tests {
     use crate::conditions::Bounce;
     use crate::conditions::ChoiceLock;
     use crate::conditions::Counter;
+    use crate::conditions::Dig;
     use crate::conditions::Flinch;
     use crate::conditions::Gem;
+    use crate::conditions::LockOn;
     use crate::conditions::Metronome;
     use crate::conditions::PhantomForce;
     use crate::conditions::RevivalBlessing;
@@ -169,6 +171,8 @@ mod tests {
             }),
             Volatile::Bounce(Bounce {}),
             Volatile::PhantomForce(PhantomForce {}),
+            Volatile::Dig(Dig {}),
+            Volatile::LockOn(LockOn { source: foe }),
         ];
         for condition in silent {
             let id = condition.id();

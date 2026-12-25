@@ -7,8 +7,9 @@
 //! chained in the event runner's order (`event_runner.rs`) and applied once. Then stat
 //! stages, which a move ignores for evasion when its data or an `onModifyMove` handler
 //! says so, as Keen Eye's does (`Usable::ignores_evasion`). A one-hit knockout move skips all of these.
-//! Last, the `Accuracy` event: every active Pokémon's `onAnyAccuracy`, as No Guard's,
-//! which can make the move sure to hit. Toxic used by a Poison type skips it, sure to
+//! Last, the `Accuracy` event: every active Pokémon's `onAnyAccuracy`, as No Guard's, and
+//! the user's `onSourceAccuracy`, as Lock-On's condition's, which can make the move sure
+//! to hit, with no roll. Toxic used by a Poison type skips it, sure to
 //! hit, as Showdown's own code says. Moves that check their accuracy again for each hit
 //! run both events too (`multiaccuracy.rs`).
 //!
@@ -31,11 +32,11 @@ use crate::moves::Usable;
 use crate::trace::Bearer;
 use crate::{BoostStat, Handler, MoveTarget, PokemonId, Question, RollId, StepError, TypeName};
 
-/// How an effect answers as anyone's move has its accuracy checked, and its priority:
-/// higher goes first. Showdown's `onAnyAccuracy`.
+/// How an effect answers as a move has its accuracy checked, and its priority: higher
+/// goes first. Showdown's `onAnyAccuracy` and `onSourceAccuracy`.
 #[derive(Clone, Copy)]
-pub(crate) struct AnyAccuracy {
-    /// Showdown's `onAnyAccuracyPriority`.
+pub(crate) struct AccuracyCheck {
+    /// Showdown's `onAnyAccuracyPriority` or `onSourceAccuracyPriority`.
     pub priority: i8,
     /// Whether it makes the move sure to hit, given its holder, the move's user and its
     /// target.
@@ -181,7 +182,8 @@ pub(crate) fn modified(
 }
 
 /// Whether an effect makes a move sure to hit, as Showdown's `Accuracy` event: every
-/// active Pokémon's `onAnyAccuracy`, as No Guard's. `name` names the accuracy roll; the
+/// active Pokémon's `onAnyAccuracy`, as No Guard's, then the user's `onSourceAccuracy`,
+/// as Lock-On's condition's. `name` names the accuracy roll; the
 /// event's ties are rolled as `accuracy-check-order` after the same hit.
 ///
 /// # Errors
@@ -204,9 +206,14 @@ pub(crate) fn sure_to_hit(
             ));
         }
     }
-    // Showdown would also find the target's `onAccuracy` and the user's
-    // `onSourceAccuracy`, as Lock-On's and Minimize's conditions have, and its side's and
-    // the field's, but nothing ported has them.
+    found.extend(event_runner::on_pokemon(
+        battle,
+        user,
+        Handler::SourceAccuracy,
+        |hooks| hooks.source_accuracy.map(|hook| (hook.priority, hook.run)),
+    ));
+    // Showdown would also find the target's `onAccuracy`, as Minimize's condition has,
+    // and its side's and the field's, but nothing ported has them.
     let mut sure = false;
     let name = RollId {
         question: Question::AccuracyCheckOrder,

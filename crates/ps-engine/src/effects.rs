@@ -279,13 +279,21 @@ pub(crate) struct Hooks {
     pub modify_move: Option<crate::modify_move::ModifyMove>,
     /// Anyone's move has its accuracy checked: Showdown's `onAnyAccuracy`, run by the event
     /// runner (`accuracy.rs`). Called with a [`Bearer`].
-    pub any_accuracy: Option<crate::accuracy::AnyAccuracy>,
+    pub any_accuracy: Option<crate::accuracy::AccuracyCheck>,
+    /// Its holder's move has its accuracy checked: Showdown's `onSourceAccuracy`, as
+    /// Lock-On's condition has, run by the event runner (`accuracy.rs`). Called with a
+    /// [`Bearer`].
+    pub source_accuracy: Option<crate::accuracy::AccuracyCheck>,
     /// A move checks whether its holder is out of its reach: Showdown's
     /// `onInvulnerability`, run by the event runner (`invulnerability.rs`).
     pub invulnerability: Option<crate::invulnerability::Invulnerability>,
     /// A move checks whether anyone is out of its reach: Showdown's
     /// `onAnyInvulnerability`, run by the event runner (`invulnerability.rs`).
     pub any_invulnerability: Option<crate::invulnerability::Invulnerability>,
+    /// Its holder's move checks whether its target is out of its reach: Showdown's
+    /// `onSourceInvulnerability`, as Lock-On's condition has, run by the event runner
+    /// (`invulnerability.rs`).
+    pub source_invulnerability: Option<crate::invulnerability::Invulnerability>,
     /// The fraction of priority its holder's move gets this turn, worked out as choices
     /// are made: Showdown's `onFractionalPriority`, run by the event runner
     /// (`move_priority.rs`).
@@ -575,8 +583,10 @@ impl Hooks {
         foe_before_move: None,
         modify_move: None,
         any_accuracy: None,
+        source_accuracy: None,
         invulnerability: None,
         any_invulnerability: None,
+        source_invulnerability: None,
         fractional_priority: None,
         modify_priority: None,
         try_immunity: None,
