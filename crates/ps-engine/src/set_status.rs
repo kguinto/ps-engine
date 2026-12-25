@@ -8,8 +8,10 @@
 //! Veil, Safeguard and the terrains.
 //! Showdown says why only for some causes: a status move such as Will-O-Wisp is told it
 //! failed or the target is immune, where a side effect is told nothing. Last, the status
-//! starts (`state/writes/status.rs`) and says so, naming the ability that gave it, or for
-//! sleep the move. Sleep then rolls for how long it lasts (`conditions/sleep.rs`).
+//! starts (`state/writes/status.rs`) and its `onStart` runs alone, as Showdown's
+//! `singleEvent`: it says so, naming the ability that gave it, or for sleep the move,
+//! and sleep then rolls for how long it lasts, from its hook table
+//! (`conditions/sleep.rs`).
 //!
 //! `trySetStatus`, which most causes use, gives a Pokémon that has a status the same one
 //! again, so that it fails as having it already. Rest uses `setStatus`, which replaces a
@@ -27,8 +29,9 @@ use crate::conditions::{ConditionKind, Status};
 use crate::id::status_condition;
 use crate::status_guards::Refusal;
 use crate::status_immunity::{self, ImmunityTo};
+use crate::trace::Bearer;
 use crate::type_chart;
-use crate::{Arg, Effect, LineKind, PokemonId, StatusId, StepError, Tag, conditions};
+use crate::{Arg, Effect, Handler, LineKind, PokemonId, StatusId, StepError, Tag};
 
 /// How trying to start a status or condition went: Showdown's `true`, `false` or `null`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,10 +144,19 @@ impl Battle<'_> {
             return Err(StepError::Unported(Cow::Owned(format!("status: {name}"))));
         };
         self.start_status(target, started);
-        self.say_status_started(target, started, source, effect);
-        if status == StatusId::Slp {
-            conditions::sleep::start(self, target)?;
-        }
+        // The status's `onStart`, which Showdown runs alone (`singleEvent`): every
+        // status's says it started, and sleep's then rolls how long it lasts, from its
+        // hook table.
+        let more = started.events().status_start;
+        self.run_single_event(
+            started.effect(),
+            Bearer::Pokemon(target),
+            Handler::Start,
+            |battle| {
+                battle.say_status_started(target, started, source, effect);
+                more.map_or(Ok(()), |hook| (hook.run)(battle, target))
+            },
+        )?;
         Ok(Outcome::Started)
     }
 

@@ -12,7 +12,7 @@
 
 use crate::battle::Battle;
 use crate::conditions::Status;
-use crate::effects::Hooks;
+use crate::effects::{Hook, Hooks};
 use crate::id::status_condition;
 use crate::move_checks::BeforeMove;
 use crate::{
@@ -26,7 +26,7 @@ use crate::{
 /// # Errors
 ///
 /// If the roll can't be made.
-pub(crate) fn start(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
+fn start(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let position = battle
         .state
         .position(holder)
@@ -63,10 +63,15 @@ pub(crate) fn set_time(battle: &mut Battle<'_>, holder: PokemonId, time: u8) {
     });
 }
 
-/// What sleep does at the moments the event runner runs: it counts down before its
-/// holder moves (`onBeforeMove`, priority 10), first of the handlers that can stop the
-/// move once Chilly Reception's mark has spoken (`move_checks.rs`).
+/// What sleep does at the moments the event runner runs: it rolls how long it lasts as
+/// it starts (`onStart`, `set_status.rs`), and counts down before its holder moves
+/// (`onBeforeMove`, priority 10), first of the handlers that can stop the move once
+/// Chilly Reception's mark has spoken (`move_checks.rs`).
 pub(crate) const EVENTS: Hooks = Hooks {
+    status_start: Some(Hook {
+        priority: 0,
+        run: start,
+    }),
     before_move: Some(BeforeMove {
         priority: 10,
         run: |battle, _, user, _| Ok(!stops_move(battle, user)),
