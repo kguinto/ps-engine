@@ -19,10 +19,11 @@
 //! (`broken_abilities.rs`), and Explosion goes off.
 //!
 //! While its holder is on the field, it also stops the damage Aftermath does to anyone
-//! (Showdown's `onAnyDamage`, at priority 0, through the event runner in `changes.rs`),
+//! (Showdown's `onAnyDamage`, at priority 0, through the event runner in `hp_loss.rs`),
 //! with no line.
 
 use crate::effects::{Damage, Hooks};
+use crate::hp_loss::DamageCause;
 use crate::trace::Bearer;
 use crate::try_move::TryMove;
 use crate::{AbilityId, Arg, Effect, LineKind, Tag};
@@ -56,7 +57,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |_, _, amount, cause| {
             let aftermath = Effect::Ability(AbilityId::new("aftermath").expect("an ability"));
-            Ok((cause != Some(aftermath)).then_some(amount))
+            Ok((cause != DamageCause::Effect(aftermath)).then_some(amount))
         },
     }),
     ..Hooks::NONE

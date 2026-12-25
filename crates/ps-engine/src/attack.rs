@@ -160,6 +160,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         battle.resolve_hit_faints(attack.user);
         // Whom the last hit reached, which the effects that act once it's done ask.
         let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
+        let none_to_one = last.iter().any(|&(_, damage)| damage == 0);
         // Then, as in Showdown, the targets keep their records, even one that fainted.
         for (target, damage) in last {
             if target != attack.user {
@@ -174,9 +175,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             ];
             battle.add(LineKind::HitCount, args);
         }
-        // Showdown takes it only when the hits did damage (`totalDamage`): a hit that did
-        // none costs nothing, and isn't a failed move either.
-        drain_and_recoil::recoil(battle, attack.user, attack.usable, total)?;
+        // Showdown takes it only when the hits did damage (`totalDamage`), or for Struggle
+        // when the last did none to a target: a hit that did none isn't a failed move.
+        drain_and_recoil::recoil(battle, attack.user, attack.usable, total, none_to_one)?;
         // A one-hit knockout move says so once its target has fainted.
         if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {
             battle.add(LineKind::Ohko, Vec::new());

@@ -4,9 +4,9 @@
 //! side mutably private, so the compiler holds everything else to them.
 //!
 //! They're the bottom layer: they write no log line and ask no effect. The operations
-//! that effects call, such as damage and healing (`changes.rs`), stat changes
-//! (`stat_changes.rs`), items (`held_items.rs`), numbering (`numbering.rs`) and switching
-//! (`send_out.rs`), do those and come here to change the state. Conditions are the one
+//! that effects call, such as damage (`hp_loss.rs`), healing (`changes.rs`), stat
+//! changes (`stat_changes.rs`), items (`held_items.rs`), numbering (`numbering.rs`) and
+//! switching (`send_out.rs`), do those and come here to change the state. Conditions are the one
 //! exception: `conditions/lifecycle.rs` changes a holder's list of them, which only it
 //! can, and records its own changes.
 //!

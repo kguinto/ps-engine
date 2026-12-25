@@ -1,15 +1,13 @@
 //! The ways effects change a battle: HP, PP, stat stages, abilities, weather and
-//! terrain. Statuses are given and cured in `set_status.rs`, and items used up or given
-//! in `held_items.rs`.
+//! terrain. HP is taken in `hp_loss.rs`, statuses are given and cured in
+//! `set_status.rs`, and items used up or given in `held_items.rs`.
 //!
 //! Effects never change the state themselves; they call these, which change it and write
-//! the log lines, as Showdown's `damage`, `heal`, `setAbility`, `setWeather` and
-//! `setTerrain` do. Stats are changed in `stat_changes.rs`, where effects such as
-//! Clear Body are asked first, and statuses in `set_status.rs`. Showdown also asks other
-//! effects whether each of these changes may happen, and tells them afterwards. Of the
-//! effects the engine has ported, those that keep a Pokémon up at 1 HP or spare it recoil
-//! answer for damage (`effects/`); a battle stops before one that isn't ported can come in
-//! (`effects.rs`).
+//! the log lines, as Showdown's `heal`, `setAbility`, `setWeather` and `setTerrain` do.
+//! Stats are changed in `stat_changes.rs`, where effects such as Clear Body are asked
+//! first, and statuses in `set_status.rs`. Showdown also asks other effects whether each
+//! of these changes may happen, and tells them afterwards; a battle stops before one that
+//! isn't ported can come in (`effects.rs`).
 //!
 //! Some are only the change itself, with no line of their own, such as [`Battle::set_hp`]:
 //! their callers write the line. Weather and terrain, like every condition, start
@@ -18,7 +16,6 @@
 //! trace, by the writes in `state/writes/`.
 
 use std::borrow::Cow;
-use std::ops::ControlFlow;
 
 use ps_data::AbilityFlag;
 
@@ -26,28 +23,13 @@ use crate::Handler;
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Terrain, Weather};
 use crate::effects;
-use crate::event_runner;
 use crate::trace::Bearer;
-use crate::{
-    AbilityId, Arg, Effect, ItemId, LineKind, Moment, MoveId, PokemonId, Position, Question,
-    StepError, Tag,
-};
+use crate::{AbilityId, Arg, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError};
 
 /// How long weather and terrain last, unless their setter holds the item that makes
 /// them last longer.
 const TURNS: u8 = 5;
 const LONGER_TURNS: u8 = 8;
-
-/// Whether damage is a move's, as Showdown's `effect.effectType === 'Move'` in a
-/// `Damage` handler: an attack's hit, which has no cause, or a confused Pokémon hurting
-/// itself, which Showdown deals as a move of its own.
-pub(crate) fn by_move(cause: Option<Effect>) -> bool {
-    match cause {
-        None => true,
-        Some(Effect::Condition(id)) => id.as_str() == "confusion",
-        Some(_) => false,
-    }
-}
 
 /// What heals a Pokémon, as a heal's line names it.
 #[derive(Clone, Copy)]
@@ -73,139 +55,6 @@ impl Battle<'_> {
             .map(|(_, id)| id)
             .filter(|id| id.side != pokemon.side && self.state.pokemon(*id).hp() > 0)
             .collect()
-    }
-
-    /// Takes HP from a Pokémon, as Showdown's `damage`, writes the `-damage` line, and
-    /// returns the HP it took. `cause` is what caused it and who, if it wasn't a move:
-    /// `[from] Recoil`, or `[from] ability: Rough Skin|[of] p2a: Garchomp` when it came
-    /// from someone else or from an ability. The Pokémon's effects can change it first
-    /// (`onDamage`): Sturdy and Focus Sash leave 1 HP, and Rock Head stops recoil, with
-    /// no line. A Pokémon it takes the last of the HP of is queued to faint (`faint.rs`).
-    ///
-    /// # Errors
-    ///
-    /// If one of the Pokémon's effects returns one as it changes the damage.
-    pub(crate) fn damage(
-        &mut self,
-        target: PokemonId,
-        amount: u32,
-        cause: Option<(Effect, PokemonId)>,
-    ) -> Result<u32, StepError> {
-        let tags = cause.map_or_else(Vec::new, |(effect, source)| {
-            let names_own = matches!(effect, Effect::Ability(_));
-            self.cause_tags(Arg::Effect(effect), source, target, names_own)
-        });
-        self.take_hp(target, amount, cause.map(|(effect, _)| effect), tags)
-    }
-
-    /// Takes HP from a Pokémon by a move's condition on its side, which the line names as
-    /// the move alone: `[from] Stealth Rock`. Otherwise as [`Battle::damage`].
-    pub(crate) fn damage_by_move_condition(
-        &mut self,
-        target: PokemonId,
-        amount: u32,
-        id: MoveId,
-    ) -> Result<u32, StepError> {
-        let from = Arg::from_arg(Arg::MoveCondition(id));
-        self.take_hp(target, amount, Some(Effect::Move(id)), vec![from])
-    }
-
-    /// Takes HP from a Pokémon held by a move such as Whirlpool, at the end of the turn,
-    /// which the line names after the move: `[from] move: Whirlpool|[partiallytrapped]`.
-    /// The Pokémon's effects see the condition as the cause. Otherwise as
-    /// [`Battle::damage`].
-    pub(crate) fn damage_by_partial_trap(
-        &mut self,
-        target: PokemonId,
-        amount: u32,
-        by_move: MoveId,
-    ) -> Result<u32, StepError> {
-        let tags = vec![
-            Arg::from_effect(Effect::Move(by_move)),
-            Arg::Tag(Tag::PartiallyTrapped, None),
-        ];
-        let cause = crate::conditions::partiallytrapped::effect();
-        self.take_hp(target, amount, Some(cause), tags)
-    }
-
-    /// What [`Battle::damage`] does, with the tags for its line.
-    fn take_hp(
-        &mut self,
-        target: PokemonId,
-        amount: u32,
-        cause: Option<Effect>,
-        tags: Vec<Arg>,
-    ) -> Result<u32, StepError> {
-        // Showdown writes the line even for no damage, but takes none from a Pokémon
-        // with no HP left, or one that isn't on the field.
-        if self.state.pokemon(target).hp() == 0 {
-            return Ok(0);
-        }
-        let Some(position) = self.state.position(target) else {
-            return Ok(0);
-        };
-        let Some(amount) = self.damage_event(target, position, amount, cause)? else {
-            return Ok(0);
-        };
-        let pokemon = self.state.pokemon(target);
-        let dealt = amount.min(u32::from(pokemon.hp()));
-        let hp = u16::try_from(u32::from(pokemon.hp()) - dealt).expect("it's less than it had");
-        self.set_hp(target, hp);
-        if hp == 0 {
-            self.queue_faint(target);
-        }
-        let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
-        args.extend(tags);
-        self.add_with_hp(target, LineKind::Damage, args);
-        Ok(dealt)
-    }
-
-    /// The damage a Pokémon's effects let through, as Showdown's `Damage` event, run by
-    /// the event runner (`event_runner.rs`), or `None` if one lets none through. Damage
-    /// that isn't 0 is at least 1 before and after. Its ties are named after the
-    /// Pokémon's position, counted each time it comes up in the turn, tie or not:
-    /// `t3:hp-loss-p2a#2:effect-order`. The Pokémon's own effects answer it
-    /// (`onDamage`), and so do those of everyone on the field that watch anyone's HP
-    /// (`onAnyDamage`), as Damp stops Aftermath's damage. Two tie when their holders'
-    /// Speed does at the same priority, as Damp and the Pokémon's own Rock Head can.
-    /// Showdown would also ask `onAllyDamage`, `onFoeDamage` and `onSourceDamage`
-    /// handlers, but no ported effect has one.
-    fn damage_event(
-        &mut self,
-        target: PokemonId,
-        position: Position,
-        amount: u32,
-        cause: Option<Effect>,
-    ) -> Result<Option<u32>, StepError> {
-        let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
-        let mut amount = Some(at_least_one(amount));
-        let mut found = event_runner::on_pokemon(self, target, Handler::Damage, |hooks| {
-            hooks.damage.map(|hook| (hook.priority, hook.run))
-        });
-        for (_, holder) in self.state.active() {
-            if self.fainted(holder) {
-                continue;
-            }
-            found.extend(event_runner::on_pokemon(
-                self,
-                holder,
-                Handler::AnyDamage,
-                |hooks| hooks.any_damage.map(|hook| (hook.priority, hook.run)),
-            ));
-        }
-        let name = self.count_at(Moment::HpLoss(position), Question::EffectOrder);
-        self.run_event(name, found, |battle, handler| {
-            let Some(before) = amount else {
-                return Ok(ControlFlow::Break(()));
-            };
-            amount = (handler.hook)(battle, target, before, cause)?;
-            Ok(if amount.is_some() {
-                ControlFlow::Continue(())
-            } else {
-                ControlFlow::Break(())
-            })
-        })?;
-        Ok(amount.map(at_least_one))
     }
 
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
@@ -247,21 +96,6 @@ impl Battle<'_> {
         args.extend(self.cause_tags(from, source, target, false));
         self.add_with_hp(target, LineKind::Heal, args);
         Ok(healed - hp)
-    }
-
-    /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.
-    ///
-    /// # Errors
-    ///
-    /// As [`Battle::damage`].
-    pub(crate) fn damage_by(
-        &mut self,
-        target: PokemonId,
-        amount: u32,
-        effect: Effect,
-        source: PokemonId,
-    ) -> Result<u32, StepError> {
-        self.damage(target, amount, Some((effect, source)))
     }
 
     /// Sets a Pokémon's HP, with no line.

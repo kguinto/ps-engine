@@ -2,7 +2,7 @@
 //! left, and one-hit knockout moves don't affect it.
 //!
 //! The hit is cut to leave 1 HP, after `-ability|…|Sturdy`, as Showdown's `onDamage` at
-//! priority -30 (`changes.rs`). A one-hit knockout move is stopped before its type is
+//! priority -30 (`hp_loss.rs`). A one-hit knockout move is stopped before its type is
 //! checked, with `-immune … [from] ability: Sturdy` (`try_hit.rs`). Mold Breaker would
 //! ignore it, but isn't ported.
 
@@ -29,7 +29,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             let pokemon = battle.state.pokemon(holder);
             let (hp, max) = (pokemon.hp(), pokemon.stats().hp);
             // Only a move's hit, or a confused Pokémon hurting itself.
-            if !crate::changes::by_move(cause) || hp != max || amount < u32::from(hp) {
+            if !crate::hp_loss::by_move(cause) || hp != max || amount < u32::from(hp) {
                 return Ok(Some(amount));
             }
             let args = vec![battle.pokemon_arg(holder), Arg::Effect(sturdy())];

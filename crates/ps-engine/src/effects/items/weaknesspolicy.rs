@@ -4,7 +4,9 @@
 //! Showdown asks the hit's type effectiveness as the damage calculation found it
 //! (`typeMod`), which an attack that works out its own damage never sets: a one-hit
 //! knockout move, one that does fixed damage such as Seismic Toss, or one with its own
-//! way such as Super Fang. Those never set it off. A holder knocked out by the hit can't
+//! way such as Super Fang. Those never set it off. The engine works the effectiveness
+//! out again (`damage/effectiveness.rs`), which gives the same, as nothing it depends on
+//! has changed since the damage calculation. A holder knocked out by the hit can't
 //! use it. The item's `-enditem` line comes first, then the raises from its data, each
 //! naming it: `-boost|p2a: Dragonite|atk|2|[from] item: Weakness Policy`, then it's
 //! gone, as any item used up (`held_items.rs`).
@@ -23,7 +25,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                     .usable
                     .attack
                     .is_some_and(|hooks| hooks.damage.is_some());
-            if own_damage || crate::damage::effectiveness(battle, hit) <= 0 {
+            if own_damage || crate::damage::effectiveness(battle, hit)? <= 0 {
                 return Ok(());
             }
             if !battle.use_item(holder) {

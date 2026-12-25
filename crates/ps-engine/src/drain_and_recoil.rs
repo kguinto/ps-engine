@@ -5,7 +5,8 @@
 //! damage, rounded to the nearest, halves up, and at least 1, `[from] Recoil`; for Steel
 //! Beam (`mindBlownRecoil`), half its user's maximum HP, rounded, from a condition named
 //! after the move. It runs once after the last hit with all the damage the hits did
-//! (`attack.rs`), and also at once for a hit that a substitute took, with what the
+//! (`attack.rs`), or for Struggle after a last hit that did no damage to a target it
+//! reached, and also at once for a hit that a substitute took, with what the
 //! substitute took (`moves/substitute.rs`). Draining heals by a share of each hit's
 //! damage, as Showdown's `heal` for `drain`.
 
@@ -15,7 +16,9 @@ use crate::moves::Usable;
 use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, StepError};
 
 /// The cost to an attack's user of `dealt` damage, if the move has one and the damage
-/// isn't 0: Showdown's `applyRecoilDamage`.
+/// isn't 0: Showdown's `applyRecoilDamage`. Struggle costs it even for no damage when
+/// `reached_for_nothing`: its last hit reached a target and did it no damage, as when
+/// Disguise takes the hit.
 ///
 /// # Errors
 ///
@@ -25,14 +28,16 @@ pub(crate) fn recoil(
     user: PokemonId,
     usable: &Usable,
     dealt: u32,
+    reached_for_nothing: bool,
 ) -> Result<(), StepError> {
-    if dealt == 0 {
+    let data = usable.data;
+    let struggle = data.struggle_recoil == Some(true);
+    if dealt == 0 && !(struggle && reached_for_nothing) {
         return Ok(());
     }
-    let data = usable.data;
     // Showdown's `applyRecoilDamage` checks the move's data directly, not through an
     // event.
-    if data.struggle_recoil == Some(true) {
+    if struggle {
         crate::moves::struggle::recoil(battle, user);
     } else if data.mind_blown_recoil == Some(true) {
         half_hp_recoil(battle, user, usable.id)?;

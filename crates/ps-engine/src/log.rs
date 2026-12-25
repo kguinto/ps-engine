@@ -47,7 +47,8 @@ pub enum Arg {
     Details(PokemonRef),
     /// A side.
     Side(SideId),
-    /// A species or forme, by its name.
+    /// A species or forme, by its name. After `[from]`, the species that caused the line,
+    /// which Showdown writes with its kind: `[from] pokemon: Mimikyu-Busted`.
     Species(SpeciesId),
     /// A move, ability, item or condition, written as the kind of line it's in usually
     /// writes one.

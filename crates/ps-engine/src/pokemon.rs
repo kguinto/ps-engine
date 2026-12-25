@@ -170,6 +170,10 @@ pub struct AbilityState {
     /// halve that hit again: Ripen's `berryWeaken`.
     #[serde(default)]
     pub berry_weaken: bool,
+    /// Whether Disguise has taken a hit, and is waiting to change its holder into its
+    /// busted forme: Disguise's `busted`.
+    #[serde(default)]
+    pub busted: bool,
 }
 
 impl AbilityState {
@@ -177,6 +181,7 @@ impl AbilityState {
     pub const NONE: Self = Self {
         seeking: false,
         berry_weaken: false,
+        busted: false,
     };
 }
 impl Pokemon {
