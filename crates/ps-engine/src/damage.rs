@@ -1,28 +1,29 @@
 //! How much damage one hit of an attack does to one target: Showdown's `getDamage` and
 //! Champions' `modifyDamage`.
 //!
-//! First the critical hit is rolled, then the move's power (`damage/base_power.rs`),
-//! the attacker's attacking stat and the target's defending stat are worked out, each
-//! with its stage and then what effects make of it (`damage/stats.rs`). They give the
-//! base damage, which goes through Champions' steps in order: two is added, then the
-//! spread modifier (or Parental Bond's, for its second hit), the weather, a critical
-//! hit, the damage roll, the same-type bonus (`damage/stab.rs`), type effectiveness, a
-//! burn, and the final modifiers, such as Life Orb's and Solid Rock's
-//! (`damage/final_modifiers.rs`). Damage of 0 becomes 1, and it's cut to 16 bits. A
-//! one-hit knockout move skips all of that and takes its target's maximum HP, and a
-//! move that works out its damage its own way, as Super Fang does, skips it too.
+//! First the critical hit is rolled and put to the target's effects (`damage/crit.rs`),
+//! then the move's power (`damage/base_power.rs`), the attacker's attacking stat and the
+//! target's defending stat are worked out, each with its stage and then what effects
+//! make of it (`damage/stats.rs`). They give the base damage, which goes through
+//! Champions' steps in order: two is added, then the spread modifier (or Parental Bond's,
+//! for its second hit), the weather, a critical hit, the damage roll, the same-type bonus
+//! (`damage/stab.rs`), type effectiveness (`damage/effectiveness.rs`), a burn, and the
+//! final modifiers, such as Life Orb's and Solid Rock's (`damage/final_modifiers.rs`).
+//! Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move skips all of
+//! that and takes its target's maximum HP, and a move that works out its damage its own
+//! way, as Super Fang does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
-//! The power, the attacking and defending stats, the same-type bonus and the final
-//! modifiers are each one of Showdown's events, which the event runner runs
-//! (`event_runner.rs`): it asks the hook tables of the effects involved (`effects.rs`),
-//! the user's, the target's, anyone's on the field, the sides' and the field's, as each
-//! event does, and puts them in Showdown's order. Handlers still tied are settled by a roll named after the
-//! hit and the event: `power-order`, `attack-order`, `defense-order` and
-//! `damage-order` for the final modifiers. The weather's changes to damage and to the
-//! defending stat are made here. A battle stops before any other effect with code can
-//! be in play, so nothing else has to be asked.
+//! The critical hit, the power, the attacking and defending stats, the same-type bonus,
+//! type effectiveness and the final modifiers are each one of Showdown's events, which
+//! the event runner runs (`event_runner.rs`): it asks the hook tables of the effects
+//! involved (`effects.rs`), the user's, the target's, anyone's on the field, the sides'
+//! and the field's, as each event does, and puts them in Showdown's order. Handlers still
+//! tied are settled by a roll named after the hit and the event: `power-order`,
+//! `attack-order`, `defense-order` and `damage-order` for the final modifiers. The
+//! weather's changes to damage and to the defending stat are made here. A battle stops
+//! before any other effect with code can be in play, so nothing else has to be asked.
 //!
 //! Type effectiveness and the critical hit are written to the log here, as Showdown
 //! does, before the damage itself.
@@ -36,6 +37,8 @@ use std::borrow::Cow;
 use ps_data::{Damage, MoveCategory};
 
 mod base_power;
+mod crit;
+mod effectiveness;
 mod final_modifiers;
 pub(crate) mod screens;
 mod stab;
@@ -44,15 +47,16 @@ mod steps;
 
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{DragonCheer, Weather};
-use crate::effects;
+use crate::conditions::Weather;
 use crate::moves::Usable;
-use crate::type_chart;
 use crate::{
-    AbilityId, Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, MoveId,
-    PokemonId, Question, RollId, StatusId, StepError, TypeName,
+    AbilityId, Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, PokemonId,
+    Question, RollId, StatusId, StepError, TypeName,
 };
 use base_power::base_power;
+pub(crate) use crit::CriticalHit;
+use crit::crit;
+pub(crate) use effectiveness::{Effectiveness, effectiveness};
 use final_modifiers::final_modifier;
 pub(crate) use stab::ModifyStab;
 use stab::stab;
@@ -169,59 +173,6 @@ fn calculate(
     Ok((modify(battle, hit, base, crit, steps)?, crit))
 }
 
-/// Whether the hit is a critical hit. The move's stage, 1 unless its data says
-/// otherwise, is changed by its user's effects, such as Scope Lens, and goes up to 4.
-/// Showdown rolls 1 in 24 at the first stage, 1 in 8 at the second, 1 in 2 at the third
-/// and always at the fourth, and rolls at the fourth too. A move that always crits
-/// doesn't roll.
-fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<bool, StepError> {
-    let base = hit.usable.data.crit_ratio.unwrap_or(1);
-    let mut ratio = base;
-    let mut effects = Vec::new();
-    for (effect, hooks) in effects::of(battle, hit.user) {
-        if let Some(modify) = hooks.modify_crit_ratio {
-            let next = modify(battle, hit.user, hit, ratio);
-            if next != ratio {
-                effects.push(effect);
-            }
-            ratio = next;
-        }
-    }
-    // Dragon Cheer's condition adds its own: 2 for a Dragon type when it started, else 1.
-    if let Some(cheer) = battle
-        .state
-        .pokemon(hit.user)
-        .volatiles()
-        .get::<DragonCheer>()
-    {
-        ratio += if cheer.dragon { 2 } else { 1 };
-        effects.push(Effect::Move(MoveId::new("dragoncheer").expect("a move")));
-    }
-    let stage = ratio.min(4);
-    steps.push(Step::new("crit-stage", Some(u32::from(base)), u32::from(stage)).with(effects));
-    if let Some(will) = hit.usable.data.will_crit {
-        return Ok(will);
-    }
-    let odds = [0, 24, 8, 2, 1][usize::from(stage)];
-    if odds == 0 {
-        return Ok(false);
-    }
-    let name = hit.roll(battle, Question::Crit);
-    battle.dice.chance(name, 1, odds)
-}
-
-/// The hit's type effectiveness in steps, 1 for super effective and -1 for resisted:
-/// Showdown's `typeMod`. Every type takes a typeless move normally, and an Iron Ball can
-/// make every type take a Ground move normally.
-pub(crate) fn effectiveness(battle: &Battle<'_>, hit: &Hit<'_>) -> i8 {
-    let target_types = battle.state.pokemon(hit.target).types();
-    hit.kind()
-        .filter(|&kind| !effects::makes_neutral(battle, kind, hit.target))
-        .map_or(0, |kind| {
-            type_chart::effectiveness(battle.patch, kind, target_types).clamp(-6, 6)
-        })
-}
-
 /// Champions' `modifyDamage`: the steps after the base damage, writing what Showdown
 /// writes on the way.
 fn modify(
@@ -261,7 +212,7 @@ fn modify(
 
     damage = stab(battle, hit, damage, calculation)?;
 
-    let steps = effectiveness(battle, hit);
+    let steps = effectiveness(battle, hit)?;
     let target = battle.pokemon_arg(hit.target);
     let before = damage;
     if steps > 0 {

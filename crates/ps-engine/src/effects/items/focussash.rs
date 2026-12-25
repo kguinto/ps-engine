@@ -4,7 +4,8 @@
 
 use crate::battle::Battle;
 use crate::effects::{Damage, Hooks};
-use crate::{Effect, PokemonId, StepError};
+use crate::hp_loss::DamageCause;
+use crate::{PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
@@ -18,11 +19,11 @@ fn hang_on(
     battle: &mut Battle<'_>,
     holder: PokemonId,
     damage: u32,
-    cause: Option<Effect>,
+    cause: DamageCause,
 ) -> Result<u32, StepError> {
     let pokemon = battle.state.pokemon(holder);
     let hp = u32::from(pokemon.hp());
-    if !crate::changes::by_move(cause)
+    if !crate::hp_loss::by_move(cause)
         || hp != u32::from(pokemon.stats().hp)
         || damage < hp
         || !battle.use_item(holder)
@@ -36,7 +37,7 @@ fn hang_on(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ConditionId, MoveId, Rolls, SideId, sample_battle};
+    use crate::{ConditionId, Effect, MoveId, Rolls, SideId, sample_battle};
 
     const HOLDER: PokemonId = PokemonId {
         side: SideId::P1,

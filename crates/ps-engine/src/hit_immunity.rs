@@ -41,34 +41,44 @@ pub(crate) fn immunity(
     target: PokemonId,
     say: bool,
 ) -> bool {
-    // Showdown lets a typeless move, as Struggle, through any type.
-    let Some(kind) = usable.kind else {
+    let Some(levitate) = why_immune(battle, usable, target) else {
         return true;
     };
-    if usable.ignores_immunity(kind) {
-        return true;
-    }
-    let mut args = vec![battle.pokemon_arg(target)];
-    if kind == TypeName::Ground {
-        match battle.grounded(target) {
-            Grounded::Yes => return true,
-            Grounded::Flying | Grounded::MagnetRise | Grounded::AirBalloon => {}
-            Grounded::Levitate => {
-                let levitate = AbilityId::new("levitate").expect("an ability");
-                let from = Arg::Effect(Effect::Ability(levitate));
-                args.push(Arg::from_arg(from));
-            }
-        }
-    } else {
-        let types = battle.state.pokemon(target).types();
-        if !type_chart::immune(battle.patch, kind, types) {
-            return true;
-        }
-    }
     if say {
+        let mut args = vec![battle.pokemon_arg(target)];
+        if levitate {
+            let levitate = AbilityId::new("levitate").expect("an ability");
+            args.push(Arg::from_effect(Effect::Ability(levitate)));
+        }
         battle.add(LineKind::Immune, args);
     }
     false
+}
+
+/// Whether the target's types let the move affect it, as Showdown's `runImmunity` with
+/// no message, which Disguise asks before it takes a hit (`effects/abilities/disguise.rs`).
+pub(crate) fn affects(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -> bool {
+    why_immune(battle, usable, target).is_none()
+}
+
+/// `None` if the target's types let the move affect it, or else whether it's because
+/// Levitate keeps it off the ground, which the message names.
+fn why_immune(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -> Option<bool> {
+    // Showdown lets a typeless move, as Struggle, through any type.
+    let kind = usable.kind?;
+    if usable.ignores_immunity(kind) {
+        return None;
+    }
+    if kind == TypeName::Ground {
+        match battle.grounded(target) {
+            Grounded::Yes => None,
+            Grounded::Flying | Grounded::MagnetRise | Grounded::AirBalloon => Some(false),
+            Grounded::Levitate => Some(true),
+        }
+    } else {
+        let types = battle.state.pokemon(target).types();
+        type_chart::immune(battle.patch, kind, types).then_some(false)
+    }
 }
 
 /// Whether a powder move can affect its target, and says so if not, as the start of

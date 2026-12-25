@@ -8,7 +8,7 @@
 //! The condition leaves its holder 1 HP when a move would do as much damage as it has
 //! left, or more, saying `-activate|p1a: Regidrago|move: Endure` first, as Showdown's
 //! `onDamage` at priority -10, before Sturdy's (-30) and Focus Sash's (-40), in the
-//! `Damage` event (`changes.rs`). Damage that isn't from a move, such as poison, isn't
+//! `Damage` event (`hp_loss.rs`). Damage that isn't from a move, such as poison, isn't
 //! stopped.
 //!
 //! It also holds the state struct [`Endure`], which the matching variant of
@@ -18,6 +18,7 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{Damage, Hooks};
+use crate::hp_loss::DamageCause;
 use crate::{Arg, Effect, LineKind, MoveId};
 use serde::{Deserialize, Serialize};
 
@@ -59,8 +60,8 @@ const DAMAGE: Damage = Damage {
     priority: -10,
     run: |battle, holder, amount, cause| {
         let hp = u32::from(battle.state.pokemon(holder).hp());
-        // Only a move's hit: `cause` is `None` for one.
-        if cause.is_some() || amount < hp {
+        // Only an attack's hit.
+        if cause != DamageCause::Attack || amount < hp {
             return Ok(Some(amount));
         }
         battle.add_activate(holder, Arg::Effect(effect()));

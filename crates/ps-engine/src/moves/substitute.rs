@@ -24,8 +24,9 @@
 //! The condition lasts until it's broken or its holder leaves the field. As it starts, it
 //! ends any partial trapping on its holder, silently (`conditions/partiallytrapped.rs`).
 //!
-//! Moves such as Knock Off and abilities such as Disguise react to it in Showdown; none
-//! of those are ported.
+//! Disguise leaves a hit on the substitute critical and as effective as its types make it
+//! (`effects/abilities/disguise.rs`). Moves such as Knock Off react to it in Showdown,
+//! but none of those are ported.
 //!
 //! It also holds the state struct [`Substitute`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -225,7 +226,7 @@ fn take_hit(
     }
     let damage = damage::damage(battle, hit)?;
     let taken = take(battle, hit.target, damage, data.ohko.is_some());
-    drain_and_recoil::recoil(battle, hit.user, usable, taken)?;
+    drain_and_recoil::recoil(battle, hit.user, usable, taken, false)?;
     if let Some((numerator, denominator)) = data.drain
         && taken > 0
     {
