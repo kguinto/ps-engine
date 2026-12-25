@@ -4,9 +4,9 @@
 //! `BasePower` event (`damage/base_power.rs`). A burn doesn't halve its damage, as it
 //! does other physical attacks' (`damage.rs`).
 
-use crate::StatusId;
 use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hooks};
+use crate::{MoveId, StatusId};
 
 /// Its own handler in the `BasePower` event.
 pub(crate) const EVENTS: Hooks = Hooks {
@@ -19,3 +19,8 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     ..Hooks::NONE
 };
+
+/// Whether a move is Facade, which its user's burn doesn't weaken (`damage.rs`).
+pub(crate) fn ignores_burn(id: MoveId) -> bool {
+    id.as_str() == "facade"
+}

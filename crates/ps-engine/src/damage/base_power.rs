@@ -10,11 +10,12 @@
 //! so far, which Technician reads, as Showdown's `this.event.modifier`. The result is
 //! applied once. The power it starts from is the move's own, worked out before the
 //! critical hit is rolled ([`starting_power`]), as Showdown's `basePowerCallback` is.
-//! It's at least 1, but the result can round down to
-//! 0, as a power of 1 halved does: the attack then does no damage, as Showdown's
+//! It's at least 1 (a move whose code works out 0 isn't ported), but the result can
+//! round down to 0, as a power of 1 halved does: the attack then does no damage, as Showdown's
 //! `getDamage` returns 0 there. `damage.rs` uses it, and the trace shows it as the
 //! `base-power` step.
 
+use std::borrow::Cow;
 use std::ops::ControlFlow;
 
 use super::Hit;
@@ -106,11 +107,17 @@ pub(super) fn base_power(
 ///
 /// # Errors
 ///
-/// If the move's code needs something that isn't ported.
+/// If the move's code needs something that isn't ported, or works out a power of 0:
+/// Showdown then deals no damage and goes on with the move, which nothing ported does.
 pub(super) fn starting_power(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<u32, StepError> {
     let power = match hit.usable.attack.and_then(|hooks| hooks.power) {
         Some(power) => power(battle, hit)?,
         None => hit.usable.data.base_power,
     };
-    Ok(power.max(1))
+    if power == 0 {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "an attack whose own code works out a power of 0",
+        )));
+    }
+    Ok(power)
 }

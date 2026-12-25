@@ -48,7 +48,7 @@ mod steps;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
-use crate::moves::Usable;
+use crate::moves::{self, Usable};
 use crate::{
     AbilityId, Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, PokemonId,
     Question, RollId, StatusId, StepError, TypeName,
@@ -237,7 +237,7 @@ fn modify(
     if user.status() == Some(StatusId::Brn)
         && hit.usable.data.category == MoveCategory::Physical
         && user.ability() != guts
-        && hit.usable.id.as_str() != "facade"
+        && !moves::facade::ignores_burn(hit.usable.id)
     {
         let burned = Modifier::HALF.apply(damage);
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));

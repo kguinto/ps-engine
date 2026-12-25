@@ -10,7 +10,8 @@ use crate::effects::Hooks;
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     damage: Some(|battle, user, target| {
         let hp = |pokemon| u32::from(battle.state.pokemon(pokemon).hp());
-        // The check above makes sure the target has more.
+        // Its check that it can affect the target (`EVENTS`) makes sure the target has
+        // more.
         hp(target).saturating_sub(hp(user))
     }),
     ..AttackHooks::NONE

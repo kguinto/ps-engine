@@ -48,7 +48,7 @@ mod dragonenergy;
 mod electroball;
 mod endeavor;
 pub(crate) mod endure;
-mod facade;
+pub(crate) mod facade;
 mod ficklebeam;
 mod finalgambit;
 mod flail;
