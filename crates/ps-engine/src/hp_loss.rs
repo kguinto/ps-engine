@@ -6,9 +6,9 @@
 //! kind, a move's condition as the move alone, a partial trap with its tag, or a
 //! species. The Pokémon's effects, and those of everyone on the field that watch
 //! anyone's HP, are asked first, through the event runner (`event_runner.rs`), and see
-//! what caused it as a [`DamageCause`]. Showdown writes the `-damage` line even when no HP is taken, unless
-//! an effect stopped the damage outright, as Rock Head stops recoil. A Pokémon left with
-//! no HP is queued to faint (`faint.rs`).
+//! what caused it as a [`DamageCause`]. Showdown writes the `-damage` line even when no
+//! HP is taken, unless an effect stopped the damage outright, as Rock Head stops recoil.
+//! A Pokémon left with no HP is queued to faint (`faint.rs`).
 
 use std::ops::ControlFlow;
 
