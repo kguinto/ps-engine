@@ -362,6 +362,20 @@ impl<'a> Dice<'a> {
         Ok(value)
     }
 
+    /// The place in a list of the result [`sample`](Self::sample) gives. Where a result is
+    /// listed more than once, the number drawn tells the places apart, as it does in
+    /// Showdown; a result set by name, or the likeliest, is the first place it's listed.
+    pub(crate) fn sample_place(
+        &mut self,
+        id: RollId,
+        list: &[RollValue],
+    ) -> Result<usize, StepError> {
+        self.sample(id, list)?;
+        let number = self.records.last().expect("the roll was just made").numbers[0];
+        let len = u32::try_from(list.len()).expect("a list to pick from is short");
+        Ok(random(number, len) as usize)
+    }
+
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.
     fn shuffle<T: Copy>(&mut self, group: &[T]) -> Result<Vec<T>, StepError> {
         let mut group = group.to_vec();

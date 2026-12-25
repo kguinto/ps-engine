@@ -11,6 +11,7 @@ mod aerilate;
 mod aftermath;
 mod analytic;
 mod angerpoint;
+mod anticipation;
 mod aromaveil;
 mod auraguard;
 mod battlearmor;
@@ -23,11 +24,13 @@ mod compoundeyes;
 mod contact_status;
 mod contrary;
 mod corrosion;
+mod costar;
 mod curiousmedicine;
 mod cursedbody;
 mod damp;
 mod defiant;
 mod disguise;
+mod download;
 mod dragonize;
 mod dragonsmaw;
 mod drizzle;
@@ -43,6 +46,7 @@ mod flamebody;
 mod flashfire;
 mod flowerveil;
 mod fluffy;
+mod forewarn;
 mod friendguard;
 mod frisk;
 mod furcoat;
@@ -53,6 +57,7 @@ mod guts;
 mod harvest;
 mod healer;
 mod heatproof;
+mod hospitality;
 mod hugepower;
 mod hungerswitch;
 mod hustle;
@@ -134,6 +139,7 @@ mod snowcloak;
 mod snowwarning;
 mod solarpower;
 mod solidrock;
+mod specialorder;
 mod speedboost;
 mod spicyspray;
 mod stakeout;
@@ -151,6 +157,7 @@ mod strongjaw;
 mod sturdy;
 mod suctioncups;
 mod superluck;
+mod supersweetsyrup;
 mod supremeoverlord;
 mod swarm;
 mod sweetveil;
@@ -206,6 +213,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "aftermath" => aftermath::HOOKS,
         "analytic" => analytic::HOOKS,
         "angerpoint" => angerpoint::HOOKS,
+        "anticipation" => anticipation::HOOKS,
         "aromaveil" => aromaveil::HOOKS,
         "auraguard" => auraguard::HOOKS,
         "battlearmor" => battlearmor::HOOKS,
@@ -217,11 +225,13 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,
         "corrosion" => corrosion::HOOKS,
+        "costar" => costar::HOOKS,
         "curiousmedicine" => curiousmedicine::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
         "defiant" => defiant::HOOKS,
         "disguise" => disguise::HOOKS,
+        "download" => download::HOOKS,
         "dragonize" => dragonize::HOOKS,
         "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
@@ -237,6 +247,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "flashfire" => flashfire::HOOKS,
         "flowerveil" => flowerveil::HOOKS,
         "fluffy" => fluffy::HOOKS,
+        "forewarn" => forewarn::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "frisk" => frisk::HOOKS,
         "furcoat" => furcoat::HOOKS,
@@ -247,6 +258,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "harvest" => harvest::HOOKS,
         "healer" => healer::HOOKS,
         "heatproof" => heatproof::HOOKS,
+        "hospitality" => hospitality::HOOKS,
         "hugepower" => hugepower::HOOKS,
         "hungerswitch" => hungerswitch::HOOKS,
         "hustle" => hustle::HOOKS,
@@ -324,6 +336,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "snowwarning" => snowwarning::HOOKS,
         "solarpower" => solarpower::HOOKS,
         "solidrock" => solidrock::HOOKS,
+        "specialorder" => specialorder::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "spicyspray" => spicyspray::HOOKS,
         "stakeout" => stakeout::HOOKS,
@@ -340,6 +353,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
         "superluck" => superluck::HOOKS,
+        "supersweetsyrup" => supersweetsyrup::HOOKS,
         "supremeoverlord" => supremeoverlord::HOOKS,
         "swarm" => swarm::HOOKS,
         "sweetveil" => sweetveil::HOOKS,

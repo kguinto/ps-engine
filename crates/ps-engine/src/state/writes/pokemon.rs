@@ -1,7 +1,7 @@
 //! The writes to a Pokémon other than its moves and status: HP, stat stages, ability,
-//! item and what it keeps of its items, the numbers of their states, forme, recorded
-//! Speed, its marks for fainting and being trapped, attackers, and what it loses as it
-//! leaves the field.
+//! item and what it keeps of its items, whether its Supersweet Syrup has acted, the
+//! numbers of their states, forme, recorded Speed, its marks for fainting and being
+//! trapped, attackers, and what it loses as it leaves the field.
 
 use ps_data::Patch;
 
@@ -102,6 +102,14 @@ impl Battle<'_> {
                 to,
             });
         }
+    }
+
+    /// Marks that a Pokémon's Supersweet Syrup has acted, for the rest of the battle.
+    pub(crate) fn write_syrup_triggered(&mut self, pokemon: PokemonId) {
+        self.state.pokemon_mut(pokemon).set_syrup_triggered();
+        self.trace_change(|battle| Change::SyrupTriggered {
+            pokemon: battle.pokemon_ref(pokemon),
+        });
     }
 
     /// Sets a Pokémon's item, as Showdown's `setItem` does, or as a move that took it
