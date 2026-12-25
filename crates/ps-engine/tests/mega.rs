@@ -214,7 +214,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
     let state = started(
         [
             set("abomasnow", Some("abomasite")),
-            set("aggron", Some("aggronite")),
+            set("pinsir", Some("pinsirite")),
         ],
         [set("snorlax", None), set("snorlax", None)],
     );
@@ -229,11 +229,11 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
         try_p1([true, true]),
         Err(StepError::InvalidChoice(_))
     ));
-    // Mega Aggron's Filter isn't ported.
+    // Mega Pinsir's Aerilate isn't ported.
     let Err(StepError::Unported(what)) = try_p1([false, true]) else {
         panic!("expected it to be unported");
     };
-    assert_eq!(what, "ability: Filter");
+    assert_eq!(what, "ability: Aerilate");
 
     let choices = Choices {
         p1: Some(nasty_plot([false, false])),
