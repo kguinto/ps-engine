@@ -244,8 +244,9 @@ fn modifier(
 /// The defending stat. A critical hit ignores a raised stage, and so do moves that
 /// ignore the target's stages. Then the weather can change it: a sandstorm raises a
 /// Rock type's Special Defense, and snow an Ice type's Defense, each rounded straight
-/// away. Last, the target's effects change the stat, such as Marvel Scale's Defense or
-/// Assault Vest's Special Defense.
+/// away, unless the Pokémon using the move has Mega Sol, which shows the weather as
+/// sun (`effective_weather.rs`). Last, the target's effects change the stat, such as
+/// Marvel Scale's Defense or Assault Vest's Special Defense.
 ///
 /// # Errors
 ///
@@ -268,7 +269,7 @@ pub(super) fn defense_stat(
         let raw = stat_at(battle, hit.target, stat, 0);
         steps.push(Step::new("defense-stat", Some(raw), value).at_stage(stage));
     }
-    let weather = battle.effective_weather().map(Weather::condition);
+    let weather = battle.weather_for_move().map(Weather::condition);
     let raised = |condition: &str, kind, which| {
         weather == ConditionId::new(condition) && target.types().contains(&kind) && stat == which
     };

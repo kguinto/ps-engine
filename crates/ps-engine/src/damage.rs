@@ -50,8 +50,8 @@ use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::moves::{self, Usable};
 use crate::{
-    Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, PokemonId, Question,
-    RollId, StatusId, StepError, TypeName,
+    AbilityId, Arg, DamageCalculation, Effect, EffectMoment, LineKind, PokemonId, Question, RollId,
+    StatusId, StepError, TypeName,
 };
 use base_power::{base_power, starting_power};
 pub(crate) use crit::CriticalHit;
@@ -197,7 +197,7 @@ fn modify(
     }
     let (modifier, weather) = self::weather(battle, hit);
     let after = modifier.apply(damage);
-    let effects = weather.into_iter().map(Effect::Condition).collect();
+    let effects = weather.into_iter().collect();
     calculation.push(changed("weather", damage, after, modifier, effects));
     damage = after;
     if crit {
@@ -257,22 +257,35 @@ fn modify(
     Ok(damage % (1 << 16))
 }
 
-/// The weather's change to damage, by the target's weather, and the weather if it
-/// changed it: rain strengthens Water moves and weakens Fire moves, and the sun the other
-/// way round. Cloud Nine hides the weather (`effective_weather.rs`).
-fn weather(battle: &Battle<'_>, hit: &Hit<'_>) -> (Modifier, Option<ConditionId>) {
-    let Some(weather) = battle.effective_weather() else {
+/// The weather's change to damage, by the target's weather, and the effect that changed
+/// it: rain strengthens Water moves and weakens Fire moves, and the sun the other way
+/// round. Cloud Nine hides the weather, and Mega Sol on the Pokémon using the move shows
+/// sun to the weather's handlers (`effective_weather.rs`), so rain's does nothing then.
+/// An attacker with Mega Sol makes sun's change itself: Showdown's Mega Sol runs sun's
+/// handler before the weather's own, whatever the weather and even under Cloud Nine, and
+/// the event (`priorityEvent`) stops there.
+fn weather(battle: &Battle<'_>, hit: &Hit<'_>) -> (Modifier, Option<Effect>) {
+    let (weather, by) = if battle.ability_works(hit.user, "megasol") {
+        let ability = AbilityId::new("megasol").expect("an ability");
+        (Weather::SunnyDay, Effect::Ability(ability))
+    } else if let Some(weather) = battle.effective_weather() {
+        (weather, Effect::Condition(weather.condition()))
+    } else {
         return (Modifier::ONE, None);
     };
+    // Each weather's handler asks for its own weather, as the target sees it.
+    if battle.weather_for_move() != Some(weather) {
+        return (Modifier::ONE, None);
+    }
     let (stronger, weaker) = match weather {
         Weather::RainDance => (TypeName::Water, TypeName::Fire),
         Weather::SunnyDay => (TypeName::Fire, TypeName::Water),
         Weather::Sandstorm | Weather::Snowscape => return (Modifier::ONE, None),
     };
     if hit.kind() == Some(stronger) {
-        (Modifier::ONE_AND_A_HALF, Some(weather.condition()))
+        (Modifier::ONE_AND_A_HALF, Some(by))
     } else if hit.kind() == Some(weaker) {
-        (Modifier::HALF, Some(weather.condition()))
+        (Modifier::HALF, Some(by))
     } else {
         (Modifier::ONE, None)
     }
