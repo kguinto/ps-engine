@@ -319,15 +319,22 @@ fn read_slot(
     })
 }
 
-/// Where Showdown's automatic choice aims a move, as its `resolveAction` aims a move
-/// chosen without a target: at random, as the choice is made, with `getRandomTarget`. A
-/// move aimed at a foe is left without a target here, and aimed at random as it's used
-/// (`targets.rs`), which gives Showdown's result and the name the harness gives its pick:
-/// Showdown aims again as the move is used if the foe it picked has fainted, and the
-/// foes left then are among those it picked from, in the same positions. A move aimed at
-/// a partner is aimed at it now, if it hasn't fainted, the only one Showdown can pick,
-/// as it stays the target even if it faints before the move is used. A move aimed at its
-/// user or a partner, with no target, is aimed at its user as it's used.
+/// Where Showdown's automatic choice aims a move in doubles, as its `resolveAction` aims a
+/// move chosen without a target: as the choice is made, with `getRandomTarget`. By the
+/// move's target:
+///
+/// - `AdjacentAlly`, such as Helping Hand: at the partner, if it hasn't fainted, the only
+///   one Showdown can pick. It's aimed now, as Showdown's target stays on the partner
+///   even if the partner faints before the move is used. With the partner already
+///   fainted, Showdown picks nobody: this gives `None`, and `random_target` finds nobody
+///   as the move is used, so it fails with no target.
+/// - `Normal`, `Any` and `AdjacentFoe`: left without a target here, and aimed at a foe at
+///   random as the move is used (`targets.rs`). That gives Showdown's result and the name
+///   the harness gives its pick: Showdown aims again as the move is used if the foe it
+///   picked has fainted, and the foes left then are among those it picked from, in the
+///   same positions.
+/// - `AdjacentAllyOrSelf`, such as Acupressure: left without a target here, and aimed at
+///   its user as the move is used, as Showdown aims it, with no roll.
 fn automatic_target(
     battle: &Battle<'_>,
     position: Position,

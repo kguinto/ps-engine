@@ -10,10 +10,11 @@
 //!
 //! When it's aimed, as Showdown's `getTarget` and `getSmartTargets`: the chosen Pokémon,
 //! or a foe at random if that one has fainted, even a partner, or if none was chosen, as
-//! the automatic choice leaves it in doubles (the roll `t1:p1a:dragondarts:target`). If Lightning Rod or Storm Drain would draw it, even to
-//! the Pokémon already aimed at, it hits that one only. Then it hits the target and its
-//! partner, unless the partner is gone, out of HP or the user itself; a target already
-//! out of HP but not yet fainted leaves only its partner.
+//! the automatic choice leaves it in doubles (the roll `t1:p1a:dragondarts:target`). If
+//! Lightning Rod or Storm Drain would draw it, even to the Pokémon already aimed at, it
+//! hits that one only. Then it hits the target and its partner, unless the partner is
+//! gone, out of HP or the user itself; a target already out of HP but not yet fainted
+//! leaves only its partner.
 //!
 //! While it's on, the steps that check each target say nothing when one stops it: a
 //! miss, a dodge in the middle of Bounce, Protect, or a type immunity, as against a
