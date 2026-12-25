@@ -385,6 +385,9 @@ pub enum Handler {
     TakeItem,
     /// The effect's holder is about to be healed: `onTryHeal`.
     TryHeal,
+    /// Someone is about to be healed by something the effect's holder is the source of:
+    /// `onSourceTryHeal`.
+    SourceTryHeal,
     /// A move hit the substitute of the effect's holder: `onAfterSubDamage`.
     AfterSubDamage,
     /// The moves of the effect's holder are checked for being disabled as the turn
@@ -538,6 +541,7 @@ impl Handler {
             Self::Eat => "onEat",
             Self::TakeItem => "onTakeItem",
             Self::TryHeal => "onTryHeal",
+            Self::SourceTryHeal => "onSourceTryHeal",
             Self::AfterSubDamage => "onAfterSubDamage",
             Self::DisableMove => "onDisableMove",
             Self::FoeDisableMove => "onFoeDisableMove",

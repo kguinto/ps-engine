@@ -127,7 +127,7 @@ pub(crate) fn hit(
         {
             // Showdown rounds to the nearest, halves up.
             let healed = round_fraction(amount, numerator, denominator);
-            drain_and_recoil::drain(battle, attack.user, healed, hit.target);
+            drain_and_recoil::drain(battle, attack.user, healed, hit.target)?;
         }
     }
     run_move_effects(battle, attack, &reached, &crits)?;

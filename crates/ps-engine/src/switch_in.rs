@@ -6,9 +6,10 @@
 //! there.
 //!
 //! Showdown gathers every effect that acts, then runs them by priority, then by the
-//! recorded speed of their holders, then hazards before abilities and abilities before
-//! items (Showdown's sub-orders 4, 7 and 8), then hazards in the order they were set.
-//! A hazard acts for the Pokémon coming in, as if it were that Pokémon's. Pokémon with
+//! recorded speed of their holders, then conditions on the slot before hazards, hazards
+//! before abilities and abilities before items (Showdown's sub-orders 3, 4, 7 and 8),
+//! then hazards in the order they were set. A condition on the slot, as Healing Wish's,
+//! or a hazard acts for the Pokémon coming in, as if it were that Pokémon's. Pokémon with
 //! the same recorded speed are put in order once, before any effect runs, by the roll
 //! `t<turn>:switch-in:effect-order`. The engine asks for it only if two tied Pokémon
 //! both have an effect at the same priority, since otherwise the order can't matter.
@@ -33,8 +34,10 @@ struct Waiting {
     holder: PokemonId,
     position: Position,
     effect: Effect,
-    /// Where the effect is, if not on its holder.
+    /// Where the effect is, if it's a hazard on its holder's side.
     hazard: Option<Hazard>,
+    /// Showdown's id for the effect, if it's a condition on its holder's slot.
+    slot: Option<&'static str>,
 }
 
 /// An entry hazard on the side of a Pokémon coming in, by Showdown's id for it and when
@@ -46,9 +49,12 @@ struct Hazard {
 }
 
 impl Waiting {
-    /// Showdown's sub-order: 4 for a condition on a side, before abilities and items.
+    /// Showdown's sub-order: 3 for a condition on a slot and 4 for one on a side, before
+    /// abilities and items.
     fn sub_order(&self) -> u8 {
-        if self.hazard.is_some() {
+        if self.slot.is_some() {
+            3
+        } else if self.hazard.is_some() {
             4
         } else {
             effects::sub_order(self.effect)
@@ -58,6 +64,12 @@ impl Waiting {
     /// Whether it's still there to act.
     fn still_there(&self, battle: &Battle<'_>) -> bool {
         let holder = battle.state.pokemon(self.holder);
+        if let Some(id) = self.slot {
+            return battle.state.position(self.holder).is_some_and(|position| {
+                let side = battle.state.side(position.side);
+                side.slot_conditions(position.slot).find(id).is_some()
+            });
+        }
         if let Some(hazard) = self.hazard {
             let side = battle.state.side(self.holder.side).conditions();
             return side
@@ -141,6 +153,23 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
             continue;
         }
         if entering.contains(&holder) {
+            let slot = battle
+                .state
+                .side(holder.side)
+                .slot_conditions(position.slot);
+            for state in slot.iter() {
+                if let Some(run) = state.condition().switch_in() {
+                    waiting.push(Waiting {
+                        hook: Hook { priority: 0, run },
+                        handler: Handler::SwitchIn,
+                        holder,
+                        position,
+                        effect: state.condition().effect(),
+                        hazard: None,
+                        slot: Some(state.condition().id()),
+                    });
+                }
+            }
             for state in battle.state.side(holder.side).conditions().iter() {
                 if let Some(run) = state.condition().switch_in() {
                     waiting.push(Waiting {
@@ -153,6 +182,7 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
                             id: state.condition().id(),
                             order: state.order(),
                         }),
+                        slot: None,
                     });
                 }
             }
@@ -184,6 +214,7 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
                     position,
                     effect,
                     hazard: None,
+                    slot: None,
                 });
             }
         }

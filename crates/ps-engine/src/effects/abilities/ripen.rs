@@ -14,6 +14,7 @@
 use crate::arithmetic::Modifier;
 use crate::changes::HealedBy;
 use crate::effects::{self, Hooks, ModifyDamage, TryEatItem, TryHeal};
+use crate::try_heal::HealChange;
 use crate::{AbilityId, Arg, Effect};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -44,8 +45,8 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     try_heal: Some(TryHeal {
         priority: 0,
-        run: |battle, holder, by| {
-            let HealedBy::Effect(effect) = by else {
+        run: |battle, holder, healing| {
+            let HealedBy::Effect(effect) = healing.by else {
                 return Ok(None);
             };
             if matches!(effect, Effect::Item(item) if item.as_str() == "leftovers") {
@@ -53,7 +54,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             }
             let berry = matches!(effect, Effect::Item(item)
                 if battle.patch.items[item.as_str()].is_berry == Some(true));
-            Ok(berry.then_some(Modifier::DOUBLE))
+            Ok(berry.then_some(HealChange::Chain(Modifier::DOUBLE)))
         },
     }),
     ..Hooks::NONE

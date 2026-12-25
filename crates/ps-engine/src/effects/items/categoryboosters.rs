@@ -29,5 +29,5 @@ pub(super) const WISE_GLASSES: Hooks = Hooks {
 };
 
 fn boost(hit: &Hit<'_>, category: MoveCategory) -> Option<Modifier> {
-    (hit.usable.data.category == category).then_some(Modifier::of(4505))
+    (hit.usable.category == category).then_some(Modifier::of(4505))
 }

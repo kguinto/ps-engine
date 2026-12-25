@@ -260,6 +260,9 @@ pub(crate) struct Hooks {
     /// Its holder is about to be healed: Showdown's `onTryHeal`, which may change how
     /// much (`try_heal.rs`).
     pub try_heal: Option<TryHeal>,
+    /// A Pokémon is about to be healed by something its holder is the source of, as a
+    /// draining move's target is: Showdown's `onSourceTryHeal` (`try_heal.rs`).
+    pub source_try_heal: Option<TryHeal>,
     /// A move hit its holder's substitute: Showdown's `onAfterSubDamage`, run by the
     /// event runner, or alone for a move's own (`moves/substitute.rs`).
     pub after_sub_damage: Option<AfterSubDamage>,
@@ -414,6 +417,7 @@ impl Hooks {
         eat: None,
         take_item: None,
         try_heal: None,
+        source_try_heal: None,
         after_sub_damage: None,
         before_move: None,
         foe_before_move: None,

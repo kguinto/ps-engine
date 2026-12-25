@@ -15,7 +15,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     source_modify_accuracy: Some(ModifyAccuracy {
         priority: -1,
         run: |_, _, usable, _| {
-            Ok((usable.data.category == MoveCategory::Physical).then_some(Modifier::of(3277)))
+            Ok((usable.category == MoveCategory::Physical).then_some(Modifier::of(3277)))
         },
     }),
     ..Hooks::NONE

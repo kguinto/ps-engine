@@ -19,7 +19,7 @@
 //! in place, such as Levitate's, ask [`Battle::has_ability`]. Mycelium Might would do
 //! the same for status moves; nothing else in Champions sets `ignoreAbility`.
 
-use ps_data::AbilityFlag;
+use ps_data::{AbilityFlag, MoveCategory};
 
 use crate::battle::Battle;
 use crate::{MoveId, PokemonId};
@@ -44,6 +44,10 @@ pub(crate) struct ActiveMove {
     /// Safeguard: Showdown's `infiltrates`, which Infiltrator's `onModifyMove` sets
     /// (`effects/abilities/infiltrator.rs`).
     pub infiltrates: bool,
+    /// Its category as it's used: its data's, unless Shell Side Arm's `onModifyMove`
+    /// changes it, which the move's hints say (`moves/shellsidearm.rs`). The hits' damage
+    /// reads the same choice from the move itself (`Usable::category`).
+    pub category: MoveCategory,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -61,6 +65,7 @@ impl Battle<'_> {
             ignores_abilities,
             aura_booster: None,
             infiltrates: false,
+            category: self.patch.moves[id.as_str()].category,
         });
     }
 
@@ -75,6 +80,7 @@ impl Battle<'_> {
             ignores_abilities: false,
             aura_booster: None,
             infiltrates,
+            category: self.patch.moves[id.as_str()].category,
         });
     }
 

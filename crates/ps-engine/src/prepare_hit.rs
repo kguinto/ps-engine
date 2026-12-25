@@ -40,8 +40,8 @@ pub(crate) struct PrepareHit {
     pub run: fn(&mut Battle<'_>, Bearer, PokemonId, &mut Usable, bool) -> Result<(), StepError>,
 }
 
-/// Runs the `PrepareHit` event for a move about to hit: the move's own check, then, if
-/// it passed, everyone else's handlers. It says whether the move goes ahead; if not, it
+/// Runs the `PrepareHit` event for a move about to hit, whose first target is `target`:
+/// the move's own check, then, if it passed, everyone else's handlers. It says whether the move goes ahead; if not, it
 /// has failed, with `-fail` and `[still]`.
 ///
 /// # Errors
@@ -51,16 +51,16 @@ pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &mut Usable,
     user: PokemonId,
+    target: Option<PokemonId>,
     spread: bool,
     occurrence: u8,
 ) -> Result<bool, StepError> {
     if let Some(own) = moves::prepare_hit(usable.id) {
-        let id = usable.id;
         let ready = battle.run_single_event(
-            Effect::Move(id),
+            Effect::Move(usable.id),
             Bearer::Pokemon(user),
             Handler::PrepareHit,
-            |battle| own(battle, user, id, occurrence),
+            |battle| own(battle, user, usable, target, occurrence),
         )?;
         if !ready {
             battle.add_fail(user);

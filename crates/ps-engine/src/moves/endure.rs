@@ -58,7 +58,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
 
 const DAMAGE: Damage = Damage {
     priority: -10,
-    run: |battle, holder, amount, cause| {
+    run: |battle, holder, amount, cause, _| {
         let hp = u32::from(battle.state.pokemon(holder).hp());
         // Only an attack's hit.
         if cause != DamageCause::Attack || amount < hp {

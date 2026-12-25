@@ -55,7 +55,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     any_damage: Some(Damage {
         priority: 0,
-        run: |_, _, amount, cause| {
+        run: |_, _, amount, cause, _| {
             let aftermath = Effect::Ability(AbilityId::new("aftermath").expect("an ability"));
             Ok((cause != DamageCause::Effect(aftermath)).then_some(amount))
         },

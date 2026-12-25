@@ -57,6 +57,7 @@ fn announce(
     battle: &mut Battle<'_>,
     _: Bearer,
     user: PokemonId,
+    _: Option<PokemonId>,
     usable: &mut Usable,
 ) -> Result<(), StepError> {
     battle.add_activate(user, Arg::Effect(Effect::Move(usable.id)));

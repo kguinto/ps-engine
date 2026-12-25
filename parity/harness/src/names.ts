@@ -8,7 +8,8 @@
 // "t3:p1a:bulletseed:after-hits:effect-order", or for the effects that react once an item
 // has been used, after the item and its user: "t3:p2a:airballoon:after-use-item:effect-order",
 // and those that may stop a berry being eaten, after the berry and its eater:
-// "t3:p2a:sitrusberry:try-eat-item:effect-order".
+// "t3:p2a:sitrusberry:try-eat-item:effect-order", and those that may change how much a
+// Pokémon is healed, after it and what heals it: "t3:p1a:drain:try-heal:effect-order".
 // Those that check whether a move can be used, as Damp does, are named after the use:
 // "t3:p1a:explosion:try-move:effect-order", and those that may stop it before it's used,
 // as a foe's Imprison does, after the use it would be:
@@ -469,6 +470,10 @@ export class Names {
           // Named after the berry and its eater, as Showdown passes the berry. Counted
           // every time, tied or not, as the engine counts.
           name = this.#tryEatItem((target as Pokemon).getSlot(), effectId(value));
+        } else if (event === 'TryHeal' && isPokemon(target) && effect) {
+          // Named after the Pokémon to be healed and what heals it, as Showdown passes the
+          // effect. Counted every time, tied or not, as the engine counts.
+          name = this.#tryHeal((target as Pokemon).getSlot(), effectId(effect));
         } else if (event in STARTING_STAGES && isPokemon(target)) {
           // Named after the Pokémon and what would start on it, as Showdown passes the
           // status or condition. Counted every time, tied or not, as the engine counts.
@@ -529,6 +534,12 @@ export class Names {
     return `${target}:${cause}${n > 1 ? `#${n}` : ''}:try-boost:effect-order`;
   }
 
+  /** The name for the effects that may change how much a Pokémon is healed, counting it. */
+  #tryHeal(target: string, cause: string): string {
+    const n = this.#count(`${target}:${cause}:try-heal`);
+    return `${target}:${cause}${n > 1 ? `#${n}` : ''}:try-heal:effect-order`;
+  }
+
   /** The name for the effects that may stop a berry being eaten, counting it. */
   #tryEatItem(user: string, item: string): string {
     const n = this.#count(`${user}:${item}:try-eat-item`);
@@ -548,7 +559,7 @@ export class Names {
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
-        // and the engine's event runner settles TryEatItem's, BeforeMove's, MoveAborted's,
+        // and the engine's event runner settles TryEatItem's, TryHeal's, BeforeMove's, MoveAborted's,
         // AfterMove's, AfterMoveSecondary's, AfterUseItem's, SetStatus's, TryAddVolatile's and
         // TryBoost's by effect as well.
         const byEffect =
@@ -561,6 +572,7 @@ export class Names {
           event === 'Damage' ||
           event === 'DisableMove' ||
           event === 'TryEatItem' ||
+          event === 'TryHeal' ||
           event === 'AfterUseItem' ||
           event === 'TryBoost' ||
           event in STARTING_STAGES ||

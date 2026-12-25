@@ -13,7 +13,7 @@
 use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
-use crate::{Arg, ConditionId, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{ConditionId, Effect, MoveId, PokemonId, StepError};
 
 /// The cost to an attack's user of `dealt` damage, if the move has one and the damage
 /// isn't 0: Showdown's `applyRecoilDamage`. Struggle costs it even for no damage when
@@ -69,21 +69,21 @@ pub(crate) fn half_hp_recoil(
     Ok(())
 }
 
-/// Heals the user of a draining move, as Showdown's `heal` for `drain`: by at least 1,
-/// unless the share is 0, and not at full HP.
-pub(crate) fn drain(battle: &mut Battle<'_>, user: PokemonId, amount: u32, target: PokemonId) {
-    let pokemon = battle.state.pokemon(user);
-    let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
-    if amount == 0 || hp == 0 || hp >= max {
-        return;
-    }
-    let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
-    battle.set_hp(user, healed);
-    let args = vec![
-        battle.pokemon_arg(user),
-        Arg::Hp(battle.hp_info(user)),
-        Arg::from_arg(Arg::Text("drain".into())),
-        Arg::of(battle.pokemon_arg(target)),
-    ];
-    battle.add_with_hp(user, LineKind::Heal, args);
+/// Heals the user of a draining move, as Showdown's `heal` for `drain`, by `amount`
+/// from `target`: `-heal|p1a: Venusaur|120/155|[from] drain|[of] p2a: Garchomp`. Effects
+/// are asked first (`try_heal.rs`), even at full HP: Big Root heals more, and the
+/// target's Liquid Ooze hurts the user instead.
+///
+/// # Errors
+///
+/// If one of those effects returns one.
+pub(crate) fn drain(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    amount: u32,
+    target: PokemonId,
+) -> Result<(), StepError> {
+    let drain = Effect::Condition(ConditionId::new("drain").expect("a condition"));
+    battle.heal(user, amount, (drain, target))?;
+    Ok(())
 }

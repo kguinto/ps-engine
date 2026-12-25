@@ -30,7 +30,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 /// Takes a tenth of its holder's maximum HP, rounded down, and at least 1.
 fn hurt(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) -> Result<(), StepError> {
     if used.target == holder
-        || used.usable.data.category == MoveCategory::Status
+        || used.usable.category == MoveCategory::Status
         || battle.forced_out(holder)
     {
         return Ok(());

@@ -23,7 +23,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     modify_move: Some(ModifyMove {
         priority: -5,
-        run: |_, _, _, usable| {
+        run: |_, _, _, _, usable| {
             if usable.ignored_immunity != IgnoredImmunity::All {
                 usable.ignored_immunity = IgnoredImmunity::NormalAndFighting;
             }

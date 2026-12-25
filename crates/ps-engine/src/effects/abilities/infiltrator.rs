@@ -15,7 +15,7 @@ use crate::modify_move::ModifyMove;
 pub(super) const HOOKS: Hooks = Hooks {
     modify_move: Some(ModifyMove {
         priority: 0,
-        run: |battle, _, _, _| {
+        run: |battle, _, _, _, _| {
             if let Some(active) = battle.active_move.as_mut() {
                 active.infiltrates = true;
             }

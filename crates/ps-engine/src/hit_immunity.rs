@@ -140,7 +140,7 @@ pub(crate) fn prankster_affects(
     target: PokemonId,
 ) -> bool {
     let boosted =
-        usable.data.category == MoveCategory::Status && battle.ability_works(user, "prankster");
+        usable.category == MoveCategory::Status && battle.ability_works(user, "prankster");
     let types = battle.state.pokemon(target).types();
     if !boosted || user.side == target.side || !type_chart::immune_to_prankster(types) {
         return true;

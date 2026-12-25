@@ -118,9 +118,10 @@ id!(
     }
 );
 
-/// Showdown's shared conditions that can come up in Champions, and `recoil` and
-/// `steelbeam`, which Showdown names as the causes of recoil damage and of what Steel
-/// Beam costs its user. Neither is a condition Showdown has. `healblock` is the move
+/// Showdown's shared conditions that can come up in Champions, and `recoil`, `drain`
+/// and `steelbeam`, which Showdown names as the causes of recoil damage, of a draining
+/// move's healing and of what Steel Beam costs its user. None is a condition Showdown
+/// has. `healblock` is the move
 /// Heal Block's condition, and Heal Block isn't in Champions, but Psychic Noise starts
 /// it, so a recording can name it in a tie.
 const CONDITIONS: &[&str] = &[
@@ -129,6 +130,7 @@ const CONDITIONS: &[&str] = &[
     "commanded",
     "commanding",
     "confusion",
+    "drain",
     "flinch",
     "frz",
     "futuremove",
