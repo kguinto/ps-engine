@@ -11,10 +11,7 @@ use crate::effects::{BasePower, Hooks};
 pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {
         priority: 30,
-        run: |_, _, hit, so_far| {
-            let power = so_far.apply(hit.usable.data.base_power);
-            Ok((power <= 60).then_some(Modifier::ONE_AND_A_HALF))
-        },
+        run: |_, _, _, so_far| Ok((so_far.power() <= 60).then_some(Modifier::ONE_AND_A_HALF)),
     }),
     ..Hooks::NONE
 };

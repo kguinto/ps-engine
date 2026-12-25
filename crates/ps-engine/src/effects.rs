@@ -38,8 +38,8 @@ pub(crate) use items::halves_a_hit;
 pub(crate) use signatures::{
     AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, BasePower,
     ChangeBoost, Damage, DamagingHit, DisableMove, Eat, EatItem, End, HitReaction, Hook, LockMove,
-    ModifierResult, ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat, Residual, TakeItem,
-    TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
+    ModifierResult, ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat, PowerSoFar,
+    Residual, TakeItem, TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
 };
 pub(crate) use update::update;
 

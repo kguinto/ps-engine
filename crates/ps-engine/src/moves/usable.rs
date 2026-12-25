@@ -2,13 +2,17 @@
 //! `onModifyMove` and `onPrepareHit` handlers can change for that use, as Showdown's
 //! active move carries them: its type, which immunities it ignores, whether it ignores
 //! evasion or makes contact, how many times it hits and whether it checks accuracy for
-//! each hit. `moves::usable` makes one from the data; effects change it as it's used
-//! (`modify_move.rs`, `prepare_hit.rs`).
+//! each hit. [`usable`] makes one from the data, if the engine can use the move: one
+//! with code in Showdown only if it's ported, and only with data the engine acts on.
+//! Effects change it as it's used (`modify_move.rs`, `prepare_hit.rs`).
 
-use ps_data::{Move, MultiHit};
+use std::borrow::Cow;
 
-use super::{AttackHooks, MoveHooks};
-use crate::{MoveId, TypeName};
+use ps_data::{Move, MoveCategory, MultiHit, SecondaryEffect};
+
+use super::{AttackHooks, MoveHooks, attack_hooks, hooks, struggle};
+use crate::battle::Battle;
+use crate::{Effect, MoveId, MoveTarget, StepError, TypeName};
 
 /// A move the engine can use: its data, and what it does beyond that.
 #[expect(
@@ -71,4 +75,196 @@ impl Usable {
             }
         }
     }
+}
+
+/// The move, if the engine can use it.
+///
+/// # Errors
+///
+/// If it can't, naming what it would need.
+pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepError> {
+    let data: &'static Move = battle.patch.moves[id.as_str()];
+    let unported = || StepError::Unported(Cow::Owned(format!("move: {}", data.name)));
+    let attack = data.category != MoveCategory::Status;
+    let hooks = hooks(id);
+    let attack_hooks = attack_hooks(id).filter(|_| attack);
+    if hooks.is_none() && attack_hooks.is_none() && Effect::Move(id).has_code() {
+        return Err(unported());
+    }
+    let aimed = matches!(
+        data.target,
+        MoveTarget::Self_
+            | MoveTarget::Normal
+            | MoveTarget::AdjacentFoe
+            | MoveTarget::Any
+            | MoveTarget::AdjacentAlly
+            | MoveTarget::AdjacentAllyOrSelf
+    ) || (hooks.is_some()
+        && matches!(
+            data.target,
+            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
+        ));
+    // An attack aimed at a foe at random, as Struggle is.
+    let aimed = aimed || (attack && data.target == MoveTarget::RandomNormal);
+    // A spread move: any attack, and a status move with no code that forces nobody out
+    // and doesn't make its user faint, such as Sweet Scent (`status_move.rs`).
+    let spread = crate::targets::spread(data.target);
+    let aimed = aimed
+        || (spread
+            && (attack
+                || (hooks.is_none()
+                    && data.force_switch.is_none()
+                    && data.selfdestruct.is_none())));
+    // A ported attack aimed its own way (`scripted`), as Counter is.
+    let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
+    // Data the engine doesn't act on yet. A ported move's hooks do what its
+    // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
+    // A status move can give any status.
+    let more = (attack && data.status.is_some())
+        || (data.volatile_status.is_some() && hooks.is_none() && !(attack && partially_traps(data)))
+        || (data.side_condition.is_some() && hooks.is_none())
+        || (data.slot_condition.is_some() && hooks.is_none())
+        || (data.pseudo_weather.is_some() && hooks.is_none())
+        || (data.terrain.is_some() && hooks.is_none())
+        || (data.weather.is_some() && hooks.is_none())
+        || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
+            && !(attack && side_effects_ported(data))
+            && !passes_on(data, hooks.is_some()))
+        || (data.self_boost.is_some() && !attack)
+        // A status move that makes its user faint if it hits, such as Memento, is ported.
+        // So is an attack that makes its user faint whatever happens, such as Explosion.
+        // So is Final Gambit, whose hooks make its user faint as its damage is worked
+        // out, before its data's would after the hit.
+        || (data.selfdestruct.is_some()
+            && (attack != (data.selfdestruct == Some(ps_data::SelfDestruct::Always)))
+            && !(attack && id.as_str() == "finalgambit"))
+        // U-turn and the like are ported, and a ported move's hooks do the switching;
+        // the rest do more than switch their user out, unless they're Baton Pass and
+        // Shed Tail, whose hooks and the switch do the rest.
+        || (data.self_switch.is_some()
+            && !((attack || hooks.is_some())
+                && data.self_switch == Some(ps_data::SelfSwitch::Yes))
+            && !passes_on(data, hooks.is_some()))
+        // A ported move of the Protect family checks the counter's odds itself.
+        || (data.stalling_move.is_some() && hooks.is_none())
+        || data.calls_move.is_some()
+        || (data.multihit.is_some() && !(attack && multihit_ported(data)))
+        // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).
+        || (data.breaks_protect.is_some() && !attack)
+        || data.has_crash_damage.is_some()
+        // Recoil of half the user's HP is ported for attacks, as Steel Beam's.
+        || (data.mind_blown_recoil.is_some() && !attack)
+        // Struggle's recoil is ported (`moves/struggle.rs`).
+        || (data.struggle_recoil.is_some() && !struggle::is(id))
+        || data.sleep_usable.is_some()
+        // An attack's own `boosts` and `heal` aren't acted on: its stat changes come from
+        // its side effects (`side_effects.rs`).
+        || (attack && (data.boosts.is_some() || data.heal.is_some()))
+        // Damage that doesn't depend on stats is only for attacks.
+        || (!attack && data.damage.is_some());
+    if !aimed || more {
+        return Err(unported());
+    }
+    Ok(Usable {
+        id,
+        data,
+        hooks,
+        attack: attack_hooks,
+        kind: (!struggle::is(id)).then_some(data.r#type),
+        // Showdown fills it in as it loads the move, so Scrappy finds a status move's
+        // already ignoring every type's.
+        ignored_immunity: if data
+            .ignore_immunity
+            .unwrap_or(data.category == MoveCategory::Status)
+        {
+            IgnoredImmunity::All
+        } else {
+            IgnoredImmunity::None
+        },
+        ignores_evasion: data.ignore_evasion == Some(true),
+        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
+        multihit: data.multihit,
+        multiaccuracy: data.multiaccuracy == Some(true),
+        parental_bond: false,
+    })
+}
+
+/// Whether an attack partially traps its targets, as Whirlpool does
+/// (`conditions/partiallytrapped.rs`).
+pub(crate) fn partially_traps(data: &Move) -> bool {
+    data.volatile_status.as_deref() == Some("partiallytrapped")
+}
+
+/// Whether a move is Baton Pass or Shed Tail, ported: its switch passes things on to
+/// the Pokémon that comes in (`conditions/lifecycle.rs`), and its `self` effect has
+/// only code, Showdown's `skipPursuit`, which the switch does (`self_switch.rs`).
+fn passes_on(data: &Move, hooked: bool) -> bool {
+    hooked
+        && matches!(
+            data.self_switch,
+            Some(ps_data::SelfSwitch::CopyVolatile | ps_data::SelfSwitch::ShedTail)
+        )
+}
+
+/// Whether the engine can hit as many times as a multi-hit attack does: a set number,
+/// or 2 to 5, each at the same target, with one accuracy check or, for a set number,
+/// one for each hit. Dragon Darts hits a set number of times, which can be at two
+/// targets (`smart_target.rs`).
+fn multihit_ported(data: &Move) -> bool {
+    let hits = match data.multihit {
+        Some(MultiHit::Fixed(_)) => true,
+        Some(MultiHit::Range(low, high)) => (low, high) == (2, 5),
+        None => false,
+    };
+    // A move that checks accuracy for each hit, as Triple Axel does, hits a set number
+    // of times (`attack.rs`).
+    let fixed = matches!(data.multihit, Some(MultiHit::Fixed(_)));
+    hits && (data.multiaccuracy.is_none() || fixed) && (data.smart_target.is_none() || fixed)
+}
+
+/// Whether the engine can do what an attack's side effects and stat changes to its user
+/// do: change stats, give a status, or make its target flinch or confused. Code in
+/// them, or anything else, isn't ported, except where the attack's hooks do what it
+/// does, as Tri Attack's (`AttackHooks::side_effect`).
+fn side_effects_ported(data: &Move) -> bool {
+    let secondaries = data
+        .secondaries
+        .iter()
+        .flatten()
+        .chain(data.secondary.as_ref());
+    let plain = |effect: &SecondaryEffect, may_flinch: bool| {
+        effect.handlers.is_none()
+            && effect.side_condition.is_none()
+            && effect.slot_condition.is_none()
+            && effect.pseudo_weather.is_none()
+            && effect.terrain.is_none()
+            && effect.weather.is_none()
+            && effect.volatile_status.as_deref().is_none_or(|volatile| {
+                may_flinch && (volatile == "flinch" || volatile == "confusion")
+            })
+            && effect.self_.as_ref().is_none_or(|own| {
+                own.handlers.is_none()
+                    && own.status.is_none()
+                    && own.volatile_status.is_none()
+                    && own.side_condition.is_none()
+                    && own.slot_condition.is_none()
+                    && own.pseudo_weather.is_none()
+                    && own.terrain.is_none()
+                    && own.weather.is_none()
+            })
+    };
+    let own = data.self_.as_ref().is_none_or(|own| {
+        let recharge = own.volatile_status.as_deref() == Some("mustrecharge");
+        let plain_otherwise = own.status.is_none()
+            && own.self_.is_none()
+            && plain(
+                &SecondaryEffect {
+                    volatile_status: None,
+                    ..own.clone()
+                },
+                false,
+            );
+        (own.boosts.is_some() != recharge) && plain_otherwise
+    });
+    own && secondaries.into_iter().all(|effect| plain(effect, true))
 }
