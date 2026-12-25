@@ -3,8 +3,10 @@
 //! Each counts down in step 27 of the end of the turn, after Trick Room (its sub-order
 //! is 7, Trick Room's 1), and ends when it runs out: `-fieldend`, then Showdown runs
 //! `TerrainChange` on everyone on the field, which nothing ported reacts to but which is
-//! a moment for rolls. What they do to moves and statuses is where those are worked out
-//! (`hit_steps.rs`, `changes.rs`), except for their change to power, here.
+//! a moment for rolls. What they do to moves is where that's worked out (`hit_steps.rs`,
+//! `changes.rs`), except for their change to power, here. Electric and Misty Terrain's
+//! keeping statuses and conditions off Pokémon on the ground is here too, run by the
+//! event runner (`status_guards.rs`).
 //!
 //! Grassy Terrain heals everyone on the ground at the end of the turn, earlier, in step 5
 //! with sub-order 2, by their recorded speed (`end_of_turn.rs`): a sixteenth of their
@@ -22,19 +24,91 @@ use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::{BasePower, Hooks, Residual};
 use crate::grounded::Grounded;
+use crate::set_status::{move_status, plain_move};
+use crate::status_guards::{Refusal, Starting};
 use crate::trace::Bearer;
 use crate::two_turn;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Question, TypeName};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Question, StatusId, TypeName};
 
 /// What every terrain does to attacks: changes their power, at priority 6, as
 /// Showdown's `onBasePower`.
+const BASE_POWER: BasePower = BasePower {
+    priority: 6,
+    run: |battle, _, hit, _| Ok(power(battle, hit)),
+};
+
+/// What Grassy and Psychic Terrain do at the moments the event runner runs: change the
+/// power of attacks.
 pub(crate) const EVENTS: Hooks = Hooks {
-    base_power: Some(BasePower {
-        priority: 6,
-        run: |battle, _, hit, _| Ok(power(battle, hit)),
+    base_power: Some(BASE_POWER),
+    ..Hooks::NONE
+};
+
+/// What Electric Terrain does at the moments the event runner runs: changes the power of
+/// attacks, and keeps sleep (`onSetStatus`) and Yawn's drowsiness (`onTryAddVolatile`)
+/// off Pokémon on the ground (`status_guards.rs`). It refuses sleep loudly, saying
+/// `-activate|p2a: Snorlax|move: Electric Terrain` for Yawn or a move with no side
+/// effects, and Yawn quietly, always saying so.
+pub(crate) const ELECTRIC_EVENTS: Hooks = Hooks {
+    base_power: Some(BASE_POWER),
+    set_status: Some(|battle, _, attempt| {
+        if attempt.what != Starting::Status(StatusId::Slp) || !on_ground(battle, attempt.target) {
+            return Ok(None);
+        }
+        if attempt.by_yawn() || plain_move(battle, attempt.effect) {
+            battle.add_activate(
+                attempt.target,
+                Arg::Effect(Terrain::ElectricTerrain.effect()),
+            );
+        }
+        Ok(Some(Refusal::Loud))
+    }),
+    try_add_volatile: Some(|battle, _, attempt| {
+        if !on_ground(battle, attempt.target) || attempt.what != Starting::Volatile("yawn") {
+            return Ok(None);
+        }
+        battle.add_activate(
+            attempt.target,
+            Arg::Effect(Terrain::ElectricTerrain.effect()),
+        );
+        Ok(Some(Refusal::Quiet))
     }),
     ..Hooks::NONE
 };
+
+/// What Misty Terrain does at the moments the event runner runs: changes the power of
+/// attacks, and keeps every status (`onSetStatus`) and confusion (`onTryAddVolatile`)
+/// off Pokémon on the ground (`status_guards.rs`). It refuses a status loudly, saying
+/// `-activate|p2a: Snorlax|move: Misty Terrain` for Yawn or a status move, and
+/// confusion quietly, saying so for a move with no side effects.
+pub(crate) const MISTY_EVENTS: Hooks = Hooks {
+    base_power: Some(BASE_POWER),
+    set_status: Some(|battle, _, attempt| {
+        if !on_ground(battle, attempt.target) {
+            return Ok(None);
+        }
+        if attempt.by_yawn() || move_status(battle, attempt.effect).is_some() {
+            battle.add_activate(attempt.target, Arg::Effect(Terrain::MistyTerrain.effect()));
+        }
+        Ok(Some(Refusal::Loud))
+    }),
+    try_add_volatile: Some(|battle, _, attempt| {
+        if !on_ground(battle, attempt.target) || attempt.what != Starting::Volatile("confusion") {
+            return Ok(None);
+        }
+        if plain_move(battle, attempt.effect) {
+            battle.add_activate(attempt.target, Arg::Effect(Terrain::MistyTerrain.effect()));
+        }
+        Ok(Some(Refusal::Quiet))
+    }),
+    ..Hooks::NONE
+};
+
+/// Whether a Pokémon is on the ground and not in the middle of a two-turn move such as
+/// Bounce, which Showdown leaves out of every terrain's effects.
+fn on_ground(battle: &Battle<'_>, id: PokemonId) -> bool {
+    battle.grounded(id) == Grounded::Yes && !two_turn::semi_invulnerable(battle.state.pokemon(id))
+}
 
 /// The terrain's change to a move's power, if it makes one: Electric, Grassy and Psychic
 /// Terrain strengthen moves of their type by a user on the ground, Grassy Terrain weakens
@@ -42,11 +116,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
 /// moves on a target on the ground, unless the Pokémon is in the middle of a two-turn move.
 fn power(battle: &Battle<'_>, hit: &Hit<'_>) -> Option<Modifier> {
     let terrain = battle.state.field().terrain()?.condition().move_id();
-    // Showdown leaves out a Pokémon in the middle of a two-turn move such as Bounce.
-    let on_ground = |id| {
-        battle.grounded(id) == Grounded::Yes
-            && !two_turn::semi_invulnerable(battle.state.pokemon(id))
-    };
+    let on_ground = |id| on_ground(battle, id);
     let is = |id: &str| terrain == MoveId::new(id).expect("a terrain");
     let boosted = if is("electricterrain") {
         Some(TypeName::Electric)

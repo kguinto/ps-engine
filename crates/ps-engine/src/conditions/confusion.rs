@@ -54,7 +54,7 @@ const POWER: u32 = 40;
 ///
 /// # Errors
 ///
-/// If a roll can't be made, or two effects that would stop it are tied.
+/// If a roll can't be made, or an effect that would stop it returns one.
 pub(crate) fn try_start(
     battle: &mut Battle<'_>,
     target: PokemonId,

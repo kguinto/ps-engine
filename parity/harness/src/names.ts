@@ -12,10 +12,13 @@
 // Those that check whether a move can be used, as Damp does, are named after the use:
 // "t3:p1a:explosion:try-move:effect-order", and those that may stop it before it's used,
 // as a foe's Imprison does, after the use it would be:
-// "t3:p1a:nastyplot:before-move:effect-order".
+// "t3:p1a:nastyplot:before-move:effect-order". Those that may stop a status or condition
+// starting on a Pokémon are named after it and what would start:
+// "t3:p2a:slp:set-status:effect-order", "t3:p2a:confusion:try-add-volatile:effect-order".
 // Ties in the events of one hit, such as its power or its final modifiers to damage, are
-// named after the hit and the event: "t3:p1a:earthquake:p2b:power-order". Those in its
-// accuracy are named so too, "t3:p1a:rockslide:p2b:accuracy-order", with the hit for one
+// named after the hit and the event: "t3:p1a:earthquake:p2b:power-order", or
+// "t3:p1a:fakeout:p2a:secondaries-order" for those that may take its side effects away.
+// Those in its accuracy are named so too, "t3:p1a:rockslide:p2b:accuracy-order", with the hit for one
 // checked again before a later hit: "t3:p1a:tripleaxel:p2b:hit2:accuracy-check-order". Ties in the
 // Damage event, as a Pokémon is about to lose HP, are named after its position, counting
 // each Damage event on it in the turn: "t3:hp-loss-p2a#2:effect-order". Ties in the
@@ -84,6 +87,13 @@ const HIT_ORDERS: Record<string, { question: string; hitIsTarget: boolean }> = {
   ModifyDamage: { question: 'damage-order', hitIsTarget: false },
   ModifyAccuracy: { question: 'accuracy-order', hitIsTarget: true },
   Accuracy: { question: 'accuracy-check-order', hitIsTarget: true },
+  ModifySecondaries: { question: 'secondaries-order', hitIsTarget: true },
+};
+
+/** The engine's stage for each event that may stop something starting on a Pokémon. */
+const STARTING_STAGES: Record<string, string> = {
+  SetStatus: 'set-status',
+  TryAddVolatile: 'try-add-volatile',
 };
 
 /** The events that check a move's accuracy, again before each later hit for some moves. */
@@ -425,6 +435,11 @@ export class Names {
           // Named after the berry and its eater, as Showdown passes the berry. Counted
           // every time, tied or not, as the engine counts.
           name = this.#tryEatItem((target as Pokemon).getSlot(), effectId(value));
+        } else if (event in STARTING_STAGES && isPokemon(target)) {
+          // Named after the Pokémon and what would start on it, as Showdown passes the
+          // status or condition. Counted every time, tied or not, as the engine counts.
+          const stage = STARTING_STAGES[event] as string;
+          name = this.#starting((target as Pokemon).getSlot(), effectId(value), stage);
         } else if (event === 'Damage' && isPokemon(target)) {
           // Counted every time, tied or not, as the engine counts.
           name = this.#numbered(`hp-loss-${(target as Pokemon).getSlot()}`, 'effect-order');
@@ -464,6 +479,12 @@ export class Names {
     return `${user}:${item}${n > 1 ? `#${n}` : ''}:after-use-item:effect-order`;
   }
 
+  /** The name for the effects that may stop something starting on a Pokémon, counting it. */
+  #starting(target: string, what: string, stage: string): string {
+    const n = this.#count(`${target}:${what}:${stage}`);
+    return `${target}:${what}${n > 1 ? `#${n}` : ''}:${stage}:effect-order`;
+  }
+
   /** The name for the effects that may stop a berry being eaten, counting it. */
   #tryEatItem(user: string, item: string): string {
     const n = this.#count(`${user}:${item}:try-eat-item`);
@@ -483,8 +504,8 @@ export class Names {
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
-        // and the engine's event runner settles TryEatItem's and BeforeMove's by effect as
-        // well.
+        // and the engine's event runner settles TryEatItem's, BeforeMove's, SetStatus's and
+        // TryAddVolatile's by effect as well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
@@ -492,6 +513,7 @@ export class Names {
           event === 'Damage' ||
           event === 'DisableMove' ||
           event === 'TryEatItem' ||
+          event in STARTING_STAGES ||
           event in TRAP_MOMENTS;
         const value: RollValue | null = byEffect ? effectOrder(handlers) : orderOf(handlers);
         this.#set(name, value, event, handlers.map(describe));

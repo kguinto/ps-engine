@@ -283,6 +283,12 @@ pub enum Handler {
     /// A condition is about to start on the effect's holder or its ally:
     /// `onAllyTryAddVolatile`.
     AllyTryAddVolatile,
+    /// An attack's side effects on the effect's holder are about to be rolled:
+    /// `onModifySecondaries`.
+    ModifySecondaries,
+    /// The effect's holder's attack's side effects are about to be rolled:
+    /// `onSourceModifySecondaries`.
+    SourceModifySecondaries,
     /// The effect's holder is about to use a move: `onBeforeMove`.
     BeforeMove,
     /// A foe of the effect's holder is about to use a move: `onFoeBeforeMove`.
@@ -414,6 +420,8 @@ impl Handler {
             Self::AllySetStatus => "onAllySetStatus",
             Self::TryAddVolatile => "onTryAddVolatile",
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
+            Self::ModifySecondaries => "onModifySecondaries",
+            Self::SourceModifySecondaries => "onSourceModifySecondaries",
             Self::BeforeMove => "onBeforeMove",
             Self::FoeBeforeMove => "onFoeBeforeMove",
             Self::ModifyMove => "onModifyMove",

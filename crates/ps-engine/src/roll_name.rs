@@ -30,8 +30,10 @@
 //! and its part: `t3:p1a:bulletseed:after-hits:effect-order`, or
 //! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once an
 //! item has been used, `t3:p2a:sitrusberry:try-eat-item:effect-order` for those that
-//! may stop a berry being eaten, or `t3:p1a:explosion:try-move:effect-order` for those
-//! that check whether a move can be used.
+//! may stop a berry being eaten, `t3:p1a:explosion:try-move:effect-order` for those
+//! that check whether a move can be used, or `t3:p2a:slp:set-status:effect-order` and
+//! `t3:p2a:confusion:try-add-volatile:effect-order` for those that may stop a status or
+//! condition starting on a Pokémon, named after it and what would start.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -153,6 +155,16 @@ pub enum Stage {
     /// After the move's `move` line, as effects such as Damp check whether it can be
     /// used: Showdown's `TryMove`. `t3:p1a:explosion:try-move:effect-order`.
     TryMove,
+    /// As a status is about to start on a Pokémon, when its effects, its allies', its
+    /// side's and the field's may stop it, as Insomnia and Safeguard do: Showdown's
+    /// `SetStatus`. `t3:p2a:slp:set-status:effect-order`. The effect is the status, and
+    /// its user is the Pokémon it would start on.
+    SetStatus,
+    /// As a condition is about to start on a Pokémon, when its effects, its allies', its
+    /// side's and the field's may stop it, as Inner Focus does a flinch: Showdown's
+    /// `TryAddVolatile`. `t3:p2a:confusion:try-add-volatile:effect-order`. The effect is
+    /// the condition, and its user is the Pokémon it would start on.
+    TryAddVolatile,
 }
 
 /// A stat that can be raised and lowered in battle.
@@ -289,6 +301,8 @@ questions! {
     AccuracyOrder = "accuracy-order",
     /// Which effects act first as a move's accuracy is checked, as No Guard does?
     AccuracyCheckOrder = "accuracy-check-order",
+    /// Which effects act first on an attack's side effects, as Shield Dust does?
+    SecondariesOrder = "secondaries-order",
 
     /// Does a condition stop it from moving?
     Stopped = "stopped",
@@ -402,6 +416,8 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::AfterUseItem) => f.write_str(":after-use-item")?,
             Some(Stage::TryEatItem) => f.write_str(":try-eat-item")?,
             Some(Stage::TryMove) => f.write_str(":try-move")?,
+            Some(Stage::SetStatus) => f.write_str(":set-status")?,
+            Some(Stage::TryAddVolatile) => f.write_str(":try-add-volatile")?,
         }
     }
     Ok(())
@@ -485,6 +501,8 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "after-use-item" => Some(Stage::AfterUseItem),
             "try-eat-item" => Some(Stage::TryEatItem),
             "try-move" => Some(Stage::TryMove),
+            "set-status" => Some(Stage::SetStatus),
+            "try-add-volatile" => Some(Stage::TryAddVolatile),
             _ => None,
         });
         if stage.is_some() {
