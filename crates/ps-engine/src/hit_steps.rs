@@ -25,6 +25,11 @@
 //! miss is written as `-miss`; a move aimed at one Pokémon also gets `[miss]` on its
 //! `move` line. Last, a move such as Feint ends its targets' Protect.
 //!
+//! Besides the targets reached, the steps say whether any of them failed at a target it
+//! didn't reach. Every stop is Showdown's `false` except Protect's, whose `onTryHit`
+//! gives `NOT_FAIL`, so a move that reaches nobody fails, or is only skipped when Protect
+//! alone stopped it (`move_result.rs`).
+//!
 //! While Dragon Darts is to hit each of two targets once, a miss, a dodge, Protect or a
 //! type immunity stops it at one of them without saying so, and it then hits the other
 //! twice (`smart_target.rs`).
