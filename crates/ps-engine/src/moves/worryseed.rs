@@ -2,7 +2,9 @@
 //! it if it's asleep.
 //!
 //! A target with Truant or Insomnia is immune, `-immune|p2a: Snorlax`, as its
-//! `onTryImmunity` asks before accuracy is checked. Then its own check (`onTryHit`)
+//! `onTryImmunity` asks before accuracy is checked. Showdown compares the ability itself
+//! there (`target.ability`), not `hasAbility`, so the target is immune even under Gastro
+//! Acid. Then its own check (`onTryHit`)
 //! fails it, `-fail` with `[still]`, against an ability that can't be suppressed. The
 //! new ability is said with `-ability|p2a: Snorlax|Insomnia|Honey Gather|[from] move:
 //! Worry Seed`, and a sleeping target then wakes, `-curestatus|p2a: Snorlax|slp|[msg]`.
