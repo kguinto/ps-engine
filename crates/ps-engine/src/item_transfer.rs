@@ -21,10 +21,9 @@
 //! Showdown writes the item straight back to the Pokémon it was taken from
 //! ([`Battle::put_item_back`]), its state still emptied.
 //!
-//! A move that takes a foe's item, as Knock Off will, calls [`Battle::take_item`] with
-//! the move's user as the taker, which is what Sticky Hold checks, and writes its own
-//! lines. Showdown's Sticky Hold also says no to Knock Off when a Pokémon takes its own
-//! item, which no effect in Champions does during Knock Off.
+//! A move that takes an item calls [`Battle::take_item`] and writes its own lines. Knock
+//! Off names the holder itself as the taker, as Showdown's does, and Sticky Hold tells
+//! it by the move being used (`moves/knockoff.rs`).
 
 use std::ops::ControlFlow;
 
