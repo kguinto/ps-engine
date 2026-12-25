@@ -168,6 +168,7 @@ fn say(kind: &str, fields: &[&str]) -> Option<String> {
         "switch" | "drag" => format!("{pokemon} comes in, {}", hp(field(2)?)),
         "-damage" => format!("{pokemon} is down to {}{from}", hp(field(1)?)),
         "-heal" => format!("{pokemon} heals to {}{from}", hp(field(1)?)),
+        "-sethp" => format!("{pokemon} is set to {}{from}", hp(field(1)?)),
         "-boost" => format!("{pokemon}: {} +{}{from}", field(1)?, field(2)?),
         "-unboost" => format!("{pokemon}: {} −{}{from}", field(1)?, field(2)?),
         "-status" => format!("{pokemon} gets status {}{from}", field(1)?),

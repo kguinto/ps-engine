@@ -7,6 +7,6 @@
 use super::AttackHooks;
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
-    power: Some(|_, hit| 20 * u32::from(hit.moment.hit.unwrap_or(1))),
+    power: Some(|_, hit| Ok(20 * u32::from(hit.moment.hit.unwrap_or(1)))),
     ..AttackHooks::NONE
 };

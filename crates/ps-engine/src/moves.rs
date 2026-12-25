@@ -31,33 +31,48 @@
 //! of a later turn (`moves/futuresight.rs`). Anything else stops the battle with an error
 //! naming it when it's used.
 
+mod acrobatics;
+mod avalanche;
 mod batonpass;
 pub(crate) mod bellydrum;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 pub(crate) mod comeuppance;
 pub(crate) mod counter;
+mod crushgrip;
 mod curse;
 mod direclaw;
 pub(crate) mod disable;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
+mod electroball;
+mod endeavor;
 pub(crate) mod endure;
+pub(crate) mod facade;
 mod fakeout;
+mod ficklebeam;
+mod finalgambit;
+mod flail;
 pub(crate) mod futuresight;
+mod gravapple;
 pub(crate) mod gravity;
 mod growth;
+mod gyroball;
 mod haze;
 mod healbell;
 pub(crate) mod helpinghand;
+mod hex;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 mod lastresort;
+mod lastrespects;
 pub(crate) mod lightscreen;
 pub(crate) mod lockon;
 pub(crate) mod magnetrise;
 mod meanlook;
+mod painsplit;
 mod partingshot;
+mod payback;
 pub(crate) mod perishsong;
 mod pollenpuff;
 pub(crate) mod protect;
@@ -70,6 +85,7 @@ mod side_condition;
 mod spite;
 pub(crate) mod stealthrock;
 mod steelbeam;
+mod storedpower;
 pub(crate) mod struggle;
 pub(crate) mod substitute;
 mod superfang;
@@ -85,22 +101,20 @@ mod trick;
 pub(crate) mod trickroom;
 mod tripleaxel;
 mod usable;
+mod venoshock;
+mod watershuriken;
 pub(crate) mod wonderroom;
 mod yawn;
 
-pub(crate) use usable::{IgnoredImmunity, Usable};
+pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
 
-use std::borrow::Cow;
-
-use ps_data::{Accuracy, BoostsTable, Move, MoveCategory, MultiHit, SecondaryEffect};
+use ps_data::{Accuracy, BoostsTable, Move};
 
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::Hooks;
 use crate::status_guards::Refusal;
-use crate::{
-    BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StepError, TypeName,
-};
+use crate::{BoostStat, MoveId, MoveTarget, Pokemon, PokemonId, Position, StepError, TypeName};
 
 /// What a ported move does beyond its data, each called with its user and target.
 #[derive(Clone, Copy)]
@@ -136,11 +150,13 @@ pub(crate) struct AttackHooks {
     /// as Thunder's `onModifyMove` makes it in rain or sun.
     pub accuracy: Option<AccuracyFor>,
     /// Its power against a target on one hit, if not its data's, as Showdown's
-    /// `basePowerCallback`: Triple Axel's grows with each hit.
-    pub power: Option<fn(&Battle<'_>, &Hit<'_>) -> u32>,
+    /// `basePowerCallback`: Triple Axel's grows with each hit. It's asked before the
+    /// critical hit is rolled, and may run events, as Gyro Ball's asks for Speed.
+    pub power: Option<Power>,
     /// The damage it does to a target, given its user and the target, worked out its
-    /// own way, as Showdown's `damageCallback`. Nothing is rolled for it.
-    pub damage: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> u32>,
+    /// own way, as Showdown's `damageCallback`. Nothing is rolled for it. It may change
+    /// the battle, as Final Gambit's makes its user faint.
+    pub damage: Option<fn(&mut Battle<'_>, PokemonId, PokemonId) -> u32>,
     /// What it does to a target on hitting it, after any damage, as Showdown's `onHit`.
     pub hit: Option<OnHit>,
     /// What its side effect's code does once the side effect's chance comes up, as the
@@ -161,6 +177,9 @@ pub(crate) struct AttackHooks {
     /// having said why. Either way, the move hits nobody now.
     pub instead: Option<Instead>,
 }
+
+/// An attack's power against a target on one hit, worked out its own way.
+pub(crate) type Power = fn(&mut Battle<'_>, &Hit<'_>) -> Result<u32, StepError>;
 
 /// What an attack does to its user when it reaches none of its targets.
 pub(crate) type MoveFail = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
@@ -228,6 +247,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "lockon" => lockon::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,
+        "painsplit" => painsplit::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "perishsong" => perishsong::HOOKS,
         "protect" => protect::HOOKS,
@@ -259,16 +279,29 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 /// What a ported attack does beyond its data, or `None` if it has no code in Showdown.
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
+        "acrobatics" => acrobatics::HOOKS,
+        "avalanche" => avalanche::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
+        "crushgrip" => crushgrip::CRUSH_GRIP,
         "direclaw" => direclaw::HOOKS,
-        "dragonenergy" => dragonenergy::HOOKS,
+        "dragonenergy" | "eruption" | "waterspout" => dragonenergy::HOOKS,
+        "electroball" => electroball::HOOKS,
+        "endeavor" => endeavor::HOOKS,
         "fakeout" => fakeout::FAKE_OUT,
+        "finalgambit" => finalgambit::HOOKS,
         "firstimpression" => fakeout::FIRST_IMPRESSION,
+        "flail" | "reversal" => flail::HOOKS,
         "futuresight" => futuresight::HOOKS,
+        "gyroball" => gyroball::HOOKS,
+        "hardpress" => crushgrip::HARD_PRESS,
+        "hex" | "infernalparade" => hex::HOOKS,
+        "lastrespects" => lastrespects::HOOKS,
         "mirrorcoat" => counter::MIRROR_COAT,
+        "payback" => payback::HOOKS,
         "pollenpuff" => pollenpuff::HOOKS,
+        "powertrip" | "storedpower" => storedpower::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "struggle" => struggle::HOOKS,
         "superfang" => superfang::HOOKS,
@@ -276,6 +309,9 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,
+        "watershuriken" => watershuriken::HOOKS,
+        // Moves whose only code is their own `BasePower` handler (`events`).
+        "barbbarrage" | "facade" | "ficklebeam" | "gravapple" | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }
@@ -298,8 +334,9 @@ pub(crate) fn charge(id: MoveId) -> Option<Charge> {
 }
 
 /// A move's own hook table, for the moments the event runner runs (`event_runner.rs`),
-/// such as its `onModifyMove` (`modify_move.rs`) and its `onTryImmunity`
-/// (`hit_immunity.rs`), and for its own callbacks, such as `beforeTurnCallback`
+/// such as its `onModifyMove` (`modify_move.rs`), its `onTryImmunity`
+/// (`hit_immunity.rs`) and its `onBasePower` (`damage/base_power.rs`), and for its own
+/// callbacks, such as `beforeTurnCallback`
 /// (`before_turn.rs`). A move in a Pokémon's moveset that isn't ported can still have
 /// one, for what it does before it's used, as Last Resort's `onDisableMove`.
 pub(crate) fn events(id: MoveId) -> &'static Hooks {
@@ -308,10 +345,15 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
     }
     match id.as_str() {
         "block" | "meanlook" => &meanlook::EVENTS,
+        "barbbarrage" | "venoshock" => &venoshock::EVENTS,
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,
+        "endeavor" => &endeavor::EVENTS,
+        "facade" => &facade::EVENTS,
         "fakeout" => &fakeout::FAKE_OUT_EVENTS,
+        "ficklebeam" => &ficklebeam::EVENTS,
         "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
+        "gravapple" => &gravapple::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         _ => &Hooks::NONE,
@@ -330,195 +372,6 @@ pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
         "endure" | "protect" => Some(crate::conditions::stall_works),
         _ => None,
     }
-}
-
-/// The move, if the engine can use it.
-///
-/// # Errors
-///
-/// If it can't, naming what it would need.
-pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepError> {
-    let data: &'static Move = battle.patch.moves[id.as_str()];
-    let unported = || StepError::Unported(Cow::Owned(format!("move: {}", data.name)));
-    let attack = data.category != MoveCategory::Status;
-    let hooks = hooks(id);
-    let attack_hooks = attack_hooks(id).filter(|_| attack);
-    if hooks.is_none() && attack_hooks.is_none() && Effect::Move(id).has_code() {
-        return Err(unported());
-    }
-    let aimed = matches!(
-        data.target,
-        MoveTarget::Self_
-            | MoveTarget::Normal
-            | MoveTarget::AdjacentFoe
-            | MoveTarget::Any
-            | MoveTarget::AdjacentAlly
-            | MoveTarget::AdjacentAllyOrSelf
-    ) || (hooks.is_some()
-        && matches!(
-            data.target,
-            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
-        ));
-    // An attack aimed at a foe at random, as Struggle is.
-    let aimed = aimed || (attack && data.target == MoveTarget::RandomNormal);
-    // A spread move: any attack, and a status move with no code that forces nobody out
-    // and doesn't make its user faint, such as Sweet Scent (`status_move.rs`).
-    let spread = crate::targets::spread(data.target);
-    let aimed = aimed
-        || (spread
-            && (attack
-                || (hooks.is_none()
-                    && data.force_switch.is_none()
-                    && data.selfdestruct.is_none())));
-    // A ported attack aimed its own way (`scripted`), as Counter is.
-    let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
-    // Data the engine doesn't act on yet. A ported move's hooks do what its
-    // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
-    // A status move can give any status.
-    let more = (attack && data.status.is_some())
-        || (data.volatile_status.is_some() && hooks.is_none() && !(attack && partially_traps(data)))
-        || (data.side_condition.is_some() && hooks.is_none())
-        || (data.slot_condition.is_some() && hooks.is_none())
-        || (data.pseudo_weather.is_some() && hooks.is_none())
-        || (data.terrain.is_some() && hooks.is_none())
-        || (data.weather.is_some() && hooks.is_none())
-        || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
-            && !(attack && side_effects_ported(data))
-            && !passes_on(data, hooks.is_some()))
-        || (data.self_boost.is_some() && !attack)
-        // A status move that makes its user faint if it hits, such as Memento, is ported.
-        // So is an attack that makes its user faint whatever happens, such as Explosion.
-        || (data.selfdestruct.is_some()
-            && (attack != (data.selfdestruct == Some(ps_data::SelfDestruct::Always))))
-        // U-turn and the like are ported, and a ported move's hooks do the switching;
-        // the rest do more than switch their user out, unless they're Baton Pass and
-        // Shed Tail, whose hooks and the switch do the rest.
-        || (data.self_switch.is_some()
-            && !((attack || hooks.is_some())
-                && data.self_switch == Some(ps_data::SelfSwitch::Yes))
-            && !passes_on(data, hooks.is_some()))
-        // A ported move of the Protect family checks the counter's odds itself.
-        || (data.stalling_move.is_some() && hooks.is_none())
-        || data.calls_move.is_some()
-        || (data.multihit.is_some() && !(attack && multihit_ported(data)))
-        // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).
-        || (data.breaks_protect.is_some() && !attack)
-        || data.has_crash_damage.is_some()
-        // Recoil of half the user's HP is ported for attacks, as Steel Beam's.
-        || (data.mind_blown_recoil.is_some() && !attack)
-        // Struggle's recoil is ported (`moves/struggle.rs`).
-        || (data.struggle_recoil.is_some() && !struggle::is(id))
-        || data.sleep_usable.is_some()
-        // An attack's own `boosts` and `heal` aren't acted on: its stat changes come from
-        // its side effects (`side_effects.rs`).
-        || (attack && (data.boosts.is_some() || data.heal.is_some()))
-        // Damage that doesn't depend on stats is only for attacks.
-        || (!attack && data.damage.is_some());
-    if !aimed || more {
-        return Err(unported());
-    }
-    Ok(Usable {
-        id,
-        data,
-        hooks,
-        attack: attack_hooks,
-        kind: (!struggle::is(id)).then_some(data.r#type),
-        // Showdown fills it in as it loads the move, so Scrappy finds a status move's
-        // already ignoring every type's.
-        ignored_immunity: if data
-            .ignore_immunity
-            .unwrap_or(data.category == MoveCategory::Status)
-        {
-            IgnoredImmunity::All
-        } else {
-            IgnoredImmunity::None
-        },
-        ignores_evasion: data.ignore_evasion == Some(true),
-        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
-        multihit: data.multihit,
-        multiaccuracy: data.multiaccuracy == Some(true),
-        parental_bond: false,
-    })
-}
-
-/// Whether an attack partially traps its targets, as Whirlpool does
-/// (`conditions/partiallytrapped.rs`).
-pub(crate) fn partially_traps(data: &Move) -> bool {
-    data.volatile_status.as_deref() == Some("partiallytrapped")
-}
-
-/// Whether a move is Baton Pass or Shed Tail, ported: its switch passes things on to
-/// the Pokémon that comes in (`conditions/lifecycle.rs`), and its `self` effect has
-/// only code, Showdown's `skipPursuit`, which the switch does (`self_switch.rs`).
-fn passes_on(data: &Move, hooked: bool) -> bool {
-    hooked
-        && matches!(
-            data.self_switch,
-            Some(ps_data::SelfSwitch::CopyVolatile | ps_data::SelfSwitch::ShedTail)
-        )
-}
-
-/// Whether the engine can hit as many times as a multi-hit attack does: a set number,
-/// or 2 to 5, each at the same target, with one accuracy check or, for a set number,
-/// one for each hit. Dragon Darts hits a set number of times, which can be at two
-/// targets (`smart_target.rs`).
-fn multihit_ported(data: &Move) -> bool {
-    let hits = match data.multihit {
-        Some(MultiHit::Fixed(_)) => true,
-        Some(MultiHit::Range(low, high)) => (low, high) == (2, 5),
-        None => false,
-    };
-    // A move that checks accuracy for each hit, as Triple Axel does, hits a set number
-    // of times (`attack.rs`).
-    let fixed = matches!(data.multihit, Some(MultiHit::Fixed(_)));
-    hits && (data.multiaccuracy.is_none() || fixed) && (data.smart_target.is_none() || fixed)
-}
-
-/// Whether the engine can do what an attack's side effects and stat changes to its user
-/// do: change stats, give a status, or make its target flinch or confused. Code in
-/// them, or anything else, isn't ported, except where the attack's hooks do what it
-/// does, as Tri Attack's (`AttackHooks::side_effect`).
-fn side_effects_ported(data: &Move) -> bool {
-    let secondaries = data
-        .secondaries
-        .iter()
-        .flatten()
-        .chain(data.secondary.as_ref());
-    let plain = |effect: &SecondaryEffect, may_flinch: bool| {
-        effect.handlers.is_none()
-            && effect.side_condition.is_none()
-            && effect.slot_condition.is_none()
-            && effect.pseudo_weather.is_none()
-            && effect.terrain.is_none()
-            && effect.weather.is_none()
-            && effect.volatile_status.as_deref().is_none_or(|volatile| {
-                may_flinch && (volatile == "flinch" || volatile == "confusion")
-            })
-            && effect.self_.as_ref().is_none_or(|own| {
-                own.handlers.is_none()
-                    && own.status.is_none()
-                    && own.volatile_status.is_none()
-                    && own.side_condition.is_none()
-                    && own.slot_condition.is_none()
-                    && own.pseudo_weather.is_none()
-                    && own.terrain.is_none()
-                    && own.weather.is_none()
-            })
-    };
-    let own = data.self_.as_ref().is_none_or(|own| {
-        let recharge = own.volatile_status.as_deref() == Some("mustrecharge");
-        let plain_otherwise = own.status.is_none()
-            && own.self_.is_none()
-            && plain(
-                &SecondaryEffect {
-                    volatile_status: None,
-                    ..own.clone()
-                },
-                false,
-            );
-        (own.boosts.is_some() != recharge) && plain_otherwise
-    });
-    own && secondaries.into_iter().all(|effect| plain(effect, true))
 }
 
 /// Who a move is aimed at when its user chooses it. Curse is a different move for
