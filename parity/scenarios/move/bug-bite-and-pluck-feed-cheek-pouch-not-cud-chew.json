@@ -1,0 +1,126 @@
+{
+  "about": "A berry taken with Bug Bite or Pluck is eaten by the user, Cheek Pouch heals after the berry does, and Cud Chew doesn't eat it again",
+  "subjects": ["move:bugbite", "move:pluck", "ability:cheekpouch", "ability:cudchew"],
+  "expect": [
+    "|-enditem|p2a: Gengar|Sitrus Berry|[from] stealeat|[move] Bug Bite|[of] p1a: Diggersby",
+    "[from] ability: Cheek Pouch",
+    "|-enditem|p2b: Gengar|Sitrus Berry|[from] stealeat|[move] Pluck|[of] p1b: Farigiraf"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "diggersby",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cheekpouch",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bugbite",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "farigiraf",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cudchew",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "pluck",
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "sitrusberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "seismictoss",
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "gengar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "sitrusberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "seismictoss",
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1 2"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 2, move 2"
+    },
+    {
+      "p1": "move 2, move 2",
+      "p2": "move 2, move 2"
+    }
+  ]
+}

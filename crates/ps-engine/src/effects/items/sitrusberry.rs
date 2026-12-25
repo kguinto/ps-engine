@@ -6,7 +6,8 @@
 //! Before it's eaten, it asks whether it could heal (`onTryEatItem`, which runs the
 //! `TryHeal` event, `try_heal.rs`), and isn't eaten if not; no ported effect stops
 //! healing. Its healing is its own effect as it's eaten (`onEat`), run by
-//! [`Battle::eat_item`](crate::battle::Battle::eat_item).
+//! [`Battle::eat_berry`](crate::battle::Battle::eat_berry), which names the source of the
+//! eating with `[of]` if it isn't the eater, as when Teatime makes it eat.
 
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks, TryEatItem};
@@ -26,9 +27,9 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok(battle.try_heal(holder, None, berry().into(), quarter)? > 0)
         },
     }),
-    eat: Some(|battle, holder| {
+    eat: Some(|battle, holder, _, eating| {
         let quarter = u32::from(battle.state.pokemon(holder).stats().hp) / 4;
-        battle.heal(holder, quarter, (berry(), holder))?;
+        battle.heal(holder, quarter, (berry(), eating.source))?;
         Ok(())
     }),
     ..Hooks::NONE
@@ -43,7 +44,7 @@ fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let max = u32::from(pokemon.stats().hp);
     // Showdown: hp <= maxhp / 2, in floating point.
     if u32::from(pokemon.hp()) * 2 <= max {
-        battle.eat_item(holder)?;
+        battle.eat_item(holder, holder)?;
     }
     Ok(())
 }

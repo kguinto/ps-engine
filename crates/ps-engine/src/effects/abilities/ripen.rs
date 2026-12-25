@@ -37,7 +37,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok(true)
         },
     }),
-    eat_item: Some(|battle, holder, berry| {
+    eat_item: Some(|battle, holder, berry, _| {
         let halves = effects::halves_a_hit(berry);
         battle.update_ability_state(holder, |state| state.berry_weaken = halves);
         Ok(())

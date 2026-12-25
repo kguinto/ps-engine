@@ -37,8 +37,10 @@ mod aurawheel;
 mod avalanche;
 mod batonpass;
 mod beatup;
+mod belch;
 pub(crate) mod bellydrum;
 mod blizzard;
+mod bugbite;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 pub(crate) mod comeuppance;
@@ -110,10 +112,12 @@ mod steelbeam;
 mod stompingtantrum;
 mod storedpower;
 pub(crate) mod struggle;
+mod stuffcheeks;
 pub(crate) mod substitute;
 mod superfang;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
+mod teatime;
 mod terrain;
 pub(crate) mod thief;
 pub(crate) mod throatchop;
@@ -314,10 +318,12 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "skillswap" => skillswap::HOOKS,
         "spite" => spite::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
+        "stuffcheeks" => stuffcheeks::HOOKS,
         "substitute" => substitute::HOOKS,
         "synthesis" => moonlight::SYNTHESIS,
         "tailwind" => tailwind::HOOKS,
         "taunt" => taunt::HOOKS,
+        "teatime" => teatime::HOOKS,
         "torment" => torment::HOOKS,
         "toxicspikes" => toxicspikes::HOOKS,
         "trick" => trick::TRICK,
@@ -346,8 +352,10 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "aurawheel" => aurawheel::HOOKS,
         "avalanche" => avalanche::HOOKS,
         "beatup" => beatup::HOOKS,
+        "belch" => belch::HOOKS,
         "blizzard" => blizzard::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
+        "bugbite" => bugbite::BUG_BITE,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
         "covet" => thief::COVET,
@@ -372,6 +380,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "mirrorcoat" => counter::MIRROR_COAT,
         "payback" => payback::HOOKS,
         "pollenpuff" => pollenpuff::HOOKS,
+        "pluck" => bugbite::PLUCK,
         "poltergeist" => poltergeist::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
         "ragefist" => ragefist::HOOKS,

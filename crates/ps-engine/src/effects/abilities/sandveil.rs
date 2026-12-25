@@ -22,8 +22,8 @@ pub(super) const HOOKS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-/// Sand Veil's, Sand Force's and Sand Rush's `onImmunity`: a sandstorm doesn't hurt their holder
-/// (`status_immunity.rs`).
+/// Sand Veil's, Sand Force's and Sand Rush's `onImmunity`: a sandstorm doesn't hurt their
+/// holder (`status_immunity.rs`).
 pub(super) const SANDSTORM_IMMUNITY: Immunity = Immunity {
     priority: 0,
     run: |_, _, _, to| to == ImmunityTo::Sandstorm,

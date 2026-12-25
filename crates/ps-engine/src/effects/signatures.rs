@@ -151,16 +151,30 @@ pub(crate) struct TryEatItem {
     pub run: fn(&mut Battle<'_>, Bearer, PokemonId, ItemId) -> Result<bool, StepError>,
 }
 
-/// What an effect does once its holder has eaten a berry, called with the holder and the
-/// berry.
-pub(crate) type EatItem = fn(&mut Battle<'_>, PokemonId, ItemId) -> Result<(), StepError>;
+/// What an effect does once its holder has eaten a berry, called with the holder, the
+/// berry and how it came to eat it.
+pub(crate) type EatItem = fn(&mut Battle<'_>, PokemonId, ItemId, Eating) -> Result<(), StepError>;
+
+/// How a Pokémon came to eat a berry, for the effects that react (`EatItem`).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Eating {
+    /// Who Showdown names as the source of the eating, which a heal then names with
+    /// `[of]` if it isn't the eater: the eater itself, as a berry is eaten in its own
+    /// time, the attacker for a berry that halves its hit, and the Pokémon a move's event
+    /// is at for one a move makes it eat (`moves/teatime.rs`). The eater where Showdown
+    /// has none, as Cud Chew's second helping.
+    pub source: PokemonId,
+    /// Whether the eater took the berry from another, as Bug Bite and Pluck do.
+    pub stolen: bool,
+}
 
 /// What an ability does as it ends, called with its holder and why it ends
 /// (`ability_end.rs`).
 pub(crate) type End = fn(&mut Battle<'_>, PokemonId, crate::ability_end::Ending);
 
-/// What a berry does as it's eaten, called with the Pokémon eating it.
-pub(crate) type Eat = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
+/// What a berry does as it's eaten, called with the Pokémon eating it, the berry, which
+/// it may not hold, and how it came to eat it.
+pub(crate) type Eat = fn(&mut Battle<'_>, PokemonId, ItemId, Eating) -> Result<(), StepError>;
 
 /// Whether an effect lets an item be taken, called with the item, the Pokémon it's taken
 /// from or, for the item's own handler as it's given, the Pokémon getting it, and the

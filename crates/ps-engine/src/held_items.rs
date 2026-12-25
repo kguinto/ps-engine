@@ -6,7 +6,11 @@
 //! and [`Battle::use_up_item`], which takes it away and makes it the last item its holder
 //! used, this turn (`item_history.rs`). Eating a berry is one call
 //! ([`Battle::eat_item`]), which runs the berry's own effect (`onEat`) in between and
-//! also marks that its holder has eaten a berry. An Air Balloon pops instead
+//! also marks that its holder has eaten a berry. Teatime and Stuff Cheeks make a Pokémon
+//! eat its berry without asking first ([`Battle::force_eat_item`]). A berry can also be
+//! eaten by a Pokémon that doesn't hold it, as Bug Bite's user eats the target's, or
+//! eaten again, as Cud Chew does: [`Battle::eat_berry`] runs only what eating it does,
+//! without using up anything. An Air Balloon pops instead
 //! ([`Battle::pop_item`]), which doesn't make it the last item its holder used. Either
 //! way Showdown then runs `AfterUseItem` on the holder and its allies on the field: the
 //! holder's Unburden starts, and Symbiosis gives its holder's item to the ally that lost
@@ -20,7 +24,8 @@
 //! Effects are asked through the event runner (`event_runner.rs`) whether a berry may be
 //! eaten (`TryEatItem`, with a roll for ties named after the berry and its eater,
 //! `t3:p2a:sitrusberry:try-eat-item:effect-order`) and told once it has been
-//! (`EatItem`).
+//! (`EatItem`), with who Showdown names as the source of the eating, which a heal names
+//! with `[of]` (`effects::Eating`).
 //!
 //! These operations return errors, from those effects, their rolls or a given item's
 //! start. Items used up inside the damage calculation or as HP is lost (gems in its base
@@ -31,7 +36,7 @@ use std::ops::ControlFlow;
 
 use crate::Handler;
 use crate::battle::Battle;
-use crate::effects::{self, Hooks};
+use crate::effects::{self, Eating, Hooks};
 use crate::event_runner;
 use crate::trace::Bearer;
 use crate::{
@@ -66,13 +71,43 @@ impl Battle<'_> {
     /// are asked first (`TryEatItem`): a foe's Unnerve can stop it, silently, and Ripen
     /// says it's about to be eaten. Then the berry's `-enditem` line, its own effect
     /// (`Eat`), the eater's effects that react (`EatItem`), as Ripen notes a berry that
-    /// halves a hit, and the berry is used up, as [`Battle::use_up_item`].
+    /// halves a hit, and the berry is used up, as [`Battle::use_up_item`]. `source` is
+    /// who Showdown names as the source of the eating ([`Eating::source`]).
     ///
     /// # Errors
     ///
     /// If an effect asked returns one, a roll for their order can't be made, or using
     /// the berry up fails.
-    pub(crate) fn eat_item(&mut self, holder: PokemonId) -> Result<bool, StepError> {
+    pub(crate) fn eat_item(
+        &mut self,
+        holder: PokemonId,
+        source: PokemonId,
+    ) -> Result<bool, StepError> {
+        self.eat_held_berry(holder, source, false)
+    }
+
+    /// Makes a Pokémon eat its berry without asking its effects or its foes' first
+    /// (`TryEatItem`), as Showdown's `eatItem(true)` for Teatime and Stuff Cheeks: so a
+    /// foe's Unnerve doesn't stop it, and Ripen says nothing, though it still doubles the
+    /// berry's healing.
+    ///
+    /// # Errors
+    ///
+    /// As [`Battle::eat_item`].
+    pub(crate) fn force_eat_item(
+        &mut self,
+        holder: PokemonId,
+        source: PokemonId,
+    ) -> Result<bool, StepError> {
+        self.eat_held_berry(holder, source, true)
+    }
+
+    fn eat_held_berry(
+        &mut self,
+        holder: PokemonId,
+        source: PokemonId,
+        forced: bool,
+    ) -> Result<bool, StepError> {
         let pokemon = self.state.pokemon(holder);
         let Some(item) = pokemon.item() else {
             return Ok(false);
@@ -80,19 +115,47 @@ impl Battle<'_> {
         if pokemon.hp() == 0 || self.state.position(holder).is_none() {
             return Ok(false);
         }
-        if !self.try_eat_item(holder, item)? || !self.end_item(holder, Ending::Eaten) {
+        if !forced && !self.try_eat_item(holder, item)? {
             return Ok(false);
         }
-        if let Some(eat) = effects::item(item).and_then(|hooks| hooks.eat) {
-            let effect = Effect::Item(item);
-            self.run_single_event(effect, Bearer::Pokemon(holder), Handler::Eat, |battle| {
-                eat(battle, holder)
-            })?;
+        if !self.end_item(holder, Ending::Eaten) {
+            return Ok(false);
         }
-        self.eat_item_event(holder, item)?;
-        self.update_item_history(holder, |history| history.ate_berry = true);
+        let eating = Eating {
+            source,
+            stolen: false,
+        };
+        self.eat_berry(holder, item, eating)?;
         self.use_up_item(holder)?;
         Ok(true)
+    }
+
+    /// What eating `berry` does to `eater`, once its `-enditem` line is written: the
+    /// berry's own effect (Showdown's `singleEvent('Eat')`), the eater's effects that
+    /// react (`EatItem`), and the mark that it has eaten a berry (`item_history.rs`),
+    /// which every berry in Champions sets, as each has an `onEat`. The berry isn't
+    /// used up here: [`Battle::eat_item`] does that for a held berry, while one taken
+    /// from another, as Bug Bite does (`moves/bugbite.rs`), or eaten again, as Cud Chew
+    /// does, was never the eater's to use up.
+    ///
+    /// # Errors
+    ///
+    /// If the berry's effect or one that reacts returns one.
+    pub(crate) fn eat_berry(
+        &mut self,
+        eater: PokemonId,
+        berry: ItemId,
+        eating: Eating,
+    ) -> Result<(), StepError> {
+        if let Some(eat) = effects::item(berry).and_then(|hooks| hooks.eat) {
+            let effect = Effect::Item(berry);
+            self.run_single_event(effect, Bearer::Pokemon(eater), Handler::Eat, |battle| {
+                eat(battle, eater, berry, eating)
+            })?;
+        }
+        self.eat_item_event(eater, berry, eating)?;
+        self.update_item_history(eater, |history| history.ate_berry = true);
+        Ok(())
     }
 
     /// Showdown's `TryEatItem`: whether a Pokémon's effects, its foes' and those of its
@@ -150,12 +213,17 @@ impl Battle<'_> {
 
     /// Showdown's `EatItem`, once a Pokémon has eaten `item`: its effects' `onEatItem`.
     /// Only its ability answers of those ported, so nothing can tie.
-    fn eat_item_event(&mut self, eater: PokemonId, item: ItemId) -> Result<(), StepError> {
+    fn eat_item_event(
+        &mut self,
+        eater: PokemonId,
+        item: ItemId,
+        eating: Eating,
+    ) -> Result<(), StepError> {
         let found = event_runner::on_pokemon(self, eater, Handler::EatItem, |hooks| {
             hooks.eat_item.map(|run| (0, run))
         });
         self.run_untied_event(found, |battle, handler| {
-            (handler.hook)(battle, eater, item)?;
+            (handler.hook)(battle, eater, item, eating)?;
             Ok(ControlFlow::Continue(()))
         })
     }
