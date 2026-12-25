@@ -9,8 +9,9 @@
 //! Showdown's order, and settles a tie with a roll named after the target and what
 //! caused the change: the order can change what's said, as when Clear Body and a Flower
 //! Veil beside it both keep a drop out and only the first says so. Showdown's
-//! `ChangeBoost`, which comes before the cap, and `AfterEachBoost` and `AfterBoost`,
-//! which come after, have handlers only in effects that aren't ported (`effects.rs`).
+//! `ChangeBoost`, which comes before the cap, and `AfterEachBoost`, which comes after,
+//! have handlers only in effects that aren't ported (`effects.rs`). Last, the target's
+//! effects are told of the change as made (`AfterBoost`), as Rattled is of Intimidate's.
 //!
 //! What's left changes the stats, each with its line. A stat that couldn't move still
 //! gets a line, unless the change came with something else, such as a move's side effect
@@ -97,7 +98,7 @@ impl Battle<'_> {
         let mut success = false;
         // Whether the ability has been shown.
         let mut shown = secondary;
-        for (stat, change) in attempt.changes {
+        for &(stat, change) in &attempt.changes {
             let before = self.state.pokemon(target).boosts().get(stat);
             let after = before + change;
             self.set_boost(target, stat, after);
@@ -152,6 +153,7 @@ impl Battle<'_> {
                 self.add(kind, line(self));
             }
         }
+        after_boost(self, target, &attempt)?;
         Ok(success)
     }
 
@@ -219,6 +221,26 @@ fn try_boost(
     battle.run_event(name, found, |battle, handler| {
         let (hook, owner) = handler.hook;
         (hook.run)(battle, owner, attempt)?;
+        Ok(ControlFlow::Continue(()))
+    })
+}
+
+/// Tells the target's effects of the change as made, whatever it changed: Showdown's
+/// `AfterBoost`, with its `onAfterBoost` handlers, run by the event runner
+/// (`event_runner.rs`), as Rattled raises its holder's Speed after Intimidate. Only
+/// abilities and items have one, so a Pokémon's own can't tie, and no roll is named.
+/// Showdown asks foes' `onFoeAfterBoost` too, as Opportunist and Mirror Herb have, but
+/// neither is ported.
+fn after_boost(
+    battle: &mut Battle<'_>,
+    target: PokemonId,
+    attempt: &Attempt,
+) -> Result<(), StepError> {
+    let found = event_runner::on_pokemon(battle, target, Handler::AfterBoost, |hooks| {
+        hooks.after_boost.map(|hook| (0, hook))
+    });
+    battle.run_untied_event(found, |battle, handler| {
+        (handler.hook)(battle, target, attempt)?;
         Ok(ControlFlow::Continue(()))
     })
 }

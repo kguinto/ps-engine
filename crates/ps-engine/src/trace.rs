@@ -235,6 +235,8 @@ pub enum Handler {
     SwitchIn,
     /// Anyone used a move: `onAnyAfterMove`.
     AnyAfterMove,
+    /// Anyone Mega Evolved: `onAnyAfterMega`.
+    AnyAfterMega,
     /// Anyone is about to use a move, after its `move` line: `onAnyTryMove`.
     AnyTryMove,
     /// The effect's holder used a move: `onAfterMove`.
@@ -270,6 +272,10 @@ pub enum Handler {
     TryBoost,
     /// The effect's holder is about to lose HP: `onDamage`.
     Damage,
+    /// Anyone is about to lose HP: `onAnyDamage`.
+    AnyDamage,
+    /// The effect's holder's stats have just been changed, or asked to: `onAfterBoost`.
+    AfterBoost,
     /// The effect's holder is about to hit a target: `onSourceTryPrimaryHit`.
     SourceTryPrimaryHit,
     /// A move is about to hit the effect's holder, before its damage is worked out:
@@ -420,6 +426,7 @@ impl Handler {
             Self::AnySwitchIn => "onAnySwitchIn",
             Self::SwitchIn => "onSwitchIn",
             Self::AnyAfterMove => "onAnyAfterMove",
+            Self::AnyAfterMega => "onAnyAfterMega",
             Self::AnyTryMove => "onAnyTryMove",
             Self::TryMove => "onTryMove",
             Self::MoveAborted => "onMoveAborted",
@@ -437,6 +444,8 @@ impl Handler {
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
             Self::Damage => "onDamage",
+            Self::AnyDamage => "onAnyDamage",
+            Self::AfterBoost => "onAfterBoost",
             Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",
             Self::TryPrimaryHit => "onTryPrimaryHit",
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",

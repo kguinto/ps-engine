@@ -1,6 +1,7 @@
 //! The abilities the engine has ported, one file each.
 
 mod adaptability;
+mod aftermath;
 mod analytic;
 mod auraguard;
 mod blaze;
@@ -13,6 +14,7 @@ mod dragonsmaw;
 mod drizzle;
 mod drought;
 mod electricsurge;
+mod electromorphosis;
 mod emergencyexit;
 mod fairyaura;
 mod filter;
@@ -23,6 +25,7 @@ mod flowerveil;
 mod fluffy;
 mod friendguard;
 mod furcoat;
+mod gooey;
 mod grassysurge;
 mod guarddog;
 mod guts;
@@ -32,10 +35,12 @@ mod hustle;
 mod hypercutter;
 mod icebody;
 mod immunity;
+mod innardsout;
 mod innerfocus;
 mod insomnia;
 mod intimidate;
 mod ironfist;
+mod justified;
 mod keeneye;
 mod lightningrod;
 mod marvelscale;
@@ -55,15 +60,18 @@ mod punkrock;
 mod purepower;
 mod purifyingsalt;
 mod quickfeet;
+mod rattled;
 mod reckless;
 mod ripen;
 mod rivalry;
 mod rockhead;
 mod roughskin;
 mod sandforce;
+mod sandspit;
 mod sandstream;
 mod sandveil;
 mod scrappy;
+mod seedsower;
 mod shadowtag;
 mod sharpness;
 mod sheerforce;
@@ -74,8 +82,11 @@ mod snowwarning;
 mod solarpower;
 mod solidrock;
 mod speedboost;
+mod spicyspray;
 mod stakeout;
 mod stall;
+mod stamina;
+mod r#static;
 mod steelyspirit;
 mod stormdrain;
 mod strongjaw;
@@ -87,6 +98,7 @@ mod swiftswim;
 mod symbiosis;
 mod technician;
 mod teravolt;
+mod thermalexchange;
 mod thickfat;
 mod torrent;
 mod toughclaws;
@@ -96,14 +108,14 @@ mod turboblaze;
 mod unnerve;
 mod voltabsorb;
 mod waterbubble;
+mod watercompaction;
+mod weakarmor;
 
 pub use flashfire::FlashFire;
 pub(crate) use flashfire::{
     CONDITION as FLASH_FIRE_CONDITION, EVENTS as FLASH_FIRE_EVENTS, took as flash_fire_took,
 };
 pub(crate) use sheerforce::drops_side_effects;
-
-use ps_data::MoveFlag;
 
 use super::Hooks;
 use crate::arithmetic::Modifier;
@@ -113,12 +125,21 @@ use crate::damage::Hit;
 use crate::stat_changes::Attempt;
 use crate::status_immunity::{Immunity, ImmunityTo};
 use crate::try_hit::MoveAtTarget;
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, TypeName};
+use crate::{
+    AbilityId, Arg, BoostStat, Effect, EffectMoment, LineKind, Moment, PokemonId, Question, RollId,
+    RollTarget, StatusId, StepError, TypeName,
+};
+use ps_data::MoveFlag;
 
 /// What an ability does, or `None` if it isn't ported.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a lookup table with one line per ported ability, not logic"
+)]
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
         "adaptability" => adaptability::HOOKS,
+        "aftermath" => aftermath::HOOKS,
         "analytic" => analytic::HOOKS,
         "auraguard" => auraguard::HOOKS,
         "blaze" => blaze::HOOKS,
@@ -131,6 +152,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "electromorphosis" => electromorphosis::HOOKS,
         "emergencyexit" => emergencyexit::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
         "filter" => filter::HOOKS,
@@ -141,6 +163,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "fluffy" => fluffy::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "furcoat" => furcoat::HOOKS,
+        "gooey" => gooey::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
@@ -150,10 +173,12 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hypercutter" => hypercutter::HOOKS,
         "icebody" => icebody::HOOKS,
         "immunity" => immunity::HOOKS,
+        "innardsout" => innardsout::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
         "insomnia" => insomnia::HOOKS,
         "intimidate" => intimidate::HOOKS,
         "ironfist" => ironfist::HOOKS,
+        "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
@@ -173,15 +198,18 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "purepower" => purepower::HOOKS,
         "purifyingsalt" => purifyingsalt::HOOKS,
         "quickfeet" => quickfeet::HOOKS,
+        "rattled" => rattled::HOOKS,
         "reckless" => reckless::HOOKS,
         "ripen" => ripen::HOOKS,
         "rivalry" => rivalry::HOOKS,
         "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
+        "sandspit" => sandspit::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "sandveil" => sandveil::HOOKS,
         "scrappy" => scrappy::HOOKS,
+        "seedsower" => seedsower::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "sharpness" => sharpness::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
@@ -192,8 +220,11 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "solarpower" => solarpower::HOOKS,
         "solidrock" => solidrock::HOOKS,
         "speedboost" => speedboost::HOOKS,
+        "spicyspray" => spicyspray::HOOKS,
         "stakeout" => stakeout::HOOKS,
         "stall" => stall::HOOKS,
+        "stamina" => stamina::HOOKS,
+        "static" => r#static::HOOKS,
         "steelyspirit" => steelyspirit::HOOKS,
         "stormdrain" => stormdrain::HOOKS,
         "strongjaw" => strongjaw::HOOKS,
@@ -205,6 +236,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "symbiosis" => symbiosis::HOOKS,
         "technician" => technician::HOOKS,
         "teravolt" => teravolt::HOOKS,
+        "thermalexchange" => thermalexchange::HOOKS,
         "thickfat" => thickfat::HOOKS,
         "torrent" => torrent::HOOKS,
         "toughclaws" => toughclaws::HOOKS,
@@ -214,6 +246,8 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "unnerve" => unnerve::HOOKS,
         "voltabsorb" => voltabsorb::HOOKS,
         "waterbubble" => waterbubble::HOOKS,
+        "watercompaction" => watercompaction::HOOKS,
+        "weakarmor" => weakarmor::HOOKS,
         _ => return None,
     })
 }
@@ -318,4 +352,62 @@ fn raise_special_attack(
     ability: Effect,
 ) -> Result<bool, StepError> {
     battle.boost(holder, &[(BoostStat::Spa, 1)], Some(user), ability, false)
+}
+
+/// Flame Body's and Static's reaction to being hurt by a contact move: three times in
+/// ten, it tries to give the attacker a status, named after the ability and its holder.
+/// It rolls whenever a contact move hurts its holder, even if the attacker can't take
+/// the status: `t3:p2a:static:p1a:activates`. Protective Pads would stop it, but no
+/// item that does is ported.
+fn status_on_contact(
+    battle: &mut Battle<'_>,
+    holder: PokemonId,
+    hit: &Hit<'_>,
+    ability: Effect,
+    status: StatusId,
+) -> Result<(), StepError> {
+    if !hit.usable.data.flags.contains(&MoveFlag::Contact) {
+        return Ok(());
+    }
+    let Some(position) = battle.state.position(holder) else {
+        return Ok(());
+    };
+    let name = ability.name();
+    let occurrence = battle.count_use(position, name);
+    let id = RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect: name,
+            target: battle.state.position(hit.user).map(RollTarget::Position),
+            hit: None,
+            stage: None,
+        }),
+        occurrence,
+        question: Question::Activates,
+    };
+    if battle.dice.chance(id, 3, 10)? {
+        battle.try_set_status(hit.user, status, holder, ability)?;
+    }
+    Ok(())
+}
+
+/// The reaction of Justified, Rattled, Stamina, Thermal Exchange and Water Compaction to
+/// being hurt by an attack: it changes its holder's stats if the attack is of one of
+/// `kinds`, or of any type for `None`. The attacker causes the change, as Showdown's
+/// `boost` takes it from the event, and the line shows the ability, named by `id`.
+fn raise_when_hit(
+    battle: &mut Battle<'_>,
+    holder: PokemonId,
+    hit: &Hit<'_>,
+    kinds: Option<&[TypeName]>,
+    changes: &[(BoostStat, i8)],
+    id: &str,
+) -> Result<(), StepError> {
+    if kinds.is_some_and(|kinds| !hit.kind().is_some_and(|kind| kinds.contains(&kind))) {
+        return Ok(());
+    }
+    let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
+    battle.boost(holder, changes, Some(hit.user), ability, false)?;
+    Ok(())
 }

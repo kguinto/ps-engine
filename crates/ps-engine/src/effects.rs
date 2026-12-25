@@ -65,6 +65,9 @@ pub(crate) struct Hooks {
     /// Anyone has used a move: Showdown's `onAnyAfterMove`, run by the event runner
     /// (`after_move.rs`).
     pub any_after_move: Option<Hook>,
+    /// Anyone has just Mega Evolved: Showdown's `onAnyAfterMega`, as White Herb checks
+    /// again (`mega.rs`).
+    pub any_after_mega: Option<Hook>,
     /// Its holder, or for a move its user, has used a move: Showdown's `onAfterMove`,
     /// run by the event runner (`after_move.rs`), called with the user and the move.
     pub after_move: Option<crate::after_move::AfterMove>,
@@ -119,6 +122,9 @@ pub(crate) struct Hooks {
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
+    /// Its holder's stats have just been changed, or asked to: Showdown's
+    /// `onAfterBoost` (`stat_changes.rs`).
+    pub after_boost: Option<AfterBoost>,
     /// Its holder is hit by an attack that uses its Special Defense: Showdown's
     /// `onModifySpD`.
     pub modify_special_defense: Option<ModifyStat>,
@@ -151,6 +157,9 @@ pub(crate) struct Hooks {
     /// Its holder is about to lose HP: Showdown's `onDamage`, which can change how much
     /// (`changes.rs`).
     pub damage: Option<Damage>,
+    /// Anyone is about to lose HP: Showdown's `onAnyDamage`, which can stop it, as Damp
+    /// stops Aftermath's (`changes.rs`). Called with the Pokémon losing HP.
+    pub any_damage: Option<Damage>,
     /// Its holder has used an attack that reached a target: Showdown's
     /// `onAfterMoveSecondarySelf`, run by the event runner (`after_move_secondary_self.rs`).
     /// A move's own runs alone first.
@@ -346,6 +355,12 @@ pub(crate) struct Damage {
 pub(crate) type DamageRun =
     fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Result<Option<u32>, StepError>;
 
+/// What an effect does once its holder's stats have been changed, or asked to, called
+/// with the holder and the change as made, each stat's change capped and after the
+/// effects that could alter it. None of the handlers ported has a priority.
+pub(crate) type AfterBoost =
+    fn(&mut Battle<'_>, PokemonId, &crate::stat_changes::Attempt) -> Result<(), StepError>;
+
 /// What an effect does to a change to its holder's stats before it's made, and its
 /// priority: higher goes first.
 #[derive(Clone, Copy)]
@@ -470,6 +485,7 @@ impl Hooks {
         switch_in: None,
         any_switch_in: None,
         any_after_move: None,
+        any_after_mega: None,
         after_move: None,
         move_aborted: None,
         try_move: None,
@@ -488,6 +504,7 @@ impl Hooks {
         weather: None,
         damaging_hit: None,
         try_boost: None,
+        after_boost: None,
         modify_special_defense: None,
         base_power: None,
         modify_crit_ratio: None,
@@ -499,6 +516,7 @@ impl Hooks {
         source_try_primary_hit: None,
         try_primary_hit: None,
         damage: None,
+        any_damage: None,
         after_move_secondary_self: None,
         added_secondary: None,
         disable_move: None,
