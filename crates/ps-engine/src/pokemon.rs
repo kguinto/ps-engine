@@ -178,6 +178,10 @@ pub struct AbilityState {
     /// Showdown's `fallen`. 0 if none had.
     #[serde(default)]
     pub fallen: u8,
+    /// Whether Disguise has taken a hit, and is waiting to change its holder into its
+    /// busted forme: Disguise's `busted`.
+    #[serde(default)]
+    pub busted: bool,
 }
 
 impl AbilityState {
@@ -187,6 +191,7 @@ impl AbilityState {
         berry_weaken: false,
         counter: 0,
         fallen: 0,
+        busted: false,
     };
 }
 impl Pokemon {

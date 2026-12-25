@@ -11,7 +11,8 @@
 //! It's aimed at a foe at random, even when it's chosen with no target in doubles, as
 //! Showdown's `getTarget` ignores the target of a move aimed at random (`targets.rs`).
 //!
-//! Once it has done damage, its user loses a quarter of its maximum HP, rounded, and at
+//! Once it has done damage, or its last hit has done none to a target it reached, as when
+//! Disguise takes the hit, its user loses a quarter of its maximum HP, rounded, and at
 //! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. That goes through
 //! Showdown's `directDamage`, not `damage`, so nothing that stops damage, such as Rock
 //! Head, stops it, and the log says `[from] recoil`. A hit on a substitute takes it at

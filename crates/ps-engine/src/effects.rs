@@ -24,7 +24,7 @@ mod items;
 pub use abilities::FlashFire;
 pub(crate) use abilities::drops_side_effects;
 pub(crate) use abilities::{FLASH_FIRE_CONDITION, FLASH_FIRE_EVENTS, flash_fire_took};
-pub(crate) use items::{halves_a_hit, makes_neutral};
+pub(crate) use items::halves_a_hit;
 
 use std::borrow::Cow;
 
@@ -34,6 +34,7 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::damage::{Hit, Landed};
+use crate::hp_loss::DamageCause;
 use crate::moves::Usable;
 use crate::porting::Porting;
 use crate::speed::{self, Precedence, Ranked};
@@ -138,6 +139,12 @@ pub(crate) struct Hooks {
     /// Its holder attacks: Showdown's `onModifyCritRatio`, which changes the critical-hit
     /// stage, given and returned.
     pub modify_crit_ratio: Option<ModifyCritRatio>,
+    /// Its holder is about to take a critical hit: Showdown's `onCriticalHit`, which can
+    /// make it an ordinary hit (`damage/crit.rs`).
+    pub critical_hit: Option<crate::damage::CriticalHit>,
+    /// A move's effectiveness against one of its holder's types is worked out: Showdown's
+    /// `onEffectiveness`, which can change it (`damage/effectiveness.rs`).
+    pub effectiveness: Option<crate::damage::Effectiveness>,
     /// A move with an accuracy is aimed at its holder, or anyone for the field's:
     /// Showdown's `onModifyAccuracy`, run by the event runner (`accuracy.rs`). Called with a
     /// [`Bearer`].
@@ -162,10 +169,10 @@ pub(crate) struct Hooks {
     /// substitute takes the hit instead.
     pub try_primary_hit: Option<crate::try_primary_hit::TryPrimaryHit>,
     /// Its holder is about to lose HP: Showdown's `onDamage`, which can change how much
-    /// (`changes.rs`).
+    /// (`hp_loss.rs`).
     pub damage: Option<Damage>,
     /// Anyone is about to lose HP: Showdown's `onAnyDamage`, which can stop it, as Damp
-    /// stops Aftermath's (`changes.rs`). Called with the Pokémon losing HP.
+    /// stops Aftermath's (`hp_loss.rs`). Called with the Pokémon losing HP.
     pub any_damage: Option<Damage>,
     /// Its holder has used an attack that reached a target: Showdown's
     /// `onAfterMoveSecondarySelf`, run by the event runner (`after_move_secondary_self.rs`).
@@ -355,15 +362,15 @@ pub(crate) type AddedSecondary =
 pub(crate) struct Damage {
     /// Showdown's `onDamagePriority`.
     pub priority: i8,
-    /// The damage it lets through, given the damage and what deals it (`None` for an
-    /// attack), or `None` to let none through and say nothing, as Rock Head does for
+    /// The damage it lets through, given the damage and what deals it, or `None` to let
+    /// none through and say nothing, as Rock Head does for
     /// recoil. It can return an error, as Focus Sash can when it's used up.
     pub run: DamageRun,
 }
 
 /// A [`Damage`] hook's function.
 pub(crate) type DamageRun =
-    fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Result<Option<u32>, StepError>;
+    fn(&mut Battle<'_>, PokemonId, u32, DamageCause) -> Result<Option<u32>, StepError>;
 
 /// What an effect does once its holder's stats have been changed, or asked to, called
 /// with the holder and the change as made, each stat's change capped and after the
@@ -523,6 +530,8 @@ impl Hooks {
         modify_special_defense: None,
         base_power: None,
         modify_crit_ratio: None,
+        critical_hit: None,
+        effectiveness: None,
         modify_accuracy: None,
         source_modify_accuracy: None,
         modify_damage: None,

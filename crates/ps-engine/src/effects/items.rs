@@ -31,7 +31,6 @@ mod weaknesspolicy;
 mod whiteherb;
 mod widelens;
 
-pub(crate) use ironball::makes_neutral;
 pub(crate) use resistberries::halves_a_hit;
 
 use super::Hooks;

@@ -276,6 +276,11 @@ pub enum Handler {
     Damage,
     /// Anyone is about to lose HP: `onAnyDamage`.
     AnyDamage,
+    /// The effect's holder is about to take a critical hit: `onCriticalHit`.
+    CriticalHit,
+    /// A move's effectiveness against one of the effect's holder's types is being worked
+    /// out: `onEffectiveness`.
+    Effectiveness,
     /// The effect's holder's stats have just been changed, or asked to: `onAfterBoost`.
     AfterBoost,
     /// The effect's holder is about to hit a target: `onSourceTryPrimaryHit`.
@@ -450,6 +455,8 @@ impl Handler {
             Self::TryBoost => "onTryBoost",
             Self::Damage => "onDamage",
             Self::AnyDamage => "onAnyDamage",
+            Self::CriticalHit => "onCriticalHit",
+            Self::Effectiveness => "onEffectiveness",
             Self::AfterBoost => "onAfterBoost",
             Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",
             Self::TryPrimaryHit => "onTryPrimaryHit",

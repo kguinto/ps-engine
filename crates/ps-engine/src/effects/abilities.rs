@@ -12,6 +12,7 @@ mod contact_status;
 mod corrosion;
 mod cursedbody;
 mod damp;
+mod disguise;
 mod dragonsmaw;
 mod drizzle;
 mod drought;
@@ -155,6 +156,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "corrosion" => corrosion::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
+        "disguise" => disguise::HOOKS,
         "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,

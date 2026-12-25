@@ -6,7 +6,8 @@
 //!
 //! Showdown names an effect on its own by its name (`White Herb`), and after `[from]`
 //! with its kind (`item: White Herb`). Lines about a field or side name a move with its
-//! kind, as `move: Electric Terrain`, and a few lines of other kinds do too. The checker
+//! kind, as `move: Electric Terrain`, and a few lines of other kinds do too. A species
+//! after `[from]` has its kind as well: `pokemon: Mimikyu-Busted`. The checker
 //! only applies a default per line kind: where Showdown differs for one effect, the
 //! engine says so with `Arg::BareEffect` or `Arg::KindedEffect`.
 //!
@@ -115,6 +116,10 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
                 // After `[from]`, an effect has its kind unless the engine says it doesn't.
                 Some(Arg::Effect(effect) | Arg::KindedEffect(effect)) => {
                     Some(text::full_effect(*effect)?)
+                }
+                // A species as a cause too: `[from] pokemon: Mimikyu-Busted`.
+                Some(Arg::Species(species)) => {
+                    Some(format!("pokemon: {}", text::species(*species)))
                 }
                 Some(other) => Some(self::arg(other, kind, state, half)?),
             };
