@@ -84,8 +84,9 @@ pub(crate) fn run(
     Ok(())
 }
 
-/// Says the move failed: `-fail`, and `[still]` on its `move` line.
-fn fail(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
+/// Says the move failed: `-fail`, and `[still]` on its `move` line, as when it fails at
+/// a substitute (`moves/substitute.rs`).
+pub(crate) fn fail(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
     battle.add_fail(user);
     battle.attr_last_move(Tag::Still, None)
 }

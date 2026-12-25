@@ -44,6 +44,7 @@ use crate::drain_and_recoil;
 use crate::effects::{self, Hooks};
 use crate::hit_immunity;
 use crate::moves::Usable;
+use crate::status_move;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{Struck, TryPrimaryHit};
 use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
@@ -210,8 +211,7 @@ fn take_hit(
         return Ok(Struck::Target);
     }
     if usable.data.category == MoveCategory::Status {
-        battle.add_fail(hit.user);
-        battle.attr_last_move(Tag::Still, None)?;
+        status_move::fail(battle, hit.user)?;
         return Ok(Struck::Failed);
     }
     let data = usable.data;
