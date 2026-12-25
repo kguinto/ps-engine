@@ -7,8 +7,6 @@
 //! attacker's Mirror Armor turns it back on the holder. Protective Pads would stop it,
 //! but no item that does is ported.
 
-use ps_data::MoveFlag;
-
 use crate::effects::{DamagingHit, Hooks};
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind};
 
@@ -16,7 +14,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(DamagingHit {
         order: None,
         run: |battle, holder, hit, _| {
-            if !hit.usable.data.flags.contains(&MoveFlag::Contact) {
+            if !hit.usable.contact {
                 return Ok(());
             }
             let ability = Effect::Ability(AbilityId::new("gooey").expect("an ability"));

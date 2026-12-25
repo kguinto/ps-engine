@@ -22,8 +22,9 @@ use crate::PokemonId;
 use crate::battle::Battle;
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
-/// `activePokemon`. It also carries the one mark an effect leaves on the move that
-/// lasts for its whole use, Fairy Aura's.
+/// `activePokemon`. It also carries the marks effects leave on the move that last for
+/// its whole use and that effects other than the move's own read: Fairy Aura's and
+/// Infiltrator's.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ActiveMove {
     /// Who uses it.
@@ -33,6 +34,10 @@ pub(crate) struct ActiveMove {
     /// The Fairy Aura holder that boosts it, once one has: Showdown's `auraBooster`
     /// (`effects/abilities/fairyaura.rs`).
     pub aura_booster: Option<PokemonId>,
+    /// Whether it gets past the target's substitute, and its side's screens and
+    /// Safeguard: Showdown's `infiltrates`, which Infiltrator's `onModifyMove` sets
+    /// (`effects/abilities/infiltrator.rs`).
+    pub infiltrates: bool,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -48,18 +53,27 @@ impl Battle<'_> {
             user,
             ignores_abilities,
             aura_booster: None,
+            infiltrates: false,
         });
     }
 
     /// Starts a move landing for `user` without being used, as Future Sight's hit:
     /// Showdown sets it active, but its user's Mold Breaker never marks it, as that
-    /// happens only as a move is used.
-    pub(crate) fn start_landing_move(&mut self, user: PokemonId) {
+    /// happens only as a move is used. Whether it `infiltrates` is decided by the move
+    /// landing, as Future Sight's is by its user's Infiltrator.
+    pub(crate) fn start_landing_move(&mut self, user: PokemonId, infiltrates: bool) {
         self.active_move = Some(ActiveMove {
             user,
             ignores_abilities: false,
             aura_booster: None,
+            infiltrates,
         });
+    }
+
+    /// Whether the move being used, if there is one, gets past substitutes, screens and
+    /// Safeguard: Showdown's `move.infiltrates`.
+    pub(crate) fn move_infiltrates(&self) -> bool {
+        self.active_move.is_some_and(|active| active.infiltrates)
     }
 
     /// Ends the move being used, as Showdown's `clearActiveMove`.

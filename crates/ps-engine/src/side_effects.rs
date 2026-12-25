@@ -21,8 +21,8 @@
 //! runner, in which Shield Dust keeps only the side effects on the user. Sheer Force
 //! takes away both the side effects and the changes to the user's stats, unless the
 //! move has no side effects (`effects/abilities/sheerforce.rs`). The user's effects can
-//! add one after what's left of the move's own, as King's Rock adds a chance to flinch,
-//! even after Sheer Force: Showdown runs King's Rock's `onModifyMove` after Sheer
+//! add one after what's left of the move's own, as King's Rock and Stench add a chance to
+//! flinch, even after Sheer Force: Showdown runs their `onModifyMove` after Sheer
 //! Force's.
 
 use std::borrow::Cow;
@@ -99,12 +99,19 @@ pub(crate) fn secondaries(
             .chain(data.secondary.as_ref())
             .collect()
     };
-    // The user's effects can add one, as King's Rock does (Showdown's `ModifyMove`).
-    let added: Vec<SecondaryEffect> = effects::of(battle, hit.user)
-        .into_iter()
-        .filter_map(|(_, hooks)| hooks.added_secondary)
-        .filter_map(|add| add(battle, hit.user, hit.usable, &own))
-        .collect();
+    // The user's effects can add one, as King's Rock and Stench do (Showdown's
+    // `ModifyMove`), each seeing what the one before added: with both, only the first
+    // adds a flinch.
+    let mut added: Vec<SecondaryEffect> = Vec::new();
+    for (_, hooks) in effects::of(battle, hit.user) {
+        let Some(add) = hooks.added_secondary else {
+            continue;
+        };
+        let so_far: Vec<&SecondaryEffect> = own.iter().copied().chain(&added).collect();
+        if let Some(effect) = add(battle, hit.user, hit.usable, &so_far) {
+            added.push(effect);
+        }
+    }
     let mut effects: Vec<&SecondaryEffect> = own.into_iter().chain(&added).collect();
     // Showdown asks only about a move that has side effects left.
     if !effects.is_empty() {

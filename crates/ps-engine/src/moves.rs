@@ -317,6 +317,10 @@ pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
 }
 
 /// A move the engine can use: its data, and what it does beyond that.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate mark on Showdown's active move, which effects set apart"
+)]
 pub(crate) struct Usable {
     pub id: MoveId,
     pub data: &'static Move,
@@ -335,6 +339,15 @@ pub(crate) struct Usable {
     /// Whether it ignores the target's evasion: Showdown's `ignoreEvasion`, from its data,
     /// which `onModifyMove` handlers such as Keen Eye's can set (`accuracy.rs`).
     pub ignores_evasion: bool,
+    /// Whether it makes contact: its `contact` flag, which `onModifyMove` handlers such as
+    /// Long Reach's can take away (`modify_move.rs`).
+    pub contact: bool,
+    /// How many times it hits, if more than once: its `multihit`, which `onModifyMove`
+    /// handlers such as Skill Link's can change (`modify_move.rs`).
+    pub multihit: Option<MultiHit>,
+    /// Whether it checks its accuracy again before each hit after the first: its
+    /// `multiaccuracy`, which Skill Link's `onModifyMove` takes away (`multiaccuracy.rs`).
+    pub multiaccuracy: bool,
     /// Whether it hits twice, the second time weaker: Showdown's `multihitType` of
     /// `parentalbond`, which Parental Bond's `onPrepareHit` sets (`prepare_hit.rs`).
     pub parental_bond: bool,
@@ -468,6 +481,9 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             IgnoredImmunity::None
         },
         ignores_evasion: data.ignore_evasion == Some(true),
+        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
+        multihit: data.multihit,
+        multiaccuracy: data.multiaccuracy == Some(true),
         parental_bond: false,
     })
 }

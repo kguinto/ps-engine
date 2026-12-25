@@ -4,12 +4,11 @@
 
 use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyDamage};
-use ps_data::MoveFlag;
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {
         priority: 0,
-        run: |_, _, hit, _| Ok(super::flagged(hit, MoveFlag::Contact).then_some(Modifier::HALF)),
+        run: |_, _, hit, _| Ok(hit.usable.contact.then_some(Modifier::HALF)),
     }),
     ..Hooks::NONE
 };
