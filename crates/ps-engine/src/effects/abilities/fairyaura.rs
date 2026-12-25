@@ -51,6 +51,8 @@ pub(super) const HOOKS: Hooks = Hooks {
 /// itself the move's `auraBooster` unless the one marked still has Fairy Aura.
 fn boosts(battle: &mut Battle<'_>, holder: PokemonId) -> bool {
     let state = &battle.state;
+    // Every hit is of a move being used, or landing as Future Sight's does, so there is
+    // always one to mark; with none, there is nothing to compare with.
     let Some(active) = battle.active_move.as_mut() else {
         return true;
     };
@@ -61,4 +63,39 @@ fn boosts(battle: &mut Battle<'_>, holder: PokemonId) -> bool {
     let booster = marked.unwrap_or(holder);
     active.aura_booster = Some(booster);
     booster == holder
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Rolls, SideId};
+
+    #[test]
+    fn the_first_holder_boosts_the_move_until_it_loses_the_ability() {
+        let state = crate::sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let first = PokemonId {
+            side: SideId::P1,
+            index: 0,
+        };
+        let second = PokemonId {
+            side: SideId::P2,
+            index: 0,
+        };
+        let fairy_aura = AbilityId::new("fairyaura").expect("an ability");
+        battle.write_ability(first, fairy_aura);
+        battle.write_ability(second, fairy_aura);
+        battle.start_active_move(PokemonId {
+            side: SideId::P1,
+            index: 1,
+        });
+        assert!(boosts(&mut battle, first));
+        assert!(!boosts(&mut battle, second));
+        // Still marked on the next target or hit, whichever acts first.
+        assert!(!boosts(&mut battle, second));
+        assert!(boosts(&mut battle, first));
+        battle.write_ability(first, AbilityId::new("pressure").expect("an ability"));
+        assert!(boosts(&mut battle, second));
+        assert!(!boosts(&mut battle, first));
+    }
 }

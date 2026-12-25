@@ -3,10 +3,11 @@
 //!
 //! Chosen, each starts a condition of its own on its user before anything else in the
 //! turn, even switches, as Showdown's `beforeTurnCallback` and its `beforeTurnMove`
-//! action (`before_turn.rs`), from the move's hook table. The condition lasts until the end of the turn and says
-//! nothing. Each hit of a foe's attack of the right kind that does damage to its holder,
-//! even 0, notes where the foe was and twice the HP that hit took, replacing what it
-//! noted before (its `onDamagingHit`). A hit of another kind changes nothing.
+//! action (`before_turn.rs`), from the move's hook table. The condition lasts until the
+//! end of the turn and says nothing. Each hit of a foe's attack of the right kind that
+//! does damage to its holder, even 0, notes where the foe was and twice the HP that hit
+//! took, replacing what it noted before (its `onDamagingHit`). A hit of another kind
+//! changes nothing.
 //!
 //! The move is chosen with no target. In doubles, Showdown aims it at a foe picked at
 //! random (`targets.rs`), then, as its condition's `onRedirectTarget` (from the

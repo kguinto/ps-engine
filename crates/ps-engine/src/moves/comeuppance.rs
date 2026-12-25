@@ -3,12 +3,12 @@
 //!
 //! The move is chosen with no target. In doubles, Showdown aims it at a foe picked at
 //! random (`targets.rs`), but then, as its `onModifyTarget` (from its hook table,
-//! `scripted_target.rs`), at whoever is now in the
-//! position of the last foe that attacked its user, on any turn (`attacked_by.rs`). If
-//! that Pokémon has fainted, it's aimed at a foe picked at random again. It fails
-//! (`-fail`) if no foe has attacked its user this turn (its `onTry`). Its damage is the
-//! HP that attack's last hit took, times 1.5 and rounded down when it's dealt, or 1 if
-//! that was 0; nothing changes it (`damage.rs`). Type immunity and accuracy still apply.
+//! `scripted_target.rs`), at whoever is now in the position of the last foe that
+//! attacked its user, on any turn (`attacked_by.rs`). If that Pokémon has fainted, it's
+//! aimed at a foe picked at random again. It fails (`-fail`) if no foe has attacked its
+//! user this turn (its `onTry`). Its damage is the HP that attack's last hit took, times
+//! 1.5 and rounded down when it's dealt, or 1 if that was 0; nothing changes it
+//! (`damage.rs`). Type immunity and accuracy still apply.
 
 use super::AttackHooks;
 use crate::battle::Battle;

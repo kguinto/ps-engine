@@ -19,9 +19,8 @@
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
 //! at once, and draining heals by it, rounded up. Then the target's effects that react
 //! to a hit on its substitute act (`AfterSubDamage`, through the event runner), as an
-//! Air Balloon pops. The target
-//! is then left out of the rest of the hit: no damage line, side effects or anything
-//! that reacts to damage.
+//! Air Balloon pops. The target is then left out of the rest of the hit: no damage
+//! line, side effects or anything that reacts to damage.
 //! The condition lasts until it's broken or its holder leaves the field. As it starts, it
 //! ends any partial trapping on its holder, silently (`conditions/partiallytrapped.rs`).
 //!
