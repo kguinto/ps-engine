@@ -12,9 +12,8 @@
 //! the `Faint` event (`onAllyFaint`); in doubles a Pokémon has one ally, and no item
 //! acts then, so there's never a tie to settle. Effects not yet ported that act then on
 //! the Pokémon fainting itself, as Illusion's and Destiny Bond's `onFaint`, would need
-//! the event runner and a roll for ties. A
-//! move such as Explosion queues its user to faint just after its `move` line, before it
-//! hits anyone (`self_destruct`).
+//! the event runner and a roll for ties. A move such as Explosion queues its user to
+//! faint just after its `move` line, before it hits anyone (`self_destruct`).
 //!
 //! The battle is won when the other side has no Pokémon left, counting those queued to
 //! faint as left until they do. If neither side has any left, Showdown gives the win to
