@@ -13,8 +13,8 @@
 //! doesn't get past it (one without the `bypasssub` flag, such as a sound move, from a
 //! user without Infiltrator): `hits_substitute` says which. A status move fails at it,
 //! with `-fail` and `[still]`, as Showdown's damage calculation gives it no damage. An
-//! attack's damage is worked out as usual and taken from the
-//! substitute instead, at most what it has left (`take_hit`): the substitute says
+//! attack's damage is worked out as usual and taken from the substitute instead, at
+//! most what it has left (`take_hit`): the substitute says
 //! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
 //! at once, and draining heals by it, rounded up. Then the target's effects that react
