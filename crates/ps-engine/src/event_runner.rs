@@ -50,7 +50,10 @@
 //!
 //! A few events, `Invulnerability` among them, Showdown sorts by order and priority alone,
 //! with no shuffle, keeping tied handlers in the order they were found:
-//! [`Battle::run_left_to_right_event`] runs those, with no roll.
+//! [`Battle::run_left_to_right_event`] runs those, with no roll. Showdown asks some of
+//! them, such as `TryHit`, of all of a move's targets at once, with one list of every
+//! target's handlers, sorted then by the target's index:
+//! [`Battle::run_left_to_right_event_on_targets`] runs those.
 //!
 //! An event Showdown asks with `priorityEvent`, such as `LockMove` (`options/lock.rs`),
 //! wants only the first handler's answer, and Showdown sorts its handlers without a
@@ -384,6 +387,17 @@ pub(crate) fn first_answer<T, R>(
     found.iter().find_map(ask)
 }
 
+/// A handler's place as Showdown's `compareLeftToRightOrder` sees it: its order and
+/// priority alone.
+const fn left_to_right(place: Place) -> Place {
+    Place {
+        speed: 0,
+        sub_order: 0,
+        start: 0,
+        ..place
+    }
+}
+
 impl Battle<'_> {
     /// Runs an event's handlers in Showdown's order, settling ties with the roll `name`:
     /// each that's still there goes in the trace, then `run` runs it, and can end the
@@ -447,7 +461,9 @@ impl Battle<'_> {
     /// each that's still there goes in the trace, then `run` runs it, and can end the
     /// event. Showdown's third key, the target's index, tells apart the targets of an event
     /// asked of several at once, as `DamagingHit` is (`one_hit.rs`): the caller gives
-    /// their handlers target by target, so the stable sort keeps them in that order.
+    /// their handlers target by target, so the stable sort keeps them in that order. An
+    /// event that stops asking a target once its answer is falsy, as `TryHit`, runs with
+    /// [`Battle::run_left_to_right_event_on_targets`].
     ///
     /// # Errors
     ///
@@ -457,15 +473,7 @@ impl Battle<'_> {
         mut found: Vec<Found<T>>,
         mut run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
     ) -> Result<(), StepError> {
-        found.sort_by(|a, b| {
-            let left_to_right = |place: Place| Place {
-                speed: 0,
-                sub_order: 0,
-                start: 0,
-                ..place
-            };
-            left_to_right(a.place).cmp(&left_to_right(b.place))
-        });
+        found.sort_by_key(|handler| left_to_right(handler.place));
         for handler in &found {
             if handler.held && !self.still_held(handler) {
                 continue;
@@ -476,6 +484,46 @@ impl Battle<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Runs an event asked of several targets at once, as Showdown's `runEvent` is with a
+    /// list of targets, such as `TryHit` for a spread move: every target's handlers in one
+    /// list, sorted as [`Battle::run_left_to_right_event`] sorts them, then by the
+    /// target's index in `found`, with no roll. Each handler comes with its target's
+    /// index, and `found` has to list them target by target, in the targets' order: the
+    /// sort is stable, so that puts tied handlers in Showdown's order, by target, then as
+    /// they were found.
+    ///
+    /// `run` runs each handler and says whether its target goes on. Once a target
+    /// doesn't, its handlers left are passed over, not even traced, and the event ends
+    /// once no target goes on, as Showdown's does when every target's answer is falsy.
+    /// Gives back whether each target went on.
+    ///
+    /// # Errors
+    ///
+    /// If a handler returns one.
+    pub(crate) fn run_left_to_right_event_on_targets<T>(
+        &mut self,
+        targets: usize,
+        mut found: Vec<(usize, Found<T>)>,
+        mut run: impl FnMut(&mut Self, usize, &Found<T>) -> Result<bool, StepError>,
+    ) -> Result<Vec<bool>, StepError> {
+        // A stable sort, so tied handlers stay by target, then in the order found.
+        found.sort_by_key(|(_, handler)| left_to_right(handler.place));
+        let mut going_on = vec![true; targets];
+        for (index, handler) in &found {
+            if !going_on[*index] || handler.held && !self.still_held(handler) {
+                continue;
+            }
+            self.trace_handler(handler.effect, handler.holder, handler.handler);
+            if !run(self, *index, handler)? {
+                going_on[*index] = false;
+                if going_on.iter().all(|&goes_on| !goes_on) {
+                    break;
+                }
+            }
+        }
+        Ok(going_on)
     }
 
     fn run_sorted<T>(
@@ -704,6 +752,54 @@ mod tests {
             })
             .unwrap();
         assert_eq!(order, [3, 1, 2]);
+    }
+
+    #[test]
+    fn an_event_on_several_targets_goes_by_priority_then_target_and_skips_stopped_ones() {
+        let state = crate::sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, crate::Rolls::likeliest(), false);
+        let holder = Bearer::Pokemon(PokemonId {
+            side: SideId::P1,
+            index: 0,
+        });
+        let condition = |id| Effect::Condition(crate::ConditionId::new(id).expect("a condition"));
+        let with = |target, priority, answer| {
+            let handler = Found {
+                place: place(priority, 0, 2),
+                ..found(holder, condition("lockedmove"), 0, answer)
+            };
+            (target, handler)
+        };
+        // Listed target by target, as Showdown finds them. Handler 2 stops target 0, so
+        // handler 3, target 0's other, is passed over; handler 5 stops target 1 too,
+        // which ends the event before handler 6.
+        let handlers = vec![
+            with(0, 0, 3),
+            with(0, 3, 2),
+            with(1, 3, 4),
+            with(1, 0, 5),
+            with(1, -1, 6),
+        ];
+        let mut order = Vec::new();
+        let going_on = battle
+            .run_left_to_right_event_on_targets(2, handlers, |_, _, handler| {
+                order.push(handler.hook);
+                Ok(handler.hook != 2 && handler.hook != 5)
+            })
+            .unwrap();
+        assert_eq!(order, [2, 4, 5]);
+        assert_eq!(going_on, [false, false]);
+        // With a target still going on, every handler of its runs.
+        let handlers = vec![with(0, 3, 2), with(1, 0, 5), with(1, -1, 6)];
+        let mut order = Vec::new();
+        let going_on = battle
+            .run_left_to_right_event_on_targets(2, handlers, |_, _, handler| {
+                order.push(handler.hook);
+                Ok(handler.hook != 2)
+            })
+            .unwrap();
+        assert_eq!(order, [2, 5, 6]);
+        assert_eq!(going_on, [false, true]);
     }
 
     #[test]

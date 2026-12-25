@@ -44,9 +44,13 @@ pub(crate) fn run(
         return Ok(());
     };
     if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
+        // Showdown's `singleEvent('TryHit')`, not its `TryHit` event (`try_hit.rs`).
         let effect = Effect::Move(usable.id);
-        battle.trace_handler(effect, Bearer::Pokemon(user), Handler::TryHit);
-        if !try_hit(battle, user, first) {
+        let holder = Bearer::Pokemon(user);
+        let hits = battle.run_single_event(effect, holder, Handler::TryHit, |battle| {
+            Ok(try_hit(battle, user, first))
+        })?;
+        if !hits {
             fail(battle, user)?;
             return Ok(());
         }

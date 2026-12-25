@@ -79,9 +79,9 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::damage::Hit;
-use crate::moves::Usable;
 use crate::stat_changes::Attempt;
 use crate::status_immunity::{Immunity, ImmunityTo};
+use crate::try_hit::MoveAtTarget;
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, TypeName};
 
 /// What an ability does, or `None` if it isn't ported.
@@ -217,14 +217,13 @@ const SANDSTORM_IMMUNITY: Immunity = Immunity {
 /// immune, `-immune|…|[from] ability: …`. Either way the move goes no further at it.
 fn absorb(
     battle: &mut Battle<'_>,
-    holder: PokemonId,
-    usable: &Usable,
-    user: PokemonId,
+    at: &MoveAtTarget<'_>,
     kind: TypeName,
     id: &str,
     act: fn(&mut Battle<'_>, PokemonId, PokemonId, Effect) -> Result<bool, StepError>,
 ) -> Result<bool, StepError> {
-    if holder == user || usable.kind != Some(kind) {
+    let (holder, user) = (at.target, at.user);
+    if holder == user || at.usable.kind != Some(kind) {
         return Ok(true);
     }
     let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));

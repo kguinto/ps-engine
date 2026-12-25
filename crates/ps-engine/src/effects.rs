@@ -175,10 +175,10 @@ pub(crate) struct Hooks {
     /// A move is about to force its holder out: Showdown's `onDragOut`, run by the event
     /// runner (`drag.rs`). It says whether its holder may be forced out.
     pub drag_out: Option<crate::drag::DragOut>,
-    /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
-    /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
-    /// the move goes on to hit, having written why not.
-    pub try_hit: Option<TryHit>,
+    /// A move is about to hit its holder, or a Pokémon on its side or on the field:
+    /// Showdown's `onTryHit`, before type immunity, run by the event runner
+    /// (`try_hit.rs`).
+    pub try_hit: Option<crate::try_hit::TryHit>,
     /// The stats of its holder or a Pokémon beside it are about to change: Showdown's
     /// `onAllyTryBoost`. Called with the holder; the attempt names whose stats change.
     pub ally_try_boost: Option<TryBoost>,
@@ -417,11 +417,6 @@ pub(crate) type AfterSubDamage = fn(&mut Battle<'_>, PokemonId) -> Result<(), St
 
 /// How an effect reacts to the weather, called with its holder and the weather.
 pub(crate) type WeatherHook = fn(&mut Battle<'_>, PokemonId, Weather) -> Result<(), StepError>;
-
-/// Whether a move goes on to hit an effect's holder, called with the holder, the move
-/// and its user.
-pub(crate) type TryHit =
-    fn(&mut Battle<'_>, PokemonId, &Usable, PokemonId) -> Result<bool, StepError>;
 
 /// What an effect does once an attack has hurt its holder, and when.
 #[derive(Clone, Copy)]
