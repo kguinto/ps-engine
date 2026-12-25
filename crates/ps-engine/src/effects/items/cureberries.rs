@@ -11,14 +11,15 @@
 //! has passed the status on.
 //!
 //! Each status berry checks the status again as it's eaten, as Showdown's `onEat` does.
-//! The status berries share one hook table, which finds the berry by its holder's item:
-//! a berry eaten by someone else, as Bug Bite would, isn't ported.
+//! The status berries share one hook table, which finds the berry by its holder's item
+//! to know when to eat it, and by the berry eaten to know what to cure, as a berry can
+//! be eaten by a Pokémon that doesn't hold it, as Bug Bite's user does.
 
 use crate::after_set_status::AfterSetStatus;
 use crate::battle::Battle;
 use crate::conditions::At;
 use crate::effects::{Hook, Hooks};
-use crate::{PokemonId, StatusId};
+use crate::{ItemId, PokemonId, StatusId};
 
 /// The berries that cure a status, with the statuses each cures, by Showdown's id.
 const STATUS_BERRIES: [(&str, &[StatusId]); 5] = [
@@ -46,15 +47,17 @@ const STATUS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            if has_cured_status(battle, holder) {
-                battle.eat_item(holder)?;
+            if let Some(item) = battle.state.pokemon(holder).item()
+                && has_cured_status(battle, holder, item)
+            {
+                battle.eat_item(holder, holder)?;
             }
             Ok(())
         },
     }),
-    eat: Some(|battle, holder| {
-        if has_cured_status(battle, holder) {
-            battle.cure_status(holder);
+    eat: Some(|battle, eater, berry, _| {
+        if has_cured_status(battle, eater, berry) {
+            battle.cure_status(eater);
         }
         Ok(())
     }),
@@ -67,12 +70,12 @@ const PERSIM: Hooks = Hooks {
         priority: 0,
         run: |battle, holder| {
             if confused(battle, holder) {
-                battle.eat_item(holder)?;
+                battle.eat_item(holder, holder)?;
             }
             Ok(())
         },
     }),
-    eat: Some(|battle, holder| {
+    eat: Some(|battle, holder, _, _| {
         battle.end_condition(At::Volatile(holder, "confusion"));
         Ok(())
     }),
@@ -85,7 +88,7 @@ const LUM: Hooks = Hooks {
         priority: 0,
         run: |battle, holder| {
             if battle.state.pokemon(holder).status().is_some() || confused(battle, holder) {
-                battle.eat_item(holder)?;
+                battle.eat_item(holder, holder)?;
             }
             Ok(())
         },
@@ -93,11 +96,11 @@ const LUM: Hooks = Hooks {
     after_set_status: Some(AfterSetStatus {
         priority: -1,
         run: |battle, holder, _| {
-            battle.eat_item(holder)?;
+            battle.eat_item(holder, holder)?;
             Ok(())
         },
     }),
-    eat: Some(|battle, holder| {
+    eat: Some(|battle, holder, _, _| {
         battle.cure_status(holder);
         battle.end_condition(At::Volatile(holder, "confusion"));
         Ok(())
@@ -105,12 +108,12 @@ const LUM: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-/// Whether a Pokémon has the status its berry cures.
-fn has_cured_status(battle: &Battle<'_>, holder: PokemonId) -> bool {
-    let pokemon = battle.state.pokemon(holder);
-    let (Some(item), Some(status)) = (pokemon.item(), pokemon.status()) else {
+/// Whether a Pokémon has the status a berry cures.
+fn has_cured_status(battle: &Battle<'_>, pokemon: PokemonId, berry: ItemId) -> bool {
+    let Some(status) = battle.state.pokemon(pokemon).status() else {
         return false;
     };
+    let item = berry;
     STATUS_BERRIES
         .iter()
         .any(|(berry, cures)| *berry == item.as_str() && cures.contains(&status))
