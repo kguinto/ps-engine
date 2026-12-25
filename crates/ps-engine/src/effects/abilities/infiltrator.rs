@@ -19,7 +19,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             if let Some(active) = battle.active_move.as_mut() {
                 active.infiltrates = true;
             }
-            Ok(())
+            Ok(true)
         },
     }),
     ..Hooks::NONE

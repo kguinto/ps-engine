@@ -34,6 +34,12 @@
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
 //! `[spread]` and the positions it hit.
 //!
+//! A move used from inside another, as Sleep Talk uses one, goes through the same steps
+//! from its `ModifyMove` on ([`use_inner`], `called_move.rs`). Its `move` line ends
+//! `[from]` the move that called it, as does that of a move another moved up, as Round
+//! does its partner's (`prioritized.rs`); a locked move's ends `[from] lockedmove`.
+//! `ModifyMove` may stop a called move before its `move` line (`modify_move.rs`).
+//!
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
@@ -50,6 +56,7 @@ use crate::move_result;
 use crate::moves::{self, Usable};
 use crate::options;
 use crate::pp;
+use crate::prioritized::MovedUp;
 use crate::reach;
 use crate::recharge;
 use crate::scripted_target;
@@ -70,6 +77,10 @@ pub(crate) struct MoveAction {
     pub target: Option<Position>,
     /// Its user Mega Evolves first (`mega.rs`).
     pub mega: bool,
+    /// The move that moved it to the front of the turn's queue, as Round does its
+    /// partner's (`prioritized.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moved_up: Option<MovedUp>,
 }
 
 /// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move
@@ -118,7 +129,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         move_aborted::run(battle, user, position, id)?;
         return Ok(());
     }
-    let mut aim = aimed.map_or_else(
+    let aim = aimed.map_or_else(
         || targets::aim(battle, user, id, action.target, next_use),
         Ok,
     )?;
@@ -133,14 +144,49 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     battle.write_last_move(user, Some(id));
     lock_choice(battle, user, id);
-    let occurrence = battle.count_use(position, name);
+    // An action another move moved up, as Round does its partner's, comes from that
+    // move, unless the move is locked (`prioritized.rs`).
+    if let Some(moved_up) = action.moved_up.filter(|_| !locked) {
+        usable.source = Some(moved_up.by);
+        battle.inherit_ignored_abilities(moved_up.ignores_abilities);
+    }
+    let (usable, occurrence) =
+        use_inner(battle, usable, user, position, aim, action.target, locked)?;
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
+    // The `AfterMove` event is about the move used last, Showdown's active move, which
+    // is one used from inside this one, as by Sleep Talk, if there was one
+    // (`called_move.rs`).
+    let usable = battle.used_inside.take().unwrap_or(usable);
+    after_move::run(battle, after, user, &usable)?;
+    battle.resolve_move_faints()?;
+    Ok(())
+}
+
+/// Uses a move once it's sure to be used, from its `ModifyMove` to its hits: Showdown's
+/// `useMoveInner` from there on, which a move used from inside another goes through too
+/// (`called_move.rs`). `aim` is whom it's aimed at, `target` the position its user chose,
+/// if any, and `locked` whether it's a locked move, as a two-turn move's strike is. Gives
+/// the move as it ended up, and which use of it this is in the turn.
+pub(crate) fn use_inner(
+    battle: &mut Battle<'_>,
+    mut usable: Usable,
+    user: PokemonId,
+    position: Position,
+    mut aim: targets::Aim,
+    target: Option<Position>,
+    locked: bool,
+) -> Result<(Usable, u8), StepError> {
+    let id = usable.id;
+    let name = Effect::Move(id).name();
+    let occurrence = battle.count_use(position, name);
     let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
-    modify_move::run(battle, &mut usable, user, aim.targets.first().copied())?;
+    if !modify_move::run(battle, &mut usable, user, aim.targets.first().copied())? {
+        return Ok((usable, occurrence));
+    }
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.
     move_drawing::draw(battle, user, id, usable.kind, &mut aim);
-    write_move_line(battle, user, id, &aim, locked);
+    write_move_line(battle, user, &usable, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {
         pp::pressure(battle, &usable, user, &aim.targets)?;
@@ -148,7 +194,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
     // the like make their user faint before anything is hit.
-    let stopped = stopped_on_try(battle, &usable, user, &aim, action.target, try_move_name)?;
+    let stopped = stopped_on_try(battle, &usable, user, &aim, target, try_move_name)?;
     if let Some(result) = stopped {
         move_result::finish(battle, user, result);
     }
@@ -162,25 +208,18 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
     // A move with no target ends here, as does one that's stopped or fails its own check.
     if !goes_on || !move_checks::passes_own_check(battle, &usable, user, &aim.targets)? {
-        after_move::run(battle, after, user, &usable)?;
-        battle.resolve_move_faints()?;
-        return Ok(());
+        return Ok((usable, occurrence));
     }
 
     // A move such as Future Sight does something else instead of hitting, and has
     // worked unless it failed doing it.
     if let Some(instead) = usable.attack.and_then(|hooks| hooks.instead) {
         act_instead(battle, instead, user, id, aim.targets[0])?;
-        after_move::run(battle, after, user, &usable)?;
-        battle.resolve_move_faints()?;
-        return Ok(());
+        return Ok((usable, occurrence));
     }
 
     reach::run(battle, &mut usable, user, position, &aim, occurrence)?;
-
-    after_move::run(battle, after, user, &usable)?;
-    battle.resolve_move_faints()?;
-    Ok(())
+    Ok((usable, occurrence))
 }
 
 /// Runs what a move does instead of hitting (`AttackHooks::instead`), as its `onTry`: the
@@ -281,11 +320,12 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
 }
 
 /// Writes the `move` line, naming whom the move is aimed at, or `null` for nobody. A
-/// locked move's ends `[from] lockedmove`.
+/// locked move's ends `[from] lockedmove`, and one used from inside another, or moved up
+/// by another, ends `[from]` that move, as `[from] move: Sleep Talk`.
 fn write_move_line(
     battle: &mut Battle<'_>,
     user: PokemonId,
-    id: MoveId,
+    usable: &Usable,
     aim: &targets::Aim,
     locked: bool,
 ) {
@@ -294,12 +334,14 @@ fn write_move_line(
         .map_or(Arg::Text("null".into()), |shown| battle.pokemon_arg(shown));
     let mut args = vec![
         battle.pokemon_arg(user),
-        Arg::Effect(Effect::Move(id)),
+        Arg::Effect(Effect::Move(usable.id)),
         shown,
     ];
     if locked {
         let from = Effect::Condition(ConditionId::new("lockedmove").expect("a condition"));
         args.push(Arg::from_effect(from));
+    } else if let Some(source) = usable.source {
+        args.push(Arg::from_effect(Effect::Move(source)));
     }
     battle.add_move_line(args);
 }

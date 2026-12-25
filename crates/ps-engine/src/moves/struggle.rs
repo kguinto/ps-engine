@@ -59,9 +59,9 @@ fn announce(
     user: PokemonId,
     _: Option<PokemonId>,
     usable: &mut Usable,
-) -> Result<(), StepError> {
+) -> Result<bool, StepError> {
     battle.add_activate(user, Arg::Effect(Effect::Move(usable.id)));
-    Ok(())
+    Ok(true)
 }
 
 /// Takes Struggle's recoil from its user: a quarter of its maximum HP, rounded, at least

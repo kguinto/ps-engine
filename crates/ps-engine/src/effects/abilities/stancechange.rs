@@ -21,11 +21,11 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, _, user, _, usable| {
             let species = battle.patch.pokedex[battle.state.pokemon(user).species().data_id()];
             if species.base_species.as_deref().unwrap_or(&species.name) != "Aegislash" {
-                return Ok(());
+                return Ok(true);
             }
             let shield = usable.id.as_str() == "kingsshield";
             if usable.category == MoveCategory::Status && !shield {
-                return Ok(());
+                return Ok(true);
             }
             let wanted = if shield {
                 "Aegislash"
@@ -33,10 +33,11 @@ pub(super) const HOOKS: Hooks = Hooks {
                 "Aegislash-Blade"
             };
             if species.name == wanted {
-                return Ok(());
+                return Ok(true);
             }
             let forme = SpeciesId::new(&ps_data::to_id(wanted)).expect("Aegislash's formes exist");
-            forme_change::change_forme(battle, user, forme, None, FormeLasts::WhileOnField)
+            forme_change::change_forme(battle, user, forme, None, FormeLasts::WhileOnField)?;
+            Ok(true)
         },
     }),
     ..Hooks::NONE

@@ -16,9 +16,10 @@
 //!
 //! No ported handler run here can tie with another: the user's ability and the field's
 //! condition never tie, as their sub-orders differ, and only one field condition
-//! answers here. So the event has no roll name ([`Battle::run_untied_event`]). Gravity's
-//! and Throat Chop's `onModifyMove` stop a move another move calls, which nothing ported
-//! does. Some other effects' `onModifyMove`, which change the move without saying
+//! answers here. So the event has no roll name ([`Battle::run_untied_event`]). A handler
+//! may stop the move, as Gravity's and Throat Chop's stop a move another move calls
+//! (`called_move.rs`), which their `onBeforeMove` would have stopped had it been chosen:
+//! the move then ends with no `move` line. Some other effects' `onModifyMove`, which change the move without saying
 //! anything, are still worked out where the change matters, as a Choice item's lock
 //! (`use_move.rs`), King's Rock's flinch (`side_effects.rs`) and Mold Breaker's
 //! (`broken_abilities.rs`); allies' and foes' handlers, which no ported effect has,
@@ -41,16 +42,24 @@ pub(crate) struct ModifyMove {
     /// Showdown's `onModifyMovePriority`.
     pub priority: i8,
     /// Called with the effect's holder, the move's user, its target if it has one, and
-    /// the move, which it may change.
+    /// the move, which it may change. It says whether the move goes on: one that
+    /// doesn't has said why.
     pub run: ModifyMoveRun,
 }
 
 /// A [`ModifyMove`] hook's function.
-pub(crate) type ModifyMoveRun =
-    fn(&mut Battle<'_>, Bearer, PokemonId, Option<PokemonId>, &mut Usable) -> Result<(), StepError>;
+pub(crate) type ModifyMoveRun = fn(
+    &mut Battle<'_>,
+    Bearer,
+    PokemonId,
+    Option<PokemonId>,
+    &mut Usable,
+) -> Result<bool, StepError>;
 
 /// Runs the `ModifyType` and `ModifyMove` events for a move its user is about to use at
-/// `target`, if it has one: the move's own handlers, then everyone else's.
+/// `target`, if it has one: the move's own handlers, then everyone else's. Says whether
+/// the move goes on: everyone else's `ModifyMove` may stop it, having said why, but the
+/// move's own can't, as Showdown ignores what its `singleEvent` gives.
 ///
 /// # Errors
 ///
@@ -60,7 +69,7 @@ pub(crate) fn run(
     usable: &mut Usable,
     user: PokemonId,
     target: Option<PokemonId>,
-) -> Result<(), StepError> {
+) -> Result<bool, StepError> {
     modify_type::run_own(battle, usable, user)?;
     if let Some(own) = moves::events(usable.id).modify_move {
         let holder = Bearer::Pokemon(user);
@@ -68,7 +77,7 @@ pub(crate) fn run(
             Effect::Move(usable.id),
             holder,
             Handler::ModifyMove,
-            |battle| (own.run)(battle, holder, user, target, usable),
+            |battle| (own.run)(battle, holder, user, target, usable).map(|_| ()),
         )?;
     }
     modify_type::run_others(battle, usable, user)?;
@@ -85,8 +94,14 @@ pub(crate) fn run(
         Handler::ModifyMove,
         hook,
     ));
+    let mut goes_on = true;
     battle.run_untied_event(found, |battle, handler| {
-        (handler.hook)(battle, handler.holder, user, target, usable)?;
-        Ok(ControlFlow::Continue(()))
-    })
+        if (handler.hook)(battle, handler.holder, user, target, usable)? {
+            Ok(ControlFlow::Continue(()))
+        } else {
+            goes_on = false;
+            Ok(ControlFlow::Break(()))
+        }
+    })?;
+    Ok(goes_on)
 }

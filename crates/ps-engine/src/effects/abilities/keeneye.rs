@@ -29,6 +29,6 @@ pub(super) const IGNORE_EVASION: ModifyMove = ModifyMove {
     priority: 0,
     run: |_, _, _, _, usable| {
         usable.ignores_evasion = true;
-        Ok(())
+        Ok(true)
     },
 };

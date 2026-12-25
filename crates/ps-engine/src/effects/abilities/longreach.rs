@@ -13,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |_, _, _, _, usable| {
             usable.contact = false;
-            Ok(())
+            Ok(true)
         },
     }),
     ..Hooks::NONE

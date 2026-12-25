@@ -27,7 +27,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             if usable.ignored_immunity != IgnoredImmunity::All {
                 usable.ignored_immunity = IgnoredImmunity::NormalAndFighting;
             }
-            Ok(())
+            Ok(true)
         },
     }),
     ..Hooks::NONE

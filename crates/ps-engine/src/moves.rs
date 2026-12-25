@@ -13,7 +13,10 @@
 //! weather or switching asks, as Revival Blessing's and Chilly Reception's do, and Baton
 //! Pass's and Shed Tail's switches pass things on to the Pokémon that comes in
 //! (`self_switch.rs`). A ported move can also act before any move is used in the turn
-//! (`priority_charge.rs`), and say something as its user goes to use it. Attacks with no
+//! (`priority_charge.rs`), say something as its user goes to use it, use another move
+//! from inside itself, as Sleep Talk does (`called_move.rs`), move up another Pokémon's
+//! action, as Round does (`prioritized.rs`), and be usable while asleep, as Snore is
+//! (`conditions/sleep.rs`). Attacks with no
 //! code are used if they hit one Pokémon or everyone next to their user, once or 2 to 5
 //! times, with nothing more than damage, draining, recoil, changes to the user's stats,
 //! switching the user out, as U-turn does, forcing the target out, breaking protection,
@@ -104,12 +107,15 @@ pub(crate) mod reflect;
 mod rest;
 pub(crate) mod revivalblessing;
 mod roleplay;
+mod round;
 pub(crate) mod safeguard;
 mod shedtail;
 mod shellsidearm;
 mod side_condition;
 mod simplebeam;
 mod skillswap;
+mod sleeptalk;
+mod snore;
 mod spite;
 pub(crate) mod stealthrock;
 mod steelbeam;
@@ -323,6 +329,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "shedtail" => shedtail::HOOKS,
         "simplebeam" => simplebeam::HOOKS,
         "skillswap" => skillswap::HOOKS,
+        "sleeptalk" => sleeptalk::HOOKS,
         "spite" => spite::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
         "stuffcheeks" => stuffcheeks::HOOKS,
@@ -393,7 +400,9 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "poltergeist" => poltergeist::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
         "ragefist" => ragefist::HOOKS,
+        "round" => round::HOOKS,
         "shellsidearm" => shellsidearm::HOOKS,
+        "snore" => snore::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,

@@ -67,7 +67,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
                 battle.add(LineKind::CureStatus, args);
                 battle.clear_status(user);
             }
-            Ok(())
+            Ok(true)
         },
     }),
     after_move_secondary: Some(AfterMoveSecondary {

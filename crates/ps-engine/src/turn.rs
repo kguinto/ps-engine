@@ -49,8 +49,8 @@ use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     Choices, Effect, LineKind, Moment, PokemonId, Position, Question, StepError, before_turn, drag,
-    emergency_exit, end_of_turn, mega, move_priority, moves, next_turn, priority_charge,
-    self_switch, speed, switch_in,
+    emergency_exit, end_of_turn, mega, move_priority, moves, next_turn, prioritized,
+    priority_charge, self_switch, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -208,7 +208,17 @@ pub(crate) fn play_moves(
             kept = Some(order[1..].to_vec());
             continue;
         }
+        battle.queue = order[1..]
+            .iter()
+            .filter_map(|at| {
+                actions
+                    .iter()
+                    .find(|(action, _)| battle.state.position(action.user) == Some(*at))
+            })
+            .map(|(action, _)| *action)
+            .collect();
         use_move::run(battle, action)?;
+        prioritized::carry_over(battle, &mut actions);
         drag::run(battle)?;
         // A move can cancel others still to come, as Gravity does a Pokémon's in the air.
         actions.retain(|(action, _)| battle.pending.contains(&action.user));
@@ -275,15 +285,19 @@ pub(crate) fn switch_order(
 }
 
 /// The moves still to come in the order they'll be used, as Showdown sorts its queue:
-/// by priority with its fraction, then by Speed.
+/// one another move moved up first (`prioritized.rs`), then by priority with its
+/// fraction, then by Speed.
 pub(crate) fn order(
     battle: &mut Battle<'_>,
     actions: &[(MoveAction, i8)],
 ) -> Result<Vec<Position>, StepError> {
     let name = battle.count_moment(Question::MoveOrder);
+    let (moved_up, actions): (Vec<_>, Vec<_>) = actions
+        .iter()
+        .partition(|(action, _)| action.moved_up.is_some());
     let keyed = actions
         .iter()
-        .map(|&(action, fraction)| {
+        .map(|&&(action, fraction)| {
             let position = position(battle, action.user);
             // Recharge has priority 0.
             let (priority, what) = match action.id {
@@ -302,7 +316,12 @@ pub(crate) fn order(
             Ok(what.map_or(ranked, |what| ranked.of(what)))
         })
         .collect::<Result<_, StepError>>()?;
-    battle.speed_sort(keyed, name)
+    let mut order: Vec<Position> = moved_up
+        .iter()
+        .map(|(action, _)| position(battle, action.user))
+        .collect();
+    order.extend(battle.speed_sort(keyed, name)?);
+    Ok(order)
 }
 
 fn position(battle: &Battle<'_>, id: PokemonId) -> Position {

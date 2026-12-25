@@ -203,6 +203,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         parental_bond: false,
         added_secondaries: Vec::new(),
         allies: Vec::new(),
+        source: None,
     };
     battle.start_landing_move(source, id(), infiltrates);
     let name = Effect::Move(id()).name();
