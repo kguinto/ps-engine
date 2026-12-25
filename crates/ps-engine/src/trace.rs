@@ -361,6 +361,8 @@ pub enum Handler {
     /// The Speed of the effect's holder, or of a Pokémon on its side, is worked out:
     /// `onModifySpe`.
     ModifySpe,
+    /// The weight of the effect's holder is worked out: `onModifyWeight`.
+    ModifyWeight,
     /// A move checks whether it can be used at all: `onTry`.
     Try,
     /// The effect's holder has just lost its item: `onAfterUseItem`.
@@ -522,6 +524,7 @@ impl Handler {
             Self::RedirectTarget => "onRedirectTarget",
             Self::Immunity => "onImmunity",
             Self::ModifySpe => "onModifySpe",
+            Self::ModifyWeight => "onModifyWeight",
             Self::Try => "onTry",
             Self::AfterUseItem => "onAfterUseItem",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",

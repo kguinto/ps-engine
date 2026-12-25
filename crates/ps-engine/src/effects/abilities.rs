@@ -52,6 +52,7 @@ mod guarddog;
 mod guts;
 mod healer;
 mod heatproof;
+mod heavymetal;
 mod hugepower;
 mod hungerswitch;
 mod hustle;
@@ -67,6 +68,7 @@ mod intimidate;
 mod ironfist;
 mod justified;
 mod keeneye;
+mod lightmetal;
 mod lightningrod;
 mod limber;
 mod liquidvoice;
@@ -244,6 +246,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "guts" => guts::HOOKS,
         "healer" => healer::HOOKS,
         "heatproof" => heatproof::HOOKS,
+        "heavymetal" => heavymetal::HOOKS,
         "hugepower" => hugepower::HOOKS,
         "hungerswitch" => hungerswitch::HOOKS,
         "hustle" => hustle::HOOKS,
@@ -259,6 +262,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "ironfist" => ironfist::HOOKS,
         "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
+        "lightmetal" => lightmetal::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "limber" => limber::HOOKS,
         "liquidvoice" => liquidvoice::HOOKS,
