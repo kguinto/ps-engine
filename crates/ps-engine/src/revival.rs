@@ -4,10 +4,11 @@
 //! Showdown asks with a switch request for the user's slot (`self_switch.rs`), and reads
 //! the answer as a switch, slot by slot as in any switch request (`replacements.rs`): a
 //! switch passes over the partner's slot, which isn't asked, and the partner's slot may
-//! also be named with `pass` in its place, as in `switch 3, pass` from the left slot. A
-//! choice after the user's slot's is one too many. The choice has to name a Pokémon of
-//! the side's that has fainted; one that hasn't is refused as invalid. `default` picks
-//! the first that has fainted, in the lineup's order.
+//! also be named with `pass` in its place, as in `switch 3, pass` from the left slot.
+//! After the user's slot only `pass` can follow; anything else there is one choice too
+//! many. The choice has to name a Pokémon of the side's that has fainted; one that hasn't
+//! is refused as invalid. `default` picks the first that has fainted, in the lineup's
+//! order.
 //!
 //! The mark Revival Blessing put on its user's slot comes off once the Pokémon is
 //! revived, as in Showdown (`moves/revivalblessing.rs`).
