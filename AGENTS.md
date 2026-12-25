@@ -131,7 +131,8 @@ base no longer does, or if something verified there no longer is.
   option with Showdown's odds, and takes a predictable default unless the
   caller sets it, so a caller can replay the turn with the result it chooses.
   Parity checks still set Showdown's own pick by name, so the harness has to
-  name it too.
+  give it the same name. A random pick isn't something unsupported: code that
+  still stops at one is to be fixed, not copied.
 - **Roll names are unstable until the first release.** Saved data refers to
   them, so rename or remove one only on purpose, and say why in a
   `## Roll names changed` section of the PR body (CI fails without it). CI reads
