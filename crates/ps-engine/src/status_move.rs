@@ -2,8 +2,9 @@
 //! decided which those are (`use_move.rs`): Showdown's `spreadMoveHit` for a status move.
 //!
 //! First the move's own check that it can hit (`onTryHit`), at the first target only,
-//! as Showdown does: no spread move has one. Then each target behind a substitute that
-//! the move doesn't get past is taken out, with a `-fail` for each (`moves/substitute.rs`).
+//! as Showdown does: no spread move has one. Then Showdown's `TryPrimaryHit` event runs
+//! for each target (`try_primary_hit.rs`): a target behind a substitute that the move
+//! doesn't get past is taken out, with a `-fail` for each (`moves/substitute.rs`).
 //! Only then does the move act on each target left, in order: it changes stats, heals,
 //! gives a status, forces the target out, or does what its code does. So a spread move
 //! such as Sweet Scent says it failed against a substitute before it lowers the other
@@ -13,15 +14,19 @@
 //! the battle instead (`moves.rs`): Showdown forces targets out only after it has acted
 //! on all of them, which this doesn't do.
 
+use std::borrow::Cow;
+
 use crate::arithmetic::round_fraction;
 use crate::attack;
 use crate::battle::Battle;
+use crate::damage::Hit;
 use crate::drag;
 use crate::moves::{self, Usable};
 use crate::set_status::Outcome;
 use crate::targets;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, LineKind, PokemonId, StepError, Tag};
+use crate::try_primary_hit::{self, Struck};
+use crate::{Arg, Effect, Handler, LineKind, PokemonId, Position, StepError, Tag};
 
 /// What a status move does to the targets it reached, in the move's `occurrence`th use
 /// this turn. It fails if its own check that it can hit says no, as Showdown's
@@ -30,7 +35,9 @@ pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,
+    position: Position,
     reached: &[PokemonId],
+    spread: bool,
     occurrence: u8,
 ) -> Result<(), StepError> {
     let Some(&first) = reached.first() else {
@@ -47,12 +54,28 @@ pub(crate) fn run(
     if targets::at_field_or_side(usable.data.target) {
         return apply(battle, usable, user, first, occurrence);
     }
+    // Showdown's `TryPrimaryHit`, target by target, where a substitute makes the move
+    // fail at its holder.
+    let effect = Effect::Move(usable.id).name();
     let mut hit = Vec::with_capacity(reached.len());
     for &target in reached {
-        if moves::substitute::hits_substitute(battle, usable, user, target) {
-            fail(battle, user)?;
-        } else {
-            hit.push(target);
+        let event = Hit {
+            usable,
+            user,
+            target,
+            spread,
+            bond_again: false,
+            moment: attack::moment(battle, position, effect, user, target, None),
+            occurrence,
+        };
+        match try_primary_hit::run(battle, &event)? {
+            Struck::Target => hit.push(target),
+            Struck::Failed => {}
+            Struck::Substitute => {
+                return Err(StepError::Unported(Cow::Borrowed(
+                    "a status move that hits a substitute in `TryPrimaryHit`",
+                )));
+            }
         }
     }
     for target in hit {
@@ -61,8 +84,9 @@ pub(crate) fn run(
     Ok(())
 }
 
-/// Says the move failed: `-fail`, and `[still]` on its `move` line.
-fn fail(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
+/// Says the move failed: `-fail`, and `[still]` on its `move` line, as when it fails at
+/// a substitute (`moves/substitute.rs`).
+pub(crate) fn fail(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
     battle.add_fail(user);
     battle.attr_last_move(Tag::Still, None)
 }
