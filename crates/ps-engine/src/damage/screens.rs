@@ -27,7 +27,7 @@ pub(crate) fn weaken(
 ) -> Option<Modifier> {
     let on_its_side = holder == Bearer::Side(hit.target.side);
     if !on_its_side
-        || hit.usable.data.category != category
+        || hit.usable.category != category
         || hit.user == hit.target
         || landed.crit
         || battle.move_infiltrates()

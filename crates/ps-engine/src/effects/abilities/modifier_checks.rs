@@ -44,7 +44,8 @@ pub(super) fn plus_or_minus(battle: &Battle<'_>, holder: PokemonId) -> Option<Mo
 }
 
 /// Whether it's sunny, for Chlorophyll, Solar Power and Harvest. Showdown asks the holder's
-/// `effectiveWeather`, which only Utility Umbrella changes, and that isn't in Champions.
+/// `effectiveWeather`, which Cloud Nine changes (`effective_weather.rs`), and Utility
+/// Umbrella, which isn't in Champions.
 pub(super) fn sunny(battle: &Battle<'_>) -> bool {
-    battle.state.field().weather_is(Weather::SunnyDay)
+    battle.weather_in_effect(Weather::SunnyDay)
 }

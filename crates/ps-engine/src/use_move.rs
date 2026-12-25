@@ -136,7 +136,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let occurrence = battle.count_use(position, name);
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
     let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
-    modify_move::run(battle, &mut usable, user)?;
+    modify_move::run(battle, &mut usable, user, aim.targets.first().copied())?;
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.
     move_drawing::draw(battle, user, id, usable.kind, &mut aim);

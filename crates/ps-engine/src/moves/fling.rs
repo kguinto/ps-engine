@@ -98,6 +98,7 @@ pub(super) fn prepare_hit(
     battle: &mut Battle<'_>,
     user: PokemonId,
     usable: &mut Usable,
+    _: Option<PokemonId>,
     _: u8,
 ) -> Result<bool, StepError> {
     // Showdown's `ignoringItem(true)`, which gives the same answer here.

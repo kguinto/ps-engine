@@ -40,6 +40,7 @@ t3:p1a:phantomforce:move-aborted:effect-order
 t3:p1a:nastyplot:before-move:effect-order
 t3:p2a:airballoon:after-use-item:effect-order
 t3:p2a:sitrusberry:try-eat-item:effect-order
+t3:p1a:drain:try-heal:effect-order
 t3:p1a:explosion:try-move:effect-order
 t3:p2a:slp:set-status:effect-order
 t3:p2a:confusion#2:try-add-volatile:effect-order
@@ -116,6 +117,7 @@ t3:p1a:harvest:activates
 t3:p1a:magician:effect-order
 t0:p1a:trace:target
 t3:p2a:bulletseed:p1a:hit2:focusband
+t3:hp-loss-p2a:focusband
 
 # Moves
 t3:p1a:acupressure:stat

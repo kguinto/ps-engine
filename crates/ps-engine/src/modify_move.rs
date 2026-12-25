@@ -40,13 +40,17 @@ use crate::{Effect, Handler, PokemonId, StepError};
 pub(crate) struct ModifyMove {
     /// Showdown's `onModifyMovePriority`.
     pub priority: i8,
-    /// Called with the effect's holder, the move's user and the move, which it may
-    /// change.
-    pub run: fn(&mut Battle<'_>, Bearer, PokemonId, &mut Usable) -> Result<(), StepError>,
+    /// Called with the effect's holder, the move's user, its target if it has one, and
+    /// the move, which it may change.
+    pub run: ModifyMoveRun,
 }
 
-/// Runs the `ModifyType` and `ModifyMove` events for a move its user is about to use: the
-/// move's own handlers, then everyone else's.
+/// A [`ModifyMove`] hook's function.
+pub(crate) type ModifyMoveRun =
+    fn(&mut Battle<'_>, Bearer, PokemonId, Option<PokemonId>, &mut Usable) -> Result<(), StepError>;
+
+/// Runs the `ModifyType` and `ModifyMove` events for a move its user is about to use at
+/// `target`, if it has one: the move's own handlers, then everyone else's.
 ///
 /// # Errors
 ///
@@ -55,6 +59,7 @@ pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &mut Usable,
     user: PokemonId,
+    target: Option<PokemonId>,
 ) -> Result<(), StepError> {
     modify_type::run_own(battle, usable, user)?;
     if let Some(own) = moves::events(usable.id).modify_move {
@@ -63,7 +68,7 @@ pub(crate) fn run(
             Effect::Move(usable.id),
             holder,
             Handler::ModifyMove,
-            |battle| (own.run)(battle, holder, user, usable),
+            |battle| (own.run)(battle, holder, user, target, usable),
         )?;
     }
     modify_type::run_others(battle, usable, user)?;
@@ -81,7 +86,7 @@ pub(crate) fn run(
         hook,
     ));
     battle.run_untied_event(found, |battle, handler| {
-        (handler.hook)(battle, handler.holder, user, usable)?;
+        (handler.hook)(battle, handler.holder, user, target, usable)?;
         Ok(ControlFlow::Continue(()))
     })
 }

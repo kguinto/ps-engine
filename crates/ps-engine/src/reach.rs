@@ -59,7 +59,7 @@ fn hit(
     if reached.is_empty() {
         move_result::finish(battle, user, none_reached);
     }
-    if usable.data.category == MoveCategory::Status {
+    if usable.category == MoveCategory::Status {
         if !reached.is_empty() {
             move_result::finish(battle, user, MoveResult::StatusMoveReached);
         }
@@ -129,7 +129,8 @@ fn reach(
         occurrence,
         question: Question::Accuracy,
     };
-    let prepared = prepare_hit::run(battle, usable, user, spread, occurrence)?;
+    let first = aim.targets.first().copied();
+    let prepared = prepare_hit::run(battle, usable, user, first, spread, occurrence)?;
     let (reached, failed_somewhere) = if !prepared {
         (Vec::new(), true)
     } else if targets::at_field_or_side(usable.data.target) {

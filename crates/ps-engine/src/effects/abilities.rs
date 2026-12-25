@@ -20,6 +20,7 @@ mod blaze;
 mod cheekpouch;
 mod chlorophyll;
 mod clearbody;
+mod cloudnine;
 mod competitive;
 mod compoundeyes;
 mod contact_status;
@@ -37,6 +38,7 @@ mod dragonize;
 mod dragonsmaw;
 mod drizzle;
 mod drought;
+mod dryskin;
 mod effectspore;
 mod electricsurge;
 mod electromorphosis;
@@ -64,6 +66,7 @@ mod hospitality;
 mod hugepower;
 mod hungerswitch;
 mod hustle;
+mod hydration;
 mod hypercutter;
 mod icebody;
 mod illuminate;
@@ -77,11 +80,14 @@ mod ironfist;
 mod justified;
 mod keeneye;
 mod klutz;
+mod leafguard;
 mod lightmetal;
 mod lightningrod;
 mod limber;
+mod liquidooze;
 mod liquidvoice;
 mod longreach;
+mod magicguard;
 mod magician;
 mod magmaarmor;
 mod marvelscale;
@@ -115,6 +121,7 @@ mod punkrock;
 mod purepower;
 mod purifyingsalt;
 mod quickfeet;
+mod raindish;
 mod raise_when_hit;
 mod rattled;
 mod receiver;
@@ -125,6 +132,7 @@ mod rivalry;
 mod rockhead;
 mod roughskin;
 mod sandforce;
+mod sandrush;
 mod sandspit;
 mod sandstream;
 mod sandveil;
@@ -139,6 +147,7 @@ mod shielddust;
 mod simple;
 mod skilllink;
 mod slowstart;
+mod slushrush;
 mod sniper;
 mod snowcloak;
 mod snowwarning;
@@ -227,6 +236,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "cheekpouch" => cheekpouch::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
+        "cloudnine" => cloudnine::HOOKS,
         "competitive" => competitive::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,
@@ -243,6 +253,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
+        "dryskin" => dryskin::HOOKS,
         "effectspore" => effectspore::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "electromorphosis" => electromorphosis::HOOKS,
@@ -270,6 +281,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hugepower" => hugepower::HOOKS,
         "hungerswitch" => hungerswitch::HOOKS,
         "hustle" => hustle::HOOKS,
+        "hydration" => hydration::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "icebody" => icebody::HOOKS,
         "illuminate" => illuminate::HOOKS,
@@ -283,11 +295,14 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
         "klutz" => klutz::HOOKS,
+        "leafguard" => leafguard::HOOKS,
         "lightmetal" => lightmetal::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "limber" => limber::HOOKS,
+        "liquidooze" => liquidooze::HOOKS,
         "liquidvoice" => liquidvoice::HOOKS,
         "longreach" => longreach::HOOKS,
+        "magicguard" => magicguard::HOOKS,
         "magician" => magician::HOOKS,
         "magmaarmor" => magmaarmor::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
@@ -318,6 +333,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "purepower" => purepower::HOOKS,
         "purifyingsalt" => purifyingsalt::HOOKS,
         "quickfeet" => quickfeet::HOOKS,
+        "raindish" => raindish::HOOKS,
         "rattled" => rattled::HOOKS,
         "receiver" => receiver::HOOKS,
         "reckless" => reckless::HOOKS,
@@ -327,6 +343,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
+        "sandrush" => sandrush::HOOKS,
         "sandspit" => sandspit::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "sandveil" => sandveil::HOOKS,
@@ -341,6 +358,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "simple" => simple::HOOKS,
         "skilllink" => skilllink::HOOKS,
         "slowstart" => slowstart::HOOKS,
+        "slushrush" => slushrush::HOOKS,
         "sniper" => sniper::HOOKS,
         "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,

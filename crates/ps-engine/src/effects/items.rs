@@ -5,6 +5,7 @@
 mod adrenalineorb;
 mod airballoon;
 mod assaultvest;
+mod bigroot;
 mod brightpowder;
 mod categoryboosters;
 mod choiceband;
@@ -12,6 +13,7 @@ mod choicescarf;
 mod choicespecs;
 mod cureberries;
 mod expertbelt;
+mod focusband;
 mod focussash;
 mod ironball;
 mod kingsrock;
@@ -53,12 +55,14 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "adrenalineorb" => adrenalineorb::HOOKS,
         "airballoon" => airballoon::HOOKS,
         "assaultvest" => assaultvest::HOOKS,
+        "bigroot" => bigroot::HOOKS,
         "brightpowder" => brightpowder::HOOKS,
         "choiceband" => choiceband::HOOKS,
         "choicescarf" => choicescarf::HOOKS,
         "choicespecs" => choicespecs::HOOKS,
         "expertbelt" => expertbelt::HOOKS,
         "flameorb" => orbs::FLAME_ORB,
+        "focusband" => focusband::HOOKS,
         "focussash" => focussash::HOOKS,
         "ironball" => ironball::HOOKS,
         "kingsrock" => kingsrock::HOOKS,

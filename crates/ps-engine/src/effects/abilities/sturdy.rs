@@ -25,7 +25,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     damage: Some(Damage {
         priority: -30,
-        run: |battle, holder, amount, cause| {
+        run: |battle, holder, amount, cause, _| {
             let pokemon = battle.state.pokemon(holder);
             let (hp, max) = (pokemon.hp(), pokemon.stats().hp);
             // Only a move's hit, or a confused Pokémon hurting itself.

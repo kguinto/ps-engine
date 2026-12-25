@@ -57,7 +57,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     modify_move: Some(ModifyMove {
         priority: 0,
-        run: |battle, _, user, usable| {
+        run: |battle, _, user, _, usable| {
             if usable.data.flags.contains(&MoveFlag::Defrost) {
                 let args = vec![
                     battle.pokemon_arg(user),
@@ -83,7 +83,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
         order: None,
         run: |battle, holder, hit, _| {
             let usable = hit.usable;
-            if usable.kind == Some(TypeName::Fire) && usable.data.category != MoveCategory::Status {
+            if usable.kind == Some(TypeName::Fire) && usable.category != MoveCategory::Status {
                 battle.cure_status(holder);
             }
             Ok(())

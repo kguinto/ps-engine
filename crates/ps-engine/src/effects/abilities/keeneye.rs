@@ -27,7 +27,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 /// Its `onModifyMove`, which Illuminate shares: the move ignores its targets' evasion.
 pub(super) const IGNORE_EVASION: ModifyMove = ModifyMove {
     priority: 0,
-    run: |_, _, _, usable| {
+    run: |_, _, _, _, usable| {
         usable.ignores_evasion = true;
         Ok(())
     },

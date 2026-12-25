@@ -23,14 +23,16 @@
 //! `t3:end-10:effect-order`. The number is the step of the end of the turn, as
 //! numbered by Showdown. The effects that can change how much HP a Pokémon is about
 //! to lose are named after its position, counting each time in the turn:
-//! `t3:hp-loss-p2a#2:effect-order`. Those that disable a Pokémon's moves as the turn
+//! `t3:hp-loss-p2a#2:effect-order`, and so is Focus Band's roll then:
+//! `t3:hp-loss-p2a:focusband`. Those that disable a Pokémon's moves as the turn
 //! starts are named after its position too: `t3:disable-move-p1a:effect-order`, and
 //! so are those that trap it, or might: `t3:trap-pokemon-p1a:effect-order`,
 //! `t3:maybe-trap-pokemon-p1a:effect-order`. Ties within an effect are named after it
 //! and its part: `t3:p1a:bulletseed:after-hits:effect-order`, or
 //! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once an
 //! item has been used, `t3:p2a:sitrusberry:try-eat-item:effect-order` for those that
-//! may stop a berry being eaten, `t3:p1a:explosion:try-move:effect-order` for those
+//! may stop a berry being eaten, `t3:p1a:drain:try-heal:effect-order` for those that may
+//! change how much a Pokémon is healed, named after it and what heals it, `t3:p1a:explosion:try-move:effect-order` for those
 //! that check whether a move can be used,
 //! `t3:p1a:matchagotcha:after-move-secondary:effect-order` for those of an attack's
 //! targets that react once it's done, or `t3:p2a:slp:set-status:effect-order` and
@@ -156,6 +158,11 @@ pub enum Stage {
     /// it, as Unnerve does: `t3:p2a:sitrusberry:try-eat-item:effect-order`. The effect is
     /// the berry, and its user is whoever eats it.
     TryEatItem,
+    /// As a Pokémon is about to be healed, when its effects and those of whoever heals it
+    /// may change how much, as Big Root and Liquid Ooze do: Showdown's `TryHeal`.
+    /// `t3:p1a:drain:try-heal:effect-order`. The effect is what heals, and its user is
+    /// the Pokémon to be healed.
+    TryHeal,
     /// After the move's `move` line, as effects such as Damp check whether it can be
     /// used: Showdown's `TryMove`. `t3:p1a:explosion:try-move:effect-order`.
     TryMove,
@@ -428,6 +435,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::BeforeMove) => f.write_str(":before-move")?,
             Some(Stage::AfterUseItem) => f.write_str(":after-use-item")?,
             Some(Stage::TryEatItem) => f.write_str(":try-eat-item")?,
+            Some(Stage::TryHeal) => f.write_str(":try-heal")?,
             Some(Stage::TryMove) => f.write_str(":try-move")?,
             Some(Stage::SetStatus) => f.write_str(":set-status")?,
             Some(Stage::TryAddVolatile) => f.write_str(":try-add-volatile")?,
@@ -515,6 +523,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "before-move" => Some(Stage::BeforeMove),
             "after-use-item" => Some(Stage::AfterUseItem),
             "try-eat-item" => Some(Stage::TryEatItem),
+            "try-heal" => Some(Stage::TryHeal),
             "try-move" => Some(Stage::TryMove),
             "set-status" => Some(Stage::SetStatus),
             "try-add-volatile" => Some(Stage::TryAddVolatile),

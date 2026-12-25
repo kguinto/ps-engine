@@ -163,7 +163,8 @@ impl Battle<'_> {
         if self.ability_suppressed(pokemon) {
             return Ok(());
         }
-        let Some(start) = effects::ability(ability).and_then(|hooks| hooks.switch_in) else {
+        let start = effects::ability(ability).and_then(|hooks| hooks.start.or(hooks.switch_in));
+        let Some(start) = start else {
             return Ok(());
         };
         let effect = Effect::Ability(ability);

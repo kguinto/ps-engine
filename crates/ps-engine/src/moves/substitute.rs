@@ -212,7 +212,7 @@ fn take_hit(
     if !hits_substitute(battle, usable, hit.user, holder) {
         return Ok(Struck::Target);
     }
-    if usable.data.category == MoveCategory::Status {
+    if usable.category == MoveCategory::Status {
         status_move::fail(battle, hit.user)?;
         return Ok(Struck::Failed);
     }
@@ -231,7 +231,7 @@ fn take_hit(
         && taken > 0
     {
         let healed = (taken * numerator).div_ceil(denominator);
-        drain_and_recoil::drain(battle, hit.user, healed, hit.target);
+        drain_and_recoil::drain(battle, hit.user, healed, hit.target)?;
     }
     after_sub_damage(battle, hit)?;
     Ok(Struck::Substitute)

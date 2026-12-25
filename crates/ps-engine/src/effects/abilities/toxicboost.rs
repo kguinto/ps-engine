@@ -19,7 +19,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                 battle.state.pokemon(hit.user).status(),
                 Some(StatusId::Psn | StatusId::Tox)
             );
-            let physical = hit.usable.data.category == MoveCategory::Physical;
+            let physical = hit.usable.category == MoveCategory::Physical;
             Ok((poisoned && physical).then_some(Modifier::DOUBLE))
         },
     }),

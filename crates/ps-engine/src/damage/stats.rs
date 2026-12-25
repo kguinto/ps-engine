@@ -38,6 +38,7 @@ use super::steps::{Step, Steps, changed};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::boosts::Boosts;
+use crate::conditions::Weather;
 use crate::effects::{Hooks, ModifyStat};
 use crate::event_runner;
 use crate::modify_boost::{self, Active};
@@ -52,7 +53,7 @@ use crate::{
 fn listed_attacking(hit: &Hit<'_>) -> StatIdExceptHp {
     let data = hit.usable.data;
     data.override_offensive_stat
-        .unwrap_or(if data.category == MoveCategory::Physical {
+        .unwrap_or(if hit.usable.category == MoveCategory::Physical {
             StatIdExceptHp::Atk
         } else {
             StatIdExceptHp::Spa
@@ -74,7 +75,7 @@ fn attacking(battle: &Battle<'_>, hit: &Hit<'_>) -> StatIdExceptHp {
 fn defending(hit: &Hit<'_>) -> StatIdExceptHp {
     let data = hit.usable.data;
     data.override_defensive_stat
-        .unwrap_or(if data.category == MoveCategory::Physical {
+        .unwrap_or(if hit.usable.category == MoveCategory::Physical {
             StatIdExceptHp::Def
         } else {
             StatIdExceptHp::Spd
@@ -171,7 +172,7 @@ pub(super) fn attack_stat(
     // Defense: `getDamage` sets the stat back to Attack or Special Attack before the
     // event. So nothing that changes Defense, such as snow, applies to it. The target's
     // effects can change it too, as Thick Fat does.
-    let asked: [Asked; 2] = if data.category == MoveCategory::Physical {
+    let asked: [Asked; 2] = if hit.usable.category == MoveCategory::Physical {
         [
             (hit.user, Handler::ModifyAtk, |hooks| hooks.modify_atk),
             (hit.target, Handler::SourceModifyAtk, |hooks| {
@@ -190,7 +191,7 @@ pub(super) fn attack_stat(
     // as Showdown's `onModifyAtk` for it returns `this.modify(atk, 1.5)`, so it's applied
     // first, whatever its priority.
     let hustled =
-        data.category == MoveCategory::Physical && battle.ability_works(hit.user, "hustle");
+        hit.usable.category == MoveCategory::Physical && battle.ability_works(hit.user, "hustle");
     let before = if hustled {
         Modifier::ONE_AND_A_HALF.apply(value)
     } else {
@@ -267,11 +268,7 @@ pub(super) fn defense_stat(
         let raw = stat_at(battle, hit.target, stat, 0);
         steps.push(Step::new("defense-stat", Some(raw), value).at_stage(stage));
     }
-    let weather = battle
-        .state
-        .field()
-        .weather()
-        .map(|w| w.condition().condition());
+    let weather = battle.effective_weather().map(Weather::condition);
     let raised = |condition: &str, kind, which| {
         weather == ConditionId::new(condition) && target.types().contains(&kind) && stat == which
     };

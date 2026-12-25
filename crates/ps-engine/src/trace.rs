@@ -385,6 +385,9 @@ pub enum Handler {
     TakeItem,
     /// The effect's holder is about to be healed: `onTryHeal`.
     TryHeal,
+    /// Someone is about to be healed by something the effect's holder is the source of:
+    /// `onSourceTryHeal`.
+    SourceTryHeal,
     /// A move hit the substitute of the effect's holder: `onAfterSubDamage`.
     AfterSubDamage,
     /// The moves of the effect's holder are checked for being disabled as the turn
@@ -417,6 +420,8 @@ pub enum Handler {
     /// The effect's holder or an ally attacks, and the power is worked out:
     /// `onAllyBasePower`.
     AllyBasePower,
+    /// The effect's holder is attacked, and the power is worked out: `onSourceBasePower`.
+    SourceBasePower,
     /// The effect's holder attacks, and the same-type bonus is worked out:
     /// `onModifySTAB`.
     ModifyStab,
@@ -536,6 +541,7 @@ impl Handler {
             Self::Eat => "onEat",
             Self::TakeItem => "onTakeItem",
             Self::TryHeal => "onTryHeal",
+            Self::SourceTryHeal => "onSourceTryHeal",
             Self::AfterSubDamage => "onAfterSubDamage",
             Self::DisableMove => "onDisableMove",
             Self::FoeDisableMove => "onFoeDisableMove",
@@ -548,6 +554,7 @@ impl Handler {
             Self::BasePower => "onBasePower",
             Self::AnyBasePower => "onAnyBasePower",
             Self::AllyBasePower => "onAllyBasePower",
+            Self::SourceBasePower => "onSourceBasePower",
             Self::ModifyStab => "onModifySTAB",
             Self::ModifyAtk => "onModifyAtk",
             Self::ModifySpA => "onModifySpA",

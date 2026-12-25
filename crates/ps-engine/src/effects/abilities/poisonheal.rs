@@ -14,7 +14,7 @@ use crate::{AbilityId, Effect};
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
         priority: 1,
-        run: |battle, holder, amount, cause| {
+        run: |battle, holder, amount, cause, _| {
             let DamageCause::Effect(Effect::Condition(id)) = cause else {
                 return Ok(Some(amount));
             };

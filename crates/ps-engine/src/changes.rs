@@ -28,10 +28,21 @@ const LONGER_TURNS: u8 = 8;
 /// What heals a Pokémon, as a heal's line names it.
 #[derive(Clone, Copy)]
 pub(crate) enum HealedBy {
-    /// A move, ability or item: `[from] item: Sitrus Berry`.
+    /// A move, ability, item or shared condition: `[from] item: Sitrus Berry`, or
+    /// `[from] drain|[of] p2a: Garchomp`. A move's line names no cause.
     Effect(Effect),
     /// A move's condition, which Showdown names as the move alone: `[from] Ingrain`.
     MoveCondition(MoveId),
+}
+
+impl HealedBy {
+    /// What heals, as an effect: a move's condition goes by the move.
+    pub(crate) const fn effect(self) -> Effect {
+        match self {
+            Self::Effect(effect) => effect,
+            Self::MoveCondition(id) => Effect::Move(id),
+        }
+    }
 }
 
 impl From<Effect> for HealedBy {
@@ -53,10 +64,10 @@ impl Battle<'_> {
 
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
     /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
-    /// who it's from if that's someone else. Nothing is healed at full HP or with none
-    /// left. Showdown heals at least 1 for a share that isn't 0; the amount is a whole
-    /// number here, so a share rounded down to 0 can't be told from none, and
-    /// `hp_share` gives it that 1.
+    /// who it's from if that's someone else, unless it's a move, which Showdown doesn't
+    /// name. Nothing is healed at full HP or with none left. Showdown heals at least 1
+    /// for a share that isn't 0; the amount is a whole number here, so a share rounded
+    /// down to 0 can't be told from none, and `hp_share` gives it that 1.
     ///
     /// Effects are asked first, before the HP is checked (`try_heal.rs`): Ripen doubles
     /// what a berry heals, and says so as Leftovers heals.
@@ -71,6 +82,37 @@ impl Battle<'_> {
         cause: (impl Into<HealedBy>, PokemonId),
     ) -> Result<u32, StepError> {
         let (by, source) = (cause.0.into(), cause.1);
+        let healed = self.heal_quietly(target, amount, (by, source))?;
+        if healed == 0 {
+            return Ok(0);
+        }
+        let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
+        // A move heals with no cause named, as Heal Pulse does.
+        let from = match by {
+            HealedBy::Effect(Effect::Move(_)) => None,
+            HealedBy::Effect(effect) => Some(Arg::Effect(effect)),
+            HealedBy::MoveCondition(id) => Some(Arg::MoveCondition(id)),
+        };
+        if let Some(from) = from {
+            args.extend(self.cause_tags(from, source, target, false));
+        }
+        self.add_with_hp(target, LineKind::Heal, args);
+        Ok(healed)
+    }
+
+    /// Heals as [`Battle::heal`] does, but with no line, as Showdown's `heal` for Wish,
+    /// whose condition writes its own.
+    ///
+    /// # Errors
+    ///
+    /// As [`Battle::heal`].
+    pub(crate) fn heal_quietly(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        cause: (HealedBy, PokemonId),
+    ) -> Result<u32, StepError> {
+        let (by, source) = cause;
         let amount = self.try_heal(target, Some(source), by, amount)?;
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
@@ -82,13 +124,6 @@ impl Battle<'_> {
             target,
             u16::try_from(healed).expect("it's at most the maximum"),
         );
-        let from = match by {
-            HealedBy::Effect(effect) => Arg::Effect(effect),
-            HealedBy::MoveCondition(id) => Arg::MoveCondition(id),
-        };
-        let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
-        args.extend(self.cause_tags(from, source, target, false));
-        self.add_with_hp(target, LineKind::Heal, args);
         Ok(healed - hp)
     }
 
@@ -126,9 +161,7 @@ impl Battle<'_> {
         self.start_weather(weather, turns);
         let args = self.started_by(Arg::Effect(weather.effect()), source, effect);
         self.add(LineKind::Weather, args);
-        // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
-        let name = self.count_moment(Question::WeatherOrder);
-        self.trace_field_ties(name);
+        self.weather_changed();
         true
     }
 

@@ -39,6 +39,7 @@ mod batonpass;
 mod beatup;
 mod belch;
 pub(crate) mod bellydrum;
+mod blizzard;
 mod bugbite;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
@@ -72,9 +73,12 @@ mod growth;
 mod gyroball;
 mod haze;
 mod healbell;
+pub(crate) mod healingwish;
+mod healpulse;
 mod heavyslam;
 pub(crate) mod helpinghand;
 mod hex;
+mod hurricane;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 pub(crate) mod knockoff;
@@ -86,6 +90,7 @@ pub(crate) mod lockon;
 mod lowkick;
 pub(crate) mod magnetrise;
 mod meanlook;
+mod moonlight;
 mod painsplit;
 mod partingshot;
 mod payback;
@@ -101,6 +106,7 @@ pub(crate) mod revivalblessing;
 mod roleplay;
 pub(crate) mod safeguard;
 mod shedtail;
+mod shellsidearm;
 mod side_condition;
 mod simplebeam;
 mod skillswap;
@@ -129,6 +135,9 @@ mod tripleaxel;
 mod usable;
 mod venoshock;
 mod watershuriken;
+mod weather;
+mod weatherball;
+pub(crate) mod wish;
 pub(crate) mod wonderroom;
 mod worryseed;
 mod yawn;
@@ -290,6 +299,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "growth" => growth::HOOKS,
         "haze" => haze::HOOKS,
         "healbell" => healbell::HOOKS,
+        "healingwish" => healingwish::HOOKS,
+        "healpulse" => healpulse::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
@@ -297,6 +308,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "lockon" => lockon::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,
+        "moonlight" => moonlight::MOONLIGHT,
+        "morningsun" => moonlight::MORNING_SUN,
         "painsplit" => painsplit::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "perishsong" => perishsong::HOOKS,
@@ -314,6 +327,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "stealthrock" => stealthrock::HOOKS,
         "stuffcheeks" => stuffcheeks::HOOKS,
         "substitute" => substitute::HOOKS,
+        "synthesis" => moonlight::SYNTHESIS,
         "tailwind" => tailwind::HOOKS,
         "taunt" => taunt::HOOKS,
         "teatime" => teatime::HOOKS,
@@ -326,7 +340,12 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "grassyterrain" => terrain::GRASSY,
         "mistyterrain" => terrain::MISTY,
         "psychicterrain" => terrain::PSYCHIC,
+        "raindance" => weather::RAIN_DANCE,
+        "sunnyday" => weather::SUNNY_DAY,
+        "sandstorm" => weather::SANDSTORM,
+        "snowscape" => weather::SNOWSCAPE,
         "wonderroom" => wonderroom::HOOKS,
+        "wish" => wish::HOOKS,
         "worryseed" => worryseed::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
@@ -342,6 +361,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "avalanche" => avalanche::HOOKS,
         "beatup" => beatup::HOOKS,
         "belch" => belch::HOOKS,
+        "blizzard" => blizzard::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "bugbite" => bugbite::BUG_BITE,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
@@ -362,6 +382,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "hardpress" => crushgrip::HARD_PRESS,
         "heatcrash" | "heavyslam" => heavyslam::HOOKS,
         "hex" | "infernalparade" => hex::HOOKS,
+        "hurricane" => hurricane::HOOKS,
         "knockoff" => knockoff::HOOKS,
         "lastrespects" => lastrespects::HOOKS,
         "lowkick" | "grassknot" => lowkick::HOOKS,
@@ -372,6 +393,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "poltergeist" => poltergeist::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
         "ragefist" => ragefist::HOOKS,
+        "shellsidearm" => shellsidearm::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,
@@ -382,6 +404,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,
         "watershuriken" => watershuriken::HOOKS,
+        "weatherball" => weatherball::HOOKS,
         // Moves whose only code is their own `BasePower` or `Effectiveness` handler
         // (`events`).
         "barbbarrage" | "facade" | "ficklebeam" | "flyingpress" | "freezedry" | "gravapple"
@@ -436,7 +459,9 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "knockoff" => &knockoff::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
+        "shellsidearm" => &shellsidearm::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
+        "weatherball" => &weatherball::EVENTS,
         "worryseed" => &worryseed::EVENTS,
         _ => &Hooks::NONE,
     }
@@ -444,18 +469,20 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
 
 /// Whether a ported move can go ahead once its targets are known, as Showdown's
 /// `onPrepareHit`, called with its user, the move, which it may change for the rest of
-/// its use, and which use of it this is in the turn. If not, it fails.
+/// its use, its target, if it has one, and which use of it this is in the turn. If not,
+/// it fails.
 pub(crate) type PrepareHit =
-    fn(&mut Battle<'_>, PokemonId, &mut Usable, u8) -> Result<bool, StepError>;
+    fn(&mut Battle<'_>, PokemonId, &mut Usable, Option<PokemonId>, u8) -> Result<bool, StepError>;
 
 /// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
 /// and Endure's, against the counter (`conditions/stall.rs`), and Fling's, which
 /// needs an item to throw (`moves/fling.rs`).
 pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     match id.as_str() {
-        "endure" | "protect" => Some(|battle, user, usable, occurrence| {
+        "endure" | "protect" => Some(|battle, user, usable, _, occurrence| {
             crate::conditions::stall_works(battle, user, usable.id, occurrence)
         }),
+        "shellsidearm" => Some(shellsidearm::prepare_hit),
         "fling" => Some(fling::prepare_hit),
         _ => None,
     }

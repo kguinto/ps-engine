@@ -66,15 +66,20 @@ pub(crate) type AddedSecondary =
 pub(crate) struct Damage {
     /// Showdown's `onDamagePriority`.
     pub priority: i8,
-    /// The damage it lets through, given the damage and what deals it, or `None` to let
-    /// none through and say nothing, as Rock Head does for
+    /// The damage it lets through, given the damage, what deals it and who, if anyone
+    /// is named as its source, or `None` to let none through, as Rock Head does for
     /// recoil. It can return an error, as Focus Sash can when it's used up.
     pub run: DamageRun,
 }
 
 /// A [`Damage`] hook's function.
-pub(crate) type DamageRun =
-    fn(&mut Battle<'_>, PokemonId, u32, DamageCause) -> Result<Option<u32>, StepError>;
+pub(crate) type DamageRun = fn(
+    &mut Battle<'_>,
+    PokemonId,
+    u32,
+    DamageCause,
+    Option<PokemonId>,
+) -> Result<Option<u32>, StepError>;
 
 /// What an effect does once its holder's stats have been changed, or asked to, called
 /// with the holder and the change as made, each stat's change capped and after the
@@ -168,8 +173,9 @@ pub(crate) struct Eating {
     pub stolen: bool,
 }
 
-/// What an ability does as it ends, called with its holder.
-pub(crate) type End = fn(&mut Battle<'_>, PokemonId);
+/// What an ability does as it ends, called with its holder and why it ends
+/// (`ability_end.rs`).
+pub(crate) type End = fn(&mut Battle<'_>, PokemonId, crate::ability_end::Ending);
 
 /// What a berry does as it's eaten, called with the Pokémon eating it, the berry, which
 /// it may not hold, and how it came to eat it.
@@ -187,8 +193,12 @@ pub(crate) type TakeItem =
 pub(crate) struct TryHeal {
     /// Showdown's `onTryHealPriority`.
     pub priority: i8,
-    /// The multiplier, if it changes anything, called with the holder and what heals it.
-    pub run: fn(&mut Battle<'_>, PokemonId, crate::changes::HealedBy) -> ModifierResult,
+    /// How it changes the amount, if it does, called with the holder and the healing.
+    pub run: fn(
+        &mut Battle<'_>,
+        PokemonId,
+        &crate::try_heal::Healing,
+    ) -> Result<Option<crate::try_heal::HealChange>, StepError>,
 }
 
 /// What an effect does once a move has hit its holder's substitute, called with the

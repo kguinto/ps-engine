@@ -11,7 +11,7 @@ use crate::modify_move::ModifyMove;
 pub(super) const HOOKS: Hooks = Hooks {
     modify_move: Some(ModifyMove {
         priority: 0,
-        run: |_, _, _, usable| {
+        run: |_, _, _, _, usable| {
             usable.contact = false;
             Ok(())
         },
