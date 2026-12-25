@@ -4,10 +4,13 @@
 //! undoes drops from Intimidate in the same round of switch-ins. It also checks after
 //! each move, after anyone Mega Evolves, at the end of each turn, and as it's given to
 //! its holder.
+//!
+//! Flung by Fling, it undoes the target's lowered stats in the same way, without being
+//! used up ([`flung_at`]).
 
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks, Residual};
-use crate::{Arg, LineKind, PokemonId, StepError, Tag};
+use crate::{Arg, BoostStat, LineKind, PokemonId, StepError, Tag};
 
 pub(super) const HOOKS: Hooks = Hooks {
     // Its own `onStart`, which runs only when it's given to its holder, as by Symbiosis
@@ -38,21 +41,41 @@ pub(super) const HOOKS: Hooks = Hooks {
 
 /// Uses the item if any of its holder's stats are lowered, setting them back to 0.
 fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
-    let lowered: Vec<_> = battle
+    let lowered = lowered(battle, holder);
+    if !lowered.is_empty() && battle.use_item(holder) {
+        restore(battle, holder, lowered);
+        battle.use_up_item(holder)?;
+    }
+    Ok(())
+}
+
+/// What a White Herb flung at a Pokémon does to it, as Showdown's `fling.effect`: sets
+/// any of its lowered stats back to 0, as if it held the herb, but uses up nothing
+/// (`moves/fling.rs`).
+pub(crate) fn flung_at(battle: &mut Battle<'_>, target: PokemonId) {
+    let lowered = lowered(battle, target);
+    if !lowered.is_empty() {
+        restore(battle, target, lowered);
+    }
+}
+
+/// The stats of a Pokémon that are lowered.
+fn lowered(battle: &Battle<'_>, pokemon: PokemonId) -> Vec<BoostStat> {
+    battle
         .state
-        .pokemon(holder)
+        .pokemon(pokemon)
         .boosts()
         .changed()
         .filter(|(_, stage)| *stage < 0)
         .map(|(stat, _)| stat)
-        .collect();
-    if !lowered.is_empty() && battle.use_item(holder) {
-        for stat in lowered {
-            battle.set_boost(holder, stat, 0);
-        }
-        let line = vec![battle.pokemon_arg(holder), Arg::Tag(Tag::Silent, None)];
-        battle.add(LineKind::ClearNegativeBoost, line);
-        battle.use_up_item(holder)?;
+        .collect()
+}
+
+/// Sets `lowered` back to 0, saying `-clearnegativeboost|p1a: Snorlax|[silent]`.
+fn restore(battle: &mut Battle<'_>, pokemon: PokemonId, lowered: Vec<BoostStat>) {
+    for stat in lowered {
+        battle.set_boost(pokemon, stat, 0);
     }
-    Ok(())
+    let line = vec![battle.pokemon_arg(pokemon), Arg::Tag(Tag::Silent, None)];
+    battle.add(LineKind::ClearNegativeBoost, line);
 }

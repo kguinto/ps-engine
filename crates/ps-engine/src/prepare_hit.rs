@@ -4,7 +4,8 @@
 //!
 //! Showdown asks it twice. First the move's own `onPrepareHit`, with `singleEvent`, so
 //! it runs alone, sorted with nothing ([`Battle::run_single_event`]): Protect's checks
-//! its counter (`conditions/stall.rs`). If that fails, the move fails, with `-fail` and
+//! its counter (`conditions/stall.rs`), and Fling's finds the item it throws and may
+//! change the move (`moves/fling.rs`). If that fails, the move fails, with `-fail` and
 //! `[still]`, and the second isn't asked. Then everyone else's, with `runEvent`, which
 //! the event runner (`event_runner.rs`) sorts: the user's own effects, its side's
 //! conditions and the field's, each from its effect's hook table
@@ -55,12 +56,11 @@ pub(crate) fn run(
     occurrence: u8,
 ) -> Result<bool, StepError> {
     if let Some(own) = moves::prepare_hit(usable.id) {
-        let id = usable.id;
         let ready = battle.run_single_event(
-            Effect::Move(id),
+            Effect::Move(usable.id),
             Bearer::Pokemon(user),
             Handler::PrepareHit,
-            |battle| own(battle, user, id, occurrence),
+            |battle| own(battle, user, usable, occurrence),
         )?;
         if !ready {
             battle.add_fail(user);

@@ -24,6 +24,7 @@ use super::DragonCheer;
 use super::Endure;
 use super::FlashFire;
 use super::Flinch;
+use super::Fling;
 use super::GastroAcid;
 use super::Gem;
 use super::HelpingHand;
@@ -63,6 +64,7 @@ use crate::moves::counter;
 use crate::moves::disable;
 use crate::moves::dragoncheer;
 use crate::moves::endure;
+use crate::moves::fling;
 use crate::moves::gastroacid;
 use crate::moves::helpinghand;
 use crate::moves::imprison;
@@ -104,6 +106,8 @@ pub enum Volatile {
     Endure(Endure),
     /// Flash Fire's boost, after a Fire move hit its holder.
     FlashFire(FlashFire),
+    /// It's throwing its item with Fling, which it loses once the move has hit.
+    Fling(Fling),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
     /// Gastro Acid, which suppresses its holder's ability.
@@ -176,6 +180,7 @@ impl Volatile {
             Self::Disable(_) => &disable::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
+            Self::Fling(_) => &fling::EVENTS,
             Self::Flinch(_) => &flinch::EVENTS,
             Self::Gem(_) => &gem::EVENTS,
             Self::HelpingHand(_) => &helpinghand::EVENTS,
@@ -210,6 +215,7 @@ impl Volatile {
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
             Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
+            Self::Fling(_) => &fling::CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
             Self::GastroAcid(_) => &gastroacid::CONDITION,
             Self::Gem(_) => &gem::HOOKS,
@@ -250,6 +256,7 @@ impl ConditionKind for Volatile {
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
+            Self::Fling(_) => "fling",
             Self::Flinch(_) => "flinch",
             Self::GastroAcid(_) => "gastroacid",
             Self::Gem(_) => "gem",
@@ -302,6 +309,7 @@ impl ConditionKind for Volatile {
             | Self::Disable(_)
             | Self::DragonCheer(_)
             | Self::Endure(_)
+            | Self::Fling(_)
             | Self::GastroAcid(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
@@ -361,6 +369,7 @@ states!(
     DragonCheer,
     Endure,
     FlashFire,
+    Fling,
     Flinch,
     GastroAcid,
     Gem,
@@ -404,6 +413,9 @@ mod tests {
             Volatile::MirrorCoat(Counter {
                 slot: Some(Position::new(crate::SideId::P2, crate::Slot::A)),
                 damage: 152,
+            }),
+            Volatile::Fling(Fling {
+                item: crate::ItemId::new("kingsrock").unwrap(),
             }),
             Volatile::Flinch(Flinch {}),
             Volatile::GastroAcid(GastroAcid {}),

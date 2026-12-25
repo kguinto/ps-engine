@@ -301,7 +301,11 @@ impl Battle<'_> {
     /// `…:<position>:<item>:after-use-item:effect-order`, counted each time this comes
     /// up. Showdown runs it only while the Pokémon is on the field. No side's or field's
     /// condition in Champions acts then.
-    fn after_use_item(&mut self, user: PokemonId, item: ItemId) -> Result<(), StepError> {
+    pub(crate) fn after_use_item(
+        &mut self,
+        user: PokemonId,
+        item: ItemId,
+    ) -> Result<(), StepError> {
         let Some(at) = self.state.position(user) else {
             return Ok(());
         };
