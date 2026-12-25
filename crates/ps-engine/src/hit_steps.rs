@@ -3,7 +3,10 @@
 //! `hitStepAccuracy` and `hitStepBreakProtect`, in that order.
 //!
 //! First, a target in the middle of a two-turn move, such as Bounce, dodges most moves
-//! (`two_turn.rs`), which is written as a miss, as for accuracy below.
+//! (`two_turn.rs`), unless No Guard lets the move through: Showdown's `Invulnerability`
+//! event (`invulnerability.rs`). A dodge is written as a miss, as for accuracy below.
+//! Helping Hand always reaches its target, as does Toxic used by a Poison type: Showdown
+//! checks both by id before asking the event.
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A status move's own check that it
@@ -37,13 +40,35 @@ use crate::conditions::{At, Protect, Terrain};
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::hit_immunity;
+use crate::invulnerability;
 use crate::move_priority;
 use crate::moves::Usable;
 use crate::trace::Bearer;
-use crate::two_turn;
 use crate::{
     AbilityId, Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, RollId, StepError, Tag,
+    TypeName,
 };
+
+/// Whether a target dodges a move aimed at it, as Showdown's
+/// `hitStepInvulnerabilityEvent`. The caller writes the miss.
+fn dodges(
+    battle: &mut Battle<'_>,
+    usable: &Usable,
+    user: PokemonId,
+    target: PokemonId,
+) -> Result<bool, StepError> {
+    let id = usable.id.as_str();
+    let poison_toxic = id == "toxic"
+        && battle
+            .state
+            .pokemon(user)
+            .types()
+            .contains(&TypeName::Poison);
+    if id == "helpinghand" || poison_toxic {
+        return Ok(false);
+    }
+    invulnerability::dodges(battle, usable.id, user, target)
+}
 
 /// The targets the move reaches, in order, writing why it didn't reach the others.
 /// `name` names the accuracy roll for a target. `smart` says whether the move is to hit
@@ -64,7 +89,7 @@ pub(crate) fn reached(
 ) -> Result<Vec<PokemonId>, StepError> {
     let mut in_reach = Vec::new();
     for &target in targets {
-        if two_turn::dodges(battle, usable, user, target) {
+        if dodges(battle, usable, user, target)? {
             miss(battle, user, target, spread, smart)?;
         } else {
             in_reach.push(target);

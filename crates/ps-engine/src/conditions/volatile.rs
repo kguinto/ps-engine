@@ -150,6 +150,7 @@ impl Volatile {
     /// What it does at the moments the event runner runs (`event_runner.rs`).
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
+            Self::Bounce(_) => &two_turn::BOUNCE_EVENTS,
             Self::Charge(_) => &charge::EVENTS,
             Self::ChillyReception(_) => &chillyreception::EVENTS,
             Self::ChoiceLock(_) => &choicelock::EVENTS,
@@ -165,6 +166,7 @@ impl Volatile {
             Self::Metronome(_) => &metronome::EVENTS,
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
+            Self::PhantomForce(_) => &two_turn::PHANTOM_FORCE_EVENTS,
             Self::Substitute(_) => &substitute::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
             Self::ThroatChop(_) => &throatchop::EVENTS,
