@@ -2,10 +2,12 @@
 //! revive, the revival, and the rest of the turn. Showdown's `revivalblessing` action.
 //!
 //! Showdown asks with a switch request for the user's slot (`self_switch.rs`), and reads
-//! the answer as a switch, slot by slot as in any switch request (`replacements.rs`), so
-//! the user's partner's slot is passed over. The choice has to name a Pokémon of the
-//! side's that has fainted; one that hasn't is refused as invalid. `default` picks the
-//! first that has fainted, in the lineup's order.
+//! the answer as a switch, slot by slot as in any switch request (`replacements.rs`): a
+//! switch passes over the partner's slot, which isn't asked, and the partner's slot may
+//! also be named with `pass` in its place, as in `switch 3, pass` from the left slot. A
+//! choice after the user's slot's is one too many. The choice has to name a Pokémon of
+//! the side's that has fainted; one that hasn't is refused as invalid. `default` picks
+//! the first that has fainted, in the lineup's order.
 //!
 //! The mark Revival Blessing put on its user's slot comes off once the Pokémon is
 //! revived, as in Showdown (`moves/revivalblessing.rs`).
@@ -31,8 +33,8 @@ use crate::conditions::At;
 use crate::send_out;
 use crate::state::RestOfTurn;
 use crate::{
-    Arg, Choices, Effect, LineKind, Moment, PokemonId, Position, Question, SideChoice, SlotChoice,
-    StepError, self_switch, switch_in, turn,
+    Arg, Choices, Effect, LineKind, Moment, PokemonId, Position, Question, SideChoice, SideId,
+    SlotChoice, StepError, self_switch, switch_in, turn,
 };
 
 /// Whether the turn is waiting for whom to revive with Revival Blessing.
@@ -119,7 +121,15 @@ fn come_back(
     Ok(())
 }
 
-/// The Pokémon the side chose to revive.
+/// The Pokémon the side chose to revive, read as Showdown's `choose` reads a switch
+/// request in which only the user's slot is asked.
+///
+/// The choices are read slot by slot from the left. A switch, or `default`, passes over
+/// the slots that aren't asked to reach the user's, so `switch 3` alone answers for
+/// either slot, and `switch 3, pass` from the left or `pass, switch 3` from the right
+/// name the other slot too. Once the user's slot is answered, only `pass` can follow, for
+/// a slot after it. `default` answers for every slot left. The user's slot can pass
+/// only when the side has no one on the bench to bring in, as in any switch request.
 fn read(
     battle: &Battle<'_>,
     rest: &RestOfTurn,
@@ -127,13 +137,78 @@ fn read(
 ) -> Result<PokemonId, StepError> {
     let side = rest.after.side;
     let invalid = |why: &str| StepError::InvalidChoice(format!("{side}: {why}"));
-    let Some(SideChoice::Slots(list)) = choice else {
-        return Err(invalid("it has to choose a fainted Pokémon to revive"));
+    let list = match choice {
+        Some(SideChoice::Slots(list)) => list,
+        Some(SideChoice::Team(_)) => {
+            return Err(invalid("it can only choose a team at team preview"));
+        }
+        None => return Err(invalid("it has to choose a fainted Pokémon to revive")),
     };
-    // Choices for slots that aren't asked anything are passed over.
-    let [slot] = list.as_slice() else {
-        return Err(invalid("it has to choose one fainted Pokémon to revive"));
-    };
+    let active = battle.state.active_per_side();
+    if list.len() > active {
+        return Err(invalid(&format!(
+            "it chose for {} Pokémon, but has {active} slots",
+            list.len()
+        )));
+    }
+    let asked = battle
+        .state
+        .slots()
+        .iter()
+        .position(|&slot| slot == rest.after.slot)
+        .expect("Revival Blessing's user is on the field");
+    // The slot the next choice is for.
+    let mut index = 0;
+    let mut revived = None;
+    let mut passed = false;
+    for &slot in list {
+        match slot {
+            SlotChoice::Pass => {
+                if index >= active {
+                    return Err(invalid("it chose for more slots than it has"));
+                }
+                if index == asked {
+                    if battle.can_bring_in(side) {
+                        return Err(invalid("it has to choose a fainted Pokémon to revive"));
+                    }
+                    passed = true;
+                }
+                index += 1;
+            }
+            // Showdown's `default` finishes the whole choice, and does nothing once the
+            // user's slot is answered.
+            SlotChoice::Default => {
+                if index <= asked {
+                    revived = Some(pick(battle, side, None)?);
+                }
+                index = active;
+            }
+            SlotChoice::Switch(place) => {
+                if index > asked {
+                    return Err(invalid("it chose more switches than it has slots to fill"));
+                }
+                revived = Some(pick(battle, side, Some(place))?);
+                index = asked + 1;
+            }
+            SlotChoice::Move { .. } => {
+                return Err(invalid(
+                    "it has to choose a fainted Pokémon to revive, not a move",
+                ));
+            }
+        }
+    }
+    match revived {
+        Some(id) => Ok(id),
+        None if passed => Err(StepError::Unported(Cow::Borrowed(
+            "passing on Revival Blessing",
+        ))),
+        None => Err(invalid("it has to choose a fainted Pokémon to revive")),
+    }
+}
+
+/// The fainted Pokémon at `place` in the side's lineup, or the first that has fainted.
+fn pick(battle: &Battle<'_>, side: SideId, place: Option<u8>) -> Result<PokemonId, StepError> {
+    let invalid = |why: &str| StepError::InvalidChoice(format!("{side}: {why}"));
     let lineup = battle.state.side(side).lineup();
     let fainted = |place: usize| {
         battle.fainted(PokemonId {
@@ -141,11 +216,11 @@ fn read(
             index: lineup[place],
         })
     };
-    let place = match *slot {
-        SlotChoice::Default => (0..lineup.len())
+    let place = match place {
+        None => (0..lineup.len())
             .find(|&place| fainted(place))
             .expect("Revival Blessing fails unless someone has fainted (its `try_hit`)"),
-        SlotChoice::Switch(place) => {
+        Some(place) => {
             let place = usize::from(place);
             if place >= lineup.len() {
                 return Err(invalid(&format!(
@@ -157,19 +232,6 @@ fn read(
                 return Err(invalid("it has to choose a fainted Pokémon to revive"));
             }
             place
-        }
-        SlotChoice::Pass if battle.can_bring_in(side) => {
-            return Err(invalid("it has to choose a fainted Pokémon to revive"));
-        }
-        SlotChoice::Pass => {
-            return Err(StepError::Unported(Cow::Borrowed(
-                "passing on Revival Blessing",
-            )));
-        }
-        SlotChoice::Move { .. } => {
-            return Err(invalid(
-                "it has to choose a fainted Pokémon to revive, not a move",
-            ));
         }
     };
     Ok(PokemonId {

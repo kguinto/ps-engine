@@ -242,3 +242,58 @@ fn a_revival_does_not_lower_the_count_of_fainted_pokemon() {
     assert!(rest.state.pokemon(red(0)).hp() > 0);
     assert_eq!(rest.state.side(SideId::P1).total_fainted(), 1);
 }
+
+/// What the engine makes of Red's choice after Revival Blessing from the right slot.
+fn answer(choice: &[SlotChoice]) -> Result<StepOutput, StepError> {
+    step(
+        &after_revival_blessing(),
+        &Choices {
+            p1: Some(slots(choice)),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .map_err(|stopped| stopped.error)
+}
+
+#[test]
+fn the_slot_not_asked_can_pass_before_the_revival() {
+    use SlotChoice::{Default, Pass, Switch};
+    for choice in [
+        &[Pass, Switch(2)][..],
+        &[Pass, Default],
+        &[Switch(2), Default],
+    ] {
+        let rest = answer(choice).unwrap_or_else(|error| panic!("{choice:?}: {error:?}"));
+        assert!(rest.state.pokemon(red(0)).hp() > 0, "{choice:?}");
+    }
+}
+
+#[test]
+fn nothing_but_a_pass_can_follow_the_revival_and_it_has_to_come() {
+    use SlotChoice::{Default, Pass, Switch};
+    // The right slot is the last, so a choice after it is one too many; a pass for
+    // the left slot alone revives no one.
+    for choice in [
+        &[Switch(2), Pass][..],
+        &[Switch(2), Switch(2)],
+        &[Default, Pass],
+        &[Pass],
+        &[Pass, Pass, Pass],
+    ] {
+        assert!(
+            matches!(answer(choice), Err(StepError::InvalidChoice(_))),
+            "{choice:?}"
+        );
+    }
+}
+
+#[test]
+fn passing_on_the_revival_is_not_supported() {
+    // Red has no one on the bench, so Showdown lets the right slot pass, and the
+    // revival waits.
+    assert!(matches!(
+        answer(&[SlotChoice::Pass, SlotChoice::Pass]),
+        Err(StepError::Unported(_))
+    ));
+}
