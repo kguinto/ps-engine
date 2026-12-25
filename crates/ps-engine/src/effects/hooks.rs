@@ -25,6 +25,10 @@ use crate::trace::Bearer;
 pub(crate) struct Hooks {
     /// Its holder comes onto the field: Showdown's `onStart`, run during `SwitchIn`.
     pub switch_in: Option<Hook>,
+    /// Its ability is given to its holder on the field (`ability_change.rs`), where that
+    /// differs from [`Hooks::switch_in`]: Showdown's `onStart`, for an ability that also
+    /// has an `onSwitchIn`, as Cloud Nine does. Without it, `switch_in` runs then.
+    pub start: Option<Hook>,
     /// Its ability ends as its holder faints or takes another ability: Showdown's `onEnd`
     /// for an ability, run alone (`ability_end.rs`).
     pub end: Option<End>,
@@ -81,6 +85,9 @@ pub(crate) struct Hooks {
     /// Its holder or an ally uses an attack: Showdown's `onAllyBasePower`, as Steely
     /// Spirit has (`damage/base_power.rs`).
     pub ally_base_power: Option<BasePower>,
+    /// Its holder is attacked: Showdown's `onSourceBasePower`, as Dry Skin's, run by the
+    /// event runner (`damage/base_power.rs`).
+    pub source_base_power: Option<BasePower>,
     /// Its holder attacks, and the same-type bonus is worked out: Showdown's
     /// `onModifySTAB`, as Adaptability has (`damage/stab.rs`).
     pub modify_stab: Option<crate::damage::ModifyStab>,
@@ -338,6 +345,7 @@ impl Hooks {
     /// Nothing at all.
     pub const NONE: Self = Self {
         switch_in: None,
+        start: None,
         end: None,
         any_switch_in: None,
         any_after_move: None,
@@ -357,6 +365,7 @@ impl Hooks {
         modify_defense: None,
         any_base_power: None,
         ally_base_power: None,
+        source_base_power: None,
         modify_stab: None,
         weather: None,
         damaging_hit: None,

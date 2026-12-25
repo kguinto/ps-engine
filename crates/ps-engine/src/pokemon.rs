@@ -181,8 +181,9 @@ pub struct AbilityState {
     /// halve that hit again: Ripen's `berryWeaken`.
     #[serde(default)]
     pub berry_weaken: bool,
-    /// How many more ends of turn Slow Start halves its holder's Attack and Speed for:
-    /// Showdown's `counter`. 0 once it has worn off.
+    /// How many more ends of turn Slow Start halves its holder's Attack and Speed for, or
+    /// Cud Chew waits before eating its berry again: Showdown's `counter`. 0 once it has
+    /// worn off.
     #[serde(default)]
     pub counter: u8,
     /// How many of its side's Pokémon had fainted as Supreme Overlord started, up to 5:
@@ -193,6 +194,9 @@ pub struct AbilityState {
     /// busted forme: Disguise's `busted`.
     #[serde(default)]
     pub busted: bool,
+    /// The berry Cud Chew will eat again: Showdown's `berry`.
+    #[serde(default)]
+    pub berry: Option<ItemId>,
 }
 
 impl AbilityState {
@@ -203,6 +207,7 @@ impl AbilityState {
         counter: 0,
         fallen: 0,
         busted: false,
+        berry: None,
     };
 }
 impl Pokemon {

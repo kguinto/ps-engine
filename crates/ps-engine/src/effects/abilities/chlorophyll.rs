@@ -10,7 +10,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     modify_spe: Some(ModifySpe {
         priority: 0,
         run: |battle, _, speed| {
-            if battle.state.field().weather_is(Weather::SunnyDay) {
+            if battle.weather_in_effect(Weather::SunnyDay) {
                 speed.chain(Modifier::DOUBLE);
             }
         },

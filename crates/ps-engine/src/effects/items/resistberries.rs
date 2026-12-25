@@ -77,7 +77,7 @@ fn weaken(
     let weakens = !behind
         && hit.kind() == Some(kind)
         && (kind == TypeName::Normal || landed.effectiveness > 0);
-    if !weakens || !battle.eat_item(holder)? {
+    if !weakens || !battle.eat_item(holder, hit.user)? {
         return Ok(None);
     }
     let args = vec![

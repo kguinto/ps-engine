@@ -13,6 +13,7 @@
 //! with nothing said, and its holder starts counting again from 5 when it comes back,
 //! with fresh state.
 
+use crate::ability_end::Ending;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks, ModifyStat, Residual};
@@ -59,8 +60,8 @@ pub(super) const HOOKS: Hooks = Hooks {
             }
         },
     }),
-    end: Some(|battle, holder| {
-        if !slowed(battle, holder) {
+    end: Some(|battle, holder, ending| {
+        if ending == Ending::CalledBack || !slowed(battle, holder) {
             return;
         }
         let args = vec![

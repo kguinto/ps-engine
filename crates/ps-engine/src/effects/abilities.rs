@@ -17,14 +17,17 @@ mod auraguard;
 mod battlearmor;
 mod bigpecks;
 mod blaze;
+mod cheekpouch;
 mod chlorophyll;
 mod clearbody;
+mod cloudnine;
 mod competitive;
 mod compoundeyes;
 mod contact_status;
 mod contrary;
 mod corrosion;
 mod costar;
+mod cudchew;
 mod curiousmedicine;
 mod cursedbody;
 mod damp;
@@ -35,6 +38,7 @@ mod dragonize;
 mod dragonsmaw;
 mod drizzle;
 mod drought;
+mod dryskin;
 mod effectspore;
 mod electricsurge;
 mod electromorphosis;
@@ -62,6 +66,7 @@ mod hospitality;
 mod hugepower;
 mod hungerswitch;
 mod hustle;
+mod hydration;
 mod hypercutter;
 mod icebody;
 mod illuminate;
@@ -74,6 +79,7 @@ mod intimidate;
 mod ironfist;
 mod justified;
 mod keeneye;
+mod leafguard;
 mod lightmetal;
 mod lightningrod;
 mod limber;
@@ -114,6 +120,7 @@ mod punkrock;
 mod purepower;
 mod purifyingsalt;
 mod quickfeet;
+mod raindish;
 mod raise_when_hit;
 mod rattled;
 mod receiver;
@@ -124,6 +131,7 @@ mod rivalry;
 mod rockhead;
 mod roughskin;
 mod sandforce;
+mod sandrush;
 mod sandspit;
 mod sandstream;
 mod sandveil;
@@ -138,6 +146,7 @@ mod shielddust;
 mod simple;
 mod skilllink;
 mod slowstart;
+mod slushrush;
 mod sniper;
 mod snowcloak;
 mod snowwarning;
@@ -223,14 +232,17 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "battlearmor" => battlearmor::HOOKS,
         "bigpecks" => bigpecks::HOOKS,
         "blaze" => blaze::HOOKS,
+        "cheekpouch" => cheekpouch::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
+        "cloudnine" => cloudnine::HOOKS,
         "competitive" => competitive::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,
         "corrosion" => corrosion::HOOKS,
         "costar" => costar::HOOKS,
         "curiousmedicine" => curiousmedicine::HOOKS,
+        "cudchew" => cudchew::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
         "defiant" => defiant::HOOKS,
@@ -240,6 +252,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
+        "dryskin" => dryskin::HOOKS,
         "effectspore" => effectspore::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "electromorphosis" => electromorphosis::HOOKS,
@@ -267,6 +280,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "hugepower" => hugepower::HOOKS,
         "hungerswitch" => hungerswitch::HOOKS,
         "hustle" => hustle::HOOKS,
+        "hydration" => hydration::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "icebody" => icebody::HOOKS,
         "illuminate" => illuminate::HOOKS,
@@ -279,6 +293,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "ironfist" => ironfist::HOOKS,
         "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
+        "leafguard" => leafguard::HOOKS,
         "lightmetal" => lightmetal::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "limber" => limber::HOOKS,
@@ -316,6 +331,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "purepower" => purepower::HOOKS,
         "purifyingsalt" => purifyingsalt::HOOKS,
         "quickfeet" => quickfeet::HOOKS,
+        "raindish" => raindish::HOOKS,
         "rattled" => rattled::HOOKS,
         "receiver" => receiver::HOOKS,
         "reckless" => reckless::HOOKS,
@@ -325,6 +341,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
         "sandforce" => sandforce::HOOKS,
+        "sandrush" => sandrush::HOOKS,
         "sandspit" => sandspit::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "sandveil" => sandveil::HOOKS,
@@ -339,6 +356,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "simple" => simple::HOOKS,
         "skilllink" => skilllink::HOOKS,
         "slowstart" => slowstart::HOOKS,
+        "slushrush" => slushrush::HOOKS,
         "sniper" => sniper::HOOKS,
         "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,

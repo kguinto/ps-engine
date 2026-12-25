@@ -420,6 +420,8 @@ pub enum Handler {
     /// The effect's holder or an ally attacks, and the power is worked out:
     /// `onAllyBasePower`.
     AllyBasePower,
+    /// The effect's holder is attacked, and the power is worked out: `onSourceBasePower`.
+    SourceBasePower,
     /// The effect's holder attacks, and the same-type bonus is worked out:
     /// `onModifySTAB`.
     ModifyStab,
@@ -552,6 +554,7 @@ impl Handler {
             Self::BasePower => "onBasePower",
             Self::AnyBasePower => "onAnyBasePower",
             Self::AllyBasePower => "onAllyBasePower",
+            Self::SourceBasePower => "onSourceBasePower",
             Self::ModifyStab => "onModifySTAB",
             Self::ModifyAtk => "onModifyAtk",
             Self::ModifySpA => "onModifySpA",
