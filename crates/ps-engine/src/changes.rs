@@ -164,9 +164,12 @@ impl Battle<'_> {
     /// the event runner (`event_runner.rs`), or `None` if one lets none through. Damage
     /// that isn't 0 is at least 1 before and after. Its ties are named after the
     /// Pokémon's position, counted each time it comes up in the turn, tie or not:
-    /// `t3:hp-loss-p2a#2:effect-order`. Only the Pokémon's own effects answer it so far,
-    /// and two of them tie only if two of its conditions have a hook at the same
-    /// priority, which none ported does.
+    /// `t3:hp-loss-p2a#2:effect-order`. The Pokémon's own effects answer it
+    /// (`onDamage`), and so do those of everyone on the field that watch anyone's HP
+    /// (`onAnyDamage`), as Damp stops Aftermath's damage. Two tie when their holders'
+    /// Speed does at the same priority, as Damp and the Pokémon's own Rock Head can.
+    /// Showdown would also ask `onAllyDamage`, `onFoeDamage` and `onSourceDamage`
+    /// handlers, but no ported effect has one.
     fn damage_event(
         &mut self,
         target: PokemonId,
@@ -176,9 +179,20 @@ impl Battle<'_> {
     ) -> Result<Option<u32>, StepError> {
         let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
         let mut amount = Some(at_least_one(amount));
-        let found = event_runner::on_pokemon(self, target, Handler::Damage, |hooks| {
+        let mut found = event_runner::on_pokemon(self, target, Handler::Damage, |hooks| {
             hooks.damage.map(|hook| (hook.priority, hook.run))
         });
+        for (_, holder) in self.state.active() {
+            if self.fainted(holder) {
+                continue;
+            }
+            found.extend(event_runner::on_pokemon(
+                self,
+                holder,
+                Handler::AnyDamage,
+                |hooks| hooks.any_damage.map(|hook| (hook.priority, hook.run)),
+            ));
+        }
         let name = self.count_at(Moment::HpLoss(position), Question::EffectOrder);
         self.run_event(name, found, |battle, handler| {
             let Some(before) = amount else {

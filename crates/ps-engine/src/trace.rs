@@ -270,6 +270,10 @@ pub enum Handler {
     TryBoost,
     /// The effect's holder is about to lose HP: `onDamage`.
     Damage,
+    /// Anyone is about to lose HP: `onAnyDamage`.
+    AnyDamage,
+    /// The effect's holder's stats have just been changed, or asked to: `onAfterBoost`.
+    AfterBoost,
     /// The effect's holder is about to hit a target: `onSourceTryPrimaryHit`.
     SourceTryPrimaryHit,
     /// A move is about to hit the effect's holder, before its damage is worked out:
@@ -431,6 +435,8 @@ impl Handler {
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",
             Self::Damage => "onDamage",
+            Self::AnyDamage => "onAnyDamage",
+            Self::AfterBoost => "onAfterBoost",
             Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",
             Self::TryPrimaryHit => "onTryPrimaryHit",
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",

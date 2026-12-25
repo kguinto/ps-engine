@@ -47,12 +47,13 @@ use crate::{Effect, Handler, LineKind, PokemonId, StepError, Tag};
 
 /// One hit on every target, returning each target it did damage to, even 0, with the
 /// HP it took, or `None` if the hit affected none of them and failed, which ends the
-/// attack's hits.
+/// attack's hits. `earlier_damage` is the HP the attack's earlier hits took.
 pub(crate) fn hit(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
     number: Option<u8>,
     bond_again: bool,
+    earlier_damage: u32,
 ) -> Result<Option<Vec<(PokemonId, u32)>>, StepError> {
     let effect = Effect::Move(attack.usable.id).name();
     let all: Vec<Hit<'_>> = attack
@@ -66,6 +67,8 @@ pub(crate) fn hit(
             bond_again,
             moment: attack::moment(battle, attack.position, effect, attack.user, target, number),
             occurrence: attack.occurrence,
+            earlier_damage,
+            smart: attack.smart,
         })
         .collect();
     // Showdown's `TryPrimaryHit`, target by target: the user's effects, then the
