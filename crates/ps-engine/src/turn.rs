@@ -137,7 +137,7 @@ pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<()
             charges: charges.clone(),
             moves: actions.clone(),
         };
-        if emergency_exit::after_switch_in(battle, &[(switch.target, before)], Some(rest))? {
+        if emergency_exit::after_switch_in(battle, &[(switch.target, before)], Some(rest), false)? {
             return Ok(());
         }
     }
@@ -228,10 +228,9 @@ pub(crate) fn play_moves(
     if battle.state.ended() {
         return Ok(());
     }
-    // Showdown marks the fainted to be replaced first, though a Pokémon leaving by
-    // Emergency Exit clears their marks: they're asked for once it's replaced.
+    // Showdown marks the fainted to be replaced first.
     let fainted = battle.mark_for_replacement();
-    if emergency_exit::at_end(battle, &before)? {
+    if emergency_exit::at_end(battle, &before, fainted.is_some())? {
         return Ok(());
     }
     if let Some(slots) = fainted {

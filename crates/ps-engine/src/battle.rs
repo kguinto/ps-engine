@@ -20,8 +20,9 @@ use crate::dice::Dice;
 use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
 use crate::{
-    Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef,
-    Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag, patch_data,
+    Arg, BattleState, Effect, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId,
+    PokemonRef, Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag,
+    patch_data,
 };
 
 /// A battle partway through a step.
@@ -49,9 +50,10 @@ pub(crate) struct Battle<'a> {
     /// A Pokémon whose move has switched it out, with the move, waiting for the move's
     /// action to end (`self_switch.rs`): Showdown's `switchFlag`.
     pub switching_out: Option<(PokemonId, MoveId)>,
-    /// Pokémon with Emergency Exit whose HP has fallen past half since a check last
-    /// looked at them (`emergency_exit.rs`).
-    pub exit_unchecked: Vec<PokemonId>,
+    /// Pokémon with an effect answering the `EmergencyExit` event, with that effect,
+    /// whose HP has fallen past half since the event was last run for them
+    /// (`emergency_exit.rs`).
+    pub exit_unchecked: Vec<(PokemonId, Effect)>,
     /// What the engine has done so far, for the step's trace.
     pub recorder: Recorder,
     /// The move being used, whose user's Mold Breaker may make others' abilities do
