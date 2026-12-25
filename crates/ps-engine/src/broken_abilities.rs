@@ -48,6 +48,11 @@ pub(crate) struct ActiveMove {
     /// changes it, which the move's hints say (`moves/shellsidearm.rs`). The hits' damage
     /// reads the same choice from the move itself (`Usable::category`).
     pub category: MoveCategory,
+    /// Whether it hits more than once: Showdown's `multihit`, by its data or as Parental
+    /// Bond makes it, which Berserk asks as its holder takes damage
+    /// (`effects/abilities/berserk.rs`). Set once its hits are about to start
+    /// (`attack.rs`).
+    pub multihit: bool,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -66,6 +71,7 @@ impl Battle<'_> {
             aura_booster: None,
             infiltrates: false,
             category: self.patch.moves[id.as_str()].category,
+            multihit: false,
         });
     }
 
@@ -81,6 +87,7 @@ impl Battle<'_> {
             aura_booster: None,
             infiltrates,
             category: self.patch.moves[id.as_str()].category,
+            multihit: false,
         });
     }
 

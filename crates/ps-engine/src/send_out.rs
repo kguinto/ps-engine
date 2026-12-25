@@ -4,29 +4,28 @@
 //! dragged in by a move such as Roar (`drag.rs`), and the leads at the start of the
 //! battle. What happens once it's in is `switch_in.rs`.
 //!
-//! A Pokémon leaving with HP left has its ability end first, as Cloud Nine's does
-//! (`ability_end.rs`). It loses everything that lasts only while it's on the field:
-//! its stat changes, its volatile conditions, any ability it was given and the move it
-//! last used. It keeps its HP, PP, status and item. Baton Pass passes its stat changes
-//! and most of its conditions on to the Pokémon coming in, and Shed Tail its
-//! substitute. The one coming in takes its place in the side's lineup, which is the
-//! order the player's request shows, so choices to switch afterwards refer to the new
-//! order, as in Showdown.
+//! A Pokémon leaving with HP left, by any kind of switch, first has its effects that act
+//! then run (Showdown's `SwitchOut`, `switch_out.rs`), as Regenerator heals it. Then its
+//! ability ends, as Cloud Nine's does (`ability_end.rs`). It loses everything that
+//! lasts only while it's on the field: its stat changes, its volatile conditions, any
+//! ability it was given and the move it last used. It keeps its HP, PP, status and
+//! item. Baton Pass passes its stat changes and most of its conditions on to the
+//! Pokémon coming in, and Shed Tail its substitute. The one coming in takes its place
+//! in the side's lineup, which is the order the player's request shows, so choices to
+//! switch afterwards refer to the new order, as in Showdown.
 //!
 //! Before a chosen switch, Showdown gives Pursuit its chance and checks for waiting
 //! effects (`Update`). Champions has no Pursuit, but the check is a moment, counted so
 //! that later rolls are named as the harness names them.
 //!
-//! Showdown also works out whether to reveal Natural Cure when a Pokémon with a status
-//! switches out in doubles, which can write a line. That isn't supported yet, so a switch
-//! that could need it stops the step.
-
-use std::borrow::Cow;
+//! Champions drops the main games' check for revealing Natural Cure as a Pokémon with a
+//! status chooses to switch out in doubles, so nothing is said then.
 
 use serde::{Deserialize, Serialize};
 
 use crate::battle::Battle;
 use crate::self_switch;
+use crate::switch_out;
 use crate::{Arg, Effect, HpInfo, LineKind, MoveId, PokemonId, StepError, speed};
 
 /// A switch chosen for this turn.
@@ -46,13 +45,9 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
         .state
         .position(user)
         .expect("a Pokémon chosen to switch is on the field");
-    if battle.state.pokemon(user).status().is_some() && natural_cure_could_show(battle, user) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "revealing Natural Cure when a Pokémon with a status switches out",
-        )));
-    }
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
+    switch_out::run(battle, user)?;
     battle.end_ability_called_back(user);
     battle.leave_field(user);
     battle.write_switch(target, position);
@@ -80,6 +75,7 @@ pub(crate) fn replace(
         .position(user)
         .expect("a Pokémon to replace is on the field");
     if battle.state.pokemon(user).hp() > 0 {
+        switch_out::run(battle, user)?;
         battle.end_ability_called_back(user);
         if let Some(passed) = source.and_then(|source| self_switch::passes(battle, source)) {
             battle.copy_volatiles(user, target, passed);
@@ -105,6 +101,7 @@ pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) -> Result<(), 
         .state
         .position(user)
         .expect("a Pokémon forced out is on the field");
+    switch_out::run(battle, user)?;
     battle.end_ability_called_back(user);
     battle.leave_field(user);
     battle.write_switch(target, position);
@@ -162,30 +159,4 @@ pub(crate) fn come_in(
     let speed = speed::action_speed(battle, id)?;
     battle.write_recorded_speed(id, speed);
     Ok(())
-}
-
-/// Whether Showdown's check for Natural Cure, run when a Pokémon with a status switches
-/// out, could find something to say: another Pokémon on its side, or itself, with a
-/// status and a species that may have Natural Cure among other abilities.
-fn natural_cure_could_show(battle: &Battle<'_>, leaving: PokemonId) -> bool {
-    battle
-        .state
-        .active()
-        .into_iter()
-        .filter(|(_, id)| id.side == leaving.side)
-        .any(|(_, id)| {
-            let pokemon = battle.state.pokemon(id);
-            let abilities = &battle.patch.pokedex[pokemon.species().data_id()].abilities;
-            let may_have = [
-                Some(&abilities.first),
-                abilities.second.as_ref(),
-                abilities.hidden.as_ref(),
-                abilities.special.as_ref(),
-            ]
-            .into_iter()
-            .flatten()
-            .any(|name| name == "Natural Cure");
-            let others = abilities.second.is_some() || abilities.hidden.is_some();
-            pokemon.status().is_some() && may_have && others
-        })
 }
