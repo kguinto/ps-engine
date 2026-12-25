@@ -11,7 +11,7 @@
 
 use crate::battle::Battle;
 use crate::moves::{ingrain, magnetrise};
-use crate::{ItemId, PokemonId, TypeName};
+use crate::{PokemonId, TypeName};
 
 /// How a Pokémon is kept off the ground, if it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,7 +36,7 @@ impl Battle<'_> {
         // event.
         if crate::moves::gravity::on(self)
             || ingrain::has(self, id)
-            || pokemon.item() == ItemId::new("ironball")
+            || self.has_item(id, "ironball")
         {
             Grounded::Yes
         } else if pokemon.types().contains(&TypeName::Flying) {
@@ -45,7 +45,7 @@ impl Battle<'_> {
             Grounded::Levitate
         } else if magnetrise::has(self, id) {
             Grounded::MagnetRise
-        } else if pokemon.item() == ItemId::new("airballoon") {
+        } else if self.has_item(id, "airballoon") {
             Grounded::AirBalloon
         } else {
             Grounded::Yes

@@ -185,7 +185,7 @@ pub(crate) fn on_pokemon<T>(
         &battle.state,
         holder,
         handler,
-        effects::of(battle, holder),
+        effects::of_for(battle, holder, handler),
         which,
     )
 }

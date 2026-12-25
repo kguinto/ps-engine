@@ -23,7 +23,8 @@
 //! move has no side effects (`effects/abilities/sheerforce.rs`). The user's effects can
 //! add one after what's left of the move's own, as King's Rock and Stench add a chance to
 //! flinch, even after Sheer Force: Showdown runs their `onModifyMove` after Sheer
-//! Force's.
+//! Force's. Those the move's own `onPrepareHit` added come last, as Fling's
+//! (`moves/fling.rs`).
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -112,7 +113,13 @@ pub(crate) fn secondaries(
             added.push(effect);
         }
     }
-    let mut effects: Vec<&SecondaryEffect> = own.into_iter().chain(&added).collect();
+    // Then those the move's own `onPrepareHit` added, as Fling's: Showdown's
+    // `ModifyMove` comes before it, and Sheer Force took nothing from them.
+    let mut effects: Vec<&SecondaryEffect> = own
+        .into_iter()
+        .chain(&added)
+        .chain(&hit.usable.added_secondaries)
+        .collect();
     // Showdown asks only about a move that has side effects left.
     if !effects.is_empty() {
         modify_secondaries(battle, hit, behind_substitute, &mut effects)?;

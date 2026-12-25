@@ -29,7 +29,8 @@ pub(super) const HOOKS: Hooks = Hooks {
 
 #[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
 fn announce(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
-    if !crate::moves::gravity::on(battle) {
+    // Showdown asks `ignoringItem` here itself, as `Start` runs for an ignored item.
+    if !battle.ignoring_item(holder) && !crate::moves::gravity::on(battle) {
         let balloon = ItemId::new("airballoon").expect("an item");
         let args = vec![
             battle.pokemon_arg(holder),

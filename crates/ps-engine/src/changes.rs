@@ -18,7 +18,7 @@
 
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Terrain, Weather};
-use crate::{Arg, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Question, StepError};
 
 /// How long weather and terrain last, unless their setter holds the item that makes
 /// them last longer.
@@ -180,8 +180,11 @@ impl Battle<'_> {
     }
 
     fn lasting(&self, source: PokemonId, item: &str) -> u8 {
-        let holds = self.state.pokemon(source).item() == ItemId::new(item);
-        if holds { LONGER_TURNS } else { TURNS }
+        if self.has_item(source, item) {
+            LONGER_TURNS
+        } else {
+            TURNS
+        }
     }
 
     /// A field effect's line, saying which ability started it and whose it was.

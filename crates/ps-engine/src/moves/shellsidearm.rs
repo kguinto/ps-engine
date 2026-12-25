@@ -131,7 +131,7 @@ fn stat(battle: &Battle<'_>, pokemon: PokemonId, stat: StatIdExceptHp, active: A
 pub(super) fn prepare_hit(
     battle: &mut Battle<'_>,
     user: PokemonId,
-    usable: &Usable,
+    usable: &mut Usable,
     target: Option<PokemonId>,
     _: u8,
 ) -> Result<bool, StepError> {

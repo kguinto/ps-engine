@@ -11,8 +11,11 @@
 //! `-end|p1a: Snorlax|move: Attract|[from] item: Mental Herb`, which is left for when
 //! Attract is ported.
 //!
-//! Flung by Fling, it ends them on the target; that's Fling's to port.
+//! Flung by Fling, it ends them on the target in the same way, without being used up
+//! ([`flung_at`]).
 
+use crate::PokemonId;
+use crate::battle::Battle;
 use crate::conditions::At;
 use crate::effects::{Hook, Hooks};
 
@@ -30,16 +33,35 @@ pub(super) const HOOKS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
-            let volatiles = battle.state.pokemon(holder).volatiles();
-            if !CONDITIONS.iter().any(|id| volatiles.contains(id)) || !battle.use_item(holder) {
+            if !held_back(battle, holder) || !battle.use_item(holder) {
                 return Ok(());
             }
             battle.use_up_item(holder)?;
-            for id in CONDITIONS {
-                battle.end_condition(At::Volatile(holder, id));
-            }
+            end_all(battle, holder);
             Ok(())
         },
     }),
     ..Hooks::NONE
 };
+
+/// What a Mental Herb flung at a Pokémon does to it, as Showdown's `fling.effect`: ends
+/// those conditions on it, as if it held the herb, but uses up nothing
+/// (`moves/fling.rs`).
+pub(crate) fn flung_at(battle: &mut Battle<'_>, target: PokemonId) {
+    if held_back(battle, target) {
+        end_all(battle, target);
+    }
+}
+
+/// Whether a Pokémon has any of the conditions.
+fn held_back(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+    let volatiles = battle.state.pokemon(pokemon).volatiles();
+    CONDITIONS.iter().any(|id| volatiles.contains(id))
+}
+
+/// Ends every one of the conditions a Pokémon has, in order.
+fn end_all(battle: &mut Battle<'_>, pokemon: PokemonId) {
+    for id in CONDITIONS {
+        battle.end_condition(At::Volatile(pokemon, id));
+    }
+}
