@@ -5,12 +5,12 @@
 //! to drop by 0. Then the target's own effects may change the list, as Showdown's
 //! `TryBoost` event: Clear Body takes out drops, and Mirror Armor takes them out and
 //! makes them on whoever caused them (`effects/abilities/`). The target's allies' effects
-//! may too, as Flower Veil does. The effects with a handler for it go by Showdown's
-//! priority for it, then their holders' recorded speed, then ability before item. A tie
-//! of priority and speed between different holders stops the battle: Showdown settles it
-//! at random, and the harness doesn't name it. Showdown's `ChangeBoost`, which comes
-//! before the cap, and `AfterEachBoost` and `AfterBoost`, which come after, have handlers
-//! only in effects that aren't ported (`effects.rs`).
+//! may too, as Flower Veil does. The event runner runs them (`event_runner.rs`), in
+//! Showdown's order, and settles a tie with a roll named after the target and what
+//! caused the change: the order can change what's said, as when Clear Body and a Flower
+//! Veil beside it both keep a drop out and only the first says so. Showdown's
+//! `ChangeBoost`, which comes before the cap, and `AfterEachBoost` and `AfterBoost`,
+//! which come after, have handlers only in effects that aren't ported (`effects.rs`).
 //!
 //! What's left changes the stats, each with its line. A stat that couldn't move still
 //! gets a line, unless the change came with something else, such as a move's side effect
@@ -19,12 +19,15 @@
 //! stat ends at (`moves/bellydrum.rs`).
 
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
-use crate::Handler;
 use crate::battle::Battle;
-use crate::effects;
-use crate::trace::Bearer;
-use crate::{Arg, BoostStat, Effect, LineKind, PokemonId, StepError};
+use crate::effects::{Hooks, TryBoost};
+use crate::event_runner;
+use crate::{
+    Arg, BoostStat, Effect, EffectMoment, Handler, LineKind, Moment, PokemonId, Question, Stage,
+    StepError,
+};
 
 /// A change to stats that the target's effects may alter before it's made.
 pub(crate) struct Attempt {
@@ -160,52 +163,62 @@ impl Battle<'_> {
 
 /// Lets the target's effects change a change to its stats, and its allies', Flower
 /// Veil's among them: Showdown's `TryBoost`, with `onTryBoost` and `onAllyTryBoost`
-/// handlers. They go by priority, then their holders' recorded speed, then ability
-/// before item.
+/// handlers, run by the event runner (`event_runner.rs`). A tie is settled by the roll
+/// named after the target and what caused the change, counted each time in the turn:
+/// `t3:p2a:charm:try-boost:effect-order`.
 fn try_boost(
     battle: &mut Battle<'_>,
     target: PokemonId,
     attempt: &mut Attempt,
 ) -> Result<(), StepError> {
-    let mut hooks = Vec::new();
-    // Showdown's allies include the target itself.
-    let allies = battle
-        .state
-        .active()
-        .into_iter()
-        .map(|(_, id)| id)
-        .filter(|id| id.side == target.side && !battle.fainted(*id));
-    for holder in allies {
-        let speed = battle.state.pokemon(holder).recorded_speed();
-        for (effect, hooks_of) in effects::of(battle, holder) {
-            let own = hooks_of.try_boost.filter(|_| holder == target);
-            for (hook, handler) in [
-                (own, Handler::TryBoost),
-                (hooks_of.ally_try_boost, Handler::AllyTryBoost),
-            ] {
-                if let Some(hook) = hook {
-                    hooks.push((hook.priority, speed, holder, effect, hook, handler));
-                }
-            }
-        }
-    }
-    // Stable, so an ability stays before its holder's item.
-    hooks.sort_by_key(|&(priority, speed, ..)| (-priority, -speed));
-    // Showdown orders a tie of priority and speed between different holders at random,
-    // and the harness doesn't name that tie. The order can change what's said, as when
-    // Clear Body and a Flower Veil beside it both keep a drop out and only the first
-    // says so, so the engine doesn't choose one.
-    let tied = hooks
-        .windows(2)
-        .any(|pair| (pair[0].0, pair[0].1) == (pair[1].0, pair[1].1) && pair[0].2 != pair[1].2);
-    if tied {
+    let Some(position) = battle.state.position(target) else {
         return Err(StepError::Unported(Cow::Borrowed(
-            "a tie between effects that stop stat changes",
+            "stats changing on a Pokémon not on the field",
+        )));
+    };
+    // Each handler is called with the Pokémon whose effects it was found among, which a
+    // slot's condition doesn't carry as its holder.
+    let pick = |owner: PokemonId, which: fn(&Hooks) -> Option<TryBoost>| {
+        move |hooks: &Hooks| which(hooks).map(|hook| (hook.priority, (hook, owner)))
+    };
+    let mut found = event_runner::on_pokemon(
+        battle,
+        target,
+        Handler::TryBoost,
+        pick(target, |hooks| hooks.try_boost),
+    );
+    // Showdown's allies include the target itself.
+    for holder in battle.allies_and_self(target) {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            holder,
+            Handler::AllyTryBoost,
+            pick(holder, |hooks| hooks.ally_try_boost),
+        ));
+    }
+    // Showdown asks the target's side and the field too, but no side or field condition
+    // in Champions has an `onTryBoost` (Mist isn't in Champions), and none has an
+    // `onFoeTryBoost`, `onAnyTryBoost` or `onSourceTryBoost`.
+    let elsewhere = |hooks: &Hooks| hooks.try_boost.map(|hook| (hook.priority, ()));
+    let side = event_runner::on_side(&battle.state, target.side, Handler::TryBoost, elsewhere);
+    if !side.is_empty()
+        || !event_runner::on_field(&battle.state, Handler::TryBoost, elsewhere).is_empty()
+    {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a side's or the field's `onTryBoost`",
         )));
     }
-    for (_, _, holder, effect, hook, handler) in hooks {
-        battle.trace_handler(effect, Bearer::Pokemon(holder), handler);
-        (hook.run)(battle, holder, attempt)?;
-    }
-    Ok(())
+    let moment = Moment::Effect(EffectMoment {
+        user: position,
+        effect: attempt.effect.name(),
+        target: None,
+        hit: None,
+        stage: Some(Stage::TryBoost),
+    });
+    let name = battle.count_at(moment, Question::EffectOrder);
+    battle.run_event(name, found, |battle, handler| {
+        let (hook, owner) = handler.hook;
+        (hook.run)(battle, owner, attempt)?;
+        Ok(ControlFlow::Continue(()))
+    })
 }
