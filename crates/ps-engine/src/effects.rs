@@ -149,6 +149,9 @@ pub(crate) struct Hooks {
     /// `onAfterMoveSecondarySelf`, run by the event runner (`after_move_secondary_self.rs`).
     /// A move's own runs alone first.
     pub after_move_secondary_self: Option<crate::after_move_secondary_self::AfterMoveSecondarySelf>,
+    /// An attack that reached its holder is done: Showdown's `onAfterMoveSecondary`, run
+    /// by the event runner (`after_move_secondary.rs`), as freeze thaws after Scald.
+    pub after_move_secondary: Option<crate::after_move_secondary::AfterMoveSecondary>,
     /// Its holder's attack has side effects worked out: Showdown's `onModifyMove`, for
     /// an effect that adds one, as King's Rock does (`side_effects.rs`).
     pub added_secondary: Option<AddedSecondary>,
@@ -534,6 +537,7 @@ impl Hooks {
         prepare_hit: None,
         modify_spe: None,
         emergency_exit: None,
+        after_move_secondary: None,
     };
 }
 

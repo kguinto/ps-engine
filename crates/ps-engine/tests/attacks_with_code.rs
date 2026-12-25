@@ -240,9 +240,8 @@ fn tri_attack_picks_a_status_when_its_chance_comes_up() {
 
     let turn = play(&state, AT_P2A, &[effect.clone(), status(StatusId::Brn)]).unwrap();
     assert_eq!(turn.state.pokemon(P2A).status(), Some(StatusId::Brn));
-    // Freeze isn't ported.
-    let result = play(&state, AT_P2A, &[effect.clone(), status(StatusId::Frz)]);
-    assert!(matches!(result, Err(StepError::Unported(_))));
+    let turn = play(&state, AT_P2A, &[effect.clone(), status(StatusId::Frz)]).unwrap();
+    assert_eq!(turn.state.pokemon(P2A).status(), Some(StatusId::Frz));
 
     // Usually its chance doesn't come up, and nothing is picked.
     let turn = play(&state, AT_P2A, &[]).unwrap();

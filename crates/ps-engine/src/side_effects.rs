@@ -11,12 +11,11 @@
 //!
 //! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
 //! target flinch or confuse it (`conditions/confusion.rs`), or do what its own code does,
-//! as Tri Attack's (`moves/triattack.rs`). Burn, paralysis, sleep and toxic poison can
-//! start; plain poison and freeze aren't ported, so if one would start, the battle
-//! stops. Whether a status could start is checked first: a type immune to it, the sun
-//! for freeze, and Immunity for poison (both as the status is tried, `set_status.rs`)
-//! stop it without stopping the battle. A flinch or confusion can be stopped by the
-//! target's effects, as Inner Focus does (`status_guards.rs`).
+//! as Tri Attack's (`moves/triattack.rs`). A status is tried as Showdown's
+//! `trySetStatus` tries it (`set_status.rs`): a target that has a status already, a type
+//! immune to it, the sun for freeze and Immunity for poison stop it, and nothing is said.
+//! A flinch or confusion can be stopped by the target's effects, as Inner Focus does
+//! (`status_guards.rs`).
 //!
 //! Before they're rolled, Showdown's `ModifySecondaries` event runs through the event
 //! runner, in which Shield Dust keeps only the side effects on the user. Sheer Force
@@ -39,9 +38,9 @@ use crate::event_runner;
 use crate::moves;
 use crate::recharge;
 use crate::trace::Bearer;
-use crate::type_chart;
 use crate::{
-    BoostStat, Direction, Effect, Handler, Moment, Question, RollId, RollTarget, StepError,
+    BoostStat, Direction, Effect, Handler, Moment, Pick, Question, RollId, RollTarget, RollValue,
+    StepError,
 };
 
 /// Changes to the attacker's own stats that come with the move, such as Draco Meteor's.
@@ -245,21 +244,41 @@ fn own_boosts(
     Ok(())
 }
 
-/// Gives the target a status from a side effect, if it can have it: nothing is said if
-/// it can't.
+/// Gives the target a status from a side effect, as Showdown's `trySetStatus`: nothing
+/// is said if it can't have it.
 ///
 /// # Errors
 ///
-/// If the status would start and isn't ported, such as poison, or something that
-/// would stop it is unported.
+/// If something that would stop it is unported, or a roll can't be made.
 pub(crate) fn give_status(
     battle: &mut Battle<'_>,
     hit: &Hit<'_>,
     status: StatusId,
 ) -> Result<(), StepError> {
-    if can_have(battle, hit, status) {
-        battle.try_set_status(hit.target, status, hit.user, Effect::Move(hit.usable.id))?;
-    }
+    battle.try_set_status(hit.target, status, hit.user, Effect::Move(hit.usable.id))?;
+    Ok(())
+}
+
+/// Gives the target one of `statuses`, picked at random, as the side effects of Tri
+/// Attack and Dire Claw do: the pick is named after the hit (`t1:p1a:triattack:p2a:status`),
+/// and the status is tried as the side effect's own code tries it, so that sleep doesn't
+/// name the move (`set_status.rs`).
+///
+/// # Errors
+///
+/// If the pick can't be made, or something that would stop the status is unported.
+pub(crate) fn give_random_status(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    statuses: [StatusId; 3],
+) -> Result<(), StepError> {
+    let list = statuses.map(|status| RollValue::Pick(Pick::Status(status)));
+    let name = hit.roll(battle, Question::Status);
+    let RollValue::Pick(Pick::Status(status)) = battle.dice.sample(name, &list)? else {
+        unreachable!("only statuses are listed");
+    };
+    let effect = Effect::Move(hit.usable.id);
+    battle.try_set_status_by_code(hit.target, status, hit.user, effect)?;
     Ok(())
 }
 
@@ -281,17 +300,6 @@ fn boost(
         true,
     )?;
     Ok(())
-}
-
-/// Whether a status could start on the target, as far as can be said before trying: a
-/// Pokémon that already has a status can't get another, nor can a type immune to it.
-/// Whether an effect makes it immune, as the sun to freezing, or stops it, as Immunity
-/// does poison, is asked as the status is tried (`set_status.rs`), before a status that
-/// isn't ported stops the battle.
-fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
-    let target = battle.state.pokemon(hit.target);
-    let immune = type_chart::immune_to_status(status, target.types());
-    target.hp() > 0 && target.status().is_none() && !immune
 }
 
 /// What a side effect's roll decides, by what the effect does.

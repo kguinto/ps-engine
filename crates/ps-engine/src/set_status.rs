@@ -4,14 +4,14 @@
 //! A status starts only on a Pokémon on the field with HP left. One that has the status
 //! already fails, as does one whose type can't have it (`type_chart.rs`) or that an
 //! effect makes immune, as the sun to freezing (the `Immunity` event,
-//! `status_immunity.rs`). Then effects may stop it (`status_guards.rs`): Insomnia, Sweet
+//! `status_immunity.rs`), unless it's poison from a Pokémon with Corrosion. Then effects may stop it (`status_guards.rs`): Insomnia, Sweet
 //! Veil, Safeguard and the terrains.
 //! Showdown says why only for some causes: a status move such as Will-O-Wisp is told it
 //! failed or the target is immune, where a side effect is told nothing. Last, the status
 //! starts (`state/writes/status.rs`) and its `onStart` runs alone, as Showdown's
 //! `singleEvent`: it says so, naming the ability that gave it, or for sleep the move,
-//! and sleep then rolls for how long it lasts, from its hook table
-//! (`conditions/sleep.rs`).
+//! and sleep then rolls for how long it lasts and freeze sets how long it can last,
+//! from their hook tables (`conditions/sleep.rs`, `conditions/freeze.rs`).
 //!
 //! `trySetStatus`, which most causes use, gives a Pokémon that has a status the same one
 //! again, so that it fails as having it already. Rest uses `setStatus`, which replaces a
@@ -19,8 +19,6 @@
 //!
 //! Each attempt says how it went as Showdown's return values do, which decide whether a
 //! move that tried says `-fail` ([`Outcome`]).
-
-use std::borrow::Cow;
 
 use ps_data::Move;
 
@@ -63,10 +61,13 @@ pub(crate) fn move_data(battle: &Battle<'_>, effect: Effect) -> Option<&'static 
 
 /// Whether an effect is a move with no side effects, such as Spore: Showdown's
 /// `effect.effectType === 'Move' && !effect.secondaries`, which decides whether some
-/// effects that stop a status say so.
+/// effects that stop a status say so. A side's condition named after the move that set
+/// it, as Toxic Spikes poisoning a Pokémon coming in, is a condition to Showdown, not a
+/// move.
 pub(crate) fn plain_move(battle: &Battle<'_>, effect: Effect) -> bool {
-    move_data(battle, effect)
-        .is_some_and(|data| data.secondary.is_none() && data.secondaries.is_none())
+    move_data(battle, effect).is_some_and(|data| {
+        data.secondary.is_none() && data.secondaries.is_none() && data.side_condition.is_none()
+    })
 }
 
 /// The status a move's data gives, if the effect is such a move: Showdown's
@@ -81,7 +82,7 @@ impl Battle<'_> {
     ///
     /// # Errors
     ///
-    /// If the status isn't ported, or a roll can't be made.
+    /// If something that would stop the status is unported, or a roll can't be made.
     pub(crate) fn try_set_status(
         &mut self,
         target: PokemonId,
@@ -93,18 +94,50 @@ impl Battle<'_> {
         self.set_status(target, status, source, effect)
     }
 
+    /// Gives a Pokémon a status as a side effect's own code does, such as Dire Claw's, as
+    /// Showdown's `trySetStatus` with no effect named: Showdown takes the side effect
+    /// itself as the cause, which isn't a move, so sleep's line doesn't name `effect`,
+    /// the move it belongs to.
+    ///
+    /// # Errors
+    ///
+    /// If something that would stop the status is unported, or a roll can't be made.
+    pub(crate) fn try_set_status_by_code(
+        &mut self,
+        target: PokemonId,
+        status: StatusId,
+        source: PokemonId,
+        effect: Effect,
+    ) -> Result<Outcome, StepError> {
+        let status = self.state.pokemon(target).status().unwrap_or(status);
+        self.start_status_or_fail(target, status, source, effect, false)
+    }
+
     /// Gives a Pokémon a status, as Showdown's `setStatus`, in place of any other it has.
     /// `source` gave it, by `effect`.
     ///
     /// # Errors
     ///
-    /// If the status isn't ported, or a roll can't be made.
+    /// If something that would stop the status is unported, or a roll can't be made.
     pub(crate) fn set_status(
         &mut self,
         target: PokemonId,
         status: StatusId,
         source: PokemonId,
         effect: Effect,
+    ) -> Result<Outcome, StepError> {
+        self.start_status_or_fail(target, status, source, effect, true)
+    }
+
+    /// Showdown's `setStatus`, where `names_move` says whether sleep's line names the
+    /// move `effect` is, if it's a move.
+    fn start_status_or_fail(
+        &mut self,
+        target: PokemonId,
+        status: StatusId,
+        source: PokemonId,
+        effect: Effect,
+        names_move: bool,
     ) -> Result<Outcome, StepError> {
         let pokemon = self.state.pokemon(target);
         if pokemon.hp() == 0 || self.state.position(target).is_none() {
@@ -123,13 +156,12 @@ impl Battle<'_> {
             return Ok(Outcome::Failed);
         }
         // Showdown asks about toxic as plain poison.
-        let asked = if status == StatusId::Tox {
-            StatusId::Psn
-        } else {
-            status
-        };
-        if type_chart::immune_to_status(status, pokemon.types())
-            || status_immunity::made_immune(self, target, ImmunityTo::Status(asked))?
+        let poison = matches!(status, StatusId::Psn | StatusId::Tox);
+        let asked = if poison { StatusId::Psn } else { status };
+        let corrodes = poison && self.corrodes(source);
+        if !corrodes
+            && (type_chart::immune_to_status(status, pokemon.types())
+                || status_immunity::made_immune(self, target, ImmunityTo::Status(asked))?)
         {
             if by_move.is_some() {
                 self.add_immune(target);
@@ -139,25 +171,31 @@ impl Battle<'_> {
         if let Some(refusal) = self.status_refused(target, status, source, effect)? {
             return Ok(refusal.into());
         }
-        let Some(started) = Status::starting(status) else {
-            let name = status_condition(status);
-            return Err(StepError::Unported(Cow::Owned(format!("status: {name}"))));
-        };
+        let started = Status::starting(status);
         self.start_status(target, started);
         // The status's `onStart`, which Showdown runs alone (`singleEvent`): every
-        // status's says it started, and sleep's then rolls how long it lasts, from its
-        // hook table.
+        // status's says it started, and sleep's and freeze's then set how long they last,
+        // from their hook tables.
         let more = started.events().status_start;
         self.run_single_event(
             started.effect(),
             Bearer::Pokemon(target),
             Handler::Start,
             |battle| {
-                battle.say_status_started(target, started, source, effect);
+                battle.say_status_started(target, started, source, effect, names_move);
                 more.map_or(Ok(()), |hook| (hook.run)(battle, target))
             },
         )?;
         Ok(Outcome::Started)
+    }
+
+    /// Whether a Pokémon poisons with Corrosion, which lets it poison anyone, even a
+    /// Poison or Steel type: Showdown skips every immunity to poison then, asking
+    /// `hasAbility`, which a Pokémon that has fainted or left the field doesn't pass.
+    fn corrodes(&self, source: PokemonId) -> bool {
+        self.state.position(source).is_some()
+            && self.state.pokemon(source).hp() > 0
+            && self.has_ability(source, "corrosion")
     }
 
     /// Cures a Pokémon's status, saying so, as Showdown's `cureStatus`: `[msg]` is its
@@ -180,13 +218,14 @@ impl Battle<'_> {
     }
 
     /// The `-status` line, as each status's `onStart` writes it: naming the ability that
-    /// gave it and whose it was, or for sleep the move that did.
+    /// gave it and whose it was, or for sleep the move that did, if `names_move`.
     fn say_status_started(
         &mut self,
         target: PokemonId,
         status: Status,
         source: PokemonId,
         effect: Effect,
+        names_move: bool,
     ) {
         let mut args = vec![self.pokemon_arg(target), Arg::Text(status.id().into())];
         match effect {
@@ -195,7 +234,7 @@ impl Battle<'_> {
                 let of = self.pokemon_arg(source);
                 args.push(Arg::of(of));
             }
-            Effect::Move(_) if matches!(status, Status::Sleep(_)) => {
+            Effect::Move(_) if names_move && matches!(status, Status::Sleep(_)) => {
                 args.push(Arg::from_effect(effect));
             }
             _ => {}

@@ -35,6 +35,7 @@ t3:p1a:tripleaxel:p2b:hit2:accuracy
 t3:p1a:bulletseed:hit2:effect-order
 t3:p1a:bulletseed:after-hits:effect-order
 t3:p1a:bulletseed:after-move:effect-order
+t3:p1a:matchagotcha:after-move-secondary:effect-order
 t3:p1a:phantomforce:move-aborted:effect-order
 t3:p1a:nastyplot:before-move:effect-order
 t3:p2a:airballoon:after-use-item:effect-order

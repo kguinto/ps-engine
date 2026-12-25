@@ -456,6 +456,9 @@ export class Names {
         } else if (event === 'TryMove' && use) {
           // Named after the use, which was counted as it started, as the engine counts it.
           name = `${use.name}:try-move:effect-order`;
+        } else if (event === 'AfterMoveSecondary' && use) {
+          // Once an attack's hits are done, named after the use, as for TryMove.
+          name = `${use.name}:after-move-secondary:effect-order`;
         } else if (event === 'AfterMega') {
           name = this.#now('effect-order');
         } else if (event === 'AfterUseItem' && isPokemon(target) && (target as Pokemon).isActive) {
@@ -546,14 +549,15 @@ export class Names {
         const question = name.slice(name.lastIndexOf(':') + 1);
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
         // and the engine's event runner settles TryEatItem's, BeforeMove's, MoveAborted's,
-        // AfterMove's, AfterUseItem's, SetStatus's, TryAddVolatile's and TryBoost's by effect
-        // as well.
+        // AfterMove's, AfterMoveSecondary's, AfterUseItem's, SetStatus's, TryAddVolatile's and
+        // TryBoost's by effect as well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
           name.endsWith(':before-move:effect-order') ||
           name.endsWith(':move-aborted:effect-order') ||
           name.endsWith(':after-move:effect-order') ||
+          name.endsWith(':after-move-secondary:effect-order') ||
           event === 'Damage' ||
           event === 'DisableMove' ||
           event === 'TryEatItem' ||

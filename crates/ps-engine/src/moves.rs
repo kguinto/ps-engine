@@ -3,9 +3,8 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, paralyzing, burning, badly poisoning or putting to sleep, as Thunder Wave,
-//! Will-O-Wisp, Toxic and Spore do, and forcing the target out, as Roar does, aimed at
-//! one Pokémon. Those that don't force anyone out can also be aimed at more than one, as
+//! user, giving a status, as Thunder Wave, Toxic and Spore do, and forcing the target
+//! out, as Roar does, aimed at one Pokémon. Those that don't force anyone out can also be aimed at more than one, as
 //! Sweet Scent is at both foes (`status_move.rs`). Powder moves such as Spore don't
 //! affect Grass types (`hit_steps.rs`). A move with code of its own
 //! (`effects_with_code.rs`) is used only if it's ported, in a file of its own under
@@ -39,6 +38,7 @@ pub(crate) mod chillyreception;
 pub(crate) mod comeuppance;
 pub(crate) mod counter;
 mod curse;
+mod direclaw;
 pub(crate) mod disable;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
@@ -92,8 +92,7 @@ use crate::damage::Hit;
 use crate::effects::Hooks;
 use crate::status_guards::Refusal;
 use crate::{
-    BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StatusId, StepError,
-    TypeName,
+    BoostStat, Effect, MoveId, MoveTarget, Pokemon, PokemonId, Position, StepError, TypeName,
 };
 
 /// What a ported move does beyond its data, each called with its user and target.
@@ -252,6 +251,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "bounce" | "phantomforce" => crate::two_turn::HOOKS,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
+        "direclaw" => direclaw::HOOKS,
         "dragonenergy" => dragonenergy::HOOKS,
         "futuresight" => futuresight::HOOKS,
         "mirrorcoat" => counter::MIRROR_COAT,
@@ -408,15 +408,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
-    // A status move can give paralysis, a burn, sleep or toxic poison; plain poison and
-    // freeze aren't ported.
-    let more = data.status.is_some_and(|status| {
-        attack
-            || !matches!(
-                status,
-                StatusId::Par | StatusId::Brn | StatusId::Slp | StatusId::Tox
-            )
-    })
+    // A status move can give any status.
+    let more = (attack && data.status.is_some())
         || (data.volatile_status.is_some() && hooks.is_none() && !(attack && partially_traps(data)))
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
@@ -450,7 +443,6 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         // Struggle's recoil is ported (`moves/struggle.rs`).
         || (data.struggle_recoil.is_some() && !struggle::is(id))
         || data.sleep_usable.is_some()
-        || data.thaws_target.is_some()
         // An attack's own `boosts` and `heal` aren't acted on: its stat changes come from
         // its side effects (`side_effects.rs`).
         || (attack && (data.boosts.is_some() || data.heal.is_some()))

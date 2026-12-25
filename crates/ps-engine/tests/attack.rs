@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, GameType, Gender, Line, LineKind, LogEntry,
     MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId,
-    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StepError, StepOutput,
-    step,
+    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StatusId, StepError,
+    StepOutput, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -492,20 +492,28 @@ fn a_side_effect_can_paralyze() {
 }
 
 #[test]
-fn a_status_from_a_side_effect_isnt_supported_yet() {
+fn a_side_effect_poisons_and_poison_hurts_at_the_end_of_the_turn() {
     let poison = [("t1:p1a:sludgebomb:p2a:psn", RollValue::Happens(true))];
     let state = started(
         &["sludgebomb"],
         set("snorlax", "honeygather", &["nastyplot"]),
     );
-    let error = attack(&state, &poison).unwrap_err();
-    assert_eq!(error, StepError::Unported("status: psn".into()));
-    // A Steel type can't be poisoned, so nothing stops.
+    let hit = attack(&state, &poison).unwrap();
+    assert_eq!(hit.state.pokemon(TARGET).status(), Some(StatusId::Psn));
+    // An eighth of 235, rounded down, at the end of the turn.
+    let damage = lines(&hit, LineKind::Damage);
+    let hp = |line: &Line| match line.args.get(1) {
+        Some(Arg::Hp(hp)) => hp.hp,
+        _ => panic!("a damage line has HP"),
+    };
+    assert_eq!(hp(&damage[0]) - hp(&damage[1]), 29);
+    // A Steel type can't be poisoned.
     let state = started(
         &["sludgebomb"],
         set("metagross", "honeygather", &["nastyplot"]),
     );
-    assert!(attack(&state, &poison).is_ok());
+    let hit = attack(&state, &poison).unwrap();
+    assert_eq!(hit.state.pokemon(TARGET).status(), None);
 }
 
 #[test]
