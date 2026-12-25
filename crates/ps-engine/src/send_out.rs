@@ -6,13 +6,13 @@
 //!
 //! A Pokémon leaving with HP left, by any kind of switch, first has its effects that act
 //! then run (Showdown's `SwitchOut`, `switch_out.rs`), as Regenerator heals it. Then its
-//! ability ends, as Cloud Nine's does (`ability_end.rs`). It loses everything that lasts only while it's on the field:
-//! its stat changes, its volatile conditions, any ability it was given and the move it
-//! last used. It keeps its HP, PP, status and item. Baton Pass passes its stat changes
-//! and most of its conditions on to the Pokémon coming in, and Shed Tail its
-//! substitute. The one coming in takes its place in the side's lineup, which is the
-//! order the player's request shows, so choices to switch afterwards refer to the new
-//! order, as in Showdown.
+//! ability ends, as Cloud Nine's does (`ability_end.rs`). It loses everything that
+//! lasts only while it's on the field: its stat changes, its volatile conditions, any
+//! ability it was given and the move it last used. It keeps its HP, PP, status and
+//! item. Baton Pass passes its stat changes and most of its conditions on to the
+//! Pokémon coming in, and Shed Tail its substitute. The one coming in takes its place
+//! in the side's lineup, which is the order the player's request shows, so choices to
+//! switch afterwards refer to the new order, as in Showdown.
 //!
 //! Before a chosen switch, Showdown gives Pursuit its chance and checks for waiting
 //! effects (`Update`). Champions has no Pursuit, but the check is a moment, counted so

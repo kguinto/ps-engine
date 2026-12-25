@@ -108,24 +108,12 @@ pub(crate) fn stop(
     after: Position,
     actions: &[(MoveAction, i8)],
 ) -> Result<bool, StepError> {
-    let marked = std::mem::take(&mut battle.switching_out);
-    let mut leaving: Vec<(Position, PokemonId, Option<MoveId>)> = marked
-        .into_iter()
-        .filter_map(|(pokemon, by)| {
-            let position = battle.state.position(pokemon)?;
-            let reviving = by == Some(revival_blessing());
-            let able = battle.state.pokemon(pokemon).hp() > 0
-                && (reviving || battle.can_bring_in(pokemon.side));
-            able.then_some((position, pokemon, by))
-        })
-        .collect();
+    let leaving = marked_leaving(battle);
     if leaving.is_empty() {
+        battle.switching_out.clear();
         return Ok(false);
     }
-    // Showdown goes through the sides, then their slots.
-    leaving.sort_by_key(|&(position, _, _)| position);
-    let mut slots = [[false; 2]; 2];
-    for &(position, pokemon, by) in &leaving {
+    for &(_, _, by) in &leaving {
         // Pursuit's chance, then the check for waiting effects after it. Showdown skips
         // it for Revival Blessing, whose user doesn't leave, and for Baton Pass and
         // Shed Tail.
@@ -134,6 +122,13 @@ pub(crate) fn stop(
         if !reviving && !passing {
             battle.check_waiting()?;
         }
+    }
+    // Showdown builds the request from the marks as they are now, so it would include
+    // one made during those checks, though no effect in Champions marks anyone then.
+    let leaving = marked_leaving(battle);
+    battle.switching_out.clear();
+    let mut slots = [[false; 2]; 2];
+    for &(position, pokemon, _) in &leaving {
         let slot = match position.slot {
             Slot::A => 0,
             Slot::B => 1,
@@ -158,4 +153,23 @@ pub(crate) fn stop(
         cause,
     });
     Ok(true)
+}
+
+/// The Pokémon marked to switch out that will: those still on the field with HP and,
+/// unless reviving, someone to bring in. They're in Showdown's order, by sides then
+/// slots, each with its position and the move that marked it, if any.
+fn marked_leaving(battle: &Battle<'_>) -> Vec<(Position, PokemonId, Option<MoveId>)> {
+    let mut leaving: Vec<_> = battle
+        .switching_out
+        .iter()
+        .filter_map(|&(pokemon, by)| {
+            let position = battle.state.position(pokemon)?;
+            let reviving = by == Some(revival_blessing());
+            let able = battle.state.pokemon(pokemon).hp() > 0
+                && (reviving || battle.can_bring_in(pokemon.side));
+            able.then_some((position, pokemon, by))
+        })
+        .collect();
+    leaving.sort_by_key(|&(position, _, _)| position);
+    leaving
 }
