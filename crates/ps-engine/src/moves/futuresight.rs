@@ -242,6 +242,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         let used = Used {
             usable: &usable,
             target,
+            targets: &[target],
             total_damage: 0,
         };
         after_move_secondary_self::life_orb_after_landing(battle, source, &used)?;

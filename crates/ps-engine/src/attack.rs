@@ -249,6 +249,7 @@ fn after_secondary_self(
         let used = after_move_secondary_self::Used {
             usable: attack.usable,
             target: attack.aimed_at,
+            targets: &attack.targets,
             total_damage: total,
         };
         after_move_secondary_self::run(battle, attack.user, &used)?;
