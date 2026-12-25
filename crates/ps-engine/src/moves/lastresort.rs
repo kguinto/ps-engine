@@ -1,15 +1,32 @@
-//! Last Resort, as far as it acts before it's used: in Champions, from patch 2026.9.9, it
-//! disables itself until its user has used each of its other moves, or if its user has
-//! no others.
+//! Last Resort: an attack that works only once its user has used each of its other
+//! moves. In Champions, from patch 2026.9.9, it also disables itself until then, or if
+//! its user has no others.
 //!
-//! That's Champions' own `onDisableMove` on the move, which Showdown runs for each of a
-//! Pokémon's moves as the turn starts, alone, with `singleEvent`, after the
+//! The disabling is Champions' own `onDisableMove` on the move, which Showdown runs for
+//! each of a Pokémon's moves as the turn starts, alone, with `singleEvent`, after the
 //! `DisableMove` event (`options/restrictions.rs`). The Showdown each earlier patch is
-//! checked against doesn't have it. Using the move isn't ported: its `onTry` stops the
-//! battle with an error naming it.
+//! checked against doesn't have it.
+//!
+//! Its `onTry` fails it loudly, `-fail` and `[still]`, if its user knows fewer than two
+//! moves, hasn't used one of its others since it came in, or doesn't know Last Resort at
+//! all, as when Copycat calls it (`moves/copycat.rs`).
 
+use super::AttackHooks;
 use crate::effects::Hooks;
+use crate::status_guards::Refusal;
 use crate::{MoveId, PatchId};
+
+pub(super) const HOOKS: AttackHooks = AttackHooks {
+    try_use: Some(|battle, user| {
+        let moves = battle.state.pokemon(user).moves();
+        let known = moves.iter().any(|slot| slot.id.as_str() == "lastresort");
+        let others_used = moves
+            .iter()
+            .all(|slot| slot.used || slot.id.as_str() == "lastresort");
+        (moves.len() < 2 || !others_used || !known).then_some(Refusal::Loud)
+    }),
+    ..AttackHooks::NONE
+};
 
 /// The first patch in which Last Resort disables itself.
 const DISABLES_FROM: PatchId = PatchId {

@@ -7,7 +7,8 @@
 //! Chop, a foe's Imprison, confusion or paralysis may stop the move, and then the
 //! `MoveAborted` event runs (`move_aborted.rs`). PP is taken, or the move can't be used
 //! if there's none left, and more for a foe's Pressure once the log says the move was
-//! used (`pp.rs`). The move's own `onTryMove` may stop it, as a two-turn move does as it
+//! used (`pp.rs`). The move becomes its user's last move, noting where it was aimed
+//! (`last_move.rs`). The move's own `onTryMove` may stop it, as a two-turn move does as it
 //! charges (`two_turn.rs`). Then Showdown's `TryMove` event runs (`try_move.rs`): Damp
 //! may stop it, and if not, Metronome's condition counts it. The move's own checks that
 //! it can be used come next, as Rest's and Protect's (`move_checks.rs`), or what it does
@@ -43,11 +44,13 @@
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
+use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
 
 use crate::after_move;
 use crate::battle::Battle;
 use crate::conditions::{ChoiceLock, Volatile};
+use crate::last_move;
 use crate::modify_move;
 use crate::move_aborted;
 use crate::move_checks;
@@ -64,8 +67,8 @@ use crate::targets;
 use crate::trace::Bearer;
 use crate::try_move;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, Moment, MoveId, MoveResult, PokemonId,
-    Position, Question, RollId, Stage, StepError, Tag,
+    Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, LineKind, Moment, MoveId, MoveResult,
+    PokemonId, Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -127,6 +130,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         .transpose()?;
     if move_checks::stopped_before(battle, user, position, id)? {
         move_aborted::run(battle, user, position, id)?;
+        // Showdown clears the active move as failed, so it isn't the battle's last move
+        // (`last_move.rs`).
+        battle.clear_active_move();
         return Ok(());
     }
     let aim = aimed.map_or_else(
@@ -139,15 +145,22 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // second move by the same Pokémon this turn would count as locked too; nothing
     // ported, such as Dancer or Instruct, can give it one.
     let locked = options::locked_move(&battle.state, user).is_some();
+    // A move that can't be used twice in a row, as Gigaton Hammer, used again anyway, as
+    // through Instruct, gets a hint once it's done.
+    let again = battle.patch.moves[id.as_str()]
+        .flags
+        .contains(&MoveFlag::Cantusetwice)
+        && battle.state.pokemon(user).last_move() == Some(id);
     if !locked && !pp::take(battle, user, id) {
+        battle.clear_active_move();
         return Ok(());
     }
-    battle.write_last_move(user, Some(id));
+    last_move::used(battle, user, id, action.target, &aim);
     lock_choice(battle, user, id);
     // An action another move moved up, as Round does its partner's, comes from that
     // move, unless the move is locked (`prioritized.rs`).
     if let Some(moved_up) = action.moved_up.filter(|_| !locked) {
-        usable.source = Some(moved_up.by);
+        usable.source = moved_up.by;
         battle.inherit_ignored_abilities(moved_up.ignores_abilities);
     }
     let (usable, occurrence) =
@@ -158,6 +171,13 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // (`called_move.rs`).
     let usable = battle.used_inside.take().unwrap_or(usable);
     after_move::run(battle, after, user, &usable)?;
+    if again && usable.id == id && battle.state.position(user).is_some() {
+        let hint = format!(
+            "Some effects can force a Pokemon to use {} again in a row.",
+            usable.data.name
+        );
+        battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
+    }
     battle.resolve_move_faints()?;
     Ok(())
 }

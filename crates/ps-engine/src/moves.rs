@@ -15,7 +15,7 @@
 //! (`self_switch.rs`). A ported move can also act before any move is used in the turn
 //! (`priority_charge.rs`), say something as its user goes to use it, use another move
 //! from inside itself, as Sleep Talk does (`called_move.rs`), move up another Pokémon's
-//! action, as Round does (`prioritized.rs`), and be usable while asleep, as Snore is
+//! action, as Round does, or add one, as Instruct does (`prioritized.rs`), and be usable while asleep, as Snore is
 //! (`conditions/sleep.rs`). Attacks with no
 //! code are used if they hit one Pokémon or everyone next to their user, once or 2 to 5
 //! times, with nothing more than damage, draining, recoil, changes to the user's stats,
@@ -47,6 +47,7 @@ mod bugbite;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 pub(crate) mod comeuppance;
+mod copycat;
 mod corrosivegas;
 pub(crate) mod counter;
 mod crushgrip;
@@ -84,6 +85,7 @@ mod hex;
 mod hurricane;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
+mod instruct;
 pub(crate) mod knockoff;
 mod lashout;
 mod lastresort;
@@ -301,6 +303,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "gastroacid" => gastroacid::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
+        "copycat" => copycat::HOOKS,
         "corrosivegas" => corrosivegas::HOOKS,
         "growth" => growth::HOOKS,
         "haze" => haze::HOOKS,
@@ -310,6 +313,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
+        "instruct" => instruct::HOOKS,
         "lightscreen" => lightscreen::HOOKS,
         "lockon" => lockon::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
@@ -391,6 +395,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "hex" | "infernalparade" => hex::HOOKS,
         "hurricane" => hurricane::HOOKS,
         "knockoff" => knockoff::HOOKS,
+        "lastresort" => lastresort::HOOKS,
         "lastrespects" => lastrespects::HOOKS,
         "lowkick" | "grassknot" => lowkick::HOOKS,
         "mirrorcoat" => counter::MIRROR_COAT,

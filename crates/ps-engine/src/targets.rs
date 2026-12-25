@@ -129,6 +129,35 @@ pub(crate) fn aim(
     chosen: Option<Position>,
     occurrence: u8,
 ) -> Result<Aim, StepError> {
+    aim_as(battle, user, id, chosen, occurrence, false)
+}
+
+/// Who a move used from inside another is aimed at (`called_move.rs`): as a move chosen
+/// with no target, but Showdown's `useMove` has no target picked when the choice was
+/// made, so a move aimed its own way is aimed at random only if its own code doesn't aim
+/// it (`scripted_target.rs`).
+///
+/// # Errors
+///
+/// If a roll can't be made.
+pub(crate) fn aim_called(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    occurrence: u8,
+) -> Result<Aim, StepError> {
+    aim_as(battle, user, id, None, occurrence, true)
+}
+
+/// Who a move is aimed at, `called` from inside another or not.
+fn aim_as(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    chosen: Option<Position>,
+    occurrence: u8,
+    called: bool,
+) -> Result<Aim, StepError> {
     let position = battle
         .state
         .position(user)
@@ -191,7 +220,7 @@ pub(crate) fn aim(
     }
     let name = roll(battle, Question::Target);
     if kind == MoveTarget::Scripted {
-        return scripted_target::aim(battle, user, id, name);
+        return scripted_target::aim(battle, user, id, name, !called);
     }
     let smart = smart_target::is(battle.patch.moves[id.as_str()]);
     // Showdown's `getTarget` aims a move aimed at random, as Struggle is, at random

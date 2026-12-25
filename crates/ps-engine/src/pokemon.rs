@@ -27,8 +27,8 @@ use crate::item_history::ItemHistory;
 use crate::spec::SpecProblem;
 use crate::turn_history::TurnHistory;
 use crate::{
-    AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId, StatsTable,
-    StatusId, TypeName, mega, stats,
+    AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, Position, SpeciesId,
+    StatsTable, StatusId, TypeName, mega, stats,
 };
 
 /// A Pokémon in a battle.
@@ -70,6 +70,10 @@ pub struct Pokemon {
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
     last_move: Option<MoveId>,
+    /// Where its last move was aimed, which Instruct aims it at again: Showdown's
+    /// `lastMoveTargetLoc` (`last_move.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_move_target: Option<Position>,
     /// What it keeps of what happened to it this turn and last (`turn_history.rs`).
     #[serde(default)]
     turn_history: TurnHistory,
@@ -276,6 +280,7 @@ impl Pokemon {
             stats,
             moves,
             last_move: None,
+            last_move_target: None,
             turn_history: TurnHistory::default(),
             times_attacked: 0,
             active_turns: 0,
@@ -428,6 +433,12 @@ impl Pokemon {
     #[must_use]
     pub const fn last_move(&self) -> Option<MoveId> {
         self.last_move
+    }
+
+    /// Where its last move was aimed, if it was aimed at a position.
+    #[must_use]
+    pub const fn last_move_target(&self) -> Option<Position> {
+        self.last_move_target
     }
 
     /// What it keeps of what happened to it this turn and last: how its moves went,
@@ -601,6 +612,10 @@ impl Pokemon {
 
     pub(crate) const fn set_last_move(&mut self, id: Option<MoveId>) {
         self.last_move = id;
+    }
+
+    pub(crate) const fn set_last_move_target(&mut self, at: Option<Position>) {
+        self.last_move_target = at;
     }
 
     pub(crate) const fn set_turn_history(&mut self, history: TurnHistory) {

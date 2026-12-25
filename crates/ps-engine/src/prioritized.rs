@@ -1,19 +1,20 @@
-//! A move action moved to the front of the turn's queue by another move, as Round moves
-//! up the next Pokémon to use Round: Showdown's `prioritizeAction`.
+//! A move action moved to the front of the turn's queue by another move: Showdown's
+//! `prioritizeAction`. Round moves up the next Pokémon to use Round, and Instruct adds an
+//! action for its target to use its last move again.
 //!
 //! While a move is being used, the battle holds the move actions still to come in the
 //! order the queue was last sorted ([`Battle::queue`], set by `turn.rs`). A move that
-//! moves one up marks it with itself ([`MovedUp`]) and puts it first. Once the move's
-//! action is over, `turn.rs` copies the mark onto its own list of actions
-//! ([`carry_over`]), and the next sort puts a marked action ahead of every other move,
-//! as Showdown gives it the `order` of 3, ahead of the moves' 200. The rest are sorted as
-//! usual.
+//! moves one up, or adds one, marks it ([`MovedUp`]) and puts it first. Once the move's
+//! action is over, `turn.rs` goes on with that queue, and the next sort puts a marked
+//! action ahead of every other move, as Showdown gives it the `order` of 3, ahead of the
+//! moves' 200. The rest are sorted as usual.
 //!
-//! The marked action comes from that move, Showdown's `sourceEffect` for it: its `move`
+//! An action Round moved up comes from Round, Showdown's `sourceEffect` for it: its `move`
 //! line ends `[from] move: Round`, Round's power reads it (`moves/round.rs`), and it
-//! inherits the move's `ignoreAbility`, so it ignores abilities if the Pokémon that moved
-//! it up has Mold Breaker (`use_move.rs`). The mark is part of the saved queue when a turn
-//! stops partway, as for Emergency Exit (`state.rs`).
+//! inherits Round's `ignoreAbility`, so it ignores abilities if the Pokémon that moved it
+//! up has Mold Breaker (`use_move.rs`). Instruct's comes from nothing, so it's used as if
+//! chosen. The mark is part of the saved queue when a turn stops partway, as for Emergency
+//! Exit (`state.rs`).
 
 use serde::{Deserialize, Serialize};
 
@@ -21,11 +22,12 @@ use crate::MoveId;
 use crate::battle::Battle;
 use crate::use_move::{Chosen, MoveAction};
 
-/// The move that moved an action up, as its active move was then.
+/// How an action was moved up: by the move it comes from, as its active move was then.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct MovedUp {
-    /// The move.
-    pub by: MoveId,
+    /// The move it comes from, or `None` for one that comes from nothing, as Instruct's.
+    #[serde(default)]
+    pub by: Option<MoveId>,
     /// Whether it ignored others' breakable abilities: Showdown's `ignoreAbility`, which
     /// the moved-up move inherits.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -39,7 +41,7 @@ impl Battle<'_> {
         let Some(place) = self
             .queue
             .iter()
-            .position(|action| action.id == Chosen::Move(id))
+            .position(|(action, _)| action.id == Chosen::Move(id))
         else {
             return false;
         };
@@ -47,12 +49,23 @@ impl Battle<'_> {
         let ignores_abilities = self
             .active_move
             .is_some_and(|active| active.ignores_abilities);
-        action.moved_up = Some(MovedUp {
-            by,
+        action.0.moved_up = Some(MovedUp {
+            by: Some(by),
             ignores_abilities,
         });
         self.queue.insert(0, action);
         true
+    }
+
+    /// Adds an action to the front of the queue, from nothing, with the fraction of
+    /// priority it was given: Instruct's. Its user has a move still to come for it.
+    pub(crate) fn move_up_new(&mut self, mut action: MoveAction, fraction: i8) {
+        action.moved_up = Some(MovedUp {
+            by: None,
+            ignores_abilities: false,
+        });
+        self.pending.push(action.user);
+        self.queue.insert(0, (action, fraction));
     }
 
     /// Makes the move being used ignore others' breakable abilities if the move that
@@ -60,20 +73,6 @@ impl Battle<'_> {
     pub(crate) fn inherit_ignored_abilities(&mut self, ignores: bool) {
         if let Some(active) = &mut self.active_move {
             active.ignores_abilities |= ignores;
-        }
-    }
-}
-
-/// Copies the marks of actions moved up during the action just over onto `actions`, the
-/// turn's own list, and empties the battle's queue.
-pub(crate) fn carry_over(battle: &mut Battle<'_>, actions: &mut [(MoveAction, i8)]) {
-    for queued in std::mem::take(&mut battle.queue) {
-        if let Some(moved_up) = queued.moved_up
-            && let Some((action, _)) = actions
-                .iter_mut()
-                .find(|(action, _)| action.user == queued.user)
-        {
-            action.moved_up = Some(moved_up);
         }
     }
 }
