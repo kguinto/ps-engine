@@ -147,7 +147,7 @@ fn apply(
         let name = Effect::Move(usable.id).name();
         let moment = attack::moment(battle, position, name, user, target, None);
         let dragged_in = drag::roll_name(battle, moment, occurrence);
-        battle.force_out(user, target, dragged_in);
+        battle.force_out(user, target, dragged_in)?;
     }
     let hit = usable.hooks.map(|hooks| hooks.hit);
     if hit.is_some() {

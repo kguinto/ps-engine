@@ -29,7 +29,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     no_copy: false,
     // It has no line of its own.
     visibility: Visibility::Internal,
-    drag_out: None,
 };
 
 /// A gem's boost's state: it has none of its own.

@@ -20,7 +20,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// What the condition does at the moments the event runner runs: it stops its holder's

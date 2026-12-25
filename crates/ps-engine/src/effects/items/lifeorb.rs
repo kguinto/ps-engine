@@ -8,10 +8,11 @@
 
 use ps_data::MoveCategory;
 
+use crate::after_move_secondary_self::{AfterMoveSecondarySelf, Used};
 use crate::arithmetic::Modifier;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
-use crate::effects::{AfterMoveSecondarySelf, Hooks, ModifyDamage, Used};
+use crate::effects::{Hooks, ModifyDamage};
 use crate::{Effect, ItemId, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {

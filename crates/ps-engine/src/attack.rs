@@ -11,7 +11,7 @@
 //! move says which positions it hit. An attack that reached none of its targets fails,
 //! which costs Steel Beam's user half its HP. Then a move such as Scale Shot changes its
 //! user's stats. Last, the user's effects that act once it has attacked do, such as Life
-//! Orb (Showdown's `AfterMoveSecondarySelf`).
+//! Orb (Showdown's `AfterMoveSecondarySelf`, `after_move_secondary_self.rs`).
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had. Each target the last
@@ -31,6 +31,7 @@
 
 use ps_data::{MoveFlag, MultiHit};
 
+use crate::after_move_secondary_self;
 use crate::battle::Battle;
 use crate::drain_and_recoil;
 use crate::effects;
@@ -214,12 +215,12 @@ fn after_secondary_self(
         && !attack.usable.data.flags.contains(&MoveFlag::Futuremove)
         && !effects::drops_side_effects(battle, attack.user, attack.usable.data)
     {
-        let used = effects::Used {
+        let used = after_move_secondary_self::Used {
             usable: attack.usable,
             target: attack.aimed_at,
             total_damage: total,
         };
-        effects::after_move_secondary_self(battle, attack.user, &used)?;
+        after_move_secondary_self::run(battle, attack.user, &used)?;
     }
     Ok(())
 }

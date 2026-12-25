@@ -5,9 +5,10 @@
 //! Showdown doesn't heal a holder that's being forced out, as by a foe's Red Card, which
 //! isn't ported.
 
+use crate::after_move_secondary_self::{AfterMoveSecondarySelf, Used};
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
-use crate::effects::{AfterMoveSecondarySelf, Hooks, Used};
+use crate::effects::Hooks;
 use crate::{Effect, ItemId, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {

@@ -43,7 +43,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     no_copy: false,
     // It has no line of its own.
     visibility: Visibility::Internal,
-    drag_out: None,
 };
 
 /// The multipliers by the count, in 4096ths.

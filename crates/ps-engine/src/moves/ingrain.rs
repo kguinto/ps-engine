@@ -26,6 +26,7 @@ use crate::arithmetic::hp_share;
 use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
+use crate::drag::DragOut;
 use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, MoveId, PokemonId};
@@ -48,8 +49,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     },
 };
 
-/// What the condition does: it lasts while its holder is on the field, heals at the end
-/// of the turn, and stops its holder being forced out.
+/// What the condition does: it lasts while its holder is on the field, and heals at the
+/// end of the turn.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: Some(ConditionResidual {
@@ -69,16 +70,19 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: Some(|battle, holder| {
-        battle.add_activate(holder, Arg::Effect(Effect::Move(id())));
-        false
-    }),
 };
 
 /// What the condition does at the moments the event runner runs: as each turn starts,
-/// it traps its holder openly.
+/// it traps its holder openly, and it stops a move forcing its holder out.
 pub(crate) const EVENTS: Hooks = Hooks {
     trap_pokemon: Some(|battle, _, pokemon, traps| traps.try_trap(battle, pokemon, false)),
+    drag_out: Some(DragOut {
+        priority: 0,
+        run: |battle, holder| {
+            battle.add_activate(holder, Arg::Effect(Effect::Move(id())));
+            false
+        },
+    }),
     ..Hooks::NONE
 };
 

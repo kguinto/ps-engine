@@ -13,11 +13,14 @@
 //! a roll (`held_items.rs`).
 
 use crate::battle::Battle;
-use crate::effects::Hooks;
+use crate::effects::{AfterUseItem, Hooks};
 use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
-    ally_after_use_item: Some(give),
+    ally_after_use_item: Some(AfterUseItem {
+        priority: 0,
+        run: give,
+    }),
     ..Hooks::NONE
 };
 

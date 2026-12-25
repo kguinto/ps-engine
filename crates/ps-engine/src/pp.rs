@@ -8,8 +8,9 @@
 //! foe's move (`effects/abilities/pressure.rs`). No two ported handlers of one Pokémon can
 //! tie, and the harness names no roll for the event either.
 //!
-//! Struggle is checked for by its id, as Showdown's `runMove` checks for it directly:
-//! it isn't one of its user's moves, so it has no PP to take.
+//! Struggle is checked for by its id. It isn't one of its user's moves, so it has no PP
+//! to take: Showdown's `Pokemon.deductPP` finds no move slot for it and takes none, and
+//! `runMove` checks its id so that taking none doesn't make it fail as out of PP.
 
 use std::ops::ControlFlow;
 
@@ -46,8 +47,10 @@ pub(crate) fn pressure(
     user: PokemonId,
     targets: &[PokemonId],
 ) -> Result<(), StepError> {
-    // Struggle has no PP to take: Showdown asks the event for it too, but finds no PP to
-    // take from it.
+    // Struggle has no PP to take. Showdown's `useMoveInner` runs the event for it too,
+    // with no check for Struggle, but `Pokemon.deductPP` then finds no move slot for it
+    // and takes none. The engine skips the event, so Pressure's handler, which changes
+    // nothing else, isn't traced for Struggle as Showdown runs it.
     if targets.is_empty() || moves::struggle::is(usable.id) {
         return Ok(());
     }

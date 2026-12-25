@@ -99,7 +99,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     no_copy: true,
     // It has no line of its own.
     visibility: Visibility::Internal,
-    drag_out: None,
 };
 
 /// The Choice lock's state: the move its holder is locked into, which Showdown keeps

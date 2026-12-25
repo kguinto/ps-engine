@@ -70,7 +70,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     no_copy: true,
     // It has no line of its own.
     visibility: Visibility::Internal,
-    drag_out: None,
 };
 
 /// The kind of attack each move hits back at, by its id.

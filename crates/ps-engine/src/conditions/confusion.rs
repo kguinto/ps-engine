@@ -42,7 +42,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     // Showdown's confusion has no `noCopy`: Baton Pass passes it on.
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// Its id.

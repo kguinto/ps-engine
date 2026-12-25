@@ -68,7 +68,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: true,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {

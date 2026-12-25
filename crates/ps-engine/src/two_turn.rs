@@ -71,7 +71,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     no_copy: false,
     // It has no line of its own.
     visibility: Visibility::Internal,
-    drag_out: None,
 };
 
 /// What the moves' own conditions do beyond keeping their holder out of reach: they last
@@ -83,7 +82,6 @@ pub(crate) const MOVE_CONDITION: ConditionHooks = ConditionHooks {
     no_copy: false,
     // It has no line of its own.
     visibility: Visibility::Internal,
-    drag_out: None,
 };
 
 /// Takes away the move's own condition, whichever it is. Showdown keeps which in the

@@ -246,8 +246,11 @@ impl Battle<'_> {
             if holder.side != user.side || self.state.pokemon(holder).hp() == 0 {
                 continue;
             }
-            // No effect in Champions gives the event a priority.
-            let hook = |hooks: &Hooks| hooks.ally_after_use_item.map(|hook| (0, hook));
+            let hook = |hooks: &Hooks| {
+                hooks
+                    .ally_after_use_item
+                    .map(|hook| (hook.priority, hook.run))
+            };
             found.extend(event_runner::on_pokemon(
                 self,
                 holder,

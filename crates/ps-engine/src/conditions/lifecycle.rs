@@ -25,9 +25,8 @@
 //! (`trapped.rs`).
 
 use super::{
-    ConditionHooks, ConditionKind, ConditionResidual, ConditionValue, Conditions, DragOut,
-    EffectState, PseudoWeather, SideCondition, SlotCondition, StartOrder, Terrain, Volatile,
-    Weather, Writer,
+    ConditionHooks, ConditionKind, ConditionResidual, ConditionValue, Conditions, EffectState,
+    PseudoWeather, SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather, Writer,
 };
 
 use crate::battle::Battle;
@@ -355,20 +354,6 @@ impl Battle<'_> {
             .filter_map(|state| {
                 let residual = state.condition.hooks().residual?;
                 Some((At::Volatile(pokemon, state.condition.id()), residual))
-            })
-            .collect()
-    }
-
-    /// A Pokémon's conditions that can stop it being forced out, with their handlers, in
-    /// the order they started: Showdown's `onDragOut`.
-    pub(crate) fn drag_out_volatiles(&self, pokemon: PokemonId) -> Vec<(Effect, DragOut)> {
-        self.state
-            .pokemon(pokemon)
-            .volatiles()
-            .iter()
-            .filter_map(|state| {
-                let drag_out = state.condition.hooks().drag_out?;
-                Some((state.condition.effect(), drag_out))
             })
             .collect()
     }

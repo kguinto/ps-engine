@@ -120,7 +120,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// Says how many turns a Pokémon has left: `-start|p1a: Gengar|perish2`.
