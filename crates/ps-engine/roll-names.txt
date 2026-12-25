@@ -42,6 +42,7 @@ t3:p2a:sitrusberry:try-eat-item:effect-order
 t3:p1a:explosion:try-move:effect-order
 t3:p2a:slp:set-status:effect-order
 t3:p2a:confusion#2:try-add-volatile:effect-order
+t3:p2a:charm:try-boost:effect-order
 
 # Attacks
 t3:p1a:rockslide:p2b:accuracy

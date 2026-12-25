@@ -38,8 +38,10 @@
 //! after the use, such as `t3:p1a:explosion:try-move:effect-order` and
 //! `t3:p1a:bulletseed:after-move:effect-order`, and the `SetStatus` and
 //! `TryAddVolatile` events after the Pokémon and what would start on it, such as
-//! `t3:p2a:slp:set-status:effect-order`, and the `ModifySecondaries` event after the hit,
-//! such as `t3:p1a:fakeout:p2a:secondaries-order`.
+//! `t3:p2a:slp:set-status:effect-order`, and the `TryBoost` event after the Pokémon whose
+//! stats change and what caused it, such as `t3:p2a:charm:try-boost:effect-order`, and the
+//! `ModifySecondaries` event after the hit, such as
+//! `t3:p1a:fakeout:p2a:secondaries-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
 //! The roll's value names each tied handler by its holder's position and its effect. The
 //! field's handlers have no position, and no Speed, so they only tie with each other: a

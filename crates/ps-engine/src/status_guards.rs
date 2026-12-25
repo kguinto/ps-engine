@@ -189,7 +189,7 @@ impl Battle<'_> {
 
     /// The Pokémon on the field on a Pokémon's side with HP left, itself among them:
     /// Showdown's `alliesAndSelf`.
-    fn allies_and_self(&self, pokemon: PokemonId) -> Vec<PokemonId> {
+    pub(crate) fn allies_and_self(&self, pokemon: PokemonId) -> Vec<PokemonId> {
         self.state
             .active()
             .into_iter()
