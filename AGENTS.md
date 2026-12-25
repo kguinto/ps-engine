@@ -126,6 +126,12 @@ base no longer does, or if something verified there no longer is.
   line.
 - **Randomness is an input.** The engine never makes a random choice of its own,
   and never reads the clock, files or environment.
+- **The engine never stops for a random pick.** Wherever Showdown picks at
+  random, such as a target or a tie, the engine names the roll, lists every
+  option with Showdown's odds, and takes a predictable default unless the
+  caller sets it, so a caller can replay the turn with the result it chooses.
+  Parity checks still set Showdown's own pick by name, so the harness has to
+  name it too.
 - **Roll names are unstable until the first release.** Saved data refers to
   them, so rename or remove one only on purpose, and say why in a
   `## Roll names changed` section of the PR body (CI fails without it). CI reads
