@@ -201,6 +201,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         multihit: data.multihit,
         multiaccuracy: data.multiaccuracy == Some(true),
         parental_bond: false,
+        added_secondaries: Vec::new(),
         allies: Vec::new(),
     };
     battle.start_landing_move(source, id(), infiltrates);

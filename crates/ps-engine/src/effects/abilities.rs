@@ -79,6 +79,7 @@ mod intimidate;
 mod ironfist;
 mod justified;
 mod keeneye;
+mod klutz;
 mod leafguard;
 mod lightmetal;
 mod lightningrod;
@@ -293,6 +294,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "ironfist" => ironfist::HOOKS,
         "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
+        "klutz" => klutz::HOOKS,
         "leafguard" => leafguard::HOOKS,
         "lightmetal" => lightmetal::HOOKS,
         "lightningrod" => lightningrod::HOOKS,

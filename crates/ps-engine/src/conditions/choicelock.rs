@@ -59,6 +59,11 @@ pub(crate) const EVENTS: Hooks = Hooks {
             battle.remove_condition(At::Volatile(pokemon, "choicelock"));
             return Ok(());
         }
+        // A holder that ignores its item, as with Klutz, keeps the lock but isn't held
+        // to it.
+        if battle.ignoring_item(pokemon) {
+            return Ok(());
+        }
         disable_each(battle, pokemon, disabled, |id| id != locked);
         Ok(())
     }),
@@ -88,7 +93,7 @@ fn before_move(
         battle.remove_condition(At::Volatile(user, "choicelock"));
         return Ok(true);
     }
-    if id != locked && !crate::moves::struggle::is(id) {
+    if !battle.ignoring_item(user) && id != locked && !crate::moves::struggle::is(id) {
         return Err(StepError::Unported(
             "a Choice item's lock failing a move other than the locked one in `BeforeMove`".into(),
         ));

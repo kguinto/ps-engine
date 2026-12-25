@@ -62,6 +62,7 @@ mod fakeout;
 mod ficklebeam;
 mod finalgambit;
 mod flail;
+pub(crate) mod fling;
 mod flyingpress;
 mod freezedry;
 pub(crate) mod futuresight;
@@ -375,6 +376,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "finalgambit" => finalgambit::HOOKS,
         "firstimpression" => fakeout::FIRST_IMPRESSION,
         "flail" | "reversal" => flail::HOOKS,
+        "fling" => fling::HOOKS,
         "futuresight" => futuresight::HOOKS,
         "gyroball" => gyroball::HOOKS,
         "hardpress" => crushgrip::HARD_PRESS,
@@ -466,19 +468,22 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
 }
 
 /// Whether a ported move can go ahead once its targets are known, as Showdown's
-/// `onPrepareHit`, called with its user, its id and which use of it this is in the
-/// turn. If not, it fails.
+/// `onPrepareHit`, called with its user, the move, which it may change for the rest of
+/// its use, its target, if it has one, and which use of it this is in the turn. If not,
+/// it fails.
 pub(crate) type PrepareHit =
-    fn(&mut Battle<'_>, PokemonId, &Usable, Option<PokemonId>, u8) -> Result<bool, StepError>;
+    fn(&mut Battle<'_>, PokemonId, &mut Usable, Option<PokemonId>, u8) -> Result<bool, StepError>;
 
 /// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
-/// and Endure's, against the counter (`conditions/stall.rs`).
+/// and Endure's, against the counter (`conditions/stall.rs`), and Fling's, which
+/// needs an item to throw (`moves/fling.rs`).
 pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     match id.as_str() {
         "endure" | "protect" => Some(|battle, user, usable, _, occurrence| {
             crate::conditions::stall_works(battle, user, usable.id, occurrence)
         }),
         "shellsidearm" => Some(shellsidearm::prepare_hit),
+        "fling" => Some(fling::prepare_hit),
         _ => None,
     }
 }

@@ -10,7 +10,7 @@
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, SideCondition};
 use crate::trace::Bearer;
-use crate::{Arg, Effect, ItemId, LineKind, PokemonId, SideId};
+use crate::{Arg, Effect, LineKind, PokemonId, SideId};
 
 impl Battle<'_> {
     /// Starts a condition on a side from a move, for a number of turns or for good, and
@@ -51,8 +51,7 @@ pub(crate) fn end(battle: &mut Battle<'_>, on: Bearer, effect: Effect) {
 
 /// How many turns a screen started by this user lasts: 5, or 8 if it holds Light Clay.
 pub(crate) fn screen_turns(battle: &Battle<'_>, user: PokemonId) -> u8 {
-    let clay = ItemId::new("lightclay").expect("an item");
-    if battle.state.pokemon(user).item() == Some(clay) {
+    if battle.has_item(user, "lightclay") {
         8
     } else {
         5
