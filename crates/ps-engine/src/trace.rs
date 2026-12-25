@@ -265,6 +265,9 @@ pub enum Handler {
     Damage,
     /// The effect's holder is about to hit a target: `onSourceTryPrimaryHit`.
     SourceTryPrimaryHit,
+    /// A move is about to hit the effect's holder, before its damage is worked out:
+    /// `onTryPrimaryHit`.
+    TryPrimaryHit,
     /// The effect's holder has used an attack: `onAfterMoveSecondarySelf`.
     AfterMoveSecondarySelf,
     /// A move is about to force the effect's holder out: `onDragOut`.
@@ -406,6 +409,7 @@ impl Handler {
             Self::TryBoost => "onTryBoost",
             Self::Damage => "onDamage",
             Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",
+            Self::TryPrimaryHit => "onTryPrimaryHit",
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",
             Self::DragOut => "onDragOut",
             Self::Weather => "onWeather",

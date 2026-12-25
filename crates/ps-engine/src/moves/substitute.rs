@@ -8,11 +8,13 @@
 //! saying `-start|p2a: Snorlax|Substitute`, then takes that much from its user with no
 //! cause, as Showdown's `directDamage`, which nothing can change.
 //!
-//! The condition answers Showdown's `TryPrimaryHit` for a move from someone else that
+//! The condition answers Showdown's `TryPrimaryHit` event (`onTryPrimaryHit`, priority
+//! -1, run by the event runner: `try_primary_hit.rs`) for a move from someone else that
 //! doesn't get past it (one without the `bypasssub` flag, such as a sound move, from a
-//! user without Infiltrator): `hits_substitute` says which. A status move fails at it
-//! (`use_move.rs`). An attack's damage is worked out as usual and taken from the
-//! substitute instead, at most what it has left (`hit`): the substitute says
+//! user without Infiltrator): `hits_substitute` says which. A status move fails at it,
+//! with `-fail` and `[still]`, as Showdown's damage calculation gives it no damage. An
+//! attack's damage is worked out as usual and taken from the substitute instead, at
+//! most what it has left (`take_hit`): the substitute says
 //! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
 //! at once, and draining heals by it, rounded up. Then the target's effects that react
@@ -31,19 +33,20 @@
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
-use ps_data::MoveFlag;
+use ps_data::{MoveCategory, MoveFlag};
 
 use super::MoveHooks;
 use crate::Visibility;
-use crate::attack::Attack;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile, partiallytrapped};
 use crate::damage::{self, Hit};
 use crate::drain_and_recoil;
-use crate::effects;
+use crate::effects::{self, Hooks};
 use crate::hit_immunity;
 use crate::moves::Usable;
+use crate::status_move;
 use crate::trace::Bearer;
+use crate::try_primary_hit::{Struck, TryPrimaryHit};
 use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
 
 /// What the condition does beyond taking hits: it lasts until it's broken.
@@ -114,6 +117,16 @@ pub(crate) fn direct_damage(battle: &mut Battle<'_>, user: PokemonId, amount: u3
     battle.add_with_hp(user, LineKind::Damage, args);
 }
 
+/// What the condition does at the moments the event runner runs: it takes the hits meant
+/// for its holder (`onTryPrimaryHit`, priority -1).
+pub(crate) const EVENTS: Hooks = Hooks {
+    try_primary_hit: Some(TryPrimaryHit {
+        priority: -1,
+        run: take_hit,
+    }),
+    ..Hooks::NONE
+};
+
 /// Whether a Pokémon has a substitute.
 pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
     battle
@@ -180,38 +193,43 @@ pub(crate) fn take(battle: &mut Battle<'_>, target: PokemonId, damage: u32, ohko
     taken
 }
 
-/// Whether the target's substitute takes a hit, and if so, what comes of it, as the
-/// condition's `onTryPrimaryHit`: the damage is worked out as usual and taken from the
-/// substitute, then the attack's recoil comes from what it took at once, and draining
-/// heals by it, rounded up.
+/// Whether the holder's substitute takes a hit, and if so, what comes of it, as the
+/// condition's `onTryPrimaryHit`: a status move fails at it, and an attack's damage is
+/// worked out as usual and taken from the substitute, then the attack's recoil comes
+/// from what it took at once, and draining heals by it, rounded up.
 ///
 /// # Errors
 ///
 /// If a roll for the damage can't be made, or the damage needs something unported.
-pub(crate) fn hit(
+fn take_hit(
     battle: &mut Battle<'_>,
-    attack: &Attack<'_>,
+    holder: PokemonId,
     hit: &Hit<'_>,
-) -> Result<bool, StepError> {
-    if !hits_substitute(battle, attack.usable, attack.user, hit.target) {
-        return Ok(false);
+) -> Result<Struck, StepError> {
+    let usable = hit.usable;
+    if !hits_substitute(battle, usable, hit.user, holder) {
+        return Ok(Struck::Target);
     }
-    let data = attack.usable.data;
+    if usable.data.category == MoveCategory::Status {
+        status_move::fail(battle, hit.user)?;
+        return Ok(Struck::Failed);
+    }
+    let data = usable.data;
     // Showdown's damage calculation checks type immunity first, which the first hit has
     // passed already; a later hit of a multi-hit move could find the target immune.
-    if !hit_immunity::immunity(battle, attack.usable, hit.target, true) {
+    if !hit_immunity::immunity(battle, usable, hit.target, true) {
         return Err(StepError::Unported(Cow::Borrowed(
             "a move whose target behind a substitute has become immune to it",
         )));
     }
     let damage = damage::damage(battle, hit)?;
     let taken = take(battle, hit.target, damage, data.ohko.is_some());
-    drain_and_recoil::recoil(battle, attack.user, attack.usable, taken)?;
+    drain_and_recoil::recoil(battle, hit.user, usable, taken)?;
     if let Some((numerator, denominator)) = data.drain
         && taken > 0
     {
         let healed = (taken * numerator).div_ceil(denominator);
-        drain_and_recoil::drain(battle, attack.user, healed, hit.target);
+        drain_and_recoil::drain(battle, hit.user, healed, hit.target);
     }
     // Showdown's `AfterSubDamage`, as an Air Balloon pops. The move's own handler, as
     // Ceaseless Edge's, comes first; none is ported.
@@ -223,7 +241,7 @@ pub(crate) fn hit(
             react(battle, hit.target)?;
         }
     }
-    Ok(true)
+    Ok(Struck::Substitute)
 }
 
 /// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.

@@ -85,7 +85,7 @@ fn before_move(
     }
     if id != locked && !crate::moves::struggle::is(id) {
         return Err(StepError::Unported(
-            "a Choice item's lock on a move other than the locked one, as it's used".into(),
+            "a Choice item's lock failing a move other than the locked one in `BeforeMove`".into(),
         ));
     }
     Ok(true)

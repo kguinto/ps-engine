@@ -165,6 +165,7 @@ impl Volatile {
             Self::Metronome(_) => &metronome::EVENTS,
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
+            Self::Substitute(_) => &substitute::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
             Self::ThroatChop(_) => &throatchop::EVENTS,
             Self::Torment(_) => &torment::EVENTS,
