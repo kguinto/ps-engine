@@ -1,17 +1,36 @@
 //! Paralysis, the status condition (`par`), as Champions has it.
 //!
-//! A paralyzed Pokémon's Speed is halved (`speed.rs`), and before each move it rolls 1
-//! in 8 to be stopped: Champions' chance, where Showdown's other formats use 1 in 4.
-//! A stopped move isn't used at all: no PP is taken and nothing reacts to it having
-//! been used. Electric types can't be paralyzed (`type_chart.rs`).
+//! A paralyzed Pokémon's Speed is halved, as Showdown's `onModifySpe` (`speed.rs`): at
+//! priority −101, after every other effect, it applies their multipliers itself, then
+//! halves the result, rounding down. Showdown skips the halving for Quick Feet, which
+//! isn't ported, so a battle stops before a Pokémon with it comes in.
+//!
+//! Before each move it rolls 1 in 8 to be stopped: Champions' chance, where Showdown's
+//! other formats use 1 in 4. A stopped move isn't used at all: no PP is taken and
+//! nothing reacts to it having been used. Electric types can't be paralyzed
+//! (`type_chart.rs`).
 //!
 //! The roll is named after the Pokémon's position and the condition, numbered by how
 //! many times that position has rolled for it this turn: `t3:p1a:par:stopped`.
 
 use crate::battle::Battle;
+use crate::effects::Hooks;
 use crate::id::status_condition;
+use crate::speed::ModifySpe;
 use crate::{
     Arg, EffectMoment, Moment, PokemonId, Position, Question, RollId, StatusId, StepError,
+};
+
+/// What paralysis does at the moments the event runner runs.
+pub(crate) const EVENTS: Hooks = Hooks {
+    modify_spe: Some(ModifySpe {
+        priority: -101,
+        run: |_, _, speed| {
+            let applied = speed.apply_so_far();
+            speed.set(applied * 50 / 100);
+        },
+    }),
+    ..Hooks::NONE
 };
 
 /// Rolls for whether paralysis stops a Pokémon's move, as Showdown's `onBeforeMove`

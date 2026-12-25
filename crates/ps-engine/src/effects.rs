@@ -8,7 +8,7 @@
 //! `moves/`). Most moments are run by the event runner (`event_runner.rs`), which
 //! collects every effect's entry for the moment and puts them in Showdown's order; each
 //! field of [`Hooks`] says where its moment is run. Some effects act only in a
-//! calculation, such as Choice Scarf on Speed, and their files say where it is.
+//! calculation, such as Iron Ball on Ground moves, and their files say where it is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -221,6 +221,9 @@ pub(crate) struct Hooks {
     /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
     /// with a [`Bearer`].
     pub immunity: Option<crate::status_immunity::Immunity>,
+    /// The Speed of its holder, or for a side's condition of a Pokémon on its side, is
+    /// worked out: Showdown's `onModifySpe`, run by the event runner (`speed.rs`).
+    pub modify_spe: Option<crate::speed::ModifySpe>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -467,6 +470,7 @@ impl Hooks {
         modify_priority: None,
         try_immunity: None,
         immunity: None,
+        modify_spe: None,
     };
 }
 

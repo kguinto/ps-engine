@@ -129,6 +129,16 @@ impl<T> Found<T> {
     pub(crate) const fn pokemon(&self) -> Option<PokemonId> {
         self.holder.pokemon()
     }
+
+    /// The same handler, run even if its holder has fainted: for an event Showdown asks
+    /// of a fainted Pokémon too, such as `ModifySpe` as its queue is sorted, whose
+    /// handlers change nothing, so none can lose its effect before it runs.
+    pub(crate) fn even_if_fainted(self) -> Self {
+        Self {
+            held: false,
+            ..self
+        }
+    }
 }
 
 /// The handlers a Pokémon's effects give for an event, in the order Showdown's

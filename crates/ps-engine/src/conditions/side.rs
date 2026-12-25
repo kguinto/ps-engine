@@ -49,10 +49,8 @@ impl SideCondition {
         match self {
             Self::LightScreen(_) => &lightscreen::EVENTS,
             Self::Reflect(_) => &reflect::EVENTS,
-            Self::Safeguard(_)
-            | Self::StealthRock(_)
-            | Self::Tailwind(_)
-            | Self::ToxicSpikes(_) => &Hooks::NONE,
+            Self::Tailwind(_) => &tailwind::EVENTS,
+            Self::Safeguard(_) | Self::StealthRock(_) | Self::ToxicSpikes(_) => &Hooks::NONE,
         }
     }
 

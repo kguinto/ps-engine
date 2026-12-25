@@ -74,7 +74,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
             mega::usable(battle, action.user)?;
         }
     }
-    battle.update_speed();
+    battle.update_speed()?;
     let mut fractional = Vec::new();
     for action in &actions {
         fractional.push(move_priority::fractional(battle, action.user)?);
@@ -192,7 +192,7 @@ pub(crate) fn play_moves(
         let order = if let Some(left) = kept.take() {
             left.into_iter().filter(|at| has_action(at)).collect()
         } else {
-            battle.update_speed();
+            battle.update_speed()?;
             order(battle, &actions)?
         };
         let next = actions
@@ -256,10 +256,13 @@ pub(crate) fn switch_order(
     let keyed = switches
         .iter()
         .map(|switch| {
-            let speed = speed::action_speed(&battle.state, switch.user);
-            Ranked::new(Precedence::speed(speed), position(battle, switch.user))
+            let speed = speed::action_speed(battle, switch.user)?;
+            Ok(Ranked::new(
+                Precedence::speed(speed),
+                position(battle, switch.user),
+            ))
         })
-        .collect();
+        .collect::<Result<_, StepError>>()?;
     let order = battle.speed_sort(keyed, name)?;
     Ok(order
         .into_iter()
@@ -292,7 +295,7 @@ pub(crate) fn order(
                 }
                 Chosen::Recharge => (0, None),
             };
-            let speed = speed::action_speed(&battle.state, action.user);
+            let speed = speed::action_speed(battle, action.user)?;
             let precedence = Precedence::speed(speed)
                 .priority(priority)
                 .fraction(fraction);
