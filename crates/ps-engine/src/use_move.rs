@@ -265,7 +265,8 @@ fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
         .state
         .pokemon(user)
         .item()
-        .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
+        .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true))
+        && !battle.ignoring_item(user);
     if choice
         && battle
             .state

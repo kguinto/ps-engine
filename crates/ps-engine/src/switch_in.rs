@@ -66,7 +66,7 @@ impl Waiting {
         }
         match self.effect {
             Effect::Ability(id) => holder.ability() == id,
-            Effect::Item(id) => holder.item() == Some(id),
+            Effect::Item(id) => holder.item() == Some(id) && !battle.ignoring_item(self.holder),
             Effect::Move(_) | Effect::Condition(_) => unreachable!("only abilities and items"),
         }
     }
@@ -165,7 +165,10 @@ fn gather(battle: &Battle<'_>, entering: &[PokemonId]) -> Vec<Waiting> {
             // Breaker's Roar drags its holder in.
             Some((ability, effects::ability(pokemon.ability())))
                 .filter(|_| !battle.ability_ignored(holder)),
-            item.map(|item| (item, pokemon.item().and_then(effects::item))),
+            // An item its holder ignores does nothing, as with Klutz: Showdown runs these
+            // with `singleEvent('SwitchIn')`, which leaves it out (`ignored_items.rs`).
+            item.map(|item| (item, pokemon.item().and_then(effects::item)))
+                .filter(|_| !battle.ignoring_item(holder)),
         ];
         for (effect, hooks) in hooks.into_iter().flatten() {
             let hooks = hooks.expect("everyone on the field has only ported effects");

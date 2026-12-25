@@ -100,9 +100,8 @@ pub(super) fn prepare_hit(
     usable: &mut Usable,
     _: u8,
 ) -> Result<bool, StepError> {
-    // Showdown's `ignoringItem(true)`, which for Fling asks only about Klutz of what's
-    // in Champions.
-    if battle.has_ability(user, "klutz") {
+    // Showdown's `ignoringItem(true)`, which gives the same answer here.
+    if battle.ignoring_item(user) {
         return Ok(false);
     }
     let Some(item) = battle.state.pokemon(user).item() else {

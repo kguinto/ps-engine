@@ -147,7 +147,12 @@ impl Battle<'_> {
         berry: ItemId,
         eating: Eating,
     ) -> Result<(), StepError> {
-        if let Some(eat) = effects::item(berry).and_then(|hooks| hooks.eat) {
+        // Showdown's `singleEvent('Eat')` leaves out the berry of an eater that ignores
+        // items, as one with Klutz that's flung a berry.
+        let eat = effects::item(berry)
+            .and_then(|hooks| hooks.eat)
+            .filter(|_| !self.ignoring_item(eater));
+        if let Some(eat) = eat {
             let effect = Effect::Item(berry);
             self.run_single_event(effect, Bearer::Pokemon(eater), Handler::Eat, |battle| {
                 eat(battle, eater, berry, eating)

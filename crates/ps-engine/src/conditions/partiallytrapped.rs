@@ -39,8 +39,8 @@ use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::trace::Bearer;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question,
-    RollId, RollValue, StepError, Tag,
+    Arg, ConditionId, Effect, EffectMoment, LineKind, Moment, MoveId, PokemonId, Question, RollId,
+    RollValue, StepError, Tag,
 };
 use serde::{Deserialize, Serialize};
 
@@ -106,7 +106,7 @@ pub(crate) fn start(
     let RollValue::Number(turns) = battle.dice.sample(name, &[5, 6].map(RollValue::Number))? else {
         unreachable!("only numbers are listed");
     };
-    let binding_band = battle.state.pokemon(source).item() == ItemId::new("bindingband");
+    let binding_band = battle.has_item(source, "bindingband");
     let state = PartiallyTrapped {
         source,
         by_move,

@@ -49,18 +49,37 @@ use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::porting::Porting;
-use crate::{AbilityId, Effect, ItemId, PokemonId, StepError};
+use crate::{AbilityId, Effect, Handler, ItemId, PokemonId, StepError};
 
 /// The ported effects of a Pokémon, its ability's first, with each one's hooks. Its
 /// ability is left out while a move being used ignores it, as Mold Breaker's does
-/// (`broken_abilities.rs`).
+/// (`broken_abilities.rs`), and its item while it ignores it, as with Klutz
+/// (`ignored_items.rs`).
 pub(crate) fn of(battle: &Battle<'_>, holder: PokemonId) -> Vec<(Effect, Hooks)> {
+    held(battle, holder, battle.ignoring_item(holder))
+}
+
+/// A Pokémon's ported effects for one event, as [`of`], but with an item it ignores
+/// for the events Showdown still runs its handlers in, through `runEvent` and
+/// `singleEvent` alike: `Start` and `TakeItem`, as a Mega Stone still can't be taken from
+/// a Klutz holder that could Mega Evolve with it.
+pub(crate) fn of_for(
+    battle: &Battle<'_>,
+    holder: PokemonId,
+    handler: Handler,
+) -> Vec<(Effect, Hooks)> {
+    let exempt = matches!(handler, Handler::Start | Handler::TakeItem);
+    held(battle, holder, !exempt && battle.ignoring_item(holder))
+}
+
+fn held(battle: &Battle<'_>, holder: PokemonId, item_ignored: bool) -> Vec<(Effect, Hooks)> {
     let pokemon = battle.state.pokemon(holder);
     let ability = ability(pokemon.ability())
         .filter(|_| !battle.ability_ignored(holder))
         .map(|hooks| (Effect::Ability(pokemon.ability()), hooks));
     let item = pokemon
         .item()
+        .filter(|_| !item_ignored)
         .and_then(|id| item(id).map(|hooks| (Effect::Item(id), hooks)));
     ability.into_iter().chain(item).collect()
 }
