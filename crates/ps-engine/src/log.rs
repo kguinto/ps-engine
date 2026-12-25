@@ -167,6 +167,8 @@ pub enum Tag {
     Premajor,
     /// Its user had too little HP, as for Shed Tail at half its HP or less.
     Weak,
+    /// The ability a Pokémon had before Mummy replaced it.
+    Ability,
 }
 
 /// What a line is about. The names follow Showdown's.

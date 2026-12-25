@@ -224,7 +224,7 @@ pub(crate) fn play_moves(
     if battle.state.ended() {
         return Ok(());
     }
-    battle.resolve_faints(true, true);
+    battle.resolve_faints(true, true)?;
     if battle.state.ended() {
         return Ok(());
     }

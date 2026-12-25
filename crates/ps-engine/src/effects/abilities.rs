@@ -81,6 +81,7 @@ mod modifier_checks;
 mod moldbreaker;
 mod moody;
 mod multiscale;
+mod mummy;
 mod noguard;
 mod normal_type_change;
 mod oblivious;
@@ -104,6 +105,7 @@ mod purifyingsalt;
 mod quickfeet;
 mod raise_when_hit;
 mod rattled;
+mod receiver;
 mod reckless;
 mod refrigerate;
 mod ripen;
@@ -169,6 +171,7 @@ mod unburden;
 mod unnerve;
 mod vitalspirit;
 mod voltabsorb;
+mod wanderingspirit;
 mod waterbubble;
 mod watercompaction;
 mod waterveil;
@@ -269,6 +272,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "moldbreaker" => moldbreaker::HOOKS,
         "moody" => moody::HOOKS,
         "multiscale" => multiscale::HOOKS,
+        "mummy" => mummy::HOOKS,
         "noguard" => noguard::HOOKS,
         "oblivious" => oblivious::HOOKS,
         "overgrow" => overgrow::HOOKS,
@@ -289,6 +293,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "purifyingsalt" => purifyingsalt::HOOKS,
         "quickfeet" => quickfeet::HOOKS,
         "rattled" => rattled::HOOKS,
+        "receiver" => receiver::HOOKS,
         "reckless" => reckless::HOOKS,
         "refrigerate" => refrigerate::HOOKS,
         "ripen" => ripen::HOOKS,
@@ -353,6 +358,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "unnerve" => unnerve::HOOKS,
         "vitalspirit" => vitalspirit::HOOKS,
         "voltabsorb" => voltabsorb::HOOKS,
+        "wanderingspirit" => wanderingspirit::HOOKS,
         "waterbubble" => waterbubble::HOOKS,
         "watercompaction" => watercompaction::HOOKS,
         "waterveil" => waterveil::HOOKS,

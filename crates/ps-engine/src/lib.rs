@@ -19,9 +19,9 @@
 //! If Pokémon fainted and their sides have others to bring in, the step ends there, and
 //! the next takes who replaces them. Attacks deal damage as Showdown works it out, with
 //! critical hits, type effectiveness and accuracy, and have side effects. Status moves,
-//! abilities, items and conditions change stats, status and the field. Moves can switch
-//! their user out, drag a Pokémon in at random, or take effect on a later turn. Not
-//! every mechanic is ported yet, and the
+//! abilities, items and conditions change stats, status, abilities and the field. Moves
+//! can switch their user out, drag a Pokémon in at random, or take effect on a later
+//! turn. Not every mechanic is ported yet, and the
 //! [status page](https://ps-engine-parity.pages.dev/status.html) has the counts. A battle stops
 //! with [`StepError::Unported`], naming what it needed, when it comes to one: for an
 //! ability or item, when a Pokémon holding it comes in. A step that stops gives back, in
@@ -81,6 +81,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod ability_change;
 mod ability_end;
 mod accuracy;
 mod after_move;
@@ -170,6 +171,7 @@ mod status_guards;
 mod status_immunity;
 mod status_move;
 mod step;
+mod suppressed_abilities;
 mod switch_in;
 mod targets;
 mod team_choice;

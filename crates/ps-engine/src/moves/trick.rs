@@ -37,9 +37,7 @@ pub(super) const SWITCHEROO: MoveHooks = MoveHooks {
 
 /// What it does at the moments the event runner runs: its `onTryImmunity`.
 pub(super) const EVENTS: Hooks = Hooks {
-    try_immunity: Some(|battle, target, _| {
-        Ok(battle.state.pokemon(target).ability().as_str() != "stickyhold")
-    }),
+    try_immunity: Some(|battle, target, _| Ok(!battle.ability_works(target, "stickyhold"))),
     ..Hooks::NONE
 };
 

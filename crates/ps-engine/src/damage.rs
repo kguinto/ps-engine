@@ -50,8 +50,8 @@ use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::moves::{self, Usable};
 use crate::{
-    AbilityId, Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, PokemonId,
-    Question, RollId, StatusId, StepError, TypeName,
+    Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, PokemonId, Question,
+    RollId, StatusId, StepError, TypeName,
 };
 use base_power::{base_power, starting_power};
 pub(crate) use crit::CriticalHit;
@@ -232,11 +232,10 @@ fn modify(
     }
 
     let user = battle.state.pokemon(hit.user);
-    let guts = AbilityId::new("guts").expect("an ability");
     // Facade isn't weakened by its user's burn (`moves/facade.rs`).
     if user.status() == Some(StatusId::Brn)
         && hit.usable.data.category == MoveCategory::Physical
-        && user.ability() != guts
+        && !battle.ability_works(hit.user, "guts")
         && !moves::facade::ignores_burn(hit.usable.id)
     {
         let burned = Modifier::HALF.apply(damage);

@@ -21,7 +21,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     source_damaging_hit: Some(DamagingHit {
         order: None,
         run: |battle, holder, hit, _| {
-            if battle.state.pokemon(hit.target).ability().as_str() == "shielddust" {
+            if battle.ability_works(hit.target, "shielddust") {
                 return Ok(());
             }
             let ability = Effect::Ability(AbilityId::new("poisontouch").expect("an ability"));

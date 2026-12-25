@@ -45,11 +45,13 @@ mod crushgrip;
 mod curse;
 mod direclaw;
 pub(crate) mod disable;
+mod doodle;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
 mod electroball;
 mod endeavor;
 pub(crate) mod endure;
+mod entrainment;
 pub(crate) mod facade;
 mod fakeout;
 mod ficklebeam;
@@ -58,6 +60,7 @@ mod flail;
 mod flyingpress;
 mod freezedry;
 pub(crate) mod futuresight;
+pub(crate) mod gastroacid;
 mod gravapple;
 pub(crate) mod gravity;
 mod growth;
@@ -86,9 +89,12 @@ mod ragefist;
 pub(crate) mod reflect;
 mod rest;
 pub(crate) mod revivalblessing;
+mod roleplay;
 pub(crate) mod safeguard;
 mod shedtail;
 mod side_condition;
+mod simplebeam;
+mod skillswap;
 mod spite;
 pub(crate) mod stealthrock;
 mod steelbeam;
@@ -112,6 +118,7 @@ mod usable;
 mod venoshock;
 mod watershuriken;
 pub(crate) mod wonderroom;
+mod worryseed;
 mod yawn;
 
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
@@ -193,8 +200,9 @@ pub(crate) struct AttackHooks {
 /// An attack's power against a target on one hit, worked out its own way.
 pub(crate) type Power = fn(&mut Battle<'_>, &Hit<'_>) -> Result<u32, StepError>;
 
-/// What an attack does to its user when it reaches none of its targets.
-pub(crate) type MoveFail = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
+/// What an attack does to its user when it reaches none of its targets, given the move as
+/// it's being used and its user.
+pub(crate) type MoveFail = fn(&mut Battle<'_>, &Usable, PokemonId) -> Result<(), StepError>;
 
 /// What a move does instead of hitting, called with its user and its target: `None` if
 /// it worked, or how it failed.
@@ -246,8 +254,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
         "disable" => disable::HOOKS,
+        "doodle" => doodle::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
+        "entrainment" => entrainment::HOOKS,
+        "gastroacid" => gastroacid::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "growth" => growth::HOOKS,
@@ -267,8 +278,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "reflect" => reflect::HOOKS,
         "rest" => rest::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
+        "roleplay" => roleplay::HOOKS,
         "safeguard" => safeguard::HOOKS,
         "shedtail" => shedtail::HOOKS,
+        "simplebeam" => simplebeam::HOOKS,
+        "skillswap" => skillswap::HOOKS,
         "spite" => spite::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
         "substitute" => substitute::HOOKS,
@@ -284,6 +298,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "mistyterrain" => terrain::MISTY,
         "psychicterrain" => terrain::PSYCHIC,
         "wonderroom" => wonderroom::HOOKS,
+        "worryseed" => worryseed::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
     })
@@ -382,6 +397,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
+        "worryseed" => &worryseed::EVENTS,
         _ => &Hooks::NONE,
     }
 }

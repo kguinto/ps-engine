@@ -177,8 +177,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
     let args = vec![battle.pokemon_arg(target), Arg::Effect(Effect::Move(id()))];
     battle.add(LineKind::VolatileEnd, args);
     let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
-    let has =
-        |ability: &str| source_active && battle.state.pokemon(source).ability().as_str() == ability;
+    let has = |ability: &str| source_active && battle.ability_works(source, ability);
     if has("normalize") {
         let name = &battle.patch.abilities["normalize"].name;
         return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
