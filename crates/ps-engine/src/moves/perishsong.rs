@@ -6,7 +6,7 @@
 //! out of reach in the middle of a two-turn move, such as Bounce, dodges it, unless No
 //! Guard lets it through, written `-miss|p1a: Gengar|p2a: Noivern` (Showdown's
 //! `Invulnerability` event, `invulnerability.rs`).
-//! One the move is stopped at as it's about to hit (the `TryHit` event, `hit_steps.rs`:
+//! One the move is stopped at as it's about to hit (the `TryHit` event, `try_hit.rs`:
 //! Psychic Terrain against a Perish Song sped up by Prankster, or the Pokémon's
 //! abilities and items) is passed over, as is one already counting down. Showdown's
 //! Soundproof would stop it this way, and isn't ported. Each of the rest gets the
@@ -31,10 +31,10 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
-use crate::hit_steps::try_hit_stops;
 use crate::invulnerability;
 use crate::moves::usable;
 use crate::trace::Bearer;
+use crate::try_hit;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 use serde::{Deserialize, Serialize};
 
@@ -62,7 +62,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 worked = true;
                 continue;
             }
-            if try_hit_stops(battle, &perish_song, user, pokemon)? {
+            if try_hit::stops(battle, &perish_song, user, pokemon)? {
                 worked = true;
                 continue;
             }

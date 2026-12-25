@@ -168,6 +168,7 @@ impl Volatile {
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
             Self::PhantomForce(_) => &two_turn::PHANTOM_FORCE_EVENTS,
+            Self::Protect(_) => &protect::EVENTS,
             Self::Substitute(_) => &substitute::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
             Self::ThroatChop(_) => &throatchop::EVENTS,

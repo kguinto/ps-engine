@@ -1,7 +1,7 @@
 //! Flash Fire: a Fire move aimed at its holder by someone else does nothing to it, and
 //! starts a boost of half again to its holder's Fire moves.
 //!
-//! Taking the move is Showdown's `onTryHit`, before type immunity (`hit_steps.rs`): the
+//! Taking the move is Showdown's `onTryHit`, before type immunity (`try_hit.rs`): the
 //! first time, it starts the `flashfire` condition on its holder, saying
 //! `-start|…|ability: Flash Fire`; once that's there, the holder is immune instead,
 //! `-immune|…|[from] ability: Flash Fire`. Showdown's handler also makes the move
@@ -23,33 +23,35 @@ use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::{Hooks, ModifyStat};
 use crate::moves::Usable;
+use crate::try_hit::TryHit;
 use crate::{Arg, PokemonId, TypeName};
 use serde::{Deserialize, Serialize};
 
 pub(super) const HOOKS: Hooks = Hooks {
-    try_hit: Some(|battle, holder, usable, user| {
-        super::absorb(
-            battle,
-            holder,
-            usable,
-            user,
-            TypeName::Fire,
-            "flashfire",
-            |battle, holder, _, ability| {
-                let boosted = battle
-                    .state
-                    .pokemon(holder)
-                    .volatiles()
-                    .get::<FlashFire>()
-                    .is_some();
-                if boosted {
-                    return Ok(false);
-                }
-                battle.start_volatile(holder, Volatile::FlashFire(FlashFire {}), None);
-                battle.add_start(holder, Arg::Effect(ability));
-                Ok(true)
-            },
-        )
+    try_hit: Some(TryHit {
+        priority: 0,
+        run: |battle, _, at| {
+            super::absorb(
+                battle,
+                at,
+                TypeName::Fire,
+                "flashfire",
+                |battle, holder, _, ability| {
+                    let boosted = battle
+                        .state
+                        .pokemon(holder)
+                        .volatiles()
+                        .get::<FlashFire>()
+                        .is_some();
+                    if boosted {
+                        return Ok(false);
+                    }
+                    battle.start_volatile(holder, Volatile::FlashFire(FlashFire {}), None);
+                    battle.add_start(holder, Arg::Effect(ability));
+                    Ok(true)
+                },
+            )
+        },
     }),
     ..Hooks::NONE
 };

@@ -165,7 +165,8 @@ impl Terrain {
         match self {
             Self::ElectricTerrain => &terrain::ELECTRIC_EVENTS,
             Self::MistyTerrain => &terrain::MISTY_EVENTS,
-            Self::GrassyTerrain | Self::PsychicTerrain => &terrain::EVENTS,
+            Self::GrassyTerrain => &terrain::EVENTS,
+            Self::PsychicTerrain => &terrain::PSYCHIC_EVENTS,
         }
     }
 }

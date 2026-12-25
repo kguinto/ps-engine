@@ -3,8 +3,9 @@
 //! Each counts down in step 27 of the end of the turn, after Trick Room (its sub-order
 //! is 7, Trick Room's 1), and ends when it runs out: `-fieldend`, then Showdown runs
 //! `TerrainChange` on everyone on the field, which nothing ported reacts to but which is
-//! a moment for rolls. What they do to moves is where that's worked out (`hit_steps.rs`,
-//! `changes.rs`), except for their change to power, here. Electric and Misty Terrain's
+//! a moment for rolls. What they do to moves is where that's worked out (`changes.rs`),
+//! except for their change to power and Psychic Terrain's stopping moves with raised
+//! priority, here. Electric and Misty Terrain's
 //! keeping statuses and conditions off Pokémon on the ground is here too, run by the
 //! event runner (`status_guards.rs`).
 //!
@@ -24,11 +25,13 @@ use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::{BasePower, Hooks, Residual};
 use crate::grounded::Grounded;
+use crate::move_priority;
 use crate::set_status::{move_status, plain_move};
 use crate::status_guards::{Refusal, Starting};
 use crate::trace::Bearer;
+use crate::try_hit::TryHit;
 use crate::two_turn;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Question, StatusId, TypeName};
+use crate::{Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, Question, StatusId, TypeName};
 
 /// What every terrain does to attacks: changes their power, at priority 6, as
 /// Showdown's `onBasePower`.
@@ -37,10 +40,43 @@ const BASE_POWER: BasePower = BasePower {
     run: |battle, _, hit, _| Ok(power(battle, hit)),
 };
 
-/// What Grassy and Psychic Terrain do at the moments the event runner runs: change the
-/// power of attacks.
+/// What Grassy Terrain does at the moments the event runner runs: changes the power of
+/// attacks.
 pub(crate) const EVENTS: Hooks = Hooks {
     base_power: Some(BASE_POWER),
+    ..Hooks::NONE
+};
+
+/// What Psychic Terrain does at the moments the event runner runs: changes the power of
+/// attacks, and stops a move with raised priority at a foe on the ground, at priority 4
+/// (`onTryHit`, `try_hit.rs`), saying `-activate|p2a: Snorlax|move: Psychic Terrain`.
+/// It leaves out a move aimed at its user, a target on the user's side, and one in the
+/// middle of a two-turn move such as Bounce. A foe off the ground isn't protected, and
+/// Showdown hints at that if the move's own priority is raised, not only as it's used.
+pub(crate) const PSYCHIC_EVENTS: Hooks = Hooks {
+    base_power: Some(BASE_POWER),
+    try_hit: Some(TryHit {
+        priority: 4,
+        run: |battle, _, at| {
+            let data = at.usable.data;
+            if move_priority::as_used(battle, at.user, data) <= 0
+                || data.target == MoveTarget::Self_
+                || two_turn::semi_invulnerable(battle.state.pokemon(at.target))
+                || at.user.side == at.target.side
+            {
+                return Ok(true);
+            }
+            if battle.grounded(at.target) != Grounded::Yes {
+                if data.priority > 0 {
+                    let hint = "Psychic Terrain doesn't affect airborne Pokémon.";
+                    battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
+                }
+                return Ok(true);
+            }
+            battle.add_activate(at.target, Arg::Effect(Terrain::PsychicTerrain.effect()));
+            Ok(false)
+        },
+    }),
     ..Hooks::NONE
 };
 

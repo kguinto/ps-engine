@@ -13,10 +13,10 @@
 //! can hit, as Helping Hand's and Disable's, isn't one of these steps: Showdown runs it
 //! as the move hits, after accuracy (`use_move.rs`).
 //!
-//! Target by target, Psychic Terrain stops a move with raised priority at a grounded foe,
-//! then Protect stops a move with its flag, each saying so with `-activate`, then the
-//! targets' effects can stop it (Sturdy's, Volt Absorb's), as Showdown's `TryHit`
-//! handlers at priorities 4, 3 and 0. Then the target's types can make it immune, then a
+//! Then Showdown's `TryHit` event can stop the move at each target (`try_hit.rs`): Psychic
+//! Terrain for a move with raised priority at a grounded foe, Protect for a move with
+//! its flag, each saying so with `-activate`, and the targets' abilities, as Sturdy's and
+//! Volt Absorb's. Then the target's types can make it immune, then a
 //! Grass type is immune to a powder move such as Spore, then the move's own check can
 //! make it immune, as Mean Look's for a Ghost type, then a Dark type to a move made
 //! faster by Prankster (`hit_immunity.rs`), and then accuracy is rolled for each target
@@ -31,23 +31,15 @@
 
 use std::borrow::Cow;
 
-use ps_data::MoveFlag;
-
-use crate::Handler;
 use crate::accuracy::accuracy;
 use crate::battle::Battle;
-use crate::conditions::{At, Protect, Terrain};
+use crate::conditions::{At, Protect};
 use crate::effects;
-use crate::grounded::Grounded;
 use crate::hit_immunity;
 use crate::invulnerability;
-use crate::move_priority;
 use crate::moves::Usable;
-use crate::trace::Bearer;
-use crate::{
-    AbilityId, Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, RollId, StepError, Tag,
-    TypeName,
-};
+use crate::try_hit;
+use crate::{Arg, Effect, LineKind, PokemonId, RollId, StepError, Tag, TypeName};
 
 /// Whether a target dodges a move aimed at it, as Showdown's
 /// `hitStepInvulnerabilityEvent`. The caller writes the miss.
@@ -96,21 +88,19 @@ pub(crate) fn reached(
         }
     }
     let targets = &in_reach[..];
-    // Showdown's `TryHit` event, target by target: Psychic Terrain at priority 4, then
-    // Protect at 3, then the targets' effects, as Sturdy does for a one-hit knockout move.
+    let stopped_by = try_hit::run(battle, usable, user, targets, smart)?;
     let mut tried = Vec::new();
     // Once Flash Fire takes the move, it can't miss any other target.
     let mut sure = false;
-    for &target in targets {
-        if psychic_terrain_stops(battle, usable, user, target)
-            || protect_stops(battle, usable, user, target, smart)?
-        {
-            continue;
-        }
-        if try_hit_effects(battle, usable, user, target)? {
-            tried.push(target);
-        } else {
-            sure |= effects::flash_fire_took(battle, usable, user, target);
+    for (&target, stopped_by) in targets.iter().zip(stopped_by) {
+        match stopped_by {
+            None => tried.push(target),
+            // A Pokémon has one ability, so one that stopped the move is Flash Fire if
+            // it has it.
+            Some(Effect::Ability(_)) => {
+                sure |= effects::flash_fire_took(battle, usable, user, target);
+            }
+            Some(_) => {}
         }
     }
     // Showdown turns Dragon Darts' targeting off after each step that stopped it at a
@@ -185,78 +175,6 @@ fn miss(
     Ok(())
 }
 
-/// Whether Psychic Terrain stops the move at a target, as its `onTryHit`, and says so if
-/// it does: a move with raised priority, not aimed at its user, at a foe on the ground.
-/// A foe off the ground isn't protected, and Showdown hints at that if the move's own
-/// priority is raised.
-fn psychic_terrain_stops(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-) -> bool {
-    if !battle.state.field().terrain_is(Terrain::PsychicTerrain)
-        || move_priority::as_used(battle, user, usable.data) <= 0
-        || usable.data.target == MoveTarget::Self_
-        || user.side == target.side
-    {
-        return false;
-    }
-    let terrain = Effect::Move(MoveId::new("psychicterrain").expect("a move"));
-    battle.trace_handler(terrain, Bearer::Field, Handler::TryHit);
-    if battle.grounded(target) != Grounded::Yes {
-        if usable.data.priority > 0 {
-            let hint = "Psychic Terrain doesn't affect airborne Pokémon.";
-            battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
-        }
-        return false;
-    }
-    battle.add_activate(target, Arg::Effect(terrain));
-    true
-}
-
-/// Whether the target's Protect stops the move, as its `onTryHit`, and says so if it
-/// does: a move with Protect's flag, which most moves aimed at others have. Dragon
-/// Darts, while it's to hit each of its targets once, is stopped without a word, and is
-/// to hit only the other from now on.
-///
-/// # Errors
-///
-/// If the user's ability lets the move through, as Unseen Fist does for a contact move,
-/// which isn't ported.
-fn protect_stops(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-    smart: &mut bool,
-) -> Result<bool, StepError> {
-    let protected = battle
-        .state
-        .pokemon(target)
-        .volatiles()
-        .get::<Protect>()
-        .is_some();
-    if !protected || !usable.data.flags.contains(&MoveFlag::Protect) {
-        return Ok(false);
-    }
-    // Champions' Unseen Fist lets a contact move through Protect, at reduced damage.
-    if battle.state.pokemon(user).ability() == AbilityId::new("unseenfist").expect("an ability")
-        && usable.data.flags.contains(&MoveFlag::Contact)
-    {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "ability: Unseen Fist through Protect, as Champions has it",
-        )));
-    }
-    let protect = Effect::Move(MoveId::new("protect").expect("a move"));
-    battle.trace_handler(protect, Bearer::Pokemon(target), Handler::TryHit);
-    if std::mem::take(smart) {
-        return Ok(true);
-    }
-    battle.add_activate(target, Arg::Effect(protect));
-    Ok(true)
-}
-
 /// Showdown's `hitStepBreakProtect`, for a move such as Feint: it ends its targets'
 /// Protect and their Protect counter, saying `-activate|p2a: Snorlax|move: Feint`, or
 /// `move: <name>|[broken]` for another such move. The other moves and side conditions it
@@ -298,37 +216,4 @@ fn break_protection(
         battle.remove_condition(At::Volatile(target, "stall"));
     }
     Ok(())
-}
-
-/// Whether Showdown's `TryHit` event, run on its own, stops a move at a target, having
-/// said why: Psychic Terrain, then Protect, then the target's effects, as in the steps
-/// above. Perish Song runs it for each Pokémon on the field (`moves/perishsong.rs`).
-pub(crate) fn try_hit_stops(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-) -> Result<bool, StepError> {
-    Ok(psychic_terrain_stops(battle, usable, user, target)
-        || protect_stops(battle, usable, user, target, &mut false)?
-        || !try_hit_effects(battle, usable, user, target)?)
-}
-
-/// Whether the target's effects let a move go on to hit it: Showdown's `onTryHit` on
-/// the target, by priority.
-fn try_hit_effects(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-) -> Result<bool, StepError> {
-    for (effect, hooks) in effects::of(battle, target) {
-        if let Some(try_hit) = hooks.try_hit {
-            battle.trace_handler(effect, Bearer::Pokemon(target), Handler::TryHit);
-            if !try_hit(battle, target, usable, user)? {
-                return Ok(false);
-            }
-        }
-    }
-    Ok(true)
 }
