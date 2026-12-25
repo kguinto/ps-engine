@@ -18,10 +18,6 @@ pub(super) const HOOKS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "every handler after a move can stop the battle"
-)]
 fn heal(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) -> Result<(), StepError> {
     if used.total_damage == 0 || battle.forced_out(holder) {
         return Ok(());
@@ -31,6 +27,6 @@ fn heal(battle: &mut Battle<'_>, holder: PokemonId, used: &Used<'_>) -> Result<(
         holder,
         hp_share(used.total_damage, 1, 8),
         (item, used.target),
-    );
+    )?;
     Ok(())
 }

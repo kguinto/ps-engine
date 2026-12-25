@@ -23,7 +23,6 @@ use std::ops::ControlFlow;
 use ps_data::AbilityFlag;
 
 use crate::Handler;
-use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Terrain, Weather};
 use crate::effects;
@@ -201,26 +200,25 @@ impl Battle<'_> {
     /// left. Showdown heals at least 1 for a share that isn't 0; the amount is a whole
     /// number here, so a share rounded down to 0 can't be told from none, and
     /// `hp_share` gives it that 1.
+    ///
+    /// Effects are asked first, before the HP is checked (`try_heal.rs`): Ripen doubles
+    /// what a berry heals, and says so as Leftovers heals.
+    ///
+    /// # Errors
+    ///
+    /// If one of those effects returns one.
     pub(crate) fn heal(
         &mut self,
         target: PokemonId,
         amount: u32,
         cause: (impl Into<HealedBy>, PokemonId),
-    ) -> u32 {
+    ) -> Result<u32, StepError> {
         let (by, source) = (cause.0.into(), cause.1);
+        let amount = self.try_heal(target, Some(source), by, amount)?;
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
-        // Ripen doubles what a berry heals, as Showdown's `TryHeal` event.
-        let ripen = AbilityId::new("ripen").expect("an ability");
-        let berry = matches!(by, HealedBy::Effect(Effect::Item(item))
-            if self.patch.items[item.as_str()].is_berry == Some(true));
-        let amount = if berry && pokemon.ability() == ripen {
-            Modifier::DOUBLE.apply(amount)
-        } else {
-            amount
-        };
         if amount == 0 || hp == 0 || hp >= max || self.state.position(target).is_none() {
-            return 0;
+            return Ok(0);
         }
         let healed = (hp + amount).min(max);
         self.set_hp(
@@ -234,7 +232,7 @@ impl Battle<'_> {
         let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
         args.extend(self.cause_tags(from, source, target, false));
         self.add_with_hp(target, LineKind::Heal, args);
-        healed - hp
+        Ok(healed - hp)
     }
 
     /// Hurts a Pokémon by an effect of someone else's, such as Rough Skin.

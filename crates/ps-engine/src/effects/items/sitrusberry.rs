@@ -3,11 +3,13 @@
 //! effects (`Update`): after each action, and after each hit of an attack, so it can be
 //! eaten between the hits of a multi-hit move.
 //!
-//! Showdown asks effects whether it may heal first (`TryHeal`), as Heal Block does; none
-//! that answer are ported.
+//! Before it's eaten, it asks whether it could heal (`onTryEatItem`, which runs the
+//! `TryHeal` event, `try_heal.rs`), and isn't eaten if not; no ported effect stops
+//! healing. Its healing is its own effect as it's eaten (`onEat`), run by
+//! [`Battle::eat_item`](crate::battle::Battle::eat_item).
 
 use crate::battle::Battle;
-use crate::effects::{Hook, Hooks};
+use crate::effects::{Hook, Hooks, TryEatItem};
 use crate::{Effect, ItemId, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -15,17 +17,33 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: check,
     }),
+    try_eat_item: Some(TryEatItem {
+        priority: 0,
+        run: |battle, _, holder, _| {
+            // Showdown asks for a quarter in floating point, which is never 0, so only a
+            // handler that stops healing could make it falsy.
+            let quarter = (u32::from(battle.state.pokemon(holder).stats().hp) / 4).max(1);
+            Ok(battle.try_heal(holder, None, berry().into(), quarter)? > 0)
+        },
+    }),
+    eat: Some(|battle, holder| {
+        let quarter = u32::from(battle.state.pokemon(holder).stats().hp) / 4;
+        battle.heal(holder, quarter, (berry(), holder))?;
+        Ok(())
+    }),
     ..Hooks::NONE
 };
+
+fn berry() -> Effect {
+    Effect::Item(ItemId::new("sitrusberry").expect("an item"))
+}
 
 fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let pokemon = battle.state.pokemon(holder);
     let max = u32::from(pokemon.stats().hp);
     // Showdown: hp <= maxhp / 2, in floating point.
-    if u32::from(pokemon.hp()) * 2 > max || !battle.eat_item(holder) {
-        return Ok(());
+    if u32::from(pokemon.hp()) * 2 <= max {
+        battle.eat_item(holder)?;
     }
-    let berry = Effect::Item(ItemId::new("sitrusberry").expect("an item"));
-    battle.heal(holder, max / 4, (berry, holder));
-    battle.use_up_item(holder)
+    Ok(())
 }

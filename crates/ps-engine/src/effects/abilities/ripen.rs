@@ -1,18 +1,20 @@
 //! Ripen: doubles what its holder's berries do.
 //!
 //! As its holder is about to eat a berry it says so, with `-activate` (Showdown's
-//! `onTryEatItem`, `changes.rs`'s `eat_item`). A berry's healing is doubled (`onTryHeal`,
-//! `changes.rs`'s `heal`). A berry that halves a hit, such as Occa Berry, notes that it
-//! was eaten (`onEatItem`), and Ripen halves the same hit again as one of the final
-//! modifiers, after the berry's own (`onSourceModifyDamage` at priority -1), which
-//! clears the note.
+//! `onTryEatItem` at priority -1, after a foe's Unnerve and the berry's own, which can
+//! stop it first: `held_items.rs`). A berry's healing is doubled (`onTryHeal`,
+//! `try_heal.rs`), and it says so as Leftovers heals its holder, even at full HP. A berry
+//! that halves a hit, such as Occa Berry, notes that it was eaten (`onEatItem`), and
+//! Ripen halves the same hit again as one of the final modifiers, after the berry's own
+//! (`onSourceModifyDamage` at priority -1), which clears the note.
 //!
-//! It also says so as Leftovers heals its holder (`effects/items/leftovers.rs`).
-//! Showdown has it do the same for Berry Juice, and double a berry's change to stats
+//! Showdown has it say so for Berry Juice too, and double a berry's change to stats
 //! (`onChangeBoost`); neither Berry Juice nor any berry that changes stats is ported.
 
 use crate::arithmetic::Modifier;
-use crate::effects::{Hooks, ModifyDamage};
+use crate::changes::HealedBy;
+use crate::effects::{self, Hooks, ModifyDamage, TryEatItem, TryHeal};
+use crate::{AbilityId, Arg, Effect};
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {
@@ -28,5 +30,35 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok(Some(Modifier::HALF))
         },
     }),
+    try_eat_item: Some(TryEatItem {
+        priority: -1,
+        run: |battle, _, eater, _| {
+            battle.add_activate(eater, Arg::Effect(ripen()));
+            Ok(true)
+        },
+    }),
+    eat_item: Some(|battle, holder, berry| {
+        let halves = effects::halves_a_hit(berry);
+        battle.update_ability_state(holder, |state| state.berry_weaken = halves);
+        Ok(())
+    }),
+    try_heal: Some(TryHeal {
+        priority: 0,
+        run: |battle, holder, by| {
+            let HealedBy::Effect(effect) = by else {
+                return Ok(None);
+            };
+            if matches!(effect, Effect::Item(item) if item.as_str() == "leftovers") {
+                battle.add_activate(holder, Arg::Effect(ripen()));
+            }
+            let berry = matches!(effect, Effect::Item(item)
+                if battle.patch.items[item.as_str()].is_berry == Some(true));
+            Ok(berry.then_some(Modifier::DOUBLE))
+        },
+    }),
     ..Hooks::NONE
 };
+
+fn ripen() -> Effect {
+    Effect::Ability(AbilityId::new("ripen").expect("an ability"))
+}

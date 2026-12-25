@@ -2,14 +2,15 @@
 //! (Showdown's `onSwitchInPriority` of 1), and keeps its holder's foes from eating
 //! berries.
 //!
-//! A foe's berry isn't eaten while it's on the field, silently: `Battle::eat_item`
-//! checks for it, as Showdown's `onFoeTryEatItem` (`changes.rs`). Only once it has
-//! started, as Showdown's `unnerved`: a replacement is on the field at a check for
-//! waiting effects before its ability starts, and a berry can be eaten then. Starting
-//! sets the holder's `ability_state.seeking`; changing ability or leaving the field clears it. It's
-//! shown only once until it ends, which can't matter without a way to start it twice.
+//! A foe's berry isn't eaten while it's on the field, silently: Showdown's
+//! `onFoeTryEatItem`, run by the event runner as the foe is about to eat
+//! (`held_items.rs`). Only once it has started, as Showdown's `unnerved`: a replacement
+//! is on the field at a check for waiting effects before its ability starts, and a berry
+//! can be eaten then. Starting sets the holder's `ability_state.seeking`; changing
+//! ability or leaving the field clears it. It's shown only once until it ends, which
+//! can't matter without a way to start it twice.
 
-use crate::effects::{Hook, Hooks};
+use crate::effects::{Hook, Hooks, TryEatItem};
 use crate::{AbilityId, Arg, Effect, LineKind};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -24,6 +25,15 @@ pub(super) const HOOKS: Hooks = Hooks {
             ];
             battle.add(LineKind::Ability, args);
             Ok(())
+        },
+    }),
+    foe_try_eat_item: Some(TryEatItem {
+        priority: 0,
+        run: |battle, holder, _, _| {
+            let unnerved = holder
+                .pokemon()
+                .is_some_and(|holder| battle.state.pokemon(holder).ability_state.seeking);
+            Ok(!unnerved)
         },
     }),
     ..Hooks::NONE

@@ -176,6 +176,24 @@ pub(crate) struct Hooks {
     /// `onAllyAfterUseItem` (`held_items.rs`). Called with the holder and the Pokémon
     /// that lost its item.
     pub ally_after_use_item: Option<AfterUseItem>,
+    /// Its holder is about to eat a berry: Showdown's `onTryEatItem`, run by the event
+    /// runner (`held_items.rs`), which may stop it.
+    pub try_eat_item: Option<TryEatItem>,
+    /// A foe of its holder is about to eat a berry: Showdown's `onFoeTryEatItem`, as
+    /// Unnerve has.
+    pub foe_try_eat_item: Option<TryEatItem>,
+    /// Its holder has just eaten a berry: Showdown's `onEatItem`, run by the event runner
+    /// (`held_items.rs`).
+    pub eat_item: Option<EatItem>,
+    /// For a berry, being eaten: Showdown's `onEat`, the berry's own effect, run alone
+    /// (`held_items.rs`).
+    pub eat: Option<Eat>,
+    /// An item is about to be taken from its holder, or given: Showdown's `onTakeItem`,
+    /// which may stop it (`held_items.rs`).
+    pub take_item: Option<TakeItem>,
+    /// Its holder is about to be healed: Showdown's `onTryHeal`, which may change how
+    /// much (`try_heal.rs`).
+    pub try_heal: Option<TryHeal>,
     /// A move hit its holder's substitute: Showdown's `onAfterSubDamage`
     /// (`moves/substitute.rs`).
     pub after_sub_damage: Option<AfterSubDamage>,
@@ -312,6 +330,39 @@ pub(crate) type LockMove = fn(&crate::BattleState, PokemonId) -> Option<crate::L
 /// holder and the Pokémon that lost it.
 pub(crate) type AfterUseItem = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
 
+/// Whether an effect lets a Pokémon eat its berry, and its priority: higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct TryEatItem {
+    /// Showdown's `onTryEatItemPriority`.
+    pub priority: i8,
+    /// Called with the effect's holder, the Pokémon about to eat and the berry. `false`
+    /// stops the berry being eaten, and the event.
+    pub run: fn(&mut Battle<'_>, Bearer, PokemonId, ItemId) -> Result<bool, StepError>,
+}
+
+/// What an effect does once its holder has eaten a berry, called with the holder and the
+/// berry.
+pub(crate) type EatItem = fn(&mut Battle<'_>, PokemonId, ItemId) -> Result<(), StepError>;
+
+/// What a berry does as it's eaten, called with the Pokémon eating it.
+pub(crate) type Eat = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
+
+/// Whether an effect lets an item be taken, called with the item, the Pokémon it's taken
+/// from or, for the item's own handler as it's given, the Pokémon getting it, and the
+/// Pokémon taking it.
+pub(crate) type TakeItem =
+    fn(&mut Battle<'_>, ItemId, PokemonId, PokemonId) -> Result<bool, StepError>;
+
+/// How an effect changes how much its holder is about to be healed, and its priority:
+/// higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct TryHeal {
+    /// Showdown's `onTryHealPriority`.
+    pub priority: i8,
+    /// The multiplier, if it changes anything, called with the holder and what heals it.
+    pub run: fn(&mut Battle<'_>, PokemonId, crate::changes::HealedBy) -> ModifierResult,
+}
+
 /// What an effect does once a move has hit its holder's substitute, called with the
 /// holder.
 pub(crate) type AfterSubDamage = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
@@ -406,6 +457,12 @@ impl Hooks {
         ally_try_boost: None,
         redirect: None,
         ally_after_use_item: None,
+        try_eat_item: None,
+        foe_try_eat_item: None,
+        eat_item: None,
+        eat: None,
+        take_item: None,
+        try_heal: None,
         after_sub_damage: None,
         before_move: None,
         modify_move: None,
@@ -629,14 +686,11 @@ const QUIET: &[&str] = &[
     "lightmetal", // only changes weight
     "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
-    "abomasite",       // a Mega Stone: only stops it being taken (held_items.rs)
-    "aggronite",       // a Mega Stone: only stops it being taken (held_items.rs)
-    "bindingband",     // no code: partial trapping checks for it (conditions/partiallytrapped.rs)
-    "damprock",        // no code: rain checks for it
-    "heatrock",        // no code: sun checks for it
-    "icyrock",         // no code: snow checks for it
-    "kangaskhanite",   // a Mega Stone: only stops it being taken (held_items.rs)
-    "smoothrock",      // no code: sandstorm checks for it
+    "bindingband", // no code: partial trapping checks for it (conditions/partiallytrapped.rs)
+    "damprock",    // no code: rain checks for it
+    "heatrock",    // no code: sun checks for it
+    "icyrock",     // no code: snow checks for it
+    "smoothrock",  // no code: sandstorm checks for it
     "terrainextender", // no code: terrains check for it
 ];
 
