@@ -232,7 +232,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         usable: &usable,
         user: source,
         position: state.source_slot,
-        targets: reached,
+        targets: reached.targets,
         aimed_at: target,
         spread: false,
         smart: false,

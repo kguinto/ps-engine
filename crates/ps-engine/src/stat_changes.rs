@@ -20,7 +20,10 @@
 //! a move's side effect or Intimidate (Showdown's `isSecondary`), or, for an ability's,
 //! unless it's neither that nor the holder's own change, as Defiant's is (`isSelf`).
 //! Last, the target's effects are told of the change as made (`AfterBoost`), as Rattled
-//! is of Intimidate's. Whether anything changed is given back, which Parting Shot needs.
+//! is of Intimidate's. If anything changed, the target notes whether the change, as
+//! capped, asked to raise or lower any stat, for the rest of the turn
+//! (`turn_history.rs`), as Lash Out asks. Whether anything changed is given back, which
+//! Parting Shot needs.
 //! Belly Drum's and Anger Point's changes say `-setboost` instead, with the stage the
 //! stat ends at (`moves/bellydrum.rs`).
 
@@ -215,6 +218,15 @@ impl Battle<'_> {
             }
         }
         after_boost(self, target, &attempt)?;
+        if success {
+            // Showdown notes what was asked, once capped, not what moved.
+            let raised = attempt.changes.iter().any(|&(_, change)| change > 0);
+            let lowered = attempt.changes.iter().any(|&(_, change)| change < 0);
+            self.update_turn_history(target, |history| {
+                history.stats_raised |= raised;
+                history.stats_lowered |= lowered;
+            });
+        }
         Ok(success)
     }
 

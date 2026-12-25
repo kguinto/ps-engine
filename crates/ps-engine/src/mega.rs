@@ -36,8 +36,8 @@ use ps_data::Patch;
 use crate::battle::Battle;
 use crate::speed::{Precedence, Ranked};
 use crate::{
-    Effect, FormeLasts, Handler, ItemId, PokemonId, Position, Question, SpeciesId, StepError,
-    event_runner, forme_change, speed,
+    Effect, FormeLasts, Handler, ItemId, MoveResult, PokemonId, Position, Question, SpeciesId,
+    StepError, event_runner, forme_change, speed,
 };
 
 /// The forme a species Mega Evolves into with an item, if it's a Mega Stone for it.
@@ -118,6 +118,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
     };
     let stone = stone(battle, forme);
     forme_change::change_forme(battle, user, forme, Some(stone), FormeLasts::RestOfBattle)?;
+    // Showdown counts Mega Evolving as a move that worked, for Truant, until the move
+    // itself is used (`turn_history.rs`).
+    battle.write_move_result(user, MoveResult::Worked);
     let count = battle.state.side(user.side).pokemon().len();
     for index in (0..).take(count) {
         battle.write_can_mega(

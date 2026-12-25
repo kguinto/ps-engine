@@ -13,15 +13,15 @@
 //! it can be used come next, as Rest's and Protect's (`move_checks.rs`), or what it does
 //! instead of hitting, as Future Sight sets up its attack to land later
 //! (`moves/futuresight.rs`). Then the steps that decide which targets it reaches run
-//! (`hit_steps.rs`), unless it's aimed at the whole field or a
-//! side, which it always reaches, as Showdown's `tryMoveHit`; the move counts as having
-//! worked if it reaches one (`move_result.rs`). Then an attack hits them (`attack.rs`),
-//! or a status move acts on them (`status_move.rs`): it changes stats, heals, gives a
-//! status, or does what its code does instead; Showdown writes `-fail` for one only
-//! where something said it failed: healing at full HP, a status that can't start
-//! (`set_status.rs`), forcing a switch with no one to bring in, or its code. A move
-//! such as Roar marks its target to be forced out (`drag.rs`). Stats that can't go any
-//! further say so on their own lines. Last, the `AfterMove` event runs (`after_move.rs`).
+//! (`hit_steps.rs`), unless it's aimed at the whole field or a side, which it always
+//! reaches, as Showdown's `tryMoveHit`, and it hits them (`reach.rs`). How the move went
+//! is kept as it gets as far as it will (`move_result.rs`). An attack hits its targets
+//! (`attack.rs`), or a status move acts on them (`status_move.rs`): it changes stats,
+//! heals, gives a status, or does what its code does instead; Showdown writes `-fail`
+//! for one only where something said it failed: healing at full HP, a status that can't
+//! start (`set_status.rs`), forcing a switch with no one to bring in, or its code. A
+//! move such as Roar marks its target to be forced out (`drag.rs`). Stats that can't go
+//! any further say so on their own lines. Last, the `AfterMove` event runs (`after_move.rs`).
 //!
 //! An attack such as Explosion makes its user faint just after the log says it was used,
 //! before anything is hit.
@@ -37,14 +37,11 @@
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
 
-use ps_data::MoveCategory;
 use serde::{Deserialize, Serialize};
 
 use crate::after_move;
-use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::{ChoiceLock, Volatile};
-use crate::hit_steps;
 use crate::modify_move;
 use crate::move_aborted;
 use crate::move_checks;
@@ -53,16 +50,15 @@ use crate::move_result;
 use crate::moves::{self, Usable};
 use crate::options;
 use crate::pp;
-use crate::prepare_hit;
+use crate::reach;
 use crate::recharge;
 use crate::scripted_target;
-use crate::status_move;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::try_move;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, Moment, MoveId, PokemonId, Position,
-    Question, RollId, Stage, StepError, Tag,
+    Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, Moment, MoveId, MoveResult, PokemonId,
+    Position, Question, RollId, Stage, StepError, Tag,
 };
 
 /// A move chosen for this turn.
@@ -100,7 +96,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.write_active_move_actions(user, actions.saturating_add(1));
     let id = match action.id {
         Chosen::Move(id) => id,
-        Chosen::Recharge => return recharge::run(battle, user),
+        Chosen::Recharge => {
+            // Showdown's `mustrecharge` stops the move with `null`, which isn't a failure.
+            move_result::finish(battle, user, MoveResult::Skipped);
+            return recharge::run(battle, user);
+        }
     };
     let mut usable = moves::usable(battle, id)?;
     move_result::begin(battle, user);
@@ -148,7 +148,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
     // the like make their user faint before anything is hit.
-    let goes_on = goes_on(battle, &usable, user, &aim, action.target, try_move_name)?;
+    let stopped = stopped_on_try(battle, &usable, user, &aim, action.target, try_move_name)?;
+    if let Some(result) = stopped {
+        move_result::finish(battle, user, result);
+    }
+    let goes_on = stopped.is_none();
     if goes_on && aim.shown.is_some() {
         battle.self_destruct(&usable, user);
     }
@@ -173,38 +177,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
 
-    let Reach {
-        prepared,
-        reached,
-        spread,
-        smart,
-    } = reach(battle, &mut usable, user, position, &aim, occurrence)?;
-    move_result::finish(battle, user, !reached.is_empty());
-    if usable.data.category == MoveCategory::Status {
-        status_move::run(
-            battle, &usable, user, position, &reached, spread, occurrence,
-        )?;
-        if spread && prepared {
-            attack::mark_spread(battle, &reached)?;
-        }
-        if !reached.is_empty() {
-            battle.resolve_hit_faints(user);
-        }
-    } else {
-        let attack = Attack {
-            usable: &usable,
-            user,
-            position,
-            targets: reached,
-            // Showdown's `target` once the targets are known is the last of them. With
-            // none, the attack reaches nobody, and it isn't used.
-            aimed_at: aim.targets.last().copied().or(aim.shown).unwrap_or(user),
-            spread,
-            smart,
-            occurrence,
-        };
-        attack::run(battle, &attack)?;
-    }
+    reach::run(battle, &mut usable, user, position, &aim, occurrence)?;
 
     after_move::run(battle, after, user, &usable)?;
     battle.resolve_move_faints();
@@ -223,22 +196,28 @@ fn act_instead(
     battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::Try);
     let refusal = instead(battle, user, target);
     let worked = move_checks::passes(battle, user, refusal)?;
-    move_result::finish(battle, user, worked);
+    let result = if worked {
+        MoveResult::Worked
+    } else {
+        MoveResult::Failed
+    };
+    move_result::finish(battle, user, result);
     Ok(())
 }
 
-/// Whether the move goes on past its own `onTryMove` and the checks that follow it, if it
-/// has somebody to aim at.
-fn goes_on(
+/// How the move went if its own `onTryMove` or the checks that follow it stop it, if it
+/// has somebody to aim at, or `None` if it goes on. A two-turn move charging is skipped,
+/// as Showdown's `onTryMove` gives `null` then; anything else stopping it fails.
+fn stopped_on_try(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,
     aim: &targets::Aim,
     target: Option<Position>,
     try_move_name: RollId,
-) -> Result<bool, StepError> {
+) -> Result<Option<MoveResult>, StepError> {
     if aim.shown.is_none() {
-        return Ok(true);
+        return Ok(None);
     }
     // The move's own `onTryMove` runs alone first, as Showdown's `singleEvent`.
     if let Some(try_move) = usable.attack.and_then(|hooks| hooks.try_move) {
@@ -250,59 +229,11 @@ fn goes_on(
             |battle| try_move(battle, user, id, target),
         )?;
         if !goes_on {
-            return Ok(false);
+            return Ok(Some(MoveResult::Skipped));
         }
     }
-    try_move::run(battle, user, usable, try_move_name)
-}
-
-/// Whom a move reaches of those it's aimed at, and how it hits them.
-struct Reach {
-    /// Whether the move got ready to hit, as Showdown's `PrepareHit`.
-    prepared: bool,
-    reached: Vec<PokemonId>,
-    /// Whether it's a spread move, which Showdown decides before any target is checked.
-    spread: bool,
-    /// Whether it hits each target once, as Dragon Darts can (`smart_target.rs`).
-    smart: bool,
-}
-
-/// Whom a move reaches, once it's ready to hit: everyone it's aimed at for a move aimed
-/// at the field or a side, otherwise those that pass the steps of a hit
-/// (`hit_steps.rs`).
-fn reach(
-    battle: &mut Battle<'_>,
-    usable: &mut Usable,
-    user: PokemonId,
-    position: Position,
-    aim: &targets::Aim,
-    occurrence: u8,
-) -> Result<Reach, StepError> {
-    // Dragon Darts aimed at two isn't a spread move.
-    let spread = aim.targets.len() > 1 && !aim.smart;
-    let mut smart = aim.smart;
-    let name = Effect::Move(usable.id).name();
-    let accuracy = |battle: &Battle<'_>, target| RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(attack::moment(battle, position, name, user, target, None)),
-        occurrence,
-        question: Question::Accuracy,
-    };
-    let prepared = prepare_hit::run(battle, usable, user, spread, occurrence)?;
-    let reached = if !prepared {
-        Vec::new()
-    } else if targets::at_field_or_side(usable.data.target) {
-        aim.targets.clone()
-    } else {
-        let targets = &aim.targets;
-        hit_steps::reached(battle, usable, user, targets, spread, &mut smart, accuracy)?
-    };
-    Ok(Reach {
-        prepared,
-        reached,
-        spread,
-        smart,
-    })
+    let goes_on = try_move::run(battle, user, usable, try_move_name)?;
+    Ok((!goes_on).then_some(MoveResult::Failed))
 }
 
 /// The name of a tie between effects at a stage of the move: as it's about to be used,

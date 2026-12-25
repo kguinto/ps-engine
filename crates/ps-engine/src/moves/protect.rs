@@ -70,6 +70,13 @@ fn id() -> MoveId {
     MoveId::new("protect").expect("Protect is a move")
 }
 
+/// Whether the effect that stopped a move at a target in the `TryHit` event is Protect's
+/// condition, which isn't a failure: its handler gives Showdown's `NOT_FAIL`
+/// (`move_result.rs`).
+pub(crate) fn blocked(effect: Effect) -> bool {
+    effect == Effect::Move(id())
+}
+
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,

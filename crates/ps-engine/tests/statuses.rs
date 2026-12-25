@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use ps_engine::conditions::Status;
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, Choices, Effect, Gender, Line, LineKind, LogEntry,
-    MoveId, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest, RollId,
-    RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StatusId, StepOutput,
-    Tag, step,
+    MoveId, MoveResult, NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rest,
+    RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice, SpeciesId, StatsTable, StatusId,
+    StepOutput, Tag, step,
 };
 
 fn set(species: &str, ability: &str, moves: &[&str]) -> PokemonSet {
@@ -259,8 +259,9 @@ fn spore_puts_to_sleep_for_two_or_three_tries() {
     let next = play(&slept.state, &[]);
     assert_eq!(lines(&next, LineKind::Cant).len(), 1);
     // Its Nasty Plot worked on turn 1; the move sleep stopped on turn 2 didn't.
-    assert!(slept.state.pokemon(P2A).move_worked_last_turn());
-    assert!(!next.state.pokemon(P2A).move_worked_last_turn());
+    let last_turn = |state: &BattleState| state.pokemon(P2A).turn_history().move_last_turn;
+    assert_eq!(last_turn(&slept.state), MoveResult::StatusMoveReached);
+    assert_eq!(last_turn(&next.state), MoveResult::Failed);
     let woke = play(&next.state, &[]);
     assert_eq!(lines(&woke, LineKind::CureStatus).len(), 1);
 }

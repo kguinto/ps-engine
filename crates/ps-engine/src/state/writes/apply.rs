@@ -97,13 +97,12 @@ impl BattleState {
                 self.pokemon_mut(pokemon.id).set_recorded_speed(*to);
             }
             Change::LastMove { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_last_move(*to),
-            Change::MoveWorked {
-                pokemon,
-                this_turn,
-                last_turn,
-            } => self
-                .pokemon_mut(pokemon.id)
-                .set_move_worked(*this_turn, *last_turn),
+            Change::TurnHistory { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_turn_history(*to);
+            }
+            Change::TimesAttacked { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_times_attacked(*to);
+            }
             Change::ActiveTurns { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_active_turns(*to);
             }

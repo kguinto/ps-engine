@@ -25,6 +25,7 @@ use crate::attacked_by::Attacker;
 use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
 use crate::item_history::ItemHistory;
 use crate::spec::SpecProblem;
+use crate::turn_history::TurnHistory;
 use crate::{
     AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId, StatsTable,
     StatusId, TypeName, mega, stats,
@@ -61,8 +62,12 @@ pub struct Pokemon {
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
     last_move: Option<MoveId>,
+    /// What it keeps of what happened to it this turn and last (`turn_history.rs`).
     #[serde(default)]
-    move_worked: MoveWorked,
+    turn_history: TurnHistory,
+    /// How many times attacks have hit it since it last came in (`attack.rs`).
+    #[serde(default)]
+    times_attacked: u16,
     active_turns: u16,
     /// How many moves it has set out to use since it last came in (`use_move.rs`).
     #[serde(default)]
@@ -98,14 +103,6 @@ pub enum FormeLasts {
     /// Until the Pokémon leaves the field, as Stance Change's formes do: it then goes back
     /// to its base forme.
     WhileOnField,
-}
-
-/// Whether a Pokémon's moves worked, this turn and last, as far as whether Showdown's
-/// `moveThisTurnResult` and `moveLastTurnResult` are truthy.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct MoveWorked {
-    this_turn: bool,
-    last_turn: bool,
 }
 
 /// Whether a Pokémon can't switch out this turn, worked out as the turn starts
@@ -264,7 +261,8 @@ impl Pokemon {
             stats,
             moves,
             last_move: None,
-            move_worked: MoveWorked::default(),
+            turn_history: TurnHistory::default(),
+            times_attacked: 0,
             active_turns: 0,
             active_move_actions: 0,
             volatiles: Conditions::new(),
@@ -404,11 +402,19 @@ impl Pokemon {
         self.last_move
     }
 
-    /// Whether the move it used last turn worked, which Metronome asks: Showdown's
-    /// `moveLastTurnResult`.
+    /// What it keeps of what happened to it this turn and last: how its moves went,
+    /// whether it lost HP, and whether its stats were raised or lowered.
     #[must_use]
-    pub const fn move_worked_last_turn(&self) -> bool {
-        self.move_worked.last_turn
+    pub const fn turn_history(&self) -> TurnHistory {
+        self.turn_history
+    }
+
+    /// How many times attacks have hit it since it last came in, which Rage Fist
+    /// counts: Showdown's `timesAttacked`, which Champions clears as it leaves the field.
+    /// A multi-hit attack counts each hit.
+    #[must_use]
+    pub const fn times_attacked(&self) -> u16 {
+        self.times_attacked
     }
 
     /// How many turns it has ended on the field since it last came in. Showdown's
@@ -569,16 +575,12 @@ impl Pokemon {
         self.last_move = id;
     }
 
-    /// Whether its moves worked, this turn and last.
-    pub(crate) const fn move_worked(&self) -> (bool, bool) {
-        (self.move_worked.this_turn, self.move_worked.last_turn)
+    pub(crate) const fn set_turn_history(&mut self, history: TurnHistory) {
+        self.turn_history = history;
     }
 
-    pub(crate) const fn set_move_worked(&mut self, this_turn: bool, last_turn: bool) {
-        self.move_worked = MoveWorked {
-            this_turn,
-            last_turn,
-        };
+    pub(crate) const fn set_times_attacked(&mut self, times: u16) {
+        self.times_attacked = times;
     }
 
     pub(crate) const fn set_active_turns(&mut self, turns: u16) {
@@ -605,7 +607,8 @@ impl Pokemon {
             self.stats = base.stats;
         }
         self.last_move = None;
-        self.move_worked = MoveWorked::default();
+        self.turn_history = TurnHistory::default();
+        self.times_attacked = 0;
         self.item_history.used_this_turn = false;
         self.recorded_speed = i32::from(self.stats.spe);
         self.attacked_by.clear();
