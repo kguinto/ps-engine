@@ -18,9 +18,9 @@
 //! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
 //! at once, and draining heals by it, rounded up. Then the target's effects that react
-//! to a hit on its substitute act (`AfterSubDamage`), as an Air Balloon pops. The target
-//! is then left out of the rest of the hit: no damage line, side effects or anything
-//! that reacts to damage.
+//! to a hit on its substitute act (`AfterSubDamage`, through the event runner), as an
+//! Air Balloon pops. The target is then left out of the rest of the hit: no damage
+//! line, side effects or anything that reacts to damage.
 //! The condition lasts until it's broken or its holder leaves the field. As it starts, it
 //! ends any partial trapping on its holder, silently (`conditions/partiallytrapped.rs`).
 //!
@@ -32,6 +32,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use ps_data::{MoveCategory, MoveFlag};
 
@@ -41,9 +42,10 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile, partiallytrapped};
 use crate::damage::{self, Hit};
 use crate::drain_and_recoil;
-use crate::effects::{self, Hooks};
+use crate::effects::Hooks;
+use crate::event_runner;
 use crate::hit_immunity;
-use crate::moves::Usable;
+use crate::moves::{self, Usable};
 use crate::status_move;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{Struck, TryPrimaryHit};
@@ -231,17 +233,35 @@ fn take_hit(
         let healed = (taken * numerator).div_ceil(denominator);
         drain_and_recoil::drain(battle, hit.user, healed, hit.target);
     }
-    // Showdown's `AfterSubDamage`, as an Air Balloon pops. The move's own handler, as
-    // Ceaseless Edge's, comes first; none is ported.
-    for (effect, hooks) in effects::of(battle, hit.target) {
-        if let Some(react) = hooks.after_sub_damage
-            && effects::still_has(battle, hit.target, effect)
-        {
-            battle.trace_handler(effect, Bearer::Pokemon(hit.target), Handler::AfterSubDamage);
-            react(battle, hit.target)?;
-        }
-    }
+    after_sub_damage(battle, hit)?;
     Ok(Struck::Substitute)
+}
+
+/// Runs Showdown's `AfterSubDamage` for a hit on the target's substitute: the move's own
+/// handler alone first (`singleEvent`; none is ported, as Ceaseless Edge's isn't), then
+/// the target's effects', as an Air Balloon pops, through the event runner. No other
+/// effect in Champions answers it, and only an item does, so nothing can tie and the
+/// event has no roll name.
+///
+/// # Errors
+///
+/// If a handler returns one.
+fn after_sub_damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
+    if let Some(own) = moves::events(hit.usable.id).after_sub_damage {
+        battle.run_single_event(
+            Effect::Move(hit.usable.id),
+            Bearer::Pokemon(hit.user),
+            Handler::AfterSubDamage,
+            |battle| own(battle, hit.target),
+        )?;
+    }
+    let found = event_runner::on_pokemon(battle, hit.target, Handler::AfterSubDamage, |hooks| {
+        hooks.after_sub_damage.map(|run| (0, run))
+    });
+    battle.run_untied_event(found, |battle, handler| {
+        (handler.hook)(battle, hit.target)?;
+        Ok(ControlFlow::Continue(()))
+    })
 }
 
 /// A substitute's state: the HP it has left, as Showdown's `effectState.hp`.

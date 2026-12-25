@@ -22,13 +22,17 @@ use crate::PokemonId;
 use crate::battle::Battle;
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
-/// `activePokemon`.
+/// `activePokemon`. It also carries the one mark an effect leaves on the move that
+/// lasts for its whole use, Fairy Aura's.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ActiveMove {
     /// Who uses it.
     pub user: PokemonId,
     /// Whether it ignores others' breakable abilities: Showdown's `ignoreAbility`.
     pub ignores_abilities: bool,
+    /// The Fairy Aura holder that boosts it, once one has: Showdown's `auraBooster`
+    /// (`effects/abilities/fairyaura.rs`).
+    pub aura_booster: Option<PokemonId>,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -43,6 +47,7 @@ impl Battle<'_> {
         self.active_move = Some(ActiveMove {
             user,
             ignores_abilities,
+            aura_booster: None,
         });
     }
 
@@ -53,6 +58,7 @@ impl Battle<'_> {
         self.active_move = Some(ActiveMove {
             user,
             ignores_abilities: false,
+            aura_booster: None,
         });
     }
 

@@ -214,8 +214,8 @@ pub(crate) struct Hooks {
     /// Its holder is about to be healed: Showdown's `onTryHeal`, which may change how
     /// much (`try_heal.rs`).
     pub try_heal: Option<TryHeal>,
-    /// A move hit its holder's substitute: Showdown's `onAfterSubDamage`
-    /// (`moves/substitute.rs`).
+    /// A move hit its holder's substitute: Showdown's `onAfterSubDamage`, run by the
+    /// event runner, or alone for a move's own (`moves/substitute.rs`).
     pub after_sub_damage: Option<AfterSubDamage>,
     /// Its holder is about to use a move: Showdown's `onBeforeMove`, run by the event
     /// runner (`move_checks.rs`). Called with a [`Bearer`].
@@ -246,6 +246,20 @@ pub(crate) struct Hooks {
     /// A move's own check that it can affect a target, before accuracy: Showdown's
     /// `onTryImmunity`, run alone (`hit_immunity.rs`). Only a move's table sets it.
     pub try_immunity: Option<crate::hit_immunity::TryImmunity>,
+    /// A move's own code before anything else in the turn, once it's chosen: Showdown's
+    /// `beforeTurnCallback`, called straight from the move (`before_turn.rs`). Only a
+    /// move's table sets it.
+    pub before_turn: Option<crate::before_turn::BeforeTurn>,
+    /// A move's own choice of whom it's aimed at: Showdown's `onModifyTarget`, run by the
+    /// event runner (`scripted_target.rs`). Only a move's table sets it.
+    pub modify_target: Option<crate::scripted_target::ModifyTarget>,
+    /// Its holder's move is aimed somewhere else: Showdown's `onRedirectTarget`, asked as
+    /// a `priorityEvent` (`scripted_target.rs`). Called with a [`Bearer`].
+    pub redirect_target: Option<crate::scripted_target::RedirectTarget>,
+    /// Its status has just started, after its `-status` line: what else the status's
+    /// `onStart` does, run alone (`singleEvent`) as the status is set (`set_status.rs`).
+    /// Only a status's table sets it.
+    pub status_start: Option<Hook>,
     /// Its holder is checked for being immune to a status or a weather's harm:
     /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
     /// with a [`Bearer`].
@@ -431,8 +445,8 @@ pub(crate) struct BasePower {
     pub priority: i8,
     /// The multiplier, if it changes anything, for a hit by the attacker, called with
     /// the holder, the hit and the multiplier the effects before it made together,
-    /// which Technician needs.
-    pub run: fn(&Battle<'_>, Bearer, &Hit<'_>, Modifier) -> ModifierResult,
+    /// which Technician needs. It may mark the move being used, as Fairy Aura does.
+    pub run: fn(&mut Battle<'_>, Bearer, &Hit<'_>, Modifier) -> ModifierResult,
 }
 
 /// What an effect does at the end of the turn, and when. Lower orders go first.
@@ -509,6 +523,10 @@ impl Hooks {
         fractional_priority: None,
         modify_priority: None,
         try_immunity: None,
+        before_turn: None,
+        modify_target: None,
+        redirect_target: None,
+        status_start: None,
         immunity: None,
         prepare_hit: None,
         modify_spe: None,

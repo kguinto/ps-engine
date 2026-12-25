@@ -3,14 +3,16 @@
 //!
 //! Chosen, each starts a condition of its own on its user before anything else in the
 //! turn, even switches, as Showdown's `beforeTurnCallback` and its `beforeTurnMove`
-//! action (`before_turn.rs`). The condition lasts until the end of the turn and says
-//! nothing. Each hit of a foe's attack of the right kind that does damage to its holder,
-//! even 0, notes where the foe was and twice the HP that hit took, replacing what it
-//! noted before (its `onDamagingHit`). A hit of another kind changes nothing.
+//! action (`before_turn.rs`), from the move's hook table. The condition lasts until the
+//! end of the turn and says nothing. Each hit of a foe's attack of the right kind that
+//! does damage to its holder, even 0, notes where the foe was and twice the HP that hit
+//! took, replacing what it noted before (its `onDamagingHit`). A hit of another kind
+//! changes nothing.
 //!
 //! The move is chosen with no target. In doubles, Showdown aims it at a foe picked at
-//! random (`targets.rs`), then, as its condition's `onRedirectTarget`, at whoever is now
-//! in the position it noted. It fails (`-fail`) if its user has no condition, as when
+//! random (`targets.rs`), then, as its condition's `onRedirectTarget` (from the
+//! condition's hook table, `scripted_target.rs`), at whoever is now in the position it
+//! noted. It fails (`-fail`) if its user has no condition, as when
 //! another move called it, or the condition noted nothing (its `onTry`). Its damage is
 //! what was noted, or 1 if that was 0, which nothing changes (`damage.rs`); type
 //! immunity and accuracy still apply.
@@ -23,6 +25,8 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::damage::Hit;
+use crate::effects::Hooks;
+use crate::scripted_target::RedirectTarget;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{Effect, Handler, MoveId, PokemonId, Position};
@@ -102,15 +106,26 @@ fn noted(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> Option<Counter>
     }
 }
 
-/// Whether a move has something to do before anything else in the turn: Showdown's
-/// `beforeTurnCallback`.
-pub(crate) fn acts_before_turn(id: MoveId) -> bool {
-    kind(id).is_some()
-}
+/// What either move does at the moments the event runner runs: before anything else in
+/// the turn, it starts its condition on its user (`beforeTurnCallback`).
+pub(crate) const EVENTS: Hooks = Hooks {
+    before_turn: Some(before_turn),
+    ..Hooks::NONE
+};
+
+/// What either condition does at the moments the event runner runs: it aims its
+/// holder's move where it noted (`onRedirectTarget`, priority -1).
+pub(crate) const CONDITION_EVENTS: Hooks = Hooks {
+    redirect_target: Some(RedirectTarget {
+        priority: -1,
+        run: redirect,
+    }),
+    ..Hooks::NONE
+};
 
 /// Starts the move's condition on its user, before anything else in the turn, unless
 /// it's there already, as Showdown's `addVolatile`.
-pub(crate) fn before_turn(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+fn before_turn(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     let Some(condition) = fresh(id) else {
         return;
     };
@@ -155,9 +170,13 @@ pub(crate) fn damaging_hit(battle: &mut Battle<'_>, hit: &Hit<'_>, damage: u32) 
     }
 }
 
-/// Where the move is aimed in doubles, if its user's condition noted somewhere: the
-/// condition's `onRedirectTarget`.
-pub(crate) fn redirect(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> Option<Position> {
+/// Where the move is aimed in doubles, if it's the move whose condition its user has and
+/// the condition noted somewhere: the condition's `onRedirectTarget`. Each condition
+/// answers only for its own move, so the one named after the move is read.
+fn redirect(battle: &Battle<'_>, holder: Bearer, user: PokemonId, id: MoveId) -> Option<Position> {
+    if holder != Bearer::Pokemon(user) {
+        return None;
+    }
     kind(id)?;
     noted(battle, user, id)?.slot
 }

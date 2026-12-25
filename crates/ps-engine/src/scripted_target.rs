@@ -7,11 +7,40 @@
 //! foe, with no roll. The engine aims one in doubles only once its user is sure to use
 //! it, after the checks that can stop it (`use_move.rs`): the harness names the pick
 //! only for a move that's used.
+//!
+//! Two events can aim it elsewhere, each answered from the effects' hook tables.
+//! `ModifyTarget` is a `runEvent` that Showdown runs with `onEffect`, so the move's own
+//! `onModifyTarget`, as Comeuppance's, is sorted with the rest
+//! (`event_runner::move_handler`); no other effect in Champions has one, so nothing
+//! ties and the event has no roll name. `RedirectTarget` is a `priorityEvent`, asked
+//! only in doubles, which takes the first answer without a shuffle
+//! (`event_runner::first_answer`): the user's conditions' `onRedirectTarget`, as
+//! Counter's. Lightning Rod's and Storm Drain's `onAnyRedirectTarget` belong to the same
+//! event in Showdown, but only draw moves of a type none of these moves has, so the
+//! engine asks them afterwards (`targets::drawn`), which comes to the same.
+
+use std::ops::ControlFlow;
 
 use crate::battle::Battle;
+use crate::event_runner;
 use crate::moves;
 use crate::targets::{Aim, drawn, land, random_target};
-use crate::{GameType, MoveId, MoveTarget, PokemonId, RollId, StepError};
+use crate::trace::Bearer;
+use crate::{GameType, Handler, MoveId, MoveTarget, PokemonId, Position, RollId, StepError};
+
+/// Where a move's own code aims it instead, given its user, if anywhere: Showdown's
+/// `onModifyTarget`.
+pub(crate) type ModifyTarget = fn(&Battle<'_>, PokemonId) -> Option<Position>;
+
+/// Where an effect aims its holder's move instead, and its priority: higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct RedirectTarget {
+    /// Showdown's `onRedirectTargetPriority`.
+    pub priority: i8,
+    /// Called with the effect's holder, the move's user and the move: the position to
+    /// aim it at, if it answers.
+    pub run: fn(&Battle<'_>, Bearer, PokemonId, MoveId) -> Option<Position>,
+}
 
 /// Whether a move is aimed only once its user is sure to use it, after the checks that
 /// can stop it: one aimed its own way (`scripted`), in doubles. Showdown picks its foe
@@ -23,10 +52,11 @@ pub(crate) fn aimed_late(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bo
 
 /// Who a move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed
 /// at. It's chosen with no target, so Showdown aims it at a foe picked at random by the
-/// roll `name`, in doubles, or at the foe, in singles; then where the move's own code
-/// says, as Comeuppance's `onModifyTarget` does; at a foe picked at random again if a
-/// foe it's aimed at has fainted; then, in doubles, where its user's condition says, as
-/// Counter's `onRedirectTarget` does, or to an ability's holder that draws it.
+/// roll `name`, in doubles, or at the foe, in singles; then where the `ModifyTarget`
+/// event says, as Comeuppance's `onModifyTarget` does; at a foe picked at random again
+/// if a foe it's aimed at has fainted; then, in doubles, where the `RedirectTarget`
+/// event says, as Counter's condition's `onRedirectTarget` does, or to an ability's
+/// holder that draws it.
 ///
 /// Showdown picks the first foe when the move is chosen, and again if that foe has
 /// fainted. The engine picks once, when the move is used, from the foes left then, which
@@ -39,14 +69,14 @@ pub(crate) fn aim(
 ) -> Result<Aim, StepError> {
     let kind = MoveTarget::Scripted;
     let mut target = random_target(battle, user, kind, name)?;
-    if let Some(at) = moves::comeuppance::modify_target(battle, user, id) {
+    if let Some(at) = modify_target(battle, user, id)? {
         target = battle.state.at(at);
     }
     if target.is_none_or(|target| target.side != user.side && battle.fainted(target)) {
         target = random_target(battle, user, kind, name)?;
     }
     if battle.state.game_type() == GameType::Doubles
-        && let Some(at) = moves::counter::redirect(battle, user, id)
+        && let Some(at) = redirect_target(battle, user, id)
     {
         target = battle.state.at(at);
     }
@@ -55,4 +85,41 @@ pub(crate) fn aim(
     let mut aim = land(battle, target);
     aim.drawn_by = drawn_by;
     Ok(aim)
+}
+
+/// Runs the `ModifyTarget` event: where the move's own `onModifyTarget` aims it, if
+/// anywhere. Its user holds it.
+fn modify_target(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+) -> Result<Option<Position>, StepError> {
+    let Some(own) = moves::events(id).modify_target else {
+        return Ok(None);
+    };
+    let found = vec![event_runner::move_handler(
+        &battle.state,
+        id,
+        user,
+        Handler::ModifyTarget,
+        0,
+        own,
+    )];
+    let mut aimed = None;
+    battle.run_untied_event(found, |battle, handler| {
+        aimed = (handler.hook)(battle, user);
+        Ok(ControlFlow::Continue(()))
+    })?;
+    Ok(aimed)
+}
+
+/// Asks the `RedirectTarget` event: where the first of its user's effects to answer aims
+/// the move, if any does.
+fn redirect_target(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> Option<Position> {
+    let found = event_runner::on_pokemon(battle, user, Handler::RedirectTarget, |hooks| {
+        hooks.redirect_target.map(|hook| (hook.priority, hook.run))
+    });
+    event_runner::first_answer(found, |handler| {
+        (handler.hook)(battle, handler.holder, user, id)
+    })
 }

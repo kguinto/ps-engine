@@ -308,6 +308,13 @@ pub enum Handler {
     ModifyPriority,
     /// A move checks whether it can affect a target, before accuracy: `onTryImmunity`.
     TryImmunity,
+    /// A move's own code before anything else in the turn: `beforeTurnCallback`, which
+    /// Showdown calls straight from the move.
+    BeforeTurnCallback,
+    /// A move's own choice of whom it's aimed at: `onModifyTarget`.
+    ModifyTarget,
+    /// The effect's holder's move is aimed somewhere else: `onRedirectTarget`.
+    RedirectTarget,
     /// The effect's holder is checked for being immune to a status or a weather's harm:
     /// `onImmunity`.
     Immunity,
@@ -435,6 +442,9 @@ impl Handler {
             Self::FractionalPriority => "onFractionalPriority",
             Self::ModifyPriority => "onModifyPriority",
             Self::TryImmunity => "onTryImmunity",
+            Self::BeforeTurnCallback => "beforeTurnCallback",
+            Self::ModifyTarget => "onModifyTarget",
+            Self::RedirectTarget => "onRedirectTarget",
             Self::Immunity => "onImmunity",
             Self::ModifySpe => "onModifySpe",
             Self::Try => "onTry",
