@@ -329,6 +329,9 @@ pub(crate) struct Usable {
     /// Whether it ignores the target's evasion: Showdown's `ignoreEvasion`, from its data,
     /// which `onModifyMove` handlers such as Keen Eye's can set (`accuracy.rs`).
     pub ignores_evasion: bool,
+    /// Whether it hits twice, the second time weaker: Showdown's `multihitType` of
+    /// `parentalbond`, which Parental Bond's `onPrepareHit` sets (`prepare_hit.rs`).
+    pub parental_bond: bool,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -467,6 +470,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             IgnoredImmunity::None
         },
         ignores_evasion: data.ignore_evasion == Some(true),
+        parental_bond: false,
     })
 }
 

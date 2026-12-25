@@ -1,6 +1,7 @@
 //! The checks that can stop a move as its user goes to use it: Showdown's `BeforeMove`
 //! event for the user's conditions, then, once the log says the move was used, the
-//! move's own `onTry` and `PrepareHit` (`use_move.rs` runs them in that order).
+//! move's own `onTry`, before `PrepareHit` (`prepare_hit.rs`; `use_move.rs` runs them
+//! in that order).
 //!
 //! In `BeforeMove`, by Showdown's priorities: first the handlers that answer through
 //! the event runner (`event_runner.rs`), each from its effect's hook table
@@ -137,27 +138,4 @@ fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
     }
     battle.add_cant(user, Arg::Text("flinch".into()));
     true
-}
-
-/// Whether the move can go ahead, by its own check (`moves::prepare_hit`), as Showdown's
-/// `PrepareHit`: if not, it fails, with `-fail` and `[still]`.
-///
-/// # Errors
-///
-/// If the move's check can't be made.
-pub(crate) fn prepared(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    occurrence: u8,
-) -> Result<bool, StepError> {
-    let Some(prepare) = moves::prepare_hit(usable.id) else {
-        return Ok(true);
-    };
-    if prepare(battle, user, usable.id, occurrence)? {
-        return Ok(true);
-    }
-    battle.add_fail(user);
-    battle.attr_last_move(Tag::Still, None)?;
-    Ok(false)
 }

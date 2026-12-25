@@ -195,6 +195,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         kind: Some(data.r#type),
         ignored_immunity: IgnoredImmunity::None,
         ignores_evasion: data.ignore_evasion == Some(true),
+        parental_bond: false,
     };
     battle.start_landing_move(source);
     let name = Effect::Move(id()).name();

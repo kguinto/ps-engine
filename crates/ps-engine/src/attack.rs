@@ -40,8 +40,8 @@ use crate::one_hit;
 use crate::smart_target;
 use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
-    Position, Question, RollId, RollTarget, RollValue, Stage, StepError, Tag,
+    Arg, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId, Position,
+    Question, RollId, RollTarget, RollValue, Stage, StepError, Tag,
 };
 
 /// An attack on the targets it reached.
@@ -96,7 +96,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     let data = attack.usable.data;
     let mut total = 0;
     if !attack.targets.is_empty() {
-        let bond = parental_bond(battle, attack);
+        let bond = attack.usable.parental_bond;
         let hits = if bond { 2 } else { hits(battle, attack)? };
         let smart_move = smart_target::is(data);
         let mut done: u8 = 0;
@@ -249,23 +249,6 @@ pub(crate) fn mark_spread(battle: &mut Battle<'_>, targets: &[PokemonId]) -> Res
         .map(|at| at.to_string())
         .collect();
     battle.attr_last_move(Tag::Spread, Some(Arg::Text(hit.join(",").into())))
-}
-
-/// Whether Parental Bond makes the attack hit twice, as Showdown's `onPrepareHit` for
-/// it.
-fn parental_bond(battle: &Battle<'_>, attack: &Attack<'_>) -> bool {
-    let data = attack.usable.data;
-    let parental_bond = AbilityId::new("parentalbond").expect("an ability");
-    let flags = [
-        MoveFlag::Noparentalbond,
-        MoveFlag::Charge,
-        MoveFlag::Futuremove,
-    ];
-    battle.state.pokemon(attack.user).ability() == parental_bond
-        && data.multihit.is_none()
-        && !attack.spread
-        && data.ohko.is_none()
-        && !flags.iter().any(|flag| data.flags.contains(flag))
 }
 
 /// How many times the attack hits. Showdown samples 2 to 5 hits from a list in which
