@@ -114,12 +114,13 @@ pub(crate) struct Landed {
     pub crit: bool,
 }
 
-/// The damage one hit does, before anything that stops or changes damage being dealt.
+/// The damage one hit does, before anything that stops or changes damage being dealt,
+/// and whether it was a critical hit, which Anger Point asks of the hit afterwards.
 ///
 /// # Errors
 ///
 /// If a roll can't be made, or the hit needs something that isn't ported.
-pub(crate) fn damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<u32, StepError> {
+pub(crate) fn damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(u32, bool), StepError> {
     let mut steps = Steps(battle.tracing().then(Vec::new));
     let (damage, crit) = calculate(battle, hit, &mut steps)?;
     battle.trace_damage(|battle| DamageCalculation {
@@ -130,7 +131,7 @@ pub(crate) fn damage(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<u32, Step
         damage,
         steps: steps.0.unwrap_or_default(),
     });
-    Ok(damage)
+    Ok((damage, crit))
 }
 
 /// The damage, and whether it was a critical hit.

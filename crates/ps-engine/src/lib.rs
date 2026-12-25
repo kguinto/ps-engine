@@ -120,6 +120,7 @@ mod invulnerability;
 mod line_args;
 mod log;
 mod mega;
+mod modify_boost;
 mod modify_move;
 mod move_aborted;
 mod move_checks;

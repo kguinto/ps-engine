@@ -22,6 +22,7 @@ use crate::accuracy;
 use crate::arithmetic::Modifier;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
+use crate::modify_boost::{self, Active};
 use crate::moves::Usable;
 use crate::{BoostStat, Effect, Moment, PokemonId, Question, RollId, StepError};
 
@@ -89,18 +90,17 @@ fn roll(
             "an effect changing the accuracy of a later hit",
         )));
     }
+    // The stages as everyone's effects make of them, as Unaware ignores them.
+    let active = Active { user, target };
+    let own = |pokemon| *battle.state.pokemon(pokemon).boosts();
     let evasion = if usable.ignores_evasion {
         0
     } else {
-        battle
-            .state
-            .pokemon(target)
-            .boosts()
-            .get(BoostStat::Evasion)
+        modify_boost::modified(battle, target, own(target), active).get(BoostStat::Evasion)
     };
     let (numerator, denominator) = staged_accuracy(
         u32::from(accuracy),
-        battle.state.pokemon(user).boosts().get(BoostStat::Accuracy),
+        modify_boost::modified(battle, user, own(user), active).get(BoostStat::Accuracy),
         evasion,
     );
     battle

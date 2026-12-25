@@ -17,7 +17,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     try_boost: Some(TryBoost {
         priority: 0,
         run: |battle, holder, attempt| {
-            super::blocks_intimidate(battle, holder, attempt, "scrappy");
+            super::stat_drops::blocks_intimidate(battle, holder, attempt, "scrappy");
             Ok(())
         },
     }),

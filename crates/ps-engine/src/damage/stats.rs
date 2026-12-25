@@ -2,7 +2,9 @@
 //! of it, as Showdown's `getDamage` works them out before the base damage.
 //!
 //! The attacking stat is the user's, or the target's for Foul Play, at its stage, which a
-//! critical hit raises to 0 if it's lowered. Hustle then changes it straight away, and
+//! critical hit raises to 0 if it's lowered. Each stage is then put to the effects of
+//! everyone on the field (Showdown's `ModifyBoost`, `modify_boost.rs`), as Unaware sets
+//! it to 0. Hustle then changes the attacking stat straight away, and
 //! the user's effects (`onModifyAtk`, `onModifySpA`, with Flash Fire's condition on the
 //! user) and the target's (`onSourceModifyAtk`, such as Thick Fat) chain their
 //! multipliers, applied once. The defending stat is the target's at its stage, which a
@@ -35,8 +37,10 @@ use super::Hit;
 use super::steps::{Step, Steps, changed};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
+use crate::boosts::Boosts;
 use crate::effects::{Hooks, ModifyStat};
 use crate::event_runner;
+use crate::modify_boost::{self, Active};
 use crate::moves::wonderroom;
 use crate::speed::staged;
 use crate::{
@@ -98,6 +102,26 @@ pub(crate) fn stat_at(battle: &Battle<'_>, id: PokemonId, stat: StatIdExceptHp, 
     u32::try_from(staged).expect("stats aren't negative")
 }
 
+/// The stage a damage calculation uses for a stat, from `stage`, as the effects of
+/// everyone on the field make of it for `pokemon`, the Pokémon whose stat it's asked as:
+/// Showdown's `ModifyBoost` in `calculateStat` (`modify_boost.rs`), as Unaware sets it
+/// to 0. The trace's step keeps the stage before, as the harness records it.
+fn modified_stage(
+    battle: &Battle<'_>,
+    hit: &Hit<'_>,
+    pokemon: PokemonId,
+    stat: StatIdExceptHp,
+    stage: i8,
+) -> i8 {
+    let mut boosts = Boosts::default();
+    boosts.set(boost_stat(stat), stage);
+    let active = Active {
+        user: hit.user,
+        target: hit.target,
+    };
+    modify_boost::modified(battle, pokemon, boosts, active).get(boost_stat(stat))
+}
+
 /// The stage that goes with a stat.
 const fn boost_stat(stat: StatIdExceptHp) -> BoostStat {
     match stat {
@@ -136,7 +160,8 @@ pub(super) fn attack_stat(
     if crit && stage < 0 {
         stage = 0;
     }
-    let value = stat_at(battle, attacker, stat, stage);
+    let used = modified_stage(battle, hit, hit.user, stat, stage);
+    let value = stat_at(battle, attacker, stat, used);
     if steps.kept() {
         let raw = stat_at(battle, attacker, stat, 0);
         steps.push(Step::new("attack-stat", Some(raw), value).at_stage(stage));
@@ -234,7 +259,8 @@ pub(super) fn defense_stat(
     if hit.usable.data.ignore_defensive == Some(true) || (crit && stage > 0) {
         stage = 0;
     }
-    let value = stat_at(battle, hit.target, stat, stage);
+    let used = modified_stage(battle, hit, hit.target, stat, stage);
+    let value = stat_at(battle, hit.target, stat, used);
     if steps.kept() {
         let raw = stat_at(battle, hit.target, stat, 0);
         steps.push(Step::new("defense-stat", Some(raw), value).at_stage(stage));

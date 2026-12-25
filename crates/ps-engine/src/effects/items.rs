@@ -2,6 +2,7 @@
 //! way, such as the berries that halve a hit of one type or cure a status, the items that
 //! boost moves of one type, or the Mega Stones.
 
+mod adrenalineorb;
 mod airballoon;
 mod assaultvest;
 mod brightpowder;
@@ -44,6 +45,7 @@ use super::Hooks;
 /// What an item does, or `None` if it isn't ported.
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
+        "adrenalineorb" => adrenalineorb::HOOKS,
         "airballoon" => airballoon::HOOKS,
         "assaultvest" => assaultvest::HOOKS,
         "brightpowder" => brightpowder::HOOKS,
