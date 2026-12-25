@@ -2,36 +2,17 @@
 //!
 //! It takes a drop to Attack out of a change that someone other than its holder causes,
 //! and says so, with `-fail`, unless the change comes from a move with side effects. As
-//! Clear Body, it lets its holder lower its own Attack.
+//! Clear Body, it lets its holder lower its own Attack (`keep_out_drops`).
 
+use crate::BoostStat;
 use crate::effects::{Hooks, TryBoost};
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind};
 
 pub(super) const HOOKS: Hooks = Hooks {
     try_boost: Some(TryBoost {
         priority: 0,
         run: |battle, holder, attempt| {
-            if attempt.source == Some(holder) {
-                return Ok(());
-            }
-            let before = attempt.changes.len();
-            attempt
-                .changes
-                .retain(|&(stat, change)| stat != BoostStat::Atk || change >= 0);
-            if attempt.changes.len() == before || attempt.by_move_with_side_effects(battle) {
-                return Ok(());
-            }
-            let hyper_cutter = AbilityId::new("hypercutter").expect("an ability");
-            let from = Arg::Effect(Effect::Ability(hyper_cutter));
-            let of = battle.pokemon_arg(holder);
-            let args = vec![
-                battle.pokemon_arg(holder),
-                Arg::Text("unboost".into()),
-                Arg::Stat(BoostStat::Atk),
-                Arg::from_arg(from),
-                Arg::of(of),
-            ];
-            battle.add(LineKind::Fail, args);
+            let stat = Some(BoostStat::Atk);
+            super::stat_drops::keep_out_drops(battle, holder, attempt, stat, "hypercutter");
             Ok(())
         },
     }),

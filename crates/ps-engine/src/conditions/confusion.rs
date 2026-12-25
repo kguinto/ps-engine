@@ -19,6 +19,8 @@
 //! It also holds the state struct [`Confusion`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use std::borrow::Cow;
+
 use crate::Visibility;
 use ps_data::StatIdExceptHp;
 use serde::{Deserialize, Serialize};
@@ -27,6 +29,7 @@ use super::{ConditionHooks, Volatile};
 use crate::battle::Battle;
 use crate::damage;
 use crate::effects::Hooks;
+use crate::modify_boost;
 use crate::move_checks::BeforeMove;
 use crate::set_status::Outcome;
 use crate::{
@@ -143,6 +146,14 @@ fn stops_move(
 fn self_hit(battle: &mut Battle<'_>, user: PokemonId, name: RollId) -> Result<u32, StepError> {
     let boosts = battle.state.pokemon(user).boosts();
     let (atk, def) = (boosts.atk, boosts.def);
+    // Showdown asks everyone's `ModifyBoost` here too, while the move about to be used is
+    // active, so a foe's Unaware ignores these stages if that move was aimed at it. The
+    // engine doesn't keep whom the move was aimed at by this point.
+    if (atk != 0 || def != 0) && modify_boost::anyone_else_modifies(battle, user) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a confused Pokémon hurting itself with its stages changed beside Unaware",
+        )));
+    }
     let attack = damage::stat_at(battle, user, StatIdExceptHp::Atk, atk);
     let defense = damage::stat_at(battle, user, StatIdExceptHp::Def, def);
     let level_factor = 2 * damage::LEVEL / 5 + 2;
