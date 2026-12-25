@@ -1,11 +1,11 @@
 //! A move as it's being used: [`Usable`], its data and hooks, with the marks that
 //! `onModifyType`, `onModifyMove` and `onPrepareHit` handlers can change for that use, as
 //! Showdown's active move carries them: its type, which ability changed it to power it
-//! up, which immunities it ignores, whether it ignores
-//! evasion or makes contact, how many times it hits and whether it checks accuracy for
-//! each hit. [`usable`] makes one from the data, if the engine can use the move: one
-//! with code in Showdown only if it's ported, and only with data the engine acts on.
-//! Effects change it as it's used (`modify_type.rs`, `modify_move.rs`, `prepare_hit.rs`).
+//! up, which immunities it ignores, whether it ignores evasion or makes contact, how many
+//! times it hits, whether it checks accuracy for each hit, and side effects added to its
+//! data's. [`usable`] makes one from the data, if the engine can use the move: one with
+//! code in Showdown only if it's ported, and only with data the engine acts on. Effects
+//! change it as it's used (`modify_type.rs`, `modify_move.rs`, `prepare_hit.rs`).
 
 use std::borrow::Cow;
 
@@ -62,6 +62,10 @@ pub(crate) struct Usable {
     /// The Pokémon whose power each hit has, in order, as Beat Up's `onModifyMove` lists
     /// them (`moves/beatup.rs`): Showdown's `allies`. Empty for any other move.
     pub allies: Vec<PokemonId>,
+    /// Side effects its own `onPrepareHit` added to its data's, as Fling's adds a burn
+    /// for a Flame Orb (`moves/fling.rs`). They're rolled after every other
+    /// (`side_effects.rs`).
+    pub added_secondaries: Vec<SecondaryEffect>,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -199,6 +203,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         multiaccuracy: data.multiaccuracy == Some(true),
         parental_bond: false,
         allies: Vec::new(),
+        added_secondaries: Vec::new(),
     })
 }
 

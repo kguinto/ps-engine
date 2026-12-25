@@ -69,7 +69,7 @@ fn try_move(
     let Some(&state) = pokemon.volatiles().get::<Metronome>() else {
         return Ok(true);
     };
-    if pokemon.item() != Some(item()) {
+    if !battle.has_item(user, item().as_str()) {
         battle.remove_condition(At::Volatile(user, "metronome"));
         return Ok(true);
     }

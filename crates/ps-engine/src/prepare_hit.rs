@@ -4,7 +4,8 @@
 //!
 //! Showdown asks it twice. First the move's own `onPrepareHit`, with `singleEvent`, so
 //! it runs alone, sorted with nothing ([`Battle::run_single_event`]): Protect's checks
-//! its counter (`conditions/stall.rs`). If that fails, the move fails, with `-fail` and
+//! its counter (`conditions/stall.rs`), and Fling's finds the item it throws and may
+//! change the move (`moves/fling.rs`). If that fails, the move fails, with `-fail` and
 //! `[still]`, and the second isn't asked. Then everyone else's, with `runEvent`, which
 //! the event runner (`event_runner.rs`) sorts: the user's own effects, its side's
 //! conditions and the field's, each from its effect's hook table
