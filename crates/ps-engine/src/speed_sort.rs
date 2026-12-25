@@ -1,0 +1,253 @@
+//! Putting actions and effects in order, as Showdown's `speedSort`: by priority, its
+//! fraction and Speed, highest first, then by sub-order, lowest first, with each group
+//! that's still tied settled by one named roll, so the caller can choose how it falls.
+//!
+//! The roll is an order of positions ([`Battle::speed_sort`]), or, for effects where a
+//! holder has more than one of them, an order of effects, each named with its holder's
+//! position ([`Battle::speed_sort_effects`]), as the harness names Showdown's shuffle
+//! (`names.ts`). Speed itself is worked out in `speed.rs`.
+
+use std::cmp::Ordering;
+
+use crate::battle::Battle;
+use crate::trace::OrderEntry;
+use crate::{Effect, Position, RollId, StepError};
+
+impl Battle<'_> {
+    /// Puts things in order, as Showdown's `speedSort`: by priority, its fraction and
+    /// Speed, highest first, then by sub-order, lowest first, then by position. Those
+    /// with the same precedence are tied, and every tied group is settled by the one roll
+    /// `name`, as an order of positions. Without a tie, nothing is rolled. The trace gets
+    /// the tie, before its roll, and the order that came of it.
+    pub(crate) fn speed_sort(
+        &mut self,
+        items: Vec<Ranked>,
+        name: RollId,
+    ) -> Result<Vec<Position>, StepError> {
+        let (items, order) = self.sort_ranked(items, name, false)?;
+        Ok(order.into_iter().map(|i| items[i].position).collect())
+    }
+
+    /// Puts effects in order as [`Battle::speed_sort`] does, giving back where each was in
+    /// `items`. Where a holder has more than one of them, an order of positions can't tell
+    /// its effects apart, so the roll is an order of effects, each named with its holder's
+    /// position, as the harness names Showdown's shuffle then (`names.ts`). Each needs its
+    /// effect ([`Ranked::of`]).
+    pub(crate) fn speed_sort_effects(
+        &mut self,
+        items: Vec<Ranked>,
+        name: RollId,
+    ) -> Result<Vec<usize>, StepError> {
+        let shared = items.iter().enumerate().any(|(i, item)| {
+            items[..i]
+                .iter()
+                .any(|other| other.position == item.position)
+        });
+        let mut indexed: Vec<(usize, Ranked)> = items.into_iter().enumerate().collect();
+        // Stable, so that something in the list twice keeps the order it came in.
+        indexed.sort_by_key(|(_, item)| (item.precedence, item.position));
+        let (from, items): (Vec<usize>, Vec<Ranked>) = indexed.into_iter().unzip();
+        let (_, order) = self.sort_ranked(items, name, shared)?;
+        Ok(order.into_iter().map(|i| from[i]).collect())
+    }
+
+    /// The core of both sorts: the items, sorted, and the order to take them in, with
+    /// each tied group settled by an order of positions, or of effects if `by_effect`.
+    fn sort_ranked(
+        &mut self,
+        mut items: Vec<Ranked>,
+        name: RollId,
+        by_effect: bool,
+    ) -> Result<(Vec<Ranked>, Vec<usize>), StepError> {
+        // Stable, so that something in the list twice keeps the order it came in.
+        items.sort_by_key(|item| (item.precedence, item.position));
+        let mut places: Vec<Vec<usize>> = Vec::new();
+        for i in 0..items.len() {
+            if i > 0 && items[i - 1].precedence == items[i].precedence {
+                continue;
+            }
+            let tied: Vec<usize> = (i..items.len())
+                .take_while(|&j| items[j].precedence == items[i].precedence)
+                .collect();
+            if tied.len() > 1 {
+                places.push(tied);
+            }
+        }
+        let mut order: Vec<usize> = (0..items.len()).collect();
+        if !places.is_empty() {
+            let groups: Vec<Vec<Position>> = places
+                .iter()
+                .map(|tied| tied.iter().map(|&i| items[i].position).collect())
+                .collect();
+            self.trace_tie(name, &groups, true);
+            let settled: Vec<Vec<usize>> = if by_effect {
+                let named = |i: usize| {
+                    let what = items[i].what.expect("an effect sorted by effect is named");
+                    (items[i].position, what.name())
+                };
+                let groups: Vec<Vec<_>> = places
+                    .iter()
+                    .map(|tied| tied.iter().map(|&i| named(i)).collect())
+                    .collect();
+                let settled = self.dice.effect_order(name, &groups)?;
+                places
+                    .iter()
+                    .zip(settled)
+                    .map(|(tied, settled)| {
+                        settled
+                            .into_iter()
+                            .map(|entry| {
+                                *tied
+                                    .iter()
+                                    .find(|&&i| named(i) == entry)
+                                    .expect("a tie is settled in an order of the same effects")
+                            })
+                            .collect()
+                    })
+                    .collect()
+            } else {
+                let settled = self.dice.order(name, &groups)?;
+                places
+                    .iter()
+                    .zip(settled)
+                    .map(|(tied, settled)| {
+                        let mut left = tied.clone();
+                        settled
+                            .into_iter()
+                            .map(|position| {
+                                let next = left
+                                    .iter()
+                                    .position(|&i| items[i].position == position)
+                                    .expect("a tie is settled in an order of the same positions");
+                                left.remove(next)
+                            })
+                            .collect()
+                    })
+                    .collect()
+            };
+            for (tied, settled) in places.into_iter().zip(settled) {
+                for (place, i) in tied.into_iter().zip(settled) {
+                    order[place] = i;
+                }
+            }
+        }
+        if items.len() > 1 {
+            self.trace_order(name, |_| order.iter().map(|&i| items[i].entry()).collect());
+        }
+        Ok((items, order))
+    }
+}
+
+/// Whether any two things are tied, so that sorting them would roll.
+pub(crate) fn has_tie(items: &[Ranked]) -> bool {
+    items.iter().enumerate().any(|(i, item)| {
+        items[i + 1..]
+            .iter()
+            .any(|other| other.precedence == item.precedence)
+    })
+}
+
+/// Where something goes in an order, as Showdown compares actions and handlers
+/// (`comparePriority`): by priority, then its fraction, then Speed, highest first, then
+/// by sub-order, lowest first. A sort leaves out the parts it doesn't use.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Precedence {
+    pub priority: Option<i8>,
+    /// In tenths: Stall's −0.1 is −1.
+    pub fraction: Option<i8>,
+    pub speed: Option<i32>,
+    pub sub_order: Option<u8>,
+}
+
+impl Precedence {
+    /// By Speed alone.
+    pub(crate) const fn speed(speed: i32) -> Self {
+        Self {
+            priority: None,
+            fraction: None,
+            speed: Some(speed),
+            sub_order: None,
+        }
+    }
+
+    /// With a priority as well.
+    pub(crate) const fn priority(self, priority: i8) -> Self {
+        Self {
+            priority: Some(priority),
+            ..self
+        }
+    }
+
+    /// With a fraction of priority, in tenths, as well.
+    pub(crate) const fn fraction(self, fraction: i8) -> Self {
+        Self {
+            fraction: Some(fraction),
+            ..self
+        }
+    }
+
+    /// With a sub-order as well.
+    pub(crate) const fn sub_order(self, sub_order: u8) -> Self {
+        Self {
+            sub_order: Some(sub_order),
+            ..self
+        }
+    }
+}
+
+impl Ord for Precedence {
+    fn cmp(&self, other: &Self) -> Ordering {
+        // A sort fills in the same parts for everything in it, so `None` never meets
+        // `Some`.
+        (other.priority, other.fraction, other.speed, self.sub_order).cmp(&(
+            self.priority,
+            self.fraction,
+            self.speed,
+            other.sub_order,
+        ))
+    }
+}
+
+impl PartialOrd for Precedence {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// Something to put in order: where it goes, whose it is, and which move or effect it
+/// is, for the trace.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Ranked {
+    pub precedence: Precedence,
+    pub position: Position,
+    pub what: Option<Effect>,
+}
+
+impl Ranked {
+    pub(crate) const fn new(precedence: Precedence, position: Position) -> Self {
+        Self {
+            precedence,
+            position,
+            what: None,
+        }
+    }
+
+    /// Naming the move or effect it is, for the trace.
+    pub(crate) const fn of(self, what: Effect) -> Self {
+        Self {
+            what: Some(what),
+            ..self
+        }
+    }
+
+    fn entry(&self) -> OrderEntry {
+        OrderEntry {
+            position: self.position,
+            what: self.what,
+            priority: self.precedence.priority,
+            fraction: self.precedence.fraction,
+            speed: self.precedence.speed,
+            sub_order: self.precedence.sub_order,
+        }
+    }
+}

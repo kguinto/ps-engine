@@ -19,7 +19,8 @@
 //! `onRestart` does; that's done here too.
 //!
 //! The end of the turn counts conditions down here (`end_of_turn.rs` gathers them): one
-//! that runs out is taken away, then its end handler runs. A Pokémon leaving the field
+//! that runs out is taken away, then its end handler runs, or for one on the field the
+//! other way round, as Showdown does it there. A Pokémon leaving the field
 //! loses its conditions with no handler ([`Battle::leave_field`]), as Showdown's
 //! `clearVolatile` does, and frees any Pokémon it trapped with a move such as Mean Look
 //! (`trapped.rs`).
@@ -304,12 +305,21 @@ impl Battle<'_> {
     }
 
     /// Ends a condition, if it's there, then runs its end handler, which writes any line:
-    /// Showdown's `removeVolatile` and the like, as Mental Herb ends Taunt. Says whether
-    /// it was there.
+    /// Showdown's `removeVolatile` and the like, as Mental Herb ends Taunt. A
+    /// pseudo-weather's end handler runs first, while it's still there, as Showdown's
+    /// `removePseudoWeather` runs `FieldEnd`, so Magic Room's can name who started it.
+    /// Says whether it was there.
     pub(crate) fn end_condition(&mut self, at: At) -> bool {
         let Some(was) = self.find_condition(at) else {
             return false;
         };
+        if let At::PseudoWeather(_) = at {
+            if let Some(end) = was.hooks.end {
+                end(self, at.bearer(), was.shown_as);
+            }
+            self.remove_condition(at);
+            return true;
+        }
         self.remove_condition(at);
         if let Some(end) = was.hooks.end {
             end(self, at.bearer(), was.shown_as);

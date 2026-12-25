@@ -169,6 +169,7 @@ mod side_effects;
 mod smart_target;
 mod spec;
 mod speed;
+mod speed_sort;
 mod start;
 mod stat_changes;
 mod state;

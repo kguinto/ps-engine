@@ -1,11 +1,11 @@
 //! What the side conditions that moves start share: starting one and saying so, saying
 //! it has ended, and how long a screen lasts.
 //!
-//! Tailwind, Safeguard, Reflect and Light Screen each start a condition on their user's
-//! side for a number of turns, failing if it's there already, as Showdown's
-//! `addSideCondition` for a condition with no `onSideRestart`, and each says so when it
-//! ends. Stealth Rock starts one on the foes' side, for good. A screen lasts 5 turns, or
-//! 8 if its user holds Light Clay, as Reflect's and Light Screen's `durationCallback`.
+//! Moves such as Tailwind and Reflect start a condition on their user's side for a number
+//! of turns, failing if it's there already, as Showdown's `addSideCondition` for a
+//! condition with no `onSideRestart`, and each says so when it ends. Stealth Rock starts
+//! one on the foes' side, for good. A screen (Reflect, Light Screen or Aurora Veil) lasts
+//! 5 turns, or 8 if its user holds Light Clay, as each one's `durationCallback`.
 
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, SideCondition};

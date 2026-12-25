@@ -26,7 +26,6 @@
 //! ([`Battle::run_untied_event`]), and the harness records Showdown's shuffle there as
 //! unnamed (`names.ts`).
 
-use std::cmp::Ordering;
 use std::ops::ControlFlow;
 
 use crate::arithmetic::Modifier;
@@ -34,8 +33,9 @@ use crate::battle::Battle;
 use crate::conditions::PseudoWeather;
 use crate::effects::Hooks;
 use crate::event_runner;
-use crate::trace::OrderEntry;
-use crate::{BoostStat, Effect, Handler, PokemonId, Position, RollId, StepError};
+use crate::{BoostStat, Handler, PokemonId, StepError};
+
+pub(crate) use crate::speed_sort::{Precedence, Ranked, has_tie};
 
 /// Showdown's highest Speed.
 const MOST: u32 = 10_000;
@@ -168,169 +168,6 @@ impl Battle<'_> {
             self.write_recorded_speed(id, speed);
         }
         Ok(())
-    }
-
-    /// Puts things in order, as Showdown's `speedSort`: by priority, its fraction and
-    /// Speed, highest first, then by sub-order, lowest first, then by position. Those
-    /// with the same precedence are tied, and every tied group is settled by the one roll
-    /// `name`. Without a tie, nothing is rolled. The trace gets the tie, before its roll,
-    /// and the order that came of it.
-    pub(crate) fn speed_sort(
-        &mut self,
-        mut items: Vec<Ranked>,
-        name: RollId,
-    ) -> Result<Vec<Position>, StepError> {
-        // Stable, so that something in the list twice keeps the order it came in.
-        items.sort_by_key(|item| (item.precedence, item.position));
-        let mut places: Vec<Vec<usize>> = Vec::new();
-        for i in 0..items.len() {
-            if i > 0 && items[i - 1].precedence == items[i].precedence {
-                continue;
-            }
-            let tied: Vec<usize> = (i..items.len())
-                .take_while(|&j| items[j].precedence == items[i].precedence)
-                .collect();
-            if tied.len() > 1 {
-                places.push(tied);
-            }
-        }
-        let mut order: Vec<usize> = (0..items.len()).collect();
-        if !places.is_empty() {
-            let groups: Vec<Vec<Position>> = places
-                .iter()
-                .map(|tied| tied.iter().map(|&i| items[i].position).collect())
-                .collect();
-            self.trace_tie(name, &groups, true);
-            let settled = self.dice.order(name, &groups)?;
-            for (tied, settled) in places.into_iter().zip(settled) {
-                let mut left = tied.clone();
-                for (place, position) in tied.into_iter().zip(settled) {
-                    let next = left
-                        .iter()
-                        .position(|&i| items[i].position == position)
-                        .expect("a tie is settled in an order of the same positions");
-                    order[place] = left.remove(next);
-                }
-            }
-        }
-        if items.len() > 1 {
-            self.trace_order(name, |_| order.iter().map(|&i| items[i].entry()).collect());
-        }
-        Ok(order.into_iter().map(|i| items[i].position).collect())
-    }
-}
-
-/// Whether any two things are tied, so that sorting them would roll.
-pub(crate) fn has_tie(items: &[Ranked]) -> bool {
-    items.iter().enumerate().any(|(i, item)| {
-        items[i + 1..]
-            .iter()
-            .any(|other| other.precedence == item.precedence)
-    })
-}
-
-/// Where something goes in an order, as Showdown compares actions and handlers
-/// (`comparePriority`): by priority, then its fraction, then Speed, highest first, then
-/// by sub-order, lowest first. A sort leaves out the parts it doesn't use.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Precedence {
-    pub priority: Option<i8>,
-    /// In tenths: Stall's −0.1 is −1.
-    pub fraction: Option<i8>,
-    pub speed: Option<i32>,
-    pub sub_order: Option<u8>,
-}
-
-impl Precedence {
-    /// By Speed alone.
-    pub(crate) const fn speed(speed: i32) -> Self {
-        Self {
-            priority: None,
-            fraction: None,
-            speed: Some(speed),
-            sub_order: None,
-        }
-    }
-
-    /// With a priority as well.
-    pub(crate) const fn priority(self, priority: i8) -> Self {
-        Self {
-            priority: Some(priority),
-            ..self
-        }
-    }
-
-    /// With a fraction of priority, in tenths, as well.
-    pub(crate) const fn fraction(self, fraction: i8) -> Self {
-        Self {
-            fraction: Some(fraction),
-            ..self
-        }
-    }
-
-    /// With a sub-order as well.
-    pub(crate) const fn sub_order(self, sub_order: u8) -> Self {
-        Self {
-            sub_order: Some(sub_order),
-            ..self
-        }
-    }
-}
-
-impl Ord for Precedence {
-    fn cmp(&self, other: &Self) -> Ordering {
-        // A sort fills in the same parts for everything in it, so `None` never meets
-        // `Some`.
-        (other.priority, other.fraction, other.speed, self.sub_order).cmp(&(
-            self.priority,
-            self.fraction,
-            self.speed,
-            other.sub_order,
-        ))
-    }
-}
-
-impl PartialOrd for Precedence {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-/// Something to put in order: where it goes, whose it is, and which move or effect it
-/// is, for the trace.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Ranked {
-    pub precedence: Precedence,
-    pub position: Position,
-    pub what: Option<Effect>,
-}
-
-impl Ranked {
-    pub(crate) const fn new(precedence: Precedence, position: Position) -> Self {
-        Self {
-            precedence,
-            position,
-            what: None,
-        }
-    }
-
-    /// Naming the move or effect it is, for the trace.
-    pub(crate) const fn of(self, what: Effect) -> Self {
-        Self {
-            what: Some(what),
-            ..self
-        }
-    }
-
-    fn entry(&self) -> OrderEntry {
-        OrderEntry {
-            position: self.position,
-            what: self.what,
-            priority: self.precedence.priority,
-            fraction: self.precedence.fraction,
-            speed: self.precedence.speed,
-            sub_order: self.precedence.sub_order,
-        }
     }
 }
 

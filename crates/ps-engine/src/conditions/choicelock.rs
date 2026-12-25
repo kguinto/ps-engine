@@ -11,12 +11,12 @@
 //! Before its holder moves, the lock ends, silently, if the item isn't a Choice item any
 //! more: Showdown's `onBeforeMove`, at priority 0, last of the handlers there
 //! (`move_checks.rs`). That handler also makes any move but the locked one or Struggle
-//! fail; nothing ported lets a locked Pokémon choose one, so the battle stops there.
+//! fail, writing its own `move` line, marked `[still]`, then `-fail|p1a: Garchomp`, with
+//! no PP lost: a Pokémon can choose another move while it ignores its item, as in Magic
+//! Room, and that room can end before the move.
 //!
 //! Showdown neither disables the other moves nor refuses them when its holder is
-//! `ignoringItem`, which Klutz, Embargo and Magic Room cause. Once one of those is
-//! ported, the `DisableMove` handler here and the check before a move need the same
-//! test, or the lock will hold when it shouldn't.
+//! `ignoringItem`, which Klutz and Magic Room cause (`ignored_items.rs`).
 //!
 //! A Choice item ends the lock as it starts ([`START`]): as its holder comes in, which
 //! changes nothing, as a Pokémon loses its conditions as it leaves the field, and as it's
@@ -32,7 +32,7 @@ use crate::disable_move::disable_each;
 use crate::effects::Hooks;
 use crate::move_checks::BeforeMove;
 use crate::trace::Bearer;
-use crate::{MoveId, PokemonId, StepError, Visibility};
+use crate::{Arg, Effect, MoveId, PokemonId, StepError, Tag, Visibility};
 use serde::{Deserialize, Serialize};
 
 /// What the condition does at the moments the event runner runs: as each turn starts,
@@ -71,7 +71,8 @@ pub(crate) const EVENTS: Hooks = Hooks {
 };
 
 /// The lock's `onBeforeMove`: it ends if its holder's item isn't a Choice item any more,
-/// and would make any other move than the locked one or Struggle fail.
+/// and makes any other move than the locked one or Struggle fail, unless its holder
+/// ignores its item.
 fn before_move(
     battle: &mut Battle<'_>,
     _: Bearer,
@@ -93,12 +94,18 @@ fn before_move(
         battle.remove_condition(At::Volatile(user, "choicelock"));
         return Ok(true);
     }
-    if !battle.ignoring_item(user) && id != locked && !crate::moves::struggle::is(id) {
-        return Err(StepError::Unported(
-            "a Choice item's lock failing a move other than the locked one in `BeforeMove`".into(),
-        ));
+    if battle.ignoring_item(user) || id == locked || crate::moves::struggle::is(id) {
+        return Ok(true);
     }
-    Ok(true)
+    let args = vec![
+        battle.pokemon_arg(user),
+        Arg::Effect(Effect::Move(id)),
+        Arg::Text("".into()),
+    ];
+    battle.add_move_line(args);
+    battle.attr_last_move(Tag::Still, None)?;
+    battle.add_fail(user);
+    Ok(false)
 }
 
 /// What a Choice item does as it starts, Showdown's `onStart` for each: it ends its

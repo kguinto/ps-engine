@@ -7,8 +7,8 @@
 //! (`held_items.rs`), but Showdown doesn't keep a popped balloon as the last item its
 //! holder used.
 //!
-//! Showdown says nothing as it comes in for a holder whose item does nothing, as under
-//! Klutz, Embargo or Magic Room; none of those is ported.
+//! Showdown says nothing as it comes in for a holder that ignores its item, as under
+//! Klutz or Magic Room (`ignored_items.rs`).
 
 use crate::battle::Battle;
 use crate::effects::{DamagingHit, Hook, Hooks};

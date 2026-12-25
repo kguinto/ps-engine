@@ -1,8 +1,12 @@
-//! Reflect and Light Screen in the damage calculation: their `onAnyModifyDamage`, one of
-//! the final modifiers (`final_modifiers.rs`). Each is a condition on a side, which
-//! Showdown sorts with a Speed of 0, so it comes after every Pokémon's effects at the
-//! same priority, or before them under Trick Room, where their speeds are negative.
-//! The hook tables are in the moves' files (`moves/reflect.rs`, `moves/lightscreen.rs`).
+//! Reflect, Light Screen and Aurora Veil in the damage calculation: their
+//! `onAnyModifyDamage`, one of the final modifiers (`final_modifiers.rs`). Each is a
+//! condition on a side, which Showdown sorts with a Speed of 0, so it comes after every
+//! Pokémon's effects at the same priority, or before them under Trick Room, where their
+//! speeds are negative. The hook tables are in the moves' files (`moves/reflect.rs`,
+//! `moves/lightscreen.rs`, `moves/auroraveil.rs`).
+//!
+//! Aurora Veil weakens attacks of both kinds, but not one that Reflect or Light Screen on
+//! the same side weakens already, so the two never stack.
 
 use ps_data::MoveCategory;
 
@@ -25,13 +29,44 @@ pub(crate) fn weaken(
     landed: Landed,
     category: MoveCategory,
 ) -> Option<Modifier> {
+    if hit.usable.category != category {
+        return None;
+    }
+    weakened(battle, holder, hit, landed)
+}
+
+/// What Aurora Veil on `holder`, a side, does to a hit from someone else on that side:
+/// as a screen does, for attacks of either kind, unless the side's Reflect or Light
+/// Screen weakens the hit already.
+pub(crate) fn veil(
+    battle: &Battle<'_>,
+    holder: Bearer,
+    hit: &Hit<'_>,
+    landed: Landed,
+) -> Option<Modifier> {
+    let side = battle.state.side(hit.target.side).conditions();
+    let screened = match hit.usable.category {
+        MoveCategory::Physical => side.contains("reflect"),
+        MoveCategory::Special => side.contains("lightscreen"),
+        MoveCategory::Status => false,
+    };
+    if screened {
+        return None;
+    }
+    weakened(battle, holder, hit, landed)
+}
+
+/// How a condition on `holder`, a side, weakens a hit from someone else on that side,
+/// unless it's a critical hit or the move gets through: ×2732/4096 in doubles, half in
+/// singles.
+fn weakened(
+    battle: &Battle<'_>,
+    holder: Bearer,
+    hit: &Hit<'_>,
+    landed: Landed,
+) -> Option<Modifier> {
     let on_its_side = holder == Bearer::Side(hit.target.side);
-    if !on_its_side
-        || hit.usable.category != category
-        || hit.user == hit.target
-        || landed.crit
-        || battle.move_infiltrates()
-    {
+    if !on_its_side || hit.user == hit.target || landed.crit || battle.move_infiltrates() {
         return None;
     }
     Some(match battle.state.game_type() {
