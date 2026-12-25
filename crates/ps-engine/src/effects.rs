@@ -189,6 +189,13 @@ pub(crate) struct Hooks {
     /// Anyone's move has its accuracy checked: Showdown's `onAnyAccuracy`, run by the event
     /// runner (`accuracy.rs`). Called with a [`Bearer`].
     pub any_accuracy: Option<crate::accuracy::AnyAccuracy>,
+    /// The fraction of priority its holder's move gets this turn, worked out as choices
+    /// are made: Showdown's `onFractionalPriority`, run by the event runner
+    /// (`move_priority.rs`).
+    pub fractional_priority: Option<crate::move_priority::FractionalPriority>,
+    /// Its holder's move is put in order: Showdown's `onModifyPriority`, which changes
+    /// the move's priority, run by the event runner (`move_priority.rs`).
+    pub modify_priority: Option<crate::move_priority::ModifyPriority>,
     /// A move's own check that it can affect a target, before accuracy: Showdown's
     /// `onTryImmunity`, run alone (`hit_immunity.rs`). Only a move's table sets it.
     pub try_immunity: Option<crate::hit_immunity::TryImmunity>,
@@ -399,6 +406,8 @@ impl Hooks {
         before_move: None,
         modify_move: None,
         any_accuracy: None,
+        fractional_priority: None,
+        modify_priority: None,
         try_immunity: None,
         immunity: None,
     };
