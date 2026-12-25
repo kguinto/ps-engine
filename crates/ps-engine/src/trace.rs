@@ -16,8 +16,8 @@
 //!
 //! - a handler, by the dispatchers that run effects at a moment (`switch_in.rs`,
 //!   `effects.rs` after a move and at each check for waiting effects, `end_of_turn.rs`,
-//!   `use_move.rs` for a move's own, and `changes.rs` for an ability that's just been
-//!   gained);
+//!   `use_move.rs` for a move's own, and `ability_change.rs` for an ability that's just
+//!   been gained);
 //! - a change, by the writes in `state/writes/`, the only code that can change a Pokémon
 //!   or a side, and by `conditions/lifecycle.rs` for conditions, so every write to the
 //!   state is one (`trace/change.rs` says what each holds, and what's left out); and a
@@ -367,6 +367,10 @@ pub enum Handler {
     AfterUseItem,
     /// The effect's holder or its ally has just lost its item: `onAllyAfterUseItem`.
     AllyAfterUseItem,
+    /// The effect's holder's ally has just fainted: `onAllyFaint`.
+    AllyFaint,
+    /// A condition was passed on by Baton Pass: `onCopy`.
+    Copy,
     /// The effect's holder is about to eat a berry: `onTryEatItem`.
     TryEatItem,
     /// A foe is about to eat a berry: `onFoeTryEatItem`.
@@ -451,6 +455,10 @@ pub enum Handler {
 impl Handler {
     /// Showdown's name for it, such as `onStart`.
     #[must_use]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per handler: a table, which grows with each one ported"
+    )]
     pub const fn showdown_name(self) -> &'static str {
         match self {
             Self::Start => "onStart",
@@ -517,6 +525,8 @@ impl Handler {
             Self::Try => "onTry",
             Self::AfterUseItem => "onAfterUseItem",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
+            Self::AllyFaint => "onAllyFaint",
+            Self::Copy => "onCopy",
             Self::TryEatItem => "onTryEatItem",
             Self::FoeTryEatItem => "onFoeTryEatItem",
             Self::EatItem => "onEatItem",

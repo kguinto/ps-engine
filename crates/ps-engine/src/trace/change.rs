@@ -27,7 +27,7 @@ use crate::reveal::Revealed;
 use crate::trace::Holder;
 use crate::{
     AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, PokemonRef, SideId, SpeciesId,
-    StatsTable, StatusId, TypeName,
+    StatsTable, StatusId, TurnHistory, TypeName,
 };
 
 /// A write to the battle's state, made through one of the engine's operations.
@@ -264,15 +264,25 @@ pub enum Change {
         /// After.
         to: Option<MoveId>,
     },
-    /// Whether a Pokémon's moves worked, this turn and last, as far as whether Showdown's
-    /// `moveThisTurnResult` and `moveLastTurnResult` are truthy.
-    MoveWorked {
+    /// What a Pokémon keeps of what happened to it this turn and last: how its moves
+    /// went, the HP it was left with, and whether its stats were raised or lowered.
+    TurnHistory {
         /// Whose.
         pokemon: PokemonRef,
-        /// This turn's, now.
-        this_turn: bool,
-        /// Last turn's, now.
-        last_turn: bool,
+        /// Before.
+        from: TurnHistory,
+        /// After.
+        to: TurnHistory,
+    },
+    /// How many times attacks have hit a Pokémon since it came in: Showdown's
+    /// `timesAttacked`.
+    TimesAttacked {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: u16,
+        /// After.
+        to: u16,
     },
     /// How many turns a Pokémon has ended on the field since it came in: Showdown's
     /// `activeTurns`.
@@ -412,7 +422,8 @@ impl Change {
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }
             | Self::LastMove { .. }
-            | Self::MoveWorked { .. }
+            | Self::TurnHistory { .. }
+            | Self::TimesAttacked { .. }
             | Self::ActiveTurns { .. }
             | Self::ActiveMoveActions { .. }
             | Self::MoveUsed { .. }

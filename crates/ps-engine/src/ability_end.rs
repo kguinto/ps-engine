@@ -1,9 +1,10 @@
 //! An ability ending: Showdown's `singleEvent('End', ability)`, which runs the ability's
 //! `onEnd` alone, with its own state.
 //!
-//! Showdown runs it as the ability's holder faints (`faint.rs`) or loses the ability to
-//! another, through an ability such as Trace (`changes.rs`) or a change of forme that
-//! brings one (`forme_change.rs`), and also as its holder switches out. Every ported
+//! Showdown runs it as the ability's holder faints (`faint.rs`), loses the ability to
+//! another, given by a move, an ability or a change of forme (`ability_change.rs`,
+//! `forme_change.rs`), or has it suppressed by Gastro Acid (`moves/gastroacid.rs`), and
+//! also as its holder switches out. Every ported
 //! `onEnd` returns at once on a switch-out (Showdown's `beingCalledBack`), so the engine
 //! doesn't run it then: an ability ported later that acts as its holder switches out
 //! needs that call added. It runs even while the ability is suppressed, as Showdown

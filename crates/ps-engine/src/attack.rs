@@ -18,7 +18,8 @@
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had. Each target the last
-//! hit did damage to keeps a record of the attack (`attacked_by.rs`).
+//! hit did damage to keeps a record of the attack (`attacked_by.rs`), and counts how many
+//! times it was hit, which Rage Fist asks: each hit of a multi-hit move.
 //!
 //! A hit that affects none of its targets, as one become immune since the first hit,
 //! fails and ends the hits, uncounted, with no check for waiting effects after it.
@@ -93,17 +94,21 @@ pub(crate) fn moment(
 }
 
 /// The attack's hits on its targets, then what its user's effects do once it's done.
+/// Says whether any hit affected a target, which Showdown counts as the move working
+/// (`move_result.rs`).
 ///
 /// # Errors
 ///
 /// If a roll can't be made, or a hit needs something that isn't ported.
-pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), StepError> {
+pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, StepError> {
     let data = attack.usable.data;
     let mut total = 0;
+    let mut hit_any = false;
     if !attack.targets.is_empty() {
         let bond = attack.usable.parental_bond;
         let hits = if bond { 2 } else { hits(battle, attack)? };
         let smart_move = smart_target::is(data);
+        let each_once = attack.smart && attack.targets.len() > 1;
         let mut done: u8 = 0;
         // Whom the last hit did damage to, and how much, which they keep a record of: for
         // Dragon Darts aimed at two, each target's own hit.
@@ -123,7 +128,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             }
             let number = (attack.usable.multihit.is_some() || bond).then_some(hit);
             // Dragon Darts aimed at two hits one of them each time.
-            let each = (attack.smart && attack.targets.len() > 1).then(|| Attack {
+            let each = each_once.then(|| Attack {
                 targets: vec![attack.targets[usize::from(hit - 1)]],
                 ..*attack
             });
@@ -159,17 +164,16 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
                 break;
             }
         }
+        hit_any = done > 0;
         // The hits' knockouts are told now, before the hit count and recoil.
-        battle.resolve_hit_faints(attack.user);
+        battle.resolve_hit_faints(attack.user)?;
         // Whom the last hit reached, which the effects that act once it's done ask.
         let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
         let none_to_one = last.iter().any(|&(_, damage)| damage == 0);
-        // Then, as in Showdown, the targets keep their records, even one that fainted.
-        for (target, damage) in last {
-            if target != attack.user {
-                battle.record_attack(target, attack.user, damage);
-            }
-        }
+        // Then, as in Showdown, the targets keep their records, even one that fainted,
+        // and count the hits for Rage Fist: Dragon Darts aimed at two hit each once.
+        let times = if each_once { 1 } else { u16::from(done) };
+        keep_records(battle, attack.user, last, times);
         // Parental Bond says so only if it hit twice.
         if (attack.usable.multihit.is_some() && !smart_move) || (bond && done > 1) {
             let args = vec![
@@ -199,7 +203,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     {
         let effect = Effect::Move(attack.usable.id);
         battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::MoveFail);
-        move_fail(battle, attack.user)?;
+        move_fail(battle, attack.usable, attack.user)?;
     }
     if let Some(own) = &data.self_boost
         && !attack.targets.is_empty()
@@ -213,7 +217,20 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             true,
         )?;
     }
-    after_secondary_self(battle, attack, total)
+    after_secondary_self(battle, attack, total)?;
+    Ok(hit_any)
+}
+
+/// The targets the last hit affected keep a record of the attack and how much it did
+/// (`attacked_by.rs`), and count `times` more hits, unless the user hit itself.
+fn keep_records(battle: &mut Battle<'_>, user: PokemonId, last: Vec<(PokemonId, u32)>, times: u16) {
+    for (target, damage) in last {
+        if target != user {
+            battle.record_attack(target, user, damage);
+            let before = battle.state.pokemon(target).times_attacked();
+            battle.write_times_attacked(target, before.saturating_add(times));
+        }
+    }
 }
 
 /// Showdown's `AfterMoveSecondarySelf`, once the attack has reached a target. Showdown

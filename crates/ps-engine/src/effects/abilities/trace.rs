@@ -3,7 +3,7 @@
 //! It picks among the foes that haven't fainted and whose ability can be traced, at
 //! random even if there's only one, by the roll `t<turn>:<holder>:trace:target`. The
 //! copied ability then starts as if its holder had just come in, so Intimidate acts again
-//! (`changes.rs`). With nobody to copy, it waits: Showdown checks again after each action
+//! (`ability_change.rs`). With nobody to copy, it waits: Showdown checks again after each action
 //! (`Update`), as long as its holder still has Trace, so it copies a foe that comes in
 //! later, or one that gains a traceable ability. Showdown's `seek` is set as it starts,
 //! so a Trace that has just come in as a replacement doesn't act at the check made
@@ -82,5 +82,6 @@ fn seek(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
         .position(|value| *value == picked)
         .expect("it's one of them")];
     let ability = battle.state.pokemon(target).ability();
-    battle.set_ability(holder, ability, target, Effect::Ability(trace))
+    battle.set_ability(holder, ability, Some(target), Effect::Ability(trace))?;
+    Ok(())
 }

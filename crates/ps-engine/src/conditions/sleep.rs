@@ -16,8 +16,7 @@ use crate::effects::{Hook, Hooks};
 use crate::id::status_condition;
 use crate::move_checks::BeforeMove;
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, Moment, PokemonId, Question, RollId, RollValue, StatusId,
-    StepError,
+    Arg, Effect, EffectMoment, Moment, PokemonId, Question, RollId, RollValue, StatusId, StepError,
 };
 
 /// Rolls how long a Pokémon that has just fallen asleep sleeps: Showdown's `onStart` for
@@ -82,8 +81,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
 /// Counts sleep down before a Pokémon moves, as Showdown's `onBeforeMove` for it: wakes
 /// it if it's done, or says it's asleep and stops the move. Says whether it stopped it.
 fn stops_move(battle: &mut Battle<'_>, user: PokemonId) -> bool {
-    let pokemon = battle.state.pokemon(user);
-    let early_bird = pokemon.ability() == AbilityId::new("earlybird").expect("an ability");
+    let early_bird = battle.ability_works(user, "earlybird");
     let by = if early_bird { 2 } else { 1 };
     battle.update_status(user, |status| {
         if let Status::Sleep(sleep) = status {

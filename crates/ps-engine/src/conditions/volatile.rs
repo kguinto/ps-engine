@@ -24,6 +24,7 @@ use super::DragonCheer;
 use super::Endure;
 use super::FlashFire;
 use super::Flinch;
+use super::GastroAcid;
 use super::Gem;
 use super::HelpingHand;
 use super::Imprison;
@@ -62,6 +63,7 @@ use crate::moves::counter;
 use crate::moves::disable;
 use crate::moves::dragoncheer;
 use crate::moves::endure;
+use crate::moves::gastroacid;
 use crate::moves::helpinghand;
 use crate::moves::imprison;
 use crate::moves::ingrain;
@@ -104,6 +106,8 @@ pub enum Volatile {
     FlashFire(FlashFire),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
+    /// Gastro Acid, which suppresses its holder's ability.
+    GastroAcid(GastroAcid),
     /// It used up a gem, which makes its attacks stronger this turn.
     Gem(Gem),
     /// Its ally's Helping Hand, which makes its move stronger this turn.
@@ -207,6 +211,7 @@ impl Volatile {
             Self::Endure(_) => &endure::CONDITION,
             Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
+            Self::GastroAcid(_) => &gastroacid::CONDITION,
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
@@ -246,6 +251,7 @@ impl ConditionKind for Volatile {
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
             Self::Flinch(_) => "flinch",
+            Self::GastroAcid(_) => "gastroacid",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
@@ -296,6 +302,7 @@ impl ConditionKind for Volatile {
             | Self::Disable(_)
             | Self::DragonCheer(_)
             | Self::Endure(_)
+            | Self::GastroAcid(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
@@ -355,6 +362,7 @@ states!(
     Endure,
     FlashFire,
     Flinch,
+    GastroAcid,
     Gem,
     HelpingHand,
     Imprison,
@@ -398,6 +406,7 @@ mod tests {
                 damage: 152,
             }),
             Volatile::Flinch(Flinch {}),
+            Volatile::GastroAcid(GastroAcid {}),
             Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand {}),
             Volatile::Imprison(Imprison {}),

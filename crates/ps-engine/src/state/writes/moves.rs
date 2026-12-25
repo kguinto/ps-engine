@@ -1,8 +1,9 @@
 //! The writes to a Pokémon's moves and what it did with them: PP, whether each move has
-//! been used and is disabled, the move it used last, and whether its moves worked.
+//! been used and is disabled, the move it used last, what happened to it this turn and
+//! last, and how many times attacks have hit it.
 
 use crate::battle::Battle;
-use crate::{Change, MoveId, PokemonId};
+use crate::{Change, MoveId, MoveResult, PokemonId, TurnHistory};
 
 impl Battle<'_> {
     /// Sets the PP of one of a Pokémon's moves.
@@ -68,40 +69,48 @@ impl Battle<'_> {
         }
     }
 
-    /// Sets whether a Pokémon's moves worked, this turn and last: Showdown's
-    /// `moveThisTurnResult` and `moveLastTurnResult`, as far as whether they're truthy.
-    pub(crate) fn write_move_worked(
+    /// Changes what a Pokémon keeps of what happened to it this turn and last
+    /// (`turn_history.rs`).
+    pub(crate) fn update_turn_history(
         &mut self,
         pokemon: PokemonId,
-        this_turn: bool,
-        last_turn: bool,
+        change: impl FnOnce(&mut TurnHistory),
     ) {
-        if self.state.pokemon(pokemon).move_worked() != (this_turn, last_turn) {
-            self.state
-                .pokemon_mut(pokemon)
-                .set_move_worked(this_turn, last_turn);
-            self.trace_change(|battle| Change::MoveWorked {
+        let from = self.state.pokemon(pokemon).turn_history();
+        let mut to = from;
+        change(&mut to);
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_turn_history(to);
+            self.trace_change(|battle| Change::TurnHistory {
                 pokemon: battle.pokemon_ref(pokemon),
-                this_turn,
-                last_turn,
+                from,
+                to,
             });
         }
     }
 
-    /// Says whether a Pokémon's move this turn worked, as Showdown's `moveThisTurnResult`.
-    pub(crate) fn write_move_worked_this_turn(&mut self, pokemon: PokemonId, worked: bool) {
-        let (_, last_turn) = self.state.pokemon(pokemon).move_worked();
-        self.write_move_worked(pokemon, worked, last_turn);
+    /// Says how a Pokémon's move this turn went, as Showdown's `moveThisTurnResult`.
+    pub(crate) fn write_move_result(&mut self, pokemon: PokemonId, result: MoveResult) {
+        self.update_turn_history(pokemon, |history| history.move_this_turn = result);
     }
 
-    /// Counts another turn on the field for a Pokémon, and keeps whether its move this
-    /// turn worked as last turn's, as Showdown's `endTurn` does.
+    /// Sets how many times attacks have hit a Pokémon since it came in.
+    pub(crate) fn write_times_attacked(&mut self, pokemon: PokemonId, to: u16) {
+        let from = self.state.pokemon(pokemon).times_attacked();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_times_attacked(to);
+            self.trace_change(|battle| Change::TimesAttacked {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Counts another turn on the field for a Pokémon, as Showdown's `endTurn` does.
     pub(crate) fn write_end_of_turn(&mut self, pokemon: PokemonId) {
-        let holder = self.state.pokemon(pokemon);
-        let turns = holder.active_turns().saturating_add(1);
-        let (this_turn, _) = holder.move_worked();
+        let turns = self.state.pokemon(pokemon).active_turns().saturating_add(1);
         self.write_active_turns(pokemon, turns);
-        self.write_move_worked(pokemon, false, this_turn);
     }
 
     /// Starts counting a Pokémon's turns and move actions on the field again, and

@@ -81,7 +81,7 @@ pub(crate) fn play(
             rest.as_ref().and_then(|rest| rest.cause.the_move()),
         )?;
         entering.push(switch.target);
-        battle.resolve_faints(true, true);
+        battle.resolve_faints(true, true)?;
         if battle.state.ended() {
             return Ok(());
         }
@@ -97,7 +97,7 @@ pub(crate) fn play(
     if battle.state.ended() {
         return Ok(());
     }
-    battle.resolve_faints(true, true);
+    battle.resolve_faints(true, true)?;
     if battle.state.ended() {
         return Ok(());
     }

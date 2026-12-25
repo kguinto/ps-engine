@@ -32,6 +32,7 @@
 //! naming it when it's used.
 
 mod acrobatics;
+mod assurance;
 mod aurawheel;
 mod avalanche;
 mod batonpass;
@@ -45,11 +46,13 @@ mod crushgrip;
 mod curse;
 mod direclaw;
 pub(crate) mod disable;
+mod doodle;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
 mod electroball;
 mod endeavor;
 pub(crate) mod endure;
+mod entrainment;
 pub(crate) mod facade;
 mod fakeout;
 mod ficklebeam;
@@ -58,6 +61,7 @@ mod flail;
 mod flyingpress;
 mod freezedry;
 pub(crate) mod futuresight;
+pub(crate) mod gastroacid;
 mod gravapple;
 pub(crate) mod gravity;
 mod growth;
@@ -69,6 +73,7 @@ mod hex;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 pub(crate) mod knockoff;
+mod lashout;
 mod lastresort;
 mod lastrespects;
 pub(crate) mod lightscreen;
@@ -82,16 +87,21 @@ pub(crate) mod perishsong;
 mod pollenpuff;
 mod poltergeist;
 pub(crate) mod protect;
+mod ragefist;
 mod recycle;
 pub(crate) mod reflect;
 mod rest;
 pub(crate) mod revivalblessing;
+mod roleplay;
 pub(crate) mod safeguard;
 mod shedtail;
 mod side_condition;
+mod simplebeam;
+mod skillswap;
 mod spite;
 pub(crate) mod stealthrock;
 mod steelbeam;
+mod stompingtantrum;
 mod storedpower;
 pub(crate) mod struggle;
 pub(crate) mod substitute;
@@ -112,6 +122,7 @@ mod usable;
 mod venoshock;
 mod watershuriken;
 pub(crate) mod wonderroom;
+mod worryseed;
 mod yawn;
 
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
@@ -204,8 +215,9 @@ pub(crate) type TryUseAgainst = fn(&Battle<'_>, PokemonId, PokemonId) -> Option<
 /// An attack's power against a target on one hit, worked out its own way.
 pub(crate) type Power = fn(&mut Battle<'_>, &Hit<'_>) -> Result<u32, StepError>;
 
-/// What an attack does to its user when it reaches none of its targets.
-pub(crate) type MoveFail = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
+/// What an attack does to its user when it reaches none of its targets, given the move as
+/// it's being used and its user.
+pub(crate) type MoveFail = fn(&mut Battle<'_>, &Usable, PokemonId) -> Result<(), StepError>;
 
 /// What a move does instead of hitting, called with its user and its target: `None` if
 /// it worked, or how it failed.
@@ -259,8 +271,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
         "disable" => disable::HOOKS,
+        "doodle" => doodle::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
+        "entrainment" => entrainment::HOOKS,
+        "gastroacid" => gastroacid::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "corrosivegas" => corrosivegas::HOOKS,
@@ -282,8 +297,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "reflect" => reflect::HOOKS,
         "rest" => rest::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
+        "roleplay" => roleplay::HOOKS,
         "safeguard" => safeguard::HOOKS,
         "shedtail" => shedtail::HOOKS,
+        "simplebeam" => simplebeam::HOOKS,
+        "skillswap" => skillswap::HOOKS,
         "spite" => spite::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
         "substitute" => substitute::HOOKS,
@@ -299,6 +317,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "mistyterrain" => terrain::MISTY,
         "psychicterrain" => terrain::PSYCHIC,
         "wonderroom" => wonderroom::HOOKS,
+        "worryseed" => worryseed::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
     })
@@ -308,6 +327,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
         "acrobatics" => acrobatics::HOOKS,
+        "assurance" => assurance::HOOKS,
         "aurawheel" => aurawheel::HOOKS,
         "avalanche" => avalanche::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
@@ -334,7 +354,9 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "pollenpuff" => pollenpuff::HOOKS,
         "poltergeist" => poltergeist::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
+        "ragefist" => ragefist::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
+        "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,
         "superfang" => superfang::HOOKS,
         "thief" => thief::THIEF,
@@ -346,7 +368,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         // Moves whose only code is their own `BasePower` or `Effectiveness` handler
         // (`events`).
         "barbbarrage" | "facade" | "ficklebeam" | "flyingpress" | "freezedry" | "gravapple"
-        | "venoshock" => AttackHooks::NONE,
+        | "lashout" | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }
@@ -394,8 +416,10 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "freezedry" => &freezedry::EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "knockoff" => &knockoff::EVENTS,
+        "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
+        "worryseed" => &worryseed::EVENTS,
         _ => &Hooks::NONE,
     }
 }

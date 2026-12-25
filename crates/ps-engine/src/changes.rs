@@ -1,10 +1,10 @@
-//! The ways effects change a battle: HP, PP, stat stages, abilities, weather and
-//! terrain. HP is taken in `hp_loss.rs`, statuses are given and cured in
-//! `set_status.rs`, items used up in `held_items.rs`, and taken or given in
-//! `item_transfer.rs`.
+//! The ways effects change a battle: HP, PP, stat stages, weather and terrain. HP is
+//! taken in `hp_loss.rs`, statuses are given and cured in `set_status.rs`, items used up
+//! in `held_items.rs`, and taken or given in `item_transfer.rs`, and abilities given in
+//! `ability_change.rs`.
 //!
 //! Effects never change the state themselves; they call these, which change it and write
-//! the log lines, as Showdown's `heal`, `setAbility`, `setWeather` and `setTerrain` do.
+//! the log lines, as Showdown's `heal`, `setWeather` and `setTerrain` do.
 //! Stats are changed in `stat_changes.rs`, where effects such as Clear Body are asked
 //! first, and statuses in `set_status.rs`. Showdown also asks other effects whether each
 //! of these changes may happen, and tells them afterwards; a battle stops before one that
@@ -16,16 +16,9 @@
 //! `numbering.rs` says. Each change to the state is made, and recorded in the step's
 //! trace, by the writes in `state/writes/`.
 
-use std::borrow::Cow;
-
-use ps_data::AbilityFlag;
-
-use crate::Handler;
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Terrain, Weather};
-use crate::effects;
-use crate::trace::Bearer;
-use crate::{AbilityId, Arg, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError};
+use crate::{Arg, Effect, ItemId, LineKind, MoveId, PokemonId, Question, StepError};
 
 /// How long weather and terrain last, unless their setter holds the item that makes
 /// them last longer.
@@ -137,57 +130,6 @@ impl Battle<'_> {
         let name = self.count_moment(Question::WeatherOrder);
         self.trace_field_ties(name);
         true
-    }
-
-    /// Gives a Pokémon another Pokémon's ability through an ability of its own, as Trace
-    /// does, with Showdown's `setAbility`. Its new ability then starts: only what it does
-    /// when its holder comes in runs (Showdown's `Start`), not what it does when anyone
-    /// does. One that acts at `Update` acts at the next one. Nothing happens if it has
-    /// fainted, or either ability can't be suppressed. The old ability ends first
-    /// (`ability_end.rs`).
-    ///
-    /// # Errors
-    ///
-    /// If the new ability isn't ported.
-    pub(crate) fn set_ability(
-        &mut self,
-        pokemon: PokemonId,
-        ability: AbilityId,
-        source: PokemonId,
-        effect: Effect,
-    ) -> Result<(), StepError> {
-        let old = self.state.pokemon(pokemon).ability();
-        let cant_suppress = |id: AbilityId| {
-            self.patch.abilities[id.as_str()]
-                .flags
-                .contains(&AbilityFlag::Cantsuppress)
-        };
-        if self.state.pokemon(pokemon).hp() == 0 || cant_suppress(ability) || cant_suppress(old) {
-            return Ok(());
-        }
-        let Some(hooks) = effects::ability(ability) else {
-            let name = &self.patch.abilities[ability.as_str()].name;
-            return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
-        };
-        self.end_ability(pokemon);
-        let args = vec![
-            self.pokemon_arg(pokemon),
-            Arg::Effect(Effect::Ability(ability)),
-            Arg::Effect(Effect::Ability(old)),
-            Arg::from_effect(effect),
-            Arg::of(self.pokemon_arg(source)),
-        ];
-        self.add(LineKind::Ability, args);
-        self.write_ability(pokemon, ability);
-        self.number_ability(pokemon);
-        match hooks.switch_in {
-            Some(start) => {
-                let effect = Effect::Ability(ability);
-                self.trace_handler(effect, Bearer::Pokemon(pokemon), Handler::Start);
-                (start.run)(self, pokemon)
-            }
-            None => Ok(()),
-        }
     }
 
     /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move.

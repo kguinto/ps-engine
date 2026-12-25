@@ -9,10 +9,10 @@
 
 use ps_data::Move;
 
+use crate::PokemonId;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::{BasePower, Hooks};
-use crate::{AbilityId, PokemonId};
 
 pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {
@@ -33,8 +33,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 /// its user's stats: the user has it, and the move has side effects and isn't one that
 /// Sheer Force boosts anyway.
 pub(crate) fn drops_side_effects(battle: &Battle<'_>, user: PokemonId, data: &Move) -> bool {
-    let sheer_force = AbilityId::new("sheerforce").expect("an ability");
-    battle.state.pokemon(user).ability() == sheer_force
+    battle.ability_works(user, "sheerforce")
         && (data.secondary.is_some() || data.secondaries.is_some())
         && data.has_sheer_force_boost != Some(true)
 }

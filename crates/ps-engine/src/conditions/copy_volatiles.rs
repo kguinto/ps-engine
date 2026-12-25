@@ -10,17 +10,18 @@ use ps_data::SelfSwitch;
 
 use super::lifecycle::At;
 use super::{ConditionKind, EffectState, StartOrder, Volatile, Writer};
-use crate::PokemonId;
 use crate::battle::Battle;
-use crate::trace::ConditionChange;
+use crate::moves::gastroacid;
+use crate::trace::{Bearer, ConditionChange};
+use crate::{Effect, Handler, MoveId, PokemonId};
 
 impl Battle<'_> {
     /// Passes on what a Pokémon leaving the field by Baton Pass or Shed Tail gives the one
     /// coming in, as Showdown's `copyVolatileFrom`: Baton Pass's stat stages and every
     /// condition on it that can be passed on, or Shed Tail's substitute alone. The copies
     /// go in the order the originals started, and aren't numbered. Showdown then runs
-    /// each copy's `Copy` handler, which only Gastro Acid, Power Trick and Power Shift
-    /// have, none of them ported.
+    /// each copy's `Copy` handler, which of the conditions in Champions only Gastro Acid
+    /// has (`moves/gastroacid.rs`).
     pub(crate) fn copy_volatiles(&mut self, from: PokemonId, to: PokemonId, passed: SelfSwitch) {
         let shed_tail = passed == SelfSwitch::ShedTail;
         if !shed_tail {
@@ -46,10 +47,17 @@ impl Battle<'_> {
                 ..state.clone()
             })
             .collect();
+        let mut gastro_acid = false;
         for copy in copies {
             let id = copy.condition.id();
+            gastro_acid |= id == "gastroacid";
             self.state.volatiles_mut(to, Writer::new()).push(copy);
             self.trace_condition(At::Volatile(to, id), ConditionChange::Copied);
+        }
+        if gastro_acid {
+            let effect = Effect::Move(MoveId::new("gastroacid").expect("a move"));
+            self.trace_handler(effect, Bearer::Pokemon(to), Handler::Copy);
+            gastroacid::copied(self, to);
         }
     }
 }
