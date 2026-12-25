@@ -113,10 +113,9 @@ fn has_cured_status(battle: &Battle<'_>, pokemon: PokemonId, berry: ItemId) -> b
     let Some(status) = battle.state.pokemon(pokemon).status() else {
         return false;
     };
-    let item = berry;
     STATUS_BERRIES
         .iter()
-        .any(|(berry, cures)| *berry == item.as_str() && cures.contains(&status))
+        .any(|(id, cures)| *id == berry.as_str() && cures.contains(&status))
 }
 
 fn confused(battle: &Battle<'_>, holder: PokemonId) -> bool {

@@ -6,7 +6,9 @@
 //! [`Battle::eat_berry`](crate::battle::Battle::eat_berry)), it picks the eater's first
 //! move with no PP left, or failing that the first with any PP used, so a Pokémon that
 //! eats it another way, as with Bug Bite, gets PP back for a move that has some left;
-//! with every move at full PP it does nothing. Then it says `-activate|p1a:
+//! with every move at full PP it does nothing. The 20 PP with Ripen is the berry's own
+//! check (Showdown's `onEat` asks `hasAbility('ripen')`), not Ripen's: Ripen has no PP
+//! handler. Then it says `-activate|p1a:
 //! Snorlax|item: Leppa Berry|Tackle|[consumed]`. Showdown's PP staleness, for its
 //! endless-battle rule, isn't part of the engine.
 
