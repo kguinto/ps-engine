@@ -1,18 +1,21 @@
 //! The items the engine has ported, one file each, or one for a group that works the same
-//! way, such as the berries that halve a hit of one type, or the Mega Stones.
+//! way, such as the berries that halve a hit of one type, the items that boost moves of
+//! one type, or the Mega Stones.
 
 mod airballoon;
 mod assaultvest;
 mod brightpowder;
-mod charcoal;
+mod categoryboosters;
 mod choiceband;
 mod choicescarf;
 mod choicespecs;
+mod expertbelt;
 mod focussash;
 mod ironball;
 mod kingsrock;
 mod leftovers;
 mod lifeorb;
+mod lightball;
 mod lightclay;
 mod megastones;
 mod metronome;
@@ -21,8 +24,8 @@ mod quickclaw;
 mod resistberries;
 mod scopelens;
 mod shellbell;
-mod silkscarf;
 mod sitrusberry;
+mod typeboosters;
 mod whiteherb;
 mod widelens;
 
@@ -37,25 +40,31 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "airballoon" => airballoon::HOOKS,
         "assaultvest" => assaultvest::HOOKS,
         "brightpowder" => brightpowder::HOOKS,
-        "charcoal" => charcoal::HOOKS,
         "choiceband" => choiceband::HOOKS,
         "choicescarf" => choicescarf::HOOKS,
         "choicespecs" => choicespecs::HOOKS,
+        "expertbelt" => expertbelt::HOOKS,
         "focussash" => focussash::HOOKS,
         "ironball" => ironball::HOOKS,
         "kingsrock" => kingsrock::HOOKS,
         "leftovers" => leftovers::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
+        "lightball" => lightball::HOOKS,
+        "muscleband" => categoryboosters::MUSCLE_BAND,
         "metronome" => metronome::HOOKS,
         "lightclay" => lightclay::HOOKS,
         "normalgem" => normalgem::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
         "scopelens" => scopelens::HOOKS,
         "shellbell" => shellbell::HOOKS,
-        "silkscarf" => silkscarf::HOOKS,
         "sitrusberry" => sitrusberry::HOOKS,
         "whiteherb" => whiteherb::HOOKS,
         "widelens" => widelens::HOOKS,
-        _ => return resistberries::hooks(id).or_else(|| megastones::hooks(id)),
+        "wiseglasses" => categoryboosters::WISE_GLASSES,
+        _ => {
+            return resistberries::hooks(id)
+                .or_else(|| megastones::hooks(id))
+                .or_else(|| typeboosters::hooks(id));
+        }
     })
 }
