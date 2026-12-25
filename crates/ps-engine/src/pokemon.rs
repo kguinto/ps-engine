@@ -57,6 +57,10 @@ pub struct Pokemon {
     /// What it keeps of the items it has held (`item_history.rs`).
     #[serde(default)]
     item_history: ItemHistory,
+    /// Whether its Supersweet Syrup has acted in this battle: Showdown's `syrupTriggered`,
+    /// which lasts through switching out and changes of ability.
+    #[serde(default)]
+    syrup_triggered: bool,
     nature: NatureId,
     stat_points: StatsTable,
     stats: StatsTable,
@@ -256,6 +260,7 @@ impl Pokemon {
             ability_state: AbilityState::NONE,
             item: set.item,
             item_history: ItemHistory::default(),
+            syrup_triggered: false,
             nature: set.nature,
             stat_points: set.stat_points,
             hp: stats.hp,
@@ -359,6 +364,12 @@ impl Pokemon {
     #[must_use]
     pub const fn item_history(&self) -> ItemHistory {
         self.item_history
+    }
+
+    /// Whether its Supersweet Syrup has acted in this battle, so it won't again.
+    #[must_use]
+    pub const fn syrup_triggered(&self) -> bool {
+        self.syrup_triggered
     }
 
     /// Maximum HP and its other stats, without changes from battle.
@@ -660,6 +671,10 @@ impl Pokemon {
 
     pub(crate) const fn set_item_history(&mut self, history: ItemHistory) {
         self.item_history = history;
+    }
+
+    pub(crate) const fn set_syrup_triggered(&mut self) {
+        self.syrup_triggered = true;
     }
 }
 
