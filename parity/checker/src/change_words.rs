@@ -186,6 +186,9 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::ActiveTurns { pokemon, from, to } => {
             (who(pokemon), format!("active turns {from} → {to}"))
         }
+        Change::ActiveMoveActions { pokemon, from, to } => {
+            (who(pokemon), format!("move actions {from} → {to}"))
+        }
         Change::MoveUsed { pokemon, id, used } => (who(pokemon), format!("{id} used {used}")),
         Change::AttackedBy { pokemon, attackers } => {
             (who(pokemon), format!("attacked by {attackers:?}"))

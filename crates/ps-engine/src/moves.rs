@@ -43,6 +43,7 @@ pub(crate) mod disable;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
 pub(crate) mod endure;
+mod fakeout;
 pub(crate) mod futuresight;
 pub(crate) mod gravity;
 mod growth;
@@ -263,6 +264,8 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "counter" => counter::COUNTER,
         "direclaw" => direclaw::HOOKS,
         "dragonenergy" => dragonenergy::HOOKS,
+        "fakeout" => fakeout::FAKE_OUT,
+        "firstimpression" => fakeout::FIRST_IMPRESSION,
         "futuresight" => futuresight::HOOKS,
         "mirrorcoat" => counter::MIRROR_COAT,
         "pollenpuff" => pollenpuff::HOOKS,
@@ -307,6 +310,8 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "block" | "meanlook" => &meanlook::EVENTS,
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,
+        "fakeout" => &fakeout::FAKE_OUT_EVENTS,
+        "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         _ => &Hooks::NONE,

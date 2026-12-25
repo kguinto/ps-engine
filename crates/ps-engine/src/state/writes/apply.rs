@@ -107,6 +107,9 @@ impl BattleState {
             Change::ActiveTurns { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_active_turns(*to);
             }
+            Change::ActiveMoveActions { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_active_move_actions(*to);
+            }
             Change::AttackedBy { pokemon, attackers } => {
                 self.pokemon_mut(pokemon.id)
                     .set_attacked_by(attackers.clone());
