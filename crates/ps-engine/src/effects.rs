@@ -65,6 +65,9 @@ pub(crate) struct Hooks {
     /// Anyone has used a move: Showdown's `onAnyAfterMove`, run by the event runner
     /// (`after_move.rs`).
     pub any_after_move: Option<Hook>,
+    /// Anyone has just Mega Evolved: Showdown's `onAnyAfterMega`, as White Herb checks
+    /// again (`mega.rs`).
+    pub any_after_mega: Option<Hook>,
     /// Its holder, or for a move its user, has used a move: Showdown's `onAfterMove`,
     /// run by the event runner (`after_move.rs`), called with the user and the move.
     pub after_move: Option<crate::after_move::AfterMove>,
@@ -476,6 +479,7 @@ impl Hooks {
         switch_in: None,
         any_switch_in: None,
         any_after_move: None,
+        any_after_mega: None,
         after_move: None,
         move_aborted: None,
         try_move: None,
