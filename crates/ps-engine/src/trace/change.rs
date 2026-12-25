@@ -233,6 +233,11 @@ pub enum Change {
         /// Whose.
         pokemon: PokemonRef,
     },
+    /// A Pokémon's Battle Bond acted, which it can do once in a battle.
+    BondTriggered {
+        /// Whose.
+        pokemon: PokemonRef,
+    },
     /// The number of the state of a Pokémon's ability, item or status
     /// (`effectOrder`).
     StartOrder {
@@ -440,6 +445,7 @@ impl Change {
             Self::AbilityState { .. }
             | Self::ItemHistory { .. }
             | Self::SyrupTriggered { .. }
+            | Self::BondTriggered { .. }
             | Self::StartOrder { .. }
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }

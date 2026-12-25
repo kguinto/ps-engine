@@ -115,7 +115,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
         if let Bearer::Pokemon(holder) = bearer {
             count(battle, holder, 0, false);
             battle.set_hp(holder, 0);
-            battle.queue_faint(holder);
+            battle.queue_faint(holder, None, false);
         }
     }),
     no_copy: false,

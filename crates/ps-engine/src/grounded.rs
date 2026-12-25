@@ -3,15 +3,16 @@
 //!
 //! Under Gravity everyone is on the ground (`moves/gravity.rs`), and Ingrain and an Iron
 //! Ball (`effects/items/ironball.rs`) keep a Pokémon on the ground, checked in that
-//! order. Otherwise Flying types, Levitate, Magnet Rise (`moves/magnetrise.rs`) and an
-//! Air Balloon (`effects/items/airballoon.rs`), in that order, keep it off the ground.
-//! Showdown also checks Smack Down, Telekinesis and Eelevate, and ignores the Iron Ball
-//! or Air Balloon of a Pokémon whose item does nothing, as under Klutz, Embargo or Magic
-//! Room. None of those is ported, so a battle stops before any can be in play.
+//! order. Otherwise Flying types, Levitate or Eelevate, Magnet Rise
+//! (`moves/magnetrise.rs`) and an Air Balloon (`effects/items/airballoon.rs`), in that
+//! order, keep it off the ground. Showdown also checks Smack Down and Telekinesis, and
+//! ignores the Iron Ball or Air Balloon of a Pokémon whose item does nothing, as under
+//! Klutz, Embargo or Magic Room. None of those is ported, so a battle stops before any
+//! can be in play.
 
 use crate::battle::Battle;
 use crate::moves::{ingrain, magnetrise};
-use crate::{PokemonId, TypeName};
+use crate::{AbilityId, PokemonId, TypeName};
 
 /// How a Pokémon is kept off the ground, if it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,8 +21,9 @@ pub(crate) enum Grounded {
     Yes,
     /// It's a Flying type.
     Flying,
-    /// Its ability is Levitate, which Showdown names when it makes a move miss.
-    Levitate,
+    /// Its ability is Levitate, or Eelevate, which acts the same way. Showdown names it
+    /// when it makes a move miss.
+    Ability(AbilityId),
     /// It's floating by Magnet Rise.
     MagnetRise,
     /// It holds an Air Balloon.
@@ -41,8 +43,8 @@ impl Battle<'_> {
             Grounded::Yes
         } else if pokemon.types().contains(&TypeName::Flying) {
             Grounded::Flying
-        } else if self.has_ability(id, "levitate") {
-            Grounded::Levitate
+        } else if self.has_ability(id, "levitate") || self.has_ability(id, "eelevate") {
+            Grounded::Ability(pokemon.ability())
         } else if magnetrise::has(self, id) {
             Grounded::MagnetRise
         } else if self.has_item(id, "airballoon") {

@@ -165,7 +165,7 @@ fn apply(
     // 0 HP, with no line until the faint is told.
     if usable.data.selfdestruct == Some(ps_data::SelfDestruct::IfHit) {
         battle.set_hp(user, 0);
-        battle.queue_faint(user);
+        battle.queue_faint(user, Some(user), true);
     }
     Ok(())
 }

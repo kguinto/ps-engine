@@ -44,6 +44,11 @@ pub(crate) struct Hooks {
     /// `onAllyFaint`, in the `Faint` event (`faint.rs`). Called with the holder and the
     /// Pokémon that fainted.
     pub ally_faint: Option<crate::faint::AllyFaint>,
+    /// Its holder made the last Pokémon in the faint queue faint, once the queue is
+    /// resolved: Showdown's `onSourceAfterFaint`, in the `AfterFaint` event
+    /// (`after_faint.rs`). Called with the holder, how many fainted, and whether a move
+    /// made the last one faint.
+    pub source_after_faint: Option<crate::after_faint::SourceAfterFaint>,
     /// Its holder, or for a move its user, has used a move: Showdown's `onAfterMove`,
     /// run by the event runner (`after_move.rs`), called with the user and the move.
     pub after_move: Option<crate::after_move::AfterMove>,
@@ -351,6 +356,7 @@ impl Hooks {
         any_after_move: None,
         any_after_mega: None,
         ally_faint: None,
+        source_after_faint: None,
         after_move: None,
         move_aborted: None,
         try_move: None,

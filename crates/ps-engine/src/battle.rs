@@ -54,7 +54,7 @@ pub(crate) struct Battle<'a> {
     last_move_line: Option<usize>,
     /// Pokémon out of HP that haven't fainted yet, in the order they ran out
     /// (`faint.rs`).
-    pub faint_queue: Vec<PokemonId>,
+    pub faint_queue: Vec<crate::faint::Queued>,
     /// Pokémon a move has forced out, each with the name of the roll for who replaces
     /// it, waiting for the move's action to end (`drag.rs`).
     pub forced_out: Vec<(PokemonId, RollId)>,

@@ -371,6 +371,9 @@ pub enum Handler {
     AllyAfterUseItem,
     /// The effect's holder's ally has just fainted: `onAllyFaint`.
     AllyFaint,
+    /// The faint queue was resolved, and the effect's holder made the last Pokémon in it
+    /// faint: `onSourceAfterFaint`.
+    SourceAfterFaint,
     /// A condition was passed on by Baton Pass: `onCopy`.
     Copy,
     /// The effect's holder is about to eat a berry: `onTryEatItem`.
@@ -534,6 +537,7 @@ impl Handler {
             Self::AfterUseItem => "onAfterUseItem",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
             Self::AllyFaint => "onAllyFaint",
+            Self::SourceAfterFaint => "onSourceAfterFaint",
             Self::Copy => "onCopy",
             Self::TryEatItem => "onTryEatItem",
             Self::FoeTryEatItem => "onFoeTryEatItem",

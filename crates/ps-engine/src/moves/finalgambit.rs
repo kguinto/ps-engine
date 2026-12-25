@@ -11,9 +11,9 @@ use super::AttackHooks;
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     damage: Some(|battle, user, _| {
         let hp = battle.state.pokemon(user).hp();
-        if hp > 0 && !battle.faint_queue.contains(&user) {
+        if hp > 0 && !battle.queued_to_faint(user) {
             battle.set_hp(user, 0);
-            battle.queue_faint(user);
+            battle.queue_faint(user, None, false);
         }
         u32::from(hp)
     }),

@@ -93,6 +93,9 @@ impl BattleState {
             Change::SyrupTriggered { pokemon } => {
                 self.pokemon_mut(pokemon.id).set_syrup_triggered();
             }
+            Change::BondTriggered { pokemon } => {
+                self.pokemon_mut(pokemon.id).set_bond_triggered();
+            }
             Change::StartOrder {
                 pokemon, of, to, ..
             } => set_order(self.pokemon_mut(pokemon.id), *of, *to),

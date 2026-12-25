@@ -12,8 +12,8 @@
 //! Only the move's own check is an event, Showdown's `TryImmunity`, which it asks with
 //! `singleEvent`: the move's handler runs alone, from its hook table (`moves::events`),
 //! with nothing to sort it with ([`Battle::run_single_event`]). The rest Showdown checks
-//! directly, and so does the engine: being on the ground (`grounded.rs`), Levitate's
-//! message, and the powder, Prankster and Sheer Cold checks. Showdown's
+//! directly, and so does the engine: being on the ground (`grounded.rs`), Levitate's or
+//! Eelevate's message, and the powder, Prankster and Sheer Cold checks. Showdown's
 //! `runImmunity` also runs a `NegateImmunity` event, whose only handlers in Champions,
 //! Foresight's and Miracle Eye's, aren't ported, so a battle with either stops before
 //! it's asked.
@@ -41,14 +41,13 @@ pub(crate) fn immunity(
     target: PokemonId,
     say: bool,
 ) -> bool {
-    let Some(levitate) = why_immune(battle, usable, target) else {
+    let Some(floating) = why_immune(battle, usable, target) else {
         return true;
     };
     if say {
         let mut args = vec![battle.pokemon_arg(target)];
-        if levitate {
-            let levitate = AbilityId::new("levitate").expect("an ability");
-            args.push(Arg::from_effect(Effect::Ability(levitate)));
+        if let Immune::Floating(ability) = floating {
+            args.push(Arg::from_effect(Effect::Ability(ability)));
         }
         battle.add(LineKind::Immune, args);
     }
@@ -61,9 +60,17 @@ pub(crate) fn affects(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -
     why_immune(battle, usable, target).is_none()
 }
 
-/// `None` if the target's types let the move affect it, or else whether it's because
-/// Levitate keeps it off the ground, which the message names.
-fn why_immune(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -> Option<bool> {
+/// Why a move can't affect a target.
+#[derive(Clone, Copy)]
+enum Immune {
+    /// Its types, or something other than an ability keeping it off the ground.
+    Plain,
+    /// Levitate or Eelevate keeps it off the ground, which the message names.
+    Floating(AbilityId),
+}
+
+/// `None` if the target's types let the move affect it, or else why not.
+fn why_immune(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -> Option<Immune> {
     // Showdown lets a typeless move, as Struggle, through any type.
     let kind = usable.kind?;
     if usable.ignores_immunity(kind) {
@@ -72,12 +79,12 @@ fn why_immune(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -> Option
     if kind == TypeName::Ground {
         match battle.grounded(target) {
             Grounded::Yes => None,
-            Grounded::Flying | Grounded::MagnetRise | Grounded::AirBalloon => Some(false),
-            Grounded::Levitate => Some(true),
+            Grounded::Flying | Grounded::MagnetRise | Grounded::AirBalloon => Some(Immune::Plain),
+            Grounded::Ability(ability) => Some(Immune::Floating(ability)),
         }
     } else {
         let types = battle.state.pokemon(target).types();
-        type_chart::immune(battle.patch, kind, types).then_some(false)
+        type_chart::immune(battle.patch, kind, types).then_some(Immune::Plain)
     }
 }
 

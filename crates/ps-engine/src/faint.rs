@@ -15,6 +15,12 @@
 //! the event runner and a roll for ties. A move such as Explosion queues its user to
 //! faint just after its `move` line, before it hits anyone (`self_destruct`).
 //!
+//! Each Pokémon is queued with who made it run out of HP and whether a move did, as
+//! Showdown's `faint` keeps its source and effect; a Pokémon already queued keeps the
+//! first. Once the whole queue has fainted, unless the battle has just ended, the last
+//! one's cause runs Showdown's `AfterFaint` event once, with how many were in the queue
+//! (`after_faint.rs`), as Moxie raises its holder's Attack by that many.
+//!
 //! The battle is won when the other side has no Pokémon left, counting those queued to
 //! faint as left until they do. If neither side has any left, Showdown gives the win to
 //! the side whose Pokémon fainted last (`checkWin`), so both sides' last Pokémon fainting
@@ -36,6 +42,19 @@ use crate::{effects, trace::Bearer};
 /// the holder and the Pokémon that fainted.
 pub(crate) type AllyFaint = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
 
+/// A Pokémon queued to faint, with what made it run out of HP: Showdown's entry in its
+/// `faintQueue`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Queued {
+    /// The Pokémon to faint.
+    pub target: PokemonId,
+    /// Who made it run out of HP, if anyone is named: the user of the move that hit it,
+    /// or the holder of the effect that hurt it.
+    pub source: Option<PokemonId>,
+    /// Whether a move did, as Showdown's `effect.effectType === 'Move'`.
+    pub by_move: bool,
+}
+
 impl Battle<'_> {
     /// Makes the user of a move such as Explosion faint, as Showdown's `faint`: straight
     /// to 0 HP, with no line until the faint is told (`use_move.rs` calls it just after the
@@ -43,25 +62,37 @@ impl Battle<'_> {
     pub(crate) fn self_destruct(&mut self, usable: &Usable, user: PokemonId) {
         if usable.data.selfdestruct == Some(ps_data::SelfDestruct::Always) {
             self.set_hp(user, 0);
-            self.queue_faint(user);
+            self.queue_faint(user, Some(user), true);
         }
     }
 
     /// Whether a Pokémon counts as fainted: out of HP, and no longer waiting to faint.
     pub(crate) fn fainted(&self, id: PokemonId) -> bool {
-        self.state.pokemon(id).hp() == 0 && !self.faint_queue.contains(&id)
+        self.state.pokemon(id).hp() == 0 && !self.queued_to_faint(id)
     }
 
-    /// Queues a Pokémon that has just run out of HP to faint, as Showdown's `faint`.
-    pub(crate) fn queue_faint(&mut self, id: PokemonId) {
-        if !self.faint_queue.contains(&id) {
-            self.faint_queue.push(id);
+    /// Whether a Pokémon is waiting in the faint queue.
+    pub(crate) fn queued_to_faint(&self, id: PokemonId) -> bool {
+        self.faint_queue.iter().any(|queued| queued.target == id)
+    }
+
+    /// Queues a Pokémon that has just run out of HP to faint, as Showdown's `faint`, with
+    /// who made it, if anyone is named, and whether a move did. A Pokémon already queued
+    /// keeps its first cause.
+    pub(crate) fn queue_faint(&mut self, id: PokemonId, source: Option<PokemonId>, by_move: bool) {
+        if !self.queued_to_faint(id) {
+            self.faint_queue.push(Queued {
+                target: id,
+                source,
+                by_move,
+            });
         }
     }
 
     /// Showdown's `resolveFaints`: says each Pokémon in the queue has fainted, then, if
-    /// `check_win`, ends the battle if a side has none left. `if_none` checks for a win
-    /// even if no one was queued.
+    /// `check_win`, ends the battle if a side has none left, and if it hasn't ended, runs
+    /// the `AfterFaint` event for the last one. `if_none` checks for a win even if no one
+    /// was queued.
     ///
     /// # Errors
     ///
@@ -80,11 +111,13 @@ impl Battle<'_> {
             }
             return Ok(());
         }
+        let length = self.faint_queue.len();
         let mut last = None;
         while !self.faint_queue.is_empty() {
             // It's named on the field as it faints, and as its ability ends, so it leaves
             // the queue only then.
-            let id = self.faint_queue[0];
+            let queued = self.faint_queue[0];
+            let id = queued.target;
             let shown = self.pokemon_ref(id);
             self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
             self.write_fainted(id);
@@ -92,10 +125,13 @@ impl Battle<'_> {
             self.end_ability(id);
             self.faint_queue.remove(0);
             self.leave_field(id);
-            last = Some(id);
+            last = Some(queued);
         }
-        if check_win {
-            self.check_win(last);
+        if check_win && self.check_win(last.map(|queued| queued.target)) {
+            return Ok(());
+        }
+        if let Some(last) = last {
+            self.after_faint(last, length)?;
         }
         Ok(())
     }
@@ -169,7 +205,7 @@ impl Battle<'_> {
     }
 
     /// How many of a side's Pokémon haven't fainted.
-    fn left(&self, side: SideId) -> usize {
+    pub(crate) fn left(&self, side: SideId) -> usize {
         self.state
             .side(side)
             .lineup()

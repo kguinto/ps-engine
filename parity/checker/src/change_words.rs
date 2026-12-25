@@ -138,6 +138,7 @@ pub fn change_words(change: &Change) -> (String, String) {
             (who(pokemon), format!("item history {from:?} → {to:?}"))
         }
         Change::SyrupTriggered { pokemon } => (who(pokemon), "Supersweet Syrup used".to_owned()),
+        Change::BondTriggered { pokemon } => (who(pokemon), "Battle Bond used".to_owned()),
         Change::Disabled {
             pokemon,
             id,
