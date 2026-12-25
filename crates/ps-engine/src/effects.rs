@@ -224,6 +224,10 @@ pub(crate) struct Hooks {
     /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
     /// with a [`Bearer`].
     pub immunity: Option<crate::status_immunity::Immunity>,
+    /// Its holder's move is about to hit, once it's passed its own `onPrepareHit`:
+    /// Showdown's `onPrepareHit`, run by the event runner (`prepare_hit.rs`), which may
+    /// change the move. Called with a [`Bearer`].
+    pub prepare_hit: Option<crate::prepare_hit::PrepareHit>,
     /// The Speed of its holder, or for a side's condition of a Pokémon on its side, is
     /// worked out: Showdown's `onModifySpe`, run by the event runner (`speed.rs`).
     pub modify_spe: Option<crate::speed::ModifySpe>,
@@ -474,6 +478,7 @@ impl Hooks {
         modify_priority: None,
         try_immunity: None,
         immunity: None,
+        prepare_hit: None,
         modify_spe: None,
     };
 }

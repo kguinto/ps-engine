@@ -49,6 +49,7 @@ use crate::move_result;
 use crate::moves::{self, Usable};
 use crate::options;
 use crate::pp;
+use crate::prepare_hit;
 use crate::recharge;
 use crate::scripted_target;
 use crate::status_move;
@@ -167,7 +168,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         reached,
         spread,
         smart,
-    } = reach(battle, &usable, user, position, &aim, occurrence)?;
+    } = reach(battle, &mut usable, user, position, &aim, occurrence)?;
     move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
         status_move::run(battle, &usable, user, &reached, occurrence)?;
@@ -253,7 +254,7 @@ struct Reach {
 /// (`hit_steps.rs`).
 fn reach(
     battle: &mut Battle<'_>,
-    usable: &Usable,
+    usable: &mut Usable,
     user: PokemonId,
     position: Position,
     aim: &targets::Aim,
@@ -269,7 +270,7 @@ fn reach(
         occurrence,
         question: Question::Accuracy,
     };
-    let prepared = move_checks::prepared(battle, usable, user, occurrence)?;
+    let prepared = prepare_hit::run(battle, usable, user, spread, occurrence)?;
     let reached = if !prepared {
         Vec::new()
     } else if targets::at_field_or_side(usable.data.target) {

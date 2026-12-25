@@ -128,6 +128,7 @@ mod pokemon;
 mod porting;
 mod position;
 mod pp;
+mod prepare_hit;
 mod priority_charge;
 mod recharge;
 mod replacements;

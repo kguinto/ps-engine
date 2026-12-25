@@ -1,6 +1,7 @@
 //! The checks that can stop a move as its user goes to use it: Showdown's `BeforeMove`
 //! event for the user's conditions, then, once the log says the move was used, the
-//! move's own `onTry` and `PrepareHit` (`use_move.rs` runs them in that order).
+//! move's own `onTry`, before `PrepareHit` (`prepare_hit.rs`; `use_move.rs` runs them
+//! in that order).
 //!
 //! `BeforeMove` runs through the event runner (`event_runner.rs`): the user's own
 //! handlers ([`Hooks::before_move`]: its status's, its conditions', its ability's and
@@ -26,7 +27,7 @@ use std::ops::ControlFlow;
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::event_runner;
-use crate::moves::{self, Usable};
+use crate::moves::Usable;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{
@@ -138,27 +139,4 @@ pub(crate) fn passes(
             Ok(false)
         }
     }
-}
-
-/// Whether the move can go ahead, by its own check (`moves::prepare_hit`), as Showdown's
-/// `PrepareHit`: if not, it fails, with `-fail` and `[still]`.
-///
-/// # Errors
-///
-/// If the move's check can't be made.
-pub(crate) fn prepared(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    occurrence: u8,
-) -> Result<bool, StepError> {
-    let Some(prepare) = moves::prepare_hit(usable.id) else {
-        return Ok(true);
-    };
-    if prepare(battle, user, usable.id, occurrence)? {
-        return Ok(true);
-    }
-    battle.add_fail(user);
-    battle.attr_last_move(Tag::Still, None)?;
-    Ok(false)
 }
