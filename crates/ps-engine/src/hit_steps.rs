@@ -37,7 +37,8 @@ use crate::conditions::{At, Protect, Terrain};
 use crate::effects;
 use crate::grounded::Grounded;
 use crate::hit_immunity;
-use crate::moves::{self, Usable};
+use crate::move_priority;
+use crate::moves::Usable;
 use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{
@@ -170,7 +171,7 @@ fn psychic_terrain_stops(
     target: PokemonId,
 ) -> bool {
     if !battle.state.field().terrain_is(Terrain::PsychicTerrain)
-        || moves::priority(&battle.state, user, usable.data) <= 0
+        || move_priority::as_used(battle, user, usable.data) <= 0
         || usable.data.target == MoveTarget::Self_
         || user.side == target.side
     {

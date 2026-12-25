@@ -288,6 +288,11 @@ pub enum Handler {
     /// The effect's holder, or for a move its user, is about to use a move, just before
     /// its `move` line: `onModifyMove`.
     ModifyMove,
+    /// The fraction of priority the effect's holder's move gets this turn is worked out:
+    /// `onFractionalPriority`.
+    FractionalPriority,
+    /// The priority of the effect's holder's move is worked out: `onModifyPriority`.
+    ModifyPriority,
     /// A move checks whether it can affect a target, before accuracy: `onTryImmunity`.
     TryImmunity,
     /// The effect's holder is checked for being immune to a status or a weather's harm:
@@ -397,6 +402,8 @@ impl Handler {
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
             Self::BeforeMove => "onBeforeMove",
             Self::ModifyMove => "onModifyMove",
+            Self::FractionalPriority => "onFractionalPriority",
+            Self::ModifyPriority => "onModifyPriority",
             Self::TryImmunity => "onTryImmunity",
             Self::Immunity => "onImmunity",
             Self::Try => "onTry",

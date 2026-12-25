@@ -114,6 +114,7 @@ mod log;
 mod mega;
 mod modify_move;
 mod move_checks;
+mod move_priority;
 mod move_result;
 mod moves;
 mod multiaccuracy;

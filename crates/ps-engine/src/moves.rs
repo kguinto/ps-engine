@@ -483,12 +483,6 @@ fn passes_on(data: &Move, hooked: bool) -> bool {
         )
 }
 
-/// A move's priority when this Pokémon uses it: Prankster raises a status move's by 1.
-pub(crate) fn priority(state: &crate::BattleState, user: PokemonId, data: &Move) -> i8 {
-    let prankster = state.pokemon(user).ability().as_str() == "prankster";
-    data.priority + i8::from(prankster && data.category == MoveCategory::Status)
-}
-
 /// Whether the engine can hit as many times as a multi-hit attack does: a set number,
 /// or 2 to 5, each at the same target, with one accuracy check or, for a set number,
 /// one for each hit. Dragon Darts hits a set number of times, which can be at two
