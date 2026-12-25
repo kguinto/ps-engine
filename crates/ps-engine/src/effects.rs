@@ -171,12 +171,27 @@ pub(crate) struct Hooks {
     /// `onAnyRedirectTarget`, which draws the move to its holder if it could have been
     /// aimed there (`targets.rs`), as Lightning Rod does.
     pub redirect: Option<TypeName>,
-    /// A status or a condition is about to start on its holder: Showdown's `onSetStatus`
-    /// and `onTryAddVolatile`, which may stop it (`status_guards.rs`).
-    pub stop_starting: Option<Guard>,
-    /// A status or a condition is about to start on its holder or an ally: Showdown's
-    /// `onAllySetStatus` and `onAllyTryAddVolatile`.
-    pub ally_stop_starting: Option<Guard>,
+    /// A status is about to start on its holder, or on anyone on its side for a side's
+    /// condition, or anyone for the field's: Showdown's `onSetStatus`, run by the event
+    /// runner (`status_guards.rs`), which may stop it. Called with a [`Bearer`].
+    pub set_status: Option<Guard>,
+    /// A status is about to start on its holder or an ally: Showdown's
+    /// `onAllySetStatus` (`status_guards.rs`).
+    pub ally_set_status: Option<Guard>,
+    /// A condition is about to start on its holder, or on anyone on its side for a side's
+    /// condition, or anyone for the field's: Showdown's `onTryAddVolatile`, run by the
+    /// event runner (`status_guards.rs`), which may stop it. Called with a [`Bearer`].
+    pub try_add_volatile: Option<Guard>,
+    /// A condition is about to start on its holder or an ally: Showdown's
+    /// `onAllyTryAddVolatile` (`status_guards.rs`).
+    pub ally_try_add_volatile: Option<Guard>,
+    /// An attack's side effects on its holder are about to be rolled: Showdown's
+    /// `onModifySecondaries`, run by the event runner (`side_effects.rs`), which may take
+    /// some away, as Shield Dust does.
+    pub modify_secondaries: Option<crate::side_effects::ModifySecondaries>,
+    /// Its holder's attack's side effects are about to be rolled: Showdown's
+    /// `onSourceModifySecondaries`, as Parental Bond has (`side_effects.rs`).
+    pub source_modify_secondaries: Option<crate::side_effects::ModifySecondaries>,
     /// Its holder or an ally has just lost its item, used up or popped: Showdown's
     /// `onAllyAfterUseItem` (`held_items.rs`). Called with the holder and the Pokémon
     /// that lost its item.
@@ -215,6 +230,12 @@ pub(crate) struct Hooks {
     /// Anyone's move has its accuracy checked: Showdown's `onAnyAccuracy`, run by the event
     /// runner (`accuracy.rs`). Called with a [`Bearer`].
     pub any_accuracy: Option<crate::accuracy::AnyAccuracy>,
+    /// A move checks whether its holder is out of its reach: Showdown's
+    /// `onInvulnerability`, run by the event runner (`invulnerability.rs`).
+    pub invulnerability: Option<crate::invulnerability::Invulnerability>,
+    /// A move checks whether anyone is out of its reach: Showdown's
+    /// `onAnyInvulnerability`, run by the event runner (`invulnerability.rs`).
+    pub any_invulnerability: Option<crate::invulnerability::Invulnerability>,
     /// The fraction of priority its holder's move gets this turn, worked out as choices
     /// are made: Showdown's `onFractionalPriority`, run by the event runner
     /// (`move_priority.rs`).
@@ -472,8 +493,12 @@ impl Hooks {
         foe_maybe_trap_pokemon: None,
         lock_move: None,
         drag_out: None,
-        stop_starting: None,
-        ally_stop_starting: None,
+        set_status: None,
+        ally_set_status: None,
+        try_add_volatile: None,
+        ally_try_add_volatile: None,
+        modify_secondaries: None,
+        source_modify_secondaries: None,
         try_hit: None,
         ally_try_boost: None,
         redirect: None,
@@ -489,6 +514,8 @@ impl Hooks {
         foe_before_move: None,
         modify_move: None,
         any_accuracy: None,
+        invulnerability: None,
+        any_invulnerability: None,
         fractional_priority: None,
         modify_priority: None,
         try_immunity: None,
@@ -711,7 +738,6 @@ const QUIET: &[&str] = &[
     "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
-    "shielddust", // only stops moves' side effects, which they check for (side_effects.rs)
     // Items.
     "bindingband", // no code: partial trapping checks for it (conditions/partiallytrapped.rs)
     "damprock",    // no code: rain checks for it

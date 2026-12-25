@@ -251,6 +251,8 @@ pub enum Handler {
     TryMove,
     /// A move checks whether the effect's holder is out of its reach: `onInvulnerability`.
     Invulnerability,
+    /// A move checks whether anyone is out of its reach: `onAnyInvulnerability`.
+    AnyInvulnerability,
     /// A move hit: `onHit`.
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
@@ -286,6 +288,12 @@ pub enum Handler {
     /// A condition is about to start on the effect's holder or its ally:
     /// `onAllyTryAddVolatile`.
     AllyTryAddVolatile,
+    /// An attack's side effects on the effect's holder are about to be rolled:
+    /// `onModifySecondaries`.
+    ModifySecondaries,
+    /// The effect's holder's attack's side effects are about to be rolled:
+    /// `onSourceModifySecondaries`.
+    SourceModifySecondaries,
     /// The effect's holder is about to use a move: `onBeforeMove`.
     BeforeMove,
     /// A foe of the effect's holder is about to use a move: `onFoeBeforeMove`.
@@ -404,6 +412,7 @@ impl Handler {
             Self::AnyTryMove => "onAnyTryMove",
             Self::TryMove => "onTryMove",
             Self::Invulnerability => "onInvulnerability",
+            Self::AnyInvulnerability => "onAnyInvulnerability",
             Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",
@@ -425,6 +434,8 @@ impl Handler {
             Self::AllySetStatus => "onAllySetStatus",
             Self::TryAddVolatile => "onTryAddVolatile",
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
+            Self::ModifySecondaries => "onModifySecondaries",
+            Self::SourceModifySecondaries => "onSourceModifySecondaries",
             Self::BeforeMove => "onBeforeMove",
             Self::FoeBeforeMove => "onFoeBeforeMove",
             Self::ModifyMove => "onModifyMove",

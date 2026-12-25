@@ -5,8 +5,9 @@
 //!
 //! While it's there, it refuses, quietly, a status that anyone else gives a Pokémon on
 //! the side, unless it comes from Yawn's drowsiness, and confusion and Yawn's drowsiness
-//! likewise: Showdown's `onSetStatus` and `onTryAddVolatile`. They come last among the
-//! effects asked, after the Pokémon's and the terrain (`status_guards.rs`). It says
+//! likewise: Showdown's `onSetStatus` and `onTryAddVolatile`, run by the event runner.
+//! They come last among the effects asked, after the Pokémon's and the terrain's
+//! (`status_guards.rs`). It says
 //! `-activate|p1a: Alakazam|move: Safeguard` only for a move with no side effects.
 //!
 //! Showdown lets a foe's move with Infiltrator through it, which stops the battle as
@@ -16,10 +17,10 @@ use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Safeguard, SideCondition};
+use crate::effects::Hooks;
 use crate::set_status::plain_move;
 use crate::status_guards::{Attempt, Refusal, Starting};
-use crate::trace::Bearer;
-use crate::{AbilityId, Arg, Effect, Handler, MoveId, PokemonId, StepError};
+use crate::{AbilityId, Arg, Effect, MoveId, PokemonId, StepError};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -67,30 +68,34 @@ fn stops(battle: &Battle<'_>, target: PokemonId, source: PokemonId) -> Result<bo
     Ok(true)
 }
 
-/// Whether Safeguard on the target's side refuses what's starting, saying so if it does.
+/// What the condition does as a status or condition is about to start on a Pokémon on
+/// its side: Showdown's `onSetStatus` and `onTryAddVolatile`, run by the event runner
+/// (`status_guards.rs`).
+pub(crate) const EVENTS: Hooks = Hooks {
+    set_status: Some(|battle, _, attempt| refuses(battle, attempt, !attempt.by_yawn())),
+    try_add_volatile: Some(|battle, _, attempt| {
+        let kept_off = matches!(attempt.what, Starting::Volatile("confusion" | "yawn"));
+        refuses(battle, attempt, kept_off)
+    }),
+    ..Hooks::NONE
+};
+
+/// Whether Safeguard on the target's side refuses what's starting, if it's something
+/// Safeguard keeps off, saying so if it does.
 ///
 /// # Errors
 ///
 /// If a foe's Infiltrator would let it through, which isn't ported.
-pub(crate) fn refuses(
+fn refuses(
     battle: &mut Battle<'_>,
     attempt: &Attempt,
+    kept_off: bool,
 ) -> Result<Option<Refusal>, StepError> {
-    let refused = match attempt.what {
-        Starting::Status(_) => !attempt.by_yawn(),
-        Starting::Volatile(id) => id == "confusion" || id == "yawn",
-    };
-    if !refused || !stops(battle, attempt.target, attempt.source)? {
+    if !kept_off || !stops(battle, attempt.target, attempt.source)? {
         return Ok(None);
     }
-    let handler = if matches!(attempt.what, Starting::Status(_)) {
-        Handler::SetStatus
-    } else {
-        Handler::TryAddVolatile
-    };
-    let effect = Effect::Move(MoveId::new("safeguard").expect("a move"));
-    battle.trace_handler(effect, Bearer::Side(attempt.target.side), handler);
     if plain_move(battle, attempt.effect) {
+        let effect = Effect::Move(MoveId::new("safeguard").expect("a move"));
         battle.add_activate(attempt.target, Arg::Effect(effect));
     }
     Ok(Some(Refusal::Quiet))

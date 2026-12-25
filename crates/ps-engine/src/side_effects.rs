@@ -14,16 +14,20 @@
 //! as Tri Attack's (`moves/triattack.rs`). Burn, paralysis, sleep and toxic poison can
 //! start; plain poison and freeze aren't ported, so if one would start, the battle
 //! stops. Whether a status could start is checked first: a type immune to it, the sun
-//! for freeze (as the status is tried, `set_status.rs`), and Immunity for poison stop it
-//! without stopping the battle.
+//! for freeze, and Immunity for poison (both as the status is tried, `set_status.rs`)
+//! stop it without stopping the battle. A flinch or confusion can be stopped by the
+//! target's effects, as Inner Focus does (`status_guards.rs`).
 //!
-//! Shield Dust keeps only the side effects on the user. Sheer Force takes away both the
-//! side effects and the changes to the user's stats, unless the move has no side effects
-//! (`effects/abilities/sheerforce.rs`). The user's effects can add one after what's left
-//! of the move's own, as King's Rock adds a chance to flinch, even after Sheer Force:
-//! Showdown runs King's Rock's `onModifyMove` after Sheer Force's.
+//! Before they're rolled, Showdown's `ModifySecondaries` event runs through the event
+//! runner, in which Shield Dust keeps only the side effects on the user. Sheer Force
+//! takes away both the side effects and the changes to the user's stats, unless the
+//! move has no side effects (`effects/abilities/sheerforce.rs`). The user's effects can
+//! add one after what's left of the move's own, as King's Rock adds a chance to flinch,
+//! even after Sheer Force: Showdown runs King's Rock's `onModifyMove` after Sheer
+//! Force's.
 
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
@@ -31,6 +35,7 @@ use crate::battle::Battle;
 use crate::conditions::{Flinch, Volatile, confusion};
 use crate::damage::Hit;
 use crate::effects;
+use crate::event_runner;
 use crate::moves;
 use crate::recharge;
 use crate::trace::Bearer;
@@ -102,9 +107,9 @@ pub(crate) fn secondaries(
         .filter_map(|add| add(battle, hit.user, hit.usable, &own))
         .collect();
     let mut effects: Vec<&SecondaryEffect> = own.into_iter().chain(&added).collect();
-    // Behind a substitute, Showdown asks no one about the side effects: it has no target.
-    if !behind_substitute && battle.has_ability(hit.target, "shielddust") {
-        effects.retain(|effect| effect.self_.is_some());
+    // Showdown asks only about a move that has side effects left.
+    if !effects.is_empty() {
+        modify_secondaries(battle, hit, behind_substitute, &mut effects)?;
     }
     for effect in effects {
         let name = if let Some(own) = &effect.self_ {
@@ -134,6 +139,46 @@ pub(crate) fn secondaries(
     Ok(())
 }
 
+/// What an effect does to an attack's side effects before they're rolled, as Shield Dust
+/// takes away all but those on the user: called with the effect's holder, the hit and the
+/// side effects left, which it may change. Showdown gives no `ModifySecondaries` handler
+/// a priority, so every one has 0.
+pub(crate) type ModifySecondaries =
+    fn(&mut Battle<'_>, Bearer, &Hit<'_>, &mut Vec<&SecondaryEffect>) -> Result<(), StepError>;
+
+/// Showdown's `ModifySecondaries` event, run by the event runner: the target's
+/// `onModifySecondaries` ([`Hooks::modify_secondaries`](crate::effects::Hooks)), then the
+/// user's `onSourceModifySecondaries`, by their holders' recorded speed. No effect in
+/// Champions has an `onAlly…`, `onFoe…` or `onAny…` handler for it, nor does a side's or
+/// the field's condition. Behind a substitute there's no target, so only the user's are
+/// asked. Two of the same speed tie, as Shield Dust and its attacker's Parental Bond do,
+/// and the tie is rolled, named after the hit: `t3:p1a:fakeout:p2a:secondaries-order`.
+fn modify_secondaries(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    behind_substitute: bool,
+    effects: &mut Vec<&SecondaryEffect>,
+) -> Result<(), StepError> {
+    let mut found = if behind_substitute {
+        Vec::new()
+    } else {
+        event_runner::on_pokemon(battle, hit.target, Handler::ModifySecondaries, |hooks| {
+            hooks.modify_secondaries.map(|hook| (0, hook))
+        })
+    };
+    found.extend(event_runner::on_pokemon(
+        battle,
+        hit.user,
+        Handler::SourceModifySecondaries,
+        |hooks| hooks.source_modify_secondaries.map(|hook| (0, hook)),
+    ));
+    let name = hit.roll(battle, Question::SecondariesOrder);
+    battle.run_event(name, found, |battle, handler| {
+        (handler.hook)(battle, handler.holder, hit, effects)?;
+        Ok(ControlFlow::Continue(()))
+    })
+}
+
 /// What a side effect does once it happens, in Showdown's order: stats, status, a
 /// condition, then the user's stats.
 fn apply(
@@ -149,13 +194,14 @@ fn apply(
     }
     match effect.volatile_status.as_deref() {
         Some("flinch") => {
-            // Inner Focus stops it, silently. It lasts until the end of the turn.
-            if !battle.has_ability(hit.target, "innerfocus")
+            // As Showdown's `addVolatile`: not on a Pokémon with no HP left or that
+            // flinched already, nor if an effect such as Inner Focus stops it, silently.
+            // It lasts until the end of the turn.
+            let target = battle.state.pokemon(hit.target);
+            if target.hp() > 0
+                && target.volatiles().get::<Flinch>().is_none()
                 && battle
-                    .state
-                    .pokemon(hit.target)
-                    .volatiles()
-                    .get::<Flinch>()
+                    .volatile_refused(hit.target, "flinch", hit.user, Effect::Move(hit.usable.id))?
                     .is_none()
             {
                 battle.start_volatile(hit.target, Volatile::Flinch(Flinch {}), Some(1));
@@ -237,16 +283,14 @@ fn boost(
     Ok(())
 }
 
-/// Whether a status could start on the target, as far as the effects the engine has
-/// can say before trying: a Pokémon that already has a status can't get another, nor
-/// can a type immune to it, nor a Pokémon with Immunity get poisoned. Whether an effect
-/// makes it immune, as the sun to freezing, is asked as the status is tried
-/// (`set_status.rs`).
+/// Whether a status could start on the target, as far as can be said before trying: a
+/// Pokémon that already has a status can't get another, nor can a type immune to it.
+/// Whether an effect makes it immune, as the sun to freezing, or stops it, as Immunity
+/// does poison, is asked as the status is tried (`set_status.rs`), before a status that
+/// isn't ported stops the battle.
 fn can_have(battle: &Battle<'_>, hit: &Hit<'_>, status: StatusId) -> bool {
     let target = battle.state.pokemon(hit.target);
-    let immune = type_chart::immune_to_status(status, target.types())
-        || (matches!(status, StatusId::Psn | StatusId::Tox)
-            && battle.has_ability(hit.target, "immunity"));
+    let immune = type_chart::immune_to_status(status, target.types());
     target.hp() > 0 && target.status().is_none() && !immune
 }
 

@@ -47,6 +47,7 @@ mod sandveil;
 mod scrappy;
 mod shadowtag;
 mod sheerforce;
+mod shielddust;
 mod snowcloak;
 mod snowwarning;
 mod solarpower;
@@ -134,6 +135,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "scrappy" => scrappy::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
+        "shielddust" => shielddust::HOOKS,
         "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
         "solarpower" => solarpower::HOOKS,
