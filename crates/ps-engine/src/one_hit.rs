@@ -1,10 +1,10 @@
 //! One hit of an attack on every target it reached: Showdown's `spreadMoveHit`, which
 //! `attack.rs` runs for each hit.
 //!
-//! The hit goes through every target in steps: the user's effects act as it's about to
-//! hit each target, as a gem is used up, then a target's substitute takes the hit
-//! instead, if the move doesn't get past it (Showdown's `TryPrimaryHit`,
-//! `moves/substitute.rs`). Such a target is left out of the rest of the hit, though its
+//! The hit goes through every target in steps: first Showdown's `TryPrimaryHit` event
+//! for each (`try_primary_hit.rs`), where the user's effects act, as a gem is used up,
+//! then a target's substitute takes the hit instead, if the move doesn't get past it
+//! (`moves/substitute.rs`). Such a target is left out of the rest of the hit, though its
 //! side effects still take their rolls. Then, target by target, the move is checked
 //! again for whether it can affect the target (`hit_immunity.rs`), as Showdown's damage
 //! calculation does: every target passed before the first hit, but one can have become
@@ -26,7 +26,6 @@
 //! and last the check for effects waiting to act.
 
 use std::borrow::Cow;
-use std::ops::ControlFlow;
 
 use ps_data::SelfSwitch;
 
@@ -38,12 +37,12 @@ use crate::damage::{self, Hit};
 use crate::drag;
 use crate::drain_and_recoil;
 use crate::effects;
-use crate::event_runner;
 use crate::hit_immunity;
-use crate::moves::{self, AttackHooks, counter, substitute};
+use crate::moves::{self, AttackHooks, counter};
 use crate::side_effects;
 use crate::trace::Bearer;
-use crate::{Effect, Handler, LineKind, PokemonId, Question, StepError, Tag};
+use crate::try_primary_hit::{self, Struck};
+use crate::{Effect, Handler, LineKind, PokemonId, StepError, Tag};
 
 /// One hit on every target, returning each target it did damage to, even 0, with the
 /// HP it took, or `None` if the hit affected none of them and failed, which ends the
@@ -72,8 +71,16 @@ pub(crate) fn hit(
     // target's substitute, which takes the hit instead.
     let mut behind = Vec::with_capacity(all.len());
     for hit in &all {
-        try_primary_hit(battle, hit)?;
-        behind.push(substitute::hit(battle, attack, hit)?);
+        behind.push(match try_primary_hit::run(battle, hit)? {
+            Struck::Target => false,
+            Struck::Substitute => true,
+            // Only a status move fails at a substitute among the handlers ported.
+            Struck::Failed => {
+                return Err(StepError::Unported(Cow::Borrowed(
+                    "an attack that fails at a target in `TryPrimaryHit`",
+                )));
+            }
+        });
     }
     let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
     let Some(Damages { immune, amounts }) = damage_each(battle, attack, &all, &behind, number)?
@@ -157,21 +164,6 @@ pub(crate) fn hit(
             .map(|&(hit, amount)| (hit.target, amount))
             .collect(),
     ))
-}
-
-/// What the user's effects do as it's about to hit a target, before the damage is
-/// worked out: Showdown's `TryPrimaryHit`, as a gem is used up, run by the event runner
-/// (`event_runner.rs`). The target's substitute's handler comes after them, at priority
-/// -1, and is asked on its own (`moves/substitute.rs`).
-fn try_primary_hit(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), StepError> {
-    let found = event_runner::on_pokemon(battle, hit.user, Handler::SourceTryPrimaryHit, |hooks| {
-        hooks.source_try_primary_hit.map(|hook| (0, hook))
-    });
-    let name = hit.roll(battle, Question::PrimaryHitOrder);
-    battle.run_event(name, found, |battle, handler| {
-        (handler.hook)(battle, hit.user, hit)?;
-        Ok(ControlFlow::Continue(()))
-    })
 }
 
 /// What the damage calculation gives for each target of a hit.

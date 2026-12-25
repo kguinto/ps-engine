@@ -161,6 +161,7 @@ mod team_choice;
 mod trace;
 mod trap_pokemon;
 mod try_heal;
+mod try_primary_hit;
 mod turn;
 mod turn_choice;
 mod two_turn;

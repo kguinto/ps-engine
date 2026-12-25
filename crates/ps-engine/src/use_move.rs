@@ -171,7 +171,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     } = reach(battle, &mut usable, user, position, &aim, occurrence)?;
     move_result::finish(battle, user, !reached.is_empty());
     if usable.data.category == MoveCategory::Status {
-        status_move::run(battle, &usable, user, &reached, occurrence)?;
+        status_move::run(
+            battle, &usable, user, position, &reached, spread, occurrence,
+        )?;
         if spread && prepared {
             attack::mark_spread(battle, &reached)?;
         }
