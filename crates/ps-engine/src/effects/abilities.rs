@@ -88,6 +88,7 @@ mod sheerforce;
 mod shellarmor;
 mod shielddust;
 mod skilllink;
+mod slowstart;
 mod sniper;
 mod snowcloak;
 mod snowwarning;
@@ -108,6 +109,7 @@ mod strongjaw;
 mod sturdy;
 mod suctioncups;
 mod superluck;
+mod supremeoverlord;
 mod swarm;
 mod sweetveil;
 mod swiftswim;
@@ -240,6 +242,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "shellarmor" => shellarmor::HOOKS,
         "shielddust" => shielddust::HOOKS,
         "skilllink" => skilllink::HOOKS,
+        "slowstart" => slowstart::HOOKS,
         "sniper" => sniper::HOOKS,
         "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
@@ -260,6 +263,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
         "superluck" => superluck::HOOKS,
+        "supremeoverlord" => supremeoverlord::HOOKS,
         "swarm" => swarm::HOOKS,
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,

@@ -61,6 +61,9 @@ pub(crate) struct Hook {
 pub(crate) struct Hooks {
     /// Its holder comes onto the field: Showdown's `onStart`, run during `SwitchIn`.
     pub switch_in: Option<Hook>,
+    /// Its ability ends as its holder faints or takes another ability: Showdown's `onEnd`
+    /// for an ability, run alone (`ability_end.rs`).
+    pub end: Option<End>,
     /// Anyone comes onto the field: Showdown's `onAnySwitchIn`.
     pub any_switch_in: Option<Hook>,
     /// Anyone has used a move: Showdown's `onAnyAfterMove`, run by the event runner
@@ -430,6 +433,9 @@ pub(crate) struct TryEatItem {
 /// berry.
 pub(crate) type EatItem = fn(&mut Battle<'_>, PokemonId, ItemId) -> Result<(), StepError>;
 
+/// What an ability does as it ends, called with its holder.
+pub(crate) type End = fn(&mut Battle<'_>, PokemonId);
+
 /// What a berry does as it's eaten, called with the Pokémon eating it.
 pub(crate) type Eat = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
 
@@ -500,6 +506,7 @@ impl Hooks {
     /// Nothing at all.
     pub const NONE: Self = Self {
         switch_in: None,
+        end: None,
         any_switch_in: None,
         any_after_move: None,
         any_after_mega: None,
