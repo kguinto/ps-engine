@@ -2,8 +2,8 @@
 //!
 //! It checks whenever anyone comes in, after everything else that happens then, so it
 //! undoes drops from Intimidate in the same round of switch-ins. It also checks after
-//! each move and at the end of each turn, and as it's given to its holder. It checks
-//! after Mega Evolution too, which isn't ported.
+//! each move, after anyone Mega Evolves, at the end of each turn, and as it's given to
+//! its holder.
 
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks, Residual};
@@ -21,6 +21,10 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: check,
     }),
     any_after_move: Some(Hook {
+        priority: 0,
+        run: check,
+    }),
+    any_after_mega: Some(Hook {
         priority: 0,
         run: check,
     }),

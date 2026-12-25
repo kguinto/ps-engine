@@ -132,7 +132,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             {
                 break;
             }
-            let Some(dealt) = one_hit::hit(battle, this_hit, number, bond && hit > 1)? else {
+            let Some(dealt) = one_hit::hit(battle, this_hit, number, bond && hit > 1, total)?
+            else {
                 // Showdown keeps no record of a hit that affected nobody, though Dragon
                 // Darts aimed at two keeps each target's own hit.
                 if each.is_none() {

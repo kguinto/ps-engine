@@ -71,6 +71,8 @@ pub(crate) fn run(
             bond_again: false,
             moment: attack::moment(battle, position, effect, user, target, None),
             occurrence,
+            earlier_damage: 0,
+            smart: false,
         };
         match try_primary_hit::run(battle, &event)? {
             Struck::Target => hit.push(target),
