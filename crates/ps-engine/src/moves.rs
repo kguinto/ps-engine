@@ -49,6 +49,7 @@ mod electroball;
 mod endeavor;
 pub(crate) mod endure;
 pub(crate) mod facade;
+mod fakeout;
 mod ficklebeam;
 mod finalgambit;
 mod flail;
@@ -288,7 +289,9 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "dragonenergy" | "eruption" | "waterspout" => dragonenergy::HOOKS,
         "electroball" => electroball::HOOKS,
         "endeavor" => endeavor::HOOKS,
+        "fakeout" => fakeout::FAKE_OUT,
         "finalgambit" => finalgambit::HOOKS,
+        "firstimpression" => fakeout::FIRST_IMPRESSION,
         "flail" | "reversal" => flail::HOOKS,
         "futuresight" => futuresight::HOOKS,
         "gyroball" => gyroball::HOOKS,
@@ -347,7 +350,9 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "counter" | "mirrorcoat" => &counter::EVENTS,
         "endeavor" => &endeavor::EVENTS,
         "facade" => &facade::EVENTS,
+        "fakeout" => &fakeout::FAKE_OUT_EVENTS,
         "ficklebeam" => &ficklebeam::EVENTS,
+        "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,

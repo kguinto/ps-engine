@@ -1,7 +1,8 @@
 //! A Pokémon using a move: Showdown's `runMove`, `useMove` and the steps of a hit, for
 //! the moves the engine can use (`moves.rs`).
 //!
-//! In order: its targets are found (`targets.rs`). Showdown's `BeforeMove` runs
+//! In order: the move action is counted (Showdown's `activeMoveActions`, which Fake Out
+//! reads), then its targets are found (`targets.rs`). Showdown's `BeforeMove` runs
 //! (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
 //! Chop, a foe's Imprison, confusion or paralysis may stop the move, and then the
 //! `MoveAborted` event runs (`move_aborted.rs`). PP is taken, or the move can't be used
@@ -86,16 +87,20 @@ pub(crate) enum Chosen {
 /// Uses a move, if its user is still on the field.
 pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), StepError> {
     let user = action.user;
-    let id = match action.id {
-        Chosen::Move(id) => id,
-        Chosen::Recharge => return recharge::run(battle, user),
-    };
     let Some(position) = battle.state.position(user) else {
         return Ok(());
     };
     if battle.state.pokemon(user).hp() == 0 {
         return Ok(());
     }
+    // Showdown's `runMove` counts the action before anything can stop the move, and
+    // runs Recharge as a move too.
+    let actions = battle.state.pokemon(user).active_move_actions();
+    battle.write_active_move_actions(user, actions.saturating_add(1));
+    let id = match action.id {
+        Chosen::Move(id) => id,
+        Chosen::Recharge => return recharge::run(battle, user),
+    };
     let mut usable = moves::usable(battle, id)?;
     move_result::begin(battle, user);
     // Showdown's active move, which Mold Breaker makes ignore others' abilities until

@@ -8,12 +8,11 @@
 //! `DisableMove` event (`disable_move.rs`), as Assault Vest disables status moves, or a
 //! foe's Imprison disables moves out of sight. Then each move's own rules: its own
 //! `onDisableMove`, which Showdown runs alone for each move (`singleEvent`), from the
-//! move's hook table (`moves::events`), as Champions' Last Resort disables itself; and a
-//! move that can't be used twice in a row, such as Gigaton Hammer, is disabled if it was
-//! the last one used. Fake Out and First Impression disable themselves once their user
-//! has acted, which only an attack can follow, and attacks aren't supported yet. Other
-//! abilities, items and moves that disable moves aren't ported, so a battle has stopped
-//! before one can come in or be used.
+//! move's hook table (`moves::events`), as Champions' Last Resort disables itself, and
+//! Fake Out does once its user has had a move action since it came in; and a move that
+//! can't be used twice in a row, such as Gigaton Hammer, is disabled if it was the last
+//! one used. Other abilities, items and moves that disable moves aren't ported, so a
+//! battle has stopped before one can come in or be used.
 //!
 //! [`trap`] works out whether the Pokémon is trapped, and whether its player is told
 //! it might be, from the `TrapPokemon` and `MaybeTrapPokemon` events
