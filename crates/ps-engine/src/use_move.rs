@@ -19,7 +19,7 @@
 //! where something said it failed: healing at full HP, a status that can't start
 //! (`set_status.rs`), forcing a switch with no one to bring in, or its code. A move
 //! such as Roar marks its target to be forced out (`drag.rs`). Stats that can't go any
-//! further say so on their own lines. Last, effects that act after any move do.
+//! further say so on their own lines. Last, the `AfterMove` event runs (`after_move.rs`).
 //!
 //! An attack such as Explosion makes its user faint just after the log says it was used,
 //! before anything is hit.
@@ -38,10 +38,10 @@
 use ps_data::MoveCategory;
 use serde::{Deserialize, Serialize};
 
+use crate::after_move;
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::{ChoiceLock, Volatile};
-use crate::effects;
 use crate::hit_steps;
 use crate::modify_move;
 use crate::move_checks;
@@ -149,7 +149,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // A move with no target ends here, as does one that's stopped or fails its own check.
     if !goes_on || aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user)?
     {
-        effects::after_move(battle, after, own_after_move(battle, user, id))?;
+        after_move::run(battle, after, user, &usable)?;
         battle.resolve_move_faints();
         return Ok(());
     }
@@ -158,7 +158,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     // worked unless it failed doing it.
     if let Some(instead) = usable.attack.and_then(|hooks| hooks.instead) {
         act_instead(battle, instead, user, id, aim.targets[0])?;
-        effects::after_move(battle, after, own_after_move(battle, user, id))?;
+        after_move::run(battle, after, user, &usable)?;
         battle.resolve_move_faints();
         return Ok(());
     }
@@ -196,7 +196,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         attack::run(battle, &attack)?;
     }
 
-    effects::after_move(battle, after, own_after_move(battle, user, id))?;
+    after_move::run(battle, after, user, &usable)?;
     battle.resolve_move_faints();
     Ok(())
 }
@@ -310,16 +310,6 @@ fn stage_name(
         occurrence,
         question: Question::EffectOrder,
     }
-}
-
-/// What the user's conditions do after its move, to run with the other effects that act
-/// then: Charge ending after an Electric move.
-fn own_after_move(
-    battle: &Battle<'_>,
-    user: PokemonId,
-    id: MoveId,
-) -> Option<(PokemonId, Effect, effects::Hook)> {
-    moves::charge::after_move(battle, user, id).map(|(effect, hook)| (user, effect, hook))
 }
 
 /// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`

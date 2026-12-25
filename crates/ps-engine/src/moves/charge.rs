@@ -7,7 +7,7 @@
 //! its holder's Electric moves at priority 9 in the `BasePower` event
 //! (`damage/base_power.rs`). It ends, saying `-end|p1a: Jolteon|Charge|[silent]`, once
 //! its holder has used an Electric move other than Charge (Showdown's `onAfterMove`,
-//! among the other effects that act after a move, `effects.rs`), or had one stopped
+//! its hook table's entry for the `AfterMove` event, `after_move.rs`), or had one stopped
 //! before it was used (`onMoveAborted`, `two_turn.rs`). Otherwise it lasts while its
 //! holder is on the field.
 //!
@@ -19,10 +19,11 @@
 
 use super::MoveHooks;
 use crate::Visibility;
+use crate::after_move::AfterMove;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile};
-use crate::effects::{BasePower, Hook, Hooks};
+use crate::effects::{BasePower, Hooks};
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, TypeName};
 use serde::{Deserialize, Serialize};
 
@@ -41,6 +42,17 @@ pub(crate) const EVENTS: Hooks = Hooks {
     base_power: Some(BasePower {
         priority: 9,
         run: |_, _, hit, _| Ok((hit.kind() == Some(TypeName::Electric)).then_some(Modifier::DOUBLE)),
+    }),
+    // Once its holder has used an Electric move other than Charge, as that move was
+    // used: Struggle, which Showdown makes typeless, doesn't count.
+    after_move: Some(AfterMove {
+        priority: 0,
+        run: |battle, user, usable| {
+            if usable.kind == Some(TypeName::Electric) && usable.id != id() {
+                end(battle, user);
+            }
+            Ok(())
+        },
     }),
     ..Hooks::NONE
 };
@@ -75,31 +87,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 /// Whether a move uses up Charge: an Electric move other than Charge itself.
 fn uses_up(battle: &Battle<'_>, id: MoveId) -> bool {
     battle.patch.moves[id.as_str()].r#type == TypeName::Electric && id.as_str() != "charge"
-}
-
-/// The condition's `onAfterMove`, if the move its holder used ends it, to run with the
-/// other effects that act after a move.
-pub(crate) fn after_move(
-    battle: &Battle<'_>,
-    user: PokemonId,
-    id: MoveId,
-) -> Option<(Effect, Hook)> {
-    let charged = battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .get::<Charge>()
-        .is_some();
-    (charged && uses_up(battle, id)).then(|| {
-        let hook = Hook {
-            priority: 0,
-            run: |battle, holder| {
-                end(battle, holder);
-                Ok(())
-            },
-        };
-        (effect(), hook)
-    })
 }
 
 /// The condition's `onMoveAborted`: an Electric move stopped before it was used ends it.
