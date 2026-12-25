@@ -168,8 +168,8 @@ impl BattleState {
     /// # Errors
     ///
     /// If the spec asks for something the patch doesn't have, or leaves out
-    /// something the engine needs. Teams that break the regulation's rules aren't
-    /// an error.
+    /// something the engine needs, such as a team too small to fill its places on the
+    /// field. Teams that break the regulation's rules aren't an error.
     pub fn new(spec: &BattleSpec) -> Result<Self, SpecError> {
         let patch = find_patch(spec)?;
         let [p1, p2] = &spec.players;
@@ -444,10 +444,12 @@ impl Side {
         game_type: GameType,
     ) -> Result<Self, SpecError> {
         let count = player.team.len();
-        if !(1..=6).contains(&count) {
+        let min = game_type.active_per_side();
+        if !(min..=6).contains(&count) {
             return Err(SpecError::TeamSize {
                 player: side.index() + 1,
                 size: count,
+                min,
             });
         }
         let pokemon = (0..)

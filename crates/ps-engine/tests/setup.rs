@@ -50,7 +50,7 @@ fn spec(team: Vec<PokemonSet>) -> BattleSpec {
             },
             PlayerSpec {
                 name: "Blue".to_owned(),
-                team: vec![garchomp()],
+                team: vec![garchomp(); 2],
             },
         ],
     }
@@ -60,9 +60,9 @@ fn patch(id: &str) -> PatchId {
     id.parse().unwrap()
 }
 
-/// What's wrong with a team of one.
+/// What's wrong with the first Pokémon of a team.
 fn problem(set: PokemonSet) -> SpecProblem {
-    match BattleState::new(&spec(vec![set])) {
+    match BattleState::new(&spec(vec![set, garchomp()])) {
         Err(SpecError::Pokemon { id, problem }) => {
             assert_eq!(
                 id,
@@ -166,7 +166,7 @@ fn the_patch_is_the_newest_the_regulation_is_played_in() {
         BattleState::new(&BattleSpec {
             regulation: RegulationId::new(regulation).unwrap(),
             patch: date.map(patch),
-            ..spec(vec![garchomp()])
+            ..spec(vec![garchomp(); 2])
         })
         .map(|state| state.patch())
     };
@@ -193,11 +193,41 @@ fn the_patch_is_the_newest_the_regulation_is_played_in() {
 }
 
 #[test]
-fn teams_have_one_to_six_pokemon() {
-    for size in [0, 7] {
+fn teams_fill_their_places_on_the_field_and_have_at_most_six() {
+    for size in [0, 1, 7] {
         let error = BattleState::new(&spec(vec![garchomp(); size])).unwrap_err();
-        assert_eq!(error, SpecError::TeamSize { player: 1, size });
+        assert_eq!(
+            error,
+            SpecError::TeamSize {
+                player: 1,
+                size,
+                min: 2
+            }
+        );
     }
+    assert_eq!(
+        SpecError::TeamSize {
+            player: 1,
+            size: 1,
+            min: 2
+        }
+        .to_string(),
+        "player 1 has 1 Pokémon; a team has 2 to 6"
+    );
+    assert!(BattleState::new(&spec(vec![garchomp(); 2])).is_ok());
+    let singles = |size| BattleSpec {
+        game_type: GameType::Singles,
+        ..spec(vec![garchomp(); size])
+    };
+    assert_eq!(
+        BattleState::new(&singles(0)).unwrap_err(),
+        SpecError::TeamSize {
+            player: 1,
+            size: 0,
+            min: 1
+        }
+    );
+    assert!(BattleState::new(&singles(1)).is_ok());
     // Duplicates break the regulation's rules, but the engine can play them.
     assert!(BattleState::new(&spec(vec![garchomp(); 6])).is_ok());
 }
@@ -227,10 +257,13 @@ fn things_from_later_patches_are_refused() {
     let in_regulation = |regulation| {
         BattleState::new(&BattleSpec {
             regulation: RegulationId::new(regulation).unwrap(),
-            ..spec(vec![PokemonSet {
-                ability: fire_mane,
-                ..garchomp()
-            }])
+            ..spec(vec![
+                PokemonSet {
+                    ability: fire_mane,
+                    ..garchomp()
+                },
+                garchomp(),
+            ])
         })
     };
     assert_eq!(
@@ -266,7 +299,7 @@ fn names_are_cut_at_20_utf16_units() {
             nickname: Some(nickname.to_owned()),
             ..garchomp()
         };
-        let state = BattleState::new(&spec(vec![set])).unwrap();
+        let state = BattleState::new(&spec(vec![set, garchomp()])).unwrap();
         state.side(SideId::P1).pokemon()[0].name().to_owned()
     };
     // An accented letter is one unit, and an emoji is two.
@@ -278,7 +311,7 @@ fn names_are_cut_at_20_utf16_units() {
 
 #[test]
 fn the_first_step_takes_no_choices_and_ends_at_team_preview() {
-    let state = BattleState::new(&spec(vec![garchomp()])).unwrap();
+    let state = BattleState::new(&spec(vec![garchomp(); 2])).unwrap();
     assert_eq!(state.phase(), Phase::NotStarted);
     assert_eq!(legal_choices(&state, SideId::P1), Ok(vec![]));
 
@@ -361,7 +394,7 @@ fn an_unported_ability_stops_the_battle_when_it_comes_in() {
 
 #[test]
 fn a_battle_can_be_saved_and_loaded() {
-    let state = BattleState::new(&spec(vec![garchomp()])).unwrap();
+    let state = BattleState::new(&spec(vec![garchomp(); 2])).unwrap();
     let json = serde_json::to_string(&state).unwrap();
     assert_eq!(serde_json::from_str::<BattleState>(&json).unwrap(), state);
 }
