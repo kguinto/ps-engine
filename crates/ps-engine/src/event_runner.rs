@@ -49,8 +49,8 @@
 //! priority (`onBasePowerPriority`, 0 if it has none), then the recorded speed of the
 //! event's target (the attacker for `BasePower`, the Pokémon losing HP for `Damage`),
 //! then sub-order 0, which puts it ahead of every condition, ability and item at the
-//! same priority and speed. No ported move has a handler for these events yet; one
-//! joins the list here with that place.
+//! same priority and speed. Such a handler joins the list with that place
+//! ([`move_handler`]), as Comeuppance's `onModifyTarget` does (`scripted_target.rs`).
 //!
 //! For others, such as `ModifyMove`, Showdown runs the move's own handler on its own
 //! first, with `singleEvent`, and leaves it out of the `runEvent` that follows: it isn't
@@ -69,7 +69,8 @@ use crate::conditions::ConditionKind;
 use crate::effects::{self, Hooks};
 use crate::trace::{Bearer, OrderEntry};
 use crate::{
-    BattleState, Effect, EffectName, Handler, PokemonId, Position, RollId, SideId, Slot, StepError,
+    BattleState, Effect, EffectName, Handler, MoveId, PokemonId, Position, RollId, SideId, Slot,
+    StepError,
 };
 
 /// Where a handler goes in its event's order, as Showdown's `comparePriority` compares
@@ -164,6 +165,33 @@ pub(crate) fn on_pokemon<T>(
         effects::of(battle, holder),
         which,
     )
+}
+
+/// The handler of the move being used for an event Showdown runs with `onEffect`, such
+/// as `ModifyTarget`: held by the event's target, `holder`, with its recorded speed, and
+/// sub-order 0 (see "The move's own handler" above).
+pub(crate) fn move_handler<T>(
+    state: &BattleState,
+    id: MoveId,
+    holder: PokemonId,
+    handler: Handler,
+    priority: i8,
+    hook: T,
+) -> Found<T> {
+    Found {
+        holder: Bearer::Pokemon(holder),
+        effect: Effect::Move(id),
+        handler,
+        place: Place {
+            order: None,
+            priority,
+            speed: state.pokemon(holder).recorded_speed(),
+            sub_order: 0,
+            start: 0,
+        },
+        held: false,
+        hook,
+    }
 }
 
 /// The handlers a Pokémon's conditions give for an event, as [`on_pokemon`] finds them

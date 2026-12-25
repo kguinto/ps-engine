@@ -154,6 +154,7 @@ impl Volatile {
             Self::ChillyReception(_) => &chillyreception::EVENTS,
             Self::ChoiceLock(_) => &choicelock::EVENTS,
             Self::Confusion(_) => &confusion::EVENTS,
+            Self::Counter(_) | Self::MirrorCoat(_) => &counter::CONDITION_EVENTS,
             Self::Disable(_) => &disable::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,

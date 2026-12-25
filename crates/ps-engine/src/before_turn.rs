@@ -9,14 +9,22 @@
 //! after the turn's first event has just run. So the engine doesn't roll for it, and the
 //! harness has no name for it.
 //!
-//! Each runs the move's hook (`moves/counter.rs`) if its user is on the field and hasn't
-//! fainted, then checks for waiting effects (`Update`), as after any action, named after
-//! its user's position (`t1:after-p1a:effect-order`).
+//! Showdown calls the move's `beforeTurnCallback` straight from the move, not through an
+//! event, so nothing is sorted with it. Each comes from the move's own hook table
+//! ([`Hooks::before_turn`](crate::effects::Hooks); `moves::events`) and runs alone
+//! ([`Battle::run_single_event`]) if its user is on the field and hasn't fainted, then the
+//! battle checks for waiting effects (`Update`), as after any action, named after its
+//! user's position (`t1:after-p1a:effect-order`).
 
 use crate::battle::Battle;
-use crate::moves::counter;
+use crate::moves;
+use crate::trace::Bearer;
 use crate::use_move::{Chosen, MoveAction};
-use crate::{Moment, StepError, speed};
+use crate::{Effect, Handler, Moment, MoveId, PokemonId, StepError, speed};
+
+/// What a move does before anything else in the turn, once it's chosen, called with its
+/// user and the move: Showdown's `beforeTurnCallback`.
+pub(crate) type BeforeTurn = fn(&mut Battle<'_>, PokemonId, MoveId);
 
 /// Runs the hooks of the moves chosen that have one, fastest first, each followed by a
 /// check for waiting effects.
@@ -28,15 +36,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, actions: &[MoveAction]) -> Result<(),
     let mut chosen = Vec::new();
     for action in actions {
         if let Chosen::Move(id) = action.id
-            && counter::acts_before_turn(id)
+            && let Some(hook) = moves::events(id).before_turn
         {
             let speed = speed::action_speed(battle, action.user)?;
-            chosen.push((speed, action.user, id));
+            chosen.push((speed, action.user, id, hook));
         }
     }
     // Stable, so a tie keeps the order the moves were chosen in.
-    chosen.sort_by_key(|&(speed, _, _)| -speed);
-    for (_, user, id) in chosen {
+    chosen.sort_by_key(|&(speed, _, _, _)| -speed);
+    for (_, user, id, hook) in chosen {
         let Some(at) = battle.state.position(user) else {
             continue;
         };
@@ -44,7 +52,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, actions: &[MoveAction]) -> Result<(),
             continue;
         }
         battle.moment = Moment::After(at);
-        counter::before_turn(battle, user, id);
+        battle.run_single_event(
+            Effect::Move(id),
+            Bearer::Pokemon(user),
+            Handler::BeforeTurnCallback,
+            |battle| {
+                hook(battle, user, id);
+                Ok(())
+            },
+        )?;
         battle.check_waiting()?;
     }
     Ok(())

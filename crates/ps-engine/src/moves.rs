@@ -50,6 +50,7 @@ mod haze;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
+mod lastresort;
 pub(crate) mod lightscreen;
 pub(crate) mod magnetrise;
 mod meanlook;
@@ -283,15 +284,20 @@ pub(crate) fn charge(id: MoveId) -> Option<Charge> {
     }
 }
 
-/// A ported move's own hook table, for the moments the event runner runs
-/// (`event_runner.rs`), such as its `onModifyMove` (`modify_move.rs`) and its
-/// `onTryImmunity` (`hit_immunity.rs`).
+/// A move's own hook table, for the moments the event runner runs (`event_runner.rs`),
+/// such as its `onModifyMove` (`modify_move.rs`) and its `onTryImmunity`
+/// (`hit_immunity.rs`), and for its own callbacks, such as `beforeTurnCallback`
+/// (`before_turn.rs`). A move in a Pokémon's moveset that isn't ported can still have
+/// one, for what it does before it's used, as Last Resort's `onDisableMove`.
 pub(crate) fn events(id: MoveId) -> &'static Hooks {
     if struggle::is(id) {
         return &struggle::EVENTS;
     }
     match id.as_str() {
         "block" | "meanlook" => &meanlook::EVENTS,
+        "comeuppance" | "metalburst" => &comeuppance::EVENTS,
+        "counter" | "mirrorcoat" => &counter::EVENTS,
+        "lastresort" => &lastresort::EVENTS,
         _ => &Hooks::NONE,
     }
 }
