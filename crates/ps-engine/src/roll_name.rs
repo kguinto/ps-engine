@@ -29,8 +29,9 @@
 //! `t3:maybe-trap-pokemon-p1a:effect-order`. Ties within an effect are named after it
 //! and its part: `t3:p1a:bulletseed:after-hits:effect-order`, or
 //! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once an
-//! item has been used, or `t3:p1a:explosion:try-move:effect-order` for those that check
-//! whether a move can be used.
+//! item has been used, `t3:p2a:sitrusberry:try-eat-item:effect-order` for those that
+//! may stop a berry being eaten, or `t3:p1a:explosion:try-move:effect-order` for those
+//! that check whether a move can be used.
 //!
 //! - **`p1a` is a position, not a Pokémon.** It means whoever is there when the roll
 //!   happens.
@@ -141,6 +142,10 @@ pub enum Stage {
     /// allies' effects react to it: `t3:p2a:airballoon:after-use-item:effect-order`.
     /// The effect is the item, and its user is whoever held it.
     AfterUseItem,
+    /// As a berry is about to be eaten, when its eater's and its foes' effects may stop
+    /// it, as Unnerve does: `t3:p2a:sitrusberry:try-eat-item:effect-order`. The effect is
+    /// the berry, and its user is whoever eats it.
+    TryEatItem,
     /// After the move's `move` line, as effects such as Damp check whether it can be
     /// used: Showdown's `TryMove`. `t3:p1a:explosion:try-move:effect-order`.
     TryMove,
@@ -390,6 +395,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::AfterMove) => f.write_str(":after-move")?,
             Some(Stage::MoveAborted) => f.write_str(":move-aborted")?,
             Some(Stage::AfterUseItem) => f.write_str(":after-use-item")?,
+            Some(Stage::TryEatItem) => f.write_str(":try-eat-item")?,
             Some(Stage::TryMove) => f.write_str(":try-move")?,
         }
     }
@@ -471,6 +477,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "after-move" => Some(Stage::AfterMove),
             "move-aborted" => Some(Stage::MoveAborted),
             "after-use-item" => Some(Stage::AfterUseItem),
+            "try-eat-item" => Some(Stage::TryEatItem),
             "try-move" => Some(Stage::TryMove),
             _ => None,
         });

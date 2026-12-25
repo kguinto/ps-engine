@@ -60,7 +60,7 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
                 // Showdown heals at least 1 for a share that isn't 0.
                 let max = u32::from(battle.state.pokemon(holder).stats().hp);
                 let cause = (HealedBy::MoveCondition(id()), holder);
-                battle.heal(holder, hp_share(max, 1, 16), cause);
+                battle.heal(holder, hp_share(max, 1, 16), cause)?;
             }
             Ok(())
         }),
