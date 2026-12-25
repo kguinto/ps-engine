@@ -142,8 +142,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
 
     // A locked move, such as the strike of a two-turn move, costs no PP, even for
     // Pressure (`options.rs`). `twoturnmove` stays until the end of the turn, so a
-    // second move by the same Pokémon this turn would count as locked too; nothing
-    // ported, such as Dancer or Instruct, can give it one.
+    // second move by the same Pokémon this turn would count as locked too. Instruct
+    // can't give it one, as it refuses two-turn moves, and Dancer isn't ported.
     let locked = options::locked_move(&battle.state, user).is_some();
     // A move that can't be used twice in a row, as Gigaton Hammer, used again anyway, as
     // through Instruct, gets a hint once it's done.
