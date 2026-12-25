@@ -78,7 +78,6 @@ pub(crate) mod gastroacid;
 mod gravapple;
 pub(crate) mod gravity;
 mod growth;
-mod guardswap;
 mod gyroball;
 mod haze;
 mod healbell;
@@ -127,6 +126,7 @@ mod skillswap;
 mod sleeptalk;
 mod snore;
 mod spite;
+mod stageswap;
 pub(crate) mod stealthrock;
 mod steelbeam;
 mod stompingtantrum;
@@ -361,10 +361,10 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "trickroom" => trickroom::HOOKS,
         "electricterrain" => terrain::ELECTRIC,
         "grassyterrain" => terrain::GRASSY,
-        "guardswap" => guardswap::GUARD_SWAP,
+        "guardswap" => stageswap::GUARD_SWAP,
         "magneticflux" => magneticflux::HOOKS,
         "mistyterrain" => terrain::MISTY,
-        "powerswap" => guardswap::POWER_SWAP,
+        "powerswap" => stageswap::POWER_SWAP,
         "psychicterrain" => terrain::PSYCHIC,
         "psychup" => psychup::HOOKS,
         "raindance" => weather::RAIN_DANCE,

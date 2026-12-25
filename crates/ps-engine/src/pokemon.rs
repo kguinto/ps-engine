@@ -719,6 +719,7 @@ impl Pokemon {
         self.item_state = ItemState::NONE;
     }
 
+    /// Sets what its item keeps of its own (`copied_boosts.rs`).
     pub(crate) const fn set_item_state(&mut self, state: ItemState) {
         self.item_state = state;
     }

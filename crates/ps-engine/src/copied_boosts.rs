@@ -138,3 +138,40 @@ impl Battle<'_> {
                 .any(|ally| self.state.pokemon(ally).ability() == flower_veil)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adds_to_a_stat_already_noted_and_keeps_first_order() {
+        let mut copied = CopiedBoosts::NONE;
+        copied.add(BoostStat::Spe, 1);
+        copied.add(BoostStat::Atk, 2);
+        copied.add(BoostStat::Spe, 1);
+        assert_eq!(
+            copied.changes(),
+            &[(BoostStat::Spe, 2), (BoostStat::Atk, 2)]
+        );
+    }
+
+    #[test]
+    fn holds_every_stat_once() {
+        let mut copied = CopiedBoosts::NONE;
+        for stat in crate::Boosts::STATS.into_iter().chain(crate::Boosts::STATS) {
+            copied.add(stat, 1);
+        }
+        assert_eq!(copied.changes().len(), crate::Boosts::STATS.len());
+        assert!(copied.changes().iter().all(|&(_, by)| by == 2));
+    }
+
+    #[test]
+    fn saves_as_a_list_in_order() {
+        let copied = CopiedBoosts::from(vec![(BoostStat::Def, 1), (BoostStat::Spd, 1)]);
+        let json = serde_json::to_string(&copied).expect("it serializes");
+        assert_eq!(json, r#"[["def",1],["spd",1]]"#);
+        let back: CopiedBoosts = serde_json::from_str(&json).expect("it deserializes");
+        assert_eq!(back, copied);
+        assert_eq!(CopiedBoosts::default(), CopiedBoosts::NONE);
+    }
+}
