@@ -8,8 +8,10 @@
 //! `noparentalbond`. Showdown also leaves out Z-Moves and Max Moves, which Champions
 //! doesn't have. The second hit's damage is cut where a spread move's would be
 //! (Champions' `modifyDamage`, `damage.rs`). The hit count is said only if it hit twice
-//! (`attack.rs`). Its own `onSourceModifySecondaries` is only for Secret Power, which
-//! isn't in Champions.
+//! (`attack.rs`). Its own `onSourceModifySecondaries`, run by the event runner as the
+//! side effects are about to be rolled (`side_effects.rs`), changes only Secret Power's,
+//! which isn't in Champions, so it does nothing here; but it's there to tie with the
+//! target's Shield Dust, as Showdown's is.
 
 use ps_data::{MoveCategory, MoveFlag};
 
@@ -24,6 +26,14 @@ pub(super) const HOOKS: Hooks = Hooks {
     prepare_hit: Some(PrepareHit {
         priority: 0,
         run: hit_twice,
+    }),
+    source_modify_secondaries: Some(|_, _, hit, _| {
+        if hit.usable.id.as_str() == "secretpower" {
+            return Err(StepError::Unported(
+                "ability: Parental Bond's change to Secret Power's side effects".into(),
+            ));
+        }
+        Ok(())
     }),
     ..Hooks::NONE
 };

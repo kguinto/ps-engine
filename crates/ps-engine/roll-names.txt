@@ -40,6 +40,8 @@ t3:p1a:nastyplot:before-move:effect-order
 t3:p2a:airballoon:after-use-item:effect-order
 t3:p2a:sitrusberry:try-eat-item:effect-order
 t3:p1a:explosion:try-move:effect-order
+t3:p2a:slp:set-status:effect-order
+t3:p2a:confusion#2:try-add-volatile:effect-order
 
 # Attacks
 t3:p1a:rockslide:p2b:accuracy
@@ -87,6 +89,7 @@ t3:p1a:bulletseed:p2a:hit2:defense-order
 t3:p1a:earthquake:p2b:primary-hit-order
 t3:p1a:rockslide:p2b:accuracy-order
 t3:p1a:tripleaxel:p2b:hit2:accuracy-check-order
+t3:p1a:fakeout:p2a:secondaries-order
 
 # Conditions
 t3:p1a:par:stopped

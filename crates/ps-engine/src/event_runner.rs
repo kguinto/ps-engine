@@ -14,15 +14,16 @@
 //!
 //! It puts the handlers in Showdown's order (`comparePriority`, [`Place`]): by order,
 //! lowest first and none last; by priority, highest first; by their holders' recorded
-//! speed, highest first, where a side or the field has 0; by sub-order, lowest first:
-//! 0 for a status, 2 for a Pokémon's condition, 3 for a slot's, 4 for a side's, 5 for
-//! the field's, 7 for an ability and 8 for an item; and last by start order, which Showdown uses only
-//! for `SwitchIn` and `RedirectTarget` and is 0 otherwise. Handlers still tied are put
-//! in order by the event's effect-order roll, as Showdown shuffles them, never kept in
-//! the order they were found. Then each runs in turn: an ability, item or status its
-//! holder has lost since, or whose holder has fainted, is passed over, each one that runs goes in
-//! the trace, and a handler can end the event early, as Showdown's does by returning a
-//! falsy value. Every handler can return an error, which stops the battle.
+//! speed, highest first, where a side or the field has 0; by sub-order, lowest first: 0
+//! for a status and a terrain, 2 for a Pokémon's condition, 3 for a slot's, 4 for a
+//! side's, 5 for the field's other conditions, 7 for an ability and 8 for an item; and
+//! last by start order, which Showdown uses only for `SwitchIn` and `RedirectTarget`
+//! and is 0 otherwise. Handlers still tied are put in order by the event's effect-order
+//! roll, as Showdown shuffles them, never kept in the order they were found. Then each
+//! runs in turn: an ability, item or status its holder has lost since, or whose holder
+//! has fainted, is passed over, each one that runs goes in the trace, and a handler can
+//! end the event early, as Showdown's does by returning a falsy value. Every handler can
+//! return an error, which stops the battle.
 //!
 //! An event in a hit names the roll for its ties after the hit, such as
 //! `t3:p1a:earthquake:p2b:power-order`, and the `Damage` event after the Pokémon about
@@ -31,8 +32,15 @@
 //! `t3:disable-move-p1a:effect-order`, and the `TryEatItem` event after the berry and
 //! its eater, such as `t3:p2a:sitrusberry:try-eat-item:effect-order`, and the
 //! `BeforeMove` event after the use the move would be, such as
-//! `t3:p1a:nastyplot:before-move:effect-order`.
+//! `t3:p1a:nastyplot:before-move:effect-order`, and the `SetStatus` and `TryAddVolatile`
+//! events after the Pokémon and what would start on it, such as
+//! `t3:p2a:slp:set-status:effect-order`, and the `ModifySecondaries` event after the hit,
+//! such as `t3:p1a:fakeout:p2a:secondaries-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
+//!
+//! A few events, `Invulnerability` among them, Showdown sorts by order and priority alone,
+//! with no shuffle, keeping tied handlers in the order they were found:
+//! [`Battle::run_left_to_right_event`] runs those, with no roll.
 //!
 //! An event Showdown asks with `priorityEvent`, such as `LockMove` (`options/lock.rs`),
 //! wants only the first handler's answer, and Showdown sorts its handlers without a
@@ -280,17 +288,18 @@ pub(crate) fn on_field<T>(
     let pseudo_weather = field
         .pseudo_weather()
         .iter()
-        .map(|state| (state.condition().effect(), state.condition().events()));
+        .map(|state| (state.condition().effect(), state.condition().events(), 5));
     let weather = field
         .weather()
-        .map(|state| (state.condition().effect(), state.condition().events()));
+        .map(|state| (state.condition().effect(), state.condition().events(), 5));
+    // Showdown gives a terrain's effect type, `Terrain`, no sub-order, so it has 0.
     let terrain = field
         .terrain()
-        .map(|state| (state.condition().effect(), state.condition().events()));
+        .map(|state| (state.condition().effect(), state.condition().events(), 0));
     pseudo_weather
         .chain(weather)
         .chain(terrain)
-        .filter_map(|(effect, hooks)| {
+        .filter_map(|(effect, hooks, sub_order)| {
             let (priority, hook) = which(hooks)?;
             Some(Found {
                 holder: Bearer::Field,
@@ -300,7 +309,7 @@ pub(crate) fn on_field<T>(
                     order: None,
                     priority,
                     speed: 0,
-                    sub_order: 5,
+                    sub_order,
                     start: 0,
                 },
                 held: false,
@@ -390,6 +399,44 @@ impl Battle<'_> {
     ) -> Result<R, StepError> {
         self.trace_handler(effect, holder, handler);
         run(self)
+    }
+
+    /// Runs an event's handlers sorted as Showdown sorts those of `Invulnerability`,
+    /// `TryHit`, `DamagingHit` and `EntryHazard`, with `compareLeftToRightOrder`: by
+    /// order, lowest first and none last, then by priority, highest first, and nothing
+    /// else. Showdown doesn't shuffle there, and its sort is stable, so tied handlers run
+    /// in the order they were found, with no roll. Otherwise as [`Battle::run_event`]:
+    /// each that's still there goes in the trace, then `run` runs it, and can end the
+    /// event. Showdown's third key, the target's index, only tells apart the targets of
+    /// an event asked of several at once, which the engine never does.
+    ///
+    /// # Errors
+    ///
+    /// If a handler returns one.
+    pub(crate) fn run_left_to_right_event<T>(
+        &mut self,
+        mut found: Vec<Found<T>>,
+        mut run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
+    ) -> Result<(), StepError> {
+        found.sort_by(|a, b| {
+            let left_to_right = |place: Place| Place {
+                speed: 0,
+                sub_order: 0,
+                start: 0,
+                ..place
+            };
+            left_to_right(a.place).cmp(&left_to_right(b.place))
+        });
+        for handler in &found {
+            if handler.held && !self.still_held(handler) {
+                continue;
+            }
+            self.trace_handler(handler.effect, handler.holder, handler.handler);
+            if run(self, handler)?.is_break() {
+                break;
+            }
+        }
+        Ok(())
     }
 
     fn run_sorted<T>(
@@ -593,6 +640,31 @@ mod tests {
             })
             .unwrap();
         assert_eq!(order, [2, 1]);
+    }
+
+    #[test]
+    fn a_left_to_right_event_keeps_ties_in_the_order_found_without_a_roll() {
+        let state = crate::sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, crate::Rolls::likeliest(), false);
+        let holder = Bearer::Pokemon(PokemonId {
+            side: SideId::P1,
+            index: 0,
+        });
+        let condition = |id| Effect::Condition(crate::ConditionId::new(id).expect("a condition"));
+        let with = |speed, priority, answer| Found {
+            place: place(priority, speed, 2),
+            ..found(holder, condition("lockedmove"), speed, answer)
+        };
+        // Speed doesn't count, so the two at priority 0 tie and keep the order found.
+        let handlers = vec![with(50, 0, 1), with(80, 0, 2), with(10, 1, 3)];
+        let mut order = Vec::new();
+        battle
+            .run_left_to_right_event(handlers, |_, handler| {
+                order.push(handler.hook);
+                Ok(ControlFlow::Continue(()))
+            })
+            .unwrap();
+        assert_eq!(order, [3, 1, 2]);
     }
 
     #[test]

@@ -161,12 +161,12 @@ impl Terrain {
     }
 
     /// What it does at the moments the event runner runs (`event_runner.rs`).
-    #[expect(
-        clippy::unused_self,
-        reason = "every terrain's, asked of each as of other kinds"
-    )]
     pub(crate) const fn events(self) -> &'static Hooks {
-        &terrain::EVENTS
+        match self {
+            Self::ElectricTerrain => &terrain::ELECTRIC_EVENTS,
+            Self::MistyTerrain => &terrain::MISTY_EVENTS,
+            Self::GrassyTerrain | Self::PsychicTerrain => &terrain::EVENTS,
+        }
     }
 }
 

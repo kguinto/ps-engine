@@ -50,7 +50,8 @@ impl SideCondition {
             Self::LightScreen(_) => &lightscreen::EVENTS,
             Self::Reflect(_) => &reflect::EVENTS,
             Self::Tailwind(_) => &tailwind::EVENTS,
-            Self::Safeguard(_) | Self::StealthRock(_) | Self::ToxicSpikes(_) => &Hooks::NONE,
+            Self::Safeguard(_) => &safeguard::EVENTS,
+            Self::StealthRock(_) | Self::ToxicSpikes(_) => &Hooks::NONE,
         }
     }
 
