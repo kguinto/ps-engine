@@ -444,10 +444,12 @@ impl Side {
         game_type: GameType,
     ) -> Result<Self, SpecError> {
         let count = player.team.len();
-        if !(1..=6).contains(&count) {
+        let min = game_type.active_per_side();
+        if !(min..=6).contains(&count) {
             return Err(SpecError::TeamSize {
                 player: side.index() + 1,
                 size: count,
+                min,
             });
         }
         let pokemon = (0..)
