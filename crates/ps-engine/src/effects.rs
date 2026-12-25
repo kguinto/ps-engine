@@ -106,6 +106,12 @@ pub(crate) struct Hooks {
     pub base_power: Option<BasePower>,
     /// Anyone uses an attack: Showdown's `onAnyBasePower`, as Fairy Aura has.
     pub any_base_power: Option<BasePower>,
+    /// Its holder or an ally uses an attack: Showdown's `onAllyBasePower`, as Steely
+    /// Spirit has (`damage/base_power.rs`).
+    pub ally_base_power: Option<BasePower>,
+    /// Its holder attacks, and the same-type bonus is worked out: Showdown's
+    /// `onModifySTAB`, as Adaptability has (`damage/stab.rs`).
+    pub modify_stab: Option<crate::damage::ModifyStab>,
     /// The weather makes everyone on the field react to it at the end of the turn:
     /// Showdown's `onWeather`, called with the holder and the weather
     /// (`conditions/weather.rs`).
@@ -496,6 +502,8 @@ impl Hooks {
         source_modify_spa: None,
         modify_defense: None,
         any_base_power: None,
+        ally_base_power: None,
+        modify_stab: None,
         weather: None,
         damaging_hit: None,
         try_boost: None,

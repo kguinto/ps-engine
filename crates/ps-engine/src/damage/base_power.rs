@@ -2,8 +2,9 @@
 //! event, run by the event runner (`event_runner.rs`).
 //!
 //! The handlers are the user's effects' (`onBasePower`), with its conditions', such as
-//! a gem's, Helping Hand's and Charge's, anyone's (`onAnyBasePower`, as Fairy Aura has)
-//! and the terrain's. Each multiplier is chained in turn, and a hook is given the chain
+//! a gem's, Helping Hand's and Charge's, those of the user and its allies
+//! (`onAllyBasePower`, as Steely Spirit has), anyone's (`onAnyBasePower`, as Fairy Aura
+//! has) and the terrain's. Each multiplier is chained in turn, and a hook is given the chain
 //! so far, which Technician reads, as Showdown's `this.event.modifier`. The result is
 //! applied once. The power before it is at least 1, but the result can round down to
 //! 0, as a power of 1 halved does: the attack then does no damage, as Showdown's
@@ -33,6 +34,15 @@ pub(super) fn base_power(
     let mut found = event_runner::on_pokemon(battle, hit.user, Handler::BasePower, |hooks| {
         hooks.base_power.map(|hook| (hook.priority, hook.run))
     });
+    // Showdown's `onAlly` handlers are found on the user and its allies alike.
+    for holder in battle.allies_and_self(hit.user) {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            holder,
+            Handler::AllyBasePower,
+            |hooks| hooks.ally_base_power.map(|hook| (hook.priority, hook.run)),
+        ));
+    }
     for (_, holder) in battle.state.active() {
         if !battle.fainted(holder) {
             found.extend(event_runner::on_pokemon(

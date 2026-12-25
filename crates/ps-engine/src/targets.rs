@@ -24,6 +24,14 @@
 //! the user if it can be, at nobody if it's aimed only at an ally, and otherwise at the
 //! foe.
 //!
+//! In doubles only the automatic choice leaves a move aimed at one Pokémon without a
+//! target. Showdown aims it as the choice is made, with `getRandomTarget`: at the user if
+//! it can be, and otherwise at a foe that hasn't fainted, at random. The engine makes
+//! that pick as the move is used, the roll `t1:p1a:bodyslam:target`, among the foes left
+//! then. That gives Showdown's result, as Showdown picks again if the foe it picked has
+//! fainted, and the harness names Showdown's last pick. A move aimed at a partner is
+//! aimed at it as the choice is made (`turn_choice.rs`).
+//!
 //! In doubles, Lightning Rod and Storm Drain draw a move of their type aimed at one
 //! Pokémon to their holder, if it could have been aimed there, saying so after the
 //! `move` line, which names their holder (`drawn`).
@@ -107,7 +115,7 @@ pub(crate) const fn spread(kind: MoveTarget) -> bool {
 ///
 /// # Errors
 ///
-/// If a roll can't be made, or the move is chosen without a target in doubles.
+/// If a roll can't be made.
 pub(crate) fn aim(
     battle: &mut Battle<'_>,
     user: PokemonId,
@@ -245,11 +253,10 @@ fn aimed(
     let aimed = match chosen {
         Some(at) if moves::valid_target(kind, position, at) => battle.state.at(at),
         Some(_) => None,
-        // In doubles, Showdown aims a move without a target at random when it's chosen,
-        // before the turn's order is known.
-        None if battle.state.game_type() == GameType::Doubles => {
-            return Err(StepError::Unported(Cow::Borrowed("a move aimed at random")));
-        }
+        // In doubles, only the automatic choice leaves a move without a target. Showdown
+        // aims it at random as the choice is made, and again here if that one has
+        // fainted: picking once, here, gives the same result (`turn_choice.rs`).
+        None if battle.state.game_type() == GameType::Doubles => None,
         None => {
             return random_target(battle, user, kind, name).map(|target| Err(land(battle, target)));
         }
