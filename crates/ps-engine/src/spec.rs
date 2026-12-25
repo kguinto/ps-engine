@@ -71,7 +71,8 @@ impl GameType {
 pub struct PlayerSpec {
     /// Their name, as shown in the log.
     pub name: String,
-    /// Their team, at most six Pokémon.
+    /// Their team: at least one Pokémon for each place on the field (1 in singles, 2
+    /// in doubles), and at most six.
     pub team: Vec<PokemonSet>,
 }
 

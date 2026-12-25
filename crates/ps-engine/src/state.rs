@@ -168,8 +168,8 @@ impl BattleState {
     /// # Errors
     ///
     /// If the spec asks for something the patch doesn't have, or leaves out
-    /// something the engine needs. Teams that break the regulation's rules aren't
-    /// an error.
+    /// something the engine needs, such as a team too small to fill its places on the
+    /// field. Teams that break the regulation's rules aren't an error.
     pub fn new(spec: &BattleSpec) -> Result<Self, SpecError> {
         let patch = find_patch(spec)?;
         let [p1, p2] = &spec.players;
