@@ -3,7 +3,7 @@
 //! last, and how many times attacks have hit it.
 
 use crate::battle::Battle;
-use crate::{Change, MoveId, MoveResult, PokemonId, TurnHistory};
+use crate::{Change, MoveId, MoveResult, PokemonId, Position, TurnHistory};
 
 impl Battle<'_> {
     /// Sets the PP of one of a Pokémon's moves.
@@ -66,6 +66,28 @@ impl Battle<'_> {
                 from,
                 to,
             });
+        }
+    }
+
+    /// Sets where a Pokémon's last move was aimed.
+    pub(crate) fn write_last_move_target(&mut self, pokemon: PokemonId, to: Option<Position>) {
+        let from = self.state.pokemon(pokemon).last_move_target();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_last_move_target(to);
+            self.trace_change(|battle| Change::LastMoveTarget {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Sets the move used last in the battle.
+    pub(crate) fn write_battle_last_move(&mut self, to: Option<MoveId>) {
+        let from = self.state.last_move;
+        if from != to {
+            self.state.last_move = to;
+            self.trace_change(|_| Change::BattleLastMove { from, to });
         }
     }
 

@@ -26,6 +26,10 @@ impl BattleState {
     ///
     /// If the change can't have come from this state, such as one to a move the Pokémon
     /// doesn't have.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm for each kind of change, which is clearest in one place"
+    )]
     pub fn apply(&mut self, change: &Change) {
         match change {
             Change::Boost {
@@ -100,6 +104,10 @@ impl BattleState {
                 self.pokemon_mut(pokemon.id).set_recorded_speed(*to);
             }
             Change::LastMove { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_last_move(*to),
+            Change::LastMoveTarget { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_last_move_target(*to);
+            }
+            Change::BattleLastMove { to, .. } => self.last_move = *to,
             Change::TurnHistory { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_turn_history(*to);
             }

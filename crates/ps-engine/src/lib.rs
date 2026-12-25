@@ -123,6 +123,7 @@ mod ignored_items;
 mod invulnerability;
 mod item_history;
 mod item_transfer;
+mod last_move;
 mod line_args;
 mod log;
 mod mega;

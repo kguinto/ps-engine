@@ -62,17 +62,26 @@ pub(crate) fn aimed_late(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bo
 ///
 /// Showdown picks the first foe when the move is chosen, and again if that foe has
 /// fainted. The engine picks once, when the move is used, from the foes left then, which
-/// gives the same result under the same name.
+/// gives the same result under the same name. A move used from inside another, as by
+/// Copycat, isn't `chosen`: Showdown picks a foe for it only if `ModifyTarget` doesn't
+/// aim it.
 pub(crate) fn aim(
     battle: &mut Battle<'_>,
     user: PokemonId,
     id: MoveId,
     name: RollId,
+    chosen: bool,
 ) -> Result<Aim, StepError> {
     let kind = MoveTarget::Scripted;
-    let mut target = random_target(battle, user, kind, name)?;
+    let mut target = if chosen {
+        random_target(battle, user, kind, name)?
+    } else {
+        None
+    };
     if let Some(at) = modify_target(battle, user, id)? {
         target = battle.state.at(at);
+    } else if !chosen {
+        target = random_target(battle, user, kind, name)?;
     }
     if target.is_none_or(|target| target.side != user.side && battle.fainted(target)) {
         target = random_target(battle, user, kind, name)?;

@@ -5,7 +5,9 @@
 //! counted as an action, nothing can stop it before it's used, it takes no PP, it isn't
 //! its user's last move, and it sets no Choice lock (the move that called it set any).
 //! It's aimed as a move chosen with no target is, at a foe at random for one aimed at a
-//! single Pokémon, the roll `t3:p1a:crunch:target` (`targets.rs`). Then it goes through
+//! single Pokémon, the roll `t3:p1a:crunch:target` (`targets.rs`), except that a move
+//! aimed its own way, as Comeuppance, is aimed at random only if its own code doesn't
+//! aim it (`scripted_target.rs`). Then it goes through
 //! the same steps as a chosen move from its `ModifyMove` on (`use_move::use_inner`). Its
 //! `move` line ends `[from] move: Sleep Talk`, a foe's Pressure takes PP from the move
 //! that called it, and how it went is its user's result for the turn
@@ -46,7 +48,7 @@ pub(crate) fn use_from(
     // It's the same user, so it ignores abilities just as the move that called it did.
     battle.start_active_move(user, id);
     let next_use = battle.next_use(position, Effect::Move(id).name());
-    let aim = targets::aim(battle, user, id, None, next_use)?;
+    let aim = targets::aim_called(battle, user, id, next_use)?;
     let (usable, _) = use_move::use_inner(battle, usable, user, position, aim, None, false)?;
     battle.used_inside = Some(usable);
     Ok(())
