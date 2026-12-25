@@ -470,6 +470,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "flyingpress" => &flyingpress::EVENTS,
         "freezedry" => &freezedry::EVENTS,
         "gravapple" => &gravapple::EVENTS,
+        "growth" => &growth::EVENTS,
         "knockoff" => &knockoff::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,

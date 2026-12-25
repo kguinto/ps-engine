@@ -5,9 +5,9 @@
 //! abilities that change a Normal move's type, as Aerilate does, which then leave it alone
 //! in weather. Its `onModifyMove` doubles its power then too; here the power is worked
 //! out with the damage instead, by the same weather, which nothing between the two can
-//! change. Cloud Nine hides the weather from both (`effective_weather.rs`), as does
-//! Utility Umbrella from sun and rain in Showdown, and it isn't in Champions; a Pokémon
-//! with Mega Sol would see sun, and isn't ported.
+//! change. Cloud Nine hides the weather from both, and a user with Mega Sol sees sun
+//! whatever the weather (`effective_weather.rs`). Utility Umbrella would hide sun and rain
+//! in Showdown, and it isn't in Champions.
 
 use super::AttackHooks;
 use crate::TypeName;
@@ -19,7 +19,7 @@ use crate::modify_type::ModifyType;
 pub(super) const HOOKS: AttackHooks = AttackHooks {
     power: Some(|battle, hit| {
         let base = hit.usable.data.base_power;
-        Ok(if battle.effective_weather().is_some() {
+        Ok(if battle.weather_for_move().is_some() {
             base * 2
         } else {
             base
@@ -33,7 +33,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     modify_type: Some(ModifyType {
         priority: 0,
         run: |battle, _, usable| {
-            if let Some(weather) = battle.effective_weather() {
+            if let Some(weather) = battle.weather_for_move() {
                 usable.kind = Some(match weather {
                     Weather::SunnyDay => TypeName::Fire,
                     Weather::RainDance => TypeName::Water,

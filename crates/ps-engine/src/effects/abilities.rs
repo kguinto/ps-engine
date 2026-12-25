@@ -92,6 +92,7 @@ mod magician;
 mod magmaarmor;
 mod marvelscale;
 mod megalauncher;
+mod megasol;
 mod merciless;
 mod minus;
 mod mirrorarmor;
@@ -307,6 +308,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "magmaarmor" => magmaarmor::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "megalauncher" => megalauncher::HOOKS,
+        "megasol" => megasol::HOOKS,
         "merciless" => merciless::HOOKS,
         "minus" => minus::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,

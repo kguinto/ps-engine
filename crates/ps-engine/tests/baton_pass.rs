@@ -1,6 +1,6 @@
 //! Baton Pass, Shed Tail, Ingrain and Growth: passing stat stages and conditions on to
 //! the Pokémon that comes in, Shed Tail's checks, Ingrain's healing, trap and hold on the
-//! ground, and Growth stopping in harsh sunlight.
+//! ground, and Growth's stronger boosts in harsh sunlight.
 //!
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
@@ -300,7 +300,7 @@ fn shed_tail_fails_weak_at_half_its_hp_rounded_up_or_less() {
 }
 
 #[test]
-fn growth_raises_by_one_but_stops_as_unported_in_harsh_sunlight() {
+fn growth_raises_by_one_or_by_two_in_harsh_sunlight() {
     let team = || vec![set("venusaur", &["growth"]), set("snorlax", &["nastyplot"])];
     let plain = turn(&started(team(), foes()), 0, None);
     assert_eq!(plain.state.pokemon(red(0)).boosts().atk, 1);
@@ -309,17 +309,7 @@ fn growth_raises_by_one_but_stops_as_unported_in_harsh_sunlight() {
     let mut torkoal = set("torkoal", &["nastyplot"]);
     torkoal.ability = AbilityId::new("drought").unwrap();
     let sunny = started(team(), vec![torkoal, set("machamp", &["nastyplot"])]);
-    let stopped = step(
-        &sunny,
-        &Choices {
-            p1: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
-            p2: Some(SideChoice::Slots(vec![using(0, None), using(0, None)])),
-        },
-        Rolls::likeliest(),
-    )
-    .map_err(|stopped| stopped.error);
-    assert!(
-        matches!(stopped, Err(StepError::Unported(ref what)) if what == "Growth in harsh sunlight"),
-        "{stopped:?}"
-    );
+    let sunlit = turn(&sunny, 0, None);
+    assert_eq!(sunlit.state.pokemon(red(0)).boosts().atk, 2);
+    assert_eq!(sunlit.state.pokemon(red(0)).boosts().spa, 2);
 }
