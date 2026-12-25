@@ -24,10 +24,12 @@
 //!
 //! While the move's own condition is there, moves aimed at its holder miss it, as the
 //! first of the steps that decide which targets a move reaches (`hit_steps.rs`), through
-//! the `Invulnerability` event (`invulnerability.rs`): Bounce is reached only by a few
-//! moves, Phantom Force by none, unless No Guard lets the move through. Terrains don't
-//! heal it or keep a status off it (`conditions/terrain.rs`, `status_guards.rs`).
-//! Gravity brings down a Pokémon in the middle of Bounce (`moves/gravity.rs`).
+//! the `Invulnerability` event (`invulnerability.rs`): Bounce and Dig are reached only by
+//! a few moves, Phantom Force by none, unless No Guard or Lock-On lets the move through.
+//! Dig's holder also takes twice the damage from the moves that reach it, and isn't hurt
+//! by the sandstorm. Terrains don't heal it or keep a status off it
+//! (`conditions/terrain.rs`, `status_guards.rs`). Gravity brings down a Pokémon in the
+//! middle of Bounce (`moves/gravity.rs`).
 //!
 //! A strike stopped before it's used, as by paralysis, ends `twoturnmove`
 //! (`onMoveAborted`, its hook table's entry for the `MoveAborted` event,
@@ -36,16 +38,19 @@
 //! settles the tie with `t3:p1a:phantomforce:move-aborted:effect-order`. Its order changes
 //! nothing seen, as Charge only ends after an Electric move, but it uses a random number.
 //!
-//! It also holds the state structs [`Bounce`], [`PhantomForce`] and [`TwoTurnMove`],
-//! which the matching variants of [`Volatile`](crate::conditions::Volatile) wrap.
+//! It also holds the state structs [`Bounce`], [`Dig`], [`PhantomForce`] and
+//! [`TwoTurnMove`], which the matching variants of [`Volatile`](crate::conditions::Volatile)
+//! wrap.
 
 use crate::Visibility;
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, Volatile};
-use crate::effects::Hooks;
+use crate::effects::{Hooks, ModifyDamage};
 use crate::invulnerability::{Invulnerability, Reach};
 use crate::move_aborted::MoveAborted;
 use crate::moves::AttackHooks;
+use crate::status_immunity::{Immunity, ImmunityTo};
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, Locked, MoveId, Pokemon, PokemonId, Position, StepError, Tag};
 use serde::{Deserialize, Serialize};
@@ -95,6 +100,7 @@ fn end(battle: &mut Battle<'_>, bearer: Bearer, _: Effect) {
 
 fn remove_own(battle: &mut Battle<'_>, holder: PokemonId) {
     battle.remove_condition(At::Volatile(holder, "bounce"));
+    battle.remove_condition(At::Volatile(holder, "dig"));
     battle.remove_condition(At::Volatile(holder, "phantomforce"));
 }
 
@@ -102,6 +108,7 @@ fn remove_own(battle: &mut Battle<'_>, holder: PokemonId) {
 fn own(id: MoveId) -> Volatile {
     match id.as_str() {
         "bounce" => Volatile::Bounce(Bounce {}),
+        "dig" => Volatile::Dig(Dig {}),
         "phantomforce" => Volatile::PhantomForce(PhantomForce {}),
         other => unreachable!("{other} isn't a two-turn move the engine has"),
     }
@@ -169,7 +176,9 @@ pub(crate) fn aimed_at(pokemon: &Pokemon) -> Option<Position> {
 /// `isSemiInvulnerable`.
 pub(crate) fn semi_invulnerable(pokemon: &Pokemon) -> bool {
     let volatiles = pokemon.volatiles();
-    volatiles.get::<Bounce>().is_some() || volatiles.get::<PhantomForce>().is_some()
+    volatiles.get::<Bounce>().is_some()
+        || volatiles.get::<Dig>().is_some()
+        || volatiles.get::<PhantomForce>().is_some()
 }
 
 /// What Bounce's condition does at the moments the event runner runs: its holder dodges
@@ -189,6 +198,37 @@ pub(crate) const BOUNCE_EVENTS: Hooks = Hooks {
             ];
             Ok((!REACH_THE_SKY.contains(&id.as_str())).then_some(Reach::Dodged))
         },
+    }),
+    ..Hooks::NONE
+};
+
+/// The moves that reach a Pokémon in the middle of Dig, and do twice the damage to it.
+const REACH_UNDERGROUND: [&str; 2] = ["earthquake", "magnitude"];
+
+/// What Dig's condition does at the moments the event runner runs: its holder dodges
+/// every move but those that reach underground (`onInvulnerability`,
+/// `invulnerability.rs`), which do twice the damage to it, as a final modifier
+/// (`onSourceModifyDamage`, `damage/final_modifiers.rs`), and the sandstorm doesn't hurt
+/// it (`onImmunity`, `status_immunity.rs`). Showdown's immunity to hail too isn't needed,
+/// as Champions has no hail.
+pub(crate) const DIG_EVENTS: Hooks = Hooks {
+    invulnerability: Some(Invulnerability {
+        priority: 0,
+        run: |_, _, _, _, id| {
+            Ok((!REACH_UNDERGROUND.contains(&id.as_str())).then_some(Reach::Dodged))
+        },
+    }),
+    source_modify_damage: Some(ModifyDamage {
+        priority: 0,
+        run: |_, _, hit, _| {
+            Ok(REACH_UNDERGROUND
+                .contains(&hit.usable.id.as_str())
+                .then_some(Modifier::DOUBLE))
+        },
+    }),
+    immunity: Some(Immunity {
+        priority: 0,
+        run: |_, _, _, to| to == ImmunityTo::Sandstorm,
     }),
     ..Hooks::NONE
 };
@@ -225,6 +265,10 @@ pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
 /// Bounce's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bounce {}
+
+/// Dig's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dig {}
 
 /// Phantom Force's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

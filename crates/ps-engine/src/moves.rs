@@ -53,6 +53,7 @@ pub(crate) mod imprison;
 pub(crate) mod ingrain;
 mod lastresort;
 pub(crate) mod lightscreen;
+pub(crate) mod lockon;
 pub(crate) mod magnetrise;
 mod meanlook;
 mod partingshot;
@@ -222,6 +223,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
         "lightscreen" => lightscreen::HOOKS,
+        "lockon" => lockon::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,
         "partingshot" => partingshot::HOOKS,
@@ -253,7 +255,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 /// What a ported attack does beyond its data, or `None` if it has no code in Showdown.
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
-        "bounce" | "phantomforce" => crate::two_turn::HOOKS,
+        "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
         "direclaw" => direclaw::HOOKS,

@@ -18,6 +18,7 @@ use super::ConditionKind;
 use super::ConditionState;
 use super::Confusion;
 use super::Counter;
+use super::Dig;
 use super::Disable;
 use super::DragonCheer;
 use super::Endure;
@@ -27,6 +28,7 @@ use super::Gem;
 use super::HelpingHand;
 use super::Imprison;
 use super::Ingrain;
+use super::LockOn;
 use super::MagnetRise;
 use super::Metronome;
 use super::MustRecharge;
@@ -62,6 +64,7 @@ use crate::moves::endure;
 use crate::moves::helpinghand;
 use crate::moves::imprison;
 use crate::moves::ingrain;
+use crate::moves::lockon;
 use crate::moves::magnetrise;
 use crate::moves::perishsong;
 use crate::moves::protect;
@@ -88,6 +91,8 @@ pub enum Volatile {
     /// It chose Counter, and notes the last physical attack by a foe that hurt it this
     /// turn.
     Counter(Counter),
+    /// It's underground in the middle of Dig, and most moves miss it.
+    Dig(Dig),
     /// Disable, which stops its holder using the move it used last.
     Disable(Disable),
     /// Dragon Cheer, which raises its holder's critical-hit stage.
@@ -107,6 +112,8 @@ pub enum Volatile {
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
+    /// It used Lock-On: its next move against the Pokémon it locked on to can't miss.
+    LockOn(LockOn),
     /// It used Magnet Rise, and floats off the ground.
     MagnetRise(MagnetRise),
     /// Its Metronome item's count of the times it used the same move in a row.
@@ -157,6 +164,7 @@ impl Volatile {
             Self::Confusion(_) => &confusion::EVENTS,
             Self::Counter(_) => &counter::COUNTER_EVENTS,
             Self::MirrorCoat(_) => &counter::MIRROR_COAT_EVENTS,
+            Self::Dig(_) => &two_turn::DIG_EVENTS,
             Self::Disable(_) => &disable::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
@@ -165,6 +173,7 @@ impl Volatile {
             Self::HelpingHand(_) => &helpinghand::EVENTS,
             Self::Imprison(_) => &imprison::EVENTS,
             Self::Ingrain(_) => &ingrain::EVENTS,
+            Self::LockOn(_) => &lockon::EVENTS,
             Self::Metronome(_) => &metronome::EVENTS,
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
@@ -182,7 +191,7 @@ impl Volatile {
 
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
-            Self::Bounce(_) | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,
+            Self::Bounce(_) | Self::Dig(_) | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,
             Self::Charge(_) => &charge::CONDITION,
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
@@ -198,6 +207,7 @@ impl Volatile {
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
+            Self::LockOn(_) => &lockon::CONDITION,
             Self::PartiallyTrapped(_) => &partiallytrapped::HOOKS,
             Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
@@ -224,6 +234,7 @@ impl ConditionKind for Volatile {
             Self::ChoiceLock(_) => "choicelock",
             Self::Confusion(_) => "confusion",
             Self::Counter(_) => "counter",
+            Self::Dig(_) => "dig",
             Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
             Self::Endure(_) => "endure",
@@ -234,6 +245,7 @@ impl ConditionKind for Volatile {
             Self::Imprison(_) => "imprison",
             Self::Metronome(_) => "metronome",
             Self::Ingrain(_) => "ingrain",
+            Self::LockOn(_) => "lockon",
             Self::PartiallyTrapped(_) => "partiallytrapped",
             Self::MagnetRise(_) => "magnetrise",
             Self::MirrorCoat(_) => "mirrorcoat",
@@ -273,12 +285,14 @@ impl ConditionKind for Volatile {
             | Self::Charge(_)
             | Self::ChillyReception(_)
             | Self::Counter(_)
+            | Self::Dig(_)
             | Self::Disable(_)
             | Self::DragonCheer(_)
             | Self::Endure(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
+            | Self::LockOn(_)
             | Self::MagnetRise(_)
             | Self::MirrorCoat(_)
             | Self::PerishSong(_)
@@ -328,6 +342,7 @@ states!(
     ChillyReception,
     ChoiceLock,
     Confusion,
+    Dig,
     Disable,
     DragonCheer,
     Endure,
@@ -337,6 +352,7 @@ states!(
     HelpingHand,
     Imprison,
     Ingrain,
+    LockOn,
     MagnetRise,
     Metronome,
     MustRecharge,
@@ -406,6 +422,13 @@ mod tests {
                 },
             }),
             Volatile::Trapper(Trapper {}),
+            Volatile::Dig(Dig {}),
+            Volatile::LockOn(LockOn {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 1,
+                },
+            }),
             Volatile::PhantomForce(PhantomForce {}),
             Volatile::TwoTurnMove(TwoTurnMove {
                 move_id: lock,

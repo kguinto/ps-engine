@@ -13,13 +13,13 @@
 //! Bounce can make the target dodge it (`two_turn.rs`). Showdown doesn't shuffle that
 //! event's ties, so two holders make no roll there.
 
-use crate::accuracy::AnyAccuracy;
+use crate::accuracy::AccuracyCheck;
 use crate::effects::Hooks;
 use crate::invulnerability::{Invulnerability, Reach};
 use crate::trace::Bearer;
 
 pub(super) const HOOKS: Hooks = Hooks {
-    any_accuracy: Some(AnyAccuracy {
+    any_accuracy: Some(AccuracyCheck {
         priority: 0,
         run: |_, holder, user, target| {
             Ok(matches!(holder, Bearer::Pokemon(holder) if holder == user || holder == target))
