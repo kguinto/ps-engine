@@ -12,8 +12,10 @@
 //! `move_aborted.rs`). Otherwise it lasts while its
 //! holder is on the field.
 //!
-//! Electromorphosis and Wind Power start it too, and say so differently; neither is
-//! ported.
+//! Electromorphosis starts it too, as its holder is hurt by an attack
+//! ([`start_from_ability`]), naming the attack and the ability:
+//! `-start|p1a: Bellibolt|Charge|Dragon Claw|[from] ability: Electromorphosis`. Wind
+//! Power would too, but isn't ported.
 //!
 //! It also holds the state struct [`Charge`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -26,7 +28,7 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hooks};
 use crate::move_aborted::MoveAborted;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, TypeName};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag, TypeName};
 use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond doubling power: it lasts until it's used up.
@@ -95,6 +97,50 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         Ok(true)
     },
 };
+
+/// Starts the condition on `holder` from an ability, as Showdown's `addVolatile`: not on
+/// a holder with no HP left, and as `onRestart` if it's there already, which only says
+/// so again. Otherwise effects may refuse it first (`TryAddVolatile`, `status_guards.rs`).
+/// Either way the line names the move `by` that set it off, used by `source`, and the
+/// ability.
+///
+/// # Errors
+///
+/// If an effect that may refuse it returns one, or a roll for their order can't be made.
+pub(crate) fn start_from_ability(
+    battle: &mut Battle<'_>,
+    holder: PokemonId,
+    ability: Effect,
+    source: PokemonId,
+    by: MoveId,
+) -> Result<(), StepError> {
+    if battle.state.pokemon(holder).hp() == 0 {
+        return Ok(());
+    }
+    let there = battle
+        .state
+        .pokemon(holder)
+        .volatiles()
+        .get::<Charge>()
+        .is_some();
+    if !there {
+        if battle
+            .volatile_refused(holder, "charge", source, ability)?
+            .is_some()
+        {
+            return Ok(());
+        }
+        battle.start_volatile(holder, Volatile::Charge(Charge {}), None);
+    }
+    let args = vec![
+        battle.pokemon_arg(holder),
+        Arg::BareEffect(effect()),
+        Arg::BareEffect(Effect::Move(by)),
+        Arg::from_effect(ability),
+    ];
+    battle.add(LineKind::VolatileStart, args);
+    Ok(())
+}
 
 /// Whether a move uses up Charge: an Electric move other than Charge itself.
 fn uses_up(battle: &Battle<'_>, id: MoveId) -> bool {

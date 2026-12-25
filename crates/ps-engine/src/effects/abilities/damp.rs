@@ -18,16 +18,17 @@
 //! Damp is breakable, so a move whose user has Mold Breaker ignores it
 //! (`broken_abilities.rs`), and Explosion goes off.
 //!
-//! Damp's `onAnyDamage`, which stops the damage Aftermath does, isn't needed: Aftermath
-//! isn't ported, so a battle with it stops before it could act. Porting Aftermath means
-//! asking Damp there.
+//! While its holder is on the field, it also stops the damage Aftermath does to anyone
+//! (Showdown's `onAnyDamage`, at priority 0, through the event runner in `changes.rs`),
+//! with no line.
 
-use crate::effects::Hooks;
+use crate::effects::{Damage, Hooks};
 use crate::trace::Bearer;
 use crate::try_move::TryMove;
 use crate::{AbilityId, Arg, Effect, LineKind, Tag};
 
-/// What it does: it stops a move that blows its user up, whoever uses it.
+/// What it does: it stops a move that blows its user up, whoever uses it, and
+/// Aftermath's damage.
 pub(super) const HOOKS: Hooks = Hooks {
     any_try_move: Some(TryMove {
         priority: 0,
@@ -49,6 +50,13 @@ pub(super) const HOOKS: Hooks = Hooks {
             ];
             battle.add(LineKind::Cant, args);
             Ok(false)
+        },
+    }),
+    any_damage: Some(Damage {
+        priority: 0,
+        run: |_, _, amount, cause| {
+            let aftermath = Effect::Ability(AbilityId::new("aftermath").expect("an ability"));
+            Ok((cause != Some(aftermath)).then_some(amount))
         },
     }),
     ..Hooks::NONE

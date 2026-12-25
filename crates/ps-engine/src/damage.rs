@@ -73,6 +73,12 @@ pub(crate) struct Hit<'a> {
     pub moment: EffectMoment,
     /// Which use of the move this is in the turn.
     pub occurrence: u8,
+    /// The HP the move's earlier hits took from all their targets: Showdown's
+    /// `totalDamage` as this hit lands, which Innards Out adds to its own.
+    pub earlier_damage: u32,
+    /// Whether it's Dragon Darts hitting each of two targets once: Showdown's
+    /// `smartTarget` (`smart_target.rs`).
+    pub smart: bool,
 }
 
 impl Hit<'_> {
@@ -201,6 +207,18 @@ fn crit(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<boo
     battle.dice.chance(name, 1, odds)
 }
 
+/// The hit's type effectiveness in steps, 1 for super effective and -1 for resisted:
+/// Showdown's `typeMod`. Every type takes a typeless move normally, and an Iron Ball can
+/// make every type take a Ground move normally.
+pub(crate) fn effectiveness(battle: &Battle<'_>, hit: &Hit<'_>) -> i8 {
+    let target_types = battle.state.pokemon(hit.target).types();
+    hit.kind()
+        .filter(|&kind| !effects::makes_neutral(battle, kind, hit.target))
+        .map_or(0, |kind| {
+            type_chart::effectiveness(battle.patch, kind, target_types).clamp(-6, 6)
+        })
+}
+
 /// Champions' `modifyDamage`: the steps after the base damage, writing what Showdown
 /// writes on the way.
 fn modify(
@@ -248,14 +266,7 @@ fn modify(
         calculation.push(Step::new("stab", Some(damage), damage));
     }
 
-    let target_types = battle.state.pokemon(hit.target).types().to_vec();
-    // Every type takes a typeless move normally, and an Iron Ball can make every type
-    // take a Ground move normally.
-    let steps = kind
-        .filter(|&kind| !effects::makes_neutral(battle, kind, hit.target))
-        .map_or(0, |kind| {
-            type_chart::effectiveness(battle.patch, kind, &target_types).clamp(-6, 6)
-        });
+    let steps = effectiveness(battle, hit);
     let target = battle.pokemon_arg(hit.target);
     let before = damage;
     if steps > 0 {

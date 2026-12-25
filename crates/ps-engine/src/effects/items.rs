@@ -19,10 +19,12 @@ mod metronome;
 mod normalgem;
 mod quickclaw;
 mod resistberries;
+mod rockyhelmet;
 mod scopelens;
 mod shellbell;
 mod silkscarf;
 mod sitrusberry;
+mod weaknesspolicy;
 mod whiteherb;
 mod widelens;
 
@@ -50,10 +52,12 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "lightclay" => lightclay::HOOKS,
         "normalgem" => normalgem::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
+        "rockyhelmet" => rockyhelmet::HOOKS,
         "scopelens" => scopelens::HOOKS,
         "shellbell" => shellbell::HOOKS,
         "silkscarf" => silkscarf::HOOKS,
         "sitrusberry" => sitrusberry::HOOKS,
+        "weaknesspolicy" => weaknesspolicy::HOOKS,
         "whiteherb" => whiteherb::HOOKS,
         "widelens" => widelens::HOOKS,
         _ => return resistberries::hooks(id).or_else(|| megastones::hooks(id)),
