@@ -271,6 +271,10 @@ pub(crate) struct Hooks {
     /// The Speed of its holder, or for a side's condition of a Pokémon on its side, is
     /// worked out: Showdown's `onModifySpe`, run by the event runner (`speed.rs`).
     pub modify_spe: Option<crate::speed::ModifySpe>,
+    /// The Pokémon the event is asked about may have lost half its HP: Showdown's
+    /// `onEmergencyExit`, run by the event runner (`emergency_exit.rs`), called with
+    /// that Pokémon and its HP before.
+    pub emergency_exit: Option<crate::emergency_exit::EmergencyExit>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -526,6 +530,7 @@ impl Hooks {
         immunity: None,
         prepare_hit: None,
         modify_spe: None,
+        emergency_exit: None,
     };
 }
 

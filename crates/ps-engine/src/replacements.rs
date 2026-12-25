@@ -102,13 +102,20 @@ pub(crate) fn play(
         return Ok(());
     }
     let queue = rest.filter(|rest| !rest.turn_ended).map(|rest| rest.queue);
-    if emergency_exit::after_switch_in(battle, &before, queue.clone())? {
+    // With nothing left of the turn, Showdown marks the fainted to be replaced before
+    // the `EmergencyExit` event.
+    let fainted = if queue.is_none() {
+        battle.mark_for_replacement()
+    } else {
+        None
+    };
+    if emergency_exit::after_switch_in(battle, &before, queue.clone(), fainted.is_some())? {
         return Ok(());
     }
     if let Some(queue) = queue {
         return turn::play_queue(battle, queue);
     }
-    if let Some(slots) = battle.mark_for_replacement() {
+    if let Some(slots) = fainted {
         battle.state.progress = Progress::Switch(slots);
         return Ok(());
     }

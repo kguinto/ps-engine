@@ -71,7 +71,8 @@ impl GameType {
 pub struct PlayerSpec {
     /// Their name, as shown in the log.
     pub name: String,
-    /// Their team, at most six Pokémon.
+    /// Their team: at least one Pokémon for each place on the field (1 in singles, 2
+    /// in doubles), and at most six.
     pub team: Vec<PokemonSet>,
 }
 
@@ -115,12 +116,15 @@ pub enum SpecError {
         /// The patch.
         patch: PatchId,
     },
-    /// A team has no Pokémon, or more than six.
+    /// A team has fewer Pokémon than its side has places on the field, or more than
+    /// six. Showdown can't start a battle with an empty place.
     TeamSize {
         /// The player, from 1.
         player: usize,
         /// How many it has.
         size: usize,
+        /// The fewest it can have: one for each place on the field.
+        min: usize,
     },
     /// Something is wrong with one Pokémon.
     Pokemon {
@@ -157,8 +161,11 @@ impl fmt::Display for SpecError {
             Self::NotPlayed { regulation, patch } => {
                 write!(f, "regulation {regulation} isn't played in patch {patch}")
             }
-            Self::TeamSize { player, size } => {
-                write!(f, "player {player} has {size} Pokémon; a team has 1 to 6")
+            Self::TeamSize { player, size, min } => {
+                write!(
+                    f,
+                    "player {player} has {size} Pokémon; a team has {min} to 6"
+                )
             }
             Self::Pokemon { id, problem } => {
                 write!(f, "{}'s Pokémon {}: {problem}", id.side, id.index + 1)
