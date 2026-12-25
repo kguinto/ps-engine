@@ -1,6 +1,6 @@
 //! Static: three times in ten, paralyzes an attacker that makes contact with its holder.
 //!
-//! It works as Flame Body does (`flamebody.rs`), with paralysis for the burn: it rolls
+//! It works as Flame Body does (`contact_status.rs`), with paralysis for the burn: it rolls
 //! whenever a contact move hurts its holder, even if the attacker can't be paralyzed,
 //! then tries to paralyze the attacker, as Showdown's `trySetStatus`:
 //! `-status|p1a: Garchomp|par|[from] ability: Static|[of] p2a: Pikachu`. The roll is
@@ -14,7 +14,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         order: None,
         run: |battle, holder, hit, _| {
             let ability = Effect::Ability(AbilityId::new("static").expect("an ability"));
-            super::status_on_contact(battle, holder, hit, ability, StatusId::Par)
+            super::contact_status::give(battle, holder, hit.user, hit, ability, StatusId::Par)
         },
     }),
     ..Hooks::NONE

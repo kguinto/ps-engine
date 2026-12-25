@@ -264,6 +264,8 @@ pub enum Handler {
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
     DamagingHit,
+    /// An attack by the effect's holder hurt a target: `onSourceDamagingHit`.
+    SourceDamagingHit,
     /// A move reached none of its targets: `onMoveFail`.
     MoveFail,
     /// A check for effects waiting to act, after each action: `onUpdate`.
@@ -447,6 +449,7 @@ impl Handler {
             Self::TryHit => "onTryHit",
             Self::Hit => "onHit",
             Self::DamagingHit => "onDamagingHit",
+            Self::SourceDamagingHit => "onSourceDamagingHit",
             Self::MoveFail => "onMoveFail",
             Self::Update => "onUpdate",
             Self::TryBoost => "onTryBoost",

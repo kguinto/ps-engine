@@ -8,6 +8,7 @@ mod blaze;
 mod chlorophyll;
 mod clearbody;
 mod compoundeyes;
+mod contact_status;
 mod corrosion;
 mod cursedbody;
 mod damp;
@@ -15,6 +16,7 @@ mod disguise;
 mod dragonsmaw;
 mod drizzle;
 mod drought;
+mod effectspore;
 mod electricsurge;
 mod electromorphosis;
 mod emergencyexit;
@@ -55,6 +57,8 @@ mod noguard;
 mod overgrow;
 mod parentalbond;
 mod plus;
+mod poisonpoint;
+mod poisontouch;
 mod prankster;
 mod pressure;
 mod psychicsurge;
@@ -105,6 +109,7 @@ mod thermalexchange;
 mod thickfat;
 mod torrent;
 mod toughclaws;
+mod toxicboost;
 mod trace;
 mod transistor;
 mod turboblaze;
@@ -128,10 +133,7 @@ use crate::damage::Hit;
 use crate::stat_changes::Attempt;
 use crate::status_immunity::{Immunity, ImmunityTo};
 use crate::try_hit::MoveAtTarget;
-use crate::{
-    AbilityId, Arg, BoostStat, Effect, EffectMoment, LineKind, Moment, PokemonId, Question, RollId,
-    RollTarget, StatusId, StepError, TypeName,
-};
+use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, TypeName};
 use ps_data::MoveFlag;
 
 /// What an ability does, or `None` if it isn't ported.
@@ -156,6 +158,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
+        "effectspore" => effectspore::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "electromorphosis" => electromorphosis::HOOKS,
         "emergencyexit" => emergencyexit::HOOKS,
@@ -196,6 +199,8 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "overgrow" => overgrow::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
         "plus" => plus::HOOKS,
+        "poisonpoint" => poisonpoint::HOOKS,
+        "poisontouch" => poisontouch::HOOKS,
         "prankster" => prankster::HOOKS,
         "pressure" => pressure::HOOKS,
         "psychicsurge" => psychicsurge::HOOKS,
@@ -246,6 +251,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "thickfat" => thickfat::HOOKS,
         "torrent" => torrent::HOOKS,
         "toughclaws" => toughclaws::HOOKS,
+        "toxicboost" => toxicboost::HOOKS,
         "trace" => trace::HOOKS,
         "transistor" => transistor::HOOKS,
         "turboblaze" => turboblaze::HOOKS,
@@ -358,44 +364,6 @@ fn raise_special_attack(
     ability: Effect,
 ) -> Result<bool, StepError> {
     battle.boost(holder, &[(BoostStat::Spa, 1)], Some(user), ability, false)
-}
-
-/// Flame Body's and Static's reaction to being hurt by a contact move: three times in
-/// ten, it tries to give the attacker a status, named after the ability and its holder.
-/// It rolls whenever a contact move hurts its holder, even if the attacker can't take
-/// the status: `t3:p2a:static:p1a:activates`. Protective Pads would stop it, but no
-/// item that does is ported.
-fn status_on_contact(
-    battle: &mut Battle<'_>,
-    holder: PokemonId,
-    hit: &Hit<'_>,
-    ability: Effect,
-    status: StatusId,
-) -> Result<(), StepError> {
-    if !hit.usable.data.flags.contains(&MoveFlag::Contact) {
-        return Ok(());
-    }
-    let Some(position) = battle.state.position(holder) else {
-        return Ok(());
-    };
-    let name = ability.name();
-    let occurrence = battle.count_use(position, name);
-    let id = RollId {
-        turn: battle.state.turn(),
-        moment: Moment::Effect(EffectMoment {
-            user: position,
-            effect: name,
-            target: battle.state.position(hit.user).map(RollTarget::Position),
-            hit: None,
-            stage: None,
-        }),
-        occurrence,
-        question: Question::Activates,
-    };
-    if battle.dice.chance(id, 3, 10)? {
-        battle.try_set_status(hit.user, status, holder, ability)?;
-    }
-    Ok(())
 }
 
 /// The reaction of Justified, Rattled, Stamina, Thermal Exchange and Water Compaction to
