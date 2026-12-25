@@ -1,0 +1,115 @@
+{
+  "about": "Mirror Herb and a foe's Adrenaline Orb at the same Speed react to Intimidate in either order, and the herb copies the orb's raise",
+  "subjects": ["item:mirrorherb", "item:adrenalineorb"],
+  "expect": [
+    "|-enditem|p2a: Snorlax|Adrenaline Orb",
+    "|-boost|p2a: Snorlax|spe|1|[from] item: Adrenaline Orb",
+    "|-enditem|p1b: Snorlax|Mirror Herb",
+    "|-boost|p1b: Snorlax|spe|1|[from] item: Mirror Herb"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gyarados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "intimidate",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "mirrorherb",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "adrenalineorb",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "machamp",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "protect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

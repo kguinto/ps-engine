@@ -22,6 +22,7 @@
 
 use crate::attacked_by::Attacker;
 use crate::conditions::{ConditionValue, StartOrder, Status};
+use crate::copied_boosts::ItemState;
 use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
 use crate::reveal::Revealed;
 use crate::trace::Holder;
@@ -199,6 +200,15 @@ pub enum Change {
         from: AbilityState,
         /// After.
         to: AbilityState,
+    },
+    /// What a Pokémon's item keeps of its own: Showdown's `itemState`.
+    ItemState {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: ItemState,
+        /// After.
+        to: ItemState,
     },
     /// An item was lost without being used, as when an Air Balloon pops or a move takes
     /// it.
@@ -443,6 +453,7 @@ impl Change {
             | Self::Lineup { .. }
             | Self::Revealed { .. } => Visibility::Player,
             Self::AbilityState { .. }
+            | Self::ItemState { .. }
             | Self::ItemHistory { .. }
             | Self::SyrupTriggered { .. }
             | Self::BondTriggered { .. }

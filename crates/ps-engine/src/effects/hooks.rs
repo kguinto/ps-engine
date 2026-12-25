@@ -113,6 +113,10 @@ pub(crate) struct Hooks {
     /// Its holder's stats have just been changed, or asked to: Showdown's
     /// `onAfterBoost` (`stat_changes.rs`).
     pub after_boost: Option<AfterBoost>,
+    /// A foe's stats have just been changed, or asked to: Showdown's `onFoeAfterBoost`,
+    /// run in the same event as [`Hooks::after_boost`] (`after_boost.rs`), as Mirror
+    /// Herb notes a foe's raise. Called with the holder and the foe's change.
+    pub foe_after_boost: Option<AfterBoost>,
     /// Its holder's stats are about to change, before the change is capped: Showdown's
     /// `onChangeBoost`, which can turn or double it, as Contrary and Simple do
     /// (`stat_changes.rs`).
@@ -381,6 +385,7 @@ impl Hooks {
         source_damaging_hit: None,
         try_boost: None,
         after_boost: None,
+        foe_after_boost: None,
         change_boost: None,
         after_each_boost: None,
         any_modify_boost: None,
