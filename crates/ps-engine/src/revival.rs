@@ -128,8 +128,9 @@ fn come_back(
 /// the slots that aren't asked to reach the user's, so `switch 3` alone answers for
 /// either slot, and `switch 3, pass` from the left or `pass, switch 3` from the right
 /// name the other slot too. Once the user's slot is answered, only `pass` can follow, for
-/// a slot after it. `default` answers for every slot left. The user's slot can pass
-/// only when the side has no one on the bench to bring in, as in any switch request.
+/// a slot after it. `default` answers for every slot left, so it ends the list: anything
+/// after it is refused. The user's slot can pass only when the side has no one on the
+/// bench to bring in, as in any switch request.
 fn read(
     battle: &Battle<'_>,
     rest: &RestOfTurn,
