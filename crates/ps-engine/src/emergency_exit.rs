@@ -6,16 +6,20 @@
 //! (`runSwitch`), for the Pokémon whose action it is, with its HP before entry hazards;
 //! at the end of the turn, for everyone on the field, with their HP before it; and after
 //! various kinds of damage in a move. The engine has the first two. For the others, it
-//! notes each holder whose HP falls past half (`changes.rs`), and a step stops with an
-//! error naming the ability at the end of the action, unless one of the checks here has
-//! looked at that Pokémon since. So a battle never goes on as though the ability were
-//! missing, though it may stop where Showdown wouldn't have used it, as after a Sheer
+//! notes each Pokémon with a handler for the event whose HP falls past half
+//! (`changes.rs`), and a step stops with an error naming that handler's effect at the
+//! end of the action, unless the event has been run for that Pokémon since. So a battle
+//! never goes on as though the effect were missing, though it may stop where Showdown wouldn't have used it, as after a Sheer
 //! Force attack, or when a Sitrus Berry has healed it back above half in time.
 //!
-//! The check needs its holder to have HP, at most half of it now and more than half
-//! before, a Pokémon to bring in, and no other switch out waiting. If it passes, every
-//! other Pokémon's mark to switch out is cleared, which the engine has nothing to clear
-//! for at these places, and the holder is marked: `-activate` with the ability.
+//! The event runs through the event runner (`event_runner.rs`), as Showdown's `runEvent`:
+//! the Pokémon's own effects, its side's conditions and the field's, each from its hook
+//! table ([`Hooks::emergency_exit`]), called with the Pokémon and its HP before. Only
+//! Emergency Exit answers it among the effects ported (`effects/abilities/`), and a
+//! Pokémon has one ability, so nothing can tie and the event has no roll name
+//! ([`Battle::run_untied_event`]); Showdown's `onAllyEmergencyExit`, `onFoeEmergencyExit`
+//! and `onAnyEmergencyExit` aren't given by any effect in Champions. A handler that marks
+//! its holder to switch out says so.
 //!
 //! Showdown asks for the switch at the end of the action, as for U-turn: after Pursuit's
 //! chance, with its check for waiting effects (`Update`), the holder's player chooses
@@ -28,118 +32,163 @@
 //!
 //! When several Pokémon come in together, as replacements do, Showdown runs one
 //! switch-in action for all of them, and checks only the first: the others are passed
-//! over. At the end of the turn, a holder's mark clears those of fainted Pokémon, which
-//! are asked for again once the holder is replaced.
+//! over.
+//!
+//! Champions' Emergency Exit, unlike the main games', doesn't clear other Pokémon's marks
+//! to switch out. So when nothing is left of the turn, and Showdown has marked fainted
+//! Pokémon to be replaced before the event, or when two holders leave at the end of the
+//! turn, Showdown asks for all of them in one request. The engine doesn't yet, and stops
+//! with an error there.
+
+use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use crate::battle::Battle;
+use crate::effects::{self, Hooks};
+use crate::event_runner;
 use crate::state::{Progress, RestOfTurn, SwitchCause, TurnQueue};
-use crate::trace::Bearer;
-use crate::{AbilityId, Arg, Effect, Handler, PokemonId, Slot, StepError};
+use crate::{Effect, Handler, PokemonId, Slot, StepError};
 
-/// Emergency Exit.
-fn ability() -> AbilityId {
-    AbilityId::new("emergencyexit").expect("Emergency Exit is an ability")
-}
+/// What an effect does when a Pokémon may have lost half its HP, called with that
+/// Pokémon and its HP before. It says whether it marked the Pokémon to switch out.
+/// Showdown gives no `EmergencyExit` handler a priority, so every one has 0.
+pub(crate) type EmergencyExit = fn(&mut Battle<'_>, PokemonId, u16) -> Result<bool, StepError>;
 
 impl Battle<'_> {
-    /// Notes a Pokémon with Emergency Exit whose HP has fallen from above half to half
-    /// or below, for a check to look at by the end of the action.
+    /// Notes a Pokémon with a handler for the `EmergencyExit` event whose HP has fallen
+    /// from above half to half or below, for a check to look at by the end of the action.
     pub(crate) fn note_hp_change(&mut self, pokemon: PokemonId, from: u16, to: u16) {
         let max = self.state.pokemon(pokemon).stats().hp;
         let crossed = above_half(from, max) && !above_half(to, max) && to > 0;
-        if crossed
-            && self.has_ability(pokemon, ability().as_str())
-            && !self.exit_unchecked.contains(&pokemon)
-        {
-            self.exit_unchecked.push(pokemon);
+        if !crossed || self.exit_unchecked.iter().any(|&(id, _)| id == pokemon) {
+            return;
+        }
+        let answering = effects::of(self, pokemon)
+            .into_iter()
+            .find(|(_, hooks)| hooks.emergency_exit.is_some());
+        if let Some((effect, _)) = answering {
+            self.exit_unchecked.push((pokemon, effect));
         }
     }
 
-    /// The error for a holder of Emergency Exit whose HP fell past half where the
-    /// engine doesn't check it, if any. It's returned at the end of a step even if the
-    /// battle has just ended, as nothing tells what Showdown would have done.
+    /// The error for a Pokémon whose HP fell past half where the engine doesn't run the
+    /// `EmergencyExit` event, naming the effect that would have answered it, if any. It's
+    /// returned at the end of a step even if the battle has just ended, as nothing tells
+    /// what Showdown would have done.
     pub(crate) fn exit_unchecked(&self) -> Result<(), StepError> {
-        if self.exit_unchecked.is_empty() {
+        let Some(&(_, effect)) = self.exit_unchecked.first() else {
             return Ok(());
-        }
-        Err(StepError::Unported(
-            "ability: Emergency Exit, for HP lost other than on coming in or at the end of \
-             the turn"
-                .into(),
-        ))
+        };
+        let name = match effect {
+            Effect::Ability(id) => format!("ability: {}", self.patch.abilities[id.as_str()].name),
+            Effect::Item(id) => format!("item: {}", self.patch.items[id.as_str()].name),
+            Effect::Condition(id) => format!("condition: {}", id.as_str()),
+            Effect::Move(id) => format!("move: {}", id.as_str()),
+        };
+        Err(StepError::Unported(Cow::Owned(format!(
+            "{name}, for HP lost other than on coming in or at the end of the turn"
+        ))))
     }
 
-    /// Showdown's `EmergencyExit` event for one Pokémon, given its HP before: marks it
-    /// to switch out and says so if it now has at most half its HP and had more.
-    /// Says whether it did.
-    fn exit_check(&mut self, pokemon: PokemonId, before: u16) -> bool {
-        self.exit_unchecked.retain(|id| *id != pokemon);
-        if !self.has_ability(pokemon, ability().as_str()) {
-            return false;
-        }
-        self.trace_handler(
-            Effect::Ability(ability()),
-            Bearer::Pokemon(pokemon),
+    /// Showdown's `EmergencyExit` event for one Pokémon, given its HP before. Says
+    /// whether a handler marked it to switch out.
+    fn emergency_exit_event(&mut self, pokemon: PokemonId, before: u16) -> Result<bool, StepError> {
+        self.exit_unchecked.retain(|&(id, _)| id != pokemon);
+        let hook = |hooks: &Hooks| hooks.emergency_exit.map(|run| (0, run));
+        let mut found = event_runner::on_pokemon(self, pokemon, Handler::EmergencyExit, hook);
+        found.extend(event_runner::on_side(
+            &self.state,
+            pokemon.side,
             Handler::EmergencyExit,
-        );
-        let holder = self.state.pokemon(pokemon);
-        let max = holder.stats().hp;
-        if holder.hp() == 0 || above_half(holder.hp(), max) || !above_half(before, max) {
-            return false;
-        }
-        let leaving = self.switching_out.is_some_and(|(id, _)| id == pokemon);
-        if !self.can_bring_in(pokemon.side) || leaving {
-            return false;
-        }
-        self.add_activate(pokemon, Arg::Effect(Effect::Ability(ability())));
-        true
+            hook,
+        ));
+        found.extend(event_runner::on_field(
+            &self.state,
+            Handler::EmergencyExit,
+            hook,
+        ));
+        let mut leaving = false;
+        self.run_untied_event(found, |battle, handler| {
+            leaving |= (handler.hook)(battle, pokemon, before)?;
+            Ok(ControlFlow::Continue(()))
+        })?;
+        Ok(leaving)
     }
 }
 
-fn above_half(hp: u16, max: u16) -> bool {
+/// Whether `hp` is more than half of `max`.
+pub(crate) fn above_half(hp: u16, max: u16) -> bool {
     u32::from(hp) * 2 > u32::from(max)
 }
 
 /// At the end of a switch-in action: checks the first Pokémon that came in, given its HP
 /// before, and passes over the rest. If it leaves, stops the turn to ask who replaces
-/// it, keeping `queue`, what's left of the turn, if anything. Says whether it stopped.
+/// it, keeping `queue`, what's left of the turn, if anything. `fainted` says whether
+/// fainted Pokémon have been marked to be replaced at the same time, as Showdown marks
+/// them first when nothing is left of the turn. Says whether it stopped.
+///
+/// # Errors
+///
+/// If a handler returns one, or if it leaves while fainted Pokémon are to be replaced.
 pub(crate) fn after_switch_in(
     battle: &mut Battle<'_>,
     entering: &[(PokemonId, u16)],
     queue: Option<TurnQueue>,
+    fainted: bool,
 ) -> Result<bool, StepError> {
     for (pokemon, _) in entering {
-        battle.exit_unchecked.retain(|id| id != pokemon);
+        battle.exit_unchecked.retain(|(id, _)| id != pokemon);
     }
     let Some(&(first, before)) = entering.first() else {
         return Ok(false);
     };
-    if !battle.exit_check(first, before) {
+    if !battle.emergency_exit_event(first, before)? {
         return Ok(false);
+    }
+    if fainted {
+        return Err(with_others());
     }
     stop(battle, first, SwitchCause::ExitOnSwitchIn, queue)?;
     Ok(true)
 }
 
 /// At the end of the turn: checks everyone on the field, given their HP before it, in
-/// Showdown's order of sides then slots. Only the last to activate leaves, as each
-/// clears the marks of those before it. Says whether the turn stopped to ask who
-/// replaces it.
+/// Showdown's order of sides then slots. `fainted` says whether fainted Pokémon have
+/// been marked to be replaced, as Showdown marks them first. Says whether the turn
+/// stopped to ask who replaces the one leaving.
+///
+/// # Errors
+///
+/// If a handler returns one, or if more than one Pokémon is to be replaced: two
+/// leaving, or one leaving while fainted Pokémon are to be replaced.
 pub(crate) fn at_end(
     battle: &mut Battle<'_>,
     before: &[(PokemonId, u16)],
+    fainted: bool,
 ) -> Result<bool, StepError> {
-    let mut leaving = None;
+    let mut leaving = Vec::new();
     for &(pokemon, hp) in before {
-        if battle.exit_check(pokemon, hp) {
-            leaving = Some(pokemon);
+        if battle.emergency_exit_event(pokemon, hp)? {
+            leaving.push(pokemon);
         }
     }
-    let Some(pokemon) = leaving else {
-        return Ok(false);
+    let pokemon = match leaving[..] {
+        [] => return Ok(false),
+        [pokemon] if !fainted => pokemon,
+        _ => return Err(with_others()),
     };
     stop(battle, pokemon, SwitchCause::ExitAtEnd, None)?;
     Ok(true)
+}
+
+/// The error for a Pokémon leaving while others are to be replaced at the same time.
+/// Champions' Emergency Exit, unlike the main games' in Showdown, doesn't clear other
+/// Pokémon's marks to switch out, so Showdown asks for all of them in one request,
+/// which the engine doesn't make yet.
+fn with_others() -> StepError {
+    StepError::Unported(Cow::Borrowed(
+        "ability: Emergency Exit, while another Pokémon is to be replaced at the same time",
+    ))
 }
 
 /// The HP of everyone on the field, by sides then slots, for the checks to compare with.
