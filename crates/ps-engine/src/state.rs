@@ -497,6 +497,11 @@ impl Side {
         self.total_fainted
     }
 
+    /// Counts one more of its Pokémon fainting, up to Showdown's cap of 100.
+    pub(crate) fn count_fainted(&mut self) {
+        self.total_fainted = self.total_fainted.saturating_add(1).min(100);
+    }
+
     /// The player's name.
     #[must_use]
     pub fn name(&self) -> &str {

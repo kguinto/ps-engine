@@ -14,6 +14,7 @@
 //! with fresh state.
 
 use crate::arithmetic::Modifier;
+use crate::battle::Battle;
 use crate::effects::{Hook, Hooks, ModifyStat, Residual};
 use crate::speed::ModifySpe;
 use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, Tag};
@@ -73,7 +74,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 };
 
 /// Whether it's still halving its holder's Attack and Speed.
-fn slowed(battle: &crate::battle::Battle<'_>, holder: PokemonId) -> bool {
+fn slowed(battle: &Battle<'_>, holder: PokemonId) -> bool {
     battle.state.pokemon(holder).ability_state.counter > 0
 }
 

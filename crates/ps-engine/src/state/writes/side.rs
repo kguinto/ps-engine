@@ -24,8 +24,7 @@ impl Battle<'_> {
     /// Showdown's `faintMessages` does. Recorded whenever it happens, as
     /// [`Change::Fainted`].
     pub(crate) fn write_fainted(&mut self, pokemon: PokemonId) {
-        let side = self.state.side_mut(pokemon.side);
-        side.total_fainted = side.total_fainted.saturating_add(1).min(100);
+        self.state.side_mut(pokemon.side).count_fainted();
         self.trace_change(|battle| Change::Fainted {
             pokemon: battle.pokemon_ref(pokemon),
         });
