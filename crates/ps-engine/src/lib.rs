@@ -187,6 +187,7 @@ mod turn_history;
 mod two_turn;
 mod type_chart;
 mod use_move;
+mod weight;
 
 pub use attacked_by::Attacker;
 pub use boosts::Boosts;
