@@ -21,7 +21,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     damaging_hit: Some(DamagingHit {
         order: None,
-        run: |battle, holder, _| pop(battle, holder),
+        run: |battle, holder, _, _| pop(battle, holder),
     }),
     after_sub_damage: Some(pop),
     ..Hooks::NONE

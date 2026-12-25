@@ -457,9 +457,11 @@ impl Battle<'_> {
     /// else. Showdown doesn't shuffle there, and its sort is stable, so tied handlers run
     /// in the order they were found, with no roll. Otherwise as [`Battle::run_event`]:
     /// each that's still there goes in the trace, then `run` runs it, and can end the
-    /// event. Showdown's third key, the target's index, only tells apart the targets of
-    /// an event asked of several at once, which
-    /// [`Battle::run_left_to_right_event_on_targets`] runs.
+    /// event. Showdown's third key, the target's index, tells apart the targets of an event
+    /// asked of several at once, as `DamagingHit` is (`one_hit.rs`): the caller gives
+    /// their handlers target by target, so the stable sort keeps them in that order. An
+    /// event that stops asking a target once its answer is falsy, as `TryHit`, runs with
+    /// [`Battle::run_left_to_right_event_on_targets`].
     ///
     /// # Errors
     ///
