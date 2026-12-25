@@ -85,7 +85,7 @@ impl Waiting {
 pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
     battle.moment = Moment::End;
     battle.add(LineKind::Spacer, Vec::new());
-    battle.update_speed();
+    battle.update_speed()?;
     let waiting = gather(battle);
 
     // Each step is counted once, as the effects are gathered.

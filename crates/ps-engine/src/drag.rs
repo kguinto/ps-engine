@@ -108,7 +108,7 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
         };
         battle.pending.retain(|id| *id != out);
         let shown = battle.pokemon_ref(out);
-        send_out::drag(battle, SwitchAction { user: out, target });
+        send_out::drag(battle, SwitchAction { user: out, target })?;
         battle.trace_change(|battle| Change::Dragged {
             out: shown,
             came_in: battle.pokemon_ref(target),

@@ -44,12 +44,13 @@ impl Status {
         }
     }
 
-    /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet,
-    /// as no ported status answers any of them. What a status does at other moments is
-    /// worked out where they happen, such as burn's halving of damage (`damage.rs`).
+    /// What it does at the moments the event runner runs (`event_runner.rs`), such as
+    /// paralysis's halving of Speed. What a status does at other moments is worked out
+    /// where they happen, such as burn's halving of damage (`damage.rs`).
     pub(crate) const fn events(self) -> &'static Hooks {
         match self {
-            Self::Burn(_) | Self::Paralysis(_) | Self::Sleep(_) | Self::Toxic(_) => &Hooks::NONE,
+            Self::Paralysis(_) => &crate::paralysis::EVENTS,
+            Self::Burn(_) | Self::Sleep(_) | Self::Toxic(_) => &Hooks::NONE,
         }
     }
 

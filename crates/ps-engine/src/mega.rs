@@ -89,10 +89,13 @@ pub(crate) fn order(
     let keyed = users
         .iter()
         .map(|&user| {
-            let speed = speed::action_speed(&battle.state, user);
-            Ranked::new(Precedence::speed(speed), position(battle, user))
+            let speed = speed::action_speed(battle, user)?;
+            Ok(Ranked::new(
+                Precedence::speed(speed),
+                position(battle, user),
+            ))
         })
-        .collect();
+        .collect::<Result<_, StepError>>()?;
     let order = battle.speed_sort(keyed, name)?;
     Ok(order
         .into_iter()

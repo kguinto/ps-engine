@@ -8,77 +8,127 @@
 //! end of the turn. Between those points the recorded speed lags behind changes, and the
 //! order of effects follows the lagging value.
 //!
-//! An item, an ability, a weather or a side's condition can change Speed (`effects/` and
-//! `conditions/` have them, one file each). Showdown chains their multipliers in 4096ths,
-//! rounding each time, then applies the result rounding half down. The multipliers the
-//! engine has, such as Choice Scarf's ×1.5, chain exactly, so their order doesn't
-//! matter. Paralysis comes after them all: it applies them, then halves what it gets. A
-//! battle stops before any other effect that changes Speed can come in or be used.
-//! Speed is at most 10,000.
+//! Effects change Speed through Showdown's `ModifySpe` event, run by the event runner
+//! (`event_runner.rs`): the Pokémon's own effects', its side's conditions' and the
+//! field's, each from its hook table ([`Hooks::modify_spe`]). Each multiplier is chained
+//! in 4096ths, rounding each time, and the result applied once at the end, rounding half
+//! down. Paralysis has the lowest priority, so it comes last: it applies the multipliers
+//! so far itself, then halves what it gets (`paralysis.rs`). Each handler that runs goes
+//! in the trace, every time Speed is worked out.
+//!
+//! Trick Room and the cap of 10,000 aren't handlers in Showdown but checks in
+//! `getActionSpeed` and `getStat`, so they stay here. No two ported handlers can tie (a
+//! Pokémon's ability and item have different sub-orders, a side's condition another,
+//! and paralysis a lower priority), so the event has no roll name
+//! ([`Battle::run_untied_event`]), and the harness records Showdown's shuffle there as
+//! unnamed (`names.ts`).
 
 use std::cmp::Ordering;
+use std::ops::ControlFlow;
 
+use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{PseudoWeather, Tailwind, Weather};
+use crate::conditions::PseudoWeather;
+use crate::effects::Hooks;
+use crate::event_runner;
 use crate::trace::OrderEntry;
-use crate::{
-    AbilityId, BattleState, BoostStat, Effect, ItemId, PokemonId, Position, RollId, StatusId,
-    StepError,
-};
+use crate::{BoostStat, Effect, Handler, PokemonId, Position, RollId, StepError};
 
 /// Showdown's highest Speed.
-const MOST: i32 = 10_000;
+const MOST: u32 = 10_000;
 
-/// A Pokémon's Speed now, as Showdown's `getStat('spe')`.
-pub(crate) fn speed(state: &BattleState, id: PokemonId) -> i32 {
-    let pokemon = state.pokemon(id);
+/// How an effect changes the Speed of the Pokémon it's asked about, and its priority:
+/// higher goes first. It changes nothing else, so Speed can be worked out at any time.
+#[derive(Clone, Copy)]
+pub(crate) struct ModifySpe {
+    /// Showdown's `onModifySpePriority`.
+    pub priority: i8,
+    /// Called with the Pokémon whose Speed it is and the Speed so far.
+    pub run: fn(&Battle<'_>, PokemonId, &mut SpeedSoFar),
+}
+
+/// A Speed as the `ModifySpe` event works it out: the value, and the multipliers chained
+/// so far, which Showdown keeps as `this.event.modifier` and applies at the end.
+pub(crate) struct SpeedSoFar {
+    value: u32,
+    modifier: Modifier,
+}
+
+impl SpeedSoFar {
+    /// Chains another multiplier, as Showdown's `chainModify`.
+    pub(crate) const fn chain(&mut self, by: Modifier) {
+        self.modifier = self.modifier.chain(by);
+    }
+
+    /// Applies the multipliers so far and starts them again, as Showdown's
+    /// `finalModify`, giving the result.
+    pub(crate) const fn apply_so_far(&mut self) -> u32 {
+        self.value = self.modifier.apply(self.value);
+        self.modifier = Modifier::ONE;
+        self.value
+    }
+
+    /// Replaces the value, as a handler that returns a number does.
+    pub(crate) const fn set(&mut self, value: u32) {
+        self.value = value;
+    }
+}
+
+/// A Pokémon's Speed now, as Showdown's `getStat('spe')`: its stat at its stage, then the
+/// `ModifySpe` event, with each handler that runs in the trace.
+///
+/// # Errors
+///
+/// If two handlers tie, which none ported can.
+pub(crate) fn speed(battle: &mut Battle<'_>, id: PokemonId) -> Result<u32, StepError> {
+    let pokemon = battle.state.pokemon(id);
     let stat = staged(
         i32::from(pokemon.stats().spe),
         i32::from(pokemon.boosts().get(BoostStat::Spe)),
     );
-    let mut modifier = 4096;
-    if pokemon.item() == ItemId::new("choicescarf") {
-        modifier = chain(modifier, 6144);
-    }
-    if pokemon.item() == ItemId::new("ironball") {
-        modifier = chain(modifier, 2048);
-    }
-    let rain = state.field().weather_is(Weather::RainDance);
-    if rain && pokemon.ability() == AbilityId::new("swiftswim").expect("an ability") {
-        modifier = chain(modifier, 8192);
-    }
-    if state.field().weather_is(Weather::SunnyDay)
-        && pokemon.ability() == AbilityId::new("chlorophyll").expect("an ability")
-    {
-        modifier = chain(modifier, 8192);
-    }
-    if state.side(id.side).conditions().get::<Tailwind>().is_some() {
-        modifier = chain(modifier, 8192);
-    }
-    // Showdown's `modify`: the value times the multiplier, rounded half down.
-    let mut speed = (stat * modifier + 2047) / 4096;
-    // Paralysis acts last: it applies the multipliers so far, then halves the result,
-    // rounding down. Showdown skips the halving for Quick Feet, which isn't ported.
-    if pokemon.status() == Some(StatusId::Par) {
-        speed = speed * 50 / 100;
-    }
-    speed.min(MOST)
+    let hook = |hooks: &Hooks| hooks.modify_spe.map(|hook| (hook.priority, hook.run));
+    let mut found = event_runner::on_pokemon(battle, id, Handler::ModifySpe, hook);
+    found.extend(event_runner::on_side(
+        &battle.state,
+        id.side,
+        Handler::ModifySpe,
+        hook,
+    ));
+    found.extend(event_runner::on_field(
+        &battle.state,
+        Handler::ModifySpe,
+        hook,
+    ));
+    // Showdown asks this of a Pokémon that has fainted too, as its queue is sorted, and
+    // nothing can take an effect away while the handlers run.
+    let found = found
+        .into_iter()
+        .map(event_runner::Found::even_if_fainted)
+        .collect();
+    let mut so_far = SpeedSoFar {
+        value: u32::try_from(stat).expect("a stat isn't negative"),
+        modifier: Modifier::ONE,
+    };
+    battle.run_untied_event(found, |battle, handler| {
+        (handler.hook)(battle, id, &mut so_far);
+        Ok(ControlFlow::Continue(()))
+    })?;
+    Ok(so_far.apply_so_far().min(MOST))
 }
 
 /// A Pokémon's Speed for ordering, as Champions' `getActionSpeed`: negative under Trick
 /// Room, so that the slowest go first.
-pub(crate) fn action_speed(state: &BattleState, id: PokemonId) -> i32 {
-    let speed = speed(state, id);
-    if state.field().has(PseudoWeather::TrickRoom) {
+///
+/// # Errors
+///
+/// As [`speed`].
+pub(crate) fn action_speed(battle: &mut Battle<'_>, id: PokemonId) -> Result<i32, StepError> {
+    let speed = i32::try_from(speed(battle, id)?).expect("Speed is at most 10,000");
+    Ok(if battle.state.field().has(PseudoWeather::TrickRoom) {
         -speed
     } else {
         speed
-    }
-}
-
-/// Showdown's `chainModify`: two multipliers in 4096ths, multiplied and rounded.
-const fn chain(previous: i32, next: i32) -> i32 {
-    (previous * next + 2048) >> 12
+    })
 }
 
 /// A stat at a stage. Showdown multiplies by 1, 1.5, 2 … 4 for a raised stage and
@@ -95,14 +145,19 @@ pub(crate) const fn staged(stat: i32, stage: i32) -> i32 {
 impl Battle<'_> {
     /// Records the Speed of everyone on the field who hasn't fainted again, as Showdown's
     /// `updateSpeed`.
-    pub(crate) fn update_speed(&mut self) {
+    ///
+    /// # Errors
+    ///
+    /// As [`speed`].
+    pub(crate) fn update_speed(&mut self) -> Result<(), StepError> {
         for (_, id) in self.state.active() {
             if self.fainted(id) {
                 continue;
             }
-            let speed = action_speed(&self.state, id);
+            let speed = action_speed(self, id)?;
             self.write_recorded_speed(id, speed);
         }
+        Ok(())
     }
 
     /// Puts things in order, as Showdown's `speedSort`: by priority, its fraction and

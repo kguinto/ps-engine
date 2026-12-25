@@ -44,14 +44,14 @@ pub(crate) fn order(
         .iter()
         .filter(|action| charges.iter().any(|(user, _)| *user == action.user))
         .map(|action| {
-            let speed = speed::action_speed(&battle.state, action.user);
+            let speed = speed::action_speed(battle, action.user)?;
             let ranked = Ranked::new(Precedence::speed(speed), position(battle, action.user));
-            match action.id {
+            Ok(match action.id {
                 Chosen::Move(id) => ranked.of(Effect::Move(id)),
                 Chosen::Recharge => ranked,
-            }
+            })
         })
-        .collect();
+        .collect::<Result<_, StepError>>()?;
     let order = battle.speed_sort(keyed, name)?;
     Ok(order
         .into_iter()
