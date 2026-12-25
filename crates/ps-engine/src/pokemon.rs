@@ -36,6 +36,10 @@ use crate::{
 pub struct Pokemon {
     name: String,
     species: SpeciesId,
+    /// The species it was entered as, Showdown's `set.species`, which Beat Up asks;
+    /// `None` in states saved before it was kept, which then go by its species.
+    #[serde(default)]
+    entered_species: Option<SpeciesId>,
     types: Vec<TypeName>,
     /// The forme it goes back to as it leaves the field, while it has one that lasts only
     /// until then; `None` while its forme is its base forme.
@@ -246,6 +250,7 @@ impl Pokemon {
         Ok(Self {
             name: name(set, species),
             species: set.species,
+            entered_species: Some(set.species),
             types: species.types.clone(),
             base_forme: None,
             gender,
@@ -292,6 +297,13 @@ impl Pokemon {
     #[must_use]
     pub const fn species(&self) -> SpeciesId {
         self.species
+    }
+
+    /// The species it was entered as, whatever forme it has changed into since, as by
+    /// Mega Evolution: Showdown's `set.species`.
+    #[must_use]
+    pub fn entered_species(&self) -> SpeciesId {
+        self.entered_species.unwrap_or(self.species)
     }
 
     /// The forme it has for the rest of the battle, which its details show: Showdown's
