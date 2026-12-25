@@ -1,0 +1,123 @@
+{
+  "about": "Cloud Nine hides the sun from everyone, but Meganium with Mega Sol still sees sun for its own moves: Synthesis says Mega Sol shows sun and heals two thirds, and its Weather Ball is a strengthened Fire move",
+  "subjects": [
+    "ability:megasol",
+    "ability:cloudnine"
+  ],
+  "expect": [
+    "|move|p1a: Meganium|Synthesis|p1a: Meganium\n|-activate|p1a: Meganium|ability: Mega Sol\n|split|p1",
+    "|-heal|p1a: Meganium|124/155",
+    "|move|p1a: Meganium|Weather Ball|p2a: Aerodactyl"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "meganium",
+          "gender": "M",
+          "shiny": false,
+          "ability": "overgrow",
+          "item": "meganiumite",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "weatherball",
+            "synthesis"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "ninetales",
+          "gender": "M",
+          "shiny": false,
+          "ability": "drought",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "aerodactyl",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bravebird",
+            "agility"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "altaria",
+          "gender": "M",
+          "shiny": false,
+          "ability": "cloudnine",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 2 mega, move 1",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1",
+      "p2": "move 2, move 1"
+    }
+  ]
+}
