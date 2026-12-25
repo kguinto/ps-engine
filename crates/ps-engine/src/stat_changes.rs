@@ -9,9 +9,8 @@
 //! Showdown's order, and settles a tie with a roll named after the target and what
 //! caused the change: the order can change what's said, as when Clear Body and a Flower
 //! Veil beside it both keep a drop out and only the first says so. Showdown's
-//! `ChangeBoost`, which comes
-//! before the cap, and `AfterEachBoost` and `AfterBoost`, which come after, have handlers
-//! only in effects that aren't ported (`effects.rs`).
+//! `ChangeBoost`, which comes before the cap, and `AfterEachBoost` and `AfterBoost`,
+//! which come after, have handlers only in effects that aren't ported (`effects.rs`).
 //!
 //! What's left changes the stats, each with its line. A stat that couldn't move still
 //! gets a line, unless the change came with something else, such as a move's side effect
