@@ -1,0 +1,132 @@
+{
+  "about": "Mega Eelektross's Eelevate raises Special Attack when it's the highest stat",
+  "subjects": ["ability:eelevate"],
+  "expect": [
+    "|faint|p2a: Gyarados\n|-ability|p1a: Eelektross|Eelevate|boost\n|-boost|p1a: Eelektross|spa|1"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "eelektross",
+          "gender": "M",
+          "shiny": false,
+          "ability": "levitate",
+          "item": "eelektrossite",
+          "nature": "modest",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 32,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "thunderbolt"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gyarados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 123"
+    },
+    {
+      "p1": "move 1 1 mega, move 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

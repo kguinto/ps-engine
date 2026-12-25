@@ -112,6 +112,14 @@ impl Battle<'_> {
         });
     }
 
+    /// Marks that a Pokémon's Battle Bond has acted, for the rest of the battle.
+    pub(crate) fn write_bond_triggered(&mut self, pokemon: PokemonId) {
+        self.state.pokemon_mut(pokemon).set_bond_triggered();
+        self.trace_change(|battle| Change::BondTriggered {
+            pokemon: battle.pokemon_ref(pokemon),
+        });
+    }
+
     /// Sets a Pokémon's item, as Showdown's `setItem` does, or as a move that took it
     /// and failed puts it back.
     pub(crate) fn write_item(&mut self, pokemon: PokemonId, to: Option<ItemId>) {

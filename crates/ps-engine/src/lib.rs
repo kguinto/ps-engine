@@ -84,6 +84,7 @@
 mod ability_change;
 mod ability_end;
 mod accuracy;
+mod after_faint;
 mod after_move;
 mod after_move_secondary;
 mod after_move_secondary_self;

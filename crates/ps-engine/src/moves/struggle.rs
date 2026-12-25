@@ -77,7 +77,7 @@ pub(crate) fn recoil(battle: &mut Battle<'_>, user: PokemonId) {
     let hp = u16::try_from(hp).expect("it's less than it had");
     battle.set_hp(user, hp);
     if hp == 0 {
-        battle.queue_faint(user);
+        battle.queue_faint(user, Some(user), false);
     }
     let args = vec![
         battle.pokemon_arg(user),

@@ -15,6 +15,7 @@ mod anticipation;
 mod aromaveil;
 mod auraguard;
 mod battlearmor;
+mod battlebond;
 mod bigpecks;
 mod blaze;
 mod cheekpouch;
@@ -39,6 +40,7 @@ mod dragonsmaw;
 mod drizzle;
 mod drought;
 mod dryskin;
+mod eelevate;
 mod effectspore;
 mod electricsurge;
 mod electromorphosis;
@@ -98,6 +100,7 @@ mod mirrorarmor;
 mod modifier_checks;
 mod moldbreaker;
 mod moody;
+mod moxie;
 mod multiscale;
 mod mummy;
 mod noguard;
@@ -231,6 +234,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "aromaveil" => aromaveil::HOOKS,
         "auraguard" => auraguard::HOOKS,
         "battlearmor" => battlearmor::HOOKS,
+        "battlebond" => battlebond::HOOKS,
         "bigpecks" => bigpecks::HOOKS,
         "blaze" => blaze::HOOKS,
         "cheekpouch" => cheekpouch::HOOKS,
@@ -254,6 +258,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "dryskin" => dryskin::HOOKS,
+        "eelevate" => eelevate::HOOKS,
         "effectspore" => effectspore::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
         "electromorphosis" => electromorphosis::HOOKS,
@@ -312,6 +317,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
         "moody" => moody::HOOKS,
+        "moxie" => moxie::HOOKS,
         "multiscale" => multiscale::HOOKS,
         "mummy" => mummy::HOOKS,
         "noguard" => noguard::HOOKS,

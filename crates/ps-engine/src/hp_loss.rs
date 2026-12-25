@@ -72,6 +72,29 @@ impl Battle<'_> {
         self.take_hp(target, amount, cause, source, tags)
     }
 
+    /// Takes HP from a Pokémon hit by `user`'s attack, as [`Battle::damage`] with no
+    /// cause, noting `user` as who made it faint if it runs out (`faint.rs`). The
+    /// Pokémon's effects see no source, as for any attack's damage.
+    ///
+    /// # Errors
+    ///
+    /// As [`Battle::damage`].
+    pub(crate) fn damage_by_attack(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        user: PokemonId,
+    ) -> Result<u32, StepError> {
+        self.take_hp_from(
+            target,
+            amount,
+            DamageCause::Attack,
+            None,
+            Vec::new(),
+            Some(user),
+        )
+    }
+
     /// Takes HP from a Pokémon by a move's condition on its side, which the line names as
     /// the move alone: `[from] Stealth Rock`. Otherwise as [`Battle::damage`].
     pub(crate) fn damage_by_move_condition(
@@ -155,6 +178,20 @@ impl Battle<'_> {
         source: Option<PokemonId>,
         tags: Vec<Arg>,
     ) -> Result<u32, StepError> {
+        self.take_hp_from(target, amount, cause, source, tags, source)
+    }
+
+    /// [`Battle::take_hp`], with who is noted as making the Pokémon faint if it runs out
+    /// of HP, which for an attack isn't the source its effects see.
+    fn take_hp_from(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        cause: DamageCause,
+        source: Option<PokemonId>,
+        tags: Vec<Arg>,
+        faint_source: Option<PokemonId>,
+    ) -> Result<u32, StepError> {
         // Showdown writes the line even for no damage, but takes none from a Pokémon
         // with no HP left, or one that isn't on the field.
         if self.state.pokemon(target).hp() == 0 {
@@ -172,7 +209,7 @@ impl Battle<'_> {
         self.set_hp(target, hp);
         self.note_hurt(target, dealt);
         if hp == 0 {
-            self.queue_faint(target);
+            self.queue_faint(target, faint_source, by_move(cause));
         }
         let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
         args.extend(tags);

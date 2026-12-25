@@ -33,6 +33,10 @@ use crate::{
 
 /// A Pokémon in a battle.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate flag of Showdown's, such as `syrupTriggered` and `bondTriggered`"
+)]
 pub struct Pokemon {
     name: String,
     species: SpeciesId,
@@ -61,6 +65,10 @@ pub struct Pokemon {
     /// which lasts through switching out and changes of ability.
     #[serde(default)]
     syrup_triggered: bool,
+    /// Whether its Battle Bond has acted in this battle: Showdown's `bondTriggered`,
+    /// which lasts through switching out and changes of ability.
+    #[serde(default)]
+    bond_triggered: bool,
     nature: NatureId,
     stat_points: StatsTable,
     stats: StatsTable,
@@ -266,6 +274,7 @@ impl Pokemon {
             item: set.item,
             item_history: ItemHistory::default(),
             syrup_triggered: false,
+            bond_triggered: false,
             nature: set.nature,
             stat_points: set.stat_points,
             hp: stats.hp,
@@ -375,6 +384,12 @@ impl Pokemon {
     #[must_use]
     pub const fn syrup_triggered(&self) -> bool {
         self.syrup_triggered
+    }
+
+    /// Whether its Battle Bond has acted in this battle, so it won't again.
+    #[must_use]
+    pub const fn bond_triggered(&self) -> bool {
+        self.bond_triggered
     }
 
     /// Maximum HP and its other stats, without changes from battle.
@@ -680,6 +695,10 @@ impl Pokemon {
 
     pub(crate) const fn set_syrup_triggered(&mut self) {
         self.syrup_triggered = true;
+    }
+
+    pub(crate) const fn set_bond_triggered(&mut self) {
+        self.bond_triggered = true;
     }
 }
 
