@@ -85,6 +85,7 @@ mod accuracy;
 mod after_move;
 mod after_move_secondary;
 mod after_move_secondary_self;
+mod after_set_status;
 mod arithmetic;
 mod ask;
 mod attack;

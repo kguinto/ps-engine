@@ -26,7 +26,7 @@ use crate::damage::Hit;
 use crate::effects::{BasePower, Hooks, Residual};
 use crate::grounded::Grounded;
 use crate::move_priority;
-use crate::set_status::{move_status, plain_move};
+use crate::set_status::plain_move;
 use crate::status_guards::{Refusal, Starting};
 use crate::trace::Bearer;
 use crate::try_hit::TryHit;
@@ -115,7 +115,8 @@ pub(crate) const ELECTRIC_EVENTS: Hooks = Hooks {
 /// What Misty Terrain does at the moments the event runner runs: changes the power of
 /// attacks, and keeps every status (`onSetStatus`) and confusion (`onTryAddVolatile`)
 /// off Pokémon on the ground (`status_guards.rs`). It refuses a status loudly, saying
-/// `-activate|p2a: Snorlax|move: Misty Terrain` for Yawn or a status move, and
+/// `-activate|p2a: Snorlax|move: Misty Terrain` for Yawn, a status move or a status
+/// Synchronize passes on, and
 /// confusion quietly, saying so for a move with no side effects.
 pub(crate) const MISTY_EVENTS: Hooks = Hooks {
     base_power: Some(BASE_POWER),
@@ -123,7 +124,7 @@ pub(crate) const MISTY_EVENTS: Hooks = Hooks {
         if !on_ground(battle, attempt.target) {
             return Ok(None);
         }
-        if attempt.by_yawn() || move_status(battle, attempt.effect).is_some() {
+        if attempt.by_yawn() || attempt.named.is_some() {
             battle.add_activate(attempt.target, Arg::Effect(Terrain::MistyTerrain.effect()));
         }
         Ok(Some(Refusal::Loud))

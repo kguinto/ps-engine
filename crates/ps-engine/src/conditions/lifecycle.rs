@@ -299,11 +299,22 @@ impl Battle<'_> {
             self.trace_condition(at, ConditionChange::CountedDown);
             return true;
         }
+        self.end_condition(at);
+        false
+    }
+
+    /// Ends a condition, if it's there, then runs its end handler, which writes any line:
+    /// Showdown's `removeVolatile` and the like, as Mental Herb ends Taunt. Says whether
+    /// it was there.
+    pub(crate) fn end_condition(&mut self, at: At) -> bool {
+        let Some(was) = self.find_condition(at) else {
+            return false;
+        };
         self.remove_condition(at);
         if let Some(end) = was.hooks.end {
             end(self, at.bearer(), was.shown_as);
         }
-        false
+        true
     }
 
     /// The conditions on the field, the sides and the slots that act or count down at the

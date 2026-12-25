@@ -8,7 +8,8 @@
 //! likewise: Showdown's `onSetStatus` and `onTryAddVolatile`, run by the event runner.
 //! They come last among the effects asked, after the Pokémon's and the terrain's
 //! (`status_guards.rs`). It says
-//! `-activate|p1a: Alakazam|move: Safeguard` only for a move with no side effects.
+//! `-activate|p1a: Alakazam|move: Safeguard` only for a move with no side effects, or
+//! a status Synchronize passes on.
 //!
 //! Showdown lets a foe's move with Infiltrator through it, which stops the battle as
 //! unported.
@@ -93,9 +94,14 @@ fn refuses(
     if !kept_off || !stops(battle, attempt.target, attempt.source)? {
         return Ok(None);
     }
-    if plain_move(battle, attempt.effect) {
+    // Showdown names Synchronize, which passes a status on, beside moves.
+    if plain_move(battle, attempt.effect) || attempt.effect == synchronize() {
         let effect = Effect::Move(MoveId::new("safeguard").expect("a move"));
         battle.add_activate(attempt.target, Arg::Effect(effect));
     }
     Ok(Some(Refusal::Quiet))
+}
+
+fn synchronize() -> Effect {
+    Effect::Ability(AbilityId::new("synchronize").expect("an ability"))
 }

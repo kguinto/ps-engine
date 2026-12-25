@@ -64,6 +64,11 @@ pub(crate) struct Attempt {
     pub source: PokemonId,
     /// What's starting it: a move, an ability or a condition such as Yawn's.
     pub effect: Effect,
+    /// The status `effect` names, as Showdown's `(effect as Move).status`, which decides
+    /// whether some effects that stop a status say so: a status move's, such as Thunder
+    /// Wave's, or the status Synchronize passes on, which Showdown dresses up as a move
+    /// that gives it. `None` for a condition.
+    pub named: Option<StatusId>,
 }
 
 impl Attempt {
@@ -79,7 +84,8 @@ impl Attempt {
 pub(crate) type Guard = fn(&mut Battle<'_>, Bearer, &Attempt) -> Result<Option<Refusal>, StepError>;
 
 impl Battle<'_> {
-    /// Whether something stops a status starting.
+    /// Whether something stops a status starting. `named` is the status `effect` names,
+    /// as [`Attempt::named`].
     ///
     /// # Errors
     ///
@@ -91,12 +97,14 @@ impl Battle<'_> {
         status: StatusId,
         source: PokemonId,
         effect: Effect,
+        named: Option<StatusId>,
     ) -> Result<Option<Refusal>, StepError> {
         let attempt = Attempt {
             what: Starting::Status(status),
             target,
             source,
             effect,
+            named,
         };
         self.refused(&attempt)
     }
@@ -119,6 +127,7 @@ impl Battle<'_> {
             target,
             source,
             effect,
+            named: None,
         };
         self.refused(&attempt)
     }

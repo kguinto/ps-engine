@@ -47,6 +47,7 @@ pub(crate) mod futuresight;
 pub(crate) mod gravity;
 mod growth;
 mod haze;
+mod healbell;
 pub(crate) mod helpinghand;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
@@ -213,6 +214,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "chillyreception" => chillyreception::HOOKS,
         "growth" => growth::HOOKS,
         "haze" => haze::HOOKS,
+        "healbell" => healbell::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
@@ -391,7 +393,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     ) || (hooks.is_some()
         && matches!(
             data.target,
-            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide
+            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
         ));
     // An attack aimed at a foe at random, as Struggle is.
     let aimed = aimed || (attack && data.target == MoveTarget::RandomNormal);

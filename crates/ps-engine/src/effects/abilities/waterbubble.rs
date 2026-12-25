@@ -14,7 +14,6 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::{Hook, Hooks, ModifierResult, ModifyStat};
-use crate::set_status::move_status;
 use crate::status_guards::{Refusal, Starting};
 use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StatusId, TypeName};
 
@@ -37,7 +36,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         if attempt.what != Starting::Status(StatusId::Brn) {
             return Ok(None);
         }
-        if move_status(battle, attempt.effect).is_some() {
+        if attempt.named.is_some() {
             let from = Arg::from_effect(water_bubble());
             let args = vec![battle.pokemon_arg(attempt.target), from];
             battle.add(LineKind::Immune, args);
