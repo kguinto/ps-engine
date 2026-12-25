@@ -48,6 +48,7 @@ use crate::hit_steps;
 use crate::modify_move;
 use crate::move_aborted;
 use crate::move_checks;
+use crate::move_drawing;
 use crate::move_result;
 use crate::moves::{self, Usable};
 use crate::options;
@@ -117,7 +118,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         move_aborted::run(battle, user, position, id)?;
         return Ok(());
     }
-    let aim = aimed.map_or_else(
+    let mut aim = aimed.map_or_else(
         || targets::aim(battle, user, id, action.target, next_use),
         Ok,
     )?;
@@ -136,6 +137,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let after = stage_name(battle, position, name, occurrence, Stage::AfterMove);
     let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
     modify_move::run(battle, &mut usable, user)?;
+    // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
+    // just changed.
+    move_drawing::draw(battle, user, id, usable.kind, &mut aim);
     write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {
