@@ -358,6 +358,9 @@ pub enum Handler {
     SourceModifyAccuracy,
     /// Anyone's move has its accuracy checked: `onAnyAccuracy`.
     AnyAccuracy,
+    /// A move is about to hit, once Showdown knows whether it's a spread move:
+    /// `onPrepareHit`.
+    PrepareHit,
 }
 
 impl Handler {
@@ -425,6 +428,7 @@ impl Handler {
             Self::ModifyAccuracy => "onModifyAccuracy",
             Self::SourceModifyAccuracy => "onSourceModifyAccuracy",
             Self::AnyAccuracy => "onAnyAccuracy",
+            Self::PrepareHit => "onPrepareHit",
         }
     }
 }

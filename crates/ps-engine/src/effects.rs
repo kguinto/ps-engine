@@ -203,6 +203,10 @@ pub(crate) struct Hooks {
     /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
     /// with a [`Bearer`].
     pub immunity: Option<crate::status_immunity::Immunity>,
+    /// Its holder's move is about to hit, once it's passed its own `onPrepareHit`:
+    /// Showdown's `onPrepareHit`, run by the event runner (`prepare_hit.rs`), which may
+    /// change the move. Called with a [`Bearer`].
+    pub prepare_hit: Option<crate::prepare_hit::PrepareHit>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -410,6 +414,7 @@ impl Hooks {
         modify_priority: None,
         try_immunity: None,
         immunity: None,
+        prepare_hit: None,
     };
 }
 
