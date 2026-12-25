@@ -8,6 +8,7 @@
 //! the effects that keep a status off do so; a holder's own item isn't stopped by
 //! Safeguard.
 
+use crate::battle::Battle;
 use crate::effects::{Hooks, Residual};
 use crate::{Effect, ItemId, PokemonId, StatusId, StepError};
 
@@ -19,7 +20,7 @@ pub(super) const FLAME_ORB: Hooks =
 pub(super) const TOXIC_ORB: Hooks =
     orb(|battle, holder| give(battle, holder, "toxicorb", StatusId::Tox));
 
-const fn orb(run: fn(&mut crate::battle::Battle<'_>, PokemonId) -> Result<(), StepError>) -> Hooks {
+const fn orb(run: fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>) -> Hooks {
     Hooks {
         residual: Some(Residual {
             order: 28,
@@ -31,7 +32,7 @@ const fn orb(run: fn(&mut crate::battle::Battle<'_>, PokemonId) -> Result<(), St
 }
 
 fn give(
-    battle: &mut crate::battle::Battle<'_>,
+    battle: &mut Battle<'_>,
     holder: PokemonId,
     id: &'static str,
     status: StatusId,

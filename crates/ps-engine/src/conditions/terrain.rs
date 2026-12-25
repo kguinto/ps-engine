@@ -116,8 +116,8 @@ pub(crate) const ELECTRIC_EVENTS: Hooks = Hooks {
 /// attacks, and keeps every status (`onSetStatus`) and confusion (`onTryAddVolatile`)
 /// off Pokémon on the ground (`status_guards.rs`). It refuses a status loudly, saying
 /// `-activate|p2a: Snorlax|move: Misty Terrain` for Yawn, a status move or a status
-/// Synchronize passes on, and
-/// confusion quietly, saying so for a move with no side effects.
+/// Synchronize passes on, and confusion quietly, saying so for a move with no side
+/// effects.
 pub(crate) const MISTY_EVENTS: Hooks = Hooks {
     base_power: Some(BASE_POWER),
     set_status: Some(|battle, _, attempt| {

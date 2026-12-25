@@ -123,8 +123,8 @@ impl Battle<'_> {
     /// Gives a Pokémon a status as Synchronize passes one on, as Showdown's
     /// `trySetStatus` with an effect that it dresses up as a move giving `status`: so the
     /// effects that stop a status say so as they would for a status move such as
-    /// Will-O-Wisp, and one that has a different status already makes `source`'s last
-    /// move say it failed. The `-status` line names no cause.
+    /// Will-O-Wisp, and a target that has a different status already gets `-fail` for
+    /// `source`, with `[still]` on the last move line. The `-status` line names no cause.
     ///
     /// # Errors
     ///
