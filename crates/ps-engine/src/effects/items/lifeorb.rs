@@ -4,7 +4,7 @@
 //!
 //! Showdown hurts the holder only if the attack reached a target other than itself, not
 //! for a move whose side effects Sheer Force took away (`attack.rs`), and not if it's
-//! being forced out, as by a foe's Red Card, which isn't ported.
+//! being forced out, as by a foe's Red Card (`effects/items/redcard.rs`).
 
 use ps_data::MoveCategory;
 

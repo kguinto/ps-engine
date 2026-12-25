@@ -51,6 +51,8 @@ enum Ending {
     Eaten,
     /// A gem, strengthening this move.
     Gem(MoveId),
+    /// Used against a Pokémon, as a Red Card is against its holder's attacker.
+    Against(PokemonId),
 }
 
 impl Battle<'_> {
@@ -58,6 +60,13 @@ impl Battle<'_> {
     /// can. The item's own effect comes next, then [`Battle::use_up_item`].
     pub(crate) fn use_item(&mut self, holder: PokemonId) -> bool {
         self.end_item(holder, Ending::Used)
+    }
+
+    /// Starts using up a Pokémon's item against `source`, as Showdown's `useItem` for a
+    /// Red Card, whose `-enditem` line names it: `[of] p1a: Flygon`. The item's own effect
+    /// comes next, then [`Battle::use_up_item`].
+    pub(crate) fn use_item_against(&mut self, holder: PokemonId, source: PokemonId) -> bool {
+        self.end_item(holder, Ending::Against(source))
     }
 
     /// Starts using up a Pokémon's gem as it strengthens a move, as Showdown's
@@ -248,6 +257,7 @@ impl Battle<'_> {
         let mut args = vec![self.pokemon_arg(holder), Arg::Effect(Effect::Item(item))];
         match ending {
             Ending::Used => {}
+            Ending::Against(source) => args.push(Arg::of(self.pokemon_arg(source))),
             Ending::Eaten => args.push(Arg::Tag(Tag::Eat, None)),
             Ending::Gem(by) => {
                 let name = self.patch.moves[by.as_str()].name.clone();

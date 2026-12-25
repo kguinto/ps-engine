@@ -32,13 +32,12 @@ fn steal(
     holder: PokemonId,
     user: PokemonId,
     usable: &Usable,
+    _: u32,
 ) -> Result<(), StepError> {
     if user == holder || !usable.contact {
         return Ok(());
     }
-    let switching = battle
-        .switching_out
-        .is_some_and(|(pokemon, _)| pokemon == holder);
+    let switching = battle.marked_to_switch(holder);
     if battle.state.pokemon(holder).item().is_some() || switching || battle.forced_out(holder) {
         return Ok(());
     }

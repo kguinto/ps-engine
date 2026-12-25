@@ -1,7 +1,9 @@
 //! The `AfterMoveSecondary` event: what acts on the targets once an attack's hits are
 //! done, as Showdown's `hitStepMoveHitLoop` asks after its last check for effects waiting
-//! to act, unless Sheer Force took the move's side effects away (`attack.rs`). Freeze
-//! thaws there when the attack thaws its target, as Scald does (`conditions/freeze.rs`).
+//! to act (`attack.rs`). Champions' own `hitStepMoveHitLoop` asks it even when Sheer
+//! Force took the move's side effects away, unlike the main games'. Freeze thaws there
+//! when the attack thaws its target, as Scald does (`conditions/freeze.rs`), Berserk
+//! raises Special Attack, and an Eject Button or a Red Card is used up.
 //!
 //! Showdown asks the move's own `onAfterMoveSecondary` first, alone, but no move in
 //! Champions has one. Then, with `runEvent`, the effects of every target the last hit
@@ -31,12 +33,13 @@ use crate::{Effect, EffectMoment, Handler, Moment, PokemonId, Question, RollId, 
 pub(crate) struct AfterMoveSecondary {
     /// Showdown's `onAfterMoveSecondaryPriority`.
     pub priority: i8,
-    /// Called with the holder, the attack's user and the attack.
-    pub run: fn(&mut Battle<'_>, PokemonId, PokemonId, &Usable) -> Result<(), StepError>,
+    /// Called with the holder, the attack's user, the attack and the HP its hits took
+    /// from all its targets: Showdown's `totalDamage`.
+    pub run: fn(&mut Battle<'_>, PokemonId, PokemonId, &Usable, u32) -> Result<(), StepError>,
 }
 
 /// Runs the `AfterMoveSecondary` event once `attack` is done with `targets`, the
-/// Pokémon its last hit reached.
+/// Pokémon its last hit reached, its hits having taken `total_damage` HP.
 ///
 /// # Errors
 ///
@@ -45,6 +48,7 @@ pub(crate) fn run(
     battle: &mut Battle<'_>,
     attack: &Attack<'_>,
     targets: &[PokemonId],
+    total_damage: u32,
 ) -> Result<(), StepError> {
     let hook = |hooks: &Hooks| {
         hooks
@@ -76,7 +80,7 @@ pub(crate) fn run(
         let holder = handler
             .pokemon()
             .expect("only a Pokémon's effects are collected");
-        (handler.hook)(battle, holder, attack.user, attack.usable)?;
+        (handler.hook)(battle, holder, attack.user, attack.usable, total_damage)?;
         Ok(ControlFlow::Continue(()))
     })
 }

@@ -416,6 +416,8 @@ pub enum Handler {
     LockMove,
     /// The effect's holder may have lost half its HP: `onEmergencyExit`.
     EmergencyExit,
+    /// The effect's holder is about to switch out with HP left: `onSwitchOut`.
+    SwitchOut,
     /// The effect's holder attacks, and the power is worked out: `onBasePower`.
     BasePower,
     /// Anyone attacks, and the power is worked out: `onAnyBasePower`.
@@ -555,6 +557,7 @@ impl Handler {
             Self::FoeMaybeTrapPokemon => "onFoeMaybeTrapPokemon",
             Self::LockMove => "onLockMove",
             Self::EmergencyExit => "onEmergencyExit",
+            Self::SwitchOut => "onSwitchOut",
             Self::BasePower => "onBasePower",
             Self::AnyBasePower => "onAnyBasePower",
             Self::AllyBasePower => "onAllyBasePower",

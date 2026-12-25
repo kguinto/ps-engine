@@ -16,6 +16,7 @@ mod aromaveil;
 mod auraguard;
 mod battlearmor;
 mod battlebond;
+mod berserk;
 mod bigpecks;
 mod blaze;
 mod cheekpouch;
@@ -104,6 +105,7 @@ mod moody;
 mod moxie;
 mod multiscale;
 mod mummy;
+mod naturalcure;
 mod noguard;
 mod normal_type_change;
 mod oblivious;
@@ -131,6 +133,7 @@ mod rattled;
 mod receiver;
 mod reckless;
 mod refrigerate;
+mod regenerator;
 mod ripen;
 mod rivalry;
 mod rockhead;
@@ -236,6 +239,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "auraguard" => auraguard::HOOKS,
         "battlearmor" => battlearmor::HOOKS,
         "battlebond" => battlebond::HOOKS,
+        "berserk" => berserk::HOOKS,
         "bigpecks" => bigpecks::HOOKS,
         "blaze" => blaze::HOOKS,
         "cheekpouch" => cheekpouch::HOOKS,
@@ -321,6 +325,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "moody" => moody::HOOKS,
         "moxie" => moxie::HOOKS,
         "multiscale" => multiscale::HOOKS,
+        "naturalcure" => naturalcure::HOOKS,
         "mummy" => mummy::HOOKS,
         "noguard" => noguard::HOOKS,
         "oblivious" => oblivious::HOOKS,
@@ -346,6 +351,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "receiver" => receiver::HOOKS,
         "reckless" => reckless::HOOKS,
         "refrigerate" => refrigerate::HOOKS,
+        "regenerator" => regenerator::HOOKS,
         "ripen" => ripen::HOOKS,
         "rivalry" => rivalry::HOOKS,
         "rockhead" => rockhead::HOOKS,

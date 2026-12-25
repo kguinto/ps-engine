@@ -62,7 +62,7 @@ pub(crate) fn play(
         None => Moment::End,
         Some(rest) => match rest.cause {
             SwitchCause::ExitAtEnd => Moment::End,
-            SwitchCause::Move(_) => Moment::After(rest.after),
+            SwitchCause::Move(_) | SwitchCause::Action => Moment::After(rest.after),
             SwitchCause::ExitOnSwitchIn => Moment::SwitchIn,
         },
     };
@@ -75,11 +75,12 @@ pub(crate) fn play(
             .position(switch.user)
             .expect("it's on the field");
         battle.moment = Moment::After(position);
-        send_out::replace(
-            battle,
-            *switch,
-            rest.as_ref().and_then(|rest| rest.cause.the_move()),
-        )?;
+        // Only the Pokémon whose action it was can be leaving by its own move.
+        let by = rest
+            .as_ref()
+            .filter(|rest| rest.after == position)
+            .and_then(|rest| rest.cause.the_move());
+        send_out::replace(battle, *switch, by)?;
         entering.push(switch.target);
         battle.resolve_faints(true, true)?;
         if battle.state.ended() {
