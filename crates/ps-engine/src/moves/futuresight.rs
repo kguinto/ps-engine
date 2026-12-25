@@ -194,6 +194,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         hooks: None,
         attack: None,
         kind: Some(data.r#type),
+        type_changer: None,
         ignored_immunity: IgnoredImmunity::None,
         ignores_evasion: data.ignore_evasion == Some(true),
         contact: data.flags.contains(&ps_data::MoveFlag::Contact),

@@ -338,6 +338,9 @@ pub enum Handler {
     /// The effect's holder, or for a move its user, is about to use a move, just before
     /// its `move` line: `onModifyMove`.
     ModifyMove,
+    /// The effect's holder, or for a move its user, is about to use a move, just before
+    /// its `onModifyMove`: `onModifyType`.
+    ModifyType,
     /// The fraction of priority the effect's holder's move gets this turn is worked out:
     /// `onFractionalPriority`.
     FractionalPriority,
@@ -502,6 +505,7 @@ impl Handler {
             Self::BeforeMove => "onBeforeMove",
             Self::FoeBeforeMove => "onFoeBeforeMove",
             Self::ModifyMove => "onModifyMove",
+            Self::ModifyType => "onModifyType",
             Self::FractionalPriority => "onFractionalPriority",
             Self::ModifyPriority => "onModifyPriority",
             Self::TryImmunity => "onTryImmunity",

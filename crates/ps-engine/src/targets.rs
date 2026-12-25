@@ -34,7 +34,10 @@
 //!
 //! In doubles, Lightning Rod and Storm Drain draw a move of their type aimed at one
 //! Pokémon to their holder, if it could have been aimed there, saying so after the
-//! `move` line, which names their holder (`drawn`).
+//! `move` line, which names their holder. Showdown asks them in `getMoveTargets`, once
+//! `ModifyType` has changed the move's type (`modify_type.rs`), so a move is aimed first
+//! with the question left open ([`Aim::undrawn`]), and `move_drawing.rs` answers it once
+//! the type is known, before the `move` line.
 //!
 //! A move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed as
 //! `scripted_target.rs` says.
@@ -47,10 +50,8 @@
 
 use std::borrow::Cow;
 
-use ps_data::MoveFlag;
-
 use crate::battle::Battle;
-use crate::effects;
+use crate::move_drawing::Undrawn;
 use crate::moves;
 use crate::scripted_target;
 use crate::smart_target;
@@ -71,16 +72,20 @@ pub(crate) struct Aim {
     /// Whether it hits each of its targets once, as Dragon Darts can
     /// (`smart_target.rs`).
     pub smart: bool,
+    /// The aim before Lightning Rod or Storm Drain may draw the move, which waits for
+    /// its type (`move_drawing.rs`).
+    pub undrawn: Option<Undrawn>,
 }
 
 impl Aim {
     /// Aimed at one Pokémon, which it tries to hit.
-    fn at(target: PokemonId) -> Self {
+    pub(crate) fn at(target: PokemonId) -> Self {
         Self {
             shown: Some(target),
             targets: vec![target],
             drawn_by: None,
             smart: false,
+            undrawn: None,
         }
     }
 
@@ -91,6 +96,7 @@ impl Aim {
             targets: Vec::new(),
             drawn_by: None,
             smart: false,
+            undrawn: None,
         }
     }
 }
@@ -180,6 +186,7 @@ pub(crate) fn aim(
             targets,
             drawn_by: None,
             smart: false,
+            undrawn: None,
         });
     }
     let name = roll(battle, Question::Target);
@@ -194,28 +201,18 @@ pub(crate) fn aim(
     } else if smart {
         smart_target::aimed_at(battle, user, kind, chosen, name)?
     } else {
-        match aimed(battle, user, id, kind, position, chosen, name)? {
+        match aimed(battle, user, kind, position, chosen, name)? {
             Ok(target) => target,
             Err(aim) => return Ok(aim),
         }
     };
-    let draws = target.and_then(|_| drawer(battle, user, id, kind));
-    // A holder that's already the target keeps it, without saying so.
-    let drawn_by = draws.filter(|&(holder, _)| Some(holder) != target);
-    let target = draws.map_or(target, |(holder, _)| Some(holder));
     let mut aim = land(battle, target);
-    aim.drawn_by = drawn_by;
-    // An ability drawing Dragon Darts, even to the Pokémon already aimed at, makes it hit
-    // that one only.
-    if smart
-        && draws.is_none()
-        && let Some(&target) = aim.targets.first()
-    {
-        let (targets, still) = smart_target::targets(battle, user, target);
-        aim.shown = targets.first().copied();
-        aim.targets = targets;
-        aim.smart = still;
-    }
+    aim.undrawn = target.map(|target| Undrawn {
+        aimed: kind,
+        target,
+        fainted_partner: false,
+        smart,
+    });
     Ok(aim)
 }
 
@@ -244,7 +241,6 @@ fn shown_foe(
 fn aimed(
     battle: &mut Battle<'_>,
     user: PokemonId,
-    id: MoveId,
     kind: MoveTarget,
     position: Position,
     chosen: Option<Position>,
@@ -264,86 +260,23 @@ fn aimed(
     Ok(match aimed {
         Some(target) if !battle.fainted(target) => Ok(Some(target)),
         // A partner that has fainted stays the target, so the move fails, unless
-        // Lightning Rod or Storm Drain draws it.
+        // Lightning Rod or Storm Drain draws it (`move_drawing.rs`).
         Some(target) if target.side == user.side => {
-            if let Some((holder, ability)) = drawn(battle, user, id, kind, target) {
-                let mut aim = Aim::at(holder);
-                aim.drawn_by = Some((holder, ability));
-                return Ok(Err(aim));
-            }
-            Err(if kind == MoveTarget::AdjacentAllyOrSelf {
+            let mut aim = if kind == MoveTarget::AdjacentAllyOrSelf {
                 Aim::at(user)
             } else {
                 Aim::nobody(Some(target))
-            })
+            };
+            aim.undrawn = Some(Undrawn {
+                aimed: kind,
+                target,
+                fainted_partner: true,
+                smart: false,
+            });
+            Err(aim)
         }
         _ => Ok(random_target(battle, user, kind, name)?),
     })
-}
-
-/// The Pokémon whose ability draws a move aimed at one Pokémon to itself, and the
-/// ability, if one does, as Showdown's `RedirectTarget` event in doubles: Lightning Rod
-/// and Storm Drain, for a move of their type that could have been aimed at their holder.
-/// They're asked fastest first, then by when their abilities started, and the first
-/// that can draws it, with no roll (Showdown's `compareRedirectOrder`). A move that
-/// keeps its target whatever happens, or a Pledge move, isn't drawn.
-///
-/// It reads the move's type from its data. Electrify, Liquid Voice and Weather Ball
-/// change a move's type first (Showdown's `ModifyType` event), so once they're ported
-/// this needs the changed type, as `absorb` in `effects/abilities.rs` has.
-fn drawer(
-    battle: &Battle<'_>,
-    user: PokemonId,
-    id: MoveId,
-    kind: MoveTarget,
-) -> Option<(PokemonId, AbilityId)> {
-    let data = battle.patch.moves[id.as_str()];
-    if battle.state.game_type() != GameType::Doubles
-        || data.tracks_target == Some(true)
-        || data.flags.contains(&MoveFlag::Pledgecombo)
-    {
-        return None;
-    }
-    // Showdown treats a move aimed at a random foe, or at a foe, as aimed at anyone
-    // next to its user.
-    let as_if = match kind {
-        MoveTarget::RandomNormal | MoveTarget::AdjacentFoe => MoveTarget::Normal,
-        other => other,
-    };
-    let user_at = battle.state.position(user)?;
-    let mut holders: Vec<(i32, u32, Position, PokemonId, AbilityId)> = Vec::new();
-    for (at, holder) in battle.state.active() {
-        if battle.fainted(holder) {
-            continue;
-        }
-        let pokemon = battle.state.pokemon(holder);
-        let ability = pokemon.ability();
-        // Mold Breaker's move isn't drawn by an ability it ignores.
-        let draws = effects::ability(ability)
-            .filter(|_| !battle.ability_ignored(holder))
-            .and_then(|hooks| hooks.redirect);
-        if draws == Some(data.r#type) {
-            let order = pokemon.ability_order().number();
-            holders.push((-pokemon.recorded_speed(), order, at, holder, ability));
-        }
-    }
-    holders.sort_by_key(|&(speed, order, ..)| (speed, order));
-    let (_, _, _, holder, ability) = holders
-        .into_iter()
-        .find(|&(_, _, at, ..)| moves::valid_target(as_if, user_at, at))?;
-    Some((holder, ability))
-}
-
-/// The Pokémon whose ability draws a move to itself from `target`, and the ability, as
-/// [`drawer`], unless it's `target` itself, which keeps the move without saying so.
-pub(crate) fn drawn(
-    battle: &Battle<'_>,
-    user: PokemonId,
-    id: MoveId,
-    kind: MoveTarget,
-    target: PokemonId,
-) -> Option<(PokemonId, AbilityId)> {
-    drawer(battle, user, id, kind).filter(|&(holder, _)| holder != target)
 }
 
 /// Who a move aimed at one Pokémon hits: nobody if it's aimed at nobody, or at a
