@@ -17,14 +17,16 @@
 //! (`event_runner::first_answer`): the user's conditions' `onRedirectTarget`, as
 //! Counter's. Lightning Rod's and Storm Drain's `onAnyRedirectTarget` belong to the same
 //! event in Showdown, but only draw moves of a type none of these moves has, so the
-//! engine asks them afterwards (`targets::drawn`), which comes to the same.
+//! engine asks them afterwards, once the move's type is known (`move_drawing.rs`), which
+//! comes to the same.
 
 use std::ops::ControlFlow;
 
 use crate::battle::Battle;
 use crate::event_runner;
+use crate::move_drawing::Undrawn;
 use crate::moves;
-use crate::targets::{Aim, drawn, land, random_target};
+use crate::targets::{Aim, land, random_target};
 use crate::trace::Bearer;
 use crate::{GameType, Handler, MoveId, MoveTarget, PokemonId, Position, RollId, StepError};
 
@@ -80,10 +82,8 @@ pub(crate) fn aim(
     {
         target = battle.state.at(at);
     }
-    let drawn_by = target.and_then(|target| drawn(battle, user, id, kind, target));
-    let target = drawn_by.map_or(target, |(holder, _)| Some(holder));
     let mut aim = land(battle, target);
-    aim.drawn_by = drawn_by;
+    aim.undrawn = target.map(|target| Undrawn::at(kind, target));
     Ok(aim)
 }
 

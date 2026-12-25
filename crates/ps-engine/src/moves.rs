@@ -32,6 +32,7 @@
 //! naming it when it's used.
 
 mod acrobatics;
+mod aurawheel;
 mod avalanche;
 mod batonpass;
 pub(crate) mod bellydrum;
@@ -53,6 +54,8 @@ mod fakeout;
 mod ficklebeam;
 mod finalgambit;
 mod flail;
+mod flyingpress;
+mod freezedry;
 pub(crate) mod futuresight;
 mod gravapple;
 pub(crate) mod gravity;
@@ -286,6 +289,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
         "acrobatics" => acrobatics::HOOKS,
+        "aurawheel" => aurawheel::HOOKS,
         "avalanche" => avalanche::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
@@ -317,8 +321,10 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,
         "watershuriken" => watershuriken::HOOKS,
-        // Moves whose only code is their own `BasePower` handler (`events`).
-        "barbbarrage" | "facade" | "ficklebeam" | "gravapple" | "venoshock" => AttackHooks::NONE,
+        // Moves whose only code is their own `BasePower` or `Effectiveness` handler
+        // (`events`).
+        "barbbarrage" | "facade" | "ficklebeam" | "flyingpress" | "freezedry" | "gravapple"
+        | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }
@@ -341,8 +347,9 @@ pub(crate) fn charge(id: MoveId) -> Option<Charge> {
 }
 
 /// A move's own hook table, for the moments the event runner runs (`event_runner.rs`),
-/// such as its `onModifyMove` (`modify_move.rs`), its `onTryImmunity`
-/// (`hit_immunity.rs`) and its `onBasePower` (`damage/base_power.rs`), and for its own
+/// such as its `onModifyType` (`modify_type.rs`), its `onModifyMove` (`modify_move.rs`),
+/// its `onTryImmunity` (`hit_immunity.rs`), its `onBasePower` (`damage/base_power.rs`)
+/// and its `onEffectiveness` (`damage/effectiveness.rs`), and for its own
 /// callbacks, such as `beforeTurnCallback`
 /// (`before_turn.rs`). A move in a Pokémon's moveset that isn't ported can still have
 /// one, for what it does before it's used, as Last Resort's `onDisableMove`.
@@ -352,6 +359,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
     }
     match id.as_str() {
         "block" | "meanlook" => &meanlook::EVENTS,
+        "aurawheel" => &aurawheel::EVENTS,
         "barbbarrage" | "venoshock" => &venoshock::EVENTS,
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,
@@ -360,6 +368,8 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "fakeout" => &fakeout::FAKE_OUT_EVENTS,
         "ficklebeam" => &ficklebeam::EVENTS,
         "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
+        "flyingpress" => &flyingpress::EVENTS,
+        "freezedry" => &freezedry::EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "knockoff" => &knockoff::EVENTS,
         "lastresort" => &lastresort::EVENTS,

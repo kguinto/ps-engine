@@ -9,7 +9,10 @@
 //! hints at the stat a move such as Body Press attacks with, and Scrappy makes its
 //! holder's Normal and Fighting moves ignore the target's types (`hit_immunity.rs`).
 //! Each comes from its effect's hook table ([`Hooks::modify_move`]; a move's own is
-//! `moves::events`), and may change the move for the rest of its use.
+//! `moves::events`), and may change the move for the rest of its use. Each part comes
+//! just after the `ModifyType` part of the same kind (`modify_type.rs`), as Showdown asks
+//! them: the move's own `onModifyType`, its own `onModifyMove`, everyone else's
+//! `onModifyType`, then everyone else's `onModifyMove`.
 //!
 //! No ported handler run here can tie with another: the user's ability and the field's
 //! condition never tie, as their sub-orders differ, and only one field condition
@@ -26,6 +29,7 @@ use std::ops::ControlFlow;
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::event_runner;
+use crate::modify_type;
 use crate::moves::{self, Usable};
 use crate::trace::Bearer;
 use crate::{Effect, Handler, PokemonId, StepError};
@@ -41,8 +45,8 @@ pub(crate) struct ModifyMove {
     pub run: fn(&mut Battle<'_>, Bearer, PokemonId, &mut Usable) -> Result<(), StepError>,
 }
 
-/// Runs the `ModifyMove` event for a move its user is about to use: the move's own handler,
-/// then everyone else's.
+/// Runs the `ModifyType` and `ModifyMove` events for a move its user is about to use: the
+/// move's own handlers, then everyone else's.
 ///
 /// # Errors
 ///
@@ -52,6 +56,7 @@ pub(crate) fn run(
     usable: &mut Usable,
     user: PokemonId,
 ) -> Result<(), StepError> {
+    modify_type::run_own(battle, usable, user)?;
     if let Some(own) = moves::events(usable.id).modify_move {
         let holder = Bearer::Pokemon(user);
         battle.run_single_event(
@@ -61,6 +66,7 @@ pub(crate) fn run(
             |battle| (own.run)(battle, holder, user, usable),
         )?;
     }
+    modify_type::run_others(battle, usable, user)?;
     let hook = |hooks: &Hooks| hooks.modify_move.map(|hook| (hook.priority, hook.run));
     let mut found = event_runner::on_pokemon(battle, user, Handler::ModifyMove, hook);
     found.extend(event_runner::on_side(
