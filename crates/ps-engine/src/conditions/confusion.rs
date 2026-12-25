@@ -27,10 +27,9 @@ use super::{ConditionHooks, Volatile};
 use crate::battle::Battle;
 use crate::damage;
 use crate::set_status::Outcome;
-use crate::trace::Bearer;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, EffectName, Handler, LineKind, Moment, PokemonId,
-    Position, Question, RollId, RollValue, StepError,
+    Arg, ConditionId, Effect, EffectMoment, EffectName, LineKind, Moment, PokemonId, Position,
+    Question, RollId, RollValue, StepError,
 };
 
 /// What the condition does beyond what's here.
@@ -84,13 +83,29 @@ pub(crate) fn try_start(
     Ok(Outcome::Started)
 }
 
+/// What confusion does at the moments the event runner runs: it counts down before its
+/// holder moves (`onBeforeMove`, priority 3).
+pub(crate) const EVENTS: crate::effects::Hooks = crate::effects::Hooks {
+    before_move: Some(crate::move_checks::BeforeMove {
+        priority: 3,
+        run: |battle, _, user, _| {
+            let position = battle
+                .state
+                .position(user)
+                .expect("only a Pokémon on the field moves");
+            Ok(!stops_move(battle, user, position)?)
+        },
+    }),
+    ..crate::effects::Hooks::NONE
+};
+
 /// Counts confusion down before a Pokémon moves, as Showdown's `onBeforeMove` for it,
 /// and says whether it stopped the move.
 ///
 /// # Errors
 ///
 /// If a roll can't be made.
-pub(crate) fn stops_move(
+fn stops_move(
     battle: &mut Battle<'_>,
     user: PokemonId,
     position: Position,
@@ -100,7 +115,6 @@ pub(crate) fn stops_move(
     };
     let time = confusion.time.saturating_sub(1);
     let effect = Effect::Condition(ConditionId::new(ID).expect("a condition"));
-    battle.trace_handler(effect, Bearer::Pokemon(user), Handler::BeforeMove);
     set_time(battle, user, time);
     let me = battle.pokemon_arg(user);
     if time == 0 {

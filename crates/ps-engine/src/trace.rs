@@ -285,6 +285,8 @@ pub enum Handler {
     AllyTryAddVolatile,
     /// The effect's holder is about to use a move: `onBeforeMove`.
     BeforeMove,
+    /// A foe of the effect's holder is about to use a move: `onFoeBeforeMove`.
+    FoeBeforeMove,
     /// The effect's holder, or for a move its user, is about to use a move, just before
     /// its `move` line: `onModifyMove`.
     ModifyMove,
@@ -413,6 +415,7 @@ impl Handler {
             Self::TryAddVolatile => "onTryAddVolatile",
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
             Self::BeforeMove => "onBeforeMove",
+            Self::FoeBeforeMove => "onFoeBeforeMove",
             Self::ModifyMove => "onModifyMove",
             Self::FractionalPriority => "onFractionalPriority",
             Self::ModifyPriority => "onModifyPriority",

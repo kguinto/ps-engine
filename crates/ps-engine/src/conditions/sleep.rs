@@ -12,11 +12,12 @@
 
 use crate::battle::Battle;
 use crate::conditions::Status;
+use crate::effects::Hooks;
 use crate::id::status_condition;
-use crate::trace::Bearer;
+use crate::move_checks::BeforeMove;
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, Handler, Moment, PokemonId, Question, RollId, RollValue,
-    StatusId, StepError,
+    AbilityId, Arg, Effect, EffectMoment, Moment, PokemonId, Question, RollId, RollValue, StatusId,
+    StepError,
 };
 
 /// Rolls how long a Pokémon that has just fallen asleep sleeps: Showdown's `onStart` for
@@ -62,15 +63,20 @@ pub(crate) fn set_time(battle: &mut Battle<'_>, holder: PokemonId, time: u8) {
     });
 }
 
+/// What sleep does at the moments the event runner runs: it counts down before its
+/// holder moves (`onBeforeMove`, priority 10), first of the handlers that can stop the
+/// move once Chilly Reception's mark has spoken (`move_checks.rs`).
+pub(crate) const EVENTS: Hooks = Hooks {
+    before_move: Some(BeforeMove {
+        priority: 10,
+        run: |battle, _, user, _| Ok(!stops_move(battle, user)),
+    }),
+    ..Hooks::NONE
+};
+
 /// Counts sleep down before a Pokémon moves, as Showdown's `onBeforeMove` for it: wakes
 /// it if it's done, or says it's asleep and stops the move. Says whether it stopped it.
-pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId) -> bool {
-    let pokemon = battle.state.pokemon(user);
-    if !matches!(pokemon.status_condition(), Some(Status::Sleep(_))) {
-        return false;
-    }
-    let effect = Effect::Condition(status_condition(StatusId::Slp));
-    battle.trace_handler(effect, Bearer::Pokemon(user), Handler::BeforeMove);
+fn stops_move(battle: &mut Battle<'_>, user: PokemonId) -> bool {
     let pokemon = battle.state.pokemon(user);
     let early_bird = pokemon.ability() == AbilityId::new("earlybird").expect("an ability");
     let by = if early_bird { 2 } else { 1 };

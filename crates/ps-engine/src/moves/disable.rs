@@ -87,8 +87,13 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 };
 
 /// What the condition does at the moments the event runner runs: it disables its move
-/// as the turn starts.
+/// as the turn starts, and stops it as its holder goes to use it anyway (`onBeforeMove`,
+/// priority 7).
 pub(crate) const EVENTS: Hooks = Hooks {
+    before_move: Some(crate::move_checks::BeforeMove {
+        priority: 7,
+        run: |battle, _, user, id| Ok(!stops_move(battle, user, id)),
+    }),
     disable_move: Some(|battle, _, pokemon, disabled| {
         if let Some(id) = self::disabled(battle, pokemon) {
             disabled.disable(id);
@@ -137,7 +142,7 @@ fn disables(battle: &Battle<'_>, pokemon: PokemonId, chosen: MoveId) -> bool {
 }
 
 /// Stops the disabled move as its holder goes to use it, and says so.
-pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveId) -> bool {
+fn stops_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveId) -> bool {
     if !disables(battle, user, chosen) {
         return false;
     }

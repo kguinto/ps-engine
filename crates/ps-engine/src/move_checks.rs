@@ -3,32 +3,37 @@
 //! move's own `onTry`, before `PrepareHit` (`prepare_hit.rs`; `use_move.rs` runs them
 //! in that order).
 //!
-//! In `BeforeMove`, by Showdown's priorities: first the handlers that answer through
-//! the event runner (`event_runner.rs`), each from its effect's hook table
-//! ([`Hooks::before_move`]), as Chilly Reception's mark tells its joke
-//! (`moves/chillyreception.rs`, 100). The runner collects the user's own, its side's
-//! conditions' and the field's; no handler of a foe answers through it yet. Only the
-//! mark does so far, and only one can be on a Pokémon, so nothing there can tie and the
-//! event has no roll name ([`Battle::run_untied_event`]). Then, still checked here by
-//! hand, all with lower priorities than the runner's: sleep (`conditions/sleep.rs`,
-//! 10), a flinch (8), Disable (`moves/disable.rs`, 7), Throat Chop
+//! `BeforeMove` runs through the event runner (`event_runner.rs`): the user's own
+//! handlers ([`Hooks::before_move`]: its status's, its conditions', its ability's and
+//! item's), its foes' `onFoeBeforeMove` ([`Hooks::foe_before_move`]), its side's
+//! conditions' and the field's, each from its effect's own file with Showdown's
+//! priority. By those priorities: Chilly Reception's mark tells its joke
+//! (`moves/chillyreception.rs`, 100), then sleep (`conditions/sleep.rs`, 10), a flinch
+//! (`conditions/flinch.rs`, 8), Disable (`moves/disable.rs`, 7), Throat Chop
 //! (`moves/throatchop.rs`, 6), Gravity (`moves/gravity.rs`, 6, after Throat Chop as a
 //! field condition sorts with a Speed of 0), Taunt (`moves/taunt.rs`, 5), a foe's
-//! Imprison (`moves/imprison.rs`, 4), confusion (`conditions/confusion.rs`, 3), then
-//! paralysis (`paralysis.rs`, 1). The first that stops the move ends the event, as
+//! Imprison (`moves/imprison.rs`, 4), confusion (`conditions/confusion.rs`, 3),
+//! paralysis (`paralysis.rs`, 1), then a Choice item's lock
+//! (`conditions/choicelock.rs`, 0). The first that stops the move ends the event, as
 //! Showdown's `runEvent` stops at the first `false`. A move stopped there takes no PP.
+//! Recharging is stopped by its own action before any of this (`recharge.rs`).
+//!
+//! Two handlers can tie, as two foes' Imprison of the same Speed do: the tie is rolled
+//! as `t3:p1a:nastyplot:before-move:effect-order`, named after the use the move would
+//! be, as Showdown's shuffle is named by the harness (`names.ts`).
 
 use std::ops::ControlFlow;
 
 use crate::battle::Battle;
-use crate::conditions::{Flinch, confusion, sleep};
 use crate::effects::Hooks;
 use crate::event_runner;
-use crate::moves::{self, Usable};
-use crate::paralysis;
+use crate::moves::Usable;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, MoveId, PokemonId, Position, StepError, Tag};
+use crate::{
+    Effect, EffectMoment, Handler, Moment, MoveId, PokemonId, Position, Question, RollId, Stage,
+    StepError, Tag,
+};
 
 /// What an effect does as its holder is about to use a move, and its priority: higher goes
 /// first.
@@ -55,6 +60,14 @@ pub(crate) fn stopped_before(
 ) -> Result<bool, StepError> {
     let hook = |hooks: &Hooks| hooks.before_move.map(|hook| (hook.priority, hook.run));
     let mut found = event_runner::on_pokemon(battle, user, Handler::BeforeMove, hook);
+    for foe in battle.foes(user) {
+        found.extend(event_runner::on_pokemon(
+            battle,
+            foe,
+            Handler::FoeBeforeMove,
+            |hooks| hooks.foe_before_move.map(|hook| (hook.priority, hook.run)),
+        ));
+    }
     found.extend(event_runner::on_side(
         &battle.state,
         user.side,
@@ -66,8 +79,21 @@ pub(crate) fn stopped_before(
         Handler::BeforeMove,
         hook,
     ));
+    let effect = Effect::Move(id).name();
+    let name = RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user: position,
+            effect,
+            target: None,
+            hit: None,
+            stage: Some(Stage::BeforeMove),
+        }),
+        occurrence: battle.next_use(position, effect),
+        question: Question::EffectOrder,
+    };
     let mut stopped = false;
-    battle.run_untied_event(found, |battle, handler| {
+    battle.run_event(name, found, |battle, handler| {
         stopped = !(handler.hook)(battle, handler.holder, user, id)?;
         Ok(if stopped {
             ControlFlow::Break(())
@@ -75,16 +101,7 @@ pub(crate) fn stopped_before(
             ControlFlow::Continue(())
         })
     })?;
-    Ok(stopped
-        || sleep::stops_move(battle, user)
-        || flinched(battle, user)
-        || moves::disable::stops_move(battle, user, id)
-        || moves::throatchop::stops_move(battle, user, id)
-        || moves::gravity::stops_move(battle, user, id)
-        || moves::taunt::stops_move(battle, user, id)
-        || moves::imprison::stops_move(battle, user, id)
-        || confusion::stops_move(battle, user, position)?
-        || paralysis::stops_move(battle, user, position)?)
+    Ok(stopped)
 }
 
 /// Whether a move passes its own check that it can be used at all, as Showdown's `onTry`
@@ -122,20 +139,4 @@ pub(crate) fn passes(
             Ok(false)
         }
     }
-}
-
-/// A flinch stops a move before PP is taken, and before effects that act after a move,
-/// saying so: Showdown's `BeforeMove` for it. Says whether it did.
-fn flinched(battle: &mut Battle<'_>, user: PokemonId) -> bool {
-    if battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .get::<Flinch>()
-        .is_none()
-    {
-        return false;
-    }
-    battle.add_cant(user, Arg::Text("flinch".into()));
-    true
 }

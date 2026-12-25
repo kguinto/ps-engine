@@ -56,8 +56,13 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
 };
 
 /// What the condition does at the moments the event runner runs: it disables its
-/// holder's sound moves as the turn starts.
+/// holder's sound moves as the turn starts, and stops one as its holder goes to use it
+/// anyway (`onBeforeMove`, priority 6).
 pub(crate) const EVENTS: Hooks = Hooks {
+    before_move: Some(crate::move_checks::BeforeMove {
+        priority: 6,
+        run: |battle, _, user, id| Ok(!stops_move(battle, user, id)),
+    }),
     disable_move: Some(|battle, _, pokemon, disabled| {
         let battle = &*battle;
         disable_each(battle, pokemon, disabled, |id| sound(battle, id));
@@ -110,7 +115,7 @@ fn blocks(battle: &Battle<'_>, pokemon: PokemonId, id: MoveId) -> bool {
 }
 
 /// Stops a sound move as its user, under Throat Chop, is about to use it, and says so.
-pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
     if !blocks(battle, user, id) {
         return false;
     }

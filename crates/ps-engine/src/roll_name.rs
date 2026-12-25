@@ -138,6 +138,10 @@ pub enum Stage {
     /// The move was stopped before it was used, as by paralysis: Showdown's
     /// `MoveAborted`.
     MoveAborted,
+    /// As the move is about to be used, when its user's, its foes' and the field's
+    /// effects may stop it, as sleep and a foe's Imprison do: Showdown's `BeforeMove`.
+    /// `t3:p1a:nastyplot:before-move:effect-order`, counted as the use it would be.
+    BeforeMove,
     /// After an item has been used up, eaten or popped, when its holder's and its
     /// allies' effects react to it: `t3:p2a:airballoon:after-use-item:effect-order`.
     /// The effect is the item, and its user is whoever held it.
@@ -394,6 +398,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::AfterHits) => f.write_str(":after-hits")?,
             Some(Stage::AfterMove) => f.write_str(":after-move")?,
             Some(Stage::MoveAborted) => f.write_str(":move-aborted")?,
+            Some(Stage::BeforeMove) => f.write_str(":before-move")?,
             Some(Stage::AfterUseItem) => f.write_str(":after-use-item")?,
             Some(Stage::TryEatItem) => f.write_str(":try-eat-item")?,
             Some(Stage::TryMove) => f.write_str(":try-move")?,
@@ -476,6 +481,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "after-hits" => Some(Stage::AfterHits),
             "after-move" => Some(Stage::AfterMove),
             "move-aborted" => Some(Stage::MoveAborted),
+            "before-move" => Some(Stage::BeforeMove),
             "after-use-item" => Some(Stage::AfterUseItem),
             "try-eat-item" => Some(Stage::TryEatItem),
             "try-move" => Some(Stage::TryMove),

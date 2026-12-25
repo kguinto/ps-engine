@@ -50,7 +50,8 @@ impl Status {
     pub(crate) const fn events(self) -> &'static Hooks {
         match self {
             Self::Paralysis(_) => &crate::paralysis::EVENTS,
-            Self::Burn(_) | Self::Sleep(_) | Self::Toxic(_) => &Hooks::NONE,
+            Self::Sleep(_) => &super::sleep::EVENTS,
+            Self::Burn(_) | Self::Toxic(_) => &Hooks::NONE,
         }
     }
 

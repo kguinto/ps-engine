@@ -30,6 +30,17 @@ pub(crate) const EVENTS: Hooks = Hooks {
             speed.set(applied * 50 / 100);
         },
     }),
+    // Showdown's `onBeforeMovePriority` 1, which Champions' own handler inherits.
+    before_move: Some(crate::move_checks::BeforeMove {
+        priority: 1,
+        run: |battle, _, user, _| {
+            let position = battle
+                .state
+                .position(user)
+                .expect("only a Pokémon on the field moves");
+            Ok(!stops_move(battle, user, position)?)
+        },
+    }),
     ..Hooks::NONE
 };
 
@@ -39,7 +50,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
 /// # Errors
 ///
 /// If the roll can't be made.
-pub(crate) fn stops_move(
+fn stops_move(
     battle: &mut Battle<'_>,
     user: PokemonId,
     position: Position,
