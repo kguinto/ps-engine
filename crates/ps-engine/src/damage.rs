@@ -48,12 +48,12 @@ mod steps;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
-use crate::moves::Usable;
+use crate::moves::{self, Usable};
 use crate::{
     AbilityId, Arg, ConditionId, DamageCalculation, Effect, EffectMoment, LineKind, PokemonId,
     Question, RollId, StatusId, StepError, TypeName,
 };
-use base_power::base_power;
+use base_power::{base_power, starting_power};
 pub(crate) use crit::CriticalHit;
 use crit::crit;
 pub(crate) use effectiveness::{Effectiveness, effectiveness};
@@ -157,12 +157,13 @@ fn calculate(
         Some(Damage::Fixed(amount)) => return Ok((amount, false)),
         None => {}
     }
-    if data.base_power == 0 {
+    if data.base_power == 0 && hit.usable.attack.and_then(|hooks| hooks.power).is_none() {
         return Err(unported("an attack with no base power"));
     }
 
+    let base = starting_power(battle, hit)?;
     let crit = crit(battle, hit, steps)?;
-    let power = base_power(battle, hit, steps)?;
+    let power = base_power(battle, hit, base, steps)?;
     if power == 0 {
         return Ok((0, crit));
     }
@@ -232,9 +233,11 @@ fn modify(
 
     let user = battle.state.pokemon(hit.user);
     let guts = AbilityId::new("guts").expect("an ability");
+    // Facade isn't weakened by its user's burn (`moves/facade.rs`).
     if user.status() == Some(StatusId::Brn)
         && hit.usable.data.category == MoveCategory::Physical
         && user.ability() != guts
+        && !moves::facade::ignores_burn(hit.usable.id)
     {
         let burned = Modifier::HALF.apply(damage);
         calculation.push(Step::new("burn", Some(damage), burned).by(Modifier::HALF));

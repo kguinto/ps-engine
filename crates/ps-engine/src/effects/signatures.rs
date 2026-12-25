@@ -208,9 +208,27 @@ pub(crate) struct BasePower {
     /// Showdown's `onBasePowerPriority`, or `onAnyBasePowerPriority`.
     pub priority: i8,
     /// The multiplier, if it changes anything, for a hit by the attacker, called with
-    /// the holder, the hit and the multiplier the effects before it made together,
-    /// which Technician needs. It may mark the move being used, as Fairy Aura does.
-    pub run: fn(&mut Battle<'_>, Bearer, &Hit<'_>, Modifier) -> ModifierResult,
+    /// the holder, the hit and the power so far, which Technician needs. It may mark
+    /// the move being used, as Fairy Aura does.
+    pub run: fn(&mut Battle<'_>, Bearer, &Hit<'_>, PowerSoFar) -> ModifierResult,
+}
+
+/// The power of an attack as a `BasePower` handler finds it: what it started from and
+/// the multiplier the handlers before made together, Showdown's `this.event.modifier`.
+#[derive(Clone, Copy)]
+pub(crate) struct PowerSoFar {
+    /// The power before any handler, from the move's data or its own code.
+    pub base: u32,
+    /// The handlers' multipliers so far, chained.
+    pub modifier: Modifier,
+}
+
+impl PowerSoFar {
+    /// The power as the multiplier so far would leave it, as Showdown's
+    /// `this.modify(basePower, this.event.modifier)`.
+    pub(crate) fn power(self) -> u32 {
+        self.modifier.apply(self.base)
+    }
 }
 
 /// What an effect does at the end of the turn, and when. Lower orders go first.

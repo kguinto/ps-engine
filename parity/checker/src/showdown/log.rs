@@ -215,6 +215,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::CureStatus => "-curestatus",
         LineKind::Hint => "-hint",
         LineKind::Heal => "-heal",
+        LineKind::SetHp => "-sethp",
         LineKind::Activate => "-activate",
         LineKind::Block => "-block",
         LineKind::SingleTurn => "-singleturn",
