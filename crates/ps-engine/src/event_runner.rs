@@ -504,6 +504,7 @@ impl Battle<'_> {
         mut found: Vec<(usize, Found<T>)>,
         mut run: impl FnMut(&mut Self, usize, &Found<T>) -> Result<bool, StepError>,
     ) -> Result<Vec<bool>, StepError> {
+        // A stable sort, so tied handlers stay by target, then in the order found.
         found.sort_by_key(|(_, handler)| left_to_right(handler.place));
         let mut going_on = vec![true; targets];
         for (index, handler) in &found {
@@ -747,6 +748,54 @@ mod tests {
             })
             .unwrap();
         assert_eq!(order, [3, 1, 2]);
+    }
+
+    #[test]
+    fn an_event_on_several_targets_goes_by_priority_then_target_and_skips_stopped_ones() {
+        let state = crate::sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, crate::Rolls::likeliest(), false);
+        let holder = Bearer::Pokemon(PokemonId {
+            side: SideId::P1,
+            index: 0,
+        });
+        let condition = |id| Effect::Condition(crate::ConditionId::new(id).expect("a condition"));
+        let with = |target, priority, answer| {
+            let handler = Found {
+                place: place(priority, 0, 2),
+                ..found(holder, condition("lockedmove"), 0, answer)
+            };
+            (target, handler)
+        };
+        // Listed target by target, as Showdown finds them. Handler 2 stops target 0, so
+        // handler 3, target 0's other, is passed over; handler 5 stops target 1 too,
+        // which ends the event before handler 6.
+        let handlers = vec![
+            with(0, 0, 3),
+            with(0, 3, 2),
+            with(1, 3, 4),
+            with(1, 0, 5),
+            with(1, -1, 6),
+        ];
+        let mut order = Vec::new();
+        let going_on = battle
+            .run_left_to_right_event_on_targets(2, handlers, |_, _, handler| {
+                order.push(handler.hook);
+                Ok(handler.hook != 2 && handler.hook != 5)
+            })
+            .unwrap();
+        assert_eq!(order, [2, 4, 5]);
+        assert_eq!(going_on, [false, false]);
+        // With a target still going on, every handler of its runs.
+        let handlers = vec![with(0, 3, 2), with(1, 0, 5), with(1, -1, 6)];
+        let mut order = Vec::new();
+        let going_on = battle
+            .run_left_to_right_event_on_targets(2, handlers, |_, _, handler| {
+                order.push(handler.hook);
+                Ok(handler.hook != 2)
+            })
+            .unwrap();
+        assert_eq!(order, [2, 5, 6]);
+        assert_eq!(going_on, [false, true]);
     }
 
     #[test]
