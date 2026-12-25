@@ -6,8 +6,9 @@
 //! action (`before_turn.rs`), from the move's hook table. The condition lasts until the
 //! end of the turn and says nothing. Each hit of a foe's attack of the right kind that
 //! does damage to its holder, even 0, notes where the foe was and twice the HP that hit
-//! took, replacing what it noted before (its `onDamagingHit`). A hit of another kind
-//! changes nothing.
+//! took, replacing what it noted before (its `onDamagingHit`, from the condition's hook
+//! table, which the `DamagingHit` event runs with the other effects that react to being
+//! hurt, `one_hit.rs`). A hit of another kind changes nothing.
 //!
 //! The move is chosen with no target. In doubles, Showdown aims it at a foe picked at
 //! random (`targets.rs`), then, as its condition's `onRedirectTarget` (from the
@@ -25,11 +26,11 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::damage::Hit;
-use crate::effects::Hooks;
+use crate::effects::{DamagingHit, Hooks};
 use crate::scripted_target::RedirectTarget;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
-use crate::{Effect, Handler, MoveId, PokemonId, Position};
+use crate::{MoveId, PokemonId, Position};
 use ps_data::MoveCategory;
 use serde::{Deserialize, Serialize};
 
@@ -112,14 +113,38 @@ pub(crate) const EVENTS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-/// What either condition does at the moments the event runner runs: it aims its
-/// holder's move where it noted (`onRedirectTarget`, priority -1).
-pub(crate) const CONDITION_EVENTS: Hooks = Hooks {
-    redirect_target: Some(RedirectTarget {
-        priority: -1,
-        run: redirect,
+/// What Counter's condition does at the moments the event runner runs: it aims its
+/// holder's move where it noted (`onRedirectTarget`, priority -1), and notes each hit
+/// of a physical attack by a foe that hurts its holder (`onDamagingHit`).
+pub(crate) const COUNTER_EVENTS: Hooks = Hooks {
+    redirect_target: Some(REDIRECT),
+    damaging_hit: Some(DamagingHit {
+        order: None,
+        run: |battle, holder, hit, damage| {
+            note(battle, holder, hit, damage, MoveCategory::Physical);
+            Ok(())
+        },
     }),
     ..Hooks::NONE
+};
+
+/// What Mirror Coat's condition does at the moments the event runner runs: as Counter's,
+/// but noting special attacks.
+pub(crate) const MIRROR_COAT_EVENTS: Hooks = Hooks {
+    redirect_target: Some(REDIRECT),
+    damaging_hit: Some(DamagingHit {
+        order: None,
+        run: |battle, holder, hit, damage| {
+            note(battle, holder, hit, damage, MoveCategory::Special);
+            Ok(())
+        },
+    }),
+    ..Hooks::NONE
+};
+
+const REDIRECT: RedirectTarget = RedirectTarget {
+    priority: -1,
+    run: redirect,
 };
 
 /// Starts the move's condition on its user, before anything else in the turn, unless
@@ -133,40 +158,31 @@ fn before_turn(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
     }
 }
 
-/// Notes a hit that did `damage` HP to its target, if the target has either move's
-/// condition and the hit is of the kind it hits back at, from a foe: the conditions'
-/// `onDamagingHit`.
-pub(crate) fn damaging_hit(battle: &mut Battle<'_>, hit: &Hit<'_>, damage: u32) {
-    let category = hit.usable.data.category;
-    for (id, kind) in [
-        ("counter", MoveCategory::Physical),
-        ("mirrorcoat", MoveCategory::Special),
-    ] {
-        let id = MoveId::new(id).expect("a move");
-        if noted(battle, hit.target, id).is_none() {
-            continue;
-        }
-        battle.trace_handler(
-            Effect::Move(id),
-            Bearer::Pokemon(hit.target),
-            Handler::DamagingHit,
-        );
-        if hit.user.side == hit.target.side || category != kind {
-            continue;
-        }
-        let Some(slot) = battle.state.position(hit.user) else {
-            continue;
-        };
-        let noted = Counter {
-            slot: Some(slot),
-            damage: 2 * damage,
-        };
-        let condition = match kind {
-            MoveCategory::Physical => Volatile::Counter(noted),
-            _ => Volatile::MirrorCoat(noted),
-        };
-        battle.change_volatile(hit.target, condition);
+/// Notes a hit that did `damage` HP to the condition's holder, if it's of the kind the
+/// condition hits back at, from a foe: the condition's `onDamagingHit`. It replaces what
+/// was noted before.
+fn note(
+    battle: &mut Battle<'_>,
+    holder: PokemonId,
+    hit: &Hit<'_>,
+    damage: u32,
+    kind: MoveCategory,
+) {
+    if hit.user.side == holder.side || hit.usable.data.category != kind {
+        return;
     }
+    let Some(slot) = battle.state.position(hit.user) else {
+        return;
+    };
+    let noted = Counter {
+        slot: Some(slot),
+        damage: 2 * damage,
+    };
+    let condition = match kind {
+        MoveCategory::Physical => Volatile::Counter(noted),
+        _ => Volatile::MirrorCoat(noted),
+    };
+    battle.change_volatile(holder, condition);
 }
 
 /// Where the move is aimed in doubles, if it's the move whose condition its user has and

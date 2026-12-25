@@ -21,11 +21,12 @@
 //! changes to the user's stats and side effects (`side_effects.rs`), with a move such as
 //! U-turn marking its user to switch out before them (`self_switch.rs`), then a move
 //! such as Dragon Tail marks its targets to be forced out (`drag.rs`), then the targets'
-//! effects that react to being hurt (Showdown's `DamagingHit`), such as Rough Skin and
-//! Air Balloon, with Counter's and Mirror Coat's note of the hit (`moves/counter.rs`),
-//! and last the check for effects waiting to act.
+//! effects that react to being hurt (Showdown's `DamagingHit`, run by the event runner),
+//! such as Rough Skin and Air Balloon, and Counter's and Mirror Coat's conditions, which
+//! note the hit (`moves/counter.rs`), and last the check for effects waiting to act.
 
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use ps_data::SelfSwitch;
 
@@ -36,9 +37,9 @@ use crate::conditions::partiallytrapped;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::drain_and_recoil;
-use crate::effects;
+use crate::event_runner;
 use crate::hit_immunity;
-use crate::moves::{self, AttackHooks, counter};
+use crate::moves::{self, AttackHooks};
 use crate::side_effects;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{self, Struck};
@@ -150,13 +151,7 @@ pub(crate) fn hit(
         .zip(&dealt)
         .filter_map(|(hit, amount)| amount.map(|amount| (hit, amount)))
         .collect();
-    // Counter and Mirror Coat note the hit, as their conditions' `onDamagingHit`, which
-    // does nothing else, so its place among the others can't matter.
-    for &(hit, amount) in &damaged {
-        counter::damaging_hit(battle, hit, amount);
-    }
-    let hits: Vec<&Hit<'_>> = damaged.iter().map(|&(hit, _)| hit).collect();
-    react_to_damage(battle, &hits)?;
+    react_to_damage(battle, &damaged)?;
     battle.check_waiting_in_move(attack, number, None)?;
     Ok(Some(
         damaged
@@ -226,38 +221,39 @@ fn damage_each(
 }
 
 /// The effects of the targets that react to being hurt by the hit: Showdown's
-/// `DamagingHit`, run as one event across every target hurt, even by 0 HP. Showdown
-/// sorts this event's handlers without Speed (`compareLeftToRightOrder`), so nothing is
-/// ever tied: by their order (`onDamagingHitOrder`), as Rough Skin's comes before the
-/// rest, then by the target's place among those hurt, then as they're found on each
-/// target, a condition before its ability before its item.
+/// `DamagingHit`, run as one event across every target hurt, even by 0 HP, by the event
+/// runner, from each effect's hook table ([`crate::effects::Hooks::damaging_hit`]).
+///
+/// Showdown asks each target's own effects, in the order its `findEventHandlers` finds
+/// them, target by target: its status, its conditions, such as Counter's
+/// (`moves/counter.rs`), its ability, its item, then its slot's conditions. It would also
+/// ask the user's `onSourceDamagingHit`, as Poison Touch has, but no ported effect has
+/// that, nor `onAllyDamagingHit`, `onFoeDamagingHit`, `onAnyDamagingHit` or a side's or
+/// the field's `onDamagingHit`, and an unported ability stops the battle as its holder
+/// comes in. It sorts the handlers without Speed and without a shuffle
+/// (`compareLeftToRightOrder`), so no roll is made ([`Battle::run_left_to_right_event`]):
+/// by their order (`onDamagingHitOrder`), as Rough Skin's comes before the rest, then by
+/// the target's place among those hurt, then in the order they were found.
 ///
 /// # Errors
 ///
 /// If an effect needs something that isn't ported.
-fn react_to_damage(battle: &mut Battle<'_>, damaged: &[&Hit<'_>]) -> Result<(), StepError> {
+fn react_to_damage(battle: &mut Battle<'_>, damaged: &[(&Hit<'_>, u32)]) -> Result<(), StepError> {
     let mut found = Vec::new();
-    for (place, &hit) in damaged.iter().enumerate() {
-        for (effect, hooks) in effects::of(battle, hit.target) {
-            if let Some(react) = hooks.damaging_hit {
-                found.push((place, hit, effect, react));
-            }
-        }
+    for (place, &(hit, _)) in damaged.iter().enumerate() {
+        let handlers =
+            event_runner::on_pokemon(battle, hit.target, Handler::DamagingHit, |hooks| {
+                hooks.damaging_hit.map(|react| (0, (place, react)))
+            });
+        found.extend(handlers.into_iter().map(|mut handler| {
+            handler.place.order = handler.hook.1.order;
+            handler
+        }));
     }
-    // Stable, so effects found in the same place keep the order they were found in.
-    found.sort_by_key(|(place, _, effect, react)| {
-        (
-            react.order.unwrap_or(u8::MAX),
-            *place,
-            effects::sub_order(*effect),
-        )
-    });
-    for (_, hit, effect, react) in found {
-        if effects::still_has(battle, hit.target, effect) {
-            let holder = Bearer::Pokemon(hit.target);
-            battle.trace_handler(effect, holder, Handler::DamagingHit);
-            (react.run)(battle, hit.target, hit)?;
-        }
-    }
-    Ok(())
+    battle.run_left_to_right_event(found, |battle, handler| {
+        let (place, react) = handler.hook;
+        let (hit, amount) = damaged[place];
+        (react.run)(battle, hit.target, hit, amount)?;
+        Ok(ControlFlow::Continue(()))
+    })
 }

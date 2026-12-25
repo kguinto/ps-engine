@@ -107,8 +107,8 @@ pub(crate) struct Hooks {
     /// Showdown's `onWeather`, called with the holder and the weather
     /// (`conditions/weather.rs`).
     pub weather: Option<WeatherHook>,
-    /// Its holder was hurt by an attack: Showdown's `onDamagingHit`. Called with the
-    /// holder and the hit.
+    /// Its holder was hurt by an attack: Showdown's `onDamagingHit`, run by the event
+    /// runner (`one_hit.rs`). Called with the holder, the hit and the HP it took.
     pub damaging_hit: Option<DamagingHit>,
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
@@ -428,8 +428,8 @@ pub(crate) type TryHit =
 pub(crate) struct DamagingHit {
     /// Showdown's `onDamagingHitOrder`: lower goes first, and none goes last.
     pub order: Option<u8>,
-    /// Called with the holder and the hit.
-    pub run: fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>,
+    /// Called with the holder, the hit and the HP it took, which may be 0.
+    pub run: fn(&mut Battle<'_>, PokemonId, &Hit<'_>, u32) -> Result<(), StepError>,
 }
 
 /// How an effect changes one of the numbers of an attack: a stat or the power. Its

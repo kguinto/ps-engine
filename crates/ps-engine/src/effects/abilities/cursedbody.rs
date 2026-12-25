@@ -12,7 +12,7 @@ use crate::{EffectMoment, EffectName, Moment, Question, RollId, RollTarget, Step
 pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(DamagingHit {
         order: None,
-        run: |battle, holder, hit| {
+        run: |battle, holder, hit, _| {
             let attacker = battle.state.pokemon(hit.user);
             // Struggle, Max Moves and moves that hit later can't be disabled, and an
             // attacker that has Disable already isn't rolled for. Of those moves, only

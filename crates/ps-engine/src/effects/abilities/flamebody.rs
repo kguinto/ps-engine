@@ -14,7 +14,7 @@ use crate::{AbilityId, Effect, EffectMoment, Moment, Question, RollId, RollTarge
 pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(DamagingHit {
         order: None,
-        run: |battle, holder, hit| {
+        run: |battle, holder, hit, _| {
             // Protective Pads would stop it, but no item that does is ported.
             if !hit.usable.data.flags.contains(&MoveFlag::Contact) {
                 return Ok(());
