@@ -27,9 +27,9 @@
 //! the `Invulnerability` event (`invulnerability.rs`): Bounce and Dig are reached only by
 //! a few moves, Phantom Force by none, unless No Guard or Lock-On lets the move through.
 //! Dig's holder also takes twice the damage from the moves that reach it, and isn't hurt
-//! by the sandstorm. Terrains don't
-//! heal it or keep a status off it (`conditions/terrain.rs`, `status_guards.rs`).
-//! Gravity brings down a Pokémon in the middle of Bounce (`moves/gravity.rs`).
+//! by the sandstorm. Terrains don't heal it or keep a status off it
+//! (`conditions/terrain.rs`, `status_guards.rs`). Gravity brings down a Pokémon in the
+//! middle of Bounce (`moves/gravity.rs`).
 //!
 //! A strike stopped before it's used, as by paralysis, ends `twoturnmove`
 //! (`onMoveAborted`, its hook table's entry for the `MoveAborted` event,
@@ -38,8 +38,9 @@
 //! settles the tie with `t3:p1a:phantomforce:move-aborted:effect-order`. Its order changes
 //! nothing seen, as Charge only ends after an Electric move, but it uses a random number.
 //!
-//! It also holds the state structs [`Bounce`], [`Dig`], [`PhantomForce`] and [`TwoTurnMove`],
-//! which the matching variants of [`Volatile`](crate::conditions::Volatile) wrap.
+//! It also holds the state structs [`Bounce`], [`Dig`], [`PhantomForce`] and
+//! [`TwoTurnMove`], which the matching variants of [`Volatile`](crate::conditions::Volatile)
+//! wrap.
 
 use crate::Visibility;
 use crate::arithmetic::Modifier;

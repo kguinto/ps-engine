@@ -9,9 +9,9 @@
 //! says so, as Keen Eye's does (`Usable::ignores_evasion`). A one-hit knockout move skips all of these.
 //! Last, the `Accuracy` event: every active Pokémon's `onAnyAccuracy`, as No Guard's, and
 //! the user's `onSourceAccuracy`, as Lock-On's condition's, which can make the move sure
-//! to hit, with no roll. Toxic used by a Poison type skips it, sure to
-//! hit, as Showdown's own code says. Moves that check their accuracy again for each hit
-//! run both events too (`multiaccuracy.rs`).
+//! to hit, with no roll. Toxic used by a Poison type skips it, sure to hit, as Showdown's
+//! own code says. Moves that check their accuracy again for each hit run both events too
+//! (`multiaccuracy.rs`).
 //!
 //! Each event's ties are rolled, named after the hit as the accuracy roll is, such as
 //! `t3:p1a:rockslide:p2b:accuracy-order` for `ModifyAccuracy` and
@@ -183,8 +183,8 @@ pub(crate) fn modified(
 
 /// Whether an effect makes a move sure to hit, as Showdown's `Accuracy` event: every
 /// active Pokémon's `onAnyAccuracy`, as No Guard's, then the user's `onSourceAccuracy`,
-/// as Lock-On's condition's. `name` names the accuracy roll; the
-/// event's ties are rolled as `accuracy-check-order` after the same hit.
+/// as Lock-On's condition's. `name` names the accuracy roll; the event's ties are rolled
+/// as `accuracy-check-order` after the same hit.
 ///
 /// # Errors
 ///
