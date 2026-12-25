@@ -14,6 +14,7 @@ mod expertbelt;
 mod focussash;
 mod ironball;
 mod kingsrock;
+mod leek;
 mod leftovers;
 mod lifeorb;
 mod lightball;
@@ -31,7 +32,9 @@ mod typeboosters;
 mod weaknesspolicy;
 mod whiteherb;
 mod widelens;
+mod zoomlens;
 
+pub(crate) use kingsrock::flinch_chance;
 pub(crate) use resistberries::halves_a_hit;
 
 use super::Hooks;
@@ -50,6 +53,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "focussash" => focussash::HOOKS,
         "ironball" => ironball::HOOKS,
         "kingsrock" => kingsrock::HOOKS,
+        "leek" => leek::HOOKS,
         "leftovers" => leftovers::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
         "lightball" => lightball::HOOKS,
@@ -66,6 +70,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "whiteherb" => whiteherb::HOOKS,
         "widelens" => widelens::HOOKS,
         "wiseglasses" => categoryboosters::WISE_GLASSES,
+        "zoomlens" => zoomlens::HOOKS,
         _ => {
             return resistberries::hooks(id)
                 .or_else(|| megastones::hooks(id))

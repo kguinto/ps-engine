@@ -18,7 +18,13 @@ pub(crate) const EVENTS: Hooks = Hooks {
     any_modify_damage: Some(ModifyDamage {
         priority: 0,
         run: |battle, holder, hit, landed| {
-            screens::weaken(battle, holder, hit, landed, MoveCategory::Physical)
+            Ok(screens::weaken(
+                battle,
+                holder,
+                hit,
+                landed,
+                MoveCategory::Physical,
+            ))
         },
     }),
     ..Hooks::NONE

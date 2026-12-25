@@ -10,8 +10,8 @@
 //! (`status_guards.rs`). It says
 //! `-activate|p1a: Alakazam|move: Safeguard` only for a move with no side effects.
 //!
-//! Showdown lets a foe's move with Infiltrator through it, which stops the battle as
-//! unported.
+//! A foe's move that `infiltrates`, as its user's Infiltrator makes it, gets through it
+//! (`effects/abilities/infiltrator.rs`).
 
 use super::MoveHooks;
 use crate::Visibility;
@@ -20,7 +20,7 @@ use crate::conditions::{ConditionHooks, ConditionResidual, Safeguard, SideCondit
 use crate::effects::Hooks;
 use crate::set_status::plain_move;
 use crate::status_guards::{Attempt, Refusal, Starting};
-use crate::{AbilityId, Arg, Effect, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, MoveId, StepError};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -48,23 +48,15 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     visibility: Visibility::Log,
 };
 
-/// Whether Safeguard on the target's side would stop something `source` starts on it.
-///
-/// # Errors
-///
-/// If a foe's Infiltrator would let the status through, which isn't ported.
-fn stops(battle: &Battle<'_>, target: PokemonId, source: PokemonId) -> Result<bool, StepError> {
+/// Whether Safeguard on the target's side would stop what's starting: anything someone
+/// else starts, unless it's a foe's move that `infiltrates`.
+fn stops(battle: &Battle<'_>, attempt: &Attempt) -> bool {
+    let (target, source) = (attempt.target, attempt.source);
     let side = battle.state.side(target.side).conditions();
-    if side.get::<Safeguard>().is_none() || source == target {
-        return Ok(false);
-    }
-    let infiltrator = AbilityId::new("infiltrator").expect("an ability");
-    if source.side != target.side && battle.state.pokemon(source).ability() == infiltrator {
-        return Err(StepError::Unported(
-            "ability: Infiltrator through Safeguard".into(),
-        ));
-    }
-    Ok(true)
+    let infiltrates = matches!(attempt.effect, Effect::Move(_))
+        && battle.move_infiltrates()
+        && source.side != target.side;
+    side.get::<Safeguard>().is_some() && source != target && !infiltrates
 }
 
 /// What the condition does as a status or condition is about to start on a Pokémon on
@@ -80,17 +72,17 @@ pub(crate) const EVENTS: Hooks = Hooks {
 };
 
 /// Whether Safeguard on the target's side refuses what's starting, if it's something
-/// Safeguard keeps off, saying so if it does.
-///
-/// # Errors
-///
-/// If a foe's Infiltrator would let it through, which isn't ported.
+/// Safeguard keeps off, saying so if it does. It returns a `Result` as every guard does.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the shape of a guard (`status_guards::Guard`)"
+)]
 fn refuses(
     battle: &mut Battle<'_>,
     attempt: &Attempt,
     kept_off: bool,
 ) -> Result<Option<Refusal>, StepError> {
-    if !kept_off || !stops(battle, attempt.target, attempt.source)? {
+    if !kept_off || !stops(battle, attempt) {
         return Ok(None);
     }
     if plain_move(battle, attempt.effect) {

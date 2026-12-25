@@ -14,7 +14,7 @@ use crate::effects::{Hooks, ModifyAccuracy};
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_accuracy: Some(ModifyAccuracy {
         priority: -1,
-        run: |_, _, usable| {
+        run: |_, _, usable, _| {
             Ok((usable.data.category == MoveCategory::Physical).then_some(Modifier::of(3277)))
         },
     }),

@@ -6,14 +6,13 @@
 use crate::TypeName;
 use crate::arithmetic::Modifier;
 use crate::effects::{Hooks, ModifyDamage};
-use ps_data::MoveFlag;
 
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_damage: Some(ModifyDamage {
         priority: 0,
         run: |_, _, hit, _| {
             let fire = hit.kind() == Some(TypeName::Fire);
-            let contact = super::flagged(hit, MoveFlag::Contact);
+            let contact = hit.usable.contact;
             // Showdown chains a multiplier of 1 when both or neither apply, which
             // changes nothing.
             Ok(match (fire, contact) {

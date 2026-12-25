@@ -5,6 +5,7 @@ mod aftermath;
 mod analytic;
 mod angerpoint;
 mod auraguard;
+mod battlearmor;
 mod bigpecks;
 mod blaze;
 mod chlorophyll;
@@ -45,6 +46,7 @@ mod hypercutter;
 mod icebody;
 mod illuminate;
 mod immunity;
+mod infiltrator;
 mod innardsout;
 mod innerfocus;
 mod insomnia;
@@ -53,8 +55,10 @@ mod ironfist;
 mod justified;
 mod keeneye;
 mod lightningrod;
+mod longreach;
 mod marvelscale;
 mod megalauncher;
+mod merciless;
 mod minus;
 mod mirrorarmor;
 mod moldbreaker;
@@ -88,8 +92,10 @@ mod seedsower;
 mod shadowtag;
 mod sharpness;
 mod sheerforce;
+mod shellarmor;
 mod shielddust;
 mod simple;
+mod skilllink;
 mod slowstart;
 mod sniper;
 mod snowcloak;
@@ -104,16 +110,20 @@ mod stamina;
 mod stancechange;
 mod stat_drops;
 mod r#static;
+mod steadfast;
 mod steelyspirit;
+mod stench;
 mod stormdrain;
 mod strongjaw;
 mod sturdy;
 mod suctioncups;
+mod superluck;
 mod supremeoverlord;
 mod swarm;
 mod sweetveil;
 mod swiftswim;
 mod symbiosis;
+mod tangledfeet;
 mod technician;
 mod teravolt;
 mod thermalexchange;
@@ -160,6 +170,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "analytic" => analytic::HOOKS,
         "angerpoint" => angerpoint::HOOKS,
         "auraguard" => auraguard::HOOKS,
+        "battlearmor" => battlearmor::HOOKS,
         "bigpecks" => bigpecks::HOOKS,
         "blaze" => blaze::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
@@ -199,6 +210,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "icebody" => icebody::HOOKS,
         "illuminate" => illuminate::HOOKS,
         "immunity" => immunity::HOOKS,
+        "infiltrator" => infiltrator::HOOKS,
         "innardsout" => innardsout::HOOKS,
         "innerfocus" => innerfocus::HOOKS,
         "insomnia" => insomnia::HOOKS,
@@ -207,8 +219,10 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
+        "longreach" => longreach::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "megalauncher" => megalauncher::HOOKS,
+        "merciless" => merciless::HOOKS,
         "minus" => minus::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
@@ -242,8 +256,10 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "shadowtag" => shadowtag::HOOKS,
         "sharpness" => sharpness::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
+        "shellarmor" => shellarmor::HOOKS,
         "shielddust" => shielddust::HOOKS,
         "simple" => simple::HOOKS,
+        "skilllink" => skilllink::HOOKS,
         "slowstart" => slowstart::HOOKS,
         "sniper" => sniper::HOOKS,
         "snowcloak" => snowcloak::HOOKS,
@@ -257,16 +273,20 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "stamina" => stamina::HOOKS,
         "stancechange" => stancechange::HOOKS,
         "static" => r#static::HOOKS,
+        "steadfast" => steadfast::HOOKS,
         "steelyspirit" => steelyspirit::HOOKS,
+        "stench" => stench::HOOKS,
         "stormdrain" => stormdrain::HOOKS,
         "strongjaw" => strongjaw::HOOKS,
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
+        "superluck" => superluck::HOOKS,
         "supremeoverlord" => supremeoverlord::HOOKS,
         "swarm" => swarm::HOOKS,
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "symbiosis" => symbiosis::HOOKS,
+        "tangledfeet" => tangledfeet::HOOKS,
         "technician" => technician::HOOKS,
         "teravolt" => teravolt::HOOKS,
         "thermalexchange" => thermalexchange::HOOKS,

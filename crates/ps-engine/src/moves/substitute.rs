@@ -10,11 +10,12 @@
 //!
 //! The condition answers Showdown's `TryPrimaryHit` event (`onTryPrimaryHit`, priority
 //! -1, run by the event runner: `try_primary_hit.rs`) for a move from someone else that
-//! doesn't get past it (one without the `bypasssub` flag, such as a sound move, from a
-//! user without Infiltrator): `hits_substitute` says which. A status move fails at it,
-//! with `-fail` and `[still]`, as Showdown's damage calculation gives it no damage. An
-//! attack's damage is worked out as usual and taken from the substitute instead, at
-//! most what it has left (`take_hit`): the substitute says
+//! doesn't get past it: one without the `bypasssub` flag, which sound moves have, and
+//! not marked by its user's Infiltrator (`effects/abilities/infiltrator.rs`).
+//! `hits_substitute` says which. A status move fails at it, with `-fail` and `[still]`,
+//! as Showdown's damage calculation gives it no damage. An attack's damage is worked
+//! out as usual and taken from the substitute instead, at most what it has left
+//! (`take_hit`): the substitute says
 //! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
 //! at once, and draining heals by it, rounded up. Then the target's effects that react
@@ -50,7 +51,7 @@ use crate::moves::{self, Usable};
 use crate::status_move;
 use crate::trace::Bearer;
 use crate::try_primary_hit::{Struck, TryPrimaryHit};
-use crate::{AbilityId, Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
+use crate::{Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError, Tag};
 
 /// What the condition does beyond taking hits: it lasts until it's broken.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
@@ -141,14 +142,13 @@ pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
 
 /// Whether a move from `user` would hit `target`'s substitute rather than `target`: the
 /// target has one, the move is someone else's, it doesn't have the `bypasssub` flag, and
-/// its user hasn't Infiltrator.
+/// it doesn't `infiltrate`, as its user's Infiltrator makes it.
 pub(crate) fn hits_substitute(
     battle: &Battle<'_>,
     usable: &Usable,
     user: PokemonId,
     target: PokemonId,
 ) -> bool {
-    let infiltrator = AbilityId::new("infiltrator").expect("an ability");
     // Pollen Puff aimed at an ally gets past it: its `onTryHit` sets `move.infiltrates`
     // as it takes away the move's power (`moves/pollenpuff.rs`).
     let infiltrates = usable
@@ -164,7 +164,7 @@ pub(crate) fn hits_substitute(
             .get::<Substitute>()
             .is_some()
         && !usable.data.flags.contains(&MoveFlag::Bypasssub)
-        && battle.state.pokemon(user).ability() != infiltrator
+        && !battle.move_infiltrates()
 }
 
 /// Takes damage from the target's substitute rather than the target, and says what came
