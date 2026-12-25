@@ -1,5 +1,11 @@
-//! The abilities the engine has ported, one file each.
+//! The abilities the engine has ported, one file each, and the table from an ability's id
+//! to its hooks ([`hooks`]).
+//!
+//! A few files hold what several abilities share rather than an ability, and say so
+//! first ("Not an ability"). The pieces that many of them call are brought in here, so an
+//! ability's file reaches them as `super::`.
 
+mod absorb;
 mod adaptability;
 mod aftermath;
 mod analytic;
@@ -66,6 +72,7 @@ mod megalauncher;
 mod merciless;
 mod minus;
 mod mirrorarmor;
+mod modifier_checks;
 mod moldbreaker;
 mod moody;
 mod multiscale;
@@ -86,6 +93,7 @@ mod punkrock;
 mod purepower;
 mod purifyingsalt;
 mod quickfeet;
+mod raise_when_hit;
 mod rattled;
 mod reckless;
 mod ripen;
@@ -161,15 +169,11 @@ pub(crate) use flashfire::{
 };
 pub(crate) use sheerforce::drops_side_effects;
 
+use absorb::{absorb, raise_special_attack};
+use modifier_checks::{PINCH_PRIORITY, flagged, pinch, plus_or_minus, sunny};
+use raise_when_hit::raise_when_hit;
+
 use super::Hooks;
-use crate::arithmetic::Modifier;
-use crate::battle::Battle;
-use crate::conditions::Weather;
-use crate::damage::Hit;
-use crate::status_immunity::{Immunity, ImmunityTo};
-use crate::try_hit::MoveAtTarget;
-use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, TypeName};
-use ps_data::MoveFlag;
 
 /// What an ability does, or `None` if it isn't ported.
 #[expect(
@@ -331,104 +335,4 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "whitesmoke" => whitesmoke::HOOKS,
         _ => return None,
     })
-}
-
-/// The boost of the pinch abilities, such as Blaze: half again to moves of one type once
-/// the holder is down to a third of its HP or less. Showdown's priority for it is 5, for
-/// both Attack and Special Attack.
-fn pinch(
-    battle: &Battle<'_>,
-    holder: PokemonId,
-    hit: &Hit<'_>,
-    kind: TypeName,
-) -> Option<Modifier> {
-    let pokemon = battle.state.pokemon(holder);
-    // Showdown: hp <= maxhp / 3, in floating point.
-    let low = u32::from(pokemon.hp()) * 3 <= u32::from(pokemon.stats().hp);
-    (hit.kind() == Some(kind) && low).then_some(Modifier::ONE_AND_A_HALF)
-}
-
-/// Showdown's priority for the pinch abilities.
-const PINCH_PRIORITY: i8 = 5;
-
-/// Whether a hit's move has a flag in its data, as Showdown's `move.flags`.
-fn flagged(hit: &Hit<'_>, flag: MoveFlag) -> bool {
-    hit.usable.data.flags.contains(&flag)
-}
-
-/// The boost of Plus and Minus: half again to their holder's Special Attack while an
-/// ally on the field has either, at priority 5. Showdown's `allies` leaves out the
-/// holder and those with no HP left.
-fn plus_or_minus(battle: &Battle<'_>, holder: PokemonId) -> Option<Modifier> {
-    let partner = battle.allies_and_self(holder).into_iter().any(|ally| {
-        ally != holder && (battle.has_ability(ally, "plus") || battle.has_ability(ally, "minus"))
-    });
-    partner.then_some(Modifier::ONE_AND_A_HALF)
-}
-
-/// Whether it's sunny, for Chlorophyll and Solar Power. Showdown asks the holder's
-/// `effectiveWeather`, which only Utility Umbrella changes, and that isn't in Champions.
-fn sunny(battle: &Battle<'_>) -> bool {
-    battle.state.field().weather_is(Weather::SunnyDay)
-}
-
-/// Sand Veil's and Sand Force's `onImmunity`: a sandstorm doesn't hurt their holder
-/// (`status_immunity.rs`).
-const SANDSTORM_IMMUNITY: Immunity = Immunity {
-    priority: 0,
-    run: |_, _, _, to| to == ImmunityTo::Sandstorm,
-};
-
-/// Volt Absorb's, Lightning Rod's and Storm Drain's `onTryHit`: a move of their type
-/// aimed at their holder by someone else does nothing to it. `act` says whether the
-/// ability did anything instead, as healing or raising a stat; if not, the holder is
-/// immune, `-immune|…|[from] ability: …`. Either way the move goes no further at it.
-fn absorb(
-    battle: &mut Battle<'_>,
-    at: &MoveAtTarget<'_>,
-    kind: TypeName,
-    id: &str,
-    act: fn(&mut Battle<'_>, PokemonId, PokemonId, Effect) -> Result<bool, StepError>,
-) -> Result<bool, StepError> {
-    let (holder, user) = (at.target, at.user);
-    if holder == user || at.usable.kind != Some(kind) {
-        return Ok(true);
-    }
-    let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
-    if !act(battle, holder, user, ability)? {
-        let args = vec![battle.pokemon_arg(holder), Arg::from_effect(ability)];
-        battle.add(LineKind::Immune, args);
-    }
-    Ok(false)
-}
-
-/// Lightning Rod's and Storm Drain's way of absorbing a move: raising Special Attack by
-/// one, caused by the move's user.
-fn raise_special_attack(
-    battle: &mut Battle<'_>,
-    holder: PokemonId,
-    user: PokemonId,
-    ability: Effect,
-) -> Result<bool, StepError> {
-    battle.boost(holder, &[(BoostStat::Spa, 1)], Some(user), ability, false)
-}
-
-/// The reaction of Justified, Rattled, Stamina, Thermal Exchange and Water Compaction to
-/// being hurt by an attack: it changes its holder's stats if the attack is of one of
-/// `kinds`, or of any type for `None`. The attacker causes the change, as Showdown's
-/// `boost` takes it from the event, and the line shows the ability, named by `id`.
-fn raise_when_hit(
-    battle: &mut Battle<'_>,
-    holder: PokemonId,
-    hit: &Hit<'_>,
-    kinds: Option<&[TypeName]>,
-    changes: &[(BoostStat, i8)],
-    id: &str,
-) -> Result<(), StepError> {
-    if kinds.is_some_and(|kinds| !hit.kind().is_some_and(|kind| kinds.contains(&kind))) {
-        return Ok(());
-    }
-    let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
-    battle.boost(holder, changes, Some(hit.user), ability, false)?;
-    Ok(())
 }
