@@ -5,9 +5,9 @@
 //! the last Pokémon to leave the queue, and only if the battle didn't just end. It's
 //! given that Pokémon's cause, as its `faint` kept it (`faint.rs`): who made it faint, if
 //! anyone is named, and the effect, and how many Pokémon were in the queue, which is what
-//! Moxie raises Attack by. So two foes knocked out by one spread move give the holder of
-//! the move's user +2, and a faint by recoil or at the end of the turn, whose effect
-//! isn't a move, gives nothing.
+//! Moxie raises Attack by. So when one spread move knocks out two foes, the user's Moxie
+//! raises its Attack by 2, and a faint by recoil or at the end of the turn, whose effect
+//! isn't a move, raises nothing.
 //!
 //! In Champions only the source's abilities act then (`onSourceAfterFaint`): no item or
 //! condition has an `AfterFaint` handler, nor has any effect on the Pokémon that fainted
