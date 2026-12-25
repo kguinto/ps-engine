@@ -259,9 +259,9 @@ fn modify(
 
 /// The weather's change to damage, by the target's weather, and the weather if it
 /// changed it: rain strengthens Water moves and weakens Fire moves, and the sun the other
-/// way round.
+/// way round. Cloud Nine hides the weather (`effective_weather.rs`).
 fn weather(battle: &Battle<'_>, hit: &Hit<'_>) -> (Modifier, Option<ConditionId>) {
-    let Some(weather) = battle.state.field().weather().map(|w| *w.condition()) else {
+    let Some(weather) = battle.effective_weather() else {
         return (Modifier::ONE, None);
     };
     let (stronger, weaker) = match weather {

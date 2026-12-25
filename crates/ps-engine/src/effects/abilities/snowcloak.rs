@@ -12,7 +12,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     modify_accuracy: Some(ModifyAccuracy {
         priority: -1,
         run: |battle, _, _, _| {
-            let snowing = battle.state.field().weather_is(Weather::Snowscape);
+            let snowing = battle.weather_in_effect(Weather::Snowscape);
             Ok(snowing.then_some(Modifier::of(3277)))
         },
     }),

@@ -53,10 +53,10 @@ impl Battle<'_> {
 
     /// Gives a Pokémon HP, as Showdown's `heal`, and writes the `-heal` line, returning
     /// the HP it gave. `cause` is what heals and who it's from: the line names it, and
-    /// who it's from if that's someone else. Nothing is healed at full HP or with none
-    /// left. Showdown heals at least 1 for a share that isn't 0; the amount is a whole
-    /// number here, so a share rounded down to 0 can't be told from none, and
-    /// `hp_share` gives it that 1.
+    /// who it's from if that's someone else, unless it's a move, which Showdown doesn't
+    /// name. Nothing is healed at full HP or with none left. Showdown heals at least 1
+    /// for a share that isn't 0; the amount is a whole number here, so a share rounded
+    /// down to 0 can't be told from none, and `hp_share` gives it that 1.
     ///
     /// Effects are asked first, before the HP is checked (`try_heal.rs`): Ripen doubles
     /// what a berry heals, and says so as Leftovers heals.
@@ -87,7 +87,10 @@ impl Battle<'_> {
             HealedBy::MoveCondition(id) => Arg::MoveCondition(id),
         };
         let mut args = vec![self.pokemon_arg(target), Arg::Hp(self.hp_info(target))];
-        args.extend(self.cause_tags(from, source, target, false));
+        // Showdown names no cause for healing by a move.
+        if !matches!(by, HealedBy::Effect(Effect::Move(_))) {
+            args.extend(self.cause_tags(from, source, target, false));
+        }
         self.add_with_hp(target, LineKind::Heal, args);
         Ok(healed - hp)
     }
@@ -126,9 +129,7 @@ impl Battle<'_> {
         self.start_weather(weather, turns);
         let args = self.started_by(Arg::Effect(weather.effect()), source, effect);
         self.add(LineKind::Weather, args);
-        // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
-        let name = self.count_moment(Question::WeatherOrder);
-        self.trace_field_ties(name);
+        self.weather_changed();
         true
     }
 

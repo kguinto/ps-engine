@@ -4,7 +4,8 @@
 //! dragged in by a move such as Roar (`drag.rs`), and the leads at the start of the
 //! battle. What happens once it's in is `switch_in.rs`.
 //!
-//! A Pokémon leaving loses everything that lasts only while it's on the field: its stat
+//! A Pokémon leaving with HP left has its ability end first, as Cloud Nine's does
+//! (`ability_end.rs`). It loses everything that lasts only while it's on the field: its stat
 //! changes, its volatile conditions, any ability it was given and the move it last used.
 //! It keeps its HP, PP, status and item. Baton Pass passes its stat changes and most of
 //! its conditions on to the Pokémon coming in, and Shed Tail its substitute. The one
@@ -51,6 +52,7 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     }
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
+    battle.end_ability_called_back(user);
     battle.leave_field(user);
     battle.write_switch(target, position);
     come_in(battle, target, Entry::Switch)
@@ -77,6 +79,7 @@ pub(crate) fn replace(
         .position(user)
         .expect("a Pokémon to replace is on the field");
     if battle.state.pokemon(user).hp() > 0 {
+        battle.end_ability_called_back(user);
         if let Some(passed) = source.and_then(|source| self_switch::passes(battle, source)) {
             battle.copy_volatiles(user, target, passed);
         }
@@ -101,6 +104,7 @@ pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) -> Result<(), 
         .state
         .position(user)
         .expect("a Pokémon forced out is on the field");
+    battle.end_ability_called_back(user);
     battle.leave_field(user);
     battle.write_switch(target, position);
     come_in(battle, target, Entry::Drag)

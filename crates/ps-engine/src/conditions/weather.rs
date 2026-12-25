@@ -19,6 +19,10 @@
 //! How long a weather lasts is worked out as it starts, from its setter's item
 //! (`changes.rs`).
 //!
+//! While a Pokémon with Cloud Nine is on the field, a weather still counts down, says it's
+//! still there and ends, but does nothing else, and nobody reacts to it
+//! (`effective_weather.rs`).
+//!
 //! The sun also keeps a Pokémon from being frozen: its `onImmunity`, which the event
 //! runner runs from its hook table ([`SUN_EVENTS`]) as a status is about to start
 //! (`set_status.rs`).
@@ -65,9 +69,17 @@ fn upkeep(battle: &mut Battle<'_>, _: Bearer) -> Result<(), StepError> {
 /// The weather has run out.
 fn end(battle: &mut Battle<'_>, _: Bearer, _: Effect) {
     battle.add(LineKind::Weather, vec![Arg::Text("none".into())]);
-    // Showdown runs `WeatherChange` on everyone on the field. Nothing ported reacts.
-    let name = battle.count_moment(Question::WeatherOrder);
-    battle.trace_field_ties(name);
+    battle.weather_changed();
+}
+
+impl Battle<'_> {
+    /// Showdown's `eachEvent('WeatherChange')`, run as a weather starts or ends, and as
+    /// Cloud Nine starts or ends: everyone on the field reacts. Nothing ported reacts,
+    /// but Showdown sorts everyone, so it's a moment for rolls.
+    pub(crate) fn weather_changed(&mut self) {
+        let name = self.count_moment(Question::WeatherOrder);
+        self.trace_field_ties(name);
+    }
 }
 
 /// Everyone on the field reacts to the weather, fastest first (Showdown's `Weather`
@@ -79,12 +91,17 @@ fn end(battle: &mut Battle<'_>, _: Bearer, _: Effect) {
 /// on each in turn. So it's sorted here as Pokémon are, not by the event runner. On one
 /// Pokémon the weather's own handler (sub-order 5) comes before its ability's (7) and
 /// item's (8), which never tie.
+///
+/// While Cloud Nine suppresses the weather, Showdown still sorts everyone, but skips
+/// every handler (`effective_weather.rs`), so nobody reacts.
 fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), StepError> {
     let sand = weather == Weather::Sandstorm;
+    let suppressed = battle.suppressing_weather();
     let reacting: Vec<_> = battle
         .state
         .active()
         .into_iter()
+        .filter(|_| !suppressed)
         .filter(|(_, id)| {
             let own = effects::of(battle, *id)
                 .iter()
@@ -150,13 +167,16 @@ fn hurt_by_types(battle: &Battle<'_>, id: PokemonId) -> bool {
 }
 
 /// What the sun does at the moments the event runner runs: its `onImmunity`, which keeps
-/// a Pokémon from being frozen. Showdown asks whether the weather is in effect for the
-/// Pokémon, which Utility Umbrella would change, but it isn't in Champions, and Cloud
-/// Nine and Air Lock, which aren't ported.
+/// a Pokémon from being frozen. Showdown's event runner skips it while Cloud Nine
+/// suppresses the weather (`effective_weather.rs`), so it does nothing then. Showdown
+/// also asks whether the weather is in effect for the Pokémon, which only Utility
+/// Umbrella would change, and it isn't in Champions.
 pub(super) const SUN_EVENTS: Hooks = Hooks {
     immunity: Some(Immunity {
         priority: 0,
-        run: |_, _, _, to| to == ImmunityTo::Status(StatusId::Frz),
+        run: |battle, _, _, to| {
+            to == ImmunityTo::Status(StatusId::Frz) && !battle.suppressing_weather()
+        },
     }),
     ..Hooks::NONE
 };

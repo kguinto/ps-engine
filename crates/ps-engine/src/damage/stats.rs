@@ -38,6 +38,7 @@ use super::steps::{Step, Steps, changed};
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::boosts::Boosts;
+use crate::conditions::Weather;
 use crate::effects::{Hooks, ModifyStat};
 use crate::event_runner;
 use crate::modify_boost::{self, Active};
@@ -267,11 +268,7 @@ pub(super) fn defense_stat(
         let raw = stat_at(battle, hit.target, stat, 0);
         steps.push(Step::new("defense-stat", Some(raw), value).at_stage(stage));
     }
-    let weather = battle
-        .state
-        .field()
-        .weather()
-        .map(|w| w.condition().condition());
+    let weather = battle.effective_weather().map(Weather::condition);
     let raised = |condition: &str, kind, which| {
         weather == ConditionId::new(condition) && target.types().contains(&kind) && stat == which
     };

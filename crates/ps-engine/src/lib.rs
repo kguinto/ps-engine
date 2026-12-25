@@ -104,6 +104,7 @@ mod dice;
 mod disable_move;
 mod drag;
 mod drain_and_recoil;
+mod effective_weather;
 mod effects;
 mod effects_with_code;
 mod emergency_exit;

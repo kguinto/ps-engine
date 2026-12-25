@@ -14,7 +14,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     modify_accuracy: Some(ModifyAccuracy {
         priority: -1,
         run: |battle, _, _, _| {
-            let sand = battle.state.field().weather_is(Weather::Sandstorm);
+            let sand = battle.weather_in_effect(Weather::Sandstorm);
             Ok(sand.then_some(Modifier::of(3277)))
         },
     }),
@@ -22,7 +22,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-/// Sand Veil's and Sand Force's `onImmunity`: a sandstorm doesn't hurt their holder
+/// Sand Veil's, Sand Force's and Sand Rush's `onImmunity`: a sandstorm doesn't hurt their holder
 /// (`status_immunity.rs`).
 pub(super) const SANDSTORM_IMMUNITY: Immunity = Immunity {
     priority: 0,
