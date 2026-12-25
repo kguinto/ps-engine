@@ -5,8 +5,8 @@
 //! Then the `ModifyAccuracy` event: the target's effects' `onModifyAccuracy`, the
 //! user's `onSourceModifyAccuracy`, and the field's, as Gravity's, each a multiplier,
 //! chained in the event runner's order (`event_runner.rs`) and applied once. Then stat
-//! stages, which a move ignores for evasion when its user's effects say so, as Keen
-//! Eye's does (`Hooks::ignores_evasion`). A one-hit knockout move skips all of these.
+//! stages, which a move ignores for evasion when its data or an `onModifyMove` handler
+//! says so, as Keen Eye's does (`Usable::ignores_evasion`). A one-hit knockout move skips all of these.
 //! Last, the `Accuracy` event: every active Pokémon's `onAnyAccuracy`, as No Guard's,
 //! which can make the move sure to hit. Toxic used by a Poison type skips it, sure to
 //! hit, as Showdown's own code says. Moves that check their accuracy again for each hit
@@ -25,7 +25,7 @@ use ps_data::{Accuracy, Ohko};
 
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::effects::{self, Hooks};
+use crate::effects::Hooks;
 use crate::event_runner;
 use crate::moves::Usable;
 use crate::trace::Bearer;
@@ -114,7 +114,7 @@ fn staged(
     accuracy: u32,
 ) -> u32 {
     let mut net = i32::from(battle.state.pokemon(user).boosts().get(BoostStat::Accuracy));
-    if !ignores_evasion(battle, usable, user) {
+    if !usable.ignores_evasion {
         net -= i32::from(
             battle
                 .state
@@ -130,15 +130,6 @@ fn staged(
         Ordering::Less => accuracy * 3 / (3 + stage),
         Ordering::Equal => accuracy,
     }
-}
-
-/// Whether a move ignores its target's evasion: Showdown's `ignoreEvasion`, which the
-/// move's data sets, or its user's effects, as Keen Eye's `onModifyMove` does.
-pub(crate) fn ignores_evasion(battle: &Battle<'_>, usable: &Usable, user: PokemonId) -> bool {
-    usable.data.ignore_evasion == Some(true)
-        || effects::of(battle, user)
-            .iter()
-            .any(|(_, hooks)| hooks.ignores_evasion)
 }
 
 /// What the target's and the user's effects and the field's make of a move's accuracy

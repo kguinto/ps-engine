@@ -1,11 +1,14 @@
 //! Keen Eye: stops others lowering its holder's accuracy, and its holder's moves ignore
-//! their targets' evasion, as its `onModifyMove` sets `ignoreEvasion` (`accuracy.rs`).
+//! their targets' evasion (`accuracy.rs`): its `onModifyMove`, at priority 0, run by the
+//! event runner just before the move's line (`modify_move.rs`), sets the move's
+//! `ignoreEvasion`.
 //!
 //! It takes a drop to accuracy out of a change that someone other than its holder causes,
 //! and says so, with `-fail`, unless the change comes from a move with side effects. As
 //! Clear Body, it lets its holder lower its own accuracy.
 
 use crate::effects::{Hooks, TryBoost};
+use crate::modify_move::ModifyMove;
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -36,6 +39,12 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok(())
         },
     }),
-    ignores_evasion: true,
+    modify_move: Some(ModifyMove {
+        priority: 0,
+        run: |_, _, _, usable| {
+            usable.ignores_evasion = true;
+            Ok(())
+        },
+    }),
     ..Hooks::NONE
 };

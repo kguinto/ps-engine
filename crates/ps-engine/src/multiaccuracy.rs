@@ -89,7 +89,7 @@ fn roll(
             "an effect changing the accuracy of a later hit",
         )));
     }
-    let evasion = if accuracy::ignores_evasion(battle, usable, user) {
+    let evasion = if usable.ignores_evasion {
         0
     } else {
         battle

@@ -1,5 +1,6 @@
 //! Sand Veil: lowers the accuracy of moves aimed at its holder by 20% in a sandstorm
-//! (`hit_steps.rs`), and keeps the sandstorm from hurting it (`field_countdown.rs`).
+//! (`hit_steps.rs`), and keeps the sandstorm from hurting it: its `onImmunity`, which the
+//! event runner runs (`status_immunity.rs`).
 //!
 //! Showdown's `onModifyAccuracy`, at priority -1. Mold Breaker would ignore it, but isn't
 //! ported.
@@ -16,5 +17,6 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok(sand.then_some(Modifier::of(3277)))
         },
     }),
+    immunity: Some(super::SANDSTORM_IMMUNITY),
     ..Hooks::NONE
 };

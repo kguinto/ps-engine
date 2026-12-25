@@ -1,42 +1,14 @@
 //! What abilities and items do, as far as the engine has them, and which it hasn't
 //! ported yet.
 //!
-//! Each ported effect is a constant in a file of its own under `effects/`, listing the
-//! moments it acts at, each with Showdown's priority or order: when its holder comes in
-//! (Showdown's `onStart`), when anyone does (`onAnySwitchIn`), after anyone's move
-//! (`onAnyAfterMove`), when Showdown checks for effects waiting to act after each
-//! action (`onUpdate`), at the end of the turn (`onResidual`), as the weather makes
-//! everyone react to it (`onWeather`), as its holder or anyone attacks (`onBasePower`,
-//! `onAnyBasePower`), as its holder attacks or is attacked (`onModifyAtk`,
-//! `onModifySpA`, and `onSourceModifyAtk` and `onSourceModifySpA` for the attacker's
-//! stat), as its Defense is used in an attack (`onModifyDef`), once an attack has hurt
-//! it (`onDamagingHit`), before its stats change (`onTryBoost`), before a move forces
-//! it out (`onDragOut`), as a move is about to hit it (`onTryHit`), as it's about to
-//! lose HP (`onDamage`), at the end of the damage calculation for a hit by it, on it or
-//! on anyone (`onModifyDamage`, `onSourceModifyDamage`, `onAnyModifyDamage`), as anyone
-//! uses a move it could draw to its holder (`onAnyRedirectTarget`), and before a status
-//! or condition starts on it or an ally (`onSetStatus`, `onTryAddVolatile` and their
-//! `Ally` forms), once it or an ally has lost its item (`onAllyAfterUseItem`), once a
-//! move has hit its substitute (`onAfterSubDamage`), and as the turn starts and its
-//! holder's or a foe's moves are checked for being disabled (`onDisableMove`,
-//! `onFoeDisableMove`) and whether it or a foe can switch out is worked out
-//! (`onTrapPokemon`, `onFoeTrapPokemon`, `onFoeMaybeTrapPokemon`), as Showdown asks
-//! what its holder is locked into (`onLockMove`), and as its holder goes to use a move
-//! (`onBeforeMove`) and just before the move's line (`onModifyMove`), and as a move's
-//! accuracy is worked out (`onModifyAccuracy`, `onSourceModifyAccuracy`,
-//! `onAnyAccuracy`). After a move, a
-//! condition on its user can act among them too, as Charge ends (`onAfterMove`,
-//! Showdown's sub-order 2 for a condition, before abilities and items). Some act only
-//! in a calculation, such as Choice Scarf on Speed or Prankster on priority, and have
-//! no moments: their files say where the calculation is. Conditions give the same hook
-//! table for the moments they act at (`Volatile::events` and its kin). The damage
-//! calculation's moments, the moment a Pokémon is about to hit a target
-//! (`onSourceTryPrimaryHit`), the check for disabled moves (`disable_move.rs`), the
-//! work-out of who is trapped (`trap_pokemon.rs`), the question of a lock
-//! (`options/lock.rs`), the moments before a move (`move_checks.rs`, `modify_move.rs`)
-//! and those of a move's accuracy (`accuracy.rs`) are run by the event runner
-//! (`event_runner.rs`), which puts every effect's handlers in Showdown's order; the
-//! other moments are still run where they happen.
+//! Each ported ability or item is a constant in a file of its own under `effects/`: a
+//! hook table ([`Hooks`]) with an entry for each moment it acts at, named after
+//! Showdown's handler (`onStart`, `onModifyAccuracy` and so on) and carrying its
+//! priority or order there. Conditions and moves give the same table (`conditions/`,
+//! `moves/`). Most moments are run by the event runner (`event_runner.rs`), which
+//! collects every effect's entry for the moment and puts them in Showdown's order; each
+//! field of [`Hooks`] says where its moment is run. Some effects act only in a
+//! calculation, such as Choice Scarf on Speed, and their files say where it is.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -212,14 +184,18 @@ pub(crate) struct Hooks {
     pub before_move: Option<crate::move_checks::BeforeMove>,
     /// Its holder, or for a move its user, is about to use a move, just before its `move`
     /// line: Showdown's `onModifyMove`, run by the event runner (`modify_move.rs`), for
-    /// the handlers that say something. Called with a [`Bearer`].
+    /// the handlers ported there, which may change the move. Called with a [`Bearer`].
     pub modify_move: Option<crate::modify_move::ModifyMove>,
     /// Anyone's move has its accuracy checked: Showdown's `onAnyAccuracy`, run by the event
     /// runner (`accuracy.rs`). Called with a [`Bearer`].
     pub any_accuracy: Option<crate::accuracy::AnyAccuracy>,
-    /// Its holder's moves ignore their targets' evasion: Showdown's `onModifyMove`
-    /// setting `ignoreEvasion`, read where accuracy is worked out (`accuracy.rs`).
-    pub ignores_evasion: bool,
+    /// A move's own check that it can affect a target, before accuracy: Showdown's
+    /// `onTryImmunity`, run alone (`hit_immunity.rs`). Only a move's table sets it.
+    pub try_immunity: Option<crate::hit_immunity::TryImmunity>,
+    /// Its holder is checked for being immune to a status or a weather's harm:
+    /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
+    /// with a [`Bearer`].
+    pub immunity: Option<crate::status_immunity::Immunity>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -423,7 +399,8 @@ impl Hooks {
         before_move: None,
         modify_move: None,
         any_accuracy: None,
-        ignores_evasion: false,
+        try_immunity: None,
+        immunity: None,
     };
 }
 
