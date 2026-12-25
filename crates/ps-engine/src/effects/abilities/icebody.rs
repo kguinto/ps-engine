@@ -18,7 +18,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         }
         let max = u32::from(battle.state.pokemon(holder).stats().hp);
         let effect = Effect::Ability(AbilityId::new("icebody").expect("an ability"));
-        battle.heal(holder, hp_share(max, 1, 16), (effect, holder));
+        battle.heal(holder, hp_share(max, 1, 16), (effect, holder))?;
         Ok(())
     }),
     ..Hooks::NONE

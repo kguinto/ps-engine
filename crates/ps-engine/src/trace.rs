@@ -302,6 +302,18 @@ pub enum Handler {
     Try,
     /// The effect's holder or its ally has just lost its item: `onAllyAfterUseItem`.
     AllyAfterUseItem,
+    /// The effect's holder is about to eat a berry: `onTryEatItem`.
+    TryEatItem,
+    /// A foe is about to eat a berry: `onFoeTryEatItem`.
+    FoeTryEatItem,
+    /// The effect's holder has just eaten a berry: `onEatItem`.
+    EatItem,
+    /// A berry is eaten, for the berry's own effect: `onEat`.
+    Eat,
+    /// An item is about to be taken from the effect's holder, or given: `onTakeItem`.
+    TakeItem,
+    /// The effect's holder is about to be healed: `onTryHeal`.
+    TryHeal,
     /// A move hit the substitute of the effect's holder: `onAfterSubDamage`.
     AfterSubDamage,
     /// The moves of the effect's holder are checked for being disabled as the turn
@@ -402,6 +414,12 @@ impl Handler {
             Self::Immunity => "onImmunity",
             Self::Try => "onTry",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
+            Self::TryEatItem => "onTryEatItem",
+            Self::FoeTryEatItem => "onFoeTryEatItem",
+            Self::EatItem => "onEatItem",
+            Self::Eat => "onEat",
+            Self::TakeItem => "onTakeItem",
+            Self::TryHeal => "onTryHeal",
             Self::AfterSubDamage => "onAfterSubDamage",
             Self::DisableMove => "onDisableMove",
             Self::FoeDisableMove => "onFoeDisableMove",
