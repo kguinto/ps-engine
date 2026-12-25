@@ -4,11 +4,11 @@
 //! Showdown's `onPrepareHit`, at priority 0, run by the event runner as the move gets
 //! ready to hit (`prepare_hit.rs`), makes the move hit twice, as if it were a multi-hit
 //! move, unless it's a status move, is already a multi-hit move (by its data, or as Beat
-//! Up's `onModifyMove` makes it, even for one hit), hits more than one
-//! Pokémon, is a one-hit knockout move, charges first, strikes later, or is flagged
-//! `noparentalbond`. Showdown also leaves out Z-Moves and Max Moves, which Champions
-//! doesn't have. The second hit's damage is cut where a spread move's would be
-//! (Champions' `modifyDamage`, `damage.rs`). The hit count is said only if it hit twice
+//! Up's `onModifyMove` makes it, even for one hit), hits more than one Pokémon, is a
+//! one-hit knockout move, charges first, strikes later, or is flagged `noparentalbond`.
+//! Showdown also leaves out Z-Moves and Max Moves, which Champions doesn't have. The
+//! second hit's damage is cut where a spread move's would be (Champions'
+//! `modifyDamage`, `damage.rs`). The hit count is said only if it hit twice
 //! (`attack.rs`). Its own `onSourceModifySecondaries`, run by the event runner as the
 //! side effects are about to be rolled (`side_effects.rs`), changes only Secret Power's,
 //! which isn't in Champions, so it does nothing here; but it's there to tie with the
