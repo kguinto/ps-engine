@@ -32,8 +32,9 @@
 //! `t3:disable-move-p1a:effect-order`, and the `TryEatItem` event after the berry and
 //! its eater, such as `t3:p2a:sitrusberry:try-eat-item:effect-order`, and the
 //! `BeforeMove` event after the use the move would be, such as
-//! `t3:p1a:nastyplot:before-move:effect-order`, and the `SetStatus` and `TryAddVolatile`
-//! events after the Pokémon and what would start on it, such as
+//! `t3:p1a:nastyplot:before-move:effect-order`, and the `AfterMove` event after the use,
+//! such as `t3:p1a:bulletseed:after-move:effect-order`, and the `SetStatus` and
+//! `TryAddVolatile` events after the Pokémon and what would start on it, such as
 //! `t3:p2a:slp:set-status:effect-order`, and the `ModifySecondaries` event after the hit,
 //! such as `t3:p1a:fakeout:p2a:secondaries-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).

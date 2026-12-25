@@ -62,8 +62,12 @@ pub(crate) struct Hooks {
     pub switch_in: Option<Hook>,
     /// Anyone comes onto the field: Showdown's `onAnySwitchIn`.
     pub any_switch_in: Option<Hook>,
-    /// Anyone has used a move: Showdown's `onAnyAfterMove`.
+    /// Anyone has used a move: Showdown's `onAnyAfterMove`, run by the event runner
+    /// (`after_move.rs`).
     pub any_after_move: Option<Hook>,
+    /// Its holder, or for a move its user, has used a move: Showdown's `onAfterMove`,
+    /// run by the event runner (`after_move.rs`), called with the user and the move.
+    pub after_move: Option<crate::after_move::AfterMove>,
     /// A check for effects waiting to act, after each action: Showdown's `onUpdate`.
     pub update: Option<Hook>,
     /// The end of the turn: Showdown's `onResidual`, with its order there.
@@ -466,6 +470,7 @@ impl Hooks {
         switch_in: None,
         any_switch_in: None,
         any_after_move: None,
+        after_move: None,
         update: None,
         residual: None,
         modify_atk: None,
@@ -622,24 +627,11 @@ pub(crate) fn life_orb_after_landing(
     Ok(())
 }
 
-/// Runs the effects that act after a move: Showdown's `AfterMove` event, on the user's
-/// conditions (`own`, such as Charge's) and anyone's effects that act after any move.
-/// They go by priority, then recorded speed, a condition before abilities before items,
-/// with ties settled by the roll `name`.
-pub(crate) fn after_move(
-    battle: &mut Battle<'_>,
-    name: RollId,
-    own: Option<(PokemonId, Effect, Hook)>,
-) -> Result<(), StepError> {
-    run_on_field(battle, name, Handler::AnyAfterMove, own, |hooks| {
-        hooks.any_after_move
-    })
-}
-
 /// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the
-/// field after each action. They go as in [`after_move`].
+/// field after each action. They go by priority, then recorded speed, an ability before
+/// an item, with ties settled by the roll `name`.
 pub(crate) fn update(battle: &mut Battle<'_>, name: RollId) -> Result<(), StepError> {
-    run_on_field(battle, name, Handler::Update, None, |hooks| hooks.update)
+    run_on_field(battle, name, Handler::Update, |hooks| hooks.update)
 }
 
 /// Showdown's sub-order for an ability's or an item's handler, which puts abilities
@@ -662,29 +654,14 @@ impl Battle<'_> {
 }
 
 /// Runs one hook of everyone on the field, by priority, then recorded speed, then
-/// sub-order, with ties settled by the roll `name`. `own` is a handler of a condition on
-/// one Pokémon that joins them, such as Charge's `onAfterMove` on the user: it has
-/// Showdown's sub-order for a condition, 2, before abilities (7) and items (8), and is
-/// traced under its own handler's name, `onAfterMove`.
+/// sub-order, with ties settled by the roll `name`.
 fn run_on_field(
     battle: &mut Battle<'_>,
     name: RollId,
     handler: Handler,
-    own: Option<(PokemonId, Effect, Hook)>,
     which: fn(&Hooks) -> Option<Hook>,
 ) -> Result<(), StepError> {
     let mut waiting = Vec::new();
-    // A condition's handler, which Showdown gives the sub-order 2. It checks for itself
-    // that its condition is still there.
-    if let Some((holder, effect, hook)) = own
-        && let Some(position) = battle.state.position(holder)
-    {
-        let speed = battle.state.pokemon(holder).recorded_speed();
-        let precedence = Precedence::speed(speed)
-            .priority(hook.priority)
-            .sub_order(2);
-        waiting.push((precedence, position, holder, effect, hook));
-    }
     for (position, holder) in battle.state.active() {
         if battle.fainted(holder) {
             continue;
@@ -721,14 +698,8 @@ fn run_on_field(
         let Some(i) = next else { continue };
         done[i] = true;
         let (_, _, holder, effect, hook) = waiting[i];
-        let condition = own.is_some_and(|(by, of, _)| by == holder && of == effect);
-        if condition || still_has(battle, holder, effect) {
-            let traced = if condition {
-                Handler::AfterMove
-            } else {
-                handler
-            };
-            battle.trace_handler(effect, Bearer::Pokemon(holder), traced);
+        if still_has(battle, holder, effect) {
+            battle.trace_handler(effect, Bearer::Pokemon(holder), handler);
             (hook.run)(battle, holder)?;
         }
     }

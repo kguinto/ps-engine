@@ -82,6 +82,7 @@
 //! ```
 
 mod accuracy;
+mod after_move;
 mod arithmetic;
 mod ask;
 mod attack;
