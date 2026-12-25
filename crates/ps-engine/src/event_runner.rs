@@ -156,9 +156,9 @@ impl<T> Found<T> {
         self.holder.pokemon()
     }
 
-    /// The same handler, run even if its holder has fainted: for an event Showdown asks
-    /// of a fainted Pokémon too, such as `ModifySpe` as its queue is sorted, whose
-    /// handlers change nothing, so none can lose its effect before it runs.
+    /// The same handler, run without checking that its holder still has the effect: for
+    /// an event whose handlers change nothing, such as `ModifySpe`, so none can lose its
+    /// effect before it runs.
     pub(crate) fn even_if_fainted(self) -> Self {
         Self {
             held: false,

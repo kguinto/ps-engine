@@ -14,7 +14,10 @@
 //! in 4096ths, rounding each time, and the result applied once at the end, rounding half
 //! down. Paralysis has the lowest priority, so it comes last: it applies the multipliers
 //! so far itself, then halves what it gets (`paralysis.rs`). Each handler that runs goes
-//! in the trace, every time Speed is worked out.
+//! in the trace, every time Speed is worked out. A Pokémon that has fainted with its move
+//! still to come is asked too, as the queue is sorted again, but Showdown looks for
+//! handlers on a Pokémon and its side only while it's on the field, so only the field's
+//! apply to it.
 //!
 //! Trick Room and the cap of 10,000 aren't handlers in Showdown but checks in
 //! `getActionSpeed` and `getStat`, so they stay here. No two ported handlers can tie (a
@@ -87,20 +90,27 @@ pub(crate) fn speed(battle: &mut Battle<'_>, id: PokemonId) -> Result<u32, StepE
         i32::from(pokemon.boosts().get(BoostStat::Spe)),
     );
     let hook = |hooks: &Hooks| hooks.modify_spe.map(|hook| (hook.priority, hook.run));
-    let mut found = event_runner::on_pokemon(battle, id, Handler::ModifySpe, hook);
-    found.extend(event_runner::on_side(
-        &battle.state,
-        id.side,
-        Handler::ModifySpe,
-        hook,
-    ));
+    let mut found = Vec::new();
+    // Showdown asks this of a Pokémon that has fainted too, as it sorts its queue, but
+    // finds handlers on the Pokémon and its side only while it's on the field
+    // (`findEventHandlers` checks `isActive`). So a fainted Pokémon's queued move goes at
+    // its stat alone, with no paralysis, and no Tailwind: its stage went as it fainted.
+    if !battle.fainted(id) {
+        found = event_runner::on_pokemon(battle, id, Handler::ModifySpe, hook);
+        found.extend(event_runner::on_side(
+            &battle.state,
+            id.side,
+            Handler::ModifySpe,
+            hook,
+        ));
+    }
     found.extend(event_runner::on_field(
         &battle.state,
         Handler::ModifySpe,
         hook,
     ));
-    // Showdown asks this of a Pokémon that has fainted too, as its queue is sorted, and
-    // nothing can take an effect away while the handlers run.
+    // Nothing can take an effect away while the handlers run, and one of a Pokémon
+    // that has run out of HP but not yet fainted still runs.
     let found = found
         .into_iter()
         .map(event_runner::Found::even_if_fainted)
