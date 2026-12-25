@@ -13,7 +13,7 @@ use ps_data::{Move, MoveCategory, MultiHit, SecondaryEffect};
 
 use super::{AttackHooks, MoveHooks, attack_hooks, hooks, struggle};
 use crate::battle::Battle;
-use crate::{AbilityId, Effect, MoveId, MoveTarget, StepError, TypeName};
+use crate::{AbilityId, Effect, MoveId, MoveTarget, PokemonId, StepError, TypeName};
 
 /// A move the engine can use: its data, and what it does beyond that.
 #[expect(
@@ -55,6 +55,9 @@ pub(crate) struct Usable {
     /// Whether it hits twice, the second time weaker: Showdown's `multihitType` of
     /// `parentalbond`, which Parental Bond's `onPrepareHit` sets (`prepare_hit.rs`).
     pub parental_bond: bool,
+    /// The Pokémon whose power each hit has, in order, as Beat Up's `onModifyMove` lists
+    /// them (`moves/beatup.rs`): Showdown's `allies`. Empty for any other move.
+    pub allies: Vec<PokemonId>,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -190,6 +193,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         multihit: data.multihit,
         multiaccuracy: data.multiaccuracy == Some(true),
         parental_bond: false,
+        allies: Vec::new(),
     })
 }
 

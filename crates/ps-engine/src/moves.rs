@@ -36,6 +36,7 @@ mod assurance;
 mod aurawheel;
 mod avalanche;
 mod batonpass;
+mod beatup;
 pub(crate) mod bellydrum;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
@@ -332,6 +333,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "assurance" => assurance::HOOKS,
         "aurawheel" => aurawheel::HOOKS,
         "avalanche" => avalanche::HOOKS,
+        "beatup" => beatup::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
@@ -409,6 +411,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "block" | "meanlook" => &meanlook::EVENTS,
         "aurawheel" => &aurawheel::EVENTS,
         "barbbarrage" | "venoshock" => &venoshock::EVENTS,
+        "beatup" => &beatup::EVENTS,
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,
         "endeavor" => &endeavor::EVENTS,
