@@ -105,7 +105,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     move_result::begin(battle, user);
     // Showdown's active move, which Mold Breaker makes ignore others' abilities until
     // the action ends (`turn.rs` clears it).
-    battle.start_active_move(user);
+    battle.start_active_move(user, id);
     let name = Effect::Move(id).name();
     let next_use = battle.next_use(position, name);
     // Most moves are aimed now; one aimed its own way only once it's sure to be used.

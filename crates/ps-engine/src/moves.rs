@@ -64,6 +64,7 @@ pub(crate) mod helpinghand;
 mod hex;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
+pub(crate) mod knockoff;
 mod lastresort;
 mod lastrespects;
 pub(crate) mod lightscreen;
@@ -159,6 +160,10 @@ pub(crate) struct AttackHooks {
     pub damage: Option<fn(&mut Battle<'_>, PokemonId, PokemonId) -> u32>,
     /// What it does to a target on hitting it, after any damage, as Showdown's `onHit`.
     pub hit: Option<OnHit>,
+    /// What it does to a target its hit did damage to, even 0, once the target's effects
+    /// have reacted to the damage, as Showdown's `onAfterHit`: Knock Off knocks off the
+    /// target's item. Not to a target behind a substitute.
+    pub after_hit: Option<OnHit>,
     /// What its side effect's code does once the side effect's chance comes up, as the
     /// side effect's `onHit`. ps-data has the side effect, but not its code.
     pub side_effect: Option<OnSideEffect>,
@@ -201,6 +206,7 @@ impl AttackHooks {
         power: None,
         damage: None,
         hit: None,
+        after_hit: None,
         side_effect: None,
         move_fail: None,
         try_move: None,
@@ -297,6 +303,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "gyroball" => gyroball::HOOKS,
         "hardpress" => crushgrip::HARD_PRESS,
         "hex" | "infernalparade" => hex::HOOKS,
+        "knockoff" => knockoff::HOOKS,
         "lastrespects" => lastrespects::HOOKS,
         "mirrorcoat" => counter::MIRROR_COAT,
         "payback" => payback::HOOKS,
@@ -354,6 +361,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "ficklebeam" => &ficklebeam::EVENTS,
         "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
         "gravapple" => &gravapple::EVENTS,
+        "knockoff" => &knockoff::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         _ => &Hooks::NONE,
