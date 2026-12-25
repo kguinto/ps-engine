@@ -42,6 +42,7 @@ mod flashfire;
 mod flowerveil;
 mod fluffy;
 mod friendguard;
+mod frisk;
 mod furcoat;
 mod gooey;
 mod grassysurge;
@@ -82,6 +83,8 @@ mod one_status;
 mod overgrow;
 mod owntempo;
 mod parentalbond;
+mod pickpocket;
+mod pickup;
 mod plus;
 mod poisonheal;
 mod poisonpoint;
@@ -131,6 +134,7 @@ mod r#static;
 mod steadfast;
 mod steelyspirit;
 mod stench;
+mod stickyhold;
 mod stormdrain;
 mod strongjaw;
 mod sturdy;
@@ -154,6 +158,7 @@ mod trace;
 mod transistor;
 mod turboblaze;
 mod unaware;
+mod unburden;
 mod unnerve;
 mod vitalspirit;
 mod voltabsorb;
@@ -168,6 +173,8 @@ pub(crate) use flashfire::{
     CONDITION as FLASH_FIRE_CONDITION, EVENTS as FLASH_FIRE_EVENTS, took as flash_fire_took,
 };
 pub(crate) use sheerforce::drops_side_effects;
+pub use unburden::Unburden;
+pub(crate) use unburden::{CONDITION as UNBURDEN_CONDITION, EVENTS as UNBURDEN_EVENTS};
 
 use absorb::{absorb, raise_special_attack};
 use modifier_checks::{PINCH_PRIORITY, flagged, pinch, plus_or_minus, sunny};
@@ -217,6 +224,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "flowerveil" => flowerveil::HOOKS,
         "fluffy" => fluffy::HOOKS,
         "friendguard" => friendguard::HOOKS,
+        "frisk" => frisk::HOOKS,
         "furcoat" => furcoat::HOOKS,
         "gooey" => gooey::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
@@ -255,6 +263,8 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "overgrow" => overgrow::HOOKS,
         "owntempo" => owntempo::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
+        "pickpocket" => pickpocket::HOOKS,
+        "pickup" => pickup::HOOKS,
         "plus" => plus::HOOKS,
         "poisonheal" => poisonheal::HOOKS,
         "poisonpoint" => poisonpoint::HOOKS,
@@ -302,6 +312,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "steadfast" => steadfast::HOOKS,
         "steelyspirit" => steelyspirit::HOOKS,
         "stench" => stench::HOOKS,
+        "stickyhold" => stickyhold::HOOKS,
         "stormdrain" => stormdrain::HOOKS,
         "strongjaw" => strongjaw::HOOKS,
         "sturdy" => sturdy::HOOKS,
@@ -325,6 +336,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "transistor" => transistor::HOOKS,
         "turboblaze" => turboblaze::HOOKS,
         "unaware" => unaware::HOOKS,
+        "unburden" => unburden::HOOKS,
         "unnerve" => unnerve::HOOKS,
         "vitalspirit" => vitalspirit::HOOKS,
         "voltabsorb" => voltabsorb::HOOKS,

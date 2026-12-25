@@ -223,6 +223,9 @@ pub(crate) struct Hooks {
     /// Its holder's attack's side effects are about to be rolled: Showdown's
     /// `onSourceModifySecondaries`, as Parental Bond has (`side_effects.rs`).
     pub source_modify_secondaries: Option<crate::side_effects::ModifySecondaries>,
+    /// Its holder has just lost its item, used up or popped: Showdown's
+    /// `onAfterUseItem` (`held_items.rs`), as Unburden has. Called with the holder twice.
+    pub after_use_item: Option<AfterUseItem>,
     /// Its holder or an ally has just lost its item, used up or popped: Showdown's
     /// `onAllyAfterUseItem` (`held_items.rs`). Called with the holder and the Pokémon
     /// that lost its item.
@@ -240,7 +243,7 @@ pub(crate) struct Hooks {
     /// (`held_items.rs`).
     pub eat: Option<Eat>,
     /// An item is about to be taken from its holder, or given: Showdown's `onTakeItem`,
-    /// which may stop it (`held_items.rs`).
+    /// which may stop it (`item_transfer.rs`).
     pub take_item: Option<TakeItem>,
     /// Its holder is about to be healed: Showdown's `onTryHeal`, which may change how
     /// much (`try_heal.rs`).
@@ -381,6 +384,7 @@ impl Hooks {
         try_hit: None,
         ally_try_boost: None,
         redirect: None,
+        after_use_item: None,
         ally_after_use_item: None,
         try_eat_item: None,
         foe_try_eat_item: None,

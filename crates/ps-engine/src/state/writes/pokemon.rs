@@ -1,6 +1,7 @@
 //! The writes to a Pokémon other than its moves and status: HP, stat stages, ability,
-//! item, the numbers of their states, forme, recorded Speed, its marks for fainting and
-//! being trapped, attackers, and what it loses as it leaves the field.
+//! item and what it keeps of its items, the numbers of their states, forme, recorded
+//! Speed, its marks for fainting and being trapped, attackers, and what it loses as it
+//! leaves the field.
 
 use ps_data::Patch;
 
@@ -8,7 +9,7 @@ use crate::attacked_by::Attacker;
 use crate::battle::Battle;
 use crate::conditions::{StartOrder, Writer};
 use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
-use crate::{AbilityId, BoostStat, Change, ItemId, OrderOf, PokemonId, SpeciesId};
+use crate::{AbilityId, BoostStat, Change, ItemHistory, ItemId, OrderOf, PokemonId, SpeciesId};
 
 impl Battle<'_> {
     /// Sets a Pokémon's HP. Says what it was.
@@ -74,32 +75,56 @@ impl Battle<'_> {
         }
     }
 
-    /// Takes a Pokémon's item away because it was used up, making it the last it used.
+    /// Takes a Pokémon's item away because it was used up or eaten. The caller makes it
+    /// the last item its holder used (`item_history.rs`).
     pub(crate) fn write_item_used_up(&mut self, pokemon: PokemonId, item: ItemId) {
-        self.state.pokemon_mut(pokemon).use_up_item();
+        self.state.pokemon_mut(pokemon).lose_item();
         self.trace_change(|battle| Change::ItemUsedUp {
             pokemon: battle.pokemon_ref(pokemon),
             item,
         });
     }
 
-    /// Takes a Pokémon's item away without making it the last it used, as when an Air
-    /// Balloon pops.
+    /// Changes what a Pokémon keeps of the items it has held (`item_history.rs`).
+    pub(crate) fn update_item_history(
+        &mut self,
+        pokemon: PokemonId,
+        change: impl FnOnce(&mut ItemHistory),
+    ) {
+        let from = self.state.pokemon(pokemon).item_history();
+        let mut to = from;
+        change(&mut to);
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_item_history(to);
+            self.trace_change(|battle| Change::ItemHistory {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Sets a Pokémon's item, as Showdown's `setItem` does, or as a move that took it
+    /// and failed puts it back.
+    pub(crate) fn write_item(&mut self, pokemon: PokemonId, to: Option<ItemId>) {
+        let from = self.state.pokemon(pokemon).item();
+        if from == to {
+            return;
+        }
+        self.state.pokemon_mut(pokemon).set_item(to);
+        self.trace_change(|battle| Change::ItemSet {
+            pokemon: battle.pokemon_ref(pokemon),
+            from,
+            to,
+        });
+    }
+
+    /// Takes a Pokémon's item away without its being used, as when an Air Balloon pops
+    /// or a move takes it.
     pub(crate) fn write_item_lost(&mut self, pokemon: PokemonId, item: ItemId) {
         self.state.pokemon_mut(pokemon).lose_item();
         self.trace_change(|battle| Change::ItemLost {
             pokemon: battle.pokemon_ref(pokemon),
-            item,
-        });
-    }
-
-    /// Moves an item from one Pokémon to another, which has none, as Symbiosis does.
-    pub(crate) fn write_item_given(&mut self, from: PokemonId, to: PokemonId, item: ItemId) {
-        self.state.pokemon_mut(from).lose_item();
-        self.state.pokemon_mut(to).set_item(item);
-        self.trace_change(|battle| Change::ItemGiven {
-            from: battle.pokemon_ref(from),
-            to: battle.pokemon_ref(to),
             item,
         });
     }

@@ -31,8 +31,10 @@ mod signatures;
 mod update;
 
 pub use abilities::FlashFire;
+pub use abilities::Unburden;
 pub(crate) use abilities::drops_side_effects;
 pub(crate) use abilities::{FLASH_FIRE_CONDITION, FLASH_FIRE_EVENTS, flash_fire_took};
+pub(crate) use abilities::{UNBURDEN_CONDITION, UNBURDEN_EVENTS};
 pub(crate) use hooks::Hooks;
 pub(crate) use items::halves_a_hit;
 pub(crate) use signatures::{
@@ -94,6 +96,7 @@ pub(crate) const fn sub_order(effect: Effect) -> u8 {
 const QUIET: &[&str] = &[
     // Abilities.
     "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
+    "gluttony",   // only marks its state for pinch berries, which Champions doesn't have
     "levitate",   // no code: being grounded checks for it (grounded.rs)
     "lightmetal", // only changes weight
     // Items.

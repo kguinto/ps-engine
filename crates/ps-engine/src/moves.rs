@@ -96,6 +96,7 @@ mod thunder;
 pub(crate) mod torment;
 pub(crate) mod toxicspikes;
 mod triattack;
+mod trick;
 pub(crate) mod trickroom;
 mod tripleaxel;
 mod usable;
@@ -261,6 +262,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "taunt" => taunt::HOOKS,
         "torment" => torment::HOOKS,
         "toxicspikes" => toxicspikes::HOOKS,
+        "trick" => trick::TRICK,
+        "switcheroo" => trick::SWITCHEROO,
         "trickroom" => trickroom::HOOKS,
         "electricterrain" => terrain::ELECTRIC,
         "grassyterrain" => terrain::GRASSY,
@@ -347,6 +350,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "ficklebeam" => &ficklebeam::EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "lastresort" => &lastresort::EVENTS,
+        "switcheroo" | "trick" => &trick::EVENTS,
         _ => &Hooks::NONE,
     }
 }
