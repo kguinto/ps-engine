@@ -326,6 +326,9 @@ pub(crate) struct Usable {
     /// can change (`modify_move.rs`). Future Sight ignores them as it's used, but not as
     /// it lands (`moves/futuresight.rs`).
     pub ignored_immunity: IgnoredImmunity,
+    /// Whether it ignores the target's evasion: Showdown's `ignoreEvasion`, from its data,
+    /// which `onModifyMove` handlers such as Keen Eye's can set (`accuracy.rs`).
+    pub ignores_evasion: bool,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -463,6 +466,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         } else {
             IgnoredImmunity::None
         },
+        ignores_evasion: data.ignore_evasion == Some(true),
     })
 }
 

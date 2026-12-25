@@ -9,7 +9,7 @@ use crate::effects::{Hooks, ModifyAccuracy};
 pub(super) const HOOKS: Hooks = Hooks {
     source_modify_accuracy: Some(ModifyAccuracy {
         priority: -1,
-        run: |_, _, _| Some(Modifier::of(5325)),
+        run: |_, _, _| Ok(Some(Modifier::of(5325))),
     }),
     ..Hooks::NONE
 };

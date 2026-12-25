@@ -355,6 +355,12 @@ pub enum Handler {
     SourceModifyDamage,
     /// The final change to the damage of anyone's attack: `onAnyModifyDamage`.
     AnyModifyDamage,
+    /// A move with an accuracy is aimed at the effect's holder: `onModifyAccuracy`.
+    ModifyAccuracy,
+    /// The effect's holder uses a move with an accuracy: `onSourceModifyAccuracy`.
+    SourceModifyAccuracy,
+    /// Anyone's move has its accuracy checked: `onAnyAccuracy`.
+    AnyAccuracy,
 }
 
 impl Handler {
@@ -420,6 +426,9 @@ impl Handler {
             Self::ModifyDamage => "onModifyDamage",
             Self::SourceModifyDamage => "onSourceModifyDamage",
             Self::AnyModifyDamage => "onAnyModifyDamage",
+            Self::ModifyAccuracy => "onModifyAccuracy",
+            Self::SourceModifyAccuracy => "onSourceModifyAccuracy",
+            Self::AnyAccuracy => "onAnyAccuracy",
         }
     }
 }
