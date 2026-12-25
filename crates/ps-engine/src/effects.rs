@@ -235,6 +235,10 @@ pub(crate) struct Hooks {
     /// Its holder's move is aimed somewhere else: Showdown's `onRedirectTarget`, asked as
     /// a `priorityEvent` (`scripted_target.rs`). Called with a [`Bearer`].
     pub redirect_target: Option<crate::scripted_target::RedirectTarget>,
+    /// Its status has just started, after its `-status` line: what else the status's
+    /// `onStart` does, run alone (`singleEvent`) as the status is set (`set_status.rs`).
+    /// Only a status's table sets it.
+    pub status_start: Option<Hook>,
     /// Its holder is checked for being immune to a status or a weather's harm:
     /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
     /// with a [`Bearer`].
@@ -491,6 +495,7 @@ impl Hooks {
         before_turn: None,
         modify_target: None,
         redirect_target: None,
+        status_start: None,
         immunity: None,
         prepare_hit: None,
         modify_spe: None,
