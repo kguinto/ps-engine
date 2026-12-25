@@ -126,13 +126,15 @@ impl Battle<'_> {
         if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
             return Ok(false);
         }
+        // Showdown's `foePokemonLeft` counts a foe out of HP until it has fainted, so a
+        // move that knocks out the last foe still changes its user's stats.
         let foe = target.side.foe();
         let foe_left = self
             .state
             .side(foe)
             .lineup()
             .iter()
-            .any(|&index| self.state.pokemon(PokemonId { side: foe, index }).hp() > 0);
+            .any(|&index| !self.fainted(PokemonId { side: foe, index }));
         if !foe_left {
             return Ok(false);
         }

@@ -20,7 +20,7 @@ pub(super) const HOOKS: Hooks = Hooks {
                 usable.multihit = Some(MultiHit::Fixed(most));
             }
             usable.multiaccuracy = false;
-            Ok(())
+            Ok(true)
         },
     }),
     ..Hooks::NONE

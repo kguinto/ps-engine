@@ -15,9 +15,10 @@
 //!   `onBeforeMove`, at priority 6, after flinching (8) and before a foe's Imprison (4)
 //!   (`move_checks.rs`).
 //!
-//! Its `onModifyMove` stops a sound move another move calls, such as Sleep Talk's; no
-//! move that calls another is ported, so it isn't either. Baton Pass passes the
-//! condition on, as Showdown has no `noCopy` for it.
+//! - a sound move another move calls, such as Sleep Talk, is stopped the same way as
+//!   it's used, with no `move` line: Showdown's `onModifyMove` (`modify_move.rs`).
+//!
+//! Baton Pass passes the condition on, as Showdown has no `noCopy` for it.
 //!
 //! It also holds the state struct [`ThroatChop`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -57,11 +58,15 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
 
 /// What the condition does at the moments the event runner runs: it disables its
 /// holder's sound moves as the turn starts, and stops one as its holder goes to use it
-/// anyway (`onBeforeMove`, priority 6).
+/// anyway (`onBeforeMove`, priority 6), or as another move calls it (`onModifyMove`).
 pub(crate) const EVENTS: Hooks = Hooks {
     before_move: Some(crate::move_checks::BeforeMove {
         priority: 6,
         run: |battle, _, user, id| Ok(!stops_move(battle, user, id)),
+    }),
+    modify_move: Some(crate::modify_move::ModifyMove {
+        priority: 0,
+        run: |battle, _, user, _, usable| Ok(!stops_move(battle, user, usable.id)),
     }),
     disable_move: Some(|battle, _, pokemon, disabled| {
         let battle = &*battle;

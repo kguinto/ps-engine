@@ -62,6 +62,11 @@ pub(crate) struct Usable {
     /// The Pokémon whose power each hit has, in order, as Beat Up's `onModifyMove` lists
     /// them (`moves/beatup.rs`): Showdown's `allies`. Empty for any other move.
     pub allies: Vec<PokemonId>,
+    /// The move this use comes from: Showdown's `sourceEffect` for it, a move that used
+    /// it from inside itself, as Sleep Talk does (`called_move.rs`), or moved its action
+    /// up, as Round does (`prioritized.rs`). The `move` line names it, and Pressure takes
+    /// its PP.
+    pub source: Option<MoveId>,
     /// Side effects its own `onPrepareHit` added to its data's, as Fling's adds a burn
     /// for a Flame Orb (`moves/fling.rs`). They're rolled after every other
     /// (`side_effects.rs`).
@@ -161,7 +166,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             && !passes_on(data, hooks.is_some()))
         // A ported move of the Protect family checks the counter's odds itself.
         || (data.stalling_move.is_some() && hooks.is_none())
-        || data.calls_move.is_some()
+        // A move that uses another, as Sleep Talk does, is ported with its code.
+        || (data.calls_move.is_some() && hooks.is_none())
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
         // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).
         || (data.breaks_protect.is_some() && !attack)
@@ -170,7 +176,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.mind_blown_recoil.is_some() && !attack)
         // Struggle's recoil is ported (`moves/struggle.rs`).
         || (data.struggle_recoil.is_some() && !struggle::is(id))
-        || data.sleep_usable.is_some()
+        // A move that can be used while asleep, as Snore can, is ported with its code.
+        || (data.sleep_usable.is_some() && hooks.is_none() && attack_hooks.is_none())
         // An attack's own `boosts` and `heal` aren't acted on: its stat changes come from
         // its side effects (`side_effects.rs`).
         || (attack && (data.boosts.is_some() || data.heal.is_some()))
@@ -203,6 +210,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         multiaccuracy: data.multiaccuracy == Some(true),
         parental_bond: false,
         allies: Vec::new(),
+        source: None,
         added_secondaries: Vec::new(),
     })
 }
