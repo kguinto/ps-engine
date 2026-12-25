@@ -230,6 +230,19 @@ impl Battle<'_> {
         }
     }
 
+    /// Sets how many moves a Pokémon has set out to use since it came in.
+    pub(crate) fn write_active_move_actions(&mut self, pokemon: PokemonId, to: u16) {
+        let from = self.state.pokemon(pokemon).active_move_actions();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_active_move_actions(to);
+            self.trace_change(|battle| Change::ActiveMoveActions {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
     /// Sets how many turns a Pokémon has ended on the field since it came in.
     pub(crate) fn write_active_turns(&mut self, pokemon: PokemonId, to: u16) {
         let from = self.state.pokemon(pokemon).active_turns();

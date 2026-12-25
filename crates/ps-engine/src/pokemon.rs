@@ -64,6 +64,9 @@ pub struct Pokemon {
     #[serde(default)]
     move_worked: MoveWorked,
     active_turns: u16,
+    /// How many moves it has set out to use since it last came in (`use_move.rs`).
+    #[serde(default)]
+    active_move_actions: u16,
     volatiles: Conditions<Volatile>,
     ability_order: StartOrder,
     item_order: StartOrder,
@@ -263,6 +266,7 @@ impl Pokemon {
             last_move: None,
             move_worked: MoveWorked::default(),
             active_turns: 0,
+            active_move_actions: 0,
             volatiles: Conditions::new(),
             ability_order: StartOrder::NONE,
             item_order: StartOrder::NONE,
@@ -412,6 +416,14 @@ impl Pokemon {
     #[must_use]
     pub const fn active_turns(&self) -> u16 {
         self.active_turns
+    }
+
+    /// How many moves it has set out to use since it last came in, whether or not they
+    /// were used: Showdown's `activeMoveActions`, counted as each move action starts,
+    /// before anything can stop it. A recharge counts too; Mega Evolving doesn't.
+    #[must_use]
+    pub const fn active_move_actions(&self) -> u16 {
+        self.active_move_actions
     }
 
     /// The conditions on it alone, such as Helping Hand's, in the order they started.
@@ -571,6 +583,10 @@ impl Pokemon {
 
     pub(crate) const fn set_active_turns(&mut self, turns: u16) {
         self.active_turns = turns;
+    }
+
+    pub(crate) const fn set_active_move_actions(&mut self, actions: u16) {
+        self.active_move_actions = actions;
     }
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's

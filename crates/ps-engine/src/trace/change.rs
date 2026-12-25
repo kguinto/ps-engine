@@ -284,6 +284,16 @@ pub enum Change {
         /// After.
         to: u16,
     },
+    /// How many moves a Pokémon has set out to use since it came in: Showdown's
+    /// `activeMoveActions`.
+    ActiveMoveActions {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: u16,
+        /// After.
+        to: u16,
+    },
     /// Whether one of a Pokémon's moves has been used since it came in.
     MoveUsed {
         /// Whose.
@@ -404,6 +414,7 @@ impl Change {
             | Self::LastMove { .. }
             | Self::MoveWorked { .. }
             | Self::ActiveTurns { .. }
+            | Self::ActiveMoveActions { .. }
             | Self::MoveUsed { .. }
             | Self::AttackedBy { .. } => Visibility::Internal,
         }

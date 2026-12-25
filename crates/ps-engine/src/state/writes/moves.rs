@@ -104,10 +104,11 @@ impl Battle<'_> {
         self.write_move_worked(pokemon, false, this_turn);
     }
 
-    /// Starts counting a Pokémon's turns on the field again, and forgets which moves it
-    /// used there, as it comes in.
+    /// Starts counting a Pokémon's turns and move actions on the field again, and
+    /// forgets which moves it used there, as it comes in.
     pub(crate) fn write_came_in(&mut self, pokemon: PokemonId) {
         self.write_active_turns(pokemon, 0);
+        self.write_active_move_actions(pokemon, 0);
         let ids: Vec<MoveId> = self
             .state
             .pokemon(pokemon)
