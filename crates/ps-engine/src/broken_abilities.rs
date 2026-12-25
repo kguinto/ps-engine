@@ -18,8 +18,8 @@
 
 use ps_data::AbilityFlag;
 
-use crate::PokemonId;
 use crate::battle::Battle;
+use crate::{MoveId, PokemonId};
 
 /// The move being used, as far as ignoring abilities goes: Showdown's `activeMove` and
 /// `activePokemon`. It also carries the marks effects leave on the move that last for
@@ -29,6 +29,9 @@ use crate::battle::Battle;
 pub(crate) struct ActiveMove {
     /// Who uses it.
     pub user: PokemonId,
+    /// Which move it is: Showdown's `activeMove.id`, which Sticky Hold asks to tell
+    /// Knock Off (`effects/abilities/stickyhold.rs`).
+    pub id: MoveId,
     /// Whether it ignores others' breakable abilities: Showdown's `ignoreAbility`.
     pub ignores_abilities: bool,
     /// The Fairy Aura holder that boosts it, once one has: Showdown's `auraBooster`
@@ -44,26 +47,28 @@ pub(crate) struct ActiveMove {
 const BREAKERS: [&str; 3] = ["moldbreaker", "teravolt", "turboblaze"];
 
 impl Battle<'_> {
-    /// Starts a move being used by `user`, which ignores others' breakable abilities if
+    /// Starts `id` being used by `user`, which ignores others' breakable abilities if
     /// its user has Mold Breaker, Teravolt or Turboblaze.
-    pub(crate) fn start_active_move(&mut self, user: PokemonId) {
+    pub(crate) fn start_active_move(&mut self, user: PokemonId, id: MoveId) {
         let ability = self.state.pokemon(user).ability().as_str();
         let ignores_abilities = BREAKERS.contains(&ability);
         self.active_move = Some(ActiveMove {
             user,
+            id,
             ignores_abilities,
             aura_booster: None,
             infiltrates: false,
         });
     }
 
-    /// Starts a move landing for `user` without being used, as Future Sight's hit:
+    /// Starts move `id` landing for `user` without being used, as Future Sight's hit:
     /// Showdown sets it active, but its user's Mold Breaker never marks it, as that
     /// happens only as a move is used. Whether it `infiltrates` is decided by the move
     /// landing, as Future Sight's is by its user's Infiltrator.
-    pub(crate) fn start_landing_move(&mut self, user: PokemonId, infiltrates: bool) {
+    pub(crate) fn start_landing_move(&mut self, user: PokemonId, id: MoveId, infiltrates: bool) {
         self.active_move = Some(ActiveMove {
             user,
+            id,
             ignores_abilities: false,
             aura_booster: None,
             infiltrates,

@@ -85,10 +85,11 @@ mod tests {
         let fairy_aura = AbilityId::new("fairyaura").expect("an ability");
         battle.write_ability(first, fairy_aura);
         battle.write_ability(second, fairy_aura);
-        battle.start_active_move(PokemonId {
+        let user = PokemonId {
             side: SideId::P1,
             index: 1,
-        });
+        };
+        battle.start_active_move(user, crate::MoveId::new("moonblast").expect("a move"));
         assert!(boosts(&mut battle, first));
         assert!(!boosts(&mut battle, second));
         // Still marked on the next target or hit, whichever acts first.

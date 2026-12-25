@@ -201,7 +201,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         multiaccuracy: data.multiaccuracy == Some(true),
         parental_bond: false,
     };
-    battle.start_landing_move(source, infiltrates);
+    battle.start_landing_move(source, id(), infiltrates);
     let name = Effect::Move(id()).name();
     let occurrence = battle.count_use(state.source_slot, name);
     let accuracy = |battle: &Battle<'_>, target| RollId {
