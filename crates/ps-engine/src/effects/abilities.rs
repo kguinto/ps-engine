@@ -87,6 +87,7 @@ mod spicyspray;
 mod stakeout;
 mod stall;
 mod stamina;
+mod stancechange;
 mod r#static;
 mod steelyspirit;
 mod stormdrain;
@@ -226,6 +227,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "stakeout" => stakeout::HOOKS,
         "stall" => stall::HOOKS,
         "stamina" => stamina::HOOKS,
+        "stancechange" => stancechange::HOOKS,
         "static" => r#static::HOOKS,
         "steelyspirit" => steelyspirit::HOOKS,
         "stormdrain" => stormdrain::HOOKS,

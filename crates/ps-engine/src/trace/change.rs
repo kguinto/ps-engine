@@ -21,7 +21,7 @@
 
 use crate::attacked_by::Attacker;
 use crate::conditions::{ConditionValue, StartOrder, Status};
-use crate::pokemon::{AbilityState, Trapping, Unseen};
+use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
 use crate::reveal::Revealed;
 use crate::trace::Holder;
 use crate::{
@@ -156,9 +156,9 @@ pub enum Change {
         came_in: PokemonRef,
     },
     /// A Pokémon left the field, and lost what lasts only there: its stat stages and
-    /// conditions, an ability it was given, its last move and whether it worked, its
-    /// attackers, and its recorded Speed, which goes back to its Speed stat. Showdown's
-    /// `clearVolatile`.
+    /// conditions, an ability it was given, a forme that lasts only while it's on the
+    /// field, its last move and whether it worked, its attackers, and its recorded Speed,
+    /// which goes back to its Speed stat. Showdown's `clearVolatile`.
     LeftField {
         /// Who, as it was before it left.
         pokemon: PokemonRef,
@@ -170,8 +170,9 @@ pub enum Change {
         /// The Pokémon it brought, by their place in the team, its leads first.
         lineup: Vec<u8>,
     },
-    /// A Pokémon changed forme for the rest of the battle, as it does when it Mega
-    /// Evolves. Its ability and recorded Speed change apart.
+    /// A Pokémon changed forme, as it does when it Mega Evolves. Its ability and recorded
+    /// Speed change apart. Going back to its base forme as it leaves the field is part of
+    /// [`Change::LeftField`].
     Forme {
         /// Whose, as it was before.
         pokemon: PokemonRef,
@@ -181,8 +182,11 @@ pub enum Change {
         types: Vec<TypeName>,
         /// Its stats now.
         stats: StatsTable,
-        /// Its base ability now: the forme's.
+        /// Its base ability now: the forme's, if the change gave it the forme's ability, or
+        /// the one it had.
         base_ability: AbilityId,
+        /// How long the forme lasts.
+        lasts: FormeLasts,
     },
     /// Whether a Pokémon can Mega Evolve changed. Showdown takes it from every Pokémon on
     /// a side once one has, so it's a change of its own rather than part of

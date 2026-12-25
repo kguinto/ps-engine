@@ -73,15 +73,7 @@ impl BattleState {
             }
             Change::LeftField { pokemon } => replay::left_field(self, pokemon.id),
             Change::Lineup { side, lineup } => self.side_mut(*side).lineup.clone_from(lineup),
-            Change::Forme {
-                pokemon,
-                species,
-                types,
-                stats,
-                base_ability,
-            } => self
-                .pokemon_mut(pokemon.id)
-                .set_forme(*species, types, *stats, *base_ability),
+            Change::Forme { .. } => self.apply_forme(change),
             Change::CanMega { pokemon, to } => self.pokemon_mut(pokemon.id).set_can_mega(*to),
             Change::Ability { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_ability(*to),
             Change::AbilityState { pokemon, to, .. } => {
@@ -125,6 +117,22 @@ impl BattleState {
             }
             // They write nothing of their own.
             Change::Fainted { .. } | Change::Dragged { .. } => {}
+        }
+    }
+
+    /// Makes a [`Change::Forme`] again.
+    fn apply_forme(&mut self, change: &Change) {
+        if let Change::Forme {
+            pokemon,
+            species,
+            types,
+            stats,
+            base_ability,
+            lasts,
+        } = change
+        {
+            self.pokemon_mut(pokemon.id)
+                .set_forme(*species, types, *stats, *base_ability, *lasts);
         }
     }
 

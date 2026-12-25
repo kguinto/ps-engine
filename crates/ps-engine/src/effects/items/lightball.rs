@@ -2,8 +2,8 @@
 //! same priority as Choice Band. Showdown asks about the holder's base species, so
 //! any Pikachu forme gets it, and nothing else does.
 //!
-//! The engine's species of a Pokémon changes only for good (`Pokemon::set_forme`), as
-//! Showdown's base species does, so the two agree. Transform, which changes Showdown's
+//! The engine's base species of a Pokémon is Showdown's (`Pokemon::base_species`), a
+//! forme that lasts the rest of the battle. Transform, which changes Showdown's
 //! species but not its base species, isn't ported; when it is, this has to keep reading
 //! the species the Pokémon had before it transformed.
 
@@ -24,7 +24,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 };
 
 fn double(battle: &Battle<'_>, holder: PokemonId) -> Option<Modifier> {
-    let species = &battle.patch.pokedex[battle.state.pokemon(holder).species().data_id()];
+    let species = &battle.patch.pokedex[battle.state.pokemon(holder).base_species().data_id()];
     let base = species.base_species.as_deref().unwrap_or(&species.name);
     (base == "Pikachu").then_some(Modifier::DOUBLE)
 }

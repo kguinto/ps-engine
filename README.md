@@ -7,7 +7,7 @@ Early days. It plays singles and doubles battles from team preview to the end:
 - Turns, in Showdown's order, with speed ties.
 - Attacks, with damage, critical hits, type effectiveness and accuracy.
 - Switching, including switches forced by moves such as U-turn and Roar, and replacing Pokémon that faint.
-- Mega Evolution.
+- Mega Evolution, and other changes of forme, for the rest of the battle or until the Pokémon switches out.
 - Entry hazards, which hurt or poison Pokémon that switch in.
 - Status conditions, such as paralysis and freezing, and partial support for confusion.
 - Partial support for weather, terrains and other conditions on a position, a side or the whole field, such as an attack set to land there later.

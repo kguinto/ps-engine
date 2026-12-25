@@ -123,7 +123,7 @@ impl<'a> Battle<'a> {
         PokemonRef {
             id,
             looks_like: id,
-            species: self.state.pokemon(id).species(),
+            species: self.state.pokemon(id).base_species(),
             position: self.state.position(id).filter(|_| !self.fainted(id)),
         }
     }

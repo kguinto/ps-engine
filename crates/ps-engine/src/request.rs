@@ -144,7 +144,9 @@ pub struct SideInfo {
 pub struct PokemonInfo {
     /// Its name.
     pub name: String,
-    /// Its species and forme.
+    /// Its species and forme, as its details show it: the forme it has for the rest of
+    /// the battle, not one that lasts only while it's on the field, as Showdown's
+    /// `details`.
     pub species: SpeciesId,
     /// Its gender.
     pub gender: Gender,
@@ -152,7 +154,8 @@ pub struct PokemonInfo {
     pub shiny: bool,
     /// HP left; 0 means it has fainted.
     pub hp: u16,
-    /// Maximum HP and its other stats, without changes from battle.
+    /// Maximum HP and its other stats, without changes from battle, in the forme it has
+    /// now.
     pub stats: StatsTable,
     /// Its status condition.
     pub status: Option<StatusId>,
