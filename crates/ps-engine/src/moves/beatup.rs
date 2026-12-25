@@ -57,7 +57,7 @@ fn list_allies(
     user: PokemonId,
     _: Option<PokemonId>,
     usable: &mut Usable,
-) -> Result<(), StepError> {
+) -> Result<bool, StepError> {
     let side = user.side;
     usable.allies = battle
         .state
@@ -72,5 +72,5 @@ fn list_allies(
         .collect();
     let hits = u8::try_from(usable.allies.len()).expect("a team has at most 6");
     usable.multihit = Some(MultiHit::Fixed(hits));
-    Ok(())
+    Ok(true)
 }

@@ -17,8 +17,10 @@ use ps_data::Patch;
 
 use crate::broken_abilities::ActiveMove;
 use crate::dice::Dice;
+use crate::moves::Usable;
 use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
+use crate::use_move::MoveAction;
 use crate::{
     Arg, BattleState, Effect, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId,
     PokemonRef, Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag,
@@ -39,6 +41,13 @@ pub(crate) struct Battle<'a> {
     uses: BTreeMap<(Position, EffectName), u8>,
     /// Pokémon whose moves this turn are still to come.
     pub pending: Vec<PokemonId>,
+    /// The move actions still to come this turn, in the order the queue was last sorted,
+    /// while a move is being used, which Round may move one of up (`prioritized.rs`).
+    pub queue: Vec<MoveAction>,
+    /// The move used from inside the one being used, as by Sleep Talk, once it's done:
+    /// Showdown's active move then, which the `AfterMove` event is about
+    /// (`called_move.rs`).
+    pub used_inside: Option<Usable>,
     /// Where the last `move` line is in the log, for details added to it later.
     last_move_line: Option<usize>,
     /// Pokémon out of HP that haven't fainted yet, in the order they ran out
@@ -83,6 +92,8 @@ impl<'a> Battle<'a> {
                 .map(|&(at, effect, n)| ((at, effect), n))
                 .collect(),
             pending: Vec::new(),
+            queue: Vec::new(),
+            used_inside: None,
             last_move_line: None,
             faint_queue: Vec::new(),
             forced_out: Vec::new(),

@@ -14,6 +14,8 @@
 //!   starts, in the `DisableMove` event (`disable_move.rs`), and one chosen before it
 //!   started can't be used: `cant|p1a: Snorlax|move: Gravity|High Jump Kick`, at
 //!   priority 6 in `BeforeMove`, after flinching and before Imprison (`use_move.rs`).
+//!   Nor can one another move calls, such as Sleep Talk: its `onModifyMove` stops it
+//!   the same way, with no `move` line (`modify_move.rs`).
 //!
 //! It counts down in step 27 of the end of the turn, with its sub-order 2, and says so
 //! when it ends. As it starts it brings down every Pokémon held up by Magnet Rise or in
@@ -32,6 +34,7 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, PseudoWeather};
 use crate::disable_move::disable_each;
 use crate::effects::{Hooks, ModifyAccuracy};
+use crate::modify_move::ModifyMove;
 use crate::trace::Bearer;
 use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
@@ -87,11 +90,16 @@ pub(crate) fn on(battle: &Battle<'_>) -> bool {
 /// disables the moves that need to be in the air, and it makes moves more accurate. As
 /// a field condition it has a Speed of 0, and comes after every Pokémon's handler at
 /// the same priority. Before a move, it stops one that needs to be in the air
-/// (`onBeforeMove`, priority 6), after Throat Chop's at the same priority.
+/// (`onBeforeMove`, priority 6), after Throat Chop's at the same priority, and it stops
+/// one another move calls the same way as it's used (`onModifyMove`).
 pub(crate) const EVENTS: Hooks = Hooks {
     before_move: Some(crate::move_checks::BeforeMove {
         priority: 6,
         run: |battle, _, user, id| Ok(!stops_move(battle, user, id)),
+    }),
+    modify_move: Some(ModifyMove {
+        priority: 0,
+        run: |battle, _, user, _, usable| Ok(!stops_move(battle, user, usable.id)),
     }),
     modify_accuracy: Some(ModifyAccuracy {
         priority: 0,

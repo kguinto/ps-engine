@@ -89,12 +89,12 @@ fn hint(
     _: PokemonId,
     _: Option<PokemonId>,
     usable: &mut Usable,
-) -> Result<(), StepError> {
+) -> Result<bool, StepError> {
     let Some(stat) = usable.data.override_offensive_stat else {
-        return Ok(());
+        return Ok(true);
     };
     if !matches!(stat, StatIdExceptHp::Def | StatIdExceptHp::Spd) {
-        return Ok(());
+        return Ok(true);
     }
     let special = if stat == StatIdExceptHp::Spd {
         "Sp. "
@@ -106,5 +106,5 @@ fn hint(
         usable.data.name
     );
     battle.add(LineKind::Hint, vec![Arg::Text(text.into())]);
-    Ok(())
+    Ok(true)
 }

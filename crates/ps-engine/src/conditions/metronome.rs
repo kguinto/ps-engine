@@ -7,7 +7,8 @@
 //! table's entry for the `TryMove` event, `try_move.rs`), it counts: one
 //! more if the move is the one used last and that one worked last turn, and otherwise
 //! back to 0. If the holder no longer has the item, the condition goes instead. A move
-//! that calls another doesn't count; none is ported. A two-turn move's charge doesn't
+//! that calls another, as Sleep Talk does, doesn't count, but the move it calls does
+//! (`called_move.rs`). A two-turn move's charge doesn't
 //! count at all, as it stops before `TryMove` (`two_turn.rs`), and its strike counts one
 //! more if the move used last was the same, and otherwise goes to 1. Showdown asks for
 //! `twoturnmove` itself there, not for any lock (`options/lock.rs`), so a lock such as

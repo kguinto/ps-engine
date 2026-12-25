@@ -77,7 +77,9 @@ pub(crate) fn pressure(
     if extra == 0 {
         return Ok(());
     }
-    let id = usable.id;
+    // The move this one was used from inside, as Sleep Talk, pays instead: Showdown's
+    // `callerMoveForPressure`.
+    let id = usable.source.unwrap_or(usable.id);
     let pp = battle
         .state
         .pokemon(user)

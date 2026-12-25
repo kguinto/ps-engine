@@ -110,6 +110,7 @@ t3:p2a:flamebody:p1a:activates
 t3:p1a:healer:p1b:activates
 t3:p1a:shedskin:activates
 t3:p1a:forewarn:move
+t3:p1a:sleeptalk:move
 t3:p1a:moody:raises
 t3:p1a:moody:lowers
 t3:p1a:pickup:from

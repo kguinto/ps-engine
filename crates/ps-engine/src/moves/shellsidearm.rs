@@ -55,9 +55,9 @@ fn choose(
     user: PokemonId,
     target: Option<PokemonId>,
     usable: &mut Usable,
-) -> Result<(), StepError> {
+) -> Result<bool, StepError> {
     let Some(target) = target else {
-        return Ok(());
+        return Ok(true);
     };
     let active = Active { user, target };
     let rough = |battle: &Battle<'_>, attack, defense| {
@@ -75,7 +75,7 @@ fn choose(
             active.category = MoveCategory::Physical;
         }
     }
-    Ok(())
+    Ok(true)
 }
 
 /// Whether a tie goes the physical way, half the time.
