@@ -50,6 +50,7 @@ mod gooey;
 mod grassysurge;
 mod guarddog;
 mod guts;
+mod harvest;
 mod healer;
 mod heatproof;
 mod hugepower;
@@ -71,6 +72,7 @@ mod lightningrod;
 mod limber;
 mod liquidvoice;
 mod longreach;
+mod magician;
 mod magmaarmor;
 mod marvelscale;
 mod megalauncher;
@@ -242,6 +244,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
+        "harvest" => harvest::HOOKS,
         "healer" => healer::HOOKS,
         "heatproof" => heatproof::HOOKS,
         "hugepower" => hugepower::HOOKS,
@@ -263,6 +266,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "limber" => limber::HOOKS,
         "liquidvoice" => liquidvoice::HOOKS,
         "longreach" => longreach::HOOKS,
+        "magician" => magician::HOOKS,
         "magmaarmor" => magmaarmor::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "megalauncher" => megalauncher::HOOKS,

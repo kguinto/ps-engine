@@ -40,6 +40,7 @@ pub(crate) mod bellydrum;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 pub(crate) mod comeuppance;
+mod corrosivegas;
 pub(crate) mod counter;
 mod crushgrip;
 mod curse;
@@ -84,8 +85,10 @@ mod partingshot;
 mod payback;
 pub(crate) mod perishsong;
 mod pollenpuff;
+mod poltergeist;
 pub(crate) mod protect;
 mod ragefist;
+mod recycle;
 pub(crate) mod reflect;
 mod rest;
 pub(crate) mod revivalblessing;
@@ -106,6 +109,7 @@ mod superfang;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
 mod terrain;
+pub(crate) mod thief;
 pub(crate) mod throatchop;
 mod thunder;
 pub(crate) mod torment;
@@ -174,6 +178,10 @@ pub(crate) struct AttackHooks {
     pub damage: Option<fn(&mut Battle<'_>, PokemonId, PokemonId) -> u32>,
     /// What it does to a target on hitting it, after any damage, as Showdown's `onHit`.
     pub hit: Option<OnHit>,
+    /// What it does as a hit is about to reach its first target, given its user and that
+    /// target, before a substitute can take the hit, as Showdown's own `onTryHit` for an
+    /// attack: Poltergeist names the target's item. No ported attack's stops the hit.
+    pub try_hit: Option<OnHit>,
     /// What it does to a target its hit did damage to, even 0, once the target's effects
     /// have reacted to the damage, as Showdown's `onAfterHit`: Knock Off knocks off the
     /// target's item. Not to a target behind a substitute.
@@ -191,11 +199,18 @@ pub(crate) struct AttackHooks {
     /// Whether it can be used at all, as Showdown's `onTry`, called with its user once
     /// its targets are known: `None` if it can, or how it failed, as `MoveHooks::try_use`.
     pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
+    /// The same check, given its first target too, as Poltergeist's fails against a
+    /// target with no item.
+    pub try_use_against: Option<TryUseAgainst>,
     /// What it does instead of hitting, given its user and its target, as Future Sight's
     /// `onTry` sets up its attack to land later: `None` if it worked, or how it failed,
     /// having said why. Either way, the move hits nobody now.
     pub instead: Option<Instead>,
 }
+
+/// An attack's check that it can be used at all, given its user and its first target:
+/// `None` if it can, or how it failed.
+pub(crate) type TryUseAgainst = fn(&Battle<'_>, PokemonId, PokemonId) -> Option<Refusal>;
 
 /// An attack's power against a target on one hit, worked out its own way.
 pub(crate) type Power = fn(&mut Battle<'_>, &Hit<'_>) -> Result<u32, StepError>;
@@ -221,11 +236,13 @@ impl AttackHooks {
         power: None,
         damage: None,
         hit: None,
+        try_hit: None,
         after_hit: None,
         side_effect: None,
         move_fail: None,
         try_move: None,
         try_use: None,
+        try_use_against: None,
         instead: None,
     };
 }
@@ -261,6 +278,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "gastroacid" => gastroacid::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
+        "corrosivegas" => corrosivegas::HOOKS,
         "growth" => growth::HOOKS,
         "haze" => haze::HOOKS,
         "healbell" => healbell::HOOKS,
@@ -275,6 +293,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "partingshot" => partingshot::HOOKS,
         "perishsong" => perishsong::HOOKS,
         "protect" => protect::HOOKS,
+        "recycle" => recycle::HOOKS,
         "reflect" => reflect::HOOKS,
         "rest" => rest::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
@@ -314,6 +333,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
+        "covet" => thief::COVET,
         "crushgrip" => crushgrip::CRUSH_GRIP,
         "direclaw" => direclaw::HOOKS,
         "dragonenergy" | "eruption" | "waterspout" => dragonenergy::HOOKS,
@@ -332,12 +352,14 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "mirrorcoat" => counter::MIRROR_COAT,
         "payback" => payback::HOOKS,
         "pollenpuff" => pollenpuff::HOOKS,
+        "poltergeist" => poltergeist::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
         "ragefist" => ragefist::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,
         "superfang" => superfang::HOOKS,
+        "thief" => thief::THIEF,
         "throatchop" => throatchop::HOOKS,
         "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,

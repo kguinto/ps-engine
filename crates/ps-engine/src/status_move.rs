@@ -10,9 +10,10 @@
 //! such as Sweet Scent says it failed against a substitute before it lowers the other
 //! target's evasion. A move aimed at the field or a side acts once.
 //!
-//! A spread status move that has code, forces anyone out or makes its user faint stops
-//! the battle instead (`moves.rs`): Showdown forces targets out only after it has acted
-//! on all of them, which this doesn't do.
+//! A spread status move that forces anyone out or makes its user faint stops the battle
+//! instead (`moves.rs`): Showdown forces targets out only after it has acted on all of
+//! them, which this doesn't do. One with code, such as Corrosive Gas, runs it for each
+//! target in turn.
 
 use std::borrow::Cow;
 

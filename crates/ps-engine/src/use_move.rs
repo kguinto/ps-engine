@@ -161,8 +161,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.add_fail(user);
     }
     // A move with no target ends here, as does one that's stopped or fails its own check.
-    if !goes_on || aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user)?
-    {
+    if !goes_on || !move_checks::passes_own_check(battle, &usable, user, &aim.targets)? {
         after_move::run(battle, after, user, &usable)?;
         battle.resolve_move_faints()?;
         return Ok(());
