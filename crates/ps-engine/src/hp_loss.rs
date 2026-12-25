@@ -8,7 +8,8 @@
 //! anyone's HP, are asked first, through the event runner (`event_runner.rs`), and see
 //! what caused it as a [`DamageCause`]. Showdown writes the `-damage` line even when no
 //! HP is taken, unless an effect stopped the damage outright, as Rock Head stops recoil.
-//! A Pokémon left with no HP is queued to faint (`faint.rs`).
+//! A Pokémon left with no HP is queued to faint (`faint.rs`). One that lost any keeps the
+//! HP it was left with for the rest of the turn (`turn_history.rs`).
 
 use std::ops::ControlFlow;
 
@@ -142,6 +143,7 @@ impl Battle<'_> {
         let dealt = amount.min(u32::from(pokemon.hp()));
         let hp = u16::try_from(u32::from(pokemon.hp()) - dealt).expect("it's less than it had");
         self.set_hp(target, hp);
+        self.note_hurt(target, dealt);
         if hp == 0 {
             self.queue_faint(target);
         }
@@ -149,6 +151,16 @@ impl Battle<'_> {
         args.extend(tags);
         self.add_with_hp(target, LineKind::Damage, args);
         Ok(dealt)
+    }
+
+    /// Notes the HP a Pokémon was left with, if it lost any, for Assurance: Showdown's
+    /// `hurtThisTurn`, which only its `spreadDamage` sets, so a move's own cost, such as
+    /// Substitute's, doesn't count (`turn_history.rs`).
+    pub(crate) fn note_hurt(&mut self, pokemon: PokemonId, lost: u32) {
+        if lost != 0 {
+            let hp = self.state.pokemon(pokemon).hp();
+            self.update_turn_history(pokemon, |history| history.hurt = Some(hp));
+        }
     }
 
     /// The damage a Pokémon's effects let through, as Showdown's `Damage` event, run by

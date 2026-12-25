@@ -1,12 +1,13 @@
 //! Starting the next turn: what's worked out before the players choose their moves, as
 //! Showdown's `endTurn` does before it makes its request.
 //!
-//! Each Pokémon on the field, in Showdown's order: forgets that it used an item last
-//! turn (`item_history.rs`) unless this is the first turn, has its moves checked for being
-//! disabled, forgets attacks by Pokémon no longer on the field and marks the rest as
-//! from an earlier turn (`attacked_by.rs`), has who is trapped worked out, and, if it
-//! hasn't fainted, counts another turn there. What stops it using a move or switching
-//! out is kept in the state (`options.rs`).
+//! Each Pokémon on the field, in Showdown's order: keeps how its move went as last
+//! turn's, and, unless this is the first turn, forgets the rest of what happened to it
+//! last turn (`turn_history.rs`) and that it used an item (`item_history.rs`), has its
+//! moves checked for being disabled, forgets attacks by Pokémon no longer on the field
+//! and marks the rest as from an earlier turn (`attacked_by.rs`), has who is trapped
+//! worked out, and, if it hasn't fainted, counts another turn there. What stops it
+//! using a move or switching out is kept in the state (`options.rs`).
 //!
 //! Showdown also warns a player that their Pokémon might be trapped, without saying
 //! by what, if a foe's species could have Shadow Tag, Arena Trap or Magnet Pull. That
@@ -18,7 +19,7 @@ use crate::battle::Battle;
 use crate::options;
 use crate::state::Progress;
 
-use crate::{Arg, LineKind, StepError};
+use crate::{Arg, LineKind, StepError, TurnHistory};
 
 /// Abilities that can trap, which a player is warned their foes might have.
 const TRAPPING: [&str; 3] = ["arenatrap", "magnetpull", "shadowtag"];
@@ -30,6 +31,17 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
     battle.state.turn += 1;
     let first = battle.state.turn == 1;
     for (_, id) in battle.state.active() {
+        // How its move went this turn becomes last turn's, and, after the first turn, the
+        // rest of what it keeps of the turn goes.
+        battle.update_turn_history(id, |history| {
+            history.move_last_turn = std::mem::take(&mut history.move_this_turn);
+            if !first {
+                *history = TurnHistory {
+                    move_last_turn: history.move_last_turn,
+                    ..TurnHistory::default()
+                };
+            }
+        });
         if !first {
             battle.update_item_history(id, |history| history.used_this_turn = false);
         }

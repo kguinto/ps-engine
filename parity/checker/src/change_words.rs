@@ -175,14 +175,12 @@ pub fn change_words(change: &Change) -> (String, String) {
             who(pokemon),
             format!("last move {} → {}", move_or_none(*from), move_or_none(*to)),
         ),
-        Change::MoveWorked {
-            pokemon,
-            this_turn,
-            last_turn,
-        } => (
-            who(pokemon),
-            format!("move worked: this turn {this_turn}, last turn {last_turn}"),
-        ),
+        Change::TurnHistory { pokemon, from, to } => {
+            (who(pokemon), format!("turn history {from:?} → {to:?}"))
+        }
+        Change::TimesAttacked { pokemon, from, to } => {
+            (who(pokemon), format!("times attacked {from} → {to}"))
+        }
         Change::ActiveTurns { pokemon, from, to } => {
             (who(pokemon), format!("active turns {from} → {to}"))
         }

@@ -32,6 +32,7 @@
 //! naming it when it's used.
 
 mod acrobatics;
+mod assurance;
 mod avalanche;
 mod batonpass;
 pub(crate) mod bellydrum;
@@ -65,6 +66,7 @@ mod hex;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 pub(crate) mod knockoff;
+mod lashout;
 mod lastresort;
 mod lastrespects;
 pub(crate) mod lightscreen;
@@ -77,6 +79,7 @@ mod payback;
 pub(crate) mod perishsong;
 mod pollenpuff;
 pub(crate) mod protect;
+mod ragefist;
 pub(crate) mod reflect;
 mod rest;
 pub(crate) mod revivalblessing;
@@ -86,6 +89,7 @@ mod side_condition;
 mod spite;
 pub(crate) mod stealthrock;
 mod steelbeam;
+mod stompingtantrum;
 mod storedpower;
 pub(crate) mod struggle;
 pub(crate) mod substitute;
@@ -286,6 +290,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
         "acrobatics" => acrobatics::HOOKS,
+        "assurance" => assurance::HOOKS,
         "avalanche" => avalanche::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
@@ -309,7 +314,9 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "payback" => payback::HOOKS,
         "pollenpuff" => pollenpuff::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
+        "ragefist" => ragefist::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
+        "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,
         "superfang" => superfang::HOOKS,
         "throatchop" => throatchop::HOOKS,
@@ -318,7 +325,9 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "tripleaxel" => tripleaxel::HOOKS,
         "watershuriken" => watershuriken::HOOKS,
         // Moves whose only code is their own `BasePower` handler (`events`).
-        "barbbarrage" | "facade" | "ficklebeam" | "gravapple" | "venoshock" => AttackHooks::NONE,
+        "barbbarrage" | "facade" | "ficklebeam" | "gravapple" | "lashout" | "venoshock" => {
+            AttackHooks::NONE
+        }
         _ => return None,
     })
 }
@@ -362,6 +371,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "knockoff" => &knockoff::EVENTS,
+        "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         _ => &Hooks::NONE,
