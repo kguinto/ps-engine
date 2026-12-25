@@ -4,7 +4,7 @@
 //! It doesn't start on a Pokémon that's confused already, and Safeguard and Misty Terrain
 //! keep it off (`status_guards.rs`). As it starts it says `-start|p2a: Snorlax|confusion`,
 //! then rolls how many times its holder will try to move before it's over: 2 to 5, each
-//! as likely. Showdown starts that from 3 for Axe Kick, which isn't ported.
+//! as likely, or 3 to 5 when Axe Kick confused it, as Champions' confusion has it.
 //!
 //! Before each move, after a flinch and a foe's Imprison and before paralysis, it counts
 //! down. At 0 it ends, `-end|p2a: Snorlax|confusion`, and the move goes on. Otherwise it
@@ -57,6 +57,10 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
 /// Its id.
 const ID: &str = "confusion";
 
+/// The move whose confusion lasts at least 3 turns rather than 2, as Champions'
+/// confusion has it.
+const LONGER_FROM: &str = "axekick";
+
 /// The power of the hit a confused Pokémon gives itself.
 const POWER: u32 = 40;
 
@@ -86,8 +90,12 @@ pub(crate) fn try_start(
     };
     let occurrence = battle.count_use(position, name());
     let name = roll(battle, position, occurrence, Question::Turns);
-    let list = [2, 3, 4, 5].map(RollValue::Number);
-    let RollValue::Number(time) = battle.dice.sample(name, &list)? else {
+    let list: &[RollValue] = if matches!(effect, Effect::Move(id) if id.as_str() == LONGER_FROM) {
+        &[3, 4, 5].map(RollValue::Number)
+    } else {
+        &[2, 3, 4, 5].map(RollValue::Number)
+    };
+    let RollValue::Number(time) = battle.dice.sample(name, list)? else {
         unreachable!("only numbers are listed");
     };
     set_time(battle, target, time);
