@@ -9,8 +9,8 @@
 //! (`hit_steps.rs`), which can turn it off.
 //!
 //! When it's aimed, as Showdown's `getTarget` and `getSmartTargets`: the chosen Pokémon,
-//! or a foe at random if that one has fainted, even a partner (the roll
-//! `t1:p1a:dragondarts:target`). If Lightning Rod or Storm Drain would draw it, even to
+//! or a foe at random if that one has fainted, even a partner, or if none was chosen, as
+//! the automatic choice leaves it in doubles (the roll `t1:p1a:dragondarts:target`). If Lightning Rod or Storm Drain would draw it, even to
 //! the Pokémon already aimed at, it hits that one only. Then it hits the target and its
 //! partner, unless the partner is gone, out of HP or the user itself; a target already
 //! out of HP but not yet fainted leaves only its partner.
@@ -27,13 +27,11 @@
 //! hits, and the second writes an `-anim` line naming its own. It never writes how many
 //! times it hit. These happen whether the move is still smart or not.
 
-use std::borrow::Cow;
-
 use ps_data::Move;
 
 use crate::battle::Battle;
 use crate::targets::random_target;
-use crate::{GameType, MoveTarget, PokemonId, Position, RollId, StepError};
+use crate::{MoveTarget, PokemonId, Position, RollId, StepError};
 
 #[cfg(doc)]
 use crate::targets::Aim;
@@ -75,7 +73,12 @@ pub(crate) fn targets(
 }
 
 /// Whom a move such as Dragon Darts is aimed at, as Showdown's `getTarget` for it: the
-/// Pokémon chosen, unless it has fainted, even a partner; otherwise a foe at random.
+/// Pokémon chosen, unless it has fainted, even a partner; otherwise, or with none chosen,
+/// a foe at random.
+///
+/// # Errors
+///
+/// If the roll can't be made.
 pub(crate) fn aimed_at(
     battle: &mut Battle<'_>,
     user: PokemonId,
@@ -85,11 +88,9 @@ pub(crate) fn aimed_at(
 ) -> Result<Option<PokemonId>, StepError> {
     match chosen.and_then(|at| battle.state.at(at)) {
         Some(target) if !battle.fainted(target) => Ok(Some(target)),
-        // In doubles, Showdown aims a move without a target at random when it's chosen,
-        // before the turn's order is known.
-        _ if chosen.is_none() && battle.state.game_type() == GameType::Doubles => {
-            Err(StepError::Unported(Cow::Borrowed("a move aimed at random")))
-        }
+        // With no target, as the automatic choice leaves it in doubles, Showdown aims it
+        // at random as the choice is made, and again if that one has fainted: picking
+        // once, here, gives the same result (`targets.rs`).
         _ => random_target(battle, user, kind, name),
     }
 }
