@@ -8,7 +8,10 @@
 //! multi-hit move says how many times it hit, a move with recoil hurts its user by a
 //! share of all the damage, Steel Beam by half its maximum HP if it did any damage, a
 //! one-hit knockout move that knocked its target out says so (`-ohko`), and a spread
-//! move says which positions it hit. An attack that reached none of its targets fails,
+//! move says which positions it hit. Once waiting effects have been checked, the
+//! effects of the targets the last hit reached act, as freeze thaws after Scald
+//! (Showdown's `AfterMoveSecondary`, `after_move_secondary.rs`), unless Sheer Force took
+//! the move's side effects away. An attack that reached none of its targets fails,
 //! which costs Steel Beam's user half its HP. Then a move such as Scale Shot changes its
 //! user's stats. Last, the user's effects that act once it has attacked do, such as Life
 //! Orb (Showdown's `AfterMoveSecondarySelf`, `after_move_secondary_self.rs`).
@@ -31,6 +34,7 @@
 
 use ps_data::{MoveFlag, MultiHit};
 
+use crate::after_move_secondary;
 use crate::after_move_secondary_self;
 use crate::battle::Battle;
 use crate::drain_and_recoil;
@@ -154,6 +158,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         }
         // The hits' knockouts are told now, before the hit count and recoil.
         battle.resolve_hit_faints(attack.user);
+        // Whom the last hit reached, which the effects that act once it's done ask.
+        let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
         // Then, as in Showdown, the targets keep their records, even one that fainted.
         for (target, damage) in last {
             if target != attack.user {
@@ -176,6 +182,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             battle.add(LineKind::Ohko, Vec::new());
         }
         battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
+        if !effects::drops_side_effects(battle, attack.user, data) {
+            after_move_secondary::run(battle, attack, &reached)?;
+        }
     }
     if attack.spread {
         mark_spread(battle, &attack.targets)?;

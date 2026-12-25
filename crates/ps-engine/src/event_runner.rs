@@ -34,8 +34,9 @@
 //! `AfterUseItem` event after the item and its user, such as
 //! `t3:p2a:airballoon:after-use-item:effect-order`, and the `BeforeMove` and
 //! `MoveAborted` events after the use the move would be, such as
-//! `t3:p1a:nastyplot:before-move:effect-order`, and the `TryMove` and `AfterMove` events
-//! after the use, such as `t3:p1a:explosion:try-move:effect-order` and
+//! `t3:p1a:nastyplot:before-move:effect-order`, and the `TryMove`, `AfterMoveSecondary`
+//! and `AfterMove` events after the use, such as `t3:p1a:explosion:try-move:effect-order`,
+//! `t3:p1a:matchagotcha:after-move-secondary:effect-order` and
 //! `t3:p1a:bulletseed:after-move:effect-order`, and the `SetStatus` and
 //! `TryAddVolatile` events after the Pokémon and what would start on it, such as
 //! `t3:p2a:slp:set-status:effect-order`, and the `TryBoost` event after the Pokémon whose

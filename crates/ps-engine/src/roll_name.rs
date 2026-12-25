@@ -31,7 +31,9 @@
 //! `t3:p2a:airballoon:after-use-item:effect-order` for the effects that react once an
 //! item has been used, `t3:p2a:sitrusberry:try-eat-item:effect-order` for those that
 //! may stop a berry being eaten, `t3:p1a:explosion:try-move:effect-order` for those
-//! that check whether a move can be used, or `t3:p2a:slp:set-status:effect-order` and
+//! that check whether a move can be used,
+//! `t3:p1a:matchagotcha:after-move-secondary:effect-order` for those of an attack's
+//! targets that react once it's done, or `t3:p2a:slp:set-status:effect-order` and
 //! `t3:p2a:confusion:try-add-volatile:effect-order` for those that may stop a status or
 //! condition starting on a Pokémon, named after it and what would start, or
 //! `t3:p2a:charm:try-boost:effect-order` for those that may change or stop a change to a
@@ -172,6 +174,10 @@ pub enum Stage {
     /// `t3:p2a:charm:try-boost:effect-order`. The effect is what caused the change, and
     /// its user is the Pokémon whose stats change.
     TryBoost,
+    /// Once an attack's hits are done, when its targets' effects react to it, as freeze
+    /// thaws after Scald: Showdown's `AfterMoveSecondary`.
+    /// `t3:p1a:matchagotcha:after-move-secondary:effect-order`, counted as the use.
+    AfterMoveSecondary,
 }
 
 /// A stat that can be raised and lowered in battle.
@@ -426,6 +432,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::SetStatus) => f.write_str(":set-status")?,
             Some(Stage::TryAddVolatile) => f.write_str(":try-add-volatile")?,
             Some(Stage::TryBoost) => f.write_str(":try-boost")?,
+            Some(Stage::AfterMoveSecondary) => f.write_str(":after-move-secondary")?,
         }
     }
     Ok(())
@@ -512,6 +519,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "set-status" => Some(Stage::SetStatus),
             "try-add-volatile" => Some(Stage::TryAddVolatile),
             "try-boost" => Some(Stage::TryBoost),
+            "after-move-secondary" => Some(Stage::AfterMoveSecondary),
             _ => None,
         });
         if stage.is_some() {

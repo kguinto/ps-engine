@@ -10,19 +10,20 @@
 //! spikes away if it's a Poison type, saying `-sideend` with `[of]` naming it, as
 //! Showdown's `onSwitchIn`. That happens with the other effects of Pokémon coming in
 //! (`switch_in.rs`), so when two come in together and the faster clears them, they no
-//! longer act on the other. A Steel type is left alone. Any other would be poisoned, or
-//! badly poisoned with two layers, by the foe on the left, which isn't supported yet.
-//! Showdown keeps Heavy-Duty Boots' holder out of their way too, but Champions has no
-//! Heavy-Duty Boots.
-
-use std::borrow::Cow;
+//! longer act on the other. A Steel type is left alone. Any other is poisoned, or badly
+//! poisoned with two layers, as Showdown's `trySetStatus`, by the foe on the left, even
+//! one that has fainted (`set_status.rs`): nothing is said if it can't be, as when it
+//! has a status already or Immunity. Showdown keeps Heavy-Duty Boots' holder out of
+//! their way too, but Champions has no Heavy-Duty Boots.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, SideCondition, ToxicSpikes};
 use crate::grounded::Grounded;
-use crate::{Arg, Effect, LineKind, PokemonId, StepError, TypeName};
+use crate::{
+    Arg, Effect, LineKind, MoveId, PokemonId, Position, Slot, StatusId, StepError, TypeName,
+};
 
 /// The most layers there can be.
 const MOST: u8 = 2;
@@ -67,15 +68,15 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 ///
 /// # Errors
 ///
-/// If it would poison the Pokémon, which isn't supported yet.
+/// If something that would stop the poison is unported, or a roll can't be made.
 pub(crate) fn switch_in(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(), StepError> {
     if battle.grounded(pokemon) != Grounded::Yes {
         return Ok(());
     }
+    let side = pokemon.side;
+    let spikes = Effect::Move(MoveId::new("toxicspikes").expect("a move"));
     let types = battle.state.pokemon(pokemon).types();
     if types.contains(&TypeName::Poison) {
-        let side = pokemon.side;
-        let spikes = Effect::Move(crate::MoveId::new("toxicspikes").expect("a move"));
         let of = battle.pokemon_arg(pokemon);
         let args = vec![Arg::Side(side), Arg::Effect(spikes), Arg::of(of)];
         battle.add(LineKind::SideEnd, args);
@@ -85,7 +86,22 @@ pub(crate) fn switch_in(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(
     if types.contains(&TypeName::Steel) {
         return Ok(());
     }
-    Err(StepError::Unported(Cow::Borrowed(
-        "move: Toxic Spikes poisoning a Pokémon coming in",
-    )))
+    let layers = battle
+        .state
+        .side(side)
+        .conditions()
+        .get::<ToxicSpikes>()
+        .map_or(1, |spikes| spikes.layers);
+    let status = if layers >= MOST {
+        StatusId::Tox
+    } else {
+        StatusId::Psn
+    };
+    // Showdown's `side.foe.active[0]`: whoever is on the left, fainted or not.
+    let source = battle
+        .state
+        .at(Position::new(side.foe(), Slot::A))
+        .unwrap_or(pokemon);
+    battle.try_set_status(pokemon, status, source, spikes)?;
+    Ok(())
 }

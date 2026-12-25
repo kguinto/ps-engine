@@ -283,6 +283,8 @@ pub enum Handler {
     TryPrimaryHit,
     /// The effect's holder has used an attack: `onAfterMoveSecondarySelf`.
     AfterMoveSecondarySelf,
+    /// An attack that reached the effect's holder is done: `onAfterMoveSecondary`.
+    AfterMoveSecondary,
     /// A move is about to force the effect's holder out: `onDragOut`.
     DragOut,
     /// The weather makes the effect's holder react to it: `onWeather`.
@@ -449,6 +451,7 @@ impl Handler {
             Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",
             Self::TryPrimaryHit => "onTryPrimaryHit",
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",
+            Self::AfterMoveSecondary => "onAfterMoveSecondary",
             Self::DragOut => "onDragOut",
             Self::Weather => "onWeather",
             Self::AllyTryBoost => "onAllyTryBoost",

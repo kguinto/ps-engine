@@ -21,9 +21,15 @@ pub enum Status {
     /// Burn: physical attacks do half damage, and it hurts at the end of each turn.
     #[serde(rename = "brn")]
     Burn(Burn),
+    /// Freeze: it can't move until it thaws.
+    #[serde(rename = "frz")]
+    Freeze(Freeze),
     /// Paralysis: Speed halved, and a chance of not moving.
     #[serde(rename = "par")]
     Paralysis(Paralysis),
+    /// Poison: it hurts at the end of each turn.
+    #[serde(rename = "psn")]
+    Poison(Poison),
     /// Sleep: it can't move until it wakes.
     #[serde(rename = "slp")]
     Sleep(Sleep),
@@ -38,7 +44,9 @@ impl Status {
     pub const fn status_id(self) -> StatusId {
         match self {
             Self::Burn(_) => StatusId::Brn,
+            Self::Freeze(_) => StatusId::Frz,
             Self::Paralysis(_) => StatusId::Par,
+            Self::Poison(_) => StatusId::Psn,
             Self::Sleep(_) => StatusId::Slp,
             Self::Toxic(_) => StatusId::Tox,
         }
@@ -49,9 +57,10 @@ impl Status {
     /// where they happen, such as burn's halving of damage (`damage.rs`).
     pub(crate) const fn events(self) -> &'static Hooks {
         match self {
+            Self::Freeze(_) => &super::freeze::EVENTS,
             Self::Paralysis(_) => &crate::paralysis::EVENTS,
             Self::Sleep(_) => &super::sleep::EVENTS,
-            Self::Burn(_) | Self::Toxic(_) => &Hooks::NONE,
+            Self::Burn(_) | Self::Poison(_) | Self::Toxic(_) => &Hooks::NONE,
         }
     }
 
@@ -59,23 +68,27 @@ impl Status {
     pub(crate) const fn residual(self) -> Option<Residual> {
         match self {
             Self::Burn(_) => Some(super::burn::RESIDUAL),
+            Self::Poison(_) => Some(super::poison::RESIDUAL),
             Self::Toxic(_) => Some(super::toxic::RESIDUAL),
-            Self::Paralysis(_) | Self::Sleep(_) => None,
+            Self::Freeze(_) | Self::Paralysis(_) | Self::Sleep(_) => None,
         }
     }
 
-    /// The status for an id, as it starts, before its start handler sets anything, or
-    /// `None` if the engine doesn't play it yet.
-    pub(crate) const fn starting(id: StatusId) -> Option<Self> {
+    /// The status for an id, as it starts, before its start handler sets anything.
+    pub(crate) const fn starting(id: StatusId) -> Self {
         match id {
-            StatusId::Brn => Some(Self::Burn(Burn {})),
-            StatusId::Par => Some(Self::Paralysis(Paralysis {})),
-            StatusId::Slp => Some(Self::Sleep(Sleep {
+            StatusId::Brn => Self::Burn(Burn {}),
+            StatusId::Frz => Self::Freeze(Freeze {
                 time: 0,
                 start_time: 0,
-            })),
-            StatusId::Tox => Some(Self::Toxic(Toxic { stage: 0 })),
-            StatusId::Frz | StatusId::Psn => None,
+            }),
+            StatusId::Par => Self::Paralysis(Paralysis {}),
+            StatusId::Psn => Self::Poison(Poison {}),
+            StatusId::Slp => Self::Sleep(Sleep {
+                time: 0,
+                start_time: 0,
+            }),
+            StatusId::Tox => Self::Toxic(Toxic { stage: 0 }),
         }
     }
 }
@@ -84,7 +97,9 @@ impl ConditionKind for Status {
     fn id(&self) -> &'static str {
         match self {
             Self::Burn(_) => "brn",
+            Self::Freeze(_) => "frz",
             Self::Paralysis(_) => "par",
+            Self::Poison(_) => "psn",
             Self::Sleep(_) => "slp",
             Self::Toxic(_) => "tox",
         }
@@ -99,9 +114,23 @@ impl ConditionKind for Status {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Burn {}
 
+/// Freeze's state, as Champions has it: Showdown's `time` and `startTime`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Freeze {
+    /// How many more times it will try to move before it surely thaws, counting the one
+    /// it thaws on.
+    pub time: u8,
+    /// What `time` started at.
+    pub start_time: u8,
+}
+
 /// Paralysis's state: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Paralysis {}
+
+/// Poison's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Poison {}
 
 /// Sleep's state: Showdown's `time` and `startTime`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,6 +156,28 @@ impl ConditionState for Burn {
     fn of(condition: &Status) -> Option<&Self> {
         match condition {
             Status::Burn(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Freeze {
+    type Kind = Status;
+
+    fn of(condition: &Status) -> Option<&Self> {
+        match condition {
+            Status::Freeze(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+impl ConditionState for Poison {
+    type Kind = Status;
+
+    fn of(condition: &Status) -> Option<&Self> {
+        match condition {
+            Status::Poison(state) => Some(state),
             _ => None,
         }
     }
@@ -171,16 +222,21 @@ mod tests {
 
     #[test]
     fn statuses_are_named_as_showdown_names_them() {
-        for id in [StatusId::Brn, StatusId::Par, StatusId::Slp, StatusId::Tox] {
-            let status = Status::starting(id).unwrap();
+        for id in [
+            StatusId::Brn,
+            StatusId::Frz,
+            StatusId::Par,
+            StatusId::Psn,
+            StatusId::Slp,
+            StatusId::Tox,
+        ] {
+            let status = Status::starting(id);
             assert_eq!(status.status_id(), id);
             let json = serde_json::to_value(status).unwrap();
             assert_eq!(json["id"], status.id());
             assert_eq!(status.effect().name().as_str(), status.id());
             assert_eq!(serde_json::from_value::<Status>(json).unwrap(), status);
         }
-        assert_eq!(Status::starting(StatusId::Frz), None);
-        assert_eq!(Status::starting(StatusId::Psn), None);
         let toxic = serde_json::to_value(Status::Toxic(Toxic { stage: 3 })).unwrap();
         assert_eq!(toxic["stage"], 3);
     }
