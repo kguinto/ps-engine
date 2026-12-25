@@ -168,7 +168,7 @@ fn note(
     damage: u32,
     kind: MoveCategory,
 ) {
-    if hit.user.side == holder.side || hit.usable.data.category != kind {
+    if hit.user.side == holder.side || hit.usable.category != kind {
         return;
     }
     let Some(slot) = battle.state.position(hit.user) else {

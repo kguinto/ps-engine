@@ -14,7 +14,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(DamagingHit {
         order: None,
         run: |battle, holder, hit, _| {
-            if hit.usable.data.category != MoveCategory::Physical {
+            if hit.usable.category != MoveCategory::Physical {
                 return Ok(());
             }
             let ability = Effect::Ability(AbilityId::new("weakarmor").expect("an ability"));

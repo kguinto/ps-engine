@@ -15,7 +15,7 @@ use crate::modify_move::ModifyMove;
 pub(super) const HOOKS: Hooks = Hooks {
     modify_move: Some(ModifyMove {
         priority: 0,
-        run: |_, _, _, usable| {
+        run: |_, _, _, _, usable| {
             if let Some(MultiHit::Range(_, most)) = usable.multihit {
                 usable.multihit = Some(MultiHit::Fixed(most));
             }

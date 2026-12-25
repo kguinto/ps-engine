@@ -3,10 +3,11 @@
 //!
 //! HP that effects may change the loss of is taken through [`Battle::damage`] or one of
 //! its variants, which differ only in how the line names the cause: an effect with its
-//! kind, a move's condition as the move alone, a partial trap with its tag, or a
-//! species. The Pokémon's effects, and those of everyone on the field that watch
-//! anyone's HP, are asked first, through the event runner (`event_runner.rs`), and see
-//! what caused it as a [`DamageCause`]. Showdown writes the `-damage` line even when no
+//! kind, a move's condition as the move alone, the weather alone, a partial trap with
+//! its tag, or a species. The Pokémon's effects, and those of everyone on the field
+//! that watch anyone's HP, are asked first, through the event runner
+//! (`event_runner.rs`), and see what caused it as a [`DamageCause`] and who, as Magic
+//! Guard says whose ability it stopped. Showdown writes the `-damage` line even when no
 //! HP is taken, unless an effect stopped the damage outright, as Rock Head stops recoil.
 //! A Pokémon left with no HP is queued to faint (`faint.rs`). One that lost any keeps the
 //! HP it was left with for the rest of the turn (`turn_history.rs`).
@@ -65,10 +66,10 @@ impl Battle<'_> {
             let names_own = matches!(effect, Effect::Ability(_));
             self.cause_tags(Arg::Effect(effect), source, target, names_own)
         });
-        let cause = cause.map_or(DamageCause::Attack, |(effect, _)| {
-            DamageCause::Effect(effect)
+        let (cause, source) = cause.map_or((DamageCause::Attack, None), |(effect, source)| {
+            (DamageCause::Effect(effect), Some(source))
         });
-        self.take_hp(target, amount, cause, tags)
+        self.take_hp(target, amount, cause, source, tags)
     }
 
     /// Takes HP from a Pokémon by a move's condition on its side, which the line names as
@@ -84,6 +85,25 @@ impl Battle<'_> {
             target,
             amount,
             DamageCause::Effect(Effect::Move(id)),
+            None,
+            vec![from],
+        )
+    }
+
+    /// Takes HP from a Pokémon by the weather, which the line names alone:
+    /// `[from] Sandstorm`. Otherwise as [`Battle::damage`].
+    pub(crate) fn damage_by_weather(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        weather: Effect,
+    ) -> Result<u32, StepError> {
+        let from = Arg::from_effect(weather);
+        self.take_hp(
+            target,
+            amount,
+            DamageCause::Effect(weather),
+            None,
             vec![from],
         )
     }
@@ -103,7 +123,7 @@ impl Battle<'_> {
             Arg::Tag(Tag::PartiallyTrapped, None),
         ];
         let cause = crate::conditions::partiallytrapped::effect();
-        self.take_hp(target, amount, DamageCause::Effect(cause), tags)
+        self.take_hp(target, amount, DamageCause::Effect(cause), None, tags)
     }
 
     /// Takes HP from a Pokémon by its own species, which the line names with its kind:
@@ -117,7 +137,13 @@ impl Battle<'_> {
         species: SpeciesId,
     ) -> Result<u32, StepError> {
         let from = Arg::from_arg(Arg::Species(species));
-        self.take_hp(target, amount, DamageCause::Species(species), vec![from])
+        self.take_hp(
+            target,
+            amount,
+            DamageCause::Species(species),
+            None,
+            vec![from],
+        )
     }
 
     /// What [`Battle::damage`] does, with the tags for its line.
@@ -126,6 +152,7 @@ impl Battle<'_> {
         target: PokemonId,
         amount: u32,
         cause: DamageCause,
+        source: Option<PokemonId>,
         tags: Vec<Arg>,
     ) -> Result<u32, StepError> {
         // Showdown writes the line even for no damage, but takes none from a Pokémon
@@ -136,7 +163,7 @@ impl Battle<'_> {
         let Some(position) = self.state.position(target) else {
             return Ok(0);
         };
-        let Some(amount) = self.damage_event(target, position, amount, cause)? else {
+        let Some(amount) = self.damage_event(target, position, amount, cause, source)? else {
             return Ok(0);
         };
         let pokemon = self.state.pokemon(target);
@@ -179,6 +206,7 @@ impl Battle<'_> {
         position: Position,
         amount: u32,
         cause: DamageCause,
+        source: Option<PokemonId>,
     ) -> Result<Option<u32>, StepError> {
         let at_least_one = |amount: u32| if amount == 0 { 0 } else { amount.max(1) };
         let mut amount = Some(at_least_one(amount));
@@ -201,7 +229,7 @@ impl Battle<'_> {
             let Some(before) = amount else {
                 return Ok(ControlFlow::Break(()));
             };
-            amount = (handler.hook)(battle, target, before, cause)?;
+            amount = (handler.hook)(battle, target, before, cause, source)?;
             // Showdown's `runEvent` stops once a handler makes the damage 0, as Disguise
             // does. A handler that gives back 0 when it was given 0 changed nothing.
             Ok(match amount {

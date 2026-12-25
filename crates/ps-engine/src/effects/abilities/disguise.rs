@@ -36,7 +36,7 @@ use crate::{AbilityId, Arg, Effect, FormeLasts, PokemonId, SpeciesId, forme_chan
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
         priority: 1,
-        run: |battle, holder, amount, cause| {
+        run: |battle, holder, amount, cause, _| {
             if !hp_loss::by_move(cause) || !disguised(battle, holder) {
                 return Ok(Some(amount));
             }
@@ -52,7 +52,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     effectiveness: Some(Effectiveness {
         priority: 0,
         run: |battle, holder, _, hit, _| {
-            (hit.usable.data.category != MoveCategory::Status && takes_hit(battle, holder, hit))
+            (hit.usable.category != MoveCategory::Status && takes_hit(battle, holder, hit))
                 .then_some(0)
         },
     }),

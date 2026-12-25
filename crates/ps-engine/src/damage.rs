@@ -234,7 +234,7 @@ fn modify(
     let user = battle.state.pokemon(hit.user);
     // Facade isn't weakened by its user's burn (`moves/facade.rs`).
     if user.status() == Some(StatusId::Brn)
-        && hit.usable.data.category == MoveCategory::Physical
+        && hit.usable.category == MoveCategory::Physical
         && !battle.ability_works(hit.user, "guts")
         && !moves::facade::ignores_burn(hit.usable.id)
     {

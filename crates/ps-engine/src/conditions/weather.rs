@@ -104,7 +104,7 @@ fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), 
     for position in battle.speed_sort(reacting, name)? {
         let id = battle.state.at(position).expect("it's on the field");
         if sand && hurt_by_sandstorm(battle, id)? {
-            sandstorm_hurts(battle, id);
+            sandstorm_hurts(battle, id)?;
         }
         for (effect, hooks) in effects::of(battle, id) {
             if let Some(run) = hooks.weather
@@ -161,23 +161,10 @@ pub(super) const SUN_EVENTS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-/// A sandstorm takes a sixteenth of a Pokémon's HP.
-fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) {
-    let sandstorm = Weather::Sandstorm.effect();
-    let pokemon = battle.state.pokemon(id);
-    let max = pokemon.stats().hp;
-    let before = pokemon.hp();
-    let hp = u32::from(before).saturating_sub(hp_share(max, 1, 16));
-    let hp = u16::try_from(hp).expect("it's less than it had");
-    battle.set_hp(id, hp);
-    battle.note_hurt(id, u32::from(before - hp));
-    if hp == 0 {
-        battle.queue_faint(id);
-    }
-    let args = vec![
-        battle.pokemon_arg(id),
-        Arg::Hp(battle.hp_info(id)),
-        Arg::from_effect(sandstorm),
-    ];
-    battle.add_with_hp(id, LineKind::Damage, args);
+/// A sandstorm takes a sixteenth of a Pokémon's HP, through the `Damage` event, as
+/// Magic Guard stops it (`hp_loss.rs`).
+fn sandstorm_hurts(battle: &mut Battle<'_>, id: PokemonId) -> Result<(), StepError> {
+    let max = battle.state.pokemon(id).stats().hp;
+    battle.damage_by_weather(id, hp_share(max, 1, 16), Weather::Sandstorm.effect())?;
+    Ok(())
 }

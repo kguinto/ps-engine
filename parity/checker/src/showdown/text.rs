@@ -74,6 +74,7 @@ fn condition(id: ConditionId) -> Result<&'static str, String> {
         "sandstorm" => "Sandstorm",
         "snowscape" => "Snowscape",
         "recoil" => "Recoil",
+        "drain" => "drain",
         "brn" => "brn",
         "psn" => "psn",
         "confusion" => "confusion",

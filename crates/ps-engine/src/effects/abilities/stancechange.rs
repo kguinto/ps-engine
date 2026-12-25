@@ -18,13 +18,13 @@ use ps_data::MoveCategory;
 pub(super) const HOOKS: Hooks = Hooks {
     modify_move: Some(ModifyMove {
         priority: 1,
-        run: |battle, _, user, usable| {
+        run: |battle, _, user, _, usable| {
             let species = battle.patch.pokedex[battle.state.pokemon(user).species().data_id()];
             if species.base_species.as_deref().unwrap_or(&species.name) != "Aegislash" {
                 return Ok(());
             }
             let shield = usable.id.as_str() == "kingsshield";
-            if usable.data.category == MoveCategory::Status && !shield {
+            if usable.category == MoveCategory::Status && !shield {
                 return Ok(());
             }
             let wanted = if shield {

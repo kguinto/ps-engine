@@ -25,7 +25,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     damage: Some(Damage {
         priority: 0,
-        run: |_, _, amount, cause| {
+        run: |_, _, amount, cause, _| {
             let burn = Effect::Condition(status_condition(StatusId::Brn));
             Ok(Some(if cause == DamageCause::Effect(burn) {
                 amount / 2

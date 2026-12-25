@@ -1,6 +1,6 @@
 //! Conditions on one position of a side, which stay there whoever is in it, such as
-//! Revival Blessing's mark on its user's slot, and Future Sight's attack waiting to land
-//! on its target's.
+//! Revival Blessing's mark on its user's slot, Future Sight's attack waiting to land
+//! on its target's, and Wish's and Healing Wish's healing waiting for whoever is there.
 //!
 //! Showdown numbers each one's state as it starts ([`StartOrder`]), and keeps a slot's in
 //! the order they started. Only the conditions the engine plays are here; what each does
@@ -10,10 +10,13 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
 use super::StartOrder;
+use super::side::SwitchIn;
 use super::{ConditionHooks, ConditionKind, ConditionState};
 use crate::effects::Hooks;
 use crate::moves::futuresight;
+use crate::moves::healingwish;
 use crate::moves::revivalblessing;
+use crate::moves::wish;
 use crate::{ConditionId, Effect, MoveId, PokemonId, Position};
 
 /// A condition on a slot, named by the move that makes it, with its own state.
@@ -25,14 +28,22 @@ pub enum SlotCondition {
     /// Future Sight's attack, waiting to land on whoever is in its target's slot:
     /// Showdown's `futuremove`, a condition of its own rather than the move's.
     FutureMove(FutureMove),
+    /// Wish's, healing whoever is in its user's slot at the end of the next turn.
+    Wish(Wish),
+    /// Healing Wish's, healing the next Pokémon to come into its user's slot that's hurt
+    /// or has a status.
+    HealingWish(HealingWish),
 }
 
 impl SlotCondition {
     /// What it does at the moments the event runner runs (`event_runner.rs`): nothing yet, as
-    /// neither ported one answers any of them.
+    /// no ported one answers any of them.
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
-            Self::RevivalBlessing(_) | Self::FutureMove(_) => &Hooks::NONE,
+            Self::RevivalBlessing(_)
+            | Self::FutureMove(_)
+            | Self::Wish(_)
+            | Self::HealingWish(_) => &Hooks::NONE,
         }
     }
 
@@ -40,6 +51,17 @@ impl SlotCondition {
         match self {
             Self::RevivalBlessing(_) => &revivalblessing::CONDITION,
             Self::FutureMove(_) => &futuresight::CONDITION,
+            Self::Wish(_) => &wish::CONDITION,
+            Self::HealingWish(_) => &healingwish::CONDITION,
+        }
+    }
+
+    /// What it does to a Pokémon coming into its slot, if anything: Showdown's
+    /// `onSwitchIn` (`switch_in.rs`).
+    pub(crate) const fn switch_in(&self) -> Option<SwitchIn> {
+        match self {
+            Self::HealingWish(_) => Some(healingwish::switch_in),
+            Self::RevivalBlessing(_) | Self::FutureMove(_) | Self::Wish(_) => None,
         }
     }
 }
@@ -49,6 +71,8 @@ impl ConditionKind for SlotCondition {
         match self {
             Self::RevivalBlessing(_) => "revivalblessing",
             Self::FutureMove(_) => "futuremove",
+            Self::Wish(_) => "wish",
+            Self::HealingWish(_) => "healingwish",
         }
     }
 
@@ -57,7 +81,7 @@ impl ConditionKind for SlotCondition {
             Self::FutureMove(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a condition"))
             }
-            Self::RevivalBlessing(_) => {
+            Self::RevivalBlessing(_) | Self::Wish(_) | Self::HealingWish(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition"))
             }
         }
@@ -74,7 +98,7 @@ impl ConditionState for RevivalBlessing {
     fn of(condition: &SlotCondition) -> Option<&Self> {
         match condition {
             SlotCondition::RevivalBlessing(state) => Some(state),
-            SlotCondition::FutureMove(_) => None,
+            _ => None,
         }
     }
 }
@@ -98,7 +122,46 @@ impl ConditionState for FutureMove {
     fn of(condition: &SlotCondition) -> Option<&Self> {
         match condition {
             SlotCondition::FutureMove(state) => Some(state),
-            SlotCondition::RevivalBlessing(_) => None,
+            _ => None,
+        }
+    }
+}
+
+/// Wish's state: who used it, how much it heals, and when.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Wish {
+    /// Who used it, whom its line names: Showdown's `source`.
+    pub source: PokemonId,
+    /// Half its user's maximum HP, rounded down: Showdown's `hp`, which its `heal` rounds.
+    pub hp: u16,
+    /// Showdown's turn count when it was used, from 0 and wrapping at 256: its
+    /// `startingTurn`. It heals once the count has passed this, so one used when the
+    /// count is 255 never does.
+    pub starting_turn: u16,
+}
+
+impl ConditionState for Wish {
+    type Kind = SlotCondition;
+
+    fn of(condition: &SlotCondition) -> Option<&Self> {
+        match condition {
+            SlotCondition::Wish(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Healing Wish's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HealingWish {}
+
+impl ConditionState for HealingWish {
+    type Kind = SlotCondition;
+
+    fn of(condition: &SlotCondition) -> Option<&Self> {
+        match condition {
+            SlotCondition::HealingWish(state) => Some(state),
+            _ => None,
         }
     }
 }

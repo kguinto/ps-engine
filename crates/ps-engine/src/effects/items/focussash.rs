@@ -10,7 +10,7 @@ use crate::{PokemonId, StepError};
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
         priority: -40,
-        run: |battle, holder, damage, cause| hang_on(battle, holder, damage, cause).map(Some),
+        run: |battle, holder, damage, cause, _| hang_on(battle, holder, damage, cause).map(Some),
     }),
     ..Hooks::NONE
 };

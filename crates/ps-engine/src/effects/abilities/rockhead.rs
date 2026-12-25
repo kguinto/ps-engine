@@ -10,7 +10,7 @@ use crate::{ConditionId, Effect};
 pub(super) const HOOKS: Hooks = Hooks {
     damage: Some(Damage {
         priority: 0,
-        run: |_, _, amount, cause| {
+        run: |_, _, amount, cause, _| {
             let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
             Ok((cause != DamageCause::Effect(recoil)).then_some(amount))
         },

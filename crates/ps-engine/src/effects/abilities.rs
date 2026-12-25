@@ -77,8 +77,10 @@ mod keeneye;
 mod lightmetal;
 mod lightningrod;
 mod limber;
+mod liquidooze;
 mod liquidvoice;
 mod longreach;
+mod magicguard;
 mod magician;
 mod magmaarmor;
 mod marvelscale;
@@ -280,8 +282,10 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "lightmetal" => lightmetal::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "limber" => limber::HOOKS,
+        "liquidooze" => liquidooze::HOOKS,
         "liquidvoice" => liquidvoice::HOOKS,
         "longreach" => longreach::HOOKS,
+        "magicguard" => magicguard::HOOKS,
         "magician" => magician::HOOKS,
         "magmaarmor" => magmaarmor::HOOKS,
         "marvelscale" => marvelscale::HOOKS,

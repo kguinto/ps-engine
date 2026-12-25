@@ -55,6 +55,7 @@ fn list_allies(
     battle: &mut Battle<'_>,
     _: Bearer,
     user: PokemonId,
+    _: Option<PokemonId>,
     usable: &mut Usable,
 ) -> Result<(), StepError> {
     let side = user.side;

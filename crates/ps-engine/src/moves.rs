@@ -69,6 +69,8 @@ mod growth;
 mod gyroball;
 mod haze;
 mod healbell;
+pub(crate) mod healingwish;
+mod healpulse;
 mod heavyslam;
 pub(crate) mod helpinghand;
 mod hex;
@@ -98,6 +100,7 @@ pub(crate) mod revivalblessing;
 mod roleplay;
 pub(crate) mod safeguard;
 mod shedtail;
+mod shellsidearm;
 mod side_condition;
 mod simplebeam;
 mod skillswap;
@@ -124,6 +127,7 @@ mod tripleaxel;
 mod usable;
 mod venoshock;
 mod watershuriken;
+pub(crate) mod wish;
 pub(crate) mod wonderroom;
 mod worryseed;
 mod yawn;
@@ -285,6 +289,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "growth" => growth::HOOKS,
         "haze" => haze::HOOKS,
         "healbell" => healbell::HOOKS,
+        "healingwish" => healingwish::HOOKS,
+        "healpulse" => healpulse::HOOKS,
         "helpinghand" => helpinghand::HOOKS,
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
@@ -320,6 +326,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "mistyterrain" => terrain::MISTY,
         "psychicterrain" => terrain::PSYCHIC,
         "wonderroom" => wonderroom::HOOKS,
+        "wish" => wish::HOOKS,
         "worryseed" => worryseed::HOOKS,
         "yawn" => yawn::HOOKS,
         _ => return None,
@@ -361,6 +368,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "poltergeist" => poltergeist::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
         "ragefist" => ragefist::HOOKS,
+        "shellsidearm" => shellsidearm::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,
@@ -425,6 +433,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "knockoff" => &knockoff::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
+        "shellsidearm" => &shellsidearm::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         "worryseed" => &worryseed::EVENTS,
         _ => &Hooks::NONE,
@@ -434,13 +443,17 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
 /// Whether a ported move can go ahead once its targets are known, as Showdown's
 /// `onPrepareHit`, called with its user, its id and which use of it this is in the
 /// turn. If not, it fails.
-pub(crate) type PrepareHit = fn(&mut Battle<'_>, PokemonId, MoveId, u8) -> Result<bool, StepError>;
+pub(crate) type PrepareHit =
+    fn(&mut Battle<'_>, PokemonId, &Usable, Option<PokemonId>, u8) -> Result<bool, StepError>;
 
 /// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
 /// and Endure's, against the counter (`conditions/stall.rs`).
 pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     match id.as_str() {
-        "endure" | "protect" => Some(crate::conditions::stall_works),
+        "endure" | "protect" => Some(|battle, user, usable, _, occurrence| {
+            crate::conditions::stall_works(battle, user, usable.id, occurrence)
+        }),
+        "shellsidearm" => Some(shellsidearm::prepare_hit),
         _ => None,
     }
 }

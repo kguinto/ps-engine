@@ -30,8 +30,9 @@
 //! to lose HP and which time it is in the turn, such as `t3:hp-loss-p2a#2:effect-order`,
 //! and the `DisableMove` event after the Pokémon whose moves are checked, such as
 //! `t3:disable-move-p1a:effect-order`, and the `TryEatItem` event after the berry and
-//! its eater, such as `t3:p2a:sitrusberry:try-eat-item:effect-order`, and the
-//! `AfterUseItem` event after the item and its user, such as
+//! its eater, such as `t3:p2a:sitrusberry:try-eat-item:effect-order`, and the `TryHeal`
+//! event after the Pokémon to be healed and what heals it, such as
+//! `t3:p1a:drain:try-heal:effect-order`, and the `AfterUseItem` event after the item and its user, such as
 //! `t3:p2a:airballoon:after-use-item:effect-order`, and the `BeforeMove` and
 //! `MoveAborted` events after the use the move would be, such as
 //! `t3:p1a:nastyplot:before-move:effect-order`, and the `TryMove`, `AfterMoveSecondary`

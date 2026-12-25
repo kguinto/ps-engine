@@ -26,7 +26,7 @@ pub(crate) fn flinch_chance(
     let flinches = own
         .iter()
         .any(|effect| effect.volatile_status.as_deref() == Some("flinch"));
-    (usable.data.category != MoveCategory::Status && !flinches).then(|| SecondaryEffect {
+    (usable.category != MoveCategory::Status && !flinches).then(|| SecondaryEffect {
         chance: Some(10),
         volatile_status: Some("flinch".into()),
         boosts: None,
