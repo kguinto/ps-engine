@@ -17,6 +17,7 @@ mod ironball;
 mod kingsrock;
 mod leek;
 mod leftovers;
+mod leppaberry;
 mod lifeorb;
 mod lightball;
 mod lightclay;
@@ -24,6 +25,7 @@ mod megastones;
 mod mentalherb;
 mod metronome;
 mod normalgem;
+mod oranberry;
 mod orbs;
 mod quickclaw;
 mod resistberries;
@@ -59,6 +61,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "kingsrock" => kingsrock::HOOKS,
         "leek" => leek::HOOKS,
         "leftovers" => leftovers::HOOKS,
+        "leppaberry" => leppaberry::HOOKS,
         "lifeorb" => lifeorb::HOOKS,
         "lightball" => lightball::HOOKS,
         "lightclay" => lightclay::HOOKS,
@@ -66,6 +69,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "metronome" => metronome::HOOKS,
         "muscleband" => categoryboosters::MUSCLE_BAND,
         "normalgem" => normalgem::HOOKS,
+        "oranberry" => oranberry::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
         "rockyhelmet" => rockyhelmet::HOOKS,
         "scopelens" => scopelens::HOOKS,

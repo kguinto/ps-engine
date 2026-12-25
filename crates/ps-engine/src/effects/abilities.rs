@@ -17,6 +17,7 @@ mod auraguard;
 mod battlearmor;
 mod bigpecks;
 mod blaze;
+mod cheekpouch;
 mod chlorophyll;
 mod clearbody;
 mod competitive;
@@ -25,6 +26,7 @@ mod contact_status;
 mod contrary;
 mod corrosion;
 mod costar;
+mod cudchew;
 mod curiousmedicine;
 mod cursedbody;
 mod damp;
@@ -221,6 +223,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "battlearmor" => battlearmor::HOOKS,
         "bigpecks" => bigpecks::HOOKS,
         "blaze" => blaze::HOOKS,
+        "cheekpouch" => cheekpouch::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
         "competitive" => competitive::HOOKS,
@@ -229,6 +232,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "corrosion" => corrosion::HOOKS,
         "costar" => costar::HOOKS,
         "curiousmedicine" => curiousmedicine::HOOKS,
+        "cudchew" => cudchew::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
         "defiant" => defiant::HOOKS,
