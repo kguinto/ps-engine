@@ -22,7 +22,7 @@ use crate::{AbilityId, BoostStat, Effect, ItemId};
 
 /// Raises copied from foes and waiting to be made, each stat once, in the order each was
 /// first noted.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "Vec<(BoostStat, i8)>", into = "Vec<(BoostStat, i8)>")]
 pub struct CopiedBoosts {
     len: u8,
@@ -70,6 +70,13 @@ impl CopiedBoosts {
             }
         }
         noted
+    }
+}
+
+// Only the raises noted, as the trace shows them, not the unused end of the array.
+impl std::fmt::Debug for CopiedBoosts {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.changes()).finish()
     }
 }
 
