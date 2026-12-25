@@ -1,9 +1,11 @@
 //! One hit of an attack on every target it reached: Showdown's `spreadMoveHit`, which
 //! `attack.rs` runs for each hit.
 //!
-//! The hit goes through every target in steps: first Showdown's `TryPrimaryHit` event
-//! for each (`try_primary_hit.rs`), where the user's effects act, as a gem is used up,
-//! then a target's substitute takes the hit instead, if the move doesn't get past it
+//! First the attack's own `onTryHit` runs, at the first target only, as Champions'
+//! `spreadMoveHit` does, as Poltergeist names the target's item. Then the hit goes
+//! through every target in steps: first Showdown's `TryPrimaryHit` event for each
+//! (`try_primary_hit.rs`), where the user's effects act, as a gem is used up, then a
+//! target's substitute takes the hit instead, if the move doesn't get past it
 //! (`moves/substitute.rs`). Such a target is left out of the rest of the hit, though its
 //! side effects still take their rolls. Then, target by target, the move is checked
 //! again for whether it can affect the target (`hit_immunity.rs`), as Showdown's damage
@@ -73,6 +75,16 @@ pub(crate) fn hit(
             smart: attack.smart,
         })
         .collect();
+    // The move's own `onTryHit`, which Champions' `spreadMoveHit` runs alone at the
+    // first target only, as Poltergeist names the target's item.
+    if let Some(try_hit) = attack.usable.attack.and_then(|hooks| hooks.try_hit)
+        && let Some(&first) = attack.targets.first()
+    {
+        let (user, effect) = (attack.user, Effect::Move(attack.usable.id));
+        battle.run_single_event(effect, Bearer::Pokemon(user), Handler::TryHit, |battle| {
+            try_hit(battle, user, first)
+        })?;
+    }
     // Showdown's `TryPrimaryHit`, target by target: the user's effects, then the
     // target's substitute, which takes the hit instead.
     let mut behind = Vec::with_capacity(all.len());

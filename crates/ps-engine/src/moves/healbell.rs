@@ -27,12 +27,12 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
                 side: user.side,
                 index,
             };
-            if ally != user
-                && !battle.suppressing_ability(ally)
-                && battle.state.position(ally).is_some()
-            {
+            if ally != user && !battle.suppressing_ability(ally) {
                 let ability = battle.state.pokemon(ally).ability();
-                if ["soundproof", "goodasgold"].contains(&ability.as_str()) {
+                if ["soundproof", "goodasgold"]
+                    .iter()
+                    .any(|id| battle.ability_works(ally, id))
+                {
                     let from = Arg::from_effect(Effect::Ability(ability));
                     let args = vec![battle.pokemon_arg(ally), from];
                     battle.add(LineKind::Immune, args);

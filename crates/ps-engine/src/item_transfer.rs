@@ -23,7 +23,9 @@
 //!
 //! A move that takes an item calls [`Battle::take_item`] and writes its own lines. Knock
 //! Off names the holder itself as the taker, as Showdown's does, and Sticky Hold tells
-//! it by the move being used (`moves/knockoff.rs`).
+//! it by the move being used (`moves/knockoff.rs`). Thief and Magician name the Pokémon
+//! that steals the item, then give it the item themselves, putting it back if that
+//! fails (`moves/thief.rs`, `effects/abilities/magician.rs`).
 
 use std::ops::ControlFlow;
 

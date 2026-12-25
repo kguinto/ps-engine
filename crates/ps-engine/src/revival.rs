@@ -118,7 +118,7 @@ fn come_back(
         return Ok(());
     }
     switch_in::run(battle, &[revived])?;
-    battle.resolve_faints(true, true);
+    battle.resolve_faints(true, true)?;
     Ok(())
 }
 

@@ -36,6 +36,10 @@ pub(crate) struct Hooks {
     /// Anyone has just Mega Evolved: Showdown's `onAnyAfterMega`, as White Herb checks
     /// again (`mega.rs`).
     pub any_after_mega: Option<Hook>,
+    /// Its holder's ally has just fainted, after its `faint` line: Showdown's
+    /// `onAllyFaint`, in the `Faint` event (`faint.rs`). Called with the holder and the
+    /// Pokémon that fainted.
+    pub ally_faint: Option<crate::faint::AllyFaint>,
     /// Its holder, or for a move its user, has used a move: Showdown's `onAfterMove`,
     /// run by the event runner (`after_move.rs`), called with the user and the move.
     pub after_move: Option<crate::after_move::AfterMove>,
@@ -332,6 +336,7 @@ impl Hooks {
         any_switch_in: None,
         any_after_move: None,
         any_after_mega: None,
+        ally_faint: None,
         after_move: None,
         move_aborted: None,
         try_move: None,

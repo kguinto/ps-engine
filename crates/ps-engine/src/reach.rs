@@ -68,7 +68,7 @@ fn hit(
             attack::mark_spread(battle, &reached)?;
         }
         if !reached.is_empty() {
-            battle.resolve_hit_faints(user);
+            battle.resolve_hit_faints(user)?;
         }
         return Ok(());
     }

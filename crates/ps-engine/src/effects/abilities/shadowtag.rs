@@ -11,7 +11,7 @@ use crate::effects::Hooks;
 
 /// Whether a Pokémon has Shadow Tag itself, which keeps a foe's from trapping it.
 fn has_shadow_tag(battle: &crate::battle::Battle<'_>, pokemon: crate::PokemonId) -> bool {
-    battle.state.pokemon(pokemon).ability().as_str() == "shadowtag"
+    battle.ability_works(pokemon, "shadowtag")
 }
 
 pub(super) const HOOKS: Hooks = Hooks {

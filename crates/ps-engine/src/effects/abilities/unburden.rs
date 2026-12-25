@@ -9,9 +9,8 @@
 //! Trick, stops it until the item goes again. Losing the ability ends it (`onEnd`,
 //! `ability_end.rs`), and so does leaving the field. Showdown doesn't mark the condition
 //! `noCopy`, so Baton Pass passes it on, and the Pokémon that comes in has its Speed
-//! doubled while it holds nothing, whatever its ability. Showdown's condition also checks
-//! that its holder's ability isn't suppressed, which only Gastro Acid and Neutralizing
-//! Gas do, and neither is ported.
+//! doubled while it holds nothing, whatever its ability, unless its ability is
+//! suppressed (`suppressed_abilities.rs`), as by Gastro Acid passed on with it.
 //!
 //! It also holds the state struct [`Unburden`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -52,12 +51,13 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     visibility: Visibility::Internal,
 };
 
-/// What the condition does to its holder's Speed: doubles it while it holds nothing.
+/// What the condition does to its holder's Speed: doubles it while it holds nothing and
+/// its ability isn't suppressed.
 pub(crate) const EVENTS: Hooks = Hooks {
     modify_spe: Some(ModifySpe {
         priority: 0,
         run: |battle, holder, speed| {
-            if battle.state.pokemon(holder).item().is_none() {
+            if battle.state.pokemon(holder).item().is_none() && !battle.ability_suppressed(holder) {
                 speed.chain(Modifier::DOUBLE);
             }
         },

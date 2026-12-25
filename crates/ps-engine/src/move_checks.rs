@@ -104,22 +104,35 @@ pub(crate) fn stopped_before(
     Ok(stopped)
 }
 
-/// Whether a move passes its own check that it can be used at all, as Showdown's `onTry`
-/// for it, such as Rest's or Counter's. One that fails loudly says `-fail`.
+/// Whether a move has targets and passes its own check that it can be used at all, as
+/// Showdown's `onTry` for it, such as Rest's or Counter's, which is given the first
+/// target. One that fails loudly says `-fail`. With no targets, nothing is checked.
 pub(crate) fn passes_own_check(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,
+    targets: &[PokemonId],
 ) -> Result<bool, StepError> {
+    let Some(&target) = targets.first() else {
+        return Ok(false);
+    };
     let try_use = usable
         .hooks
         .and_then(|hooks| hooks.try_use)
         .or_else(|| usable.attack.and_then(|hooks| hooks.try_use));
-    let Some(try_use) = try_use else {
+    let against = usable.attack.and_then(|hooks| hooks.try_use_against);
+    let trace = |battle: &mut Battle<'_>| {
+        battle.trace_handler(Effect::Move(usable.id), Bearer::Pokemon(user), Handler::Try);
+    };
+    let refusal = if let Some(try_use) = try_use {
+        trace(battle);
+        try_use(battle, user)
+    } else if let Some(against) = against {
+        trace(battle);
+        against(battle, user, target)
+    } else {
         return Ok(true);
     };
-    battle.trace_handler(Effect::Move(usable.id), Bearer::Pokemon(user), Handler::Try);
-    let refusal = try_use(battle, user);
     passes(battle, user, refusal)
 }
 
