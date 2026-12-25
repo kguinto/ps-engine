@@ -4,7 +4,8 @@
 //! move as choices are made (`move_priority.rs`), and says so when it works, before the
 //! turn's first line. Showdown rolls only if the fraction so far is at most 0, which it
 //! always is: the event starts from 0, not the move's priority, and only Stall answers
-//! before it. Its check for Mycelium Might is left out: that ability isn't ported, so a
+//! before it. It rolls again for a move Instruct adds (`moves/instruct.rs`), the second
+//! roll in the turn named `#2`. Its check for Mycelium Might is left out: that ability isn't ported, so a
 //! battle with it stops as it comes in.
 
 use crate::battle::Battle;
@@ -34,16 +35,18 @@ fn raise(
         .state
         .position(holder)
         .expect("a Pokémon choosing a move is on the field");
+    let effect = Effect::Item(quick_claw).name();
     let name = RollId {
         turn: battle.state.turn(),
         moment: Moment::Effect(EffectMoment {
             user,
-            effect: Effect::Item(quick_claw).name(),
+            effect,
             target: None,
             hit: None,
             stage: None,
         }),
-        occurrence: 1,
+        // A second roll in the turn, for the move Instruct adds, is `#2`.
+        occurrence: battle.count_use(user, effect),
         question: Question::Activates,
     };
     if !battle.dice.chance(name, 1, 5)? {

@@ -27,7 +27,10 @@
 //! for that moment: `t3:start:move-order` before the first move, and
 //! `t3:after-p1a:move-order` after the move, or Mega Evolution, of whoever is in `p1a`.
 //! A Pokémon that has fainted doesn't move, and its skipped move isn't followed by a sort:
-//! the next goes by the order already made.
+//! the next goes by the order already made. A move can move up an action still to come,
+//! as Round does, or add one, as Instruct does, which goes ahead of every other move at
+//! the next sort (`prioritized.rs`); a Pokémon can then have two moves to come. As each
+//! action ends, the move still active becomes the battle's last move (`last_move.rs`).
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
 //! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is canceled,
@@ -49,8 +52,8 @@ use crate::turn_choice::{self, TurnAction};
 use crate::use_move::{self, Chosen, MoveAction};
 use crate::{
     Choices, Effect, LineKind, Moment, PokemonId, Position, Question, StepError, before_turn, drag,
-    emergency_exit, end_of_turn, mega, move_priority, moves, next_turn, prioritized,
-    priority_charge, self_switch, speed, switch_in,
+    emergency_exit, end_of_turn, mega, move_priority, moves, next_turn, priority_charge,
+    self_switch, speed, switch_in,
 };
 
 /// Plays a turn, and asks for the next one's moves.
@@ -175,55 +178,40 @@ pub(crate) fn play_moves(
     mut actions: Vec<(MoveAction, i8)>,
 ) -> Result<(), StepError> {
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
-    // The order left after a fainted Pokémon's move was skipped: Showdown doesn't sort
-    // its queue again after an action that didn't run.
-    let mut kept: Option<Vec<Position>> = None;
+    // Showdown doesn't sort its queue again after an action that didn't run, as a fainted
+    // Pokémon's move.
+    let mut sort = true;
     loop {
         // Showdown cancels the move of a Pokémon dragged out before it moved.
         actions.retain(|(action, _)| battle.state.position(action.user).is_some());
         if actions.is_empty() {
             break;
         }
-        let has_action = |at: &Position| {
-            actions
-                .iter()
-                .any(|(action, _)| battle.state.position(action.user) == Some(*at))
-        };
-        let order = if let Some(left) = kept.take() {
-            left.into_iter().filter(|at| has_action(at)).collect()
-        } else {
+        if sort {
             battle.update_speed()?;
-            order(battle, &actions)?
-        };
-        let next = actions
-            .iter()
-            .position(|(action, _)| battle.state.position(action.user) == Some(order[0]))
-            .expect("the first in the order has an action");
-        let (action, _) = actions.remove(next);
-        battle.pending.retain(|id| *id != action.user);
+            actions = order(battle, &actions)?;
+        }
+        sort = true;
+        let (action, _) = actions.remove(0);
+        if let Some(place) = battle.pending.iter().position(|id| *id == action.user) {
+            battle.pending.remove(place);
+        }
         battle.moment = Moment::After(position(battle, action.user));
         // A Pokémon that has fainted doesn't act, and Showdown skips everything that
         // follows an action.
         if battle.state.pokemon(action.user).hp() == 0 {
-            kept = Some(order[1..].to_vec());
+            sort = false;
             continue;
         }
-        battle.queue = order[1..]
-            .iter()
-            .filter_map(|at| {
-                actions
-                    .iter()
-                    .find(|(action, _)| battle.state.position(action.user) == Some(*at))
-            })
-            .map(|(action, _)| *action)
-            .collect();
+        // The move may move up an action still to come, or add one (`prioritized.rs`).
+        battle.queue = std::mem::take(&mut actions);
         use_move::run(battle, action)?;
-        prioritized::carry_over(battle, &mut actions);
+        actions = std::mem::take(&mut battle.queue);
         drag::run(battle)?;
         // A move can cancel others still to come, as Gravity does a Pokémon's in the air.
         actions.retain(|(action, _)| battle.pending.contains(&action.user));
         // Showdown clears the active move once Pokémon it forced out are dragged out.
-        battle.clear_active_move();
+        battle.end_action_move();
         if battle.after_action()? || self_switch::stop(battle, &actions)? {
             return Ok(());
         }
@@ -290,14 +278,22 @@ pub(crate) fn switch_order(
 pub(crate) fn order(
     battle: &mut Battle<'_>,
     actions: &[(MoveAction, i8)],
-) -> Result<Vec<Position>, StepError> {
+) -> Result<Vec<(MoveAction, i8)>, StepError> {
     let name = battle.count_moment(Question::MoveOrder);
-    let (moved_up, actions): (Vec<_>, Vec<_>) = actions
+    let mut order = Vec::new();
+    let mut rest = Vec::new();
+    for &queued in actions {
+        if queued.0.moved_up.is_some() {
+            order.push(queued);
+        } else {
+            rest.push(queued);
+        }
+    }
+    // The rest are keyed in the order of their positions, whatever order they're kept in.
+    rest.sort_by_key(|(action, _)| position(battle, action.user));
+    let keyed = rest
         .iter()
-        .partition(|(action, _)| action.moved_up.is_some());
-    let keyed = actions
-        .iter()
-        .map(|&&(action, fraction)| {
+        .map(|&(action, fraction)| {
             let position = position(battle, action.user);
             // Recharge has priority 0.
             let (priority, what) = match action.id {
@@ -316,11 +312,14 @@ pub(crate) fn order(
             Ok(what.map_or(ranked, |what| ranked.of(what)))
         })
         .collect::<Result<_, StepError>>()?;
-    let mut order: Vec<Position> = moved_up
-        .iter()
-        .map(|(action, _)| position(battle, action.user))
-        .collect();
-    order.extend(battle.speed_sort(keyed, name)?);
+    let sorted = battle.speed_sort(keyed, name)?;
+    // Only a moved-up action can share its user with another.
+    order.extend(sorted.into_iter().map(|at| {
+        *rest
+            .iter()
+            .find(|(action, _)| position(battle, action.user) == at)
+            .expect("each in the order has a move")
+    }));
     Ok(order)
 }
 

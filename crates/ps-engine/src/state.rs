@@ -56,6 +56,10 @@ pub struct BattleState {
     /// partway through it, as with U-turn (`self_switch.rs`) or Emergency Exit
     /// (`emergency_exit.rs`).
     pub(crate) rest_of_turn: Option<RestOfTurn>,
+    /// The move used last in the battle, by anyone, which Copycat uses: Showdown's
+    /// `battle.lastMove` (`last_move.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) last_move: Option<MoveId>,
 }
 
 /// What's left of a turn that stopped partway for a switch: Showdown's queue, which
@@ -187,6 +191,7 @@ impl BattleState {
             start_order: 0,
             counts: TurnCounts::default(),
             rest_of_turn: None,
+            last_move: None,
         })
     }
 

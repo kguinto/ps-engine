@@ -39,11 +39,13 @@ pub(crate) struct Battle<'a> {
     /// How many times each position has used each move, or effect that rolls, this
     /// step, which numbers the rolls made during it.
     uses: BTreeMap<(Position, EffectName), u8>,
-    /// Pokémon whose moves this turn are still to come.
+    /// Pokémon whose moves this turn are still to come, once for each move: one that
+    /// Instruct told to move again has two (`moves/instruct.rs`).
     pub pending: Vec<PokemonId>,
-    /// The move actions still to come this turn, in the order the queue was last sorted,
-    /// while a move is being used, which Round may move one of up (`prioritized.rs`).
-    pub queue: Vec<MoveAction>,
+    /// The move actions still to come this turn, each with its fraction of priority, in
+    /// the order the queue was last sorted, while a move is being used. Round may move one
+    /// of them up, and Instruct add one (`prioritized.rs`).
+    pub queue: Vec<(MoveAction, i8)>,
     /// The move used from inside the one being used, as by Sleep Talk, once it's done:
     /// Showdown's active move then, which the `AfterMove` event is about
     /// (`called_move.rs`).

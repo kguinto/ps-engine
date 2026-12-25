@@ -420,7 +420,7 @@ mod tests {
             Volatile::Flinch(Flinch {}),
             Volatile::GastroAcid(GastroAcid {}),
             Volatile::Gem(Gem {}),
-            Volatile::HelpingHand(HelpingHand {}),
+            Volatile::HelpingHand(HelpingHand::default()),
             Volatile::Imprison(Imprison {}),
             Volatile::Metronome(Metronome::default()),
             Volatile::Ingrain(Ingrain {}),

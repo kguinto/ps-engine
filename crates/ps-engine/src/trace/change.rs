@@ -26,8 +26,8 @@ use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
 use crate::reveal::Revealed;
 use crate::trace::Holder;
 use crate::{
-    AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, PokemonRef, SideId, SpeciesId,
-    StatsTable, StatusId, TurnHistory, TypeName,
+    AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, PokemonRef, Position, SideId,
+    SpeciesId, StatsTable, StatusId, TurnHistory, TypeName,
 };
 
 /// A write to the battle's state, made through one of the engine's operations.
@@ -274,6 +274,22 @@ pub enum Change {
         /// After.
         to: Option<MoveId>,
     },
+    /// Where a Pokémon's last move was aimed, which Instruct aims it at again.
+    LastMoveTarget {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: Option<Position>,
+        /// After.
+        to: Option<Position>,
+    },
+    /// The move used last in the battle, by anyone, which Copycat uses.
+    BattleLastMove {
+        /// Before.
+        from: Option<MoveId>,
+        /// After.
+        to: Option<MoveId>,
+    },
     /// What a Pokémon keeps of what happened to it this turn and last: how its moves
     /// went, the HP it was left with, and whether its stats were raised or lowered.
     TurnHistory {
@@ -434,6 +450,8 @@ impl Change {
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }
             | Self::LastMove { .. }
+            | Self::LastMoveTarget { .. }
+            | Self::BattleLastMove { .. }
             | Self::TurnHistory { .. }
             | Self::TimesAttacked { .. }
             | Self::ActiveTurns { .. }

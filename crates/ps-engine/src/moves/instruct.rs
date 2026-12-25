@@ -1,0 +1,66 @@
+//! Instruct: makes its target use its last move again, straight after Instruct.
+//!
+//! On hitting, its `onHit` fails, `-fail|p1a: Oranguru` and `[still]`, if the target
+//! hasn't used a move since it came in, or if its last move can't be repeated: one marked
+//! `failinstruct`, as Instruct, Copycat and the moves that lock their user in are, a
+//! two-turn move (`charge`), one that needs a turn to recharge, or one with no PP left.
+//! Showdown also fails it on a Dynamaxed target, a Z-Move or a Max Move, which Champions
+//! doesn't have, and on a target waiting to use Beak Blast, Focus Punch or Shell Trap,
+//! which the engine doesn't port, so no battle it plays gets that far with one.
+//!
+//! Otherwise it says `-singleturn|p1b: Lopunny|move: Instruct|[of] p1a: Oranguru`, and
+//! adds an action for the target to use that move, aimed where it was last aimed
+//! (`last_move.rs`), at the front of the turn's queue (`prioritized.rs`). The action is
+//! made as Showdown's `resolveAction` makes one as choices are made, so it gets its own
+//! fraction of priority, which may roll Quick Claw (`move_priority.rs`). It's then used as
+//! a chosen move is, from nothing (`use_move.rs`): it counts as a move action, takes PP,
+//! and can be stopped before it's used. A target that hadn't moved yet still has its own
+//! move to come. Its rolls are named as another use of the move in the turn:
+//! `t3:p1b:slash#2:p2a:damage`.
+
+use ps_data::MoveFlag;
+
+use super::MoveHooks;
+use crate::move_priority;
+use crate::use_move::{Chosen, MoveAction};
+use crate::{Arg, Effect, LineKind, MoveId};
+
+pub(super) const HOOKS: MoveHooks = MoveHooks {
+    try_use: None,
+    try_hit: None,
+    hit: |battle, user, target| {
+        let pokemon = battle.state.pokemon(target);
+        let Some(last) = pokemon.last_move() else {
+            return Ok(false);
+        };
+        let flags = &battle.patch.moves[last.as_str()].flags;
+        let out_of_pp = pokemon
+            .moves()
+            .iter()
+            .any(|slot| slot.id == last && slot.pp == 0);
+        if flags.contains(&MoveFlag::Failinstruct)
+            || flags.contains(&MoveFlag::Charge)
+            || flags.contains(&MoveFlag::Recharge)
+            || out_of_pp
+        {
+            return Ok(false);
+        }
+        let aimed = pokemon.last_move_target();
+        let args = vec![
+            battle.pokemon_arg(target),
+            Arg::KindedEffect(Effect::Move(MoveId::new("instruct").expect("a move"))),
+            Arg::of(battle.pokemon_arg(user)),
+        ];
+        battle.add(LineKind::SingleTurn, args);
+        let fraction = move_priority::fractional(battle, target)?;
+        let action = MoveAction {
+            user: target,
+            id: Chosen::Move(last),
+            target: aimed,
+            mega: false,
+            moved_up: None,
+        };
+        battle.move_up_new(action, fraction);
+        Ok(true)
+    },
+};

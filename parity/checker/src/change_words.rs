@@ -177,6 +177,18 @@ pub fn change_words(change: &Change) -> (String, String) {
             who(pokemon),
             format!("last move {} → {}", move_or_none(*from), move_or_none(*to)),
         ),
+        Change::LastMoveTarget { pokemon, from, to } => (
+            who(pokemon),
+            format!("last move aimed at {from:?} → {to:?}"),
+        ),
+        Change::BattleLastMove { from, to } => (
+            "field".to_owned(),
+            format!(
+                "last move in the battle {} → {}",
+                move_or_none(*from),
+                move_or_none(*to)
+            ),
+        ),
         Change::TurnHistory { pokemon, from, to } => {
             (who(pokemon), format!("turn history {from:?} → {to:?}"))
         }
