@@ -23,8 +23,9 @@
 //! turn.
 //!
 //! While the move's own condition is there, moves aimed at its holder miss it, as the
-//! first of the steps that decide which targets a move reaches (`hit_steps.rs`): Bounce
-//! is reached only by a few moves, Phantom Force by none. Terrains don't heal it or keep
+//! first of the steps that decide which targets a move reaches (`hit_steps.rs`), through
+//! the `Invulnerability` event (`invulnerability.rs`): Bounce is reached only by a few
+//! moves, Phantom Force by none, unless No Guard lets the move through. Terrains don't heal it or keep
 //! a status off it (`conditions/terrain.rs`, `status_guards.rs`). Gravity brings down a
 //! Pokémon in the middle of Bounce (`moves/gravity.rs`).
 //!
@@ -41,12 +42,13 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, Volatile};
 use crate::effects::Hooks;
+use crate::invulnerability::{Invulnerability, Reach};
 use crate::moves::charge::Charge;
-use crate::moves::{AttackHooks, Usable, charge};
+use crate::moves::{AttackHooks, charge};
 use crate::trace::Bearer;
 use crate::{
-    Arg, ConditionId, Effect, EffectMoment, Handler, LineKind, Locked, Moment, MoveId, Pokemon,
-    PokemonId, Position, Question, RollId, Stage, StepError, Tag, TypeName,
+    Arg, ConditionId, Effect, EffectMoment, LineKind, Locked, Moment, MoveId, Pokemon, PokemonId,
+    Position, Question, RollId, Stage, StepError, Tag,
 };
 use serde::{Deserialize, Serialize};
 
@@ -164,48 +166,36 @@ pub(crate) fn semi_invulnerable(pokemon: &Pokemon) -> bool {
     volatiles.get::<Bounce>().is_some() || volatiles.get::<PhantomForce>().is_some()
 }
 
-/// Whether a target in the middle of a two-turn move dodges a move aimed at it, as
-/// Showdown's `hitStepInvulnerabilityEvent` and the moves' conditions'
-/// `onInvulnerability`: Bounce lets through only moves that reach the sky, and Phantom
-/// Force nothing. Helping Hand always reaches its target, as does Toxic used by a Poison
-/// type. The caller writes the miss.
-pub(crate) fn dodges(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    user: PokemonId,
-    target: PokemonId,
-) -> bool {
-    const REACH_THE_SKY: [&str; 7] = [
-        "gust",
-        "twister",
-        "skyuppercut",
-        "thunder",
-        "hurricane",
-        "smackdown",
-        "thousandarrows",
-    ];
-    let id = usable.id.as_str();
-    let poison_toxic = id == "toxic"
-        && battle
-            .state
-            .pokemon(user)
-            .types()
-            .contains(&TypeName::Poison);
-    if id == "helpinghand" || poison_toxic {
-        return false;
-    }
-    let volatiles = battle.state.pokemon(target).volatiles();
-    let dodger = if volatiles.get::<PhantomForce>().is_some() {
-        "phantomforce"
-    } else if volatiles.get::<Bounce>().is_some() && !REACH_THE_SKY.contains(&id) {
-        "bounce"
-    } else {
-        return false;
-    };
-    let effect = Effect::Move(MoveId::new(dodger).expect("a move"));
-    battle.trace_handler(effect, Bearer::Pokemon(target), Handler::Invulnerability);
-    true
-}
+/// What Bounce's condition does at the moments the event runner runs: its holder dodges
+/// every move but those that reach the sky (`onInvulnerability`, `invulnerability.rs`).
+pub(crate) const BOUNCE_EVENTS: Hooks = Hooks {
+    invulnerability: Some(Invulnerability {
+        priority: 0,
+        run: |_, _, _, _, id| {
+            const REACH_THE_SKY: [&str; 7] = [
+                "gust",
+                "twister",
+                "skyuppercut",
+                "thunder",
+                "hurricane",
+                "smackdown",
+                "thousandarrows",
+            ];
+            Ok((!REACH_THE_SKY.contains(&id.as_str())).then_some(Reach::Dodged))
+        },
+    }),
+    ..Hooks::NONE
+};
+
+/// What Phantom Force's condition does at the moments the event runner runs: its holder
+/// dodges every move (`onInvulnerability`, `invulnerability.rs`).
+pub(crate) const PHANTOM_FORCE_EVENTS: Hooks = Hooks {
+    invulnerability: Some(Invulnerability {
+        priority: 0,
+        run: |_, _, _, _, _| Ok(Some(Reach::Dodged)),
+    }),
+    ..Hooks::NONE
+};
 
 /// Showdown's `MoveAborted` for a move stopped before it was used: `twoturnmove`'s
 /// handler, which ends the charge, and Charge's, which ends Charge after an Electric move

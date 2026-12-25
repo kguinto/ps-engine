@@ -34,6 +34,10 @@
 //! `t3:p1a:nastyplot:before-move:effect-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
 //!
+//! A few events, `Invulnerability` among them, Showdown sorts by order and priority alone,
+//! with no shuffle, keeping tied handlers in the order they were found:
+//! [`Battle::run_left_to_right_event`] runs those, with no roll.
+//!
 //! An event Showdown asks with `priorityEvent`, such as `LockMove` (`options/lock.rs`),
 //! wants only the first handler's answer, and Showdown sorts its handlers without a
 //! shuffle: [`first_answer`] gives that, with no roll and no trace. It's asked as a
@@ -392,6 +396,44 @@ impl Battle<'_> {
         run(self)
     }
 
+    /// Runs an event's handlers sorted as Showdown sorts those of `Invulnerability`,
+    /// `TryHit`, `DamagingHit` and `EntryHazard`, with `compareLeftToRightOrder`: by
+    /// order, lowest first and none last, then by priority, highest first, and nothing
+    /// else. Showdown doesn't shuffle there, and its sort is stable, so tied handlers run
+    /// in the order they were found, with no roll. Otherwise as [`Battle::run_event`]:
+    /// each that's still there goes in the trace, then `run` runs it, and can end the
+    /// event. Showdown's third key, the target's index, only tells apart the targets of
+    /// an event asked of several at once, which the engine never does.
+    ///
+    /// # Errors
+    ///
+    /// If a handler returns one.
+    pub(crate) fn run_left_to_right_event<T>(
+        &mut self,
+        mut found: Vec<Found<T>>,
+        mut run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
+    ) -> Result<(), StepError> {
+        found.sort_by(|a, b| {
+            let left_to_right = |place: Place| Place {
+                speed: 0,
+                sub_order: 0,
+                start: 0,
+                ..place
+            };
+            left_to_right(a.place).cmp(&left_to_right(b.place))
+        });
+        for handler in &found {
+            if handler.held && !self.still_held(handler) {
+                continue;
+            }
+            self.trace_handler(handler.effect, handler.holder, handler.handler);
+            if run(self, handler)?.is_break() {
+                break;
+            }
+        }
+        Ok(())
+    }
+
     fn run_sorted<T>(
         &mut self,
         name: Option<RollId>,
@@ -593,6 +635,31 @@ mod tests {
             })
             .unwrap();
         assert_eq!(order, [2, 1]);
+    }
+
+    #[test]
+    fn a_left_to_right_event_keeps_ties_in_the_order_found_without_a_roll() {
+        let state = crate::sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, crate::Rolls::likeliest(), false);
+        let holder = Bearer::Pokemon(PokemonId {
+            side: SideId::P1,
+            index: 0,
+        });
+        let condition = |id| Effect::Condition(crate::ConditionId::new(id).expect("a condition"));
+        let with = |speed, priority, answer| Found {
+            place: place(priority, speed, 2),
+            ..found(holder, condition("lockedmove"), speed, answer)
+        };
+        // Speed doesn't count, so the two at priority 0 tie and keep the order found.
+        let handlers = vec![with(50, 0, 1), with(80, 0, 2), with(10, 1, 3)];
+        let mut order = Vec::new();
+        battle
+            .run_left_to_right_event(handlers, |_, handler| {
+                order.push(handler.hook);
+                Ok(ControlFlow::Continue(()))
+            })
+            .unwrap();
+        assert_eq!(order, [3, 1, 2]);
     }
 
     #[test]

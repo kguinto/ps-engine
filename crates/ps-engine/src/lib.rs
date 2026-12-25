@@ -109,6 +109,7 @@ mod held_items;
 mod hit_immunity;
 mod hit_steps;
 mod id;
+mod invulnerability;
 mod line_args;
 mod log;
 mod mega;
