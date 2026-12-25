@@ -7,7 +7,7 @@
 //! [`engine_events`](crate::engine_events) uses the names to turn the engine's trace into
 //! the viewer's events.
 
-use ps_engine::{Change, ConditionChange, Effect, Holder, PokemonRef};
+use ps_engine::{Change, ConditionChange, Effect, Holder, ItemId, PokemonRef};
 
 use crate::showdown::log::stat_name;
 
@@ -68,7 +68,6 @@ pub fn change_words(change: &Change) -> (String, String) {
         } => (who(pokemon), format!("{id} PP {from} → {to}")),
         Change::Ability { pokemon, from, to } => (who(pokemon), format!("ability {from} → {to}")),
         Change::ItemUsedUp { pokemon, item } => (who(pokemon), format!("used up {item}")),
-        Change::ItemGiven { from, to, item } => (who(from), format!("gave {item} to {}", who(to))),
         Change::Status {
             pokemon, status, ..
         } => (who(pokemon), format!("status {status:?}")),
@@ -130,6 +129,14 @@ pub fn change_words(change: &Change) -> (String, String) {
             },
         ),
         Change::ItemLost { pokemon, item } => (who(pokemon), format!("lost {item}")),
+        Change::ItemSet { pokemon, from, to } => {
+            let name =
+                |item: &Option<ItemId>| item.map_or_else(|| "nothing".into(), |i| i.to_string());
+            (who(pokemon), format!("item {} → {}", name(from), name(to)))
+        }
+        Change::ItemHistory { pokemon, from, to } => {
+            (who(pokemon), format!("item history {from:?} → {to:?}"))
+        }
         Change::Disabled {
             pokemon,
             id,

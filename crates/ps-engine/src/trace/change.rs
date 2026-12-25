@@ -8,7 +8,7 @@
 //! `|turn|` line), how far the battle has got and the rest of a turn waiting for a switch
 //! (where the step stopped). A change that sets a value is recorded only when it differs,
 //! so a write of the same value, such as recording a Speed that hasn't changed, says
-//! nothing. One that names an event, such as a switch, an item given or a change of
+//! nothing. One that names an event, such as a switch, an item used up or a change of
 //! forme, is recorded whenever it happens.
 //!
 //! Most changes are a value before and after. A few name what happened, and
@@ -26,8 +26,8 @@ use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
 use crate::reveal::Revealed;
 use crate::trace::Holder;
 use crate::{
-    AbilityId, BoostStat, Effect, ItemId, MoveId, PokemonRef, SideId, SpeciesId, StatsTable,
-    StatusId, TypeName,
+    AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, PokemonRef, SideId, SpeciesId,
+    StatsTable, StatusId, TypeName,
 };
 
 /// A write to the battle's state, made through one of the engine's operations.
@@ -107,19 +107,11 @@ pub enum Change {
         /// The ability after.
         to: AbilityId,
     },
-    /// An item was used up, and is the last its holder used.
+    /// An item was used up or eaten. What its holder keeps of it is a change of its own
+    /// ([`Change::ItemHistory`]).
     ItemUsedUp {
         /// Whose.
         pokemon: PokemonRef,
-        /// The item.
-        item: ItemId,
-    },
-    /// A Pokémon gave its item to another, as Symbiosis does.
-    ItemGiven {
-        /// Who gave it.
-        from: PokemonRef,
-        /// Who got it.
-        to: PokemonRef,
         /// The item.
         item: ItemId,
     },
@@ -208,13 +200,33 @@ pub enum Change {
         /// After.
         to: AbilityState,
     },
-    /// An item was lost without being the last its holder used, as when an Air Balloon
-    /// pops.
+    /// An item was lost without being used, as when an Air Balloon pops or a move takes
+    /// it.
     ItemLost {
         /// Whose.
         pokemon: PokemonRef,
         /// The item.
         item: ItemId,
+    },
+    /// A Pokémon was given an item, as Trick gives one, or had one put back after a move
+    /// that took it failed: Showdown's `setItem`, or a write to its `item`.
+    ItemSet {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// The item before.
+        from: Option<ItemId>,
+        /// The item after.
+        to: Option<ItemId>,
+    },
+    /// What a Pokémon keeps of the items it has held: the last it used, whether it used
+    /// one this turn, and whether it has eaten a berry.
+    ItemHistory {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: ItemHistory,
+        /// After.
+        to: ItemHistory,
     },
     /// The number of the state of a Pokémon's ability, item or status
     /// (`effectOrder`).
@@ -374,7 +386,7 @@ impl Change {
             | Self::Ability { .. }
             | Self::ItemUsedUp { .. }
             | Self::ItemLost { .. }
-            | Self::ItemGiven { .. } => Visibility::Log,
+            | Self::ItemSet { .. } => Visibility::Log,
             // Each condition says, as some are silent, such as `stall`.
             Self::Condition { state, .. } => state.visibility(),
             Self::Pp { .. }
@@ -385,6 +397,7 @@ impl Change {
             | Self::Lineup { .. }
             | Self::Revealed { .. } => Visibility::Player,
             Self::AbilityState { .. }
+            | Self::ItemHistory { .. }
             | Self::StartOrder { .. }
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }

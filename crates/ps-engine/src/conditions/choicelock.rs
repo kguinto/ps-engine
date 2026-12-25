@@ -18,6 +18,11 @@
 //! ported, the `DisableMove` handler here and the check before a move need the same
 //! test, or the lock will hold when it shouldn't.
 //!
+//! A Choice item ends the lock as it starts ([`START`]): as its holder comes in, which
+//! changes nothing, as a Pokémon loses its conditions as it leaves the field, and as it's
+//! given to a Pokémon, as by Trick (`item_transfer.rs`), so a Pokémon that swaps one
+//! Choice item for another isn't held to the move it used.
+//!
 //! It also holds the state struct [`ChoiceLock`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
@@ -90,6 +95,16 @@ fn before_move(
     }
     Ok(true)
 }
+
+/// What a Choice item does as it starts, Showdown's `onStart` for each: it ends its
+/// holder's lock, silently.
+pub(crate) const START: crate::effects::Hook = crate::effects::Hook {
+    priority: 0,
+    run: |battle, holder| {
+        battle.remove_condition(At::Volatile(holder, "choicelock"));
+        Ok(())
+    },
+};
 
 /// What the condition does beyond disabling moves.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {

@@ -5,10 +5,10 @@
 //!
 //! They're the bottom layer: they write no log line and ask no effect. The operations
 //! that effects call, such as damage (`hp_loss.rs`), healing (`changes.rs`), stat
-//! changes (`stat_changes.rs`), items (`held_items.rs`), numbering (`numbering.rs`) and
-//! switching (`send_out.rs`), do those and come here to change the state. Conditions are the one
-//! exception: `conditions/lifecycle.rs` changes a holder's list of them, which only it
-//! can, and records its own changes.
+//! changes (`stat_changes.rs`), items (`held_items.rs`, `item_transfer.rs`), numbering
+//! (`numbering.rs`) and switching (`send_out.rs`), do those and come here to change the
+//! state. Conditions are the one exception: `conditions/lifecycle.rs` changes a holder's
+//! list of them, which only it can, and records its own changes.
 //!
 //! [`BattleState::apply`](crate::BattleState::apply) (`apply.rs`) makes a recorded change
 //! again, for checking that the trace holds every write.

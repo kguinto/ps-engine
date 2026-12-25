@@ -1,6 +1,7 @@
 //! The ways effects change a battle: HP, PP, stat stages, abilities, weather and
 //! terrain. HP is taken in `hp_loss.rs`, statuses are given and cured in
-//! `set_status.rs`, and items used up or given in `held_items.rs`.
+//! `set_status.rs`, items used up in `held_items.rs`, and taken or given in
+//! `item_transfer.rs`.
 //!
 //! Effects never change the state themselves; they call these, which change it and write
 //! the log lines, as Showdown's `heal`, `setAbility`, `setWeather` and `setTerrain` do.

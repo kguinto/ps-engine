@@ -1,29 +1,26 @@
-//! A Pokémon's held item being used up, eaten, popped or given to it, as Showdown's
-//! `useItem`, `eatItem`, `takeItem` and `setItem`.
+//! A Pokémon's held item being used up, eaten or popped, as Showdown's `useItem` and
+//! `eatItem`. Taking, giving and swapping items are in `item_transfer.rs`.
 //!
 //! Using up an item comes in two calls around the item's own effect: one that writes the
 //! `-enditem` line if the item can be used ([`Battle::use_item`], [`Battle::use_gem`]),
-//! and [`Battle::use_up_item`], which takes it away. Eating a berry is one call
-//! ([`Battle::eat_item`]), which runs the berry's own effect (`onEat`) in between. An Air
-//! Balloon pops instead ([`Battle::pop_item`]), which doesn't make it the last item its
-//! holder used. Either way Showdown then runs `AfterUseItem` on the holder and its allies
-//! on the field, where Symbiosis gives its holder's item to the ally that lost one
-//! ([`Battle::give_item`]). That event runs through the event runner, which breaks ties
+//! and [`Battle::use_up_item`], which takes it away and makes it the last item its holder
+//! used, this turn (`item_history.rs`). Eating a berry is one call
+//! ([`Battle::eat_item`]), which runs the berry's own effect (`onEat`) in between and
+//! also marks that its holder has eaten a berry. An Air Balloon pops instead
+//! ([`Battle::pop_item`]), which doesn't make it the last item its holder used. Either
+//! way Showdown then runs `AfterUseItem` on the holder and its allies on the field: the
+//! holder's Unburden starts, and Symbiosis gives its holder's item to the ally that lost
+//! one (`item_transfer.rs`). That event runs through the event runner, which breaks ties
 //! with a roll named after the item and its user
-//! (`t3:p2a:airballoon:after-use-item:effect-order`). Only an ability that gives items has
-//! one. The order of two holders of it side by side matters: if the ally's goes first, the
-//! user's own then takes the item it was just given and gives it back to itself, starting
-//! it again (an Air Balloon announces itself twice).
+//! (`t3:p2a:airballoon:after-use-item:effect-order`). The order of two Symbiosis holders
+//! side by side matters: if the ally's goes first, the user's own then takes the item it
+//! was just given and gives it back to itself, starting it again (an Air Balloon
+//! announces itself twice).
 //!
 //! Effects are asked through the event runner (`event_runner.rs`) whether a berry may be
 //! eaten (`TryEatItem`, with a roll for ties named after the berry and its eater,
 //! `t3:p2a:sitrusberry:try-eat-item:effect-order`) and told once it has been
-//! (`EatItem`), and asked whether an item may be taken (`TakeItem`) and, by the item
-//! itself, given. Showdown runs the taken item's `End`, which no ported item has; a
-//! battle stops before any other effect that answers can come in (`effects.rs`). A given
-//! item starts as if its holder had come in (`Start`), as an Air Balloon announces
-//! itself. A Choice item's start also ends its holder's choice lock, which a Pokémon that
-//! has just used its item can't have.
+//! (`EatItem`).
 //!
 //! These operations return errors, from those effects, their rolls or a given item's
 //! start. Items used up inside the damage calculation or as HP is lost (gems in its base
@@ -93,6 +90,7 @@ impl Battle<'_> {
             })?;
         }
         self.eat_item_event(holder, item)?;
+        self.update_item_history(holder, |history| history.ate_berry = true);
         self.use_up_item(holder)?;
         Ok(true)
     }
@@ -189,7 +187,8 @@ impl Battle<'_> {
     }
 
     /// Takes a Pokémon's item away once it's been used, after [`Battle::use_item`] and
-    /// the item's own effect, then tells its allies' effects (Showdown's
+    /// the item's own effect, making it the last item its holder used, used this turn
+    /// (`item_history.rs`), then tells its effects and its allies' (Showdown's
     /// `AfterUseItem`), as Symbiosis gives its holder's item.
     ///
     /// # Errors
@@ -201,6 +200,10 @@ impl Battle<'_> {
             return Ok(());
         };
         self.write_item_used_up(holder, item);
+        self.update_item_history(holder, |history| {
+            history.last = Some(item);
+            history.used_this_turn = true;
+        });
         self.forget_item_order(holder);
         self.after_use_item(holder, item)
     }
@@ -223,9 +226,10 @@ impl Battle<'_> {
         self.after_use_item(holder, item)
     }
 
-    /// Showdown's `AfterUseItem`: the effects of a Pokémon that has just lost `item`, and
-    /// of its allies on the field with HP left, that act on it (`onAllyAfterUseItem`),
-    /// run by the event runner, with ties settled by the roll
+    /// Showdown's `AfterUseItem`: the effects of a Pokémon that has just lost `item`
+    /// (`onAfterUseItem`, as Unburden's), and of it and its allies on the field with HP
+    /// left (`onAllyAfterUseItem`, as Symbiosis's), run by the event runner, with ties
+    /// settled by the roll
     /// `…:<position>:<item>:after-use-item:effect-order`, counted each time this comes
     /// up. Showdown runs it only while the Pokémon is on the field. No side's or field's
     /// condition in Champions acts then.
@@ -241,7 +245,8 @@ impl Battle<'_> {
             stage: Some(Stage::AfterUseItem),
         });
         let name = self.count_at(moment, Question::EffectOrder);
-        let mut found = Vec::new();
+        let own = |hooks: &Hooks| hooks.after_use_item.map(|hook| (hook.priority, hook.run));
+        let mut found = event_runner::on_pokemon(self, user, Handler::AfterUseItem, own);
         for (_, holder) in self.state.active() {
             if holder.side != user.side || self.state.pokemon(holder).hp() == 0 {
                 continue;
@@ -264,84 +269,5 @@ impl Battle<'_> {
             }
             Ok(ControlFlow::Continue(()))
         })
-    }
-
-    /// Gives a Pokémon's item to another, as Symbiosis does with Showdown's `takeItem` and
-    /// `setItem`, and says whether it did. The item then starts on its new holder, as it
-    /// would if its holder came in.
-    ///
-    /// Effects are asked twice whether the item may go. First the giver's, its side's
-    /// and the field's, as it's taken (`TakeItem`, [`Battle::take_item`]); if they say
-    /// no, the giver keeps it as it was. Then the item's own, for the Pokémon getting it
-    /// (Showdown's `singleEvent('TakeItem')`, run alone): a Mega Stone says no to a
-    /// Pokémon that could Mega Evolve with it. If it says no, or the Pokémon getting it
-    /// has no HP or isn't on the field, Showdown has already taken the item, so the giver
-    /// keeps it with its state emptied. A Pokémon can give its item to itself, which
-    /// empties its state and starts it again.
-    ///
-    /// # Errors
-    ///
-    /// If an effect asked returns one, or the item needs something unported as it
-    /// starts.
-    pub(crate) fn give_item(
-        &mut self,
-        giver: PokemonId,
-        receiver: PokemonId,
-    ) -> Result<bool, StepError> {
-        let Some(item) = self.state.pokemon(giver).item() else {
-            return Ok(false);
-        };
-        if !self.take_item(giver, item)? {
-            return Ok(false);
-        }
-        self.forget_item_order(giver);
-        let effect = Effect::Item(item);
-        if let Some(take) = effects::item(item).and_then(|hooks| hooks.take_item) {
-            let holder = Bearer::Pokemon(giver);
-            let allowed = self.run_single_event(effect, holder, Handler::TakeItem, |battle| {
-                take(battle, item, receiver, giver)
-            })?;
-            if !allowed {
-                return Ok(false);
-            }
-        }
-        let getting = self.state.pokemon(receiver);
-        if getting.hp() == 0 || self.state.position(receiver).is_none() {
-            return Ok(false);
-        }
-        self.write_item_given(giver, receiver, item);
-        self.number_item(receiver);
-        if let Some(start) = effects::item(item).and_then(|hooks| hooks.switch_in) {
-            self.trace_handler(effect, Bearer::Pokemon(receiver), Handler::Start);
-            (start.run)(self, receiver)?;
-        }
-        Ok(true)
-    }
-
-    /// Showdown's `TakeItem`, as a Pokémon's item is about to be taken by itself, as
-    /// Symbiosis takes its holder's: whether the effects of the Pokémon, its side and the
-    /// field let it go. Of those ported, only a Mega Stone answers, for itself, so nothing
-    /// can tie. No ported effect has an `onAllyTakeItem`, `onFoeTakeItem`,
-    /// `onAnyTakeItem` or `onSourceTakeItem`.
-    fn take_item(&mut self, holder: PokemonId, item: ItemId) -> Result<bool, StepError> {
-        let hook = |hooks: &Hooks| hooks.take_item.map(|run| (0, run));
-        let mut found = event_runner::on_pokemon(self, holder, Handler::TakeItem, hook);
-        found.extend(event_runner::on_side(
-            &self.state,
-            holder.side,
-            Handler::TakeItem,
-            hook,
-        ));
-        found.extend(event_runner::on_field(&self.state, Handler::TakeItem, hook));
-        let mut allowed = true;
-        self.run_untied_event(found, |battle, handler| {
-            allowed = (handler.hook)(battle, item, holder, holder)?;
-            Ok(if allowed {
-                ControlFlow::Continue(())
-            } else {
-                ControlFlow::Break(())
-            })
-        })?;
-        Ok(allowed)
     }
 }

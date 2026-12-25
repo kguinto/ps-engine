@@ -357,6 +357,8 @@ pub enum Handler {
     ModifySpe,
     /// A move checks whether it can be used at all: `onTry`.
     Try,
+    /// The effect's holder has just lost its item: `onAfterUseItem`.
+    AfterUseItem,
     /// The effect's holder or its ally has just lost its item: `onAllyAfterUseItem`.
     AllyAfterUseItem,
     /// The effect's holder is about to eat a berry: `onTryEatItem`.
@@ -505,6 +507,7 @@ impl Handler {
             Self::Immunity => "onImmunity",
             Self::ModifySpe => "onModifySpe",
             Self::Try => "onTry",
+            Self::AfterUseItem => "onAfterUseItem",
             Self::AllyAfterUseItem => "onAllyAfterUseItem",
             Self::TryEatItem => "onTryEatItem",
             Self::FoeTryEatItem => "onFoeTryEatItem",

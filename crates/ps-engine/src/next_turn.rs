@@ -1,7 +1,8 @@
 //! Starting the next turn: what's worked out before the players choose their moves, as
 //! Showdown's `endTurn` does before it makes its request.
 //!
-//! Each Pokémon on the field, in Showdown's order: has its moves checked for being
+//! Each Pokémon on the field, in Showdown's order: forgets that it used an item last
+//! turn (`item_history.rs`) unless this is the first turn, has its moves checked for being
 //! disabled, forgets attacks by Pokémon no longer on the field and marks the rest as
 //! from an earlier turn (`attacked_by.rs`), has who is trapped worked out, and, if it
 //! hasn't fainted, counts another turn there. What stops it using a move or switching
@@ -27,7 +28,11 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
     // Showdown counts a turn on the field for everyone there before the first turn too,
     // so leads have one by the end of the first turn.
     battle.state.turn += 1;
+    let first = battle.state.turn == 1;
     for (_, id) in battle.state.active() {
+        if !first {
+            battle.update_item_history(id, |history| history.used_this_turn = false);
+        }
         options::disable(battle, id)?;
         battle.age_attacks(id);
         options::trap(battle, id)?;
