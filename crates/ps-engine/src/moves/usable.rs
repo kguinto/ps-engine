@@ -175,7 +175,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.multihit.is_some() && !(attack && multihit_ported(data)))
         // Breaking protection is ported for attacks, as Feint's (`hit_steps.rs`).
         || (data.breaks_protect.is_some() && !attack)
-        || data.has_crash_damage.is_some()
+        // Crash damage is ported with the move's code, as High Jump Kick's.
+        || (data.has_crash_damage.is_some() && attack_hooks.is_none())
         // Recoil of half the user's HP is ported for attacks, as Steel Beam's.
         || (data.mind_blown_recoil.is_some() && !attack)
         // Struggle's recoil is ported (`moves/struggle.rs`).

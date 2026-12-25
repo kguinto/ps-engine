@@ -87,6 +87,7 @@ mod healpulse;
 mod heavyslam;
 pub(crate) mod helpinghand;
 mod hex;
+mod highjumpkick;
 mod hurricane;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
@@ -411,6 +412,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "hardpress" => crushgrip::HARD_PRESS,
         "heatcrash" | "heavyslam" => heavyslam::HOOKS,
         "hex" | "infernalparade" => hex::HOOKS,
+        "highjumpkick" | "axekick" | "supercellslam" => highjumpkick::HOOKS,
         "hurricane" => hurricane::HOOKS,
         "knockoff" => knockoff::HOOKS,
         "lastresort" => lastresort::HOOKS,
