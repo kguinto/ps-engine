@@ -1,5 +1,5 @@
 //! Symbiosis: once an ally on the field has used up its item, or had its Air Balloon
-//! popped, its holder gives that ally its own item (`held_items.rs`), then says so:
+//! popped, its holder gives that ally its own item (`item_transfer.rs`), then says so:
 //! `-activate|p2b: Florges|ability: Symbiosis|Air Balloon|[of] p2a: Heatran`. The item
 //! starts on the ally first, so an Air Balloon announces itself before that line. It
 //! gives nothing to an ally marked to switch out by its move, as by U-turn (Showdown's

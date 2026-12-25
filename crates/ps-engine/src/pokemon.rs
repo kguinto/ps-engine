@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attacked_by::Attacker;
 use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
+use crate::item_history::ItemHistory;
 use crate::spec::SpecProblem;
 use crate::{
     AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, SpeciesId, StatsTable,
@@ -48,7 +49,9 @@ pub struct Pokemon {
     #[serde(default)]
     pub(crate) ability_state: AbilityState,
     item: Option<ItemId>,
-    last_item: Option<ItemId>,
+    /// What it keeps of the items it has held (`item_history.rs`).
+    #[serde(default)]
+    item_history: ItemHistory,
     nature: NatureId,
     stat_points: StatsTable,
     stats: StatsTable,
@@ -247,7 +250,7 @@ impl Pokemon {
             ability: set.ability,
             ability_state: AbilityState::NONE,
             item: set.item,
-            last_item: None,
+            item_history: ItemHistory::default(),
             nature: set.nature,
             stat_points: set.stat_points,
             hp: stats.hp,
@@ -331,10 +334,17 @@ impl Pokemon {
         self.item
     }
 
-    /// The last item it used up.
+    /// The last item it used up or ate, until something takes it back.
     #[must_use]
     pub const fn last_item(&self) -> Option<ItemId> {
-        self.last_item
+        self.item_history.last
+    }
+
+    /// What it keeps of the items it has held: the last it used, whether it used one
+    /// this turn, and whether it has eaten a berry.
+    #[must_use]
+    pub const fn item_history(&self) -> ItemHistory {
+        self.item_history
     }
 
     /// Maximum HP and its other stats, without changes from battle.
@@ -580,6 +590,7 @@ impl Pokemon {
         }
         self.last_move = None;
         self.move_worked = MoveWorked::default();
+        self.item_history.used_this_turn = false;
         self.recorded_speed = i32::from(self.stats.spe);
         self.attacked_by.clear();
     }
@@ -605,21 +616,19 @@ impl Pokemon {
         &mut self.moves
     }
 
-    /// Takes its item away because it was used up.
-    pub(crate) const fn use_up_item(&mut self) {
-        self.last_item = self.item;
-        self.item = None;
-    }
-
-    /// Takes its item away without making it the last it used, as when an Air Balloon
-    /// pops or Symbiosis gives it away.
+    /// Takes its item away, used up, taken or popped. What it keeps of its items is
+    /// written apart (`item_history.rs`).
     pub(crate) const fn lose_item(&mut self) {
         self.item = None;
     }
 
-    /// Gives it an item.
-    pub(crate) const fn set_item(&mut self, item: ItemId) {
-        self.item = Some(item);
+    /// Gives it an item, or takes its item away.
+    pub(crate) const fn set_item(&mut self, item: Option<ItemId>) {
+        self.item = item;
+    }
+
+    pub(crate) const fn set_item_history(&mut self, history: ItemHistory) {
+        self.item_history = history;
     }
 }
 

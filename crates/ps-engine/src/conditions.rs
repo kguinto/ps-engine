@@ -27,7 +27,7 @@
 //! Showdown's number outlives the status when a Pokémon faints (`numbering.rs`).
 
 pub(crate) mod burn;
-mod choicelock;
+pub(crate) mod choicelock;
 pub(crate) mod confusion;
 mod copy_volatiles;
 mod field;
@@ -53,6 +53,7 @@ mod weather;
 use serde::{Deserialize, Serialize};
 
 pub use crate::effects::FlashFire;
+pub use crate::effects::Unburden;
 pub use crate::moves::charge::Charge;
 pub use crate::moves::chillyreception::ChillyReception;
 pub use crate::moves::counter::Counter;

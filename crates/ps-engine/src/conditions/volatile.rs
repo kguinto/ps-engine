@@ -46,6 +46,7 @@ use super::Torment;
 use super::Trapped;
 use super::Trapper;
 use super::TwoTurnMove;
+use super::Unburden;
 use super::choicelock;
 use super::confusion;
 use super::flinch;
@@ -151,6 +152,9 @@ pub enum Volatile {
     /// It's charging a move that strikes next turn, such as Bounce, and is locked into
     /// it.
     TwoTurnMove(TwoTurnMove),
+    /// It has lost its item since Unburden came in, which doubles its Speed while it
+    /// holds nothing.
+    Unburden(Unburden),
 }
 
 impl Volatile {
@@ -185,6 +189,7 @@ impl Volatile {
             Self::Torment(_) => &torment::EVENTS,
             Self::Trapped(_) => &trapped::TRAPPED_EVENTS,
             Self::TwoTurnMove(_) => &two_turn::EVENTS,
+            Self::Unburden(_) => &effects::UNBURDEN_EVENTS,
             _ => &Hooks::NONE,
         }
     }
@@ -221,6 +226,7 @@ impl Volatile {
             Self::Trapped(_) => &trapped::TRAPPED,
             Self::Trapper(_) => &trapped::TRAPPER,
             Self::TwoTurnMove(_) => &two_turn::CONDITION,
+            Self::Unburden(_) => &effects::UNBURDEN_CONDITION,
         }
     }
 }
@@ -261,12 +267,13 @@ impl ConditionKind for Volatile {
             Self::Trapped(_) => "trapped",
             Self::Trapper(_) => "trapper",
             Self::TwoTurnMove(_) => "twoturnmove",
+            Self::Unburden(_) => "unburden",
         }
     }
 
     fn effect(&self) -> Effect {
         match self {
-            Self::FlashFire(_) => {
+            Self::FlashFire(_) | Self::Unburden(_) => {
                 Effect::Ability(AbilityId::new(self.id()).expect("an ability's condition's id"))
             }
             Self::ChoiceLock(_)
@@ -368,6 +375,7 @@ states!(
     Trapped,
     Trapper,
     TwoTurnMove,
+    Unburden,
 );
 
 #[cfg(test)]

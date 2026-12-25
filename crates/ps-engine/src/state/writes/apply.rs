@@ -79,11 +79,12 @@ impl BattleState {
             Change::AbilityState { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_ability_state(*to);
             }
-            Change::ItemUsedUp { pokemon, .. } => self.pokemon_mut(pokemon.id).use_up_item(),
-            Change::ItemLost { pokemon, .. } => self.pokemon_mut(pokemon.id).lose_item(),
-            Change::ItemGiven { from, to, item } => {
-                self.pokemon_mut(from.id).lose_item();
-                self.pokemon_mut(to.id).set_item(*item);
+            Change::ItemUsedUp { pokemon, .. } | Change::ItemLost { pokemon, .. } => {
+                self.pokemon_mut(pokemon.id).lose_item();
+            }
+            Change::ItemSet { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_item(*to),
+            Change::ItemHistory { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_item_history(*to);
             }
             Change::StartOrder {
                 pokemon, of, to, ..
