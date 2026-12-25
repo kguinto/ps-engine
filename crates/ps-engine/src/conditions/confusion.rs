@@ -26,6 +26,8 @@ use serde::{Deserialize, Serialize};
 use super::{ConditionHooks, Volatile};
 use crate::battle::Battle;
 use crate::damage;
+use crate::effects::Hooks;
+use crate::move_checks::BeforeMove;
 use crate::set_status::Outcome;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, EffectName, LineKind, Moment, PokemonId, Position,
@@ -85,8 +87,8 @@ pub(crate) fn try_start(
 
 /// What confusion does at the moments the event runner runs: it counts down before its
 /// holder moves (`onBeforeMove`, priority 3).
-pub(crate) const EVENTS: crate::effects::Hooks = crate::effects::Hooks {
-    before_move: Some(crate::move_checks::BeforeMove {
+pub(crate) const EVENTS: Hooks = Hooks {
+    before_move: Some(BeforeMove {
         priority: 3,
         run: |battle, _, user, _| {
             let position = battle
@@ -96,7 +98,7 @@ pub(crate) const EVENTS: crate::effects::Hooks = crate::effects::Hooks {
             Ok(!stops_move(battle, user, position)?)
         },
     }),
-    ..crate::effects::Hooks::NONE
+    ..Hooks::NONE
 };
 
 /// Counts confusion down before a Pokémon moves, as Showdown's `onBeforeMove` for it,

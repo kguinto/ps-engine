@@ -116,9 +116,14 @@ pub(crate) struct Hooks {
     /// Anyone is attacked: Showdown's `onAnyModifyDamage`, the final change to damage,
     /// as Friend Guard has.
     pub any_modify_damage: Option<ModifyDamage>,
-    /// Its holder is about to hit a target with an attack, before the damage is worked
-    /// out: Showdown's `onSourceTryPrimaryHit`.
-    pub source_try_primary_hit: Option<SourceTryPrimaryHit>,
+    /// Its holder is about to hit a target with a move, before the damage is worked
+    /// out: Showdown's `onSourceTryPrimaryHit`, run by the event runner
+    /// (`try_primary_hit.rs`).
+    pub source_try_primary_hit: Option<crate::try_primary_hit::TryPrimaryHit>,
+    /// A move is about to hit its holder, before the damage is worked out: Showdown's
+    /// `onTryPrimaryHit`, run by the event runner (`try_primary_hit.rs`), as a
+    /// substitute takes the hit instead.
+    pub try_primary_hit: Option<crate::try_primary_hit::TryPrimaryHit>,
     /// Its holder is about to lose HP: Showdown's `onDamage`, which can change how much
     /// (`changes.rs`).
     pub damage: Option<Damage>,
@@ -279,11 +284,6 @@ pub(crate) type ModifyCritRatio = fn(&Battle<'_>, PokemonId, &Hit<'_>, u8) -> u8
 /// move's own.
 pub(crate) type AddedSecondary =
     fn(&Battle<'_>, PokemonId, &Usable, &[&SecondaryEffect]) -> Option<SecondaryEffect>;
-
-/// What an effect does as its holder is about to hit a target, called with the holder and
-/// the hit.
-pub(crate) type SourceTryPrimaryHit =
-    fn(&mut Battle<'_>, PokemonId, &Hit<'_>) -> Result<(), StepError>;
 
 /// How an effect changes damage its holder is about to take, and its priority: higher
 /// goes first.
@@ -462,6 +462,7 @@ impl Hooks {
         source_modify_damage: None,
         any_modify_damage: None,
         source_try_primary_hit: None,
+        try_primary_hit: None,
         damage: None,
         after_move_secondary_self: None,
         added_secondary: None,
