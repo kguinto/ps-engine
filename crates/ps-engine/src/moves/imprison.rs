@@ -40,7 +40,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: true,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// What the condition does at the moments the event runner runs: as each turn starts,

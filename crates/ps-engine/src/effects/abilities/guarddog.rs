@@ -7,13 +7,17 @@
 //! stats: the ability is shown first. A stat already at -6 is asked to drop by 0
 //! (`stat_changes.rs`), which it leaves alone. Other drops go ahead.
 
+use crate::drag::DragOut;
 use crate::effects::{Hooks, TryBoost};
 use crate::{AbilityId, Arg, BoostStat, Effect};
 
 pub(super) const HOOKS: Hooks = Hooks {
-    drag_out: Some(|battle, holder| {
-        battle.add_activate(holder, Arg::Effect(guard_dog()));
-        false
+    drag_out: Some(DragOut {
+        priority: 1,
+        run: |battle, holder| {
+            battle.add_activate(holder, Arg::Effect(guard_dog()));
+            false
+        },
     }),
     try_boost: Some(TryBoost {
         priority: 2,

@@ -61,7 +61,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// Acts on a Pokémon coming onto the side.

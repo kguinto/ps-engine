@@ -68,7 +68,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// Whether a Pokémon is floating by Magnet Rise.

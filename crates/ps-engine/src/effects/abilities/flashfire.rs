@@ -62,7 +62,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: true,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// What the condition does to its holder's Fire attacks: half again to the attacking

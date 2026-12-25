@@ -142,7 +142,7 @@ pub(crate) fn hit(
     if data.force_switch == Some(true) {
         for hit in &reached {
             let name = drag::roll_name(battle, hit.moment, attack.occurrence);
-            battle.force_out(attack.user, hit.target, name);
+            battle.force_out(attack.user, hit.target, name)?;
         }
     }
     // Only a hit that did damage, even 0, counts.

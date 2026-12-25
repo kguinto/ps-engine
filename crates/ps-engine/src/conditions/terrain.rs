@@ -149,7 +149,6 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
     end: Some(end),
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// What the terrain does to each Pokémon at the end of the turn, if anything: Grassy

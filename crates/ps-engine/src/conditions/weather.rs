@@ -47,7 +47,6 @@ pub(super) const HOOKS: ConditionHooks = ConditionHooks {
     end: Some(end),
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// The weather goes on: it says so, then acts on everyone on the field.

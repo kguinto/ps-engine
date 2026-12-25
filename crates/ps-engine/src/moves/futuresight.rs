@@ -36,12 +36,12 @@ use std::borrow::Cow;
 
 use super::{AttackHooks, IgnoredImmunity, Usable};
 use crate::Visibility;
+use crate::after_move_secondary_self::{self, Used};
 use crate::attack::{self, Attack};
 use crate::battle::Battle;
 use crate::conditions::{
     At, ConditionHooks, ConditionKind, ConditionResidual, FutureMove, SlotCondition,
 };
-use crate::effects::{self, Used};
 use crate::hit_steps;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
@@ -70,7 +70,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 fn id() -> MoveId {
@@ -240,7 +239,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
             target,
             total_damage: 0,
         };
-        effects::life_orb_after_landing(battle, source, &used)?;
+        after_move_secondary_self::life_orb_after_landing(battle, source, &used)?;
     }
     battle.clear_active_move();
     if !battle.state.ended() {

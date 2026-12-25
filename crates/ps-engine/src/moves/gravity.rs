@@ -72,7 +72,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: Some(end),
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 fn end(battle: &mut Battle<'_>, _: Bearer, effect: Effect) {

@@ -38,7 +38,6 @@ pub(crate) const TRAPPED: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: true,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// What `trapped` does at the moments the event runner runs: as each turn starts, it

@@ -4,11 +4,22 @@
 //! A move that hits marks its target to be forced out, if the target and the user both
 //! still have HP and the target's side has a Pokémon to bring in. A status move such as
 //! Roar fails, with `-fail`, if there's no one to bring in. Before marking it, Showdown's
-//! `DragOut` event asks the target's effects: Suction Cups and Guard Dog, at priority 1,
-//! then Ingrain (`moves/ingrain.rs`), at 0, say so and stop it, without the move
-//! failing. Commander would too, but isn't ported, so nothing that has it can be on the
-//! field. Showdown asks again just before dragging the target out, but nothing can have
-//! changed by then.
+//! `DragOut` event (`forceSwitch`'s `runEvent('DragOut', target, source, move)`) asks the
+//! target's effects, through the event runner (`event_runner.rs`): each answers
+//! [`Hooks::drag_out`] from its own file, with Showdown's priority. Suction Cups and
+//! Guard Dog, at priority 1, then Ingrain's condition (`moves/ingrain.rs`), at 0, say so
+//! and stop it, without the move failing; the first to stop it ends the event. Commander's
+//! conditions would too, at 2, but aren't ported, so nothing that has them can be on the
+//! field. Showdown asks again just before dragging the target out (`dragIn`), but nothing
+//! can have changed by then.
+//!
+//! No two ported handlers can tie: a Pokémon has one ability, no item in Champions
+//! answers the event, and Ingrain is the only condition that does, at a priority of its
+//! own. So the event runs with no roll name ([`Battle::run_untied_event`]), and the
+//! harness names none either (`names.ts`). No side's or field's condition answers it in
+//! Champions, and Showdown's `onFoeDragOut`, `onAllyDragOut`, `onSourceDragOut` and
+//! `onAnyDragOut` aren't given by any effect, so only the target's own handlers are
+//! collected.
 //!
 //! Once the move's action is over, before anyone faints, each Pokémon marked that still
 //! has HP is dragged out, each side's field from the left. Who comes in is picked at
@@ -18,14 +29,29 @@
 //! (`switch_in.rs`). The Pokémon dragged out loses what lasts only on the field, as one
 //! switching out does, and its move this turn, if it hasn't moved, is canceled.
 
+use std::ops::ControlFlow;
+
 use crate::battle::Battle;
-use crate::effects;
+use crate::effects::Hooks;
+use crate::event_runner;
 use crate::send_out::{self, SwitchAction};
-use crate::trace::{Bearer, Change};
+use crate::trace::Change;
 use crate::{
     EffectMoment, Handler, Moment, Pick, PokemonId, Question, RollId, RollValue, StepError,
     switch_in,
 };
+
+/// What an effect does when a move is about to force its holder out, and its priority:
+/// higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct DragOut {
+    /// Showdown's `onDragOutPriority`.
+    pub priority: i8,
+    /// Called with the holder. It says whether the holder may be forced out, having said
+    /// why not. Commander's conditions, when ported, need a third answer: Showdown's
+    /// `false`, which makes a status move fail, where the others' `null` doesn't.
+    pub run: fn(&mut Battle<'_>, PokemonId) -> bool,
+}
 
 /// The name of the roll for who comes in for a Pokémon forced out by a move, at the
 /// moment of the move's hit on it, in the move's `occurrence`th use this turn.
@@ -48,34 +74,48 @@ impl Battle<'_> {
     /// Marks a move's target to be forced out once the move's action is over, as
     /// Showdown's `forceSwitch`, if it and the move's user still have HP and its side has
     /// someone to bring in. `name` names the roll for who comes in.
-    pub(crate) fn force_out(&mut self, user: PokemonId, target: PokemonId, name: RollId) {
+    ///
+    /// # Errors
+    ///
+    /// As [`may_drag_out`].
+    pub(crate) fn force_out(
+        &mut self,
+        user: PokemonId,
+        target: PokemonId,
+        name: RollId,
+    ) -> Result<(), StepError> {
         let able = self.state.pokemon(target).hp() > 0
             && self.state.pokemon(user).hp() > 0
             && self.can_bring_in(target.side);
         if able
-            && may_drag_out(self, target)
+            && may_drag_out(self, target)?
             && !self.forced_out.iter().any(|(id, _)| *id == target)
         {
             self.forced_out.push((target, name));
         }
+        Ok(())
     }
 }
 
-/// Whether the target's effects let it be forced out: Showdown's `DragOut` event. Its
-/// ability's and item's handlers come first, at a higher priority than Ingrain's
-/// condition. Commanding's would be higher than both, which isn't ported yet.
-fn may_drag_out(battle: &mut Battle<'_>, target: PokemonId) -> bool {
-    let handlers = effects::of(battle, target)
-        .into_iter()
-        .filter_map(|(effect, hooks)| hooks.drag_out.map(|drag_out| (effect, drag_out)))
-        .chain(battle.drag_out_volatiles(target));
-    for (effect, drag_out) in handlers.collect::<Vec<_>>() {
-        battle.trace_handler(effect, Bearer::Pokemon(target), Handler::DragOut);
-        if !drag_out(battle, target) {
-            return false;
-        }
-    }
-    true
+/// Whether the target's effects let it be forced out: Showdown's `DragOut` event, run by
+/// the event runner.
+///
+/// # Errors
+///
+/// If a handler returns one, or two handlers tie, which no ported ones can.
+fn may_drag_out(battle: &mut Battle<'_>, target: PokemonId) -> Result<bool, StepError> {
+    let hook = |hooks: &Hooks| hooks.drag_out.map(|hook| (hook.priority, hook.run));
+    let found = event_runner::on_pokemon(battle, target, Handler::DragOut, hook);
+    let mut may = true;
+    battle.run_untied_event(found, |battle, handler| {
+        may = (handler.hook)(battle, target);
+        Ok(if may {
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        })
+    })?;
+    Ok(may)
 }
 
 /// Drags out each Pokémon a move forced out, and brings in another at random, as
