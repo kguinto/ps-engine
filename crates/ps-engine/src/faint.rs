@@ -5,10 +5,11 @@
 //! it fainted only when the queue is resolved: after an attack's hits, at the end of a
 //! move, after each effect that acts at the end of the turn (not one that runs out,
 //! whose end may have queued it, as Perish Song's does), and after each action. Each
-//! Pokémon in the queue, in the order it was queued, writes its `faint` line and loses
-//! everything that lasts only on the field, as a Pokémon switching out does. None of the
-//! effects the engine has reacts to fainting. A move such as Explosion queues its user
-//! to faint just after its `move` line, before it hits anyone (`self_destruct`).
+//! Pokémon in the queue, in the order it was queued, writes its `faint` line, counts
+//! toward its side's total of fainted Pokémon, ends its ability (`ability_end.rs`), and
+//! loses everything that lasts only on the field, as a Pokémon switching out does. A
+//! move such as Explosion queues its user to faint just after its `move` line, before it
+//! hits anyone (`self_destruct`).
 //!
 //! The battle is won when the other side has no Pokémon left, counting those queued to
 //! faint as left until they do. If neither side has any left, Showdown gives the win to
@@ -24,7 +25,7 @@
 use crate::battle::Battle;
 use crate::moves::Usable;
 use crate::state::{MOST_ACTIVE_PER_SIDE, Progress};
-use crate::{Arg, BattleResult, Change, LineKind, PokemonId, Position, SideId, StepError};
+use crate::{Arg, BattleResult, LineKind, PokemonId, Position, SideId, StepError};
 
 impl Battle<'_> {
     /// Makes the user of a move such as Explosion faint, as Showdown's `faint`: straight
@@ -64,12 +65,14 @@ impl Battle<'_> {
         }
         let mut last = None;
         while !self.faint_queue.is_empty() {
-            // It's named on the field as it faints.
+            // It's named on the field as it faints, and as its ability ends, so it leaves
+            // the queue only then.
             let id = self.faint_queue[0];
             let shown = self.pokemon_ref(id);
-            self.faint_queue.remove(0);
             self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
-            self.trace_change(|_| Change::Fainted { pokemon: shown });
+            self.write_fainted(id);
+            self.end_ability(id);
+            self.faint_queue.remove(0);
             self.leave_field(id);
             last = Some(id);
         }

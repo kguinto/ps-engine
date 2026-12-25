@@ -14,8 +14,9 @@
 //! Most changes are a value before and after. A few name what happened, and
 //! [`BattleState::apply`] does it again from the state before: a Pokémon leaving the
 //! field ([`Change::LeftField`]) loses everything that lasts only there at once, as
-//! Showdown's `clearVolatile` does, and [`Change::Fainted`] and [`Change::Dragged`] write
-//! nothing of their own; the writes around them are recorded as they happen.
+//! Showdown's `clearVolatile` does, [`Change::Fainted`] adds one to its side's count of
+//! fainted Pokémon, and [`Change::Dragged`] writes nothing of its own; the writes around
+//! them are recorded as they happen.
 //!
 //! [`BattleState::apply`]: crate::BattleState::apply
 
@@ -82,8 +83,9 @@ pub enum Change {
         /// The status it had.
         status: StatusId,
     },
-    /// A Pokémon fainted. It writes nothing of its own: its HP went to 0 before, and it
-    /// leaves the field next ([`Change::LeftField`]).
+    /// A Pokémon fainted, which counts toward its side's total
+    /// ([`Side::total_fainted`](crate::Side::total_fainted)). Its HP went to 0 before, and
+    /// it leaves the field next ([`Change::LeftField`]).
     Fainted {
         /// Who, as it was before it left.
         pokemon: PokemonRef,

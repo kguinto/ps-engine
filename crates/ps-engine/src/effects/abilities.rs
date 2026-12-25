@@ -82,6 +82,7 @@ mod shadowtag;
 mod sharpness;
 mod sheerforce;
 mod shielddust;
+mod slowstart;
 mod sniper;
 mod snowcloak;
 mod snowwarning;
@@ -99,6 +100,7 @@ mod stormdrain;
 mod strongjaw;
 mod sturdy;
 mod suctioncups;
+mod supremeoverlord;
 mod swarm;
 mod sweetveil;
 mod swiftswim;
@@ -224,6 +226,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sharpness" => sharpness::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
         "shielddust" => shielddust::HOOKS,
+        "slowstart" => slowstart::HOOKS,
         "sniper" => sniper::HOOKS,
         "snowcloak" => snowcloak::HOOKS,
         "snowwarning" => snowwarning::HOOKS,
@@ -241,6 +244,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "strongjaw" => strongjaw::HOOKS,
         "sturdy" => sturdy::HOOKS,
         "suctioncups" => suctioncups::HOOKS,
+        "supremeoverlord" => supremeoverlord::HOOKS,
         "swarm" => swarm::HOOKS,
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,

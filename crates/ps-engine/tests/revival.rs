@@ -224,3 +224,21 @@ fn the_pokemon_revived_comes_back_with_half_its_hp_and_the_turn_goes_on() {
         assert_eq!(rest.state.turn(), 3);
     }
 }
+
+#[test]
+fn a_revival_does_not_lower_the_count_of_fainted_pokemon() {
+    let state = after_revival_blessing();
+    assert_eq!(state.side(SideId::P1).total_fainted(), 1);
+    assert_eq!(state.side(SideId::P2).total_fainted(), 0);
+    let rest = step(
+        &state,
+        &Choices {
+            p1: Some(slots(&[SlotChoice::Switch(2)])),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    assert!(rest.state.pokemon(red(0)).hp() > 0);
+    assert_eq!(rest.state.side(SideId::P1).total_fainted(), 1);
+}
