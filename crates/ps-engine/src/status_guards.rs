@@ -1,33 +1,39 @@
 //! The effects that can stop a status, or a condition on a Pokémon, from starting:
-//! Showdown's `SetStatus` and `TryAddVolatile` events.
+//! Showdown's `SetStatus` and `TryAddVolatile` events, run through the event runner
+//! (`event_runner.rs`).
 //!
-//! Showdown asks, in order: the abilities and items of the Pokémon it would start on
-//! (`onSetStatus`, `onTryAddVolatile`) and of that Pokémon and its allies
-//! (`onAllySetStatus`, `onAllyTryAddVolatile`), by their holders' recorded speed; then the
-//! terrain; then the conditions on its side, such as Safeguard. Sides and the field have no
-//! speed, so they come after every Pokémon. A terrain's sub-order is 0, as Showdown gives
-//! none to effects of its kind, so it comes before a side's condition, whose sub-order is
-//! 4. The first that refuses stops the rest. Of those the engine has: Insomnia and Sweet
-//! Veil (`effects/abilities/`), Safeguard (`moves/safeguard.rs`), and Electric and Misty
-//! Terrain, here, as Showdown keeps them in their moves' data.
+//! Each asks, as Showdown's `findEventHandlers` finds them: the effects of the Pokémon it
+//! would start on (`onSetStatus`, `onTryAddVolatile`: [`Hooks::set_status`],
+//! [`Hooks::try_add_volatile`]), those of that Pokémon and its allies for allies
+//! (`onAllySetStatus`, `onAllyTryAddVolatile`), the conditions on its side, such as
+//! Safeguard (`moves/safeguard.rs`), and the field's, such as Electric and Misty Terrain
+//! (`conditions/terrain.rs`). No effect in Champions has an `onFoe…`, `onAny…` or `onSource…`
+//! handler for either, so they aren't asked. None has a priority, so they go by their
+//! holders' recorded speed: a side and the field have none, so they come after every
+//! Pokémon, the terrain first, with its sub-order of 0, then a side's condition, with 4.
+//! The first that refuses ends the event, as Showdown's `runEvent` stops at the first
+//! `false` or `null`. Each says why only for some causes, written beside it, and refuses
+//! either loudly or quietly ([`Refusal`]), which decides whether a move that tried says
+//! `-fail`.
 //!
-//! Two abilities that would refuse, on holders tied in speed, are shuffled by Showdown
-//! with a number it doesn't name, so the engine stops there rather than guess which
-//! speaks.
-//!
-//! Each says why only for some causes, written beside it, and refuses either loudly or
-//! quietly ([`Refusal`]), which decides whether a move that tried says `-fail`.
+//! Two handlers of the same speed tie, which Showdown shuffles whether or not either
+//! would refuse, as Insomnia and an ally's Sweet Veil do. The tie is rolled, named after
+//! the Pokémon and what would start on it, counted each time it's asked in the turn:
+//! `t3:p2a:slp:set-status:effect-order`, `t3:p2a:yawn:try-add-volatile:effect-order`.
+//! The harness gives Showdown's shuffle the same names (`names.ts`).
 
 use std::borrow::Cow;
+use std::ops::ControlFlow;
 
 use crate::battle::Battle;
-use crate::conditions::{ConditionKind, Terrain};
-use crate::effects;
-use crate::grounded::Grounded;
-use crate::moves::safeguard;
-use crate::set_status::{move_status, plain_move};
+use crate::effects::Hooks;
+use crate::event_runner;
+use crate::id::status_condition;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, Handler, MoveId, PokemonId, StatusId, StepError};
+use crate::{
+    Effect, EffectMoment, EffectName, Handler, Moment, MoveId, PokemonId, Question, Stage,
+    StatusId, StepError,
+};
 
 /// How an effect stopped something starting: Showdown's `false` or `null`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,36 +67,24 @@ pub(crate) struct Attempt {
 }
 
 impl Attempt {
-    /// Whether it's sleep, or Yawn's drowsiness that leads to it.
-    pub(crate) fn sleep_or_yawn(&self) -> bool {
-        matches!(
-            self.what,
-            Starting::Status(StatusId::Slp) | Starting::Volatile("yawn")
-        )
-    }
-
     /// Whether it's Yawn's condition that's starting it, as Yawn's drowsiness ends.
     pub(crate) fn by_yawn(&self) -> bool {
         self.effect == Effect::Move(MoveId::new("yawn").expect("a move"))
     }
 }
 
-/// An ability's or item's answer to whether something may start.
-#[derive(Clone, Copy)]
-pub(crate) struct Guard {
-    /// Whether it refuses, without saying anything, called with its holder.
-    pub refuses: fn(&Battle<'_>, PokemonId, &Attempt) -> bool,
-    /// Refuses, saying why if it does, called with its holder.
-    pub refuse: fn(&mut Battle<'_>, PokemonId, &Attempt) -> Refusal,
-}
+/// What an effect does as something is about to start on a Pokémon, called with the
+/// effect's holder: it says whether it refuses, having said why if it does. Showdown gives
+/// no `SetStatus` or `TryAddVolatile` handler in Champions a priority, so every one has 0.
+pub(crate) type Guard = fn(&mut Battle<'_>, Bearer, &Attempt) -> Result<Option<Refusal>, StepError>;
 
 impl Battle<'_> {
     /// Whether something stops a status starting.
     ///
     /// # Errors
     ///
-    /// If two abilities that would stop it are tied, or a foe's Infiltrator would get past
-    /// Safeguard.
+    /// If a handler returns one, as a foe's Infiltrator getting past Safeguard does, or a
+    /// roll can't be made.
     pub(crate) fn status_refused(
         &mut self,
         target: PokemonId,
@@ -111,8 +105,8 @@ impl Battle<'_> {
     ///
     /// # Errors
     ///
-    /// If two abilities that would stop it are tied, or a foe's Infiltrator would get past
-    /// Safeguard.
+    /// If a handler returns one, as a foe's Infiltrator getting past Safeguard does, or a
+    /// roll can't be made.
     pub(crate) fn volatile_refused(
         &mut self,
         target: PokemonId,
@@ -130,102 +124,77 @@ impl Battle<'_> {
     }
 
     fn refused(&mut self, attempt: &Attempt) -> Result<Option<Refusal>, StepError> {
-        let status = matches!(attempt.what, Starting::Status(_));
-        let (own, ally) = if status {
-            (Handler::SetStatus, Handler::AllySetStatus)
-        } else {
-            (Handler::TryAddVolatile, Handler::AllyTryAddVolatile)
-        };
-        // The Pokémon's own effects, then those of it and its allies for allies.
-        let mut found: Vec<(i32, PokemonId, Effect, Guard, Handler)> = Vec::new();
         let target = attempt.target;
-        for (effect, hooks) in effects::of(self, target) {
-            if let Some(guard) = hooks.stop_starting
-                && (guard.refuses)(self, target, attempt)
-            {
-                let speed = self.state.pokemon(target).recorded_speed();
-                found.push((speed, target, effect, guard, own));
-            }
+        let Some(position) = self.state.position(target) else {
+            return Err(StepError::Unported(Cow::Borrowed(
+                "a status or condition starting on a Pokémon not on the field",
+            )));
+        };
+        let status = matches!(attempt.what, Starting::Status(_));
+        let (what, stage, own, ally) = match attempt.what {
+            Starting::Status(id) => (
+                Effect::Condition(status_condition(id)).name(),
+                Stage::SetStatus,
+                Handler::SetStatus,
+                Handler::AllySetStatus,
+            ),
+            Starting::Volatile(id) => (
+                EffectName::new(id).expect("a condition"),
+                Stage::TryAddVolatile,
+                Handler::TryAddVolatile,
+                Handler::AllyTryAddVolatile,
+            ),
+        };
+        let hook = move |hooks: &Hooks| {
+            let guard = if status {
+                hooks.set_status
+            } else {
+                hooks.try_add_volatile
+            };
+            guard.map(|guard| (0, guard))
+        };
+        let ally_hook = move |hooks: &Hooks| {
+            let guard = if status {
+                hooks.ally_set_status
+            } else {
+                hooks.ally_try_add_volatile
+            };
+            guard.map(|guard| (0, guard))
+        };
+        let mut found = event_runner::on_pokemon(self, target, own, hook);
+        for holder in self.allies_and_self(target) {
+            found.extend(event_runner::on_pokemon(self, holder, ally, ally_hook));
         }
-        let allies: Vec<PokemonId> = self
-            .state
+        found.extend(event_runner::on_side(&self.state, target.side, own, hook));
+        found.extend(event_runner::on_field(&self.state, own, hook));
+        let moment = Moment::Effect(EffectMoment {
+            user: position,
+            effect: what,
+            target: None,
+            hit: None,
+            stage: Some(stage),
+        });
+        let name = self.count_at(moment, Question::EffectOrder);
+        let mut refusal = None;
+        self.run_event(name, found, |battle, handler| {
+            refusal = (handler.hook)(battle, handler.holder, attempt)?;
+            Ok(if refusal.is_some() {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            })
+        })?;
+        Ok(refusal)
+    }
+
+    /// The Pokémon on the field on a Pokémon's side with HP left, itself among them:
+    /// Showdown's `alliesAndSelf`.
+    fn allies_and_self(&self, pokemon: PokemonId) -> Vec<PokemonId> {
+        self.state
             .active()
             .into_iter()
             .map(|(_, id)| id)
-            .filter(|id| id.side == target.side && self.state.pokemon(*id).hp() > 0)
-            .collect();
-        for holder in allies {
-            for (effect, hooks) in effects::of(self, holder) {
-                if let Some(guard) = hooks.ally_stop_starting
-                    && (guard.refuses)(self, holder, attempt)
-                {
-                    let speed = self.state.pokemon(holder).recorded_speed();
-                    found.push((speed, holder, effect, guard, ally));
-                }
-            }
-        }
-        found.sort_by_key(|(speed, ..)| -speed);
-        if let [first, second, ..] = found.as_slice()
-            && first.0 == second.0
-        {
-            return Err(StepError::Unported(Cow::Borrowed(
-                "a speed tie between effects that would stop a status or condition",
-            )));
-        }
-        if let Some(&(_, holder, effect, guard, handler)) = found.first() {
-            self.trace_handler(effect, Bearer::Pokemon(holder), handler);
-            return Ok(Some((guard.refuse)(self, holder, attempt)));
-        }
-        if let Some(refusal) = self.terrain_refuses(attempt) {
-            return Ok(Some(refusal));
-        }
-        safeguard::refuses(self, attempt)
-    }
-
-    /// Electric Terrain keeps sleep and Yawn off grounded Pokémon, and Misty Terrain
-    /// every status and confusion. Each says so for a move with no side effects, or
-    /// Yawn; Misty Terrain for a status move rather than any move. Neither works on a
-    /// Pokémon in the middle of a two-turn move such as Bounce (`two_turn.rs`).
-    fn terrain_refuses(&mut self, attempt: &Attempt) -> Option<Refusal> {
-        let field = self.state.field();
-        let electric = field.terrain_is(Terrain::ElectricTerrain);
-        let misty = field.terrain_is(Terrain::MistyTerrain);
-        if !(electric || misty)
-            || self.grounded(attempt.target) != Grounded::Yes
-            || crate::two_turn::semi_invulnerable(self.state.pokemon(attempt.target))
-        {
-            return None;
-        }
-        let terrain = if electric {
-            Terrain::ElectricTerrain
-        } else {
-            Terrain::MistyTerrain
-        };
-        let (refusal, say) = match (terrain, attempt.what) {
-            (Terrain::ElectricTerrain, Starting::Status(StatusId::Slp)) => (
-                Refusal::Loud,
-                attempt.by_yawn() || plain_move(self, attempt.effect),
-            ),
-            (Terrain::ElectricTerrain, Starting::Volatile("yawn")) => (Refusal::Quiet, true),
-            (Terrain::MistyTerrain, Starting::Status(_)) => (
-                Refusal::Loud,
-                attempt.by_yawn() || move_status(self, attempt.effect).is_some(),
-            ),
-            (Terrain::MistyTerrain, Starting::Volatile("confusion")) => {
-                (Refusal::Quiet, plain_move(self, attempt.effect))
-            }
-            _ => return None,
-        };
-        let effect = terrain.effect();
-        let handler = if matches!(attempt.what, Starting::Status(_)) {
-            Handler::SetStatus
-        } else {
-            Handler::TryAddVolatile
-        };
-        self.trace_handler(effect, Bearer::Field, handler);
-        if say {
-            self.add_activate(attempt.target, Arg::Effect(effect));
-        }
-        Some(refusal)
+            .filter(|id| id.side == pokemon.side && self.state.pokemon(*id).hp() > 0)
+            .collect()
     }
 }
