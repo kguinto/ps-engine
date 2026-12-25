@@ -3,16 +3,23 @@
 mod adaptability;
 mod aftermath;
 mod analytic;
+mod angerpoint;
+mod aromaveil;
 mod auraguard;
 mod battlearmor;
+mod bigpecks;
 mod blaze;
 mod chlorophyll;
 mod clearbody;
+mod competitive;
 mod compoundeyes;
 mod contact_status;
+mod contrary;
 mod corrosion;
+mod curiousmedicine;
 mod cursedbody;
 mod damp;
+mod defiant;
 mod disguise;
 mod dragonsmaw;
 mod drizzle;
@@ -34,11 +41,13 @@ mod gooey;
 mod grassysurge;
 mod guarddog;
 mod guts;
+mod healer;
 mod heatproof;
 mod hugepower;
 mod hustle;
 mod hypercutter;
 mod icebody;
+mod illuminate;
 mod immunity;
 mod infiltrator;
 mod innardsout;
@@ -49,18 +58,25 @@ mod ironfist;
 mod justified;
 mod keeneye;
 mod lightningrod;
+mod limber;
 mod longreach;
+mod magmaarmor;
 mod marvelscale;
 mod megalauncher;
 mod merciless;
 mod minus;
 mod mirrorarmor;
 mod moldbreaker;
+mod moody;
 mod multiscale;
 mod noguard;
+mod oblivious;
+mod one_status;
 mod overgrow;
+mod owntempo;
 mod parentalbond;
 mod plus;
+mod poisonheal;
 mod poisonpoint;
 mod poisontouch;
 mod prankster;
@@ -84,9 +100,11 @@ mod scrappy;
 mod seedsower;
 mod shadowtag;
 mod sharpness;
+mod shedskin;
 mod sheerforce;
 mod shellarmor;
 mod shielddust;
+mod simple;
 mod skilllink;
 mod slowstart;
 mod sniper;
@@ -100,6 +118,7 @@ mod stakeout;
 mod stall;
 mod stamina;
 mod stancechange;
+mod stat_drops;
 mod r#static;
 mod steadfast;
 mod steelyspirit;
@@ -114,6 +133,7 @@ mod swarm;
 mod sweetveil;
 mod swiftswim;
 mod symbiosis;
+mod synchronize;
 mod tangledfeet;
 mod technician;
 mod teravolt;
@@ -125,11 +145,15 @@ mod toxicboost;
 mod trace;
 mod transistor;
 mod turboblaze;
+mod unaware;
 mod unnerve;
+mod vitalspirit;
 mod voltabsorb;
 mod waterbubble;
 mod watercompaction;
+mod waterveil;
 mod weakarmor;
+mod whitesmoke;
 
 pub use flashfire::FlashFire;
 pub(crate) use flashfire::{
@@ -142,7 +166,6 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::Weather;
 use crate::damage::Hit;
-use crate::stat_changes::Attempt;
 use crate::status_immunity::{Immunity, ImmunityTo};
 use crate::try_hit::MoveAtTarget;
 use crate::{AbilityId, Arg, BoostStat, Effect, LineKind, PokemonId, StepError, TypeName};
@@ -158,15 +181,22 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "adaptability" => adaptability::HOOKS,
         "aftermath" => aftermath::HOOKS,
         "analytic" => analytic::HOOKS,
+        "angerpoint" => angerpoint::HOOKS,
+        "aromaveil" => aromaveil::HOOKS,
         "auraguard" => auraguard::HOOKS,
         "battlearmor" => battlearmor::HOOKS,
+        "bigpecks" => bigpecks::HOOKS,
         "blaze" => blaze::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
+        "competitive" => competitive::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
+        "contrary" => contrary::HOOKS,
         "corrosion" => corrosion::HOOKS,
+        "curiousmedicine" => curiousmedicine::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
+        "defiant" => defiant::HOOKS,
         "disguise" => disguise::HOOKS,
         "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
@@ -188,11 +218,13 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
+        "healer" => healer::HOOKS,
         "heatproof" => heatproof::HOOKS,
         "hugepower" => hugepower::HOOKS,
         "hustle" => hustle::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "icebody" => icebody::HOOKS,
+        "illuminate" => illuminate::HOOKS,
         "immunity" => immunity::HOOKS,
         "infiltrator" => infiltrator::HOOKS,
         "innardsout" => innardsout::HOOKS,
@@ -203,18 +235,24 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "justified" => justified::HOOKS,
         "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
+        "limber" => limber::HOOKS,
         "longreach" => longreach::HOOKS,
+        "magmaarmor" => magmaarmor::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
         "megalauncher" => megalauncher::HOOKS,
         "merciless" => merciless::HOOKS,
         "minus" => minus::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
+        "moody" => moody::HOOKS,
         "multiscale" => multiscale::HOOKS,
         "noguard" => noguard::HOOKS,
+        "oblivious" => oblivious::HOOKS,
         "overgrow" => overgrow::HOOKS,
+        "owntempo" => owntempo::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
         "plus" => plus::HOOKS,
+        "poisonheal" => poisonheal::HOOKS,
         "poisonpoint" => poisonpoint::HOOKS,
         "poisontouch" => poisontouch::HOOKS,
         "prankster" => prankster::HOOKS,
@@ -238,9 +276,11 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "seedsower" => seedsower::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "sharpness" => sharpness::HOOKS,
+        "shedskin" => shedskin::HOOKS,
         "sheerforce" => sheerforce::HOOKS,
         "shellarmor" => shellarmor::HOOKS,
         "shielddust" => shielddust::HOOKS,
+        "simple" => simple::HOOKS,
         "skilllink" => skilllink::HOOKS,
         "slowstart" => slowstart::HOOKS,
         "sniper" => sniper::HOOKS,
@@ -268,6 +308,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,
         "symbiosis" => symbiosis::HOOKS,
+        "synchronize" => synchronize::HOOKS,
         "tangledfeet" => tangledfeet::HOOKS,
         "technician" => technician::HOOKS,
         "teravolt" => teravolt::HOOKS,
@@ -279,11 +320,15 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "trace" => trace::HOOKS,
         "transistor" => transistor::HOOKS,
         "turboblaze" => turboblaze::HOOKS,
+        "unaware" => unaware::HOOKS,
         "unnerve" => unnerve::HOOKS,
+        "vitalspirit" => vitalspirit::HOOKS,
         "voltabsorb" => voltabsorb::HOOKS,
         "waterbubble" => waterbubble::HOOKS,
         "watercompaction" => watercompaction::HOOKS,
+        "waterveil" => waterveil::HOOKS,
         "weakarmor" => weakarmor::HOOKS,
+        "whitesmoke" => whitesmoke::HOOKS,
         _ => return None,
     })
 }
@@ -319,28 +364,6 @@ fn plus_or_minus(battle: &Battle<'_>, holder: PokemonId) -> Option<Modifier> {
         ally != holder && (battle.has_ability(ally, "plus") || battle.has_ability(ally, "minus"))
     });
     partner.then_some(Modifier::ONE_AND_A_HALF)
-}
-
-/// Inner Focus and Scrappy keep Intimidate from lowering their holder's Attack, and say
-/// so with `-fail`, whoever caused it: Showdown's `onTryBoost` for them, which only
-/// looks at a change to Attack that isn't 0.
-fn blocks_intimidate(battle: &mut Battle<'_>, holder: PokemonId, attempt: &mut Attempt, id: &str) {
-    let intimidate = Effect::Ability(AbilityId::new("intimidate").expect("an ability"));
-    let atk = |&(stat, change): &(BoostStat, i8)| stat == BoostStat::Atk && change != 0;
-    if attempt.effect != intimidate || !attempt.changes.iter().any(atk) {
-        return;
-    }
-    attempt.changes.retain(|&(stat, _)| stat != BoostStat::Atk);
-    let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
-    let of = battle.pokemon_arg(holder);
-    let args = vec![
-        battle.pokemon_arg(holder),
-        Arg::Text("unboost".into()),
-        Arg::Stat(BoostStat::Atk),
-        Arg::from_effect(ability),
-        Arg::of(of),
-    ];
-    battle.add(LineKind::Fail, args);
 }
 
 /// Whether it's sunny, for Chlorophyll and Solar Power. Showdown asks the holder's

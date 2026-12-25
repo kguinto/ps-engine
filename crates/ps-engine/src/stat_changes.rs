@@ -1,22 +1,27 @@
-//! Raising and lowering stats: Showdown's `boost`, with the effects that can stop or
-//! turn back a change first.
+//! Raising and lowering stats: Showdown's `boost`, with the effects that can turn, stop
+//! or react to a change.
 //!
-//! Each change is first capped to what the stat can still move by, so a stat at -6 asks
-//! to drop by 0. Then the target's own effects may change the list, as Showdown's
-//! `TryBoost` event: Clear Body takes out drops, and Mirror Armor takes them out and
-//! makes them on whoever caused them (`effects/abilities/`). The target's allies' effects
-//! may too, as Flower Veil does. The event runner runs them (`event_runner.rs`), in
-//! Showdown's order, and settles a tie with a roll named after the target and what
-//! caused the change: the order can change what's said, as when Clear Body and a Flower
-//! Veil beside it both keep a drop out and only the first says so. Showdown's
-//! `ChangeBoost`, which comes before the cap, and `AfterEachBoost`, which comes after,
-//! have handlers only in effects that aren't ported (`effects.rs`). Last, the target's
-//! effects are told of the change as made (`AfterBoost`), as Rattled is of Intimidate's.
+//! First the target's own effects may turn or double the change as asked, as Showdown's
+//! `ChangeBoost` event: Contrary turns raises into drops and drops into raises, and
+//! Simple doubles them. Then each change is capped to what the stat can still move by,
+//! so a stat at -6 asks to drop by 0. Then the target's own effects may change the list,
+//! as Showdown's `TryBoost` event: Clear Body takes out drops, and Mirror Armor takes
+//! them out and makes them on whoever caused them (`effects/abilities/`). The target's
+//! allies' effects may too, as Flower Veil does. The event runner runs them
+//! (`event_runner.rs`), in Showdown's order, and settles a tie with a roll named after
+//! the target and what caused the change: the order can change what's said, as when
+//! Clear Body and a Flower Veil beside it both keep a drop out and only the first says
+//! so.
 //!
-//! What's left changes the stats, each with its line. A stat that couldn't move still
-//! gets a line, unless the change came with something else, such as a move's side effect
-//! or Intimidate: Showdown's `isSecondary`. Whether anything changed is given back, which
-//! Parting Shot needs. Belly Drum's change says `-setboost` instead, with the stage the
+//! What's left changes the stats, each with its line, and after each stat that moved,
+//! the target's effects are told of it (`AfterEachBoost`), as Defiant raises its
+//! holder's Attack after a foe lowers a stat, before the next stat changes. A stat that
+//! couldn't move still gets a line, unless the change came with something else, such as
+//! a move's side effect or Intimidate (Showdown's `isSecondary`), or, for an ability's,
+//! unless it's neither that nor the holder's own change, as Defiant's is (`isSelf`).
+//! Last, the target's effects are told of the change as made (`AfterBoost`), as Rattled
+//! is of Intimidate's. Whether anything changed is given back, which Parting Shot needs.
+//! Belly Drum's and Anger Point's changes say `-setboost` instead, with the stage the
 //! stat ends at (`moves/bellydrum.rs`).
 
 use std::borrow::Cow;
@@ -54,6 +59,26 @@ impl Attempt {
     }
 }
 
+/// When a stat that can't go any further still gets a line: Showdown's `isSecondary`
+/// and `isSelf`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Said {
+    /// Unless the change comes from an ability.
+    Plain,
+    /// Only for an ability's change, for one that comes with something else, such as a
+    /// move's side effect or Intimidate's. An ability isn't shown then.
+    Secondary,
+    /// Only for an ability's change, for one its holder causes itself, as Defiant's.
+    Own,
+}
+
+/// Whether a change says the stage each stat ends at, `-setboost`, rather than how far it
+/// moved: Belly Drum's (`moves/bellydrum.rs`) and Anger Point's.
+fn sets_boost(effect: Effect) -> bool {
+    crate::moves::bellydrum::sets_boost(effect)
+        || matches!(effect, Effect::Ability(id) if id.as_str() == "angerpoint")
+}
+
 impl Battle<'_> {
     /// Raises or lowers stats, as Showdown's `boost`, and says whether any changed.
     /// `source` caused it, through `effect`. `secondary` is for a change that comes with
@@ -66,6 +91,34 @@ impl Battle<'_> {
         source: Option<PokemonId>,
         effect: Effect,
         secondary: bool,
+    ) -> Result<bool, StepError> {
+        let said = if secondary {
+            Said::Secondary
+        } else {
+            Said::Plain
+        };
+        self.boost_as(target, changes, source, effect, said)
+    }
+
+    /// Raises or lowers a Pokémon's stats through its own ability, which it causes
+    /// itself, as Defiant does: Showdown's `boost` with `isSelf`. The ability is shown
+    /// before a stat that moves, and a stat that can't go any further still gets a line.
+    pub(crate) fn boost_by_own_ability(
+        &mut self,
+        target: PokemonId,
+        changes: &[(BoostStat, i8)],
+        effect: Effect,
+    ) -> Result<bool, StepError> {
+        self.boost_as(target, changes, Some(target), effect, Said::Own)
+    }
+
+    fn boost_as(
+        &mut self,
+        target: PokemonId,
+        changes: &[(BoostStat, i8)],
+        source: Option<PokemonId>,
+        effect: Effect,
+        said: Said,
     ) -> Result<bool, StepError> {
         if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
             return Ok(false);
@@ -80,24 +133,29 @@ impl Battle<'_> {
         if !foe_left {
             return Ok(false);
         }
+        let mut attempt = Attempt {
+            target,
+            changes: changes.to_vec(),
+            source,
+            effect,
+        };
+        change_boost(self, target, &mut attempt)?;
+        // Showdown's `getCappedBoost` leaves out a change of 0 as asked, and caps the rest
+        // to what each stat can still move by.
         let boosts = *self.state.pokemon(target).boosts();
-        let capped = changes
+        attempt.changes = attempt
+            .changes
             .iter()
+            .filter(|&&(_, change)| change != 0)
             .map(|&(stat, change)| {
                 let before = boosts.get(stat);
                 (stat, (before + change).clamp(-6, 6) - before)
             })
             .collect();
-        let mut attempt = Attempt {
-            target,
-            changes: capped,
-            source,
-            effect,
-        };
         try_boost(self, target, &mut attempt)?;
         let mut success = false;
         // Whether the ability has been shown.
-        let mut shown = secondary;
+        let mut shown = said == Said::Secondary;
         for &(stat, change) in &attempt.changes {
             let before = self.state.pokemon(target).boosts().get(stat);
             let after = before + change;
@@ -116,40 +174,43 @@ impl Battle<'_> {
             };
             if change != 0 {
                 success = true;
-                match effect {
+                if sets_boost(effect) {
                     // Showdown names the stage the stat ends at, whatever the change,
-                    // checking for Belly Drum by its id in `boost`, not through an event.
-                    Effect::Move(_) if crate::moves::bellydrum::sets_boost(effect) => {
-                        let args = vec![
-                            self.pokemon_arg(target),
-                            Arg::Stat(stat),
-                            Arg::Number(i32::from(after)),
-                            Arg::from_effect(effect),
-                        ];
-                        self.add(LineKind::SetBoost, args);
-                    }
-                    Effect::Move(_) => self.add(kind, line(self)),
-                    Effect::Item(_) => {
-                        let mut args = line(self);
-                        args.push(Arg::from_effect(effect));
-                        self.add(kind, args);
-                    }
-                    Effect::Ability(_) | Effect::Condition(_) => {
-                        if matches!(effect, Effect::Ability(_)) && !shown {
-                            let args = vec![
-                                self.pokemon_arg(target),
-                                Arg::Effect(effect),
-                                Arg::Text("boost".into()),
-                            ];
-                            self.add(LineKind::Ability, args);
-                            shown = true;
+                    // checking for Belly Drum and Anger Point by their ids in `boost`, not
+                    // through an event.
+                    let args = vec![
+                        self.pokemon_arg(target),
+                        Arg::Stat(stat),
+                        Arg::Number(i32::from(after)),
+                        Arg::from_effect(effect),
+                    ];
+                    self.add(LineKind::SetBoost, args);
+                } else {
+                    match effect {
+                        Effect::Move(_) => self.add(kind, line(self)),
+                        Effect::Item(_) => {
+                            let mut args = line(self);
+                            args.push(Arg::from_effect(effect));
+                            self.add(kind, args);
                         }
-                        self.add(kind, line(self));
+                        Effect::Ability(_) | Effect::Condition(_) => {
+                            if matches!(effect, Effect::Ability(_)) && !shown {
+                                let args = vec![
+                                    self.pokemon_arg(target),
+                                    Arg::Effect(effect),
+                                    Arg::Text("boost".into()),
+                                ];
+                                self.add(LineKind::Ability, args);
+                                shown = true;
+                            }
+                            self.add(kind, line(self));
+                        }
                     }
                 }
-            } else if matches!(effect, Effect::Ability(_)) == secondary {
-                // Nothing changed. An ability's side effect still says so, and so does
-                // any other change that isn't a side effect.
+                after_each_boost(self, target, &attempt, (stat, change))?;
+            } else if matches!(effect, Effect::Ability(_)) == (said != Said::Plain) {
+                // Nothing changed. An ability's side effect, or its holder's own change,
+                // still says so, and so does any other change that's neither.
                 self.add(kind, line(self));
             }
         }
@@ -225,12 +286,50 @@ fn try_boost(
     })
 }
 
+/// Lets the target's effects turn or double a change to its stats before it's capped,
+/// as Contrary and Simple do: Showdown's `ChangeBoost`, with its `onChangeBoost`
+/// handlers, run by the event runner (`event_runner.rs`). Only abilities have one in
+/// Champions (Ripen's is for berries that change stats, none of them ported), so a
+/// Pokémon's own can't tie, and no roll is named.
+fn change_boost(
+    battle: &mut Battle<'_>,
+    target: PokemonId,
+    attempt: &mut Attempt,
+) -> Result<(), StepError> {
+    let found = event_runner::on_pokemon(battle, target, Handler::ChangeBoost, |hooks| {
+        hooks.change_boost.map(|hook| (0, hook))
+    });
+    battle.run_untied_event(found, |battle, handler| {
+        (handler.hook)(battle, target, attempt)?;
+        Ok(ControlFlow::Continue(()))
+    })
+}
+
+/// Tells the target's effects that one of its stats has just moved, as Defiant reacts to
+/// a drop: Showdown's `AfterEachBoost`, with its `onAfterEachBoost` handlers, run by the
+/// event runner (`event_runner.rs`) after the stat's line and before the next stat
+/// changes. Only abilities have one, so no roll is named.
+fn after_each_boost(
+    battle: &mut Battle<'_>,
+    target: PokemonId,
+    attempt: &Attempt,
+    moved: (BoostStat, i8),
+) -> Result<(), StepError> {
+    let found = event_runner::on_pokemon(battle, target, Handler::AfterEachBoost, |hooks| {
+        hooks.after_each_boost.map(|hook| (0, hook))
+    });
+    battle.run_untied_event(found, |battle, handler| {
+        (handler.hook)(battle, target, attempt, moved)?;
+        Ok(ControlFlow::Continue(()))
+    })
+}
+
 /// Tells the target's effects of the change as made, whatever it changed: Showdown's
 /// `AfterBoost`, with its `onAfterBoost` handlers, run by the event runner
-/// (`event_runner.rs`), as Rattled raises its holder's Speed after Intimidate. Only
-/// abilities and items have one, so a Pokémon's own can't tie, and no roll is named.
-/// Showdown asks foes' `onFoeAfterBoost` too, as Opportunist and Mirror Herb have, but
-/// neither is ported.
+/// (`event_runner.rs`), as Rattled raises its holder's Speed after Intimidate and
+/// Adrenaline Orb is used. Only abilities and items have one, so a Pokémon's own can't
+/// tie, and no roll is named. Showdown asks foes' `onFoeAfterBoost` too, as Opportunist
+/// and Mirror Herb have, but neither is ported.
 fn after_boost(
     battle: &mut Battle<'_>,
     target: PokemonId,

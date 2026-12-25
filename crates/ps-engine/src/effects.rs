@@ -133,6 +133,20 @@ pub(crate) struct Hooks {
     /// Its holder's stats have just been changed, or asked to: Showdown's
     /// `onAfterBoost` (`stat_changes.rs`).
     pub after_boost: Option<AfterBoost>,
+    /// Its holder's stats are about to change, before the change is capped: Showdown's
+    /// `onChangeBoost`, which can turn or double it, as Contrary and Simple do
+    /// (`stat_changes.rs`).
+    pub change_boost: Option<ChangeBoost>,
+    /// One of its holder's stats has just changed: Showdown's `onAfterEachBoost`, run
+    /// for each stat that moved (`stat_changes.rs`), as Defiant reacts to a drop.
+    pub after_each_boost: Option<AfterEachBoost>,
+    /// The stat stages a calculation uses are worked out for anyone: Showdown's
+    /// `onAnyModifyBoost`, as Unaware has (`modify_boost.rs`).
+    pub any_modify_boost: Option<crate::modify_boost::AnyModifyBoost>,
+    /// A move has hit its holder, after the move's own `onHit`: Showdown's `onHit` for
+    /// an ability, item or condition, run by the event runner (`one_hit.rs`), as Anger
+    /// Point reacts to a critical hit.
+    pub hit: Option<HitReaction>,
     /// Its holder is hit by an attack that uses its Special Defense: Showdown's
     /// `onModifySpD`.
     pub modify_special_defense: Option<ModifyStat>,
@@ -228,6 +242,9 @@ pub(crate) struct Hooks {
     /// A status is about to start on its holder or an ally: Showdown's
     /// `onAllySetStatus` (`status_guards.rs`).
     pub ally_set_status: Option<Guard>,
+    /// A status has just started on its holder: Showdown's `onAfterSetStatus`
+    /// (`after_set_status.rs`).
+    pub after_set_status: Option<crate::after_set_status::AfterSetStatus>,
     /// A condition is about to start on its holder, or on anyone on its side for a side's
     /// condition, or anyone for the field's: Showdown's `onTryAddVolatile`, run by the
     /// event runner (`status_guards.rs`), which may stop it. Called with a [`Bearer`].
@@ -389,6 +406,27 @@ pub(crate) type DamageRun =
 pub(crate) type AfterBoost =
     fn(&mut Battle<'_>, PokemonId, &crate::stat_changes::Attempt) -> Result<(), StepError>;
 
+/// What an effect does to a change to its holder's stats before it's capped, called with
+/// the holder and the change, each stat's as asked. None of the handlers in Champions
+/// has a priority.
+pub(crate) type ChangeBoost = fn(&mut Battle<'_>, PokemonId, &mut Attempt) -> Result<(), StepError>;
+
+/// What an effect does once one of its holder's stats has changed, called with the
+/// holder, the change as a whole, and the one stat that moved, with how far. None of the
+/// handlers in Champions has a priority.
+pub(crate) type AfterEachBoost = fn(
+    &mut Battle<'_>,
+    PokemonId,
+    &crate::stat_changes::Attempt,
+    (crate::BoostStat, i8),
+) -> Result<(), StepError>;
+
+/// What an effect does once a move has hit its holder, called with the holder and the
+/// hit, and whether it was a critical hit. None of the handlers in Champions has a
+/// priority.
+pub(crate) type HitReaction =
+    fn(&mut Battle<'_>, PokemonId, &Hit<'_>, bool) -> Result<(), StepError>;
+
 /// What an effect does to a change to its holder's stats before it's made, and its
 /// priority: higher goes first.
 #[derive(Clone, Copy)]
@@ -538,6 +576,10 @@ impl Hooks {
         source_damaging_hit: None,
         try_boost: None,
         after_boost: None,
+        change_boost: None,
+        after_each_boost: None,
+        any_modify_boost: None,
+        hit: None,
         modify_special_defense: None,
         base_power: None,
         modify_crit_ratio: None,
@@ -599,6 +641,7 @@ impl Hooks {
         modify_spe: None,
         emergency_exit: None,
         after_move_secondary: None,
+        after_set_status: None,
     };
 }
 

@@ -19,6 +19,8 @@
 //! It also holds the state struct [`Confusion`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
+use std::borrow::Cow;
+
 use crate::Visibility;
 use ps_data::StatIdExceptHp;
 use serde::{Deserialize, Serialize};
@@ -27,18 +29,26 @@ use super::{ConditionHooks, Volatile};
 use crate::battle::Battle;
 use crate::damage;
 use crate::effects::Hooks;
+use crate::modify_boost;
 use crate::move_checks::BeforeMove;
 use crate::set_status::Outcome;
+use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, EffectName, LineKind, Moment, PokemonId, Position,
     Question, RollId, RollValue, StepError,
 };
 
-/// What the condition does beyond what's here.
+/// What the condition does beyond what's here: it says so when it ends, as it runs out
+/// or is cured.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
-    end: None,
+    end: Some(|battle, bearer, _| {
+        if let Bearer::Pokemon(holder) = bearer {
+            let args = vec![battle.pokemon_arg(holder), Arg::Text(ID.into())];
+            battle.add(LineKind::VolatileEnd, args);
+        }
+    }),
     // Showdown's confusion has no `noCopy`: Baton Pass passes it on.
     no_copy: false,
     visibility: Visibility::Log,
@@ -117,12 +127,11 @@ fn stops_move(
     let time = confusion.time.saturating_sub(1);
     let effect = Effect::Condition(ConditionId::new(ID).expect("a condition"));
     set_time(battle, user, time);
-    let me = battle.pokemon_arg(user);
     if time == 0 {
-        battle.remove_condition(super::At::Volatile(user, ID));
-        battle.add(LineKind::VolatileEnd, vec![me, Arg::Text(ID.into())]);
+        battle.end_condition(super::At::Volatile(user, ID));
         return Ok(false);
     }
+    let me = battle.pokemon_arg(user);
     battle.add(LineKind::Activate, vec![me, Arg::Text(ID.into())]);
     let occurrence = battle.count_use(position, name());
     let roll_name = roll(battle, position, occurrence, Question::HurtsItself);
@@ -143,6 +152,14 @@ fn stops_move(
 fn self_hit(battle: &mut Battle<'_>, user: PokemonId, name: RollId) -> Result<u32, StepError> {
     let boosts = battle.state.pokemon(user).boosts();
     let (atk, def) = (boosts.atk, boosts.def);
+    // Showdown asks everyone's `ModifyBoost` here too, while the move about to be used is
+    // active, so a foe's Unaware ignores these stages if that move was aimed at it. The
+    // engine doesn't keep whom the move was aimed at by this point.
+    if (atk != 0 || def != 0) && modify_boost::anyone_else_modifies(battle, user) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a confused Pokémon hurting itself with its stages changed beside Unaware",
+        )));
+    }
     let attack = damage::stat_at(battle, user, StatIdExceptHp::Atk, atk);
     let defense = damage::stat_at(battle, user, StatIdExceptHp::Def, def);
     let level_factor = 2 * damage::LEVEL / 5 + 2;

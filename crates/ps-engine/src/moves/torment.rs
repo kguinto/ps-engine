@@ -18,7 +18,8 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
 use crate::effects::Hooks;
-use crate::{Arg, Effect, MoveId, PokemonId};
+use crate::trace::Bearer;
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
 
 fn id() -> MoveId {
@@ -61,11 +62,17 @@ pub(crate) const EVENTS: Hooks = Hooks {
 };
 
 /// What the condition does beyond disabling moves: it lasts while its holder is on the
-/// field. Nothing ported ends it any other way, so its `onEnd` line is never written.
+/// field, unless something such as Mental Herb ends it, and says
+/// `-end|p1a: Snorlax|Torment` then.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     lasts: false,
     residual: None,
-    end: None,
+    end: Some(|battle, bearer, _| {
+        if let Bearer::Pokemon(holder) = bearer {
+            let args = vec![battle.pokemon_arg(holder), Arg::MoveCondition(id())];
+            battle.add(LineKind::VolatileEnd, args);
+        }
+    }),
     no_copy: true,
     visibility: Visibility::Log,
 };

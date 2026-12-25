@@ -17,7 +17,8 @@
 //! against an ally, does no damage to it and writes no line. Then, target by target, the
 //! condition the attack's data asks for starts, as Whirlpool's partial trapping
 //! (`conditions/partiallytrapped.rs`), and the attack's own code for hitting runs, as
-//! Pollen Puff's healing (`moves.rs`'s `AttackHooks`). Then come
+//! Pollen Puff's healing (`moves.rs`'s `AttackHooks`), and the target's effects that
+//! react to being hit, as Anger Point to a critical hit (Showdown's `Hit`). Then come
 //! changes to the user's stats and side effects (`side_effects.rs`), with a move such as
 //! U-turn marking its user to switch out before them (`self_switch.rs`), then a move
 //! such as Dragon Tail marks its targets to be forced out (`drag.rs`), then the targets'
@@ -86,8 +87,11 @@ pub(crate) fn hit(
             }
         });
     }
-    let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
-    let Some(Damages { immune, amounts }) = damage_each(battle, attack, &all, &behind, number)?
+    let Some(Damages {
+        immune,
+        amounts,
+        crits,
+    }) = damage_each(battle, attack, &all, &behind, number)?
     else {
         return Ok(None);
     };
@@ -113,18 +117,7 @@ pub(crate) fn hit(
             drain_and_recoil::drain(battle, attack.user, healed, hit.target);
         }
     }
-    // Showdown's `runMoveEffects`, target by target: the condition the move's data asks
-    // for, then its own `onHit`.
-    for hit in &reached {
-        if moves::partially_traps(data) {
-            partiallytrapped::start(battle, hit.target, attack.user, attack.usable.id)?;
-        }
-        if let Some(hit_hook) = hooks.hit {
-            let effect = Effect::Move(attack.usable.id);
-            battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::Hit);
-            hit_hook(battle, attack.user, hit.target)?;
-        }
-    }
+    run_move_effects(battle, attack, &reached, &crits)?;
     // U-turn marks its user to switch out, as Showdown's `runMoveEffects` does.
     if data.self_switch == Some(SelfSwitch::Yes) {
         battle.switch_out(attack.user, attack.usable.id);
@@ -171,6 +164,8 @@ struct Damages {
     /// The damage to each target neither behind a substitute nor immune, in order:
     /// `None` for an attack with no power against it.
     amounts: Vec<Option<u32>>,
+    /// Whether each of those was a critical hit.
+    crits: Vec<bool>,
 }
 
 /// Checks that the move can still affect each target not behind a substitute, then
@@ -190,6 +185,7 @@ fn damage_each(
     let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
     let mut immune = vec![false; all.len()];
     let mut amounts = Vec::with_capacity(all.len());
+    let mut crits = Vec::with_capacity(all.len());
     for ((hit, &behind), immune) in all.iter().zip(behind).zip(&mut immune) {
         if behind {
             continue;
@@ -201,14 +197,21 @@ fn damage_each(
         let powerless = hooks
             .powerless
             .is_some_and(|powerless| powerless(battle, attack.user, hit.target));
-        amounts.push(if powerless {
-            None
+        let (amount, crit) = if powerless {
+            (None, false)
         } else {
-            Some(damage::damage(battle, hit)?)
-        });
+            let (amount, crit) = damage::damage(battle, hit)?;
+            (Some(amount), crit)
+        };
+        amounts.push(amount);
+        crits.push(crit);
     }
     if !immune.iter().all(|&immune| immune) {
-        return Ok(Some(Damages { immune, amounts }));
+        return Ok(Some(Damages {
+            immune,
+            amounts,
+            crits,
+        }));
     }
     // Showdown gives up on the whole attack if its first hit affects none of its targets,
     // which can't happen when every target has just passed the same check.
@@ -221,6 +224,53 @@ fn damage_each(
     battle.add(LineKind::Fail, vec![user]);
     battle.attr_last_move(Tag::Still, None)?;
     Ok(None)
+}
+
+/// Showdown's `runMoveEffects`, target by target: the condition the move's data asks
+/// for, then its own `onHit`, then the target's effects' (`Hit`). `crits` says which hits
+/// were critical.
+///
+/// # Errors
+///
+/// If an effect needs something that isn't ported.
+fn run_move_effects(
+    battle: &mut Battle<'_>,
+    attack: &Attack<'_>,
+    reached: &[Hit<'_>],
+    crits: &[bool],
+) -> Result<(), StepError> {
+    let hooks = attack.usable.attack.unwrap_or(AttackHooks::NONE);
+    for (hit, &crit) in reached.iter().zip(crits) {
+        if moves::partially_traps(attack.usable.data) {
+            partiallytrapped::start(battle, hit.target, attack.user, attack.usable.id)?;
+        }
+        if let Some(hit_hook) = hooks.hit {
+            let effect = Effect::Move(attack.usable.id);
+            battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::Hit);
+            hit_hook(battle, attack.user, hit.target)?;
+        }
+        react_to_hit(battle, hit, crit)?;
+    }
+    Ok(())
+}
+
+/// The effects of a target that react to being hit, as Anger Point does to a critical
+/// hit: Showdown's `Hit` event, with the target's `onHit` handlers, run by the event
+/// runner. No ported effect has `onSourceHit`, `onAllyHit`, `onFoeHit` or `onAnyHit`,
+/// and only Anger Point has an `onHit` of its own among them, so none can tie, and no
+/// roll is named.
+///
+/// # Errors
+///
+/// If an effect needs something that isn't ported.
+fn react_to_hit(battle: &mut Battle<'_>, hit: &Hit<'_>, crit: bool) -> Result<(), StepError> {
+    let found = event_runner::on_pokemon(battle, hit.target, Handler::Hit, |hooks| {
+        hooks.hit.map(|react| (0, react))
+    });
+    battle.run_untied_event(found, |battle, handler| {
+        (handler.hook)(battle, hit.target, hit, crit)?;
+        Ok(ControlFlow::Continue(()))
+    })
 }
 
 /// The effects of the targets that react to being hurt by the hit, and of the user that

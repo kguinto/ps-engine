@@ -288,6 +288,13 @@ pub enum Handler {
     Effectiveness,
     /// The effect's holder's stats have just been changed, or asked to: `onAfterBoost`.
     AfterBoost,
+    /// The effect's holder's stats are about to change, before the cap: `onChangeBoost`.
+    ChangeBoost,
+    /// One of the effect's holder's stats has just changed: `onAfterEachBoost`.
+    AfterEachBoost,
+    /// The stat stages a calculation uses are being worked out, for anyone:
+    /// `onAnyModifyBoost`.
+    AnyModifyBoost,
     /// The effect's holder is about to hit a target: `onSourceTryPrimaryHit`.
     SourceTryPrimaryHit,
     /// A move is about to hit the effect's holder, before its damage is worked out:
@@ -308,6 +315,8 @@ pub enum Handler {
     SetStatus,
     /// A status is about to start on the effect's holder or its ally: `onAllySetStatus`.
     AllySetStatus,
+    /// A status has just started on the effect's holder: `onAfterSetStatus`.
+    AfterSetStatus,
     /// A condition is about to start on the effect's holder: `onTryAddVolatile`.
     TryAddVolatile,
     /// A condition is about to start on the effect's holder or its ally:
@@ -467,6 +476,9 @@ impl Handler {
             Self::Flinch => "onFlinch",
             Self::Effectiveness => "onEffectiveness",
             Self::AfterBoost => "onAfterBoost",
+            Self::ChangeBoost => "onChangeBoost",
+            Self::AfterEachBoost => "onAfterEachBoost",
+            Self::AnyModifyBoost => "onAnyModifyBoost",
             Self::SourceTryPrimaryHit => "onSourceTryPrimaryHit",
             Self::TryPrimaryHit => "onTryPrimaryHit",
             Self::AfterMoveSecondarySelf => "onAfterMoveSecondarySelf",
@@ -476,6 +488,7 @@ impl Handler {
             Self::AllyTryBoost => "onAllyTryBoost",
             Self::SetStatus => "onSetStatus",
             Self::AllySetStatus => "onAllySetStatus",
+            Self::AfterSetStatus => "onAfterSetStatus",
             Self::TryAddVolatile => "onTryAddVolatile",
             Self::AllyTryAddVolatile => "onAllyTryAddVolatile",
             Self::ModifySecondaries => "onModifySecondaries",

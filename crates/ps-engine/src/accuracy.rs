@@ -5,7 +5,8 @@
 //! Then the `ModifyAccuracy` event: the target's effects' `onModifyAccuracy`, the
 //! user's `onSourceModifyAccuracy`, and the field's, as Gravity's, each a multiplier,
 //! chained in the event runner's order (`event_runner.rs`) and applied once. Then stat
-//! stages, which a move ignores for evasion when its data or an `onModifyMove` handler
+//! stages, as everyone's effects make of them (`modify_boost.rs`), as Unaware ignores
+//! them, which a move ignores for evasion when its data or an `onModifyMove` handler
 //! says so, as Keen Eye's does (`Usable::ignores_evasion`). A one-hit knockout move skips all of these.
 //! Last, the `Accuracy` event: every active Pokémon's `onAnyAccuracy`, as No Guard's, and
 //! the user's `onSourceAccuracy`, as Lock-On's condition's, which can make the move sure
@@ -28,6 +29,7 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::event_runner;
+use crate::modify_boost::{self, Active};
 use crate::moves::Usable;
 use crate::trace::Bearer;
 use crate::{BoostStat, Handler, MoveTarget, PokemonId, Question, RollId, StepError, TypeName};
@@ -104,7 +106,8 @@ pub(crate) fn accuracy(
     Ok(Some(accuracy))
 }
 
-/// An accuracy changed by the user's accuracy stage and the target's evasion stage
+/// An accuracy changed by the user's accuracy stage and the target's evasion stage, as
+/// everyone's effects make of them (`modify_boost.rs`), as Unaware sets them to 0, added
 /// together, from -6 to 6: Showdown's `accuracy * (3 + stage) / 3` raised and
 /// `accuracy * 3 / (3 + stage)` lowered, rounded down.
 fn staged(
@@ -114,14 +117,13 @@ fn staged(
     target: PokemonId,
     accuracy: u32,
 ) -> u32 {
-    let mut net = i32::from(battle.state.pokemon(user).boosts().get(BoostStat::Accuracy));
+    let active = Active { user, target };
+    let own = |pokemon| *battle.state.pokemon(pokemon).boosts();
+    let mut net =
+        i32::from(modify_boost::modified(battle, user, own(user), active).get(BoostStat::Accuracy));
     if !usable.ignores_evasion {
         net -= i32::from(
-            battle
-                .state
-                .pokemon(target)
-                .boosts()
-                .get(BoostStat::Evasion),
+            modify_boost::modified(battle, target, own(target), active).get(BoostStat::Evasion),
         );
     }
     let net = net.clamp(-6, 6);
