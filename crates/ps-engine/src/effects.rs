@@ -22,20 +22,21 @@
 //! `onFoeDisableMove`) and whether it or a foe can switch out is worked out
 //! (`onTrapPokemon`, `onFoeTrapPokemon`, `onFoeMaybeTrapPokemon`), as Showdown asks
 //! what its holder is locked into (`onLockMove`), as its holder goes to use a move
-//! (`onBeforeMove`) and just before the move's line (`onModifyMove`), and as it's checked
-//! for being immune to a status or a sandstorm's harm (`onImmunity`). After a move, a
-//! condition on its user can act among them too, as Charge ends (`onAfterMove`,
-//! Showdown's sub-order 2 for a condition, before abilities and items). Some act only
-//! in a calculation, such as Choice Scarf on Speed or Prankster on priority, and have
-//! no moments: their files say where the calculation is. Conditions give the same hook
-//! table for the moments they act at (`Volatile::events` and its kin). The damage
-//! calculation's moments, the moment a Pokémon is about to hit a target
-//! (`onSourceTryPrimaryHit`), the check for disabled moves (`disable_move.rs`), the
-//! work-out of who is trapped (`trap_pokemon.rs`), the question of a lock
-//! (`options/lock.rs`), the moments before a move (`move_checks.rs`, `modify_move.rs`)
-//! and the check for immunity (`status_immunity.rs`) are run by the event runner
-//! (`event_runner.rs`), which puts every effect's handlers in Showdown's order; the
-//! other moments are still run where they happen.
+//! (`onBeforeMove`) and just before the move's line (`onModifyMove`), as it's checked
+//! for being immune to a status or a sandstorm's harm (`onImmunity`), and as moves are
+//! put in order (`onFractionalPriority`, `onModifyPriority`). After a move, a condition
+//! on its user can act among them too, as Charge ends (`onAfterMove`, Showdown's
+//! sub-order 2 for a condition, before abilities and items). Some act only in a
+//! calculation, such as Choice Scarf on Speed, and have no moments: their files say
+//! where the calculation is. Conditions give the same hook table for the moments they
+//! act at (`Volatile::events` and its kin). The damage calculation's moments, the
+//! moment a Pokémon is about to hit a target (`onSourceTryPrimaryHit`), the check for
+//! disabled moves (`disable_move.rs`), the work-out of who is trapped
+//! (`trap_pokemon.rs`), the question of a lock (`options/lock.rs`), the moments before
+//! a move (`move_checks.rs`, `modify_move.rs`), the check for immunity
+//! (`status_immunity.rs`) and a move's priority (`move_priority.rs`) are run by the
+//! event runner (`event_runner.rs`), which puts every effect's handlers in Showdown's
+//! order; the other moments are still run where they happen.
 //!
 //! An ability or item that Showdown has code for (`effects_with_code.rs`) and that isn't
 //! listed here is unported: a battle stops with an error naming it as soon as a Pokémon
@@ -210,6 +211,13 @@ pub(crate) struct Hooks {
     /// line: Showdown's `onModifyMove`, run by the event runner (`modify_move.rs`), for
     /// the handlers ported there, which may change the move. Called with a [`Bearer`].
     pub modify_move: Option<crate::modify_move::ModifyMove>,
+    /// The fraction of priority its holder's move gets this turn, worked out as choices
+    /// are made: Showdown's `onFractionalPriority`, run by the event runner
+    /// (`move_priority.rs`).
+    pub fractional_priority: Option<crate::move_priority::FractionalPriority>,
+    /// Its holder's move is put in order: Showdown's `onModifyPriority`, which changes
+    /// the move's priority, run by the event runner (`move_priority.rs`).
+    pub modify_priority: Option<crate::move_priority::ModifyPriority>,
     /// A move's own check that it can affect a target, before accuracy: Showdown's
     /// `onTryImmunity`, run alone (`hit_immunity.rs`). Only a move's table sets it.
     pub try_immunity: Option<crate::hit_immunity::TryImmunity>,
@@ -419,6 +427,8 @@ impl Hooks {
         after_sub_damage: None,
         before_move: None,
         modify_move: None,
+        fractional_priority: None,
+        modify_priority: None,
         try_immunity: None,
         immunity: None,
     };
