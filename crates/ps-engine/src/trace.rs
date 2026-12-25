@@ -251,6 +251,8 @@ pub enum Handler {
     TryMove,
     /// A move checks whether the effect's holder is out of its reach: `onInvulnerability`.
     Invulnerability,
+    /// A move checks whether anyone is out of its reach: `onAnyInvulnerability`.
+    AnyInvulnerability,
     /// A move hit: `onHit`.
     Hit,
     /// An attack hurt the effect's holder: `onDamagingHit`.
@@ -403,6 +405,7 @@ impl Handler {
             Self::AnyTryMove => "onAnyTryMove",
             Self::TryMove => "onTryMove",
             Self::Invulnerability => "onInvulnerability",
+            Self::AnyInvulnerability => "onAnyInvulnerability",
             Self::AfterMove => "onAfterMove",
             Self::Residual => "onResidual",
             Self::FieldResidual => "onFieldResidual",

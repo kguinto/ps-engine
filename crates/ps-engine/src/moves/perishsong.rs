@@ -3,8 +3,9 @@
 //!
 //! It's aimed at the whole field, and its code is the field's `onHitField`. It goes
 //! through the Pokémon on the field that haven't fainted, in the order of the field. One
-//! out of reach in the middle of a two-turn move, such as Bounce, dodges it, written
-//! `-miss|p1a: Gengar|p2a: Noivern` (Showdown's `Invulnerability` event, `two_turn.rs`).
+//! out of reach in the middle of a two-turn move, such as Bounce, dodges it, unless No
+//! Guard lets it through, written `-miss|p1a: Gengar|p2a: Noivern` (Showdown's
+//! `Invulnerability` event, `invulnerability.rs`).
 //! One the move is stopped at as it's about to hit (the `TryHit` event, `hit_steps.rs`:
 //! Psychic Terrain against a Perish Song sped up by Prankster, or the Pokémon's
 //! abilities and items) is passed over, as is one already counting down. Showdown's
@@ -31,9 +32,9 @@ use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::hit_steps::try_hit_stops;
+use crate::invulnerability;
 use crate::moves::usable;
 use crate::trace::Bearer;
-use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 use serde::{Deserialize, Serialize};
 
@@ -55,7 +56,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             if battle.fainted(pokemon) {
                 continue;
             }
-            if two_turn::dodges(battle, &perish_song, user, pokemon) {
+            if invulnerability::dodges(battle, perish_song.id, user, pokemon)? {
                 let args = vec![battle.pokemon_arg(user), battle.pokemon_arg(pokemon)];
                 battle.add(LineKind::Miss, args);
                 worked = true;
