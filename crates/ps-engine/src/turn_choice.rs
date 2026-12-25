@@ -10,8 +10,9 @@
 //! side's lineup. In singles a target can be given or left out, as Showdown asks for one
 //! only when a side has two places on the field. A side can also leave every choice to
 //! Showdown's automatic choice, which takes each Pokémon's first move that it can use.
-//! An automatic choice in doubles of a move that needs a target, which Showdown aims at
-//! random, isn't supported yet.
+//! In doubles, it leaves a move that needs a target without one, and Showdown aims it at
+//! random: the roll `t1:p1a:bodyslam:target`, made as the move is used (`targets.rs`),
+//! except for a move aimed at a partner, which can only be aimed at the one there.
 //!
 //! A move is checked against the options the request shows (`options.rs`, with what
 //! refused choices have shown since, `reveal.rs`), not worked out again here: the moves
@@ -39,8 +40,6 @@
 //! switching out is trapped (`options.rs`), it's refused as unavailable or invalid, by
 //! whether the refusal shows its player something new (`reveal.rs`).
 
-use std::borrow::Cow;
-
 use crate::battle::Battle;
 use crate::moves;
 use crate::options;
@@ -50,7 +49,8 @@ use crate::send_out::SwitchAction;
 use crate::two_turn;
 use crate::use_move::{Chosen, MoveAction};
 use crate::{
-    Choices, GameType, Locked, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError,
+    Choices, GameType, Locked, MoveTarget, PokemonId, Position, SideChoice, SideId, SlotChoice,
+    StepError,
 };
 
 /// What a Pokémon on the field chose to do this turn.
@@ -265,13 +265,8 @@ fn read_slot(
             let Some(first) = first else {
                 return Ok(struggle(user));
             };
-            let target = options.moves[first].target;
-            if doubles && target.is_some_and(moves::needs_target) {
-                return Err(StepError::Unported(Cow::Borrowed(
-                    "a move aimed at random by an automatic choice",
-                )));
-            }
-            (first, None, false)
+            let kind = options.moves[first].target;
+            (first, automatic_target(battle, position, user, kind), false)
         }
         SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
         SlotChoice::Pass => {
@@ -288,7 +283,7 @@ fn read_slot(
     let id = option.id;
     let needs = option.target.filter(|kind| moves::needs_target(*kind));
     let target = match (target, needs) {
-        (None, Some(_)) if doubles => {
+        (None, Some(_)) if doubles && !matches!(choice, SlotChoice::Default) => {
             return Err(invalid(format!("{id} needs a target")));
         }
         (Some(_), None) => {
@@ -322,6 +317,41 @@ fn read_slot(
         target,
         mega,
     })
+}
+
+/// Where Showdown's automatic choice aims a move in doubles, as its `resolveAction` aims a
+/// move chosen without a target: as the choice is made, with `getRandomTarget`. By the
+/// move's target:
+///
+/// - `AdjacentAlly`, such as Helping Hand: at the partner, if it hasn't fainted, the only
+///   one Showdown can pick. It's aimed now, as Showdown's target stays on the partner
+///   even if the partner faints before the move is used. With the partner already
+///   fainted, Showdown picks nobody: this gives `None`, and `random_target` finds nobody
+///   as the move is used, so it fails with no target.
+/// - `Normal`, `Any` and `AdjacentFoe`: left without a target here, and aimed at a foe at
+///   random as the move is used (`targets.rs`). That gives Showdown's result and the name
+///   the harness gives its pick: Showdown aims again as the move is used if the foe it
+///   picked has fainted, and the foes left then are among those it picked from, in the
+///   same positions.
+/// - `AdjacentAllyOrSelf`, such as Acupressure: left without a target here, and aimed at
+///   its user as the move is used, as Showdown aims it, with no roll.
+fn automatic_target(
+    battle: &Battle<'_>,
+    position: Position,
+    user: PokemonId,
+    kind: Option<MoveTarget>,
+) -> Option<Position> {
+    if battle.state.game_type() != GameType::Doubles || kind != Some(MoveTarget::AdjacentAlly) {
+        return None;
+    }
+    battle
+        .state
+        .active()
+        .into_iter()
+        .find(|&(at, id)| {
+            at.side == position.side && id != user && battle.state.pokemon(id).hp() > 0
+        })
+        .map(|(at, _)| at)
 }
 
 /// Using Struggle, which Showdown's `chooseMove` chooses directly when no move can be,
