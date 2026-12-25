@@ -22,8 +22,8 @@
 //!
 //! A hit that affects none of its targets, as one become immune since the first hit,
 //! fails and ends the hits, uncounted, with no check for waiting effects after it.
-//! Hits also stop early once every target is out of HP, or once the user is if it has one
-//! target. A move such as Triple Axel checks its accuracy before each hit after the
+//! Hits also stop early once every target is out of HP, once the user is if it has one
+//! target, or once the user has fallen asleep. A move such as Triple Axel checks its accuracy before each hit after the
 //! first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`, `multiaccuracy.rs`), and stops at a
 //! miss. Pokémon knocked out faint after the last hit, before the hit count and recoil
 //! (`faint.rs`).
@@ -32,7 +32,7 @@
 //! makes the `move` line name the Pokémon hit, its second writes an `-anim` line naming
 //! its own, and it never says how many times it hit (`smart_target.rs`).
 
-use ps_data::{MoveFlag, MultiHit};
+use ps_data::{MoveFlag, MultiHit, StatusId};
 
 use crate::after_move_secondary;
 use crate::after_move_secondary_self;
@@ -110,11 +110,14 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
         let mut last: Vec<(PokemonId, u32)> = Vec::new();
         for hit in 1..=hits {
             // Hits stop once every target is out of HP, or once the user is, if it has
-            // only one target.
-            if attack
-                .targets
-                .iter()
-                .all(|&id| battle.state.pokemon(id).hp() == 0)
+            // only one target, or once the user has fallen asleep, as from Effect Spore
+            // (moves that can be used asleep, which go on, aren't ported).
+            let asleep = battle.state.pokemon(attack.user).status() == Some(StatusId::Slp);
+            if (hit > 1 && asleep)
+                || attack
+                    .targets
+                    .iter()
+                    .all(|&id| battle.state.pokemon(id).hp() == 0)
             {
                 break;
             }

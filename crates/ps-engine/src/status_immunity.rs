@@ -4,7 +4,9 @@
 //!
 //! Showdown asks it as a status is about to start (`setStatus`, `set_status.rs`), with
 //! the status, plain poison for toxic, and as a sandstorm is about to hurt a Pokémon
-//! (`spreadDamage`, `conditions/weather.rs`), with the weather. The types' immunity,
+//! (`spreadDamage`, `conditions/weather.rs`), with the weather, and as Effect Spore is
+//! about to act on an attacker (`effects/abilities/effectspore.rs`), with powder, which
+//! no ported effect makes anyone immune to: Overcoat would. The types' immunity,
 //! which Showdown checks first, stays with each caller (`type_chart.rs`), and only if
 //! the Pokémon's types don't make it immune is the event asked. Its handlers
 //! (Showdown's `onImmunity`) come from the Pokémon's own effects, its side's conditions
@@ -36,6 +38,8 @@ pub(crate) enum ImmunityTo {
     Status(StatusId),
     /// A sandstorm's harm at the end of the turn.
     Sandstorm,
+    /// Powder, as Effect Spore asks of the Pokémon that touched its holder.
+    Powder,
 }
 
 /// Whether an effect makes its holder immune, and its priority: higher goes first.
