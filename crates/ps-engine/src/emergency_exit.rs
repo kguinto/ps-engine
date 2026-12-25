@@ -9,8 +9,9 @@
 //! notes each Pokémon with a handler for the event whose HP falls past half
 //! (`changes.rs`), and a step stops with an error naming that handler's effect at the
 //! end of the action, unless the event has been run for that Pokémon since. So a battle
-//! never goes on as though the effect were missing, though it may stop where Showdown wouldn't have used it, as after a Sheer
-//! Force attack, or when a Sitrus Berry has healed it back above half in time.
+//! never goes on as though the effect were missing, though it may stop where Showdown
+//! wouldn't have used it, as after a Sheer Force attack, or when a Sitrus Berry has healed
+//! it back above half in time.
 //!
 //! The event runs through the event runner (`event_runner.rs`), as Showdown's `runEvent`:
 //! the Pokémon's own effects, its side's conditions and the field's, each from its hook
