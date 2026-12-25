@@ -49,6 +49,9 @@ pub(crate) struct Used<'a> {
     pub usable: &'a Usable,
     /// The Pokémon it was aimed at last, as Showdown's `target` there.
     pub target: PokemonId,
+    /// The Pokémon it reached, once the steps of a hit were done: Showdown's
+    /// `hitTargets`, which Magician takes an item from.
+    pub targets: &'a [PokemonId],
     /// The HP it took from its targets, over all its hits: Showdown's `totalDamage`.
     pub total_damage: u32,
 }
