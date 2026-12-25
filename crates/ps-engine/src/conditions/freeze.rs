@@ -92,6 +92,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
+/// Freeze's condition, as the log names it: `frz`.
 fn frz() -> crate::ConditionId {
     status_condition(StatusId::Frz)
 }

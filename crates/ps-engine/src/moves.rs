@@ -5,9 +5,9 @@
 //! those whose data asks only for what it has: raising and lowering stats, healing the
 //! user, giving a status, as Thunder Wave, Toxic and Spore do, and forcing the target
 //! out, as Roar does, aimed at one Pokémon. Those that don't force anyone out can also
-//! be aimed at more than one, as Sweet Scent is at both foes (`status_move.rs`). Powder moves such as Spore don't
-//! affect Grass types (`hit_steps.rs`). A move with code of its own
-//! (`effects_with_code.rs`) is used only if it's ported, in a file of its own under
+//! be aimed at more than one, as Sweet Scent is at both foes (`status_move.rs`). Powder
+//! moves such as Spore don't affect Grass types (`hit_steps.rs`). A move with code of
+//! its own (`effects_with_code.rs`) is used only if it's ported, in a file of its own under
 //! `moves/`. Ported moves can also be aimed at the whole field or either side, as Trick
 //! Room, Tailwind and Stealth Rock are, and their code does what their data's condition,
 //! weather or switching asks, as Revival Blessing's and Chilly Reception's do, and Baton
