@@ -228,6 +228,11 @@ pub enum Change {
         /// After.
         to: ItemHistory,
     },
+    /// A Pokémon's Supersweet Syrup acted, which it can do once in a battle.
+    SyrupTriggered {
+        /// Whose.
+        pokemon: PokemonRef,
+    },
     /// The number of the state of a Pokémon's ability, item or status
     /// (`effectOrder`).
     StartOrder {
@@ -418,6 +423,7 @@ impl Change {
             | Self::Revealed { .. } => Visibility::Player,
             Self::AbilityState { .. }
             | Self::ItemHistory { .. }
+            | Self::SyrupTriggered { .. }
             | Self::StartOrder { .. }
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }

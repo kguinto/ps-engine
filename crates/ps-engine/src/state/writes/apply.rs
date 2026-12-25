@@ -86,6 +86,9 @@ impl BattleState {
             Change::ItemHistory { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_item_history(*to);
             }
+            Change::SyrupTriggered { pokemon } => {
+                self.pokemon_mut(pokemon.id).set_syrup_triggered();
+            }
             Change::StartOrder {
                 pokemon, of, to, ..
             } => set_order(self.pokemon_mut(pokemon.id), *of, *to),

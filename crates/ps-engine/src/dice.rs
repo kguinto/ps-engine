@@ -362,6 +362,20 @@ impl<'a> Dice<'a> {
         Ok(value)
     }
 
+    /// The place in a list of the result [`sample`](Self::sample) gives. Where a result is
+    /// listed more than once, the number drawn tells the places apart, as it does in
+    /// Showdown; a result set by name, or the likeliest, is the first place it's listed.
+    pub(crate) fn sample_place(
+        &mut self,
+        id: RollId,
+        list: &[RollValue],
+    ) -> Result<usize, StepError> {
+        self.sample(id, list)?;
+        let number = self.records.last().expect("the roll was just made").numbers[0];
+        let len = u32::try_from(list.len()).expect("a list to pick from is short");
+        Ok(random(number, len) as usize)
+    }
+
     /// Showdown's shuffle: for each place but the last, swap in one from it onwards.
     fn shuffle<T: Copy>(&mut self, group: &[T]) -> Result<Vec<T>, StepError> {
         let mut group = group.to_vec();
@@ -471,7 +485,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::{Moment, Question};
+    use crate::{Moment, Pick, Question};
 
     fn id() -> RollId {
         RollId {
@@ -517,5 +531,22 @@ mod tests {
         let mut dice = Dice::new(Rolls::list(&[1]));
         let result = dice.order(id(), &[TIED.to_vec()]);
         assert_eq!(result, Err(StepError::RollsExhausted));
+    }
+
+    #[test]
+    fn a_result_listed_twice_takes_its_place_from_the_number() {
+        let list = [Position::P2A, Position::P2A].map(|p| RollValue::Pick(Pick::Position(p)));
+        // `random(2)` is the number's top bit.
+        for (number, place) in [(0, 0), (0x8000_0000, 1)] {
+            let numbers = [number];
+            let mut dice = Dice::new(Rolls::list(&numbers));
+            assert_eq!(dice.sample_place(id(), &list).unwrap(), place);
+        }
+        let chosen = BTreeMap::from([(id(), list[0].clone())]);
+        let mut dice = Dice::new(Rolls {
+            chosen: &chosen,
+            rest: Rest::Likeliest,
+        });
+        assert_eq!(dice.sample_place(id(), &list).unwrap(), 0);
     }
 }
