@@ -29,7 +29,9 @@
 //! to lose HP and which time it is in the turn, such as `t3:hp-loss-p2a#2:effect-order`,
 //! and the `DisableMove` event after the Pokémon whose moves are checked, such as
 //! `t3:disable-move-p1a:effect-order`, and the `TryEatItem` event after the berry and
-//! its eater, such as `t3:p2a:sitrusberry:try-eat-item:effect-order`.
+//! its eater, such as `t3:p2a:sitrusberry:try-eat-item:effect-order`, and the
+//! `BeforeMove` event after the use the move would be, such as
+//! `t3:p1a:nastyplot:before-move:effect-order`.
 //! The harness gives Showdown's shuffle the same names (`names.ts`).
 //!
 //! An event Showdown asks with `priorityEvent`, such as `LockMove` (`options/lock.rs`),
@@ -55,7 +57,7 @@
 //! sorted with anything, so it can't tie ([`Battle::run_single_event`]). A move gives
 //! its handlers in the same hook table as every other effect (`moves::events`).
 //!
-//! An event none of whose ported handlers can tie yet, such as `BeforeMove`, has no roll
+//! An event none of whose ported handlers can tie yet, such as `ModifyMove`, has no roll
 //! name, and runs with [`Battle::run_untied_event`].
 
 use std::borrow::Cow;
@@ -354,11 +356,11 @@ impl Battle<'_> {
     }
 
     /// Runs the handlers of an event none of whose ported handlers can tie, as
-    /// [`Battle::run_event`] does but with no roll to name: such as `BeforeMove`, where
-    /// only one ported handler, on the Pokémon about to move, answers through the runner
-    /// so far (`move_checks.rs`). The harness has no name for Showdown's shuffle there
-    /// either (`names.ts` records it as unnamed). A handler added later that can tie with
-    /// another has to name the event's roll and use [`Battle::run_event`].
+    /// [`Battle::run_event`] does but with no roll to name: such as `ModifyMove`, where
+    /// no two ported handlers can tie (`modify_move.rs`). The harness has no name for
+    /// Showdown's shuffle there either (`names.ts` records it as unnamed). A handler added
+    /// later that can tie with another has to name the event's roll and use
+    /// [`Battle::run_event`].
     ///
     /// # Errors
     ///

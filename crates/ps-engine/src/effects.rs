@@ -200,6 +200,9 @@ pub(crate) struct Hooks {
     /// Its holder is about to use a move: Showdown's `onBeforeMove`, run by the event
     /// runner (`move_checks.rs`). Called with a [`Bearer`].
     pub before_move: Option<crate::move_checks::BeforeMove>,
+    /// A foe of its holder is about to use a move: Showdown's `onFoeBeforeMove`, as
+    /// Imprison has, run by the event runner (`move_checks.rs`).
+    pub foe_before_move: Option<crate::move_checks::BeforeMove>,
     /// Its holder, or for a move its user, is about to use a move, just before its `move`
     /// line: Showdown's `onModifyMove`, run by the event runner (`modify_move.rs`), for
     /// the handlers ported there, which may change the move. Called with a [`Bearer`].
@@ -464,6 +467,7 @@ impl Hooks {
         try_heal: None,
         after_sub_damage: None,
         before_move: None,
+        foe_before_move: None,
         modify_move: None,
         any_accuracy: None,
         fractional_priority: None,

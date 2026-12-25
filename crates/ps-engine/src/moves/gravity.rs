@@ -87,8 +87,13 @@ pub(crate) fn on(battle: &Battle<'_>) -> bool {
 /// What Gravity does at the moments the event runner runs: as each turn starts, it
 /// disables the moves that need to be in the air, and it makes moves more accurate. As
 /// a field condition it has a Speed of 0, and comes after every Pokémon's handler at
-/// the same priority.
+/// the same priority. Before a move, it stops one that needs to be in the air
+/// (`onBeforeMove`, priority 6), after Throat Chop's at the same priority.
 pub(crate) const EVENTS: Hooks = Hooks {
+    before_move: Some(crate::move_checks::BeforeMove {
+        priority: 6,
+        run: |battle, _, user, id| Ok(!stops_move(battle, user, id)),
+    }),
     modify_accuracy: Some(ModifyAccuracy {
         priority: 0,
         run: |_, _, _| Ok(Some(Modifier::of(6840))),
@@ -114,7 +119,7 @@ pub(crate) fn grounds(battle: &Battle<'_>, id: MoveId) -> bool {
 
 /// Stops a move that Gravity keeps from being used, saying so, as its `onBeforeMove`.
 /// Says whether it did.
-pub(crate) fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+fn stops_move(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
     if !grounds(battle, id) {
         return false;
     }

@@ -10,7 +10,9 @@
 // and those that may stop a berry being eaten, after the berry and its eater:
 // "t3:p2a:sitrusberry:try-eat-item:effect-order".
 // Those that check whether a move can be used, as Damp does, are named after the use:
-// "t3:p1a:explosion:try-move:effect-order".
+// "t3:p1a:explosion:try-move:effect-order", and those that may stop it before it's used,
+// as a foe's Imprison does, after the use it would be:
+// "t3:p1a:nastyplot:before-move:effect-order".
 // Ties in the events of one hit, such as its power or its final modifiers to damage, are
 // named after the hit and the event: "t3:p1a:earthquake:p2b:power-order". Those in its
 // accuracy are named so too, "t3:p1a:rockslide:p2b:accuracy-order", with the hit for one
@@ -402,12 +404,14 @@ export class Names {
 
         if (event === 'AfterMove' && this.#lastUse) {
           name = `${this.#lastUse.name}:after-move:effect-order`;
-        } else if (event === 'MoveAborted' && isPokemon(target)) {
-          // A move stopped before it's used is named as the use it would have been.
+        } else if ((event === 'MoveAborted' || event === 'BeforeMove') && isPokemon(target)) {
+          // Before a move is used, and once it's stopped there, it's named as the use it
+          // would be.
           const slot = (target as Pokemon).getSlot();
           const { id } = effect as Effect;
           const n = this.#peek(`${slot}:${id}`);
-          name = `${n > 1 ? `${slot}:${id}#${n}` : `${slot}:${id}`}:move-aborted:effect-order`;
+          const stage = event === 'BeforeMove' ? 'before-move' : 'move-aborted';
+          name = `${n > 1 ? `${slot}:${id}#${n}` : `${slot}:${id}`}:${stage}:effect-order`;
         } else if (event === 'TryMove' && use) {
           // Named after the use, which was counted as it started, as the engine counts it.
           name = `${use.name}:try-move:effect-order`;
@@ -479,10 +483,12 @@ export class Names {
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
-        // and the engine's event runner settles TryEatItem's by effect as well.
+        // and the engine's event runner settles TryEatItem's and BeforeMove's by effect as
+        // well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
+          name.endsWith(':before-move:effect-order') ||
           event === 'Damage' ||
           event === 'DisableMove' ||
           event === 'TryEatItem' ||

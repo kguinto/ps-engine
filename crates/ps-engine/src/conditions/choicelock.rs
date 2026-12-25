@@ -8,6 +8,11 @@
 //! doesn't know the move: Showdown's `onDisableMove`, in the `DisableMove` event
 //! (`disable_move.rs`). It lasts until then, or until its holder leaves the field.
 //!
+//! Before its holder moves, the lock ends, silently, if the item isn't a Choice item any
+//! more: Showdown's `onBeforeMove`, at priority 0, last of the handlers there
+//! (`move_checks.rs`). That handler also makes any move but the locked one or Struggle
+//! fail; nothing ported lets a locked Pokémon choose one, so the battle stops there.
+//!
 //! Showdown neither disables the other moves nor refuses them when its holder is
 //! `ignoringItem`, which Klutz, Embargo and Magic Room cause. Once one of those is
 //! ported, the `DisableMove` handler here and the check before a move need the same
@@ -17,15 +22,22 @@
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
 use super::{At, ConditionHooks};
+use crate::battle::Battle;
 use crate::disable_move::disable_each;
 use crate::effects::Hooks;
-use crate::{MoveId, Visibility};
+use crate::move_checks::BeforeMove;
+use crate::trace::Bearer;
+use crate::{MoveId, PokemonId, StepError, Visibility};
 use serde::{Deserialize, Serialize};
 
 /// What the condition does at the moments the event runner runs: as each turn starts,
 /// it disables every move but the one it holds, or ends if its holder's item isn't a
 /// Choice item any more or its holder doesn't know the move.
 pub(crate) const EVENTS: Hooks = Hooks {
+    before_move: Some(BeforeMove {
+        priority: 0,
+        run: before_move,
+    }),
     disable_move: Some(|battle, _, pokemon, disabled| {
         let holder = battle.state.pokemon(pokemon);
         let Some(locked) = holder
@@ -47,6 +59,37 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     ..Hooks::NONE
 };
+
+/// The lock's `onBeforeMove`: it ends if its holder's item isn't a Choice item any more,
+/// and would make any other move than the locked one or Struggle fail.
+fn before_move(
+    battle: &mut Battle<'_>,
+    _: Bearer,
+    user: PokemonId,
+    id: MoveId,
+) -> Result<bool, StepError> {
+    let holder = battle.state.pokemon(user);
+    let Some(locked) = holder
+        .volatiles()
+        .get::<ChoiceLock>()
+        .map(|lock| lock.move_id)
+    else {
+        return Ok(true);
+    };
+    let choice = holder
+        .item()
+        .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true));
+    if !choice {
+        battle.remove_condition(At::Volatile(user, "choicelock"));
+        return Ok(true);
+    }
+    if id != locked && !crate::moves::struggle::is(id) {
+        return Err(StepError::Unported(
+            "a Choice item's lock on a move other than the locked one, as it's used".into(),
+        ));
+    }
+    Ok(true)
+}
 
 /// What the condition does beyond disabling moves.
 pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
