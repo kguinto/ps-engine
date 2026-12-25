@@ -57,6 +57,10 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
 /// Its id.
 const ID: &str = "confusion";
 
+/// The move whose confusion lasts at least 3 turns rather than 2, as Champions'
+/// confusion has it.
+const LONGER_FROM: &str = "axekick";
+
 /// The power of the hit a confused Pokémon gives itself.
 const POWER: u32 = 40;
 
@@ -86,7 +90,7 @@ pub(crate) fn try_start(
     };
     let occurrence = battle.count_use(position, name());
     let name = roll(battle, position, occurrence, Question::Turns);
-    let list: &[RollValue] = if matches!(effect, Effect::Move(id) if id.as_str() == "axekick") {
+    let list: &[RollValue] = if matches!(effect, Effect::Move(id) if id.as_str() == LONGER_FROM) {
         &[3, 4, 5].map(RollValue::Number)
     } else {
         &[2, 3, 4, 5].map(RollValue::Number)

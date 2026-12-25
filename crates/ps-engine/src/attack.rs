@@ -13,9 +13,11 @@
 //! (Showdown's `AfterMoveSecondary`, `after_move_secondary.rs`), unless Sheer Force took
 //! the move's side effects away. An attack that reached none of its targets, or whose
 //! first hit affected none of them, fails, which costs Steel Beam's user half its HP
-//! and makes a move such as High Jump Kick crash (`moves/highjumpkick.rs`). Then a move such as Scale Shot changes its
-//! user's stats. Last, the user's effects that act once it has attacked do, such as Life
-//! Orb (Showdown's `AfterMoveSecondarySelf`, `after_move_secondary_self.rs`).
+//! and makes a move such as High Jump Kick crash (`moves/highjumpkick.rs`). A move
+//! with nobody to aim at never gets here (`use_move.rs`). Then a move such as Scale
+//! Shot changes its user's stats. Last, the user's effects that act once it has
+//! attacked do, such as Life Orb (Showdown's `AfterMoveSecondarySelf`,
+//! `after_move_secondary_self.rs`).
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had. Each target the last
