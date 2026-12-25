@@ -181,6 +181,7 @@ mod status_move;
 mod step;
 mod suppressed_abilities;
 mod switch_in;
+mod switch_out;
 mod targets;
 mod team_choice;
 mod trace;

@@ -71,9 +71,11 @@ pub(crate) struct RestOfTurn {
     /// Whether the turn's actions and its end are over, as when Emergency Exit acts at
     /// the end of the turn: the next turn starts once the replacements are in.
     pub turn_ended: bool,
-    /// Where the Pokémon that leaves is: the moment a move's switch is named after.
+    /// Where the Pokémon whose action it was is: the moment a switch partway through
+    /// the turn is named after.
     pub after: Position,
-    /// Why it leaves.
+    /// Why the Pokémon at `after` leaves, or, if it doesn't, that others leave after
+    /// its action.
     pub cause: SwitchCause,
 }
 
@@ -99,6 +101,10 @@ pub(crate) enum SwitchCause {
     /// Its move switches it out, as U-turn does (`self_switch.rs`); the line for the one
     /// coming in names the move.
     Move(MoveId),
+    /// Something marked it during the action of the Pokémon at `after`, other than that
+    /// Pokémon's own move, as an Eject Button marks its holder
+    /// (`effects/items/ejectbutton.rs`). No line names a move.
+    Action,
     /// Emergency Exit, at the end of the action that brought it in
     /// (`emergency_exit.rs`).
     ExitOnSwitchIn,
@@ -111,7 +117,7 @@ impl SwitchCause {
     pub(crate) const fn the_move(self) -> Option<MoveId> {
         match self {
             Self::Move(id) => Some(id),
-            Self::ExitOnSwitchIn | Self::ExitAtEnd => None,
+            Self::Action | Self::ExitOnSwitchIn | Self::ExitAtEnd => None,
         }
     }
 }

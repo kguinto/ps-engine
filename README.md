@@ -6,7 +6,7 @@ Early days. It plays singles and doubles battles from team preview to the end:
 
 - Turns, in Showdown's order, with speed ties.
 - Attacks, with damage, critical hits, type effectiveness and accuracy.
-- Switching, including switches forced by moves such as U-turn and Roar, and replacing Pokémon that faint.
+- Switching, including switches forced by moves such as U-turn and Roar or by items such as Eject Button and Red Card, and replacing Pokémon that faint.
 - Mega Evolution, and other changes of forme, for the rest of the battle or until the Pokémon switches out.
 - Abilities given, swapped or suppressed mid-battle, by moves such as Skill Swap and Gastro Acid and by other abilities.
 - Held items taken, given, thrown or eaten mid-battle, by moves such as Trick, Knock Off and Fling and by abilities, and items ignored, as with Klutz.

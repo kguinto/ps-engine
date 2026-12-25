@@ -10,14 +10,14 @@
 //! one-hit knockout move that knocked its target out says so (`-ohko`), and a spread
 //! move says which positions it hit. Once waiting effects have been checked, the
 //! effects of the targets the last hit reached act, as freeze thaws after Scald
-//! (Showdown's `AfterMoveSecondary`, `after_move_secondary.rs`), unless Sheer Force took
-//! the move's side effects away. An attack that reached none of its targets, or whose
-//! first hit affected none of them, fails, which costs Steel Beam's user half its HP
-//! and makes a move such as High Jump Kick crash (`moves/highjumpkick.rs`). A move
-//! with nobody to aim at never gets here (`use_move.rs`). Then a move such as Scale
-//! Shot changes its user's stats. Last, the user's effects that act once it has
-//! attacked do, such as Life Orb (Showdown's `AfterMoveSecondarySelf`,
-//! `after_move_secondary_self.rs`).
+//! (Showdown's `AfterMoveSecondary`, `after_move_secondary.rs`), even when Sheer Force
+//! took the move's side effects away, as in Champions. An attack that reached none of
+//! its targets, or whose first hit affected none of them, fails, which costs Steel
+//! Beam's user half its HP and makes a move such as High Jump Kick crash
+//! (`moves/highjumpkick.rs`). A move with nobody to aim at never gets here
+//! (`use_move.rs`). Then a move such as Scale Shot changes its user's stats. Last, the
+//! user's effects that act once it has attacked do, such as Life Orb (Showdown's
+//! `AfterMoveSecondarySelf`, `after_move_secondary_self.rs`).
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had. Each target the last
@@ -109,6 +109,9 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
     let mut hit_any = false;
     if !attack.targets.is_empty() {
         let bond = attack.usable.parental_bond;
+        if let Some(active) = &mut battle.active_move {
+            active.multihit = attack.usable.multihit.is_some() || bond;
+        }
         let hits = if bond { 2 } else { hits(battle, attack)? };
         let smart_move = smart_target::is(data);
         let each_once = attack.smart && attack.targets.len() > 1;
@@ -193,9 +196,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
             battle.add(LineKind::Ohko, Vec::new());
         }
         battle.check_waiting_in_move(attack, None, Some(Stage::AfterHits))?;
-        if !effects::drops_side_effects(battle, attack.user, data) {
-            after_move_secondary::run(battle, attack, &reached)?;
-        }
+        after_move_secondary::run(battle, attack, &reached, total)?;
     }
     if attack.spread {
         mark_spread(battle, &attack.targets)?;

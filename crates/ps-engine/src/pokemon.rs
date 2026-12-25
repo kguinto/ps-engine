@@ -188,6 +188,10 @@ impl MoveSlot {
 
 /// What a Pokémon's ability keeps of its own, as Showdown's `abilityState`, for the
 /// abilities that need it.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a different ability's own state, not states of one thing"
+)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AbilityState {
     /// Whether the ability has started, for one whose state says so: Trace's `seek`,
@@ -219,6 +223,11 @@ pub struct AbilityState {
     /// (`copied_boosts.rs`).
     #[serde(default)]
     pub copied: Option<CopiedBoosts>,
+    /// Whether Berserk's holder has been hurt by a move that hits once, and Berserk is
+    /// waiting for the move to be done before letting it eat a berry that heals:
+    /// Showdown's `checkedBerserk` set to `false`.
+    #[serde(default)]
+    pub berserk_waiting: bool,
 }
 
 impl AbilityState {
@@ -231,6 +240,7 @@ impl AbilityState {
         busted: false,
         berry: None,
         copied: None,
+        berserk_waiting: false,
     };
 }
 impl Pokemon {

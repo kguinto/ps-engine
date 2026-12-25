@@ -2,8 +2,9 @@
 //! popped, its holder gives that ally its own item (`item_transfer.rs`), then says so:
 //! `-activate|p2b: Florges|ability: Symbiosis|Air Balloon|[of] p2a: Heatran`. The item
 //! starts on the ally first, so an Air Balloon announces itself before that line. It
-//! gives nothing to an ally marked to switch out by its move, as by U-turn (Showdown's
-//! `switchFlag`), and nothing if the item can't be given (see [`Battle::give_item`]).
+//! gives nothing to an ally marked to switch out, as by U-turn or by the Eject Button it
+//! has just used (Showdown's `switchFlag`), and nothing if the item can't be given
+//! (see [`Battle::give_item`]).
 //!
 //! Showdown runs it for its holder's own item too, as an `Ally` handler covers its
 //! holder. Its holder usually has no item left to give then, but if an ally's Symbiosis
@@ -25,10 +26,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 };
 
 fn give(battle: &mut Battle<'_>, holder: PokemonId, ally: PokemonId) -> Result<(), StepError> {
-    let switching = battle
-        .switching_out
-        .is_some_and(|(pokemon, _)| pokemon == ally);
-    if switching {
+    if battle.marked_to_switch(ally) {
         return Ok(());
     }
     let Some(item) = battle.state.pokemon(holder).item() else {

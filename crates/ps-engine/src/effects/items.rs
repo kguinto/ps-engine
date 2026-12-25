@@ -12,6 +12,7 @@ mod choiceband;
 mod choicescarf;
 mod choicespecs;
 mod cureberries;
+mod ejectbutton;
 mod expertbelt;
 mod focusband;
 mod focussash;
@@ -31,6 +32,7 @@ mod normalgem;
 mod oranberry;
 mod orbs;
 mod quickclaw;
+mod redcard;
 mod resistberries;
 mod rockyhelmet;
 mod scopelens;
@@ -61,6 +63,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "choiceband" => choiceband::HOOKS,
         "choicescarf" => choicescarf::HOOKS,
         "choicespecs" => choicespecs::HOOKS,
+        "ejectbutton" => ejectbutton::HOOKS,
         "expertbelt" => expertbelt::HOOKS,
         "flameorb" => orbs::FLAME_ORB,
         "focusband" => focusband::HOOKS,
@@ -80,6 +83,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "normalgem" => normalgem::HOOKS,
         "oranberry" => oranberry::HOOKS,
         "quickclaw" => quickclaw::HOOKS,
+        "redcard" => redcard::HOOKS,
         "rockyhelmet" => rockyhelmet::HOOKS,
         "scopelens" => scopelens::HOOKS,
         "shellbell" => shellbell::HOOKS,

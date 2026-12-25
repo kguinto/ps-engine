@@ -29,6 +29,9 @@
 //! one coming in is written as `drag`, and its effects on coming in run straight away
 //! (`switch_in.rs`). The Pokémon dragged out loses what lasts only on the field, as one
 //! switching out does, and its move this turn, if it hasn't moved, is canceled.
+//!
+//! A Red Card marks the attacker of its holder the same way, with its own roll name
+//! (`effects/items/redcard.rs`).
 
 use std::ops::ControlFlow;
 

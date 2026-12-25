@@ -72,7 +72,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     after_move_secondary: Some(AfterMoveSecondary {
         priority: 0,
-        run: |battle, holder, _, usable| {
+        run: |battle, holder, _, usable, _| {
             if usable.data.thaws_target == Some(true) {
                 battle.cure_status(holder);
             }

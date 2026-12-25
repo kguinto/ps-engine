@@ -2,8 +2,8 @@
 //! attack took, over all its targets and hits, rounded down and at least 1. Showdown
 //! names the Pokémon the attack was aimed at as the source.
 //!
-//! Showdown doesn't heal a holder that's being forced out, as by a foe's Red Card, which
-//! isn't ported.
+//! Showdown doesn't heal a holder that's being forced out, as by a foe's Red Card
+//! (`effects/items/redcard.rs`).
 
 use crate::after_move_secondary_self::{AfterMoveSecondarySelf, Used};
 use crate::arithmetic::hp_share;

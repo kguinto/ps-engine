@@ -120,6 +120,7 @@ t3:p1a:magician:effect-order
 t0:p1a:trace:target
 t3:p2a:bulletseed:p1a:hit2:focusband
 t3:hp-loss-p2a:focusband
+t3:p2a:redcard:p1a:dragged-in
 
 # Moves
 t3:p1a:acupressure:stat
