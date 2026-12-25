@@ -68,7 +68,6 @@ pub(crate) const HOOKS: ConditionHooks = ConditionHooks {
     }),
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 /// Partially traps `target`, as `source`'s move `by_move` asks after hitting it:

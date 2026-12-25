@@ -146,8 +146,9 @@ pub(crate) struct Hooks {
     /// (`changes.rs`).
     pub damage: Option<Damage>,
     /// Its holder has used an attack that reached a target: Showdown's
-    /// `onAfterMoveSecondarySelf`.
-    pub after_move_secondary_self: Option<AfterMoveSecondarySelf>,
+    /// `onAfterMoveSecondarySelf`, run by the event runner (`after_move_secondary_self.rs`).
+    /// A move's own runs alone first.
+    pub after_move_secondary_self: Option<crate::after_move_secondary_self::AfterMoveSecondarySelf>,
     /// Its holder's attack has side effects worked out: Showdown's `onModifyMove`, for
     /// an effect that adds one, as King's Rock does (`side_effects.rs`).
     pub added_secondary: Option<AddedSecondary>,
@@ -171,13 +172,9 @@ pub(crate) struct Hooks {
     /// What its holder is locked into, asked as the turn's choices are made and as a move
     /// is used: Showdown's `onLockMove`, run by the event runner (`options/lock.rs`).
     pub lock_move: Option<LockMove>,
-    /// A move is about to force its holder out: Showdown's `onDragOut`. It says whether
-    /// its holder may be forced out. Every ability and item in Champions with one has
-    /// priority 1, and only one of them, an ability, can be on a Pokémon at once.
-    /// Ingrain's condition has priority 0, so it comes after (`drag.rs`). Commanding's
-    /// has 2, and comes first: when Commander is ported, this needs three results, to
-    /// allow, to block quietly and to block and fail.
-    pub drag_out: Option<fn(&mut Battle<'_>, PokemonId) -> bool>,
+    /// A move is about to force its holder out: Showdown's `onDragOut`, run by the event
+    /// runner (`drag.rs`). It says whether its holder may be forced out.
+    pub drag_out: Option<crate::drag::DragOut>,
     /// A move is about to hit its holder: Showdown's `onTryHit`, before type immunity
     /// (`hit_steps.rs`). Called with the holder, the move and its user; it says whether
     /// the move goes on to hit, having written why not.
@@ -343,24 +340,6 @@ pub(crate) struct Damage {
 pub(crate) type DamageRun =
     fn(&mut Battle<'_>, PokemonId, u32, Option<Effect>) -> Result<Option<u32>, StepError>;
 
-/// What an effect does once its holder has used an attack, and its priority: higher goes
-/// first.
-#[derive(Clone, Copy)]
-pub(crate) struct AfterMoveSecondarySelf {
-    /// Showdown's `onAfterMoveSecondarySelfPriority`.
-    pub priority: i8,
-    pub run: fn(&mut Battle<'_>, PokemonId, &Used<'_>) -> Result<(), StepError>,
-}
-
-/// An attack its user has finished using, for the effects that act afterwards.
-pub(crate) struct Used<'a> {
-    pub usable: &'a Usable,
-    /// The Pokémon it was aimed at last, as Showdown's `target` there.
-    pub target: PokemonId,
-    /// The HP it took from its targets, over all its hits: Showdown's `totalDamage`.
-    pub total_damage: u32,
-}
-
 /// What an effect does to a change to its holder's stats before it's made, and its
 /// priority: higher goes first.
 #[derive(Clone, Copy)]
@@ -389,9 +368,15 @@ pub(crate) type TrapPokemon = fn(&Battle<'_>, Bearer, PokemonId, &mut crate::tra
 /// is asked. Showdown gives no `LockMove` handler a priority, so none has one here.
 pub(crate) type LockMove = fn(&crate::BattleState, PokemonId) -> Option<crate::Locked>;
 
-/// What an effect does once its holder or an ally has lost its item, called with the
-/// holder and the Pokémon that lost it.
-pub(crate) type AfterUseItem = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
+/// What an effect does once its holder or an ally has lost its item, and its priority:
+/// higher goes first.
+#[derive(Clone, Copy)]
+pub(crate) struct AfterUseItem {
+    /// Showdown's `onAllyAfterUseItemPriority`, which no effect in Champions sets.
+    pub priority: i8,
+    /// Called with the holder and the Pokémon that lost its item.
+    pub run: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>,
+}
 
 /// Whether an effect lets a Pokémon eat its berry, and its priority: higher goes first.
 #[derive(Clone, Copy)]
@@ -585,64 +570,6 @@ pub(crate) fn still_has(battle: &Battle<'_>, holder: PokemonId, effect: Effect) 
                 .is_some_and(|status| crate::conditions::ConditionKind::id(status) == id.as_str()),
             Effect::Move(_) => false,
         }
-}
-
-/// Runs a Pokémon's effects that act once it has used an attack that reached a target,
-/// by priority: Showdown's `AfterMoveSecondarySelf`. Showdown runs it for status moves
-/// too, but no ported effect does anything then.
-///
-/// # Errors
-///
-/// If one of the effects returns one, as when it takes HP.
-pub(crate) fn after_move_secondary_self(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    attack: &Used<'_>,
-) -> Result<(), StepError> {
-    let mut hooks: Vec<_> = of(battle, user)
-        .into_iter()
-        .filter_map(|(effect, hooks)| hooks.after_move_secondary_self.map(|hook| (effect, hook)))
-        .collect();
-    hooks.sort_by_key(|(_, hook)| -hook.priority);
-    for (effect, hook) in hooks {
-        if still_has(battle, user, effect) {
-            battle.trace_handler(
-                effect,
-                Bearer::Pokemon(user),
-                Handler::AfterMoveSecondarySelf,
-            );
-            (hook.run)(battle, user, attack)?;
-        }
-    }
-    Ok(())
-}
-
-/// Runs Life Orb's handler alone for an attack that landed without being used, as
-/// Showdown does once Future Sight's hit is over, if its user is still on the field and
-/// holds one: whether or not it hit.
-///
-/// # Errors
-///
-/// As [`after_move_secondary_self`].
-pub(crate) fn life_orb_after_landing(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    attack: &Used<'_>,
-) -> Result<(), StepError> {
-    let life_orb = Effect::Item(ItemId::new("lifeorb").expect("an item"));
-    let hook = of(battle, user)
-        .into_iter()
-        .find(|(effect, _)| *effect == life_orb)
-        .and_then(|(_, hooks)| hooks.after_move_secondary_self);
-    if let Some(hook) = hook {
-        battle.trace_handler(
-            life_orb,
-            Bearer::Pokemon(user),
-            Handler::AfterMoveSecondarySelf,
-        );
-        (hook.run)(battle, user, attack)?;
-    }
-    Ok(())
 }
 
 /// Runs the effects waiting to act: Showdown's `Update`, which it runs on everyone on the

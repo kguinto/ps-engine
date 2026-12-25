@@ -30,7 +30,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     end: None,
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {

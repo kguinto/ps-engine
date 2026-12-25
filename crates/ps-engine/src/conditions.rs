@@ -107,7 +107,7 @@ pub use volatile::Volatile;
 
 use crate::battle::Battle;
 use crate::trace::Bearer;
-use crate::{Effect, PokemonId, StepError, Visibility};
+use crate::{Effect, StepError, Visibility};
 
 /// When an effect's state was made, among all effects' states in the battle: Showdown's
 /// `effectOrder`. A lower number started earlier.
@@ -326,14 +326,7 @@ pub(crate) struct ConditionHooks {
     ///
     /// [`Change::visibility`]: crate::Change::visibility
     pub visibility: Visibility,
-    /// A move is about to force its holder out: Showdown's `onDragOut`, at priority 0.
-    /// It says whether its holder may be forced out. Only for a Pokémon's conditions.
-    pub drag_out: Option<DragOut>,
 }
-
-/// What a condition does when a move is about to force its holder out, called with the
-/// holder. It says whether the holder may be forced out.
-pub(crate) type DragOut = fn(&mut Battle<'_>, PokemonId) -> bool;
 
 /// What a condition does when it ends, called with what it was on and the effect its
 /// lines name it by.

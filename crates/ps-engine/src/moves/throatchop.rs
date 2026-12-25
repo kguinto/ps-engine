@@ -93,7 +93,6 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     }),
     no_copy: false,
     visibility: Visibility::Log,
-    drag_out: None,
 };
 
 fn sound(battle: &Battle<'_>, id: MoveId) -> bool {
