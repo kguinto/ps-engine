@@ -142,8 +142,8 @@ impl Battle<'_> {
     /// does, with Showdown's `setAbility`. Its new ability then starts: only what it does
     /// when its holder comes in runs (Showdown's `Start`), not what it does when anyone
     /// does. One that acts at `Update` acts at the next one. Nothing happens if it has
-    /// fainted, or either ability can't be suppressed. Showdown also ends the old
-    /// ability, which none that can be replaced this way has code for.
+    /// fainted, or either ability can't be suppressed. The old ability ends first
+    /// (`ability_end.rs`).
     ///
     /// # Errors
     ///
@@ -168,6 +168,7 @@ impl Battle<'_> {
             let name = &self.patch.abilities[ability.as_str()].name;
             return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
         };
+        self.end_ability(pokemon);
         let args = vec![
             self.pokemon_arg(pokemon),
             Arg::Effect(Effect::Ability(ability)),

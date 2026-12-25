@@ -11,8 +11,8 @@
 //! ([`FormeLasts`]). One that lasts the rest of the battle becomes its base forme, which
 //! its details show from then on: the log says `detailschange`, then `-mega` for a Mega
 //! Stone, and the Pokémon takes the forme's ability, as its base ability too. Its new
-//! ability starts, as when it comes in, after its old one ends, which nothing the engine
-//! has reacts to. Disguise's busted forme keeps its ability, as Showdown's exception for
+//! ability starts, as when it comes in, after its old one ends (`ability_end.rs`).
+//! Disguise's busted forme keeps its ability, as Showdown's exception for
 //! Disguise and Ice Face says. One that lasts while it's on the field says
 //! `-formechange`, with `[from]` the ability that caused it when the caller passes one,
 //! and keeps its ability; it goes back to its base forme as it leaves the field
@@ -154,7 +154,9 @@ pub(crate) fn change_forme(
     let Some(ability) = taken else {
         return Ok(());
     };
-    // Showdown's `setAbility` makes the ability's state anew and starts it.
+    // Showdown's `setAbility` ends the old ability, makes the new one's state anew and
+    // starts it.
+    battle.end_ability(pokemon);
     battle.write_ability(pokemon, ability);
     battle.number_ability(pokemon);
     if let Some(hook) = effects::ability(ability).and_then(|hooks| hooks.switch_in) {

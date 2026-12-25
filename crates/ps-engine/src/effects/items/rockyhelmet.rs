@@ -5,8 +5,6 @@
 //! rest at 1: `-damage|p1a: Garchomp|150/183|[from] item: Rocky Helmet|[of] p2a:
 //! Ferrothorn`. Protective Pads would stop it, but that item isn't ported.
 
-use ps_data::MoveFlag;
-
 use crate::arithmetic::hp_share;
 use crate::effects::{DamagingHit, Hooks};
 use crate::{Effect, ItemId};
@@ -15,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(DamagingHit {
         order: Some(2),
         run: |battle, holder, hit, _| {
-            if !hit.usable.data.flags.contains(&MoveFlag::Contact) {
+            if !hit.usable.contact {
                 return Ok(());
             }
             let max = battle.state.pokemon(hit.user).stats().hp;

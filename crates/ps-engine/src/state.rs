@@ -434,6 +434,9 @@ pub struct Side {
     slots: Vec<Conditions<SlotCondition>>,
     /// What refused choices have shown its player in the current decision.
     pub(crate) revealed: Revealed,
+    /// How many times its Pokémon have fainted, up to 100: Showdown's `totalFainted`.
+    #[serde(default)]
+    pub(crate) total_fainted: u8,
 }
 
 impl Side {
@@ -468,6 +471,7 @@ impl Side {
             conditions: Conditions::default(),
             slots: vec![Conditions::default(); game_type.active_per_side()],
             revealed: Revealed::default(),
+            total_fainted: 0,
         })
     }
 
@@ -483,6 +487,19 @@ impl Side {
     pub fn slot_conditions(&self, slot: Slot) -> &Conditions<SlotCondition> {
         static NONE: Conditions<SlotCondition> = Conditions::new();
         self.slots.get(slot.index()).unwrap_or(&NONE)
+    }
+
+    /// How many times its Pokémon have fainted in the battle, as Supreme Overlord counts
+    /// them: Showdown's `totalFainted`, which stops at 100. A Pokémon brought back by
+    /// Revival Blessing doesn't lower it, and counts again if it faints again.
+    #[must_use]
+    pub const fn total_fainted(&self) -> u8 {
+        self.total_fainted
+    }
+
+    /// Counts one more of its Pokémon fainting, up to Showdown's cap of 100.
+    pub(crate) fn count_fainted(&mut self) {
+        self.total_fainted = self.total_fainted.saturating_add(1).min(100);
     }
 
     /// The player's name.

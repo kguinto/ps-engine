@@ -3,7 +3,6 @@
 
 use crate::arithmetic::hp_share;
 use crate::effects::{DamagingHit, Hooks};
-use ps_data::MoveFlag;
 
 use crate::{AbilityId, Effect};
 
@@ -12,7 +11,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         order: Some(1),
         run: |battle, holder, hit, _| {
             // Protective Pads would stop it, but no item that does is ported.
-            if !hit.usable.data.flags.contains(&MoveFlag::Contact) {
+            if !hit.usable.contact {
                 return Ok(());
             }
             let max = battle.state.pokemon(hit.user).stats().hp;

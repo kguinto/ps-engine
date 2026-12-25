@@ -115,8 +115,9 @@ impl BattleState {
             Change::Revealed { side, revealed } => {
                 self.side_mut(*side).revealed.clone_from(revealed);
             }
-            // They write nothing of their own.
-            Change::Fainted { .. } | Change::Dragged { .. } => {}
+            Change::Fainted { pokemon } => self.side_mut(pokemon.id.side).count_fainted(),
+            // It writes nothing of its own.
+            Change::Dragged { .. } => {}
         }
     }
 

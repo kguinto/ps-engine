@@ -121,7 +121,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             {
                 break;
             }
-            let number = (data.multihit.is_some() || bond).then_some(hit);
+            let number = (attack.usable.multihit.is_some() || bond).then_some(hit);
             // Dragon Darts aimed at two hits one of them each time.
             let each = (attack.smart && attack.targets.len() > 1).then(|| Attack {
                 targets: vec![attack.targets[usize::from(hit - 1)]],
@@ -134,7 +134,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             // A move such as Triple Axel checks its accuracy again before each later hit,
             // and stops at a miss without saying so.
             if hit > 1
-                && data.multiaccuracy == Some(true)
+                && attack.usable.multiaccuracy
                 && !multiaccuracy::hits_again(battle, attack, number)?
             {
                 break;
@@ -171,7 +171,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             }
         }
         // Parental Bond says so only if it hit twice.
-        if (data.multihit.is_some() && !smart_move) || (bond && done > 1) {
+        if (attack.usable.multihit.is_some() && !smart_move) || (bond && done > 1) {
             let args = vec![
                 battle.pokemon_arg(attack.targets[0]),
                 Arg::Number(i32::from(done)),
@@ -269,7 +269,7 @@ pub(crate) fn mark_spread(battle: &mut Battle<'_>, targets: &[PokemonId]) -> Res
 /// How many times the attack hits. Showdown samples 2 to 5 hits from a list in which
 /// 2 and 3 come seven times each and 4 and 5 three times each.
 fn hits(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<u8, StepError> {
-    match attack.usable.data.multihit {
+    match attack.usable.multihit {
         None => Ok(1),
         Some(MultiHit::Fixed(hits)) => Ok(hits),
         Some(MultiHit::Range(..)) => {

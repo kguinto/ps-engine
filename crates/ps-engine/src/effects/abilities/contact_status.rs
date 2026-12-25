@@ -12,11 +12,10 @@ use crate::damage::Hit;
 use crate::{
     Effect, EffectMoment, Moment, PokemonId, Question, RollId, RollTarget, StatusId, StepError,
 };
-use ps_data::MoveFlag;
 
 /// Whether a hit's move makes contact: Showdown's `checkMoveMakesContact`.
 pub(super) fn makes_contact(hit: &Hit<'_>) -> bool {
-    hit.usable.data.flags.contains(&MoveFlag::Contact)
+    hit.usable.contact
 }
 
 /// The name of a roll an ability makes for `holder` about `other`, or `None` if the

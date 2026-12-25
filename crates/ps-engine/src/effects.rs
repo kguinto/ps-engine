@@ -61,6 +61,9 @@ pub(crate) struct Hook {
 pub(crate) struct Hooks {
     /// Its holder comes onto the field: Showdown's `onStart`, run during `SwitchIn`.
     pub switch_in: Option<Hook>,
+    /// Its ability ends as its holder faints or takes another ability: Showdown's `onEnd`
+    /// for an ability, run alone (`ability_end.rs`).
+    pub end: Option<End>,
     /// Anyone comes onto the field: Showdown's `onAnySwitchIn`.
     pub any_switch_in: Option<Hook>,
     /// Anyone has used a move: Showdown's `onAnyAfterMove`, run by the event runner
@@ -139,6 +142,9 @@ pub(crate) struct Hooks {
     /// Its holder is about to take a critical hit: Showdown's `onCriticalHit`, which can
     /// make it an ordinary hit (`damage/crit.rs`).
     pub critical_hit: Option<crate::damage::CriticalHit>,
+    /// Its holder has just flinched, after its `cant` line: Showdown's `onFlinch`, run by
+    /// the event runner (`conditions/flinch.rs`).
+    pub flinch: Option<Hook>,
     /// A move's effectiveness against one of its holder's types is worked out: Showdown's
     /// `onEffectiveness`, which can change it (`damage/effectiveness.rs`).
     pub effectiveness: Option<crate::damage::Effectiveness>,
@@ -329,8 +335,8 @@ pub(crate) struct Hooks {
 pub(crate) struct ModifyAccuracy {
     /// Showdown's `onModifyAccuracyPriority` or `onSourceModifyAccuracyPriority`.
     pub priority: i8,
-    /// The multiplier, if it changes anything, given the holder and the move.
-    pub run: fn(&Battle<'_>, Bearer, &Usable) -> ModifierResult,
+    /// The multiplier, if it changes anything, given the holder, the move and its target.
+    pub run: fn(&Battle<'_>, Bearer, &Usable, PokemonId) -> ModifierResult,
 }
 
 /// The multiplier a handler in a calculation gives, if it changes anything.
@@ -430,6 +436,9 @@ pub(crate) struct TryEatItem {
 /// berry.
 pub(crate) type EatItem = fn(&mut Battle<'_>, PokemonId, ItemId) -> Result<(), StepError>;
 
+/// What an ability does as it ends, called with its holder.
+pub(crate) type End = fn(&mut Battle<'_>, PokemonId);
+
 /// What a berry does as it's eaten, called with the Pokémon eating it.
 pub(crate) type Eat = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError>;
 
@@ -500,6 +509,7 @@ impl Hooks {
     /// Nothing at all.
     pub const NONE: Self = Self {
         switch_in: None,
+        end: None,
         any_switch_in: None,
         any_after_move: None,
         any_after_mega: None,
@@ -527,6 +537,7 @@ impl Hooks {
         base_power: None,
         modify_crit_ratio: None,
         critical_hit: None,
+        flinch: None,
         effectiveness: None,
         modify_accuracy: None,
         source_modify_accuracy: None,

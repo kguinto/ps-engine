@@ -27,10 +27,11 @@
 //! `t3:p2a:futuresight#2:p1a:damage` if `p2a` used it this turn too, as it can at another
 //! slot.
 //!
-//! Showdown makes the hit ignore protection if its user has Infiltrator, and makes it a
-//! Normal move if its user has Normalize, as `hasAbility` says: only while the user is on
-//! the field, since one off it, fainted or not, has its ability ignored. Neither ability
-//! is ported, so the battle stops there, naming it, if the user is still on the field.
+//! Showdown makes the hit get past the target's substitute and its side's screens if its
+//! user has Infiltrator (`effects/abilities/infiltrator.rs`), and makes it a Normal move
+//! if its user has Normalize, as `hasAbility` says: only while the user is on the field,
+//! since one off it, fainted or not, has its ability ignored. Normalize isn't ported, so
+//! the battle stops there, naming it, if the user is still on the field.
 
 use std::borrow::Cow;
 
@@ -46,8 +47,8 @@ use crate::hit_steps;
 use crate::status_guards::Refusal;
 use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Effect, Handler, LineKind, Moment, MoveId, PokemonId, Position, Question,
-    RollId, StepError,
+    Arg, Effect, Handler, LineKind, Moment, MoveId, PokemonId, Position, Question, RollId,
+    StepError,
 };
 
 pub(super) const HOOKS: AttackHooks = AttackHooks {
@@ -176,14 +177,15 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
     let args = vec![battle.pokemon_arg(target), Arg::Effect(Effect::Move(id()))];
     battle.add(LineKind::VolatileEnd, args);
     let source_active = battle.state.position(source).is_some() && !battle.fainted(source);
-    for ability in ["infiltrator", "normalize"] {
-        let has =
-            battle.state.pokemon(source).ability() == AbilityId::new(ability).expect("an ability");
-        if source_active && has {
-            let name = &battle.patch.abilities[ability].name;
-            return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
-        }
+    let has =
+        |ability: &str| source_active && battle.state.pokemon(source).ability().as_str() == ability;
+    if has("normalize") {
+        let name = &battle.patch.abilities["normalize"].name;
+        return Err(StepError::Unported(Cow::Owned(format!("ability: {name}"))));
     }
+    // Showdown marks the hit as getting past substitutes and screens if its user, still
+    // on the field, has Infiltrator (`effects/abilities/infiltrator.rs`).
+    let infiltrates = has("infiltrator");
 
     let data = battle.patch.moves[id().as_str()];
     let usable = Usable {
@@ -194,9 +196,12 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         kind: Some(data.r#type),
         ignored_immunity: IgnoredImmunity::None,
         ignores_evasion: data.ignore_evasion == Some(true),
+        contact: data.flags.contains(&ps_data::MoveFlag::Contact),
+        multihit: data.multihit,
+        multiaccuracy: data.multiaccuracy == Some(true),
         parental_bond: false,
     };
-    battle.start_landing_move(source);
+    battle.start_landing_move(source, infiltrates);
     let name = Effect::Move(id()).name();
     let occurrence = battle.count_use(state.source_slot, name);
     let accuracy = |battle: &Battle<'_>, target| RollId {

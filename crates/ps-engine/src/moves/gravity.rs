@@ -95,7 +95,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     modify_accuracy: Some(ModifyAccuracy {
         priority: 0,
-        run: |_, _, _| Ok(Some(Modifier::of(6840))),
+        run: |_, _, _, _| Ok(Some(Modifier::of(6840))),
     }),
     disable_move: Some(|battle, _, pokemon, disabled| {
         let battle = &*battle;
