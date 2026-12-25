@@ -6,7 +6,8 @@
 //! drowsiness (`onTryAddVolatile`), always saying so. Unlike those abilities, it doesn't
 //! cure a status its holder has. Cloud Nine hides the sun from it
 //! (`effective_weather.rs`); Showdown also asks whether its holder sees the sun, which
-//! only Utility Umbrella, not in Champions, and Mega Sol, not ported, would change.
+//! only Utility Umbrella, not in Champions, would change: Mega Sol shows sun only to
+//! moves and weathers, not to an ability's handler.
 //!
 //! Mold Breaker gets past it (`broken_abilities.rs`).
 

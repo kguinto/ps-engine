@@ -13,7 +13,7 @@ use ps_data::{Move, MoveCategory, MultiHit, SecondaryEffect};
 
 use super::{AttackHooks, MoveHooks, attack_hooks, hooks, struggle};
 use crate::battle::Battle;
-use crate::{AbilityId, Effect, MoveId, MoveTarget, PokemonId, StepError, TypeName};
+use crate::{AbilityId, BoostStat, Effect, MoveId, MoveTarget, PokemonId, StepError, TypeName};
 
 /// A move the engine can use: its data, and what it does beyond that.
 #[expect(
@@ -71,6 +71,10 @@ pub(crate) struct Usable {
     /// for a Flame Orb (`moves/fling.rs`). They're rolled after every other
     /// (`side_effects.rs`).
     pub added_secondaries: Vec<SecondaryEffect>,
+    /// The stat changes it makes to its target, in order: Showdown's `move.boosts`, from
+    /// its data, which its own `onModifyMove` can change, as Growth's doubles them in sun
+    /// (`moves/growth.rs`). A status move makes them as it hits (`status_move.rs`).
+    pub boosts: Vec<(BoostStat, i8)>,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -212,6 +216,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         allies: Vec::new(),
         source: None,
         added_secondaries: Vec::new(),
+        boosts: super::boosts(data),
     })
 }
 
