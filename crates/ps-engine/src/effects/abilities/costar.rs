@@ -7,8 +7,10 @@
 //! Dragon Cheer's, Focus Energy's, Laser Focus's and G-Max Chi Strike's. It takes all
 //! four away from the holder first, silently, then starts on it each the ally has, which
 //! for Dragon Cheer says `-start|p1a: Flamigo|move: Dragon Cheer|[silent]` and keeps the
-//! ally's record of being a Dragon type. Of the four, only Dragon Cheer is in Champions
-//! and ported: Focus Energy is in Champions but not ported, so no ally can have it yet.
+//! ally's record of being a Dragon type. Of the four, only Dragon Cheer and Focus Energy
+//! are in Champions, and this copies only the conditions the engine has: a condition
+//! ported later needs adding here (the `costar-copies-focus-energy` scenario checks
+//! Focus Energy's).
 
 use crate::conditions::{At, DragonCheer, Volatile};
 use crate::effects::{Hook, Hooks};
