@@ -10,6 +10,9 @@
 //! A Pokémon that comes in for U-turn's user doesn't: Showdown asks for that switch
 //! after clearing the move.
 //!
+//! An ability suppressed by Gastro Acid does nothing either, whoever's move it is
+//! (`suppressed_abilities.rs`), and [`Battle::ability_ignored`] covers both.
+//!
 //! The engine keeps the move as [`ActiveMove`] on the battle, set in `use_move.rs` just
 //! before the move is aimed and cleared in `turn.rs` after the drag. Effects that come
 //! through `effects::of` are left out there, and the checks of a breakable ability made
@@ -96,19 +99,20 @@ impl Battle<'_> {
         })
     }
 
-    /// Whether this Pokémon's ability does nothing now: it's breakable and a move being
-    /// used ignores it.
+    /// Whether this Pokémon's ability does nothing now: it's suppressed, as by Gastro Acid
+    /// (`suppressed_abilities.rs`), or it's breakable and a move being used ignores it.
     pub(crate) fn ability_ignored(&self, holder: PokemonId) -> bool {
         let ability = self.state.pokemon(holder).ability();
-        self.suppressing_ability(holder)
-            && self.patch.abilities[ability.as_str()]
-                .flags
-                .contains(&AbilityFlag::Breakable)
+        self.ability_suppressed(holder)
+            || (self.suppressing_ability(holder)
+                && self.ability_has(ability, AbilityFlag::Breakable))
     }
 
-    /// Whether a Pokémon has an ability and it acts now: for checks of an ability made in
-    /// place rather than through its hooks. `id` is the ability's id, compared as text, so
-    /// nothing is looked up on each call.
+    /// Whether a Pokémon has an ability and it acts now: for checks of a breakable ability
+    /// made in place rather than through its hooks, which a move's Mold Breaker stops as
+    /// it stops the ability's hooks. `id` is the ability's id, compared as text, so nothing
+    /// is looked up on each call. Showdown's own `hasAbility` ignores Mold Breaker
+    /// ([`Battle::ability_works`]).
     pub(crate) fn has_ability(&self, holder: PokemonId, id: &str) -> bool {
         self.state.pokemon(holder).ability().as_str() == id && !self.ability_ignored(holder)
     }

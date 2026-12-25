@@ -123,7 +123,7 @@ pub(crate) fn run_effects(
         if battle.state.pokemon(w.holder).hp() > 0 && w.still_there(battle) {
             battle.trace_handler(w.effect, Bearer::Pokemon(w.holder), w.handler);
             (w.hook.run)(battle, w.holder)?;
-            battle.resolve_faints(true, false);
+            battle.resolve_faints(true, false)?;
             if battle.state.ended() {
                 break;
             }

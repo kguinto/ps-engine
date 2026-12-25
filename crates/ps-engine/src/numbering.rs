@@ -8,7 +8,9 @@
 //!
 //! - as a Pokémon comes in, its ability's state, then its item's, which has no id and so
 //!   no number if it holds nothing (`switchIn`);
-//! - a new ability, from Mega Evolution or Trace (`setAbility`);
+//! - a new ability, from Mega Evolution or from a move or ability that gives one
+//!   (`setAbility`, `ability_change.rs`), and both of Skill Swap's (`skillSwap`), the
+//!   user's first;
 //! - an item given to a Pokémon, as Symbiosis gives one (`setItem`);
 //! - a status (`setStatus`), once nothing has stopped it;
 //! - a volatile condition (`addVolatile`), once nothing has stopped it, unless the

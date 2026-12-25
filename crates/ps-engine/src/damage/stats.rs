@@ -189,9 +189,8 @@ pub(super) fn attack_stat(
     // Hustle changes the stat itself rather than chaining a multiplier with the others,
     // as Showdown's `onModifyAtk` for it returns `this.modify(atk, 1.5)`, so it's applied
     // first, whatever its priority.
-    let hustle = AbilityId::new("hustle").expect("an ability");
-    let hustled = data.category == MoveCategory::Physical
-        && battle.state.pokemon(hit.user).ability() == hustle;
+    let hustled =
+        data.category == MoveCategory::Physical && battle.ability_works(hit.user, "hustle");
     let before = if hustled {
         Modifier::ONE_AND_A_HALF.apply(value)
     } else {
@@ -201,7 +200,10 @@ pub(super) fn attack_stat(
     let (modifier, mut effects) = modifier(battle, hit, &asked, name)?;
     let attack = modifier.apply(before);
     if hustled {
-        effects.insert(0, Effect::Ability(hustle));
+        effects.insert(
+            0,
+            Effect::Ability(AbilityId::new("hustle").expect("an ability")),
+        );
     }
     steps.push(changed("attack", value, attack, modifier, effects));
     Ok(attack)

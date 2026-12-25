@@ -109,7 +109,7 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             // Showdown tells of knockouts after each effect that acted, and stops if the
             // battle is won.
             if act(battle, w)? == Acted::Ran {
-                battle.resolve_faints(true, false);
+                battle.resolve_faints(true, false)?;
             }
             if battle.state.ended() {
                 return Ok(());

@@ -160,7 +160,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
             }
         }
         // The hits' knockouts are told now, before the hit count and recoil.
-        battle.resolve_hit_faints(attack.user);
+        battle.resolve_hit_faints(attack.user)?;
         // Whom the last hit reached, which the effects that act once it's done ask.
         let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
         let none_to_one = last.iter().any(|&(_, damage)| damage == 0);
@@ -199,7 +199,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<(), St
     {
         let effect = Effect::Move(attack.usable.id);
         battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::MoveFail);
-        move_fail(battle, attack.user)?;
+        move_fail(battle, attack.usable, attack.user)?;
     }
     if let Some(own) = &data.self_boost
         && !attack.targets.is_empty()

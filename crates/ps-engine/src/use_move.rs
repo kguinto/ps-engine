@@ -156,7 +156,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if !goes_on || aim.targets.is_empty() || !move_checks::passes_own_check(battle, &usable, user)?
     {
         after_move::run(battle, after, user, &usable)?;
-        battle.resolve_move_faints();
+        battle.resolve_move_faints()?;
         return Ok(());
     }
 
@@ -165,7 +165,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     if let Some(instead) = usable.attack.and_then(|hooks| hooks.instead) {
         act_instead(battle, instead, user, id, aim.targets[0])?;
         after_move::run(battle, after, user, &usable)?;
-        battle.resolve_move_faints();
+        battle.resolve_move_faints()?;
         return Ok(());
     }
 
@@ -184,7 +184,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
             attack::mark_spread(battle, &reached)?;
         }
         if !reached.is_empty() {
-            battle.resolve_hit_faints(user);
+            battle.resolve_hit_faints(user)?;
         }
     } else {
         let attack = Attack {
@@ -203,7 +203,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     }
 
     after_move::run(battle, after, user, &usable)?;
-    battle.resolve_move_faints();
+    battle.resolve_move_faints()?;
     Ok(())
 }
 

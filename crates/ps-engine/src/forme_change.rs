@@ -34,10 +34,8 @@ use std::borrow::Cow;
 use ps_data::AbilityFlag;
 
 use crate::battle::Battle;
-use crate::trace::Bearer;
 use crate::{
-    AbilityId, Arg, Effect, FormeLasts, Handler, ItemId, LineKind, PokemonId, SpeciesId, StepError,
-    effects,
+    AbilityId, Arg, Effect, FormeLasts, ItemId, LineKind, PokemonId, SpeciesId, StepError, effects,
 };
 
 /// The abilities whose forme change keeps them: Showdown's exception in `formeChange`.
@@ -159,13 +157,5 @@ pub(crate) fn change_forme(
     battle.end_ability(pokemon);
     battle.write_ability(pokemon, ability);
     battle.number_ability(pokemon);
-    if let Some(hook) = effects::ability(ability).and_then(|hooks| hooks.switch_in) {
-        battle.trace_handler(
-            Effect::Ability(ability),
-            Bearer::Pokemon(pokemon),
-            Handler::Start,
-        );
-        (hook.run)(battle, pokemon)?;
-    }
-    Ok(())
+    battle.start_ability(pokemon)
 }

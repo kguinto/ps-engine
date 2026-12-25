@@ -60,6 +60,7 @@ pub use crate::moves::counter::Counter;
 pub use crate::moves::disable::Disable;
 pub use crate::moves::dragoncheer::DragonCheer;
 pub use crate::moves::endure::Endure;
+pub use crate::moves::gastroacid::GastroAcid;
 pub use crate::moves::helpinghand::HelpingHand;
 pub use crate::moves::imprison::Imprison;
 pub use crate::moves::ingrain::Ingrain;

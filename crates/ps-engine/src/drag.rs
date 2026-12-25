@@ -10,8 +10,9 @@
 //! Guard Dog, at priority 1, then Ingrain's condition (`moves/ingrain.rs`), at 0, say so
 //! and stop it, without the move failing; the first to stop it ends the event. Commander's
 //! conditions would too, at 2, but aren't ported, so nothing that has them can be on the
-//! field. Showdown asks again just before dragging the target out (`dragIn`), but nothing
-//! can have changed by then.
+//! field. Showdown asks again just before dragging the target out (`dragIn`), once it
+//! has picked who comes in: the target may have taken an ability that stops it since, as
+//! Wandering Spirit's swap after the hit can give it Guard Dog.
 //!
 //! No two ported handlers can tie: a Pokémon has one ability, no item in Champions
 //! answers the event, and Ingrain is the only condition that does, at a priority of its
@@ -146,6 +147,9 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             side: out.side,
             index,
         };
+        if !may_drag_out(battle, out)? {
+            continue;
+        }
         battle.pending.retain(|id| *id != out);
         let shown = battle.pokemon_ref(out);
         send_out::drag(battle, SwitchAction { user: out, target })?;

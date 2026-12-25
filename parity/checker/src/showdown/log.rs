@@ -180,6 +180,7 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Move => "move",
         Tag::Premajor => "premajor",
         Tag::Weak => "weak",
+        Tag::Ability => "ability",
     }
 }
 
@@ -232,6 +233,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Mega => "-mega",
         LineKind::Prepare => "-prepare",
         LineKind::Ability => "-ability",
+        LineKind::EndAbility => "-endability",
         LineKind::Boost => "-boost",
         LineKind::Unboost => "-unboost",
         LineKind::SetBoost => "-setboost",

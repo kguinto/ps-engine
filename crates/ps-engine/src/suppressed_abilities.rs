@@ -1,0 +1,41 @@
+//! Abilities that do nothing for a while: Showdown's `ignoringAbility`, and its
+//! `hasAbility`, which asks it.
+//!
+//! In Champions an ability is suppressed while its holder is under Gastro Acid
+//! (`moves/gastroacid.rs`), unless it can't be suppressed (`cantsuppress`, as Disguise).
+//! Showdown's `hasAbility` is also false for a Pokémon off the field, which only checks
+//! made in place can meet, as the event runner reaches only Pokémon on it. Showdown
+//! leaves a suppressed ability's handlers out of every event but its `End`
+//! (`ability_end.rs`), so the event runner passes it over, as it does an ability a move
+//! ignores (`broken_abilities.rs`), and a new one given to a suppressed Pokémon doesn't
+//! start (`ability_change.rs`). Effects that check for an ability in place, as Guts's
+//! holder isn't weakened by its burn, ask [`Battle::ability_works`], which is Showdown's
+//! `hasAbility`: a move's Mold Breaker doesn't change it, unlike [`Battle::has_ability`].
+//!
+//! Showdown's Neutralizing Gas, and Transform's effect on an ability marked
+//! `notransform`, change this too, and aren't ported; the item Ability Shield isn't in
+//! Champions.
+
+use ps_data::AbilityFlag;
+
+use crate::PokemonId;
+use crate::battle::Battle;
+use crate::moves::gastroacid;
+
+impl Battle<'_> {
+    /// Whether a Pokémon on the field has its ability suppressed: it's under Gastro Acid,
+    /// and the ability can be suppressed.
+    pub(crate) fn ability_suppressed(&self, holder: PokemonId) -> bool {
+        let ability = self.state.pokemon(holder).ability();
+        gastroacid::has(self, holder) && !self.ability_has(ability, AbilityFlag::Cantsuppress)
+    }
+
+    /// Whether a Pokémon has an ability and it isn't suppressed, as Showdown's
+    /// `hasAbility`: it's on the field, and not under Gastro Acid. `id` is the ability's
+    /// id, compared as text.
+    pub(crate) fn ability_works(&self, holder: PokemonId, id: &str) -> bool {
+        self.state.pokemon(holder).ability().as_str() == id
+            && self.state.position(holder).is_some()
+            && !self.ability_suppressed(holder)
+    }
+}
