@@ -74,6 +74,12 @@ fn end(battle: &mut Battle<'_>, _: Bearer, _: Effect) {
 /// Everyone on the field reacts to the weather, fastest first (Showdown's `Weather`
 /// event): a sandstorm hurts each it can, then their abilities and items react, as Solar
 /// Power does in the sun.
+///
+/// Showdown runs it with `eachEvent`, which sorts the Pokémon on the field by recorded
+/// speed with `speedSort`, a sort of Pokémon rather than of handlers, then runs the event
+/// on each in turn. So it's sorted here as Pokémon are, not by the event runner. On one
+/// Pokémon the weather's own handler (sub-order 5) comes before its ability's (7) and
+/// item's (8), which never tie.
 fn react(battle: &mut Battle<'_>, weather: Weather, name: RollId) -> Result<(), StepError> {
     let sand = weather == Weather::Sandstorm;
     let reacting: Vec<_> = battle

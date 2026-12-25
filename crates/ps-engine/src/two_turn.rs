@@ -30,10 +30,11 @@
 //! Gravity brings down a Pokémon in the middle of Bounce (`moves/gravity.rs`).
 //!
 //! A strike stopped before it's used, as by paralysis, ends `twoturnmove`
-//! (`onMoveAborted`), which takes the move's condition with it (`onEnd`). If its user also
-//! has Charge, whose `onMoveAborted` runs at the same time, Showdown shuffles the two:
-//! `t3:p1a:phantomforce:move-aborted:effect-order` settles that. Its order changes nothing
-//! seen, as Charge only ends after an Electric move, but it uses a random number.
+//! (`onMoveAborted`, its hook table's entry for the `MoveAborted` event,
+//! `move_aborted.rs`), which takes the move's condition with it (`onEnd`). If its user
+//! also has Charge, whose `onMoveAborted` runs at the same time, the event runner
+//! settles the tie with `t3:p1a:phantomforce:move-aborted:effect-order`. Its order changes
+//! nothing seen, as Charge only ends after an Electric move, but it uses a random number.
 //!
 //! It also holds the state structs [`Bounce`], [`PhantomForce`] and [`TwoTurnMove`],
 //! which the matching variants of [`Volatile`](crate::conditions::Volatile) wrap.
@@ -43,13 +44,10 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, Volatile};
 use crate::effects::Hooks;
 use crate::invulnerability::{Invulnerability, Reach};
-use crate::moves::charge::Charge;
-use crate::moves::{AttackHooks, charge};
+use crate::move_aborted::MoveAborted;
+use crate::moves::AttackHooks;
 use crate::trace::Bearer;
-use crate::{
-    Arg, ConditionId, Effect, EffectMoment, LineKind, Locked, Moment, MoveId, Pokemon, PokemonId,
-    Position, Question, RollId, Stage, StepError, Tag,
-};
+use crate::{Arg, Effect, LineKind, Locked, MoveId, Pokemon, PokemonId, Position, StepError, Tag};
 use serde::{Deserialize, Serialize};
 
 /// Showdown's id for the condition.
@@ -143,11 +141,21 @@ pub(crate) fn try_move(
 }
 
 /// What `twoturnmove` does at the moments the event runner runs: it locks its holder
-/// into striking with the move it charged (`onLockMove`, `options/lock.rs`).
+/// into striking with the move it charged (`onLockMove`, `options/lock.rs`), and ends,
+/// with the move's own condition, if the strike is stopped before it's used
+/// (`onMoveAborted`, `move_aborted.rs`).
 pub(crate) const EVENTS: Hooks = Hooks {
     lock_move: Some(|state, pokemon| {
         let charging = state.pokemon(pokemon).volatiles().get::<TwoTurnMove>()?;
         Some(Locked::Move(charging.move_id))
+    }),
+    move_aborted: Some(MoveAborted {
+        priority: 0,
+        run: |battle, _, user, _| {
+            battle.remove_condition(At::Volatile(user, ID));
+            remove_own(battle, user);
+            Ok(())
+        },
     }),
     ..Hooks::NONE
 };
@@ -196,58 +204,6 @@ pub(crate) const PHANTOM_FORCE_EVENTS: Hooks = Hooks {
     }),
     ..Hooks::NONE
 };
-
-/// Showdown's `MoveAborted` for a move stopped before it was used: `twoturnmove`'s
-/// handler, which ends the charge, and Charge's, which ends Charge after an Electric move
-/// (`moves/charge.rs`). With both, they're tied, and Showdown shuffles them: the roll
-/// `t3:p1a:phantomforce:move-aborted:effect-order` settles it.
-///
-/// # Errors
-///
-/// If the tie can't be rolled.
-pub(crate) fn move_aborted(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    position: Position,
-    id: MoveId,
-) -> Result<(), StepError> {
-    let volatiles = battle.state.pokemon(user).volatiles();
-    let charging = volatiles.get::<TwoTurnMove>().is_some();
-    let charged = volatiles.get::<Charge>().is_some();
-    let mut order = Vec::new();
-    if charged {
-        order.push((position, Effect::Move(charge::id()).name()));
-    }
-    if charging {
-        let own = Effect::Condition(ConditionId::new(ID).expect("a condition"));
-        order.push((position, own.name()));
-    }
-    if order.len() > 1 {
-        let effect = Effect::Move(id).name();
-        let name = RollId {
-            turn: battle.state.turn(),
-            moment: Moment::Effect(EffectMoment {
-                user: position,
-                effect,
-                target: None,
-                hit: None,
-                stage: Some(Stage::MoveAborted),
-            }),
-            occurrence: battle.next_use(position, effect),
-            question: Question::EffectOrder,
-        };
-        order = battle.dice.effect_order(name, &[order])?.concat();
-    }
-    for (_, effect) in order {
-        if effect.as_str() == ID {
-            battle.remove_condition(At::Volatile(user, ID));
-            remove_own(battle, user);
-        } else {
-            charge::move_aborted(battle, user, id);
-        }
-    }
-    Ok(())
-}
 
 /// Brings a Pokémon down from Bounce, as Gravity does as it starts: both conditions go,
 /// and its move this turn is canceled if it hasn't moved yet. Says whether it was up.

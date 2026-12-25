@@ -22,8 +22,8 @@ mod abilities;
 mod items;
 
 pub use abilities::FlashFire;
+pub(crate) use abilities::drops_side_effects;
 pub(crate) use abilities::{FLASH_FIRE_CONDITION, FLASH_FIRE_EVENTS, flash_fire_took};
-pub(crate) use abilities::{damp_stops, drops_side_effects};
 pub(crate) use items::{halves_a_hit, makes_neutral};
 
 use std::borrow::Cow;
@@ -68,6 +68,20 @@ pub(crate) struct Hooks {
     /// Its holder, or for a move its user, has used a move: Showdown's `onAfterMove`,
     /// run by the event runner (`after_move.rs`), called with the user and the move.
     pub after_move: Option<crate::after_move::AfterMove>,
+    /// Its holder's move was stopped before it was used: Showdown's `onMoveAborted`, run
+    /// by the event runner (`move_aborted.rs`). Called with a [`Bearer`].
+    pub move_aborted: Option<crate::move_aborted::MoveAborted>,
+    /// Its holder is about to use a move, once the log says it was used: Showdown's
+    /// `onTryMove`, run by the event runner (`try_move.rs`), which may stop it. Called
+    /// with a [`Bearer`]. A move's own `onTryMove` is in its attack hooks instead
+    /// (`moves.rs`).
+    pub try_move: Option<crate::try_move::TryMove>,
+    /// Anyone is about to use a move, once the log says it was used: Showdown's
+    /// `onAnyTryMove`, as Damp has, run by the event runner (`try_move.rs`).
+    pub any_try_move: Option<crate::try_move::TryMove>,
+    /// A move is aimed at its holder, once the log says it was used: Showdown's
+    /// `onDeductPP`, run by the event runner (`pp.rs`), which may take more PP.
+    pub deduct_pp: Option<crate::pp::DeductPp>,
     /// A check for effects waiting to act, after each action: Showdown's `onUpdate`.
     pub update: Option<Hook>,
     /// The end of the turn: Showdown's `onResidual`, with its order there.
@@ -471,6 +485,10 @@ impl Hooks {
         any_switch_in: None,
         any_after_move: None,
         after_move: None,
+        move_aborted: None,
+        try_move: None,
+        any_try_move: None,
+        deduct_pp: None,
         update: None,
         residual: None,
         modify_atk: None,
@@ -655,6 +673,13 @@ impl Battle<'_> {
 
 /// Runs one hook of everyone on the field, by priority, then recorded speed, then
 /// sub-order, with ties settled by the roll `name`.
+///
+/// This is Showdown's `eachEvent`, not one `runEvent`: it sorts the Pokémon on the field
+/// by recorded speed with `speedSort`, which the harness names as a sort of Pokémon, and
+/// then runs the event on each in turn. So it's sorted here as Pokémon are, rather than
+/// by the event runner. Each Pokémon's own handlers are its ability's and item's, which
+/// never tie with each other, and every ported hook has priority 0, so sorting them all
+/// together comes to the same order.
 fn run_on_field(
     battle: &mut Battle<'_>,
     name: RollId,

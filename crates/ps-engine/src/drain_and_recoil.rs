@@ -30,6 +30,8 @@ pub(crate) fn recoil(
         return Ok(());
     }
     let data = usable.data;
+    // Showdown's `applyRecoilDamage` checks the move's data directly, not through an
+    // event.
     if data.struggle_recoil == Some(true) {
         crate::moves::struggle::recoil(battle, user);
     } else if data.mind_blown_recoil == Some(true) {
