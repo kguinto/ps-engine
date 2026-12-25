@@ -338,6 +338,9 @@ pub enum Handler {
     /// The effect's holder, or for a move its user, is about to use a move, just before
     /// its `move` line: `onModifyMove`.
     ModifyMove,
+    /// The effect's holder, or for a move its user, is about to use a move, just before
+    /// its `onModifyMove`: `onModifyType`.
+    ModifyType,
     /// The fraction of priority the effect's holder's move gets this turn is worked out:
     /// `onFractionalPriority`.
     FractionalPriority,
@@ -452,6 +455,10 @@ pub enum Handler {
 impl Handler {
     /// Showdown's name for it, such as `onStart`.
     #[must_use]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per handler: a table, which grows with each one ported"
+    )]
     pub const fn showdown_name(self) -> &'static str {
         match self {
             Self::Start => "onStart",
@@ -506,6 +513,7 @@ impl Handler {
             Self::BeforeMove => "onBeforeMove",
             Self::FoeBeforeMove => "onFoeBeforeMove",
             Self::ModifyMove => "onModifyMove",
+            Self::ModifyType => "onModifyType",
             Self::FractionalPriority => "onFractionalPriority",
             Self::ModifyPriority => "onModifyPriority",
             Self::TryImmunity => "onTryImmunity",

@@ -3,15 +3,18 @@
 //!
 //! Each of the target's types is taken in turn: the type chart gives the move's
 //! effectiveness against it in steps, 1 for super effective and -1 for resisted, which
-//! the target's effects can change (`onEffectiveness`), as Iron Ball makes a Ground move
-//! neutral against a Flying type and Disguise makes every hit neutral. The steps for each
+//! the move's own code can change first (`onEffectiveness`), as Freeze-Dry makes itself
+//! super effective against Water and Flying Press adds Flying's effectiveness to its
+//! own, and then the target's effects, as Iron Ball makes a Ground move neutral against
+//! a Flying type and Disguise makes every hit neutral. The steps for each
 //! type are added up and kept between -6 and 6. A typeless move, as Struggle, is
 //! neutral against every type, but the effects are still asked.
 //!
 //! Showdown runs the event once for each type, through the event runner
 //! (`event_runner.rs`), and stops asking once a handler makes it 0. It asks the target's
 //! own handlers; its allies', foes' and everyone's would be asked too, but no effect in
-//! Champions has one, and the move's own (`singleEvent`), which no ported move has. The
+//! Champions has one. The move's own handler runs alone before them, with `singleEvent`
+//! ([`Battle::run_single_event`]), from its hook table (`moves::events`). The
 //! target's handlers can't tie with each other, as only one Pokémon's effects are asked
 //! and no two of its ported effects with one have the same sub-order, so the harness has
 //! no name for a tie there and the engine rolls none ([`Battle::run_untied_event`]).
@@ -25,8 +28,10 @@ use std::ops::ControlFlow;
 use super::Hit;
 use crate::battle::Battle;
 use crate::event_runner;
+use crate::moves;
+use crate::trace::Bearer;
 use crate::type_chart;
-use crate::{Handler, PokemonId, StepError, TypeName};
+use crate::{Effect, Handler, PokemonId, StepError, TypeName};
 
 /// How an effect changes a move's effectiveness against one of its holder's types, and
 /// its priority: higher goes first.
@@ -52,6 +57,13 @@ pub(crate) fn effectiveness(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<i8
         let mut steps = hit.kind().map_or(0, |kind| {
             type_chart::effectiveness(battle.patch, kind, &[defending])
         });
+        if let Some(own) = moves::events(hit.usable.id).effectiveness {
+            let effect = Effect::Move(hit.usable.id);
+            let holder = Bearer::Pokemon(hit.target);
+            steps = battle.run_single_event(effect, holder, Handler::Effectiveness, |battle| {
+                Ok((own.run)(battle, hit.target, defending, hit, steps).unwrap_or(steps))
+            })?;
+        }
         let found = event_runner::on_pokemon(battle, hit.target, Handler::Effectiveness, |hooks| {
             hooks.effectiveness.map(|hook| (hook.priority, hook.run))
         });

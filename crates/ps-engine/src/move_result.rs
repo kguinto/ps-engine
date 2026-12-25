@@ -1,25 +1,52 @@
-//! Whether a Pokémon's move worked, as a move is used (`use_move.rs`).
+//! How a Pokémon's move went, as a move is used (`use_move.rs`): Showdown's
+//! `moveThisTurnResult`, kept as a [`MoveResult`] (`turn_history.rs`), which becomes last
+//! turn's as the next starts (`next_turn.rs`), for Stomping Tantrum and Metronome.
 //!
-//! Showdown keeps whether a Pokémon's move this turn worked (`moveThisTurnResult`), and
-//! keeps it as last turn's at the start of the next (`moveLastTurnResult`, rolled over in
-//! `Pokemon::end_turn_on_field`). Only whether it's truthy matters to what's ported, so
-//! the engine keeps a yes or no. A move counts as not working from when its user starts
-//! to use it, so one stopped before it's used, as by sleep, a flinch, confusion or
-//! paralysis (`move_checks.rs`), or by its own check, as Rest's, didn't work, and as having
-//! worked once it reaches a target. One that reaches none, as one Protect blocks, didn't
-//! work either: Showdown gives it `null`. Showdown is finer for a status move that fails
-//! after reaching its target, but only Metronome asks, and its count only matters for an
-//! attack.
+//! A move counts as failed from when its user starts to use it, so one stopped before
+//! it's used, as by sleep, a flinch, confusion or paralysis (`move_checks.rs`), one with
+//! no PP or no target, one Damp stops, and one that fails its own check, as Rest's, or
+//! isn't ready to hit, as Protect used again, failed. Recharging, and a move such as
+//! Bounce spending the turn charging, are skipped instead (Showdown's `null`).
+//!
+//! Once the steps of a hit are done (`hit_steps.rs`), a move that reached none of its
+//! targets failed if any step said so for one, by a miss, a dodge or an immunity, and is
+//! skipped if not, as when Protect blocked it, whose `onTryHit` gives Showdown's
+//! `NOT_FAIL`. An attack that reached a target worked if its first hit affected one
+//! (`attack.rs`), and failed if not. A move that does something instead of hitting, as
+//! Future Sight does, worked unless that failed. A status move that reached a target is
+//! counted by Showdown by what it did, which isn't worked out yet: it's
+//! [`MoveResult::StatusMoveReached`], and Stomping Tantrum stops after it.
 
-use crate::PokemonId;
 use crate::battle::Battle;
+use crate::{MoveResult, PokemonId};
 
-/// A Pokémon starts using a move, which hasn't worked yet.
+/// A Pokémon starts using a move, which counts as failed until it gets further.
 pub(crate) fn begin(battle: &mut Battle<'_>, user: PokemonId) {
-    battle.write_move_worked_this_turn(user, false);
+    battle.write_move_result(user, MoveResult::Failed);
 }
 
-/// The move has reached its targets, or none: it worked if it reached any.
-pub(crate) fn finish(battle: &mut Battle<'_>, user: PokemonId, reached_any: bool) {
-    battle.write_move_worked_this_turn(user, reached_any);
+/// The move has got as far as it will: it went as `result` says.
+pub(crate) fn finish(battle: &mut Battle<'_>, user: PokemonId, result: MoveResult) {
+    battle.write_move_result(user, result);
+}
+
+/// How a move that reached none of its targets went: it failed if a step failed at any
+/// of them, and is skipped if not, as when Protect blocked it.
+pub(crate) const fn reached_none(failed_somewhere: bool) -> MoveResult {
+    if failed_somewhere {
+        MoveResult::Failed
+    } else {
+        MoveResult::Skipped
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reaching_nobody_fails_only_if_a_step_failed() {
+        assert_eq!(reached_none(true), MoveResult::Failed);
+        assert_eq!(reached_none(false), MoveResult::Skipped);
+    }
 }

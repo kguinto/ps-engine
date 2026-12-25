@@ -127,8 +127,9 @@ pub(crate) struct Hooks {
     /// Its holder has just flinched, after its `cant` line: Showdown's `onFlinch`, run by
     /// the event runner (`conditions/flinch.rs`).
     pub flinch: Option<Hook>,
-    /// A move's effectiveness against one of its holder's types is worked out: Showdown's
-    /// `onEffectiveness`, which can change it (`damage/effectiveness.rs`).
+    /// A move's effectiveness against one of its holder's types is worked out, or for a
+    /// move, its own against one of its target's: Showdown's `onEffectiveness`, which can
+    /// change it (`damage/effectiveness.rs`).
     pub effectiveness: Option<crate::damage::Effectiveness>,
     /// A move with an accuracy is aimed at its holder, or anyone for the field's:
     /// Showdown's `onModifyAccuracy`, run by the event runner (`accuracy.rs`). Called with a
@@ -265,6 +266,10 @@ pub(crate) struct Hooks {
     /// line: Showdown's `onModifyMove`, run by the event runner (`modify_move.rs`), for
     /// the handlers ported there, which may change the move. Called with a [`Bearer`].
     pub modify_move: Option<crate::modify_move::ModifyMove>,
+    /// Its holder, or for a move its user, is about to use a move, just before its
+    /// `onModifyMove`: Showdown's `onModifyType`, run by the event runner
+    /// (`modify_type.rs`), which may change the move's type.
+    pub modify_type: Option<crate::modify_type::ModifyType>,
     /// Anyone's move has its accuracy checked: Showdown's `onAnyAccuracy`, run by the event
     /// runner (`accuracy.rs`). Called with a [`Bearer`].
     pub any_accuracy: Option<crate::accuracy::AccuracyCheck>,
@@ -401,6 +406,7 @@ impl Hooks {
         before_move: None,
         foe_before_move: None,
         modify_move: None,
+        modify_type: None,
         any_accuracy: None,
         source_accuracy: None,
         invulnerability: None,

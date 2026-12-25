@@ -7,6 +7,7 @@
 
 mod absorb;
 mod adaptability;
+mod aerilate;
 mod aftermath;
 mod analytic;
 mod angerpoint;
@@ -27,6 +28,7 @@ mod cursedbody;
 mod damp;
 mod defiant;
 mod disguise;
+mod dragonize;
 mod dragonsmaw;
 mod drizzle;
 mod drought;
@@ -51,6 +53,7 @@ mod guts;
 mod healer;
 mod heatproof;
 mod hugepower;
+mod hungerswitch;
 mod hustle;
 mod hypercutter;
 mod icebody;
@@ -66,6 +69,7 @@ mod justified;
 mod keeneye;
 mod lightningrod;
 mod limber;
+mod liquidvoice;
 mod longreach;
 mod magmaarmor;
 mod marvelscale;
@@ -79,6 +83,7 @@ mod moody;
 mod multiscale;
 mod mummy;
 mod noguard;
+mod normal_type_change;
 mod oblivious;
 mod one_status;
 mod overgrow;
@@ -86,6 +91,7 @@ mod owntempo;
 mod parentalbond;
 mod pickpocket;
 mod pickup;
+mod pixilate;
 mod plus;
 mod poisonheal;
 mod poisonpoint;
@@ -101,6 +107,7 @@ mod raise_when_hit;
 mod rattled;
 mod receiver;
 mod reckless;
+mod refrigerate;
 mod ripen;
 mod rivalry;
 mod rockhead;
@@ -193,6 +200,7 @@ use super::Hooks;
 pub(super) fn hooks(id: &str) -> Option<Hooks> {
     Some(match id {
         "adaptability" => adaptability::HOOKS,
+        "aerilate" => aerilate::HOOKS,
         "aftermath" => aftermath::HOOKS,
         "analytic" => analytic::HOOKS,
         "angerpoint" => angerpoint::HOOKS,
@@ -212,6 +220,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "damp" => damp::HOOKS,
         "defiant" => defiant::HOOKS,
         "disguise" => disguise::HOOKS,
+        "dragonize" => dragonize::HOOKS,
         "dragonsmaw" => dragonsmaw::HOOKS,
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
@@ -236,6 +245,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "healer" => healer::HOOKS,
         "heatproof" => heatproof::HOOKS,
         "hugepower" => hugepower::HOOKS,
+        "hungerswitch" => hungerswitch::HOOKS,
         "hustle" => hustle::HOOKS,
         "hypercutter" => hypercutter::HOOKS,
         "icebody" => icebody::HOOKS,
@@ -251,6 +261,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "keeneye" => keeneye::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "limber" => limber::HOOKS,
+        "liquidvoice" => liquidvoice::HOOKS,
         "longreach" => longreach::HOOKS,
         "magmaarmor" => magmaarmor::HOOKS,
         "marvelscale" => marvelscale::HOOKS,
@@ -269,6 +280,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "parentalbond" => parentalbond::HOOKS,
         "pickpocket" => pickpocket::HOOKS,
         "pickup" => pickup::HOOKS,
+        "pixilate" => pixilate::HOOKS,
         "plus" => plus::HOOKS,
         "poisonheal" => poisonheal::HOOKS,
         "poisonpoint" => poisonpoint::HOOKS,
@@ -283,6 +295,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "rattled" => rattled::HOOKS,
         "receiver" => receiver::HOOKS,
         "reckless" => reckless::HOOKS,
+        "refrigerate" => refrigerate::HOOKS,
         "ripen" => ripen::HOOKS,
         "rivalry" => rivalry::HOOKS,
         "rockhead" => rockhead::HOOKS,

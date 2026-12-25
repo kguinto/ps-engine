@@ -1,10 +1,11 @@
 //! A move as it's being used: [`Usable`], its data and hooks, with the marks that
-//! `onModifyMove` and `onPrepareHit` handlers can change for that use, as Showdown's
-//! active move carries them: its type, which immunities it ignores, whether it ignores
+//! `onModifyType`, `onModifyMove` and `onPrepareHit` handlers can change for that use, as
+//! Showdown's active move carries them: its type, which ability changed it to power it
+//! up, which immunities it ignores, whether it ignores
 //! evasion or makes contact, how many times it hits and whether it checks accuracy for
 //! each hit. [`usable`] makes one from the data, if the engine can use the move: one
 //! with code in Showdown only if it's ported, and only with data the engine acts on.
-//! Effects change it as it's used (`modify_move.rs`, `prepare_hit.rs`).
+//! Effects change it as it's used (`modify_type.rs`, `modify_move.rs`, `prepare_hit.rs`).
 
 use std::borrow::Cow;
 
@@ -12,7 +13,7 @@ use ps_data::{Move, MoveCategory, MultiHit, SecondaryEffect};
 
 use super::{AttackHooks, MoveHooks, attack_hooks, hooks, struggle};
 use crate::battle::Battle;
-use crate::{Effect, MoveId, MoveTarget, StepError, TypeName};
+use crate::{AbilityId, Effect, MoveId, MoveTarget, StepError, TypeName};
 
 /// A move the engine can use: its data, and what it does beyond that.
 #[expect(
@@ -27,8 +28,13 @@ pub(crate) struct Usable {
     pub attack: Option<AttackHooks>,
     /// Its type, or `None` for Struggle, which Showdown makes typeless (`???`): it gets no
     /// same-type bonus, every type takes it normally, and nothing that acts on a type acts
-    /// on it.
+    /// on it. `onModifyType` handlers can change it (`modify_type.rs`), and everything
+    /// that reads the move's type reads it here.
     pub kind: Option<TypeName>,
+    /// The ability that changed its type and powers it up for that, as Pixilate does to
+    /// a Normal move: Showdown's `typeChangerBoosted`, which the ability's `onBasePower`
+    /// checks.
+    pub type_changer: Option<AbilityId>,
     /// Which types the target's types can't make it immune to: Showdown's
     /// `ignoreImmunity`, from its data, which `onModifyMove` handlers such as Scrappy's
     /// can change (`modify_move.rs`). Future Sight ignores them as it's used, but not as
@@ -171,6 +177,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         hooks,
         attack: attack_hooks,
         kind: (!struggle::is(id)).then_some(data.r#type),
+        type_changer: None,
         // Showdown fills it in as it loads the move, so Scrappy finds a status move's
         // already ignoring every type's.
         ignored_immunity: if data

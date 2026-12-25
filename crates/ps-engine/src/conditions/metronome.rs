@@ -79,7 +79,7 @@ fn try_move(
     let same = state.last_move == Some(usable.id);
     // The strike of a two-turn move counts even though its charge didn't work: from 1 if
     // the move before it was another.
-    let num_consecutive = if same && pokemon.move_worked_last_turn() {
+    let num_consecutive = if same && pokemon.turn_history().move_last_turn.worked() {
         state.num_consecutive.saturating_add(1)
     } else if pokemon.volatiles().get::<TwoTurnMove>().is_some() {
         if same {

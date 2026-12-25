@@ -91,14 +91,21 @@ fn slots(slots: &[SlotChoice]) -> SideChoice {
 }
 
 /// Red's Snorlax uses Memento and faints, and is replaced by the third. Next turn, Red's
-/// Pawmot, the fastest, uses Revival Blessing.
+/// Pawmot, the fastest, uses Revival Blessing from the right slot.
 fn after_revival_blessing() -> BattleState {
+    revival_blessing_from(Slot::B)
+}
+
+/// As `after_revival_blessing`, with Pawmot in `slot` and the Snorlax that faints beside it.
+fn revival_blessing_from(slot: Slot) -> BattleState {
+    let snorlax = set("snorlax", &["memento"]);
+    let pawmot = set("pawmot", &["nastyplot", "revivalblessing"]);
+    let (left, right) = match slot {
+        Slot::A => (pawmot, snorlax),
+        Slot::B => (snorlax, pawmot),
+    };
     let state = started(
-        vec![
-            set("snorlax", &["memento"]),
-            set("pawmot", &["nastyplot", "revivalblessing"]),
-            set("snorlax", &["nastyplot"]),
-        ],
+        vec![left, right, set("snorlax", &["nastyplot"])],
         vec![
             set("snorlax", &["nastyplot"]),
             set("snorlax", &["nastyplot"]),
@@ -108,7 +115,10 @@ fn after_revival_blessing() -> BattleState {
     let turn = step(
         &state,
         &Choices {
-            p1: Some(slots(&[aimed(Some(Position::P2A)), aimed(None)])),
+            p1: Some(slots(&match slot {
+                Slot::A => [aimed(None), aimed(Some(Position::P2A))],
+                Slot::B => [aimed(Some(Position::P2A)), aimed(None)],
+            })),
             p2: both.clone(),
         },
         Rolls::likeliest(),
@@ -131,7 +141,10 @@ fn after_revival_blessing() -> BattleState {
     step(
         &replaced.state,
         &Choices {
-            p1: Some(slots(&[aimed(None), revival])),
+            p1: Some(slots(&match slot {
+                Slot::A => [revival, aimed(None)],
+                Slot::B => [aimed(None), revival],
+            })),
             p2: both,
         },
         Rolls::likeliest(),
@@ -241,4 +254,97 @@ fn a_revival_does_not_lower_the_count_of_fainted_pokemon() {
     .unwrap();
     assert!(rest.state.pokemon(red(0)).hp() > 0);
     assert_eq!(rest.state.side(SideId::P1).total_fainted(), 1);
+}
+
+/// What the engine makes of Red's choice after Revival Blessing from the right slot.
+fn answer(choice: &[SlotChoice]) -> Result<StepOutput, StepError> {
+    step(
+        &after_revival_blessing(),
+        &Choices {
+            p1: Some(slots(choice)),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .map_err(|stopped| stopped.error)
+}
+
+#[test]
+fn the_slot_not_asked_can_pass_before_the_revival() {
+    use SlotChoice::{Default, Pass, Switch};
+    for choice in [
+        &[Pass, Switch(2)][..],
+        &[Pass, Default],
+        &[Switch(2), Default],
+    ] {
+        let rest = answer(choice).unwrap_or_else(|error| panic!("{choice:?}: {error:?}"));
+        assert!(rest.state.pokemon(red(0)).hp() > 0, "{choice:?}");
+    }
+}
+
+#[test]
+fn nothing_but_a_pass_can_follow_the_revival_and_it_has_to_come() {
+    use SlotChoice::{Default, Pass, Switch};
+    // The right slot is the last, so a choice after it is one too many; a pass for
+    // the left slot alone revives no one.
+    for choice in [
+        &[Switch(2), Pass][..],
+        &[Switch(2), Switch(2)],
+        &[Default, Pass],
+        &[Pass],
+        &[Pass, Pass, Pass],
+    ] {
+        assert!(
+            matches!(answer(choice), Err(StepError::InvalidChoice(_))),
+            "{choice:?}"
+        );
+    }
+}
+
+#[test]
+fn passing_on_the_revival_is_not_supported() {
+    // Red has no one on the bench, so Showdown lets the right slot pass, and the
+    // revival waits.
+    assert!(matches!(
+        answer(&[SlotChoice::Pass, SlotChoice::Pass]),
+        Err(StepError::Unported(_))
+    ));
+}
+
+#[test]
+fn from_the_left_slot_the_right_can_pass_after_the_revival() {
+    use SlotChoice::{Default, Pass, Switch};
+    let state = revival_blessing_from(Slot::A);
+    assert_eq!(state.reviving(), Some(Position::P1A));
+    let answer = |choice: &[SlotChoice]| {
+        step(
+            &state,
+            &Choices {
+                p1: Some(slots(choice)),
+                p2: None,
+            },
+            Rolls::likeliest(),
+        )
+        .map_err(|stopped| stopped.error)
+    };
+    // The Snorlax that fainted is third in the lineup, and second in the team.
+    for choice in [
+        &[Switch(2), Pass][..],
+        &[Switch(2)],
+        &[Default],
+        &[Switch(2), Default],
+    ] {
+        let rest = answer(choice).unwrap_or_else(|error| panic!("{choice:?}: {error:?}"));
+        assert!(rest.state.pokemon(red(1)).hp() > 0, "{choice:?}");
+    }
+    for choice in [
+        &[Pass, Switch(2)][..],
+        &[Default, Pass],
+        &[Switch(2), Switch(2)],
+    ] {
+        assert!(
+            matches!(answer(choice), Err(StepError::InvalidChoice(_))),
+            "{choice:?}"
+        );
+    }
 }

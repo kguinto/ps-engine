@@ -25,6 +25,11 @@
 //! miss is written as `-miss`; a move aimed at one Pokémon also gets `[miss]` on its
 //! `move` line. Last, a move such as Feint ends its targets' Protect.
 //!
+//! Besides the targets reached, the steps say whether any of them failed at a target it
+//! didn't reach. Every stop is Showdown's `false` except Protect's, whose `onTryHit`
+//! gives `NOT_FAIL`, so a move that reaches nobody fails, or is only skipped when Protect
+//! alone stopped it (`move_result.rs`).
+//!
 //! While Dragon Darts is to hit each of two targets once, a miss, a dodge, Protect or a
 //! type immunity stops it at one of them without saying so, and it then hits the other
 //! twice (`smart_target.rs`).
@@ -37,7 +42,7 @@ use crate::conditions::{At, Protect};
 use crate::effects;
 use crate::hit_immunity;
 use crate::invulnerability;
-use crate::moves::Usable;
+use crate::moves::{self, Usable};
 use crate::try_hit;
 use crate::{Arg, Effect, LineKind, PokemonId, RollId, StepError, Tag, TypeName};
 
@@ -62,6 +67,15 @@ fn dodges(
     invulnerability::dodges(battle, usable.id, user, target)
 }
 
+/// The targets a move reaches, and whether a step failed at any of the others.
+pub(crate) struct Reached {
+    /// The targets it reaches, in order.
+    pub targets: Vec<PokemonId>,
+    /// Whether a step failed at any target it didn't reach: Showdown's `false`, from all
+    /// but Protect, whose `onTryHit` gives `NOT_FAIL` (`move_result.rs`).
+    pub failed_somewhere: bool,
+}
+
 /// The targets the move reaches, in order, writing why it didn't reach the others.
 /// `name` names the accuracy roll for a target. `smart` says whether the move is to hit
 /// each of its targets once, as Dragon Darts can, and is turned off once a step stops it
@@ -78,7 +92,8 @@ pub(crate) fn reached(
     spread: bool,
     smart: &mut bool,
     name: impl Fn(&Battle<'_>, PokemonId) -> RollId,
-) -> Result<Vec<PokemonId>, StepError> {
+) -> Result<Reached, StepError> {
+    let aimed = targets.len();
     let mut in_reach = Vec::new();
     for &target in targets {
         if dodges(battle, usable, user, target)? {
@@ -92,9 +107,11 @@ pub(crate) fn reached(
     let mut tried = Vec::new();
     // Once Flash Fire takes the move, it can't miss any other target.
     let mut sure = false;
+    let mut protected = 0;
     for (&target, stopped_by) in targets.iter().zip(stopped_by) {
         match stopped_by {
             None => tried.push(target),
+            Some(effect) if moves::protect::blocked(effect) => protected += 1,
             // A Pokémon has one ability, so one that stopped the move is Flash Fire if
             // it has it.
             Some(Effect::Ability(_)) => {
@@ -151,7 +168,11 @@ pub(crate) fn reached(
     if usable.data.breaks_protect == Some(true) {
         break_protection(battle, usable, &reached)?;
     }
-    Ok(reached)
+    let failed_somewhere = reached.len() + protected < aimed;
+    Ok(Reached {
+        targets: reached,
+        failed_somewhere,
+    })
 }
 
 /// Writes that the move missed a target: `[miss]` on its `move` line, unless it's a
