@@ -533,16 +533,18 @@ export class Names {
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
-        // and the engine's event runner settles TryEatItem's, BeforeMove's, AfterMove's,
-        // SetStatus's and TryAddVolatile's by effect as well.
+        // and the engine's event runner settles TryEatItem's, BeforeMove's, MoveAborted's,
+        // AfterMove's, AfterUseItem's, SetStatus's and TryAddVolatile's by effect as well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
           name.endsWith(':before-move:effect-order') ||
+          name.endsWith(':move-aborted:effect-order') ||
           name.endsWith(':after-move:effect-order') ||
           event === 'Damage' ||
           event === 'DisableMove' ||
           event === 'TryEatItem' ||
+          event === 'AfterUseItem' ||
           event in STARTING_STAGES ||
           event in TRAP_MOMENTS;
         const named = positioned(handlers, groups);

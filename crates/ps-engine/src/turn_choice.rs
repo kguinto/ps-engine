@@ -324,7 +324,8 @@ fn read_slot(
     })
 }
 
-/// Using Struggle.
+/// Using Struggle, which Showdown's `chooseMove` chooses directly when no move can be,
+/// not through an event.
 fn struggle(user: PokemonId) -> MoveAction {
     MoveAction {
         user,

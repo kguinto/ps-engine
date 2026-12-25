@@ -3,7 +3,8 @@
 //! does. The item starts it as its holder comes in (`effects/items/metronome.rs`); it
 //! goes when the holder leaves the field, saying nothing.
 //!
-//! As its holder tries to use a move (Showdown's `TryMove`, priority -2), it counts: one
+//! As its holder tries to use a move (Showdown's `onTryMove`, priority -2, its hook
+//! table's entry for the `TryMove` event, `try_move.rs`), it counts: one
 //! more if the move is the one used last and that one worked last turn, and otherwise
 //! back to 0. If the holder no longer has the item, the condition goes instead. A move
 //! that calls another doesn't count; none is ported. A two-turn move's charge doesn't
@@ -15,7 +16,7 @@
 //! by the count, from 0 to 5 or more.
 //!
 //! Showdown's `TryMove` has other handlers that go first, such as Damp's, which can stop
-//! the move before Metronome counts (`move_result.rs` asks it first).
+//! the move before Metronome counts.
 //!
 //! It also holds the state struct [`Metronome`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -28,8 +29,9 @@ use crate::damage::{Hit, Landed};
 use crate::effects::{Hooks, ModifierResult, ModifyDamage};
 use crate::moves::Usable;
 use crate::trace::Bearer;
+use crate::try_move::TryMove;
 use crate::two_turn::TwoTurnMove;
-use crate::{ItemId, MoveId, PokemonId};
+use crate::{ItemId, MoveId, PokemonId, StepError};
 use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond counting and strengthening attacks.
@@ -53,17 +55,27 @@ pub(crate) fn item() -> ItemId {
 }
 
 /// Counts a move its holder is trying to use: Showdown's `onTryMove` for the condition.
-pub(crate) fn try_move(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable) {
+/// It never stops the move.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every handler in the event runner can stop the battle"
+)]
+fn try_move(
+    battle: &mut Battle<'_>,
+    _: Bearer,
+    user: PokemonId,
+    usable: &Usable,
+) -> Result<bool, StepError> {
     let pokemon = battle.state.pokemon(user);
     let Some(&state) = pokemon.volatiles().get::<Metronome>() else {
-        return;
+        return Ok(true);
     };
     if pokemon.item() != Some(item()) {
         battle.remove_condition(At::Volatile(user, "metronome"));
-        return;
+        return Ok(true);
     }
     if usable.data.calls_move == Some(true) {
-        return;
+        return Ok(true);
     }
     let same = state.last_move == Some(usable.id);
     // The strike of a two-turn move counts even though its charge didn't work: from 1 if
@@ -86,11 +98,16 @@ pub(crate) fn try_move(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable
     if counted != state {
         battle.change_volatile(user, Volatile::Metronome(counted));
     }
+    Ok(true)
 }
 
-/// What the condition does to its holder's attacks: one of the final modifiers to
-/// damage, at priority 0.
+/// What the condition does: it counts its holder's moves as they're tried, and makes its
+/// attacks one of the final modifiers to damage, at priority 0.
 pub(crate) const EVENTS: Hooks = Hooks {
+    try_move: Some(TryMove {
+        priority: -2,
+        run: try_move,
+    }),
     modify_damage: Some(ModifyDamage {
         priority: 0,
         run: boost,

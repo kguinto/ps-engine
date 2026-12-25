@@ -205,6 +205,10 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
 /// conditions are alone in their steps, or in order of their sub-orders (Trick Room's 1,
 /// then the terrain's 7), and the conditions on a Pokémon that run out do nothing else,
 /// so their order doesn't matter.
+///
+/// This is Showdown's `fieldEvent('Residual')`, which collects and sorts these handlers
+/// itself with `speedSort`, step by step, rather than through `runEvent`, so it isn't
+/// the event runner's to sort.
 fn order(
     battle: &mut Battle<'_>,
     here: Vec<Waiting>,

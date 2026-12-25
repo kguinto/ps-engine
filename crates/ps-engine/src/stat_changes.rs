@@ -113,7 +113,8 @@ impl Battle<'_> {
             if change != 0 {
                 success = true;
                 match effect {
-                    // Showdown names the stage the stat ends at, whatever the change.
+                    // Showdown names the stage the stat ends at, whatever the change,
+                    // checking for Belly Drum by its id in `boost`, not through an event.
                     Effect::Move(_) if crate::moves::bellydrum::sets_boost(effect) => {
                         let args = vec![
                             self.pokemon_arg(target),

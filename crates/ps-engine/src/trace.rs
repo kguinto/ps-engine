@@ -247,8 +247,13 @@ pub enum Handler {
     SideResidual,
     /// A move checks whether it can hit: `onTryHit`.
     TryHit,
-    /// A move is about to be used, after its `move` line: the move's own `onTryMove`.
+    /// A move is about to be used, after its `move` line: `onTryMove`, the move's own or
+    /// its user's effects'.
     TryMove,
+    /// The effect's holder had its move stopped before it was used: `onMoveAborted`.
+    MoveAborted,
+    /// A move aimed at the effect's holder takes its PP: `onDeductPP`.
+    DeductPp,
     /// A move checks whether the effect's holder is out of its reach: `onInvulnerability`.
     Invulnerability,
     /// A move checks whether anyone is out of its reach: `onAnyInvulnerability`.
@@ -411,6 +416,8 @@ impl Handler {
             Self::AnyAfterMove => "onAnyAfterMove",
             Self::AnyTryMove => "onAnyTryMove",
             Self::TryMove => "onTryMove",
+            Self::MoveAborted => "onMoveAborted",
+            Self::DeductPp => "onDeductPP",
             Self::Invulnerability => "onInvulnerability",
             Self::AnyInvulnerability => "onAnyInvulnerability",
             Self::AfterMove => "onAfterMove",

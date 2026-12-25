@@ -8,8 +8,8 @@
 //! Balloon pops instead ([`Battle::pop_item`]), which doesn't make it the last item its
 //! holder used. Either way Showdown then runs `AfterUseItem` on the holder and its allies
 //! on the field, where Symbiosis gives its holder's item to the ally that lost one
-//! ([`Battle::give_item`]). Showdown sorts that event's handlers by speed and breaks ties
-//! at random, which the engine names after the item and its user
+//! ([`Battle::give_item`]). That event runs through the event runner, which breaks ties
+//! with a roll named after the item and its user
 //! (`t3:p2a:airballoon:after-use-item:effect-order`). Only an ability that gives items has
 //! one. The order of two holders of it side by side matters: if the ally's goes first, the
 //! user's own then takes the item it was just given and gives it back to itself, starting
@@ -36,7 +36,6 @@ use crate::Handler;
 use crate::battle::Battle;
 use crate::effects::{self, Hooks};
 use crate::event_runner;
-use crate::speed::{Precedence, Ranked};
 use crate::trace::Bearer;
 use crate::{
     Arg, Effect, EffectMoment, ItemId, LineKind, Moment, MoveId, PokemonId, Question, Stage,
@@ -225,10 +224,11 @@ impl Battle<'_> {
     }
 
     /// Showdown's `AfterUseItem`: the effects of a Pokémon that has just lost `item`, and
-    /// of its allies on the field, that act on it. They go by recorded speed, then
-    /// abilities before items, with ties settled by the roll
+    /// of its allies on the field with HP left, that act on it (`onAllyAfterUseItem`),
+    /// run by the event runner, with ties settled by the roll
     /// `…:<position>:<item>:after-use-item:effect-order`, counted each time this comes
-    /// up. Showdown runs it only while the Pokémon is on the field.
+    /// up. Showdown runs it only while the Pokémon is on the field. No side's or field's
+    /// condition in Champions acts then.
     fn after_use_item(&mut self, user: PokemonId, item: ItemId) -> Result<(), StepError> {
         let Some(at) = self.state.position(user) else {
             return Ok(());
@@ -241,54 +241,26 @@ impl Battle<'_> {
             stage: Some(Stage::AfterUseItem),
         });
         let name = self.count_at(moment, Question::EffectOrder);
-        let mut found: Vec<_> = self
-            .state
-            .active()
-            .into_iter()
-            .filter(|(_, id)| id.side == user.side && self.state.pokemon(*id).hp() > 0)
-            .flat_map(|(position, holder)| {
-                effects::of(self, holder)
-                    .into_iter()
-                    .filter_map(move |(effect, hooks)| {
-                        hooks
-                            .ally_after_use_item
-                            .map(|hook| (position, holder, effect, hook))
-                    })
-            })
-            .collect();
-        if found.is_empty() {
-            return Ok(());
-        }
-        found.sort_by_key(|(position, holder, effect, _)| {
-            (self.precedence_of(*holder, *effect), *position)
-        });
-        let ranked: Vec<Ranked> = found
-            .iter()
-            .map(|&(position, holder, effect, _)| {
-                Ranked::new(self.precedence_of(holder, effect), position).of(effect)
-            })
-            .collect();
-        let order = self.speed_sort(ranked, name)?;
-        // A holder with two such effects is in the order twice: each time, its next one
-        // acts.
-        let mut done = vec![false; found.len()];
-        for position in order {
-            let next = (0..found.len()).find(|&i| !done[i] && found[i].0 == position);
-            let Some(i) = next else { continue };
-            done[i] = true;
-            let (_, holder, effect, hook) = found[i];
-            if effects::still_has(self, holder, effect) {
-                self.trace_handler(effect, Bearer::Pokemon(holder), Handler::AllyAfterUseItem);
-                hook(self, holder, user)?;
+        let mut found = Vec::new();
+        for (_, holder) in self.state.active() {
+            if holder.side != user.side || self.state.pokemon(holder).hp() == 0 {
+                continue;
             }
+            // No effect in Champions gives the event a priority.
+            let hook = |hooks: &Hooks| hooks.ally_after_use_item.map(|hook| (0, hook));
+            found.extend(event_runner::on_pokemon(
+                self,
+                holder,
+                Handler::AllyAfterUseItem,
+                hook,
+            ));
         }
-        Ok(())
-    }
-
-    /// Where a holder's effect goes in [`Battle::after_use_item`]'s order.
-    fn precedence_of(&self, holder: PokemonId, effect: Effect) -> Precedence {
-        let speed = self.state.pokemon(holder).recorded_speed();
-        Precedence::speed(speed).sub_order(effects::sub_order(effect))
+        self.run_event(name, found, |battle, handler| {
+            if let Some(holder) = handler.pokemon() {
+                (handler.hook)(battle, holder, user)?;
+            }
+            Ok(ControlFlow::Continue(()))
+        })
     }
 
     /// Gives a Pokémon's item to another, as Symbiosis does with Showdown's `takeItem` and

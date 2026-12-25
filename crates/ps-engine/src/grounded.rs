@@ -32,6 +32,8 @@ impl Battle<'_> {
     /// Whether a Pokémon is on the ground, and if not, why.
     pub(crate) fn grounded(&self, id: PokemonId) -> Grounded {
         let pokemon = self.state.pokemon(id);
+        // Showdown's `isGrounded` checks for Gravity and Ingrain directly, not through an
+        // event.
         if crate::moves::gravity::on(self)
             || ingrain::has(self, id)
             || pokemon.item() == ItemId::new("ironball")

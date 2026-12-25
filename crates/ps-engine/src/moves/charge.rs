@@ -8,7 +8,8 @@
 //! (`damage/base_power.rs`). It ends, saying `-end|p1a: Jolteon|Charge|[silent]`, once
 //! its holder has used an Electric move other than Charge (Showdown's `onAfterMove`,
 //! its hook table's entry for the `AfterMove` event, `after_move.rs`), or had one stopped
-//! before it was used (`onMoveAborted`, `two_turn.rs`). Otherwise it lasts while its
+//! before it was used (`onMoveAborted`, its entry for the `MoveAborted` event,
+//! `move_aborted.rs`). Otherwise it lasts while its
 //! holder is on the field.
 //!
 //! Electromorphosis and Wind Power start it too, and say so differently; neither is
@@ -24,6 +25,7 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, Volatile};
 use crate::effects::{BasePower, Hooks};
+use crate::move_aborted::MoveAborted;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag, TypeName};
 use serde::{Deserialize, Serialize};
 
@@ -49,6 +51,17 @@ pub(crate) const EVENTS: Hooks = Hooks {
         priority: 0,
         run: |battle, user, usable| {
             if usable.kind == Some(TypeName::Electric) && usable.id != id() {
+                end(battle, user);
+            }
+            Ok(())
+        },
+    }),
+    // Once an Electric move of its holder's other than Charge is stopped before it was
+    // used. It can tie with a two-turn move's charge (`two_turn.rs`).
+    move_aborted: Some(MoveAborted {
+        priority: 0,
+        run: |battle, _, user, id| {
+            if uses_up(battle, id) {
                 end(battle, user);
             }
             Ok(())
@@ -87,20 +100,6 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
 /// Whether a move uses up Charge: an Electric move other than Charge itself.
 fn uses_up(battle: &Battle<'_>, id: MoveId) -> bool {
     battle.patch.moves[id.as_str()].r#type == TypeName::Electric && id.as_str() != "charge"
-}
-
-/// The condition's `onMoveAborted`: an Electric move stopped before it was used ends it.
-/// It can tie with a two-turn move's (`two_turn.rs`).
-pub(crate) fn move_aborted(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
-    let charged = battle
-        .state
-        .pokemon(user)
-        .volatiles()
-        .get::<Charge>()
-        .is_some();
-    if charged && uses_up(battle, id) {
-        end(battle, user);
-    }
 }
 
 /// Ends the condition, if it's there.

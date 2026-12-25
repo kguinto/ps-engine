@@ -3,15 +3,16 @@
 //!
 //! In order: its targets are found (`targets.rs`). Showdown's `BeforeMove` runs
 //! (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
-//! Chop, a foe's Imprison, confusion or paralysis may stop the move. PP is taken, or
-//! the move can't be used if there's none left, and more for a foe's Pressure once the
-//! log says the move was used (`pp.rs`). The move's own `onTryMove` may stop it, as a
-//! two-turn move does as it charges (`two_turn.rs`). Damp may stop it, and if not,
-//! Metronome's condition counts it (Showdown's `TryMove`, `move_result.rs`). The move's
-//! own checks that it can be used come next, as Rest's and Protect's
-//! (`move_checks.rs`), or what it does instead of hitting, as Future Sight sets up its
-//! attack to land later (`moves/futuresight.rs`). Then the steps that decide which
-//! targets it reaches run (`hit_steps.rs`), unless it's aimed at the whole field or a
+//! Chop, a foe's Imprison, confusion or paralysis may stop the move, and then the
+//! `MoveAborted` event runs (`move_aborted.rs`). PP is taken, or the move can't be used
+//! if there's none left, and more for a foe's Pressure once the log says the move was
+//! used (`pp.rs`). The move's own `onTryMove` may stop it, as a two-turn move does as it
+//! charges (`two_turn.rs`). Then Showdown's `TryMove` event runs (`try_move.rs`): Damp
+//! may stop it, and if not, Metronome's condition counts it. The move's own checks that
+//! it can be used come next, as Rest's and Protect's (`move_checks.rs`), or what it does
+//! instead of hitting, as Future Sight sets up its attack to land later
+//! (`moves/futuresight.rs`). Then the steps that decide which targets it reaches run
+//! (`hit_steps.rs`), unless it's aimed at the whole field or a
 //! side, which it always reaches, as Showdown's `tryMoveHit`; the move counts as having
 //! worked if it reaches one (`move_result.rs`). Then an attack hits them (`attack.rs`),
 //! or a status move acts on them (`status_move.rs`): it changes stats, heals, gives a
@@ -44,6 +45,7 @@ use crate::battle::Battle;
 use crate::conditions::{ChoiceLock, Volatile};
 use crate::hit_steps;
 use crate::modify_move;
+use crate::move_aborted;
 use crate::move_checks;
 use crate::move_result;
 use crate::moves::{self, Usable};
@@ -55,7 +57,7 @@ use crate::scripted_target;
 use crate::status_move;
 use crate::targets;
 use crate::trace::Bearer;
-use crate::two_turn;
+use crate::try_move;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, Handler, HpInfo, Moment, MoveId, PokemonId, Position,
     Question, RollId, Stage, StepError, Tag,
@@ -107,8 +109,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         .then(|| targets::aim(battle, user, id, action.target, next_use))
         .transpose()?;
     if move_checks::stopped_before(battle, user, position, id)? {
-        // Showdown's `MoveAborted`.
-        two_turn::move_aborted(battle, user, position, id)?;
+        move_aborted::run(battle, user, position, id)?;
         return Ok(());
     }
     let aim = aimed.map_or_else(
@@ -133,7 +134,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     write_move_line(battle, user, id, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {
-        pp::pressure(battle, &usable, user, &aim.targets);
+        pp::pressure(battle, &usable, user, &aim.targets)?;
     }
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
@@ -230,14 +231,20 @@ fn goes_on(
     if aim.shown.is_none() {
         return Ok(true);
     }
+    // The move's own `onTryMove` runs alone first, as Showdown's `singleEvent`.
     if let Some(try_move) = usable.attack.and_then(|hooks| hooks.try_move) {
         let id = usable.id;
-        battle.trace_handler(Effect::Move(id), Bearer::Pokemon(user), Handler::TryMove);
-        if !try_move(battle, user, id, target)? {
+        let goes_on = battle.run_single_event(
+            Effect::Move(id),
+            Bearer::Pokemon(user),
+            Handler::TryMove,
+            |battle| try_move(battle, user, id, target),
+        )?;
+        if !goes_on {
             return Ok(false);
         }
     }
-    move_result::try_move(battle, user, usable, try_move_name)
+    try_move::run(battle, user, usable, try_move_name)
 }
 
 /// Whom a move reaches of those it's aimed at, and how it hits them.
