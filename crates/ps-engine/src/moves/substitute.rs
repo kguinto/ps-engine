@@ -10,11 +10,12 @@
 //!
 //! The condition answers Showdown's `TryPrimaryHit` event (`onTryPrimaryHit`, priority
 //! -1, run by the event runner: `try_primary_hit.rs`) for a move from someone else that
-//! doesn't get past it (one without the `bypasssub` flag, such as a sound move, and not
-//! marked by its user's Infiltrator: `effects/abilities/infiltrator.rs`): `hits_substitute` says which. A status move fails at it,
-//! with `-fail` and `[still]`, as Showdown's damage calculation gives it no damage. An
-//! attack's damage is worked out as usual and taken from the substitute instead, at
-//! most what it has left (`take_hit`): the substitute says
+//! doesn't get past it: one without the `bypasssub` flag, which sound moves have, and
+//! not marked by its user's Infiltrator (`effects/abilities/infiltrator.rs`).
+//! `hits_substitute` says which. A status move fails at it, with `-fail` and `[still]`,
+//! as Showdown's damage calculation gives it no damage. An attack's damage is worked
+//! out as usual and taken from the substitute instead, at most what it has left
+//! (`take_hit`): the substitute says
 //! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
 //! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
 //! at once, and draining heals by it, rounded up. Then the target's effects that react
