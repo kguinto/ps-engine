@@ -168,8 +168,9 @@ pub(crate) struct Eating {
     pub stolen: bool,
 }
 
-/// What an ability does as it ends, called with its holder.
-pub(crate) type End = fn(&mut Battle<'_>, PokemonId);
+/// What an ability does as it ends, called with its holder and why it ends
+/// (`ability_end.rs`).
+pub(crate) type End = fn(&mut Battle<'_>, PokemonId, crate::ability_end::Ending);
 
 /// What a berry does as it's eaten, called with the Pokémon eating it, the berry, which
 /// it may not hold, and how it came to eat it.

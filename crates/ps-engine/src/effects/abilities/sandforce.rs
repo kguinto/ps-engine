@@ -11,7 +11,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     base_power: Some(BasePower {
         priority: 21,
         run: |battle, _, hit, _| {
-            let sand = battle.state.field().weather_is(Weather::Sandstorm);
+            let sand = battle.weather_in_effect(Weather::Sandstorm);
             let kind = matches!(
                 hit.kind(),
                 Some(TypeName::Rock | TypeName::Ground | TypeName::Steel)

@@ -15,6 +15,7 @@
 
 use std::borrow::Cow;
 
+use crate::ability_end::Ending;
 use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hook, Hooks};
 use crate::{AbilityId, Arg, Effect, LineKind, Tag};
@@ -55,9 +56,9 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok((fallen > 0).then(|| Modifier::of(POWER[usize::from(fallen)])))
         },
     }),
-    end: Some(|battle, holder| {
+    end: Some(|battle, holder, ending| {
         let fallen = battle.state.pokemon(holder).ability_state.fallen;
-        if fallen == 0 {
+        if ending == Ending::CalledBack || fallen == 0 {
             return;
         }
         let args = vec![
