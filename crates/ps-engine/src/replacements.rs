@@ -55,7 +55,7 @@ pub(crate) fn play(
         )?);
     }
     battle.state.rest_of_turn = None;
-    battle.update_speed();
+    battle.update_speed()?;
     // A switch partway through the turn is named after the Pokémon whose move made it,
     // or the moment Emergency Exit acted at.
     battle.moment = match &rest {
@@ -79,7 +79,7 @@ pub(crate) fn play(
             battle,
             *switch,
             rest.as_ref().and_then(|rest| rest.cause.the_move()),
-        );
+        )?;
         entering.push(switch.target);
         battle.resolve_faints(true, true);
         if battle.state.ended() {

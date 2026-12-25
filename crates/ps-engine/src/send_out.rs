@@ -53,8 +53,7 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     battle.check_waiting()?;
     battle.leave_field(user);
     battle.write_switch(target, position);
-    come_in(battle, target, Entry::Switch);
-    Ok(())
+    come_in(battle, target, Entry::Switch)
 }
 
 /// Brings a Pokémon in to replace one that fainted, or one that `source`, a move such as
@@ -63,7 +62,15 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
 /// line for the one coming in names the move. Baton Pass and Shed Tail pass things on to
 /// the one coming in first (`conditions/lifecycle.rs`). Pursuit has had its chance
 /// already.
-pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction, source: Option<MoveId>) {
+///
+/// # Errors
+///
+/// As [`come_in`].
+pub(crate) fn replace(
+    battle: &mut Battle<'_>,
+    action: SwitchAction,
+    source: Option<MoveId>,
+) -> Result<(), StepError> {
     let SwitchAction { user, target } = action;
     let position = battle
         .state
@@ -79,12 +86,16 @@ pub(crate) fn replace(battle: &mut Battle<'_>, action: SwitchAction, source: Opt
     }
     battle.write_switch(target, position);
     let entry = source.map_or(Entry::Switch, Entry::SwitchedOutBy);
-    come_in(battle, target, entry);
+    come_in(battle, target, entry)
 }
 
 /// Drags a Pokémon in to take the place of one a move forced out, as Showdown's `dragIn`.
 /// Showdown gives Pursuit no chance, and doesn't check for waiting effects.
-pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) {
+///
+/// # Errors
+///
+/// As [`come_in`].
+pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) -> Result<(), StepError> {
     let SwitchAction { user, target } = action;
     let position = battle
         .state
@@ -92,7 +103,7 @@ pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) {
         .expect("a Pokémon forced out is on the field");
     battle.leave_field(user);
     battle.write_switch(target, position);
-    come_in(battle, target, Entry::Drag);
+    come_in(battle, target, Entry::Drag)
 }
 
 /// How a Pokémon comes onto the field.
@@ -111,7 +122,15 @@ pub(crate) enum Entry {
 /// Speed, as Showdown does when it queues what happens next, unless it was dragged in.
 /// Its ability's and item's states are made anew, and numbered (`numbering.rs`), and
 /// toxic poison counts from the start again.
-pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId, entry: Entry) {
+///
+/// # Errors
+///
+/// If working out its Speed does (`speed.rs`).
+pub(crate) fn come_in(
+    battle: &mut Battle<'_>,
+    id: PokemonId,
+    entry: Entry,
+) -> Result<(), StepError> {
     battle.write_came_in(id);
     battle.number_coming_in(id);
     // Showdown does this as it runs `SwitchIn`, saying nothing, so when can't matter.
@@ -133,10 +152,11 @@ pub(crate) fn come_in(battle: &mut Battle<'_>, id: PokemonId, entry: Entry) {
     };
     battle.add_with_hp(id, kind, args);
     if entry == Entry::Drag {
-        return;
+        return Ok(());
     }
-    let speed = speed::action_speed(&battle.state, id);
+    let speed = speed::action_speed(battle, id)?;
     battle.write_recorded_speed(id, speed);
+    Ok(())
 }
 
 /// Whether Showdown's check for Natural Cure, run when a Pokémon with a status switches

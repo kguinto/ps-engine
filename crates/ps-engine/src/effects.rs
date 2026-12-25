@@ -27,7 +27,7 @@
 //! put in order (`onFractionalPriority`, `onModifyPriority`). After a move, a condition
 //! on its user can act among them too, as Charge ends (`onAfterMove`, Showdown's
 //! sub-order 2 for a condition, before abilities and items). Some act only in a
-//! calculation, such as Choice Scarf on Speed, and have no moments: their files say
+//! calculation, such as Iron Ball on Ground moves, and have no moments: their files say
 //! where the calculation is. Conditions give the same hook table for the moments they
 //! act at (`Volatile::events` and its kin). The damage calculation's moments, the
 //! moment a Pokémon is about to hit a target (`onSourceTryPrimaryHit`), the check for
@@ -225,6 +225,9 @@ pub(crate) struct Hooks {
     /// Showdown's `onImmunity`, run by the event runner (`status_immunity.rs`). Called
     /// with a [`Bearer`].
     pub immunity: Option<crate::status_immunity::Immunity>,
+    /// The Speed of its holder, or for a side's condition of a Pokémon on its side, is
+    /// worked out: Showdown's `onModifySpe`, run by the event runner (`speed.rs`).
+    pub modify_spe: Option<crate::speed::ModifySpe>,
 }
 
 /// How an effect changes a move's accuracy, and its priority: higher goes first.
@@ -431,6 +434,7 @@ impl Hooks {
         modify_priority: None,
         try_immunity: None,
         immunity: None,
+        modify_spe: None,
     };
 }
 

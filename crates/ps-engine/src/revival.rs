@@ -56,7 +56,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     }
     let revived = read(battle, &rest, choices.side(side))?;
     battle.state.rest_of_turn = None;
-    battle.update_speed();
+    battle.update_speed()?;
     battle.moment = Moment::After(rest.after);
     battle.add(LineKind::Spacer, Vec::new());
     battle.write_marked_fainted(revived, false);
@@ -103,14 +103,14 @@ fn come_back(
             "Revival Blessing on a Pokémon still on the field, as the turn's last move",
         )));
     }
-    battle.update_speed();
+    battle.update_speed()?;
     battle.count_moment(Question::SwitchOrder);
     turn::order(battle, &rest.queue.moves)?;
     battle.moment = Moment::After(position);
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
     battle.leave_field(revived);
-    send_out::come_in(battle, revived, send_out::Entry::Switch);
+    send_out::come_in(battle, revived, send_out::Entry::Switch)?;
     if battle.after_action()? {
         return Ok(());
     }

@@ -25,16 +25,18 @@ use crate::{Moment, StepError, speed};
 ///
 /// If a waiting effect needs something that isn't ported.
 pub(crate) fn run(battle: &mut Battle<'_>, actions: &[MoveAction]) -> Result<(), StepError> {
-    let mut chosen: Vec<_> = actions
-        .iter()
-        .filter_map(|action| match action.id {
-            Chosen::Move(id) if counter::acts_before_turn(id) => Some((action.user, id)),
-            _ => None,
-        })
-        .collect();
+    let mut chosen = Vec::new();
+    for action in actions {
+        if let Chosen::Move(id) = action.id
+            && counter::acts_before_turn(id)
+        {
+            let speed = speed::action_speed(battle, action.user)?;
+            chosen.push((speed, action.user, id));
+        }
+    }
     // Stable, so a tie keeps the order the moves were chosen in.
-    chosen.sort_by_key(|&(user, _)| -speed::action_speed(&battle.state, user));
-    for (user, id) in chosen {
+    chosen.sort_by_key(|&(speed, _, _)| -speed);
+    for (_, user, id) in chosen {
         let Some(at) = battle.state.position(user) else {
             continue;
         };
