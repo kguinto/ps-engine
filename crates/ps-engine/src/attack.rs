@@ -11,10 +11,13 @@
 //! move says which positions it hit. Once waiting effects have been checked, the
 //! effects of the targets the last hit reached act, as freeze thaws after Scald
 //! (Showdown's `AfterMoveSecondary`, `after_move_secondary.rs`), even when Sheer Force
-//! took the move's side effects away, as in Champions. An attack that reached none of its targets fails,
-//! which costs Steel Beam's user half its HP. Then a move such as Scale Shot changes its
-//! user's stats. Last, the user's effects that act once it has attacked do, such as Life
-//! Orb (Showdown's `AfterMoveSecondarySelf`, `after_move_secondary_self.rs`).
+//! took the move's side effects away, as in Champions. An attack that reached none of
+//! its targets, or whose first hit affected none of them, fails, which costs Steel
+//! Beam's user half its HP and makes a move such as High Jump Kick crash
+//! (`moves/highjumpkick.rs`). A move with nobody to aim at never gets here
+//! (`use_move.rs`). Then a move such as Scale Shot changes its user's stats. Last, the
+//! user's effects that act once it has attacked do, such as Life Orb (Showdown's
+//! `AfterMoveSecondarySelf`, `after_move_secondary_self.rs`).
 //!
 //! Recoil and the effects that act once the attack is done, such as Shell Bell, go by
 //! the HP the hits took, which is no more than their targets had. Each target the last
@@ -198,9 +201,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
     if attack.spread {
         mark_spread(battle, &attack.targets)?;
     }
-    // An attack that reached none of its targets failed: Showdown's `MoveFail`.
+    // An attack that reached none of its targets, or whose first hit affected none of
+    // them, failed: Showdown's `MoveFail`.
     if let Some(move_fail) = attack.usable.attack.and_then(|hooks| hooks.move_fail)
-        && attack.targets.is_empty()
+        && !hit_any
     {
         let effect = Effect::Move(attack.usable.id);
         battle.trace_handler(effect, Bearer::Pokemon(attack.user), Handler::MoveFail);

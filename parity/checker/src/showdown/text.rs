@@ -79,9 +79,12 @@ fn condition(id: ConditionId) -> Result<&'static str, String> {
         "psn" => "psn",
         "confusion" => "confusion",
         "lockedmove" => "lockedmove",
-        // Showdown looks up a condition named Steel Beam, which doesn't exist, so it writes
-        // the id it was given.
+        // Showdown looks up a condition named after Steel Beam, or after a move that
+        // crashes, which doesn't exist, so it writes the id it was given.
         "steelbeam" => "steelbeam",
+        "highjumpkick" => "highjumpkick",
+        "axekick" => "axekick",
+        "supercellslam" => "supercellslam",
         other => return Err(format!("how Showdown names the condition {other}")),
     })
 }
