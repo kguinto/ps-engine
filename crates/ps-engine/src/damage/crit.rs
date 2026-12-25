@@ -3,8 +3,8 @@
 //!
 //! The move's stage, 1 unless its data says otherwise, is changed by its user's effects,
 //! such as Scope Lens, and goes up to 4. Showdown rolls 1 in 24 at the first stage, 1 in
-//! 8 at the second, 1 in 2 at the third and always at the fourth, and rolls at the fourth
-//! too. A move that always crits doesn't roll.
+//! 8 at the second and 1 in 2 at the third. The fourth always crits, but still takes a
+//! roll, at 1 in 1. A move that always crits doesn't roll.
 //!
 //! A critical hit is then put to the target's effects, which can make it an ordinary hit,
 //! as Disguise does: Showdown's `CriticalHit` event, run by the event runner

@@ -2,11 +2,11 @@
 //! event that lets the Pokémon's effects change it first.
 //!
 //! HP that effects may change the loss of is taken through [`Battle::damage`] or one of
-//! its variants, which differ only in how the line names the cause: an effect with its kind, a move's
-//! condition as the move alone, a partial trap with its tag, or a species. The Pokémon's
-//! effects, and those of everyone on the field that watch anyone's HP, are asked first,
-//! through the event runner (`event_runner.rs`), and see what caused it as a
-//! [`DamageCause`]. Showdown writes the `-damage` line even when no HP is taken, unless
+//! its variants, which differ only in how the line names the cause: an effect with its
+//! kind, a move's condition as the move alone, a partial trap with its tag, or a
+//! species. The Pokémon's effects, and those of everyone on the field that watch
+//! anyone's HP, are asked first, through the event runner (`event_runner.rs`), and see
+//! what caused it as a [`DamageCause`]. Showdown writes the `-damage` line even when no HP is taken, unless
 //! an effect stopped the damage outright, as Rock Head stops recoil. A Pokémon left with
 //! no HP is queued to faint (`faint.rs`).
 
