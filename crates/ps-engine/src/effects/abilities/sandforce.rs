@@ -19,6 +19,6 @@ pub(super) const HOOKS: Hooks = Hooks {
             Ok((sand && kind).then_some(Modifier::of(5325)))
         },
     }),
-    immunity: Some(super::SANDSTORM_IMMUNITY),
+    immunity: Some(super::sandveil::SANDSTORM_IMMUNITY),
     ..Hooks::NONE
 };
