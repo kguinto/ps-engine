@@ -227,7 +227,7 @@ pub enum Handler {
     Start,
     /// A condition was started again while it was there: `onRestart`.
     Restart,
-    /// A condition ended: `onEnd`.
+    /// A condition or an ability ended: `onEnd`.
     End,
     /// Anyone came in: `onAnySwitchIn`.
     AnySwitchIn,

@@ -1,6 +1,6 @@
 //! The writes to a side, and to the battle's count of effects' states: the lineup, a
-//! Pokémon coming in in another's place, what refused choices have shown, and the next
-//! number for an effect's state.
+//! Pokémon coming in in another's place, a Pokémon fainting, what refused choices have
+//! shown, and the next number for an effect's state.
 
 use crate::battle::Battle;
 use crate::conditions::StartOrder;
@@ -18,6 +18,17 @@ impl Battle<'_> {
         if let Some(lineup) = recorded {
             self.trace_change(|_| Change::Lineup { side, lineup });
         }
+    }
+
+    /// Counts a Pokémon fainting toward its side's total, which stops at 100, as
+    /// Showdown's `faintMessages` does. Recorded whenever it happens, as
+    /// [`Change::Fainted`].
+    pub(crate) fn write_fainted(&mut self, pokemon: PokemonId) {
+        let side = self.state.side_mut(pokemon.side);
+        side.total_fainted = side.total_fainted.saturating_add(1).min(100);
+        self.trace_change(|battle| Change::Fainted {
+            pokemon: battle.pokemon_ref(pokemon),
+        });
     }
 
     /// Puts a Pokémon in a position in its side's lineup, swapping places with whoever

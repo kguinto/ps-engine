@@ -170,6 +170,14 @@ pub struct AbilityState {
     /// halve that hit again: Ripen's `berryWeaken`.
     #[serde(default)]
     pub berry_weaken: bool,
+    /// How many more ends of turn Slow Start halves its holder's Attack and Speed for:
+    /// Showdown's `counter`. 0 once it has worn off.
+    #[serde(default)]
+    pub counter: u8,
+    /// How many of its side's Pokémon had fainted as Supreme Overlord started, up to 5:
+    /// Showdown's `fallen`. 0 if none had.
+    #[serde(default)]
+    pub fallen: u8,
 }
 
 impl AbilityState {
@@ -177,6 +185,8 @@ impl AbilityState {
     pub const NONE: Self = Self {
         seeking: false,
         berry_weaken: false,
+        counter: 0,
+        fallen: 0,
     };
 }
 impl Pokemon {

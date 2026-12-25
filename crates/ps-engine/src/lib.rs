@@ -81,6 +81,7 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod ability_end;
 mod accuracy;
 mod after_move;
 mod after_move_secondary;
