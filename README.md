@@ -9,7 +9,7 @@ Early days. It plays singles and doubles battles from team preview to the end:
 - Switching, including switches forced by moves such as U-turn and Roar, and replacing Pokémon that faint.
 - Mega Evolution.
 - Entry hazards, which hurt or poison Pokémon that switch in.
-- Partial support for status conditions and confusion.
+- Status conditions, such as paralysis and freezing, and partial support for confusion.
 - Partial support for weather, terrains and other conditions on a position, a side or the whole field, such as an attack set to land there later.
 
 Only part of Showdown's moves, abilities and items are ported. When a battle comes to one that isn't, it stops with an error naming it. [The status page](https://ps-engine-parity.pages.dev/status.html) has the exact counts of what matches so far, and [ps-engine-parity.pages.dev](https://ps-engine-parity.pages.dev) shows each test battle step by step.

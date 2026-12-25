@@ -5,6 +5,7 @@ mod blaze;
 mod chlorophyll;
 mod clearbody;
 mod compoundeyes;
+mod corrosion;
 mod cursedbody;
 mod damp;
 mod drizzle;
@@ -110,6 +111,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
+        "corrosion" => corrosion::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
         "damp" => damp::HOOKS,
         "drizzle" => drizzle::HOOKS,
