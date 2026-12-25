@@ -223,15 +223,17 @@ fn damage_each(
     Ok(None)
 }
 
-/// The effects of the targets that react to being hurt by the hit: Showdown's
-/// `DamagingHit`, run as one event across every target hurt, even by 0 HP, by the event
-/// runner, from each effect's hook table ([`crate::effects::Hooks::damaging_hit`]).
+/// The effects of the targets that react to being hurt by the hit, and of the user that
+/// react to hurting them: Showdown's `DamagingHit`, run as one event across every target
+/// hurt, even by 0 HP, by the event runner, from each effect's hook table
+/// ([`crate::effects::Hooks::damaging_hit`] and
+/// [`crate::effects::Hooks::source_damaging_hit`]).
 ///
-/// Showdown asks each target's own effects, in the order its `findEventHandlers` finds
-/// them, target by target: its status, its conditions, such as Counter's
-/// (`moves/counter.rs`), its ability, its item, then its slot's conditions. It would also
-/// ask the user's `onSourceDamagingHit`, as Poison Touch has, but no ported effect has
-/// that, nor `onAllyDamagingHit`, `onFoeDamagingHit`, `onAnyDamagingHit` or a side's or
+/// Showdown asks, target by target, each target's own effects, in the order its
+/// `findEventHandlers` finds them: its status, its conditions, such as Counter's
+/// (`moves/counter.rs`), its ability, its item, then its slot's conditions; then the
+/// user's `onSourceDamagingHit`, as Poison Touch has, once for each target. No ported
+/// effect has `onAllyDamagingHit`, `onFoeDamagingHit`, `onAnyDamagingHit` or a side's or
 /// the field's `onDamagingHit`, and an unported ability stops the battle as its holder
 /// comes in. It sorts the handlers without Speed and without a shuffle
 /// (`compareLeftToRightOrder`), so no roll is made ([`Battle::run_left_to_right_event`]):
@@ -244,19 +246,26 @@ fn damage_each(
 fn react_to_damage(battle: &mut Battle<'_>, damaged: &[(&Hit<'_>, u32)]) -> Result<(), StepError> {
     let mut found = Vec::new();
     for (place, &(hit, _)) in damaged.iter().enumerate() {
-        let handlers =
-            event_runner::on_pokemon(battle, hit.target, Handler::DamagingHit, |hooks| {
-                hooks.damaging_hit.map(|react| (0, (place, react)))
+        let own = event_runner::on_pokemon(battle, hit.target, Handler::DamagingHit, |hooks| {
+            hooks
+                .damaging_hit
+                .map(|react| (0, (place, react, hit.target)))
+        });
+        let user =
+            event_runner::on_pokemon(battle, hit.user, Handler::SourceDamagingHit, |hooks| {
+                hooks
+                    .source_damaging_hit
+                    .map(|react| (0, (place, react, hit.user)))
             });
-        found.extend(handlers.into_iter().map(|mut handler| {
+        found.extend(own.into_iter().chain(user).map(|mut handler| {
             handler.place.order = handler.hook.1.order;
             handler
         }));
     }
     battle.run_left_to_right_event(found, |battle, handler| {
-        let (place, react) = handler.hook;
+        let (place, react, holder) = handler.hook;
         let (hit, amount) = damaged[place];
-        (react.run)(battle, hit.target, hit, amount)?;
+        (react.run)(battle, holder, hit, amount)?;
         Ok(ControlFlow::Continue(()))
     })
 }

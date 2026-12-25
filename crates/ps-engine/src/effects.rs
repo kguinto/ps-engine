@@ -119,6 +119,10 @@ pub(crate) struct Hooks {
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`, run by the event
     /// runner (`one_hit.rs`). Called with the holder, the hit and the HP it took.
     pub damaging_hit: Option<DamagingHit>,
+    /// An attack by its holder hurt a target: Showdown's `onSourceDamagingHit`, run in
+    /// the same event as [`Hooks::damaging_hit`] (`one_hit.rs`). Called with the holder,
+    /// the hit and the HP it took.
+    pub source_damaging_hit: Option<DamagingHit>,
     /// Its holder's stats are about to change: Showdown's `onTryBoost`, which can change
     /// what changes (`stat_changes.rs`).
     pub try_boost: Option<TryBoost>,
@@ -506,6 +510,7 @@ impl Hooks {
         modify_stab: None,
         weather: None,
         damaging_hit: None,
+        source_damaging_hit: None,
         try_boost: None,
         after_boost: None,
         modify_special_defense: None,
