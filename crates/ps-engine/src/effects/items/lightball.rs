@@ -1,6 +1,11 @@
 //! Light Ball: doubles a Pikachu's Attack and Special Attack as it attacks, at the
 //! same priority as Choice Band. Showdown asks about the holder's base species, so
 //! any Pikachu forme gets it, and nothing else does.
+//!
+//! The engine's species of a Pokémon changes only for good (`Pokemon::set_forme`), as
+//! Showdown's base species does, so the two agree. Transform, which changes Showdown's
+//! species but not its base species, isn't ported; when it is, this has to keep reading
+//! the species the Pokémon had before it transformed.
 
 use crate::PokemonId;
 use crate::arithmetic::Modifier;
