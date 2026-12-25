@@ -39,8 +39,12 @@ pub(crate) const EVENTS: Hooks = Hooks {
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
-    // Nothing can come in partway through a turn yet, so only moving counts.
-    try_hit: Some(|battle, _, target| battle.will_move(target)),
+    // Showdown's `newlySwitched` holds from coming in to the start of the next turn,
+    // where `activeTurns` is counted, so a Pokémon on the field with no turns counted
+    // came in this turn.
+    try_hit: Some(|battle, _, target| {
+        battle.state.pokemon(target).active_turns() == 0 || battle.will_move(target)
+    }),
     hit: |battle, user, target| {
         // The condition lasts for this turn, and ends at its end.
         let helped = battle.state.pokemon(target).volatiles();
