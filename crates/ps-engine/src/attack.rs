@@ -23,10 +23,10 @@
 //! A hit that affects none of its targets, as one become immune since the first hit,
 //! fails and ends the hits, uncounted, with no check for waiting effects after it.
 //! Hits also stop early once every target is out of HP, once the user is if it has one
-//! target, or once the user has fallen asleep. A move such as Triple Axel checks its accuracy before each hit after the
-//! first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`, `multiaccuracy.rs`), and stops at a
-//! miss. Pokémon knocked out faint after the last hit, before the hit count and recoil
-//! (`faint.rs`).
+//! target, or once the user has fallen asleep. A move such as Triple Axel checks its
+//! accuracy before each hit after the first (`t1:p1a:tripleaxel:p2a:hit2:accuracy`,
+//! `multiaccuracy.rs`), and stops at a miss. Pokémon knocked out faint after the last
+//! hit, before the hit count and recoil (`faint.rs`).
 //!
 //! Dragon Darts, aimed at two, hits each once, the first then the second. Its first hit
 //! makes the `move` line name the Pokémon hit, its second writes an `-anim` line naming
