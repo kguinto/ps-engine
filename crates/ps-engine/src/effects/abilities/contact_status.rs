@@ -4,7 +4,8 @@
 //!
 //! Each roll is named after the ability's holder and the other Pokémon, as Showdown's
 //! handler runs for the holder: `t3:p2a:static:p1a:activates`. A move makes contact if
-//! its data says so; Protective Pads would stop that, but it isn't in Champions.
+//! its data says so; Protective Pads would stop that, but it isn't in Champions. Healer
+//! names its roll for each ally the same way ([`roll_name`]).
 
 use crate::battle::Battle;
 use crate::damage::Hit;
@@ -18,7 +19,8 @@ pub(super) fn makes_contact(hit: &Hit<'_>) -> bool {
 }
 
 /// The name of a roll an ability makes for `holder` about `other`, or `None` if the
-/// holder isn't on the field.
+/// holder isn't on the field. Any ability that rolls about another Pokémon may use it,
+/// as Healer does for the ally it may cure.
 pub(super) fn roll_name(
     battle: &mut Battle<'_>,
     holder: PokemonId,

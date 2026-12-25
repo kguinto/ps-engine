@@ -234,6 +234,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Boost => "-boost",
         LineKind::Unboost => "-unboost",
         LineKind::SetBoost => "-setboost",
+        LineKind::ClearBoost => "-clearboost",
         LineKind::ClearAllBoost => "-clearallboost",
         LineKind::ClearNegativeBoost => "-clearnegativeboost",
         LineKind::Item => "-item",

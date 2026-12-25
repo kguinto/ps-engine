@@ -12,13 +12,12 @@ use crate::arithmetic::Modifier;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::effects::{Hooks, ModifierResult, ModifyStat};
-use crate::set_status::move_status;
 use crate::status_guards::{Refusal, Starting};
 use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, TypeName};
 
 pub(super) const HOOKS: Hooks = Hooks {
     set_status: Some(|battle, _, attempt| {
-        if move_status(battle, attempt.effect).is_some() {
+        if attempt.named.is_some() {
             say_immune(battle, attempt.target);
         }
         Ok(Some(Refusal::Loud))

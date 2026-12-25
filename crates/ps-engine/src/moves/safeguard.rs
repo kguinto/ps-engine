@@ -8,7 +8,8 @@
 //! likewise: Showdown's `onSetStatus` and `onTryAddVolatile`, run by the event runner.
 //! They come last among the effects asked, after the Pokémon's and the terrain's
 //! (`status_guards.rs`). It says
-//! `-activate|p1a: Alakazam|move: Safeguard` only for a move with no side effects.
+//! `-activate|p1a: Alakazam|move: Safeguard` only for a move with no side effects, or
+//! a status Synchronize passes on.
 //!
 //! A foe's move that `infiltrates`, as its user's Infiltrator makes it, gets through it
 //! (`effects/abilities/infiltrator.rs`).
@@ -20,7 +21,7 @@ use crate::conditions::{ConditionHooks, ConditionResidual, Safeguard, SideCondit
 use crate::effects::Hooks;
 use crate::set_status::plain_move;
 use crate::status_guards::{Attempt, Refusal, Starting};
-use crate::{Arg, Effect, MoveId, StepError};
+use crate::{AbilityId, Arg, Effect, MoveId, StepError};
 
 /// How many turns it lasts.
 const TURNS: u8 = 5;
@@ -85,9 +86,14 @@ fn refuses(
     if !kept_off || !stops(battle, attempt) {
         return Ok(None);
     }
-    if plain_move(battle, attempt.effect) {
+    // Showdown names Synchronize, which passes a status on, beside moves.
+    if plain_move(battle, attempt.effect) || attempt.effect == synchronize() {
         let effect = Effect::Move(MoveId::new("safeguard").expect("a move"));
         battle.add_activate(attempt.target, Arg::Effect(effect));
     }
     Ok(Some(Refusal::Quiet))
+}
+
+fn synchronize() -> Effect {
+    Effect::Ability(AbilityId::new("synchronize").expect("an ability"))
 }

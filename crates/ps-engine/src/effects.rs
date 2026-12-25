@@ -228,6 +228,9 @@ pub(crate) struct Hooks {
     /// A status is about to start on its holder or an ally: Showdown's
     /// `onAllySetStatus` (`status_guards.rs`).
     pub ally_set_status: Option<Guard>,
+    /// A status has just started on its holder: Showdown's `onAfterSetStatus`
+    /// (`after_set_status.rs`).
+    pub after_set_status: Option<crate::after_set_status::AfterSetStatus>,
     /// A condition is about to start on its holder, or on anyone on its side for a side's
     /// condition, or anyone for the field's: Showdown's `onTryAddVolatile`, run by the
     /// event runner (`status_guards.rs`), which may stop it. Called with a [`Bearer`].
@@ -589,6 +592,7 @@ impl Hooks {
         modify_spe: None,
         emergency_exit: None,
         after_move_secondary: None,
+        after_set_status: None,
     };
 }
 

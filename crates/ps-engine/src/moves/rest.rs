@@ -1,9 +1,9 @@
 //! Rest: its user falls asleep for exactly two turns, and is healed to full HP.
 //!
 //! It fails if its user is asleep already. At full HP it says
-//! `-fail|p1a: Snorlax|heal`, and with Insomnia it names the ability; neither is marked
-//! `[still]`, as Showdown's `onTry` returns `null` for them. Vital Spirit and Comatose,
-//! which Showdown also checks for, aren't in Champions.
+//! `-fail|p1a: Snorlax|heal`, and with Insomnia or Vital Spirit it names the ability;
+//! neither is marked `[still]`, as Showdown's `onTry` returns `null` for them. Comatose,
+//! which Showdown also checks for, isn't in Champions.
 //!
 //! Otherwise it puts its user to sleep with Showdown's `setStatus`, which replaces any
 //! other status, and says `-status|p1a: Snorlax|slp|[from] move: Rest`. Sleep's own roll
@@ -16,7 +16,7 @@ use super::MoveHooks;
 use crate::conditions::sleep;
 use crate::set_status::Outcome;
 use crate::status_guards::Refusal;
-use crate::{AbilityId, Arg, Effect, LineKind, MoveId, StatusId, Tag};
+use crate::{Arg, Effect, LineKind, MoveId, StatusId, Tag};
 
 /// How many times a Pokémon that rested tries to move before it wakes.
 const TIME: u8 = 3;
@@ -28,15 +28,15 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             return Some(Refusal::Loud);
         }
         let full = pokemon.hp() >= pokemon.stats().hp;
-        let insomnia = AbilityId::new("insomnia").expect("an ability");
-        let sleepless = pokemon.ability() == insomnia;
+        let ability = pokemon.ability();
+        let sleepless = ["insomnia", "vitalspirit"].contains(&ability.as_str());
         let me = battle.pokemon_arg(user);
         if full {
             battle.add(LineKind::Fail, vec![me, Arg::Text("heal".into())]);
             return Some(Refusal::Quiet);
         }
         if sleepless {
-            let from = Arg::Effect(Effect::Ability(insomnia));
+            let from = Arg::Effect(Effect::Ability(ability));
             let args = vec![me.clone(), Arg::from_arg(from), Arg::of(me)];
             battle.add(LineKind::Fail, args);
             return Some(Refusal::Quiet);
