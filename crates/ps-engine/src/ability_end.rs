@@ -2,15 +2,12 @@
 //! `onEnd` alone, with its own state.
 //!
 //! Showdown runs it as the ability's holder faints (`faint.rs`) or loses the ability to
-//! another (`changes.rs`), and also as its holder switches out. Every ported `onEnd`
-//! returns at once on a switch-out (Showdown's `beingCalledBack`), so the engine doesn't
-//! run it then: an ability ported later that acts as its holder switches out needs that
-//! call added. It runs even while the ability is suppressed, as Showdown leaves `End` out
-//! of that check.
-//!
-//! Showdown runs it too as a change of forme gives its holder another ability
-//! (`forme_change.rs`). The engine doesn't yet: no Pokémon that can change forme there
-//! has an ability with an `onEnd` of its own, unless it copied one with Trace first.
+//! another, through an ability such as Trace (`changes.rs`) or a change of forme that
+//! brings one (`forme_change.rs`), and also as its holder switches out. Every ported
+//! `onEnd` returns at once on a switch-out (Showdown's `beingCalledBack`), so the engine
+//! doesn't run it then: an ability ported later that acts as its holder switches out
+//! needs that call added. It runs even while the ability is suppressed, as Showdown
+//! leaves `End` out of that check.
 
 use crate::battle::Battle;
 use crate::trace::Bearer;
