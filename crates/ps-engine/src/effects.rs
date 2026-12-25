@@ -90,15 +90,13 @@ pub(crate) const fn sub_order(effect: Effect) -> u8 {
     }
 }
 
-/// Abilities and items that need no hooks: Showdown's code for them is only for things
-/// the engine doesn't play yet, such as weight, or the engine checks for them in place,
-/// where they matter.
+/// Abilities and items that need no hooks: Showdown's code for them can't do anything in
+/// Champions, or the engine checks for them in place, where they matter.
 const QUIET: &[&str] = &[
     // Abilities.
-    "earlybird",  // no code: sleep checks for it (conditions/sleep.rs)
-    "gluttony",   // only marks its state for pinch berries, which Champions doesn't have
-    "levitate",   // no code: being grounded checks for it (grounded.rs)
-    "lightmetal", // only changes weight
+    "earlybird", // no code: sleep checks for it (conditions/sleep.rs)
+    "gluttony",  // only marks its state for pinch berries, which Champions doesn't have
+    "levitate",  // no code: being grounded checks for it (grounded.rs)
     // Items.
     "bindingband", // no code: partial trapping checks for it (conditions/partiallytrapped.rs)
     "damprock",    // no code: rain checks for it

@@ -71,6 +71,7 @@ mod growth;
 mod gyroball;
 mod haze;
 mod healbell;
+mod heavyslam;
 pub(crate) mod helpinghand;
 mod hex;
 pub(crate) mod imprison;
@@ -81,6 +82,7 @@ mod lastresort;
 mod lastrespects;
 pub(crate) mod lightscreen;
 pub(crate) mod lockon;
+mod lowkick;
 pub(crate) mod magnetrise;
 mod meanlook;
 mod painsplit;
@@ -356,9 +358,11 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "futuresight" => futuresight::HOOKS,
         "gyroball" => gyroball::HOOKS,
         "hardpress" => crushgrip::HARD_PRESS,
+        "heatcrash" | "heavyslam" => heavyslam::HOOKS,
         "hex" | "infernalparade" => hex::HOOKS,
         "knockoff" => knockoff::HOOKS,
         "lastrespects" => lastrespects::HOOKS,
+        "lowkick" | "grassknot" => lowkick::HOOKS,
         "mirrorcoat" => counter::MIRROR_COAT,
         "payback" => payback::HOOKS,
         "pollenpuff" => pollenpuff::HOOKS,
