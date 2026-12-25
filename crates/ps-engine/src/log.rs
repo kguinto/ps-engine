@@ -100,7 +100,8 @@ pub struct PokemonRef {
     pub id: PokemonId,
     /// Which Pokémon it looks like: itself, except under Illusion.
     pub looks_like: PokemonId,
-    /// The species and forme it looks like.
+    /// The species and forme it looks like, as its details show it: the forme it has for
+    /// the rest of the battle (`Pokemon::base_species`).
     pub species: SpeciesId,
     /// Where it was, or `None` if it was off the field.
     pub position: Option<Position>,

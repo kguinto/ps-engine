@@ -73,7 +73,7 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
                 let pokemon = state.pokemon(PokemonId { side, index });
                 PokemonInfo {
                     name: pokemon.name().to_owned(),
-                    species: pokemon.species(),
+                    species: pokemon.base_species(),
                     gender: pokemon.gender(),
                     shiny: pokemon.shiny(),
                     hp: pokemon.hp(),
