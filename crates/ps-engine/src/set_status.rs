@@ -4,8 +4,8 @@
 //! A status starts only on a Pokémon on the field with HP left. One that has the status
 //! already fails, as does one whose type can't have it (`type_chart.rs`) or that an
 //! effect makes immune, as the sun to freezing (the `Immunity` event,
-//! `status_immunity.rs`), unless it's poison from a Pokémon with Corrosion. Then effects may stop it (`status_guards.rs`): Insomnia, Sweet
-//! Veil, Safeguard and the terrains.
+//! `status_immunity.rs`), unless it's poison from a Pokémon with Corrosion. Then effects
+//! may stop it (`status_guards.rs`): Insomnia, Sweet Veil, Safeguard and the terrains.
 //! Showdown says why only for some causes: a status move such as Will-O-Wisp is told it
 //! failed or the target is immune, where a side effect is told nothing. Last, the status
 //! starts (`state/writes/status.rs`) and its `onStart` runs alone, as Showdown's
