@@ -290,13 +290,15 @@ fn stopped_on_try(
             return Ok(Some(MoveResult::Skipped));
         }
     }
-    let goes_on = try_move::run(battle, user, usable, try_move_name)?;
+    // Showdown's `target` once the targets are known is the last of them.
+    let aimed_at = aim.targets.last().copied().or(aim.shown);
+    let goes_on = try_move::run(battle, user, aimed_at, usable, try_move_name)?;
     Ok((!goes_on).then_some(MoveResult::Failed))
 }
 
 /// The name of a tie between effects at a stage of the move: as it's about to be used,
 /// or once it's done.
-fn stage_name(
+pub(crate) fn stage_name(
     battle: &Battle<'_>,
     position: Position,
     name: crate::EffectName,

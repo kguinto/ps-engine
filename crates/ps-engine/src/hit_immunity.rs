@@ -89,8 +89,8 @@ fn why_immune(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -> Option
 }
 
 /// Whether a powder move can affect its target, and says so if not, as the start of
-/// Showdown's `hitStepTryImmunity`: a Grass type is immune. Overcoat and Safety Goggles
-/// would stop it too, but neither is ported.
+/// Showdown's `hitStepTryImmunity`: a Grass type is immune. Overcoat stops it at anyone
+/// else earlier, in `TryHit` (`effects/abilities/overcoat.rs`).
 pub(crate) fn powder_affects(
     battle: &mut Battle<'_>,
     usable: &Usable,
