@@ -9,8 +9,8 @@
 //! by Dragon Tail (Showdown's `forceSwitchFlag`), or switching out (`switchFlag`). The
 //! user's effects can keep the item, as Sticky Hold does. If the holder can't be given
 //! it, the user gets it back. Showdown also takes nothing from a user marked to switch
-//! out by Emergency Exit, which a battle can't reach yet: Emergency Exit during a move
-//! stops it (`emergency_exit.rs`). Being marked by a move such as U-turn doesn't stop it.
+//! out by something other than its own move, as by Emergency Exit after a Rocky Helmet
+//! hurt it (`emergency_exit.rs`). Being marked by a move such as U-turn doesn't stop it.
 
 use crate::after_move_secondary::AfterMoveSecondary;
 use crate::battle::Battle;
@@ -37,7 +37,7 @@ fn steal(
     if user == holder || !usable.contact {
         return Ok(());
     }
-    let switching = battle.marked_to_switch(holder);
+    let switching = battle.marked_to_switch(holder) || battle.marked_without_move(user);
     if battle.state.pokemon(holder).item().is_some() || switching || battle.forced_out(holder) {
         return Ok(());
     }

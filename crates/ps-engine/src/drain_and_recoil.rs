@@ -7,13 +7,14 @@
 //! after the move. It runs once after the last hit with all the damage the hits did
 //! (`attack.rs`), or for Struggle after a last hit that did no damage to a target it
 //! reached, and also at once for a hit that a substitute took, with what the
-//! substitute took (`moves/substitute.rs`). Draining heals by a share of each hit's
+//! substitute took (`moves/substitute.rs`). Then the `EmergencyExit` event runs for the
+//! user (`emergency_exit.rs`). Draining heals by a share of each hit's
 //! damage, as Showdown's `heal` for `drain`.
 
 use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
-use crate::{ConditionId, Effect, MoveId, PokemonId, StepError};
+use crate::{ConditionId, Effect, MoveId, PokemonId, StepError, emergency_exit};
 
 /// The cost to an attack's user of `dealt` damage, if the move has one and the damage
 /// isn't 0: Showdown's `applyRecoilDamage`. Struggle costs it even for no damage when
@@ -35,6 +36,7 @@ pub(crate) fn recoil(
     if dealt == 0 && !(struggle && reached_for_nothing) {
         return Ok(());
     }
+    let before = battle.state.pokemon(user).hp();
     // Showdown's `applyRecoilDamage` checks the move's data directly, not through an
     // event.
     if struggle {
@@ -45,8 +47,12 @@ pub(crate) fn recoil(
         let amount = hp_share_rounded(dealt, numerator, denominator);
         let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
         battle.damage(user, amount, Some((recoil, user)))?;
+    } else {
+        // Showdown's `applyRecoilDamage` returns before its `EmergencyExit` event for a
+        // move with no recoil.
+        return Ok(());
     }
-    Ok(())
+    emergency_exit::after_user_damage(battle, user, before)
 }
 
 /// Hurts an attack's user by half its maximum HP, rounded, as Steel Beam does. Showdown

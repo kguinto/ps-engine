@@ -174,16 +174,13 @@ impl Battle<'_> {
 
     /// What Showdown does after each action: resolves the faint queue and checks for a win
     /// even if no one fainted, then checks for waiting effects (`Update`), which is a
-    /// moment. Says whether the battle has ended, when nothing more happens. Stops if a
-    /// holder of Emergency Exit lost HP where the engine doesn't check it
-    /// (`emergency_exit.rs`).
+    /// moment. Says whether the battle has ended, when nothing more happens.
     pub(crate) fn after_action(&mut self) -> Result<bool, StepError> {
         self.resolve_faints(true, true)?;
         if self.state.ended() {
             return Ok(true);
         }
         self.check_waiting()?;
-        self.exit_unchecked()?;
         Ok(false)
     }
 
