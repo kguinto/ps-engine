@@ -4,12 +4,12 @@
 //! by type. A new condition adds a line to each.
 
 use super::{
-    Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Dig, Disable,
-    Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, GastroAcid, Gem,
-    HelpingHand, Imprison, Ingrain, KingsShield, LockOn, LockedMove, MagnetRise, Metronome,
-    MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect, Roost, SmackDown,
-    SpikyShield, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper, TwoTurnMove,
-    Unburden, Uproar, metronome,
+    AllySwitch, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock, Confusion,
+    Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy,
+    FollowMe, GastroAcid, Gem, HelpingHand, Imprison, Ingrain, KingsShield, LockOn, LockedMove,
+    MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect,
+    RagePowder, Roost, SmackDown, SpikyShield, Stall, Substitute, Taunt, ThroatChop, Torment,
+    Trapped, Trapper, TwoTurnMove, Unburden, Uproar, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -17,6 +17,7 @@ use crate::{AbilityId, ConditionId, Effect, MoveId};
 impl ConditionKind for Volatile {
     fn id(&self) -> &'static str {
         match self {
+            Self::AllySwitch(_) => "allyswitch",
             Self::Attract(_) => "attract",
             Self::BanefulBunker(_) => "banefulbunker",
             Self::Bounce(_) => "bounce",
@@ -37,6 +38,7 @@ impl ConditionKind for Volatile {
             Self::Flinch(_) => "flinch",
             Self::Fly(_) => "fly",
             Self::FocusEnergy(_) => "focusenergy",
+            Self::FollowMe(_) => "followme",
             Self::GastroAcid(_) => "gastroacid",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
@@ -57,6 +59,7 @@ impl ConditionKind for Volatile {
             Self::SolarBeam(_) => "solarbeam",
             Self::SolarBlade(_) => "solarblade",
             Self::Protect(_) => "protect",
+            Self::RagePowder(_) => "ragepowder",
             Self::Roost(_) => "roost",
             Self::SmackDown(_) => "smackdown",
             Self::SpikyShield(_) => "spikyshield",
@@ -91,7 +94,8 @@ impl ConditionKind for Volatile {
             | Self::TwoTurnMove(_) => {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
-            Self::Attract(_)
+            Self::AllySwitch(_)
+            | Self::Attract(_)
             | Self::BanefulBunker(_)
             | Self::Bounce(_)
             | Self::Charge(_)
@@ -107,6 +111,7 @@ impl ConditionKind for Volatile {
             | Self::Fling(_)
             | Self::Fly(_)
             | Self::FocusEnergy(_)
+            | Self::FollowMe(_)
             | Self::GastroAcid(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
@@ -119,6 +124,7 @@ impl ConditionKind for Volatile {
             | Self::PerishSong(_)
             | Self::PhantomForce(_)
             | Self::Protect(_)
+            | Self::RagePowder(_)
             | Self::Roost(_)
             | Self::SpikyShield(_)
             | Self::SkyAttack(_)
@@ -165,6 +171,7 @@ macro_rules! states {
 }
 
 states!(
+    AllySwitch,
     Attract,
     BanefulBunker,
     Bounce,
@@ -183,6 +190,7 @@ states!(
     Flinch,
     Fly,
     FocusEnergy,
+    FollowMe,
     GastroAcid,
     Gem,
     HelpingHand,
@@ -198,6 +206,7 @@ states!(
     PerishSong,
     PhantomForce,
     Protect,
+    RagePowder,
     Roost,
     SmackDown,
     SpikyShield,

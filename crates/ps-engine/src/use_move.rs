@@ -67,6 +67,7 @@ use crate::reach;
 use crate::recharge;
 use crate::scripted_target;
 use crate::spread_target;
+use crate::swap_position;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::try_move;
@@ -91,6 +92,12 @@ pub(crate) struct MoveAction {
     /// Quash sent it to the back of the turn's queue (`quashed.rs`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub quashed: bool,
+    /// The Pokémon that was at `target` when the move was chosen, noted only once a swap
+    /// has put someone else there, as Ally Switch does (`swap_position.rs`): a move that
+    /// keeps its target goes to it, if it's still on the field. Showdown's
+    /// `originalTarget`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original_target: Option<PokemonId>,
 }
 
 /// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move
@@ -130,10 +137,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     battle.start_active_move(user, id);
     let name = Effect::Move(id).name();
     let next_use = battle.next_use(position, name);
+    let chosen = swap_position::chosen_target(battle, user, id, &action);
     // Most moves are aimed now; one aimed its own way only once it's sure to be used.
     let late = scripted_target::aimed_late(battle, user, id);
     let aimed = (!late)
-        .then(|| targets::aim(battle, user, id, action.target, next_use))
+        .then(|| targets::aim(battle, user, id, chosen, next_use))
         .transpose()?;
     if move_checks::stopped_before(battle, user, position, id)? {
         move_aborted::run(battle, user, position, id)?;
@@ -142,10 +150,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         battle.clear_active_move();
         return Ok(());
     }
-    let aim = aimed.map_or_else(
-        || targets::aim(battle, user, id, action.target, next_use),
-        Ok,
-    )?;
+    let aim = aimed.map_or_else(|| targets::aim(battle, user, id, chosen, next_use), Ok)?;
 
     // A locked move, such as the strike of a two-turn move, costs no PP, even for
     // Pressure (`options.rs`). `twoturnmove` stays until the end of the turn, so a
@@ -220,7 +225,7 @@ pub(crate) fn use_inner(
     }
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.
-    move_drawing::draw(battle, user, id, usable.kind, &mut aim);
+    move_drawing::draw(battle, user, &usable, &mut aim)?;
     write_move_line(battle, user, &usable, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {

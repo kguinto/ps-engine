@@ -12,8 +12,8 @@
 //! full and its status is cleared, as Showdown's own `heal` and `clearStatus`, so nothing
 //! else is asked and no other line is written:
 //! `-heal|p1b: Garchomp|183/183|[from] move: Healing Wish`. Then the condition is taken
-//! away. Otherwise it stays for the next Pokémon to come in. Showdown also runs it as a
-//! Pokémon is moved into the slot by Ally Switch (`onSwap`), which isn't ported.
+//! away. Otherwise it stays for the next Pokémon to come in. It does the same for a
+//! Pokémon moved into the slot by Ally Switch, as its `onSwap` (`swap_position.rs`).
 
 use super::MoveHooks;
 use crate::Visibility;
