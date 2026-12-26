@@ -341,7 +341,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
             if let Some(error) = residual.unported.and_then(|unported| unported(battle)) {
                 return Err(error);
             }
-            if !battle.count_down(at) {
+            if !battle.count_down(at)? {
                 // A terrain running out changes the terrain, which effects react to.
                 if at == At::Terrain {
                     battle.terrain_changed()?;
@@ -366,7 +366,7 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
             (residual.run)(battle, holder)?;
             Ok(Acted::Ran)
         }
-        Waiting::Lasting { holder, id } => Ok(if battle.count_down(At::Volatile(holder, id)) {
+        Waiting::Lasting { holder, id } => Ok(if battle.count_down(At::Volatile(holder, id))? {
             Acted::Ran
         } else {
             Acted::RanOut

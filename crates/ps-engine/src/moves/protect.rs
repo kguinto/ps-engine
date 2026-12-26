@@ -55,11 +55,10 @@ pub(crate) const EVENTS: Hooks = Hooks {
                     "ability: Unseen Fist through Protect, as Champions has it",
                 )));
             }
-            // Showdown's handler also ends Outrage's `lockedmove` early, which isn't
-            // ported, so no Pokémon has it.
             if !std::mem::take(at.smart) {
                 battle.add_activate(at.target, Arg::Effect(Effect::Move(id())));
             }
+            crate::conditions::lockedmove::reset_by_protect(battle, at.user);
             Ok(false)
         },
     }),

@@ -35,7 +35,7 @@ use crate::set_status::Outcome;
 use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, EffectName, LineKind, Moment, PokemonId, Position,
-    Question, RollId, RollValue, StepError,
+    Question, RollId, RollValue, StepError, Tag,
 };
 
 /// What the condition does beyond what's here: it says so when it ends, as it runs out
@@ -84,7 +84,12 @@ pub(crate) fn try_start(
         return Ok(refusal.into());
     }
     battle.start_volatile(target, Volatile::Confusion(Confusion { time: 0 }), None);
-    battle.add_start(target, Arg::Text(ID.into()));
+    let mut args = vec![battle.pokemon_arg(target), Arg::Text(ID.into())];
+    // Tired out at the end of a rampage (`lockedmove.rs`).
+    if effect == super::lockedmove::effect() {
+        args.push(Arg::Tag(Tag::Fatigue, None));
+    }
+    battle.add(LineKind::VolatileStart, args);
     let Some(position) = battle.state.position(target) else {
         return Ok(Outcome::Started);
     };

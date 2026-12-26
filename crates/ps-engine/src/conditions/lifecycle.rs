@@ -18,17 +18,17 @@
 //! A condition started again while it's there may change its state, as Showdown's
 //! `onRestart` does; that's done here too.
 //!
-//! The end of the turn counts conditions down here (`end_of_turn.rs` gathers them): one
-//! that runs out is taken away, then its end handler runs, except that a
-//! pseudo-weather's end handler runs first, as Showdown's `removePseudoWeather` does. A
-//! Pokémon leaving the field
+//! Ending a condition takes it away, then runs its end handler, except that a
+//! pseudo-weather's end handler runs first, as Showdown's `removePseudoWeather` does.
+//! Counting conditions down at the end of the turn is in `countdown.rs`. A Pokémon
+//! leaving the field
 //! loses its conditions with no handler ([`Battle::leave_field`]), as Showdown's
 //! `clearVolatile` does, and frees any Pokémon it trapped with a move such as Mean Look
 //! (`trapped.rs`).
 
 use super::{
-    ConditionHooks, ConditionKind, ConditionResidual, ConditionValue, Conditions, EffectState,
-    PseudoWeather, SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather, Writer,
+    ConditionHooks, ConditionKind, ConditionValue, Conditions, EffectState, PseudoWeather,
+    SideCondition, SlotCondition, StartOrder, Terrain, Volatile, Weather, Writer,
 };
 
 use crate::battle::Battle;
@@ -66,12 +66,12 @@ impl At {
 
 /// What every condition has, wherever it is.
 #[derive(Clone, Copy)]
-struct Found {
-    effect: Effect,
-    shown_as: Effect,
-    hooks: &'static ConditionHooks,
-    duration: Option<u8>,
-    order: StartOrder,
+pub(super) struct Found {
+    pub effect: Effect,
+    pub shown_as: Effect,
+    pub hooks: &'static ConditionHooks,
+    pub duration: Option<u8>,
+    pub order: StartOrder,
 }
 
 fn found<C: ConditionKind>(
@@ -286,25 +286,6 @@ impl Battle<'_> {
         });
     }
 
-    /// Counts a condition down by a turn, at the end of the turn. One that runs out is
-    /// taken away, then its end handler runs. Says whether it's still there.
-    pub(crate) fn count_down(&mut self, at: At) -> bool {
-        let Some(was) = self.find_condition(at) else {
-            return false;
-        };
-        let Some(turns) = was.duration else {
-            return true;
-        };
-        let left = turns.saturating_sub(1);
-        if left > 0 {
-            *self.duration_mut(at).expect("it's there") = Some(left);
-            self.trace_condition(at, ConditionChange::CountedDown);
-            return true;
-        }
-        self.end_condition(at);
-        false
-    }
-
     /// Ends a condition, if it's there, then runs its end handler, which writes any line:
     /// Showdown's `removeVolatile` and the like, as Mental Herb ends Taunt. A
     /// pseudo-weather's end handler runs first, while it's still there, as Showdown's
@@ -328,64 +309,12 @@ impl Battle<'_> {
         true
     }
 
-    /// The conditions on the field, the sides and the slots that act or count down at the
-    /// end of the turn, with when. A Pokémon's are gathered with its other effects.
-    pub(crate) fn residual_conditions(&self) -> Vec<(At, ConditionResidual)> {
-        let field = &self.state.field;
-        let mut all: Vec<At> = Vec::new();
-        all.extend(field.weather.as_ref().map(|_| At::Weather));
-        all.extend(
-            field
-                .pseudo_weather
-                .iter()
-                .map(|state| At::PseudoWeather(state.condition)),
-        );
-        all.extend(field.terrain.as_ref().map(|_| At::Terrain));
-        for side in SideId::ALL {
-            let info = self.state.side(side);
-            all.extend(
-                info.conditions()
-                    .iter()
-                    .map(|state| At::Side(side, state.condition.id())),
-            );
-            for &slot in self.state.slots() {
-                let position = Position::new(side, slot);
-                all.extend(
-                    info.slot_conditions(slot)
-                        .iter()
-                        .map(|state| At::Slot(position, state.condition.id())),
-                );
-            }
-        }
-        all.into_iter()
-            .filter_map(|at| {
-                let found = self.find_condition(at)?;
-                let residual = found.hooks.residual?;
-                (residual.run.is_some() || found.duration.is_some()).then_some((at, residual))
-            })
-            .collect()
-    }
-
-    /// A Pokémon's conditions that act at the end of the turn, with when, in the order
-    /// they started.
-    pub(crate) fn residual_volatiles(&self, pokemon: PokemonId) -> Vec<(At, ConditionResidual)> {
-        self.state
-            .pokemon(pokemon)
-            .volatiles()
-            .iter()
-            .filter_map(|state| {
-                let residual = state.condition.hooks().residual?;
-                Some((At::Volatile(pokemon, state.condition.id()), residual))
-            })
-            .collect()
-    }
-
     /// The effect of a condition, as the log names it, if it's there.
     pub(crate) fn condition_effect(&self, at: At) -> Option<Effect> {
         self.find_condition(at).map(|found| found.effect)
     }
 
-    fn find_condition(&self, at: At) -> Option<Found> {
+    pub(super) fn find_condition(&self, at: At) -> Option<Found> {
         let field = &self.state.field;
         match at {
             At::Weather => field.weather.as_ref().map(|s| found(s, |c| c.hooks())),
@@ -409,7 +338,7 @@ impl Battle<'_> {
         }
     }
 
-    fn duration_mut(&mut self, at: At) -> Option<&mut Option<u8>> {
+    pub(super) fn duration_mut(&mut self, at: At) -> Option<&mut Option<u8>> {
         let state = &mut self.state;
         match at {
             At::Weather => state.field.weather.as_mut().map(|s| &mut s.duration),

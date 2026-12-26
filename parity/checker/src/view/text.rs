@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn it_has_the_verdict_lines_rolls_and_damage() {
         let text = shown(None);
-        assert!(text.contains("engine: unported: move: Raging Fury"));
+        assert!(text.contains("engine: unported: move: Burning Jealousy"));
         assert!(text.contains("|move|"));
         assert!(text.contains("[showdown roll|1|1 of "), "{text}");
         assert!(text.contains("[showdown damage|"));

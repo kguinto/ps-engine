@@ -8,7 +8,7 @@
 //! its holder has, in that order, each with its own end line, such as `-end|p1a:
 //! Snorlax|move: Taunt`. Infatuation's own end line is silent, so Showdown writes
 //! another after it: `-end|p1a: Snorlax|move: Attract|[from] item: Mental Herb`. Of those
-//! conditions, Encore and Heal Block aren't ported; nothing can start them.
+//! conditions, Heal Block isn't ported; nothing can start it.
 //!
 //! Flung by Fling, it ends them on the target in the same way, without being used up
 //! ([`flung_at`]).
