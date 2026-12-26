@@ -10,41 +10,37 @@
 use super::MoveHooks;
 use crate::battle::Battle;
 use crate::conditions::Terrain;
-use crate::{Effect, PokemonId};
+use crate::{Effect, PokemonId, StepError};
 
 /// Electric Terrain's.
 pub(super) const ELECTRIC: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Terrain::ElectricTerrain)),
+    hit: |battle, user, _| set(battle, user, Terrain::ElectricTerrain),
 };
 
 /// Grassy Terrain's.
 pub(super) const GRASSY: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Terrain::GrassyTerrain)),
+    hit: |battle, user, _| set(battle, user, Terrain::GrassyTerrain),
 };
 
 /// Misty Terrain's.
 pub(super) const MISTY: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Terrain::MistyTerrain)),
+    hit: |battle, user, _| set(battle, user, Terrain::MistyTerrain),
 };
 
 /// Psychic Terrain's.
 pub(super) const PSYCHIC: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, user, _| Ok(set(battle, user, Terrain::PsychicTerrain)),
+    hit: |battle, user, _| set(battle, user, Terrain::PsychicTerrain),
 };
 
 /// Sets the terrain, or says it couldn't because it's there already.
-fn set(battle: &mut Battle<'_>, user: PokemonId, terrain: Terrain) -> bool {
-    if battle.state.field().terrain_is(terrain) {
-        return false;
-    }
-    battle.set_terrain(terrain, user, Effect::Move(terrain.move_id()));
-    true
+fn set(battle: &mut Battle<'_>, user: PokemonId, terrain: Terrain) -> Result<bool, StepError> {
+    battle.set_terrain(terrain, user, Effect::Move(terrain.move_id()))
 }

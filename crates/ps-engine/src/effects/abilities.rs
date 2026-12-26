@@ -59,6 +59,7 @@ mod friendguard;
 mod frisk;
 mod furcoat;
 mod gooey;
+mod grasspelt;
 mod grassysurge;
 mod guarddog;
 mod guts;
@@ -98,6 +99,7 @@ mod marvelscale;
 mod megalauncher;
 mod megasol;
 mod merciless;
+mod mimicry;
 mod minus;
 mod mirrorarmor;
 mod modifier_checks;
@@ -184,6 +186,7 @@ mod suctioncups;
 mod superluck;
 mod supersweetsyrup;
 mod supremeoverlord;
+mod surgesurfer;
 mod swarm;
 mod sweetveil;
 mod swiftswim;
@@ -285,6 +288,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "frisk" => frisk::HOOKS,
         "furcoat" => furcoat::HOOKS,
         "gooey" => gooey::HOOKS,
+        "grasspelt" => grasspelt::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
@@ -325,6 +329,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "megalauncher" => megalauncher::HOOKS,
         "megasol" => megasol::HOOKS,
         "merciless" => merciless::HOOKS,
+        "mimicry" => mimicry::HOOKS,
         "minus" => minus::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
@@ -406,6 +411,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "superluck" => superluck::HOOKS,
         "supersweetsyrup" => supersweetsyrup::HOOKS,
         "supremeoverlord" => supremeoverlord::HOOKS,
+        "surgesurfer" => surgesurfer::HOOKS,
         "swarm" => swarm::HOOKS,
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,

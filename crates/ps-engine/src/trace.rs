@@ -313,6 +313,8 @@ pub enum Handler {
     DragOut,
     /// The weather makes the effect's holder react to it: `onWeather`.
     Weather,
+    /// The terrain has started, changed or ended: `onTerrainChange`.
+    TerrainChange,
     /// The stats of the effect's holder or an ally are about to change:
     /// `onAllyTryBoost`.
     AllyTryBoost,
@@ -517,6 +519,7 @@ impl Handler {
             Self::AfterMoveSecondary => "onAfterMoveSecondary",
             Self::DragOut => "onDragOut",
             Self::Weather => "onWeather",
+            Self::TerrainChange => "onTerrainChange",
             Self::AllyTryBoost => "onAllyTryBoost",
             Self::SetStatus => "onSetStatus",
             Self::AllySetStatus => "onAllySetStatus",

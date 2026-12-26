@@ -70,6 +70,7 @@ mod electroball;
 mod endeavor;
 pub(crate) mod endure;
 mod entrainment;
+mod expandingforce;
 pub(crate) mod facade;
 mod fakeout;
 mod fellstinger;
@@ -81,6 +82,7 @@ mod flyingpress;
 mod freezedry;
 pub(crate) mod futuresight;
 pub(crate) mod gastroacid;
+mod grassyglide;
 mod gravapple;
 pub(crate) mod gravity;
 mod growth;
@@ -94,6 +96,7 @@ pub(crate) mod helpinghand;
 mod hex;
 mod highjumpkick;
 mod hurricane;
+mod icespinner;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 mod instruct;
@@ -108,6 +111,7 @@ pub(crate) mod magicroom;
 mod magneticflux;
 pub(crate) mod magnetrise;
 mod meanlook;
+mod mistyexplosion;
 mod moonlight;
 mod painsplit;
 mod partingshot;
@@ -124,6 +128,7 @@ pub(crate) mod reflect;
 mod reflecttype;
 mod rest;
 pub(crate) mod revivalblessing;
+mod risingvoltage;
 mod roleplay;
 mod round;
 pub(crate) mod safeguard;
@@ -139,6 +144,7 @@ mod spite;
 mod stageswap;
 pub(crate) mod stealthrock;
 mod steelbeam;
+mod steelroller;
 mod stompingtantrum;
 mod storedpower;
 mod strengthsap;
@@ -150,6 +156,7 @@ pub(crate) mod tailwind;
 pub(crate) mod taunt;
 mod teatime;
 mod terrain;
+mod terrainpulse;
 pub(crate) mod thief;
 pub(crate) mod throatchop;
 mod thunder;
@@ -339,6 +346,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "hex" | "infernalparade" => hex::HOOKS,
         "highjumpkick" | "axekick" | "supercellslam" => highjumpkick::HOOKS,
         "hurricane" => hurricane::HOOKS,
+        "icespinner" => icespinner::HOOKS,
         "knockoff" => knockoff::HOOKS,
         "lastresort" => lastresort::HOOKS,
         "lastrespects" => lastrespects::HOOKS,
@@ -350,13 +358,16 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "poltergeist" => poltergeist::HOOKS,
         "powertrip" | "storedpower" => storedpower::HOOKS,
         "ragefist" => ragefist::HOOKS,
+        "risingvoltage" => risingvoltage::HOOKS,
         "round" => round::HOOKS,
         "shellsidearm" => shellsidearm::HOOKS,
         "snore" => snore::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
+        "steelroller" => steelroller::HOOKS,
         "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,
         "superfang" => superfang::HOOKS,
+        "terrainpulse" => terrainpulse::HOOKS,
         "thief" => thief::THIEF,
         "throatchop" => throatchop::HOOKS,
         "thunder" => thunder::HOOKS,
@@ -366,8 +377,9 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "weatherball" => weatherball::HOOKS,
         // Moves whose only code is their own handler for an event (`events`), such as
         // `BasePower`, `Effectiveness` or `AfterMoveSecondarySelf`.
-        "barbbarrage" | "facade" | "fellstinger" | "ficklebeam" | "flyingpress" | "freezedry"
-        | "gravapple" | "lashout" | "venoshock" => AttackHooks::NONE,
+        "barbbarrage" | "expandingforce" | "facade" | "fellstinger" | "ficklebeam"
+        | "flyingpress" | "freezedry" | "gravapple" | "grassyglide" | "lashout"
+        | "mistyexplosion" | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }
@@ -408,6 +420,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,
         "endeavor" => &endeavor::EVENTS,
+        "expandingforce" => &expandingforce::EVENTS,
         "facade" => &facade::EVENTS,
         "fakeout" => &fakeout::FAKE_OUT_EVENTS,
         "fellstinger" => &fellstinger::EVENTS,
@@ -415,14 +428,19 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
         "flyingpress" => &flyingpress::EVENTS,
         "freezedry" => &freezedry::EVENTS,
+        "grassyglide" => &grassyglide::EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "growth" => &growth::EVENTS,
+        "icespinner" => &icespinner::EVENTS,
         "knockoff" => &knockoff::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
+        "mistyexplosion" => &mistyexplosion::EVENTS,
         "ragingbull" => &ragingbull::EVENTS,
         "shellsidearm" => &shellsidearm::EVENTS,
+        "steelroller" => &steelroller::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
+        "terrainpulse" => &terrainpulse::EVENTS,
         "weatherball" => &weatherball::EVENTS,
         "worryseed" => &worryseed::EVENTS,
         _ => &Hooks::NONE,

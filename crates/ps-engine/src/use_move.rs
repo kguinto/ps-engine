@@ -63,6 +63,7 @@ use crate::prioritized::MovedUp;
 use crate::reach;
 use crate::recharge;
 use crate::scripted_target;
+use crate::spread_target;
 use crate::targets;
 use crate::trace::Bearer;
 use crate::try_move;
@@ -206,6 +207,10 @@ pub(crate) fn use_inner(
     last_move::set_out(battle, user, &usable);
     if !goes_on {
         return Ok((usable, occurrence));
+    }
+    // A move its own `onModifyMove` made a spread move is aimed again.
+    if usable.target != usable.data.target && targets::spread(usable.target) {
+        aim = spread_target::aim_again(battle, user, id, usable.target, occurrence)?;
     }
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.

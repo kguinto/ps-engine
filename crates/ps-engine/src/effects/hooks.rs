@@ -100,6 +100,10 @@ pub(crate) struct Hooks {
     /// Showdown's `onWeather`, called with the holder and the weather
     /// (`conditions/weather.rs`).
     pub weather: Option<WeatherHook>,
+    /// The terrain has started, changed or ended: Showdown's `onTerrainChange`, run on
+    /// everyone on the field, fastest first (`terrain_change.rs`), as a terrain seed is
+    /// used up.
+    pub terrain_change: Option<crate::terrain_change::TerrainChange>,
     /// Its holder was hurt by an attack: Showdown's `onDamagingHit`, run by the event
     /// runner (`one_hit.rs`). Called with the holder, the hit and the HP it took.
     pub damaging_hit: Option<DamagingHit>,
@@ -381,6 +385,7 @@ impl Hooks {
         source_base_power: None,
         modify_stab: None,
         weather: None,
+        terrain_change: None,
         damaging_hit: None,
         source_damaging_hit: None,
         try_boost: None,
