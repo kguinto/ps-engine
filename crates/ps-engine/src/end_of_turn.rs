@@ -12,7 +12,9 @@
 //! such as Helping Hand's, which have no step and come last. Weather, Tailwind, Trick
 //! Room, terrain and those conditions count down first, and end instead of acting when
 //! they run out. Tailwind on both sides is tied, as sides have no Speed, and goes by the
-//! step's roll as Pokémon do, each side by its first position.
+//! step's roll as Pokémon do, each side by its first position. Where a holder has more
+//! than one effect in a step, as a side with Reflect and Light Screen, the roll orders
+//! effects rather than positions.
 //!
 //! Each step that has effects in it is a moment for rolls, `t3:end-28:effect-order`,
 //! counted once when the effects are gathered, whether or not they're tied. The weather
@@ -228,16 +230,9 @@ fn order(
     // A holder with two effects here is in the order twice: its lower kind first.
     keyed.sort_by_key(|w| key(&battle.state, w).map(|ranked| ranked.precedence.sub_order));
     let keys = keyed.iter().filter_map(|w| key(&battle.state, w)).collect();
-    let positions = battle.speed_sort(keys, name)?;
+    let order = battle.speed_sort_effects(keys, name)?;
     let mut sorted = fixed;
-    for position in positions {
-        let next = keyed
-            .iter()
-            .position(|w| key(&battle.state, w).is_some_and(|ranked| ranked.position == position));
-        if let Some(i) = next {
-            sorted.push(keyed.remove(i));
-        }
-    }
+    sorted.extend(order.into_iter().map(|i| keyed[i]));
     Ok(sorted)
 }
 

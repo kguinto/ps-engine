@@ -14,6 +14,7 @@ use super::StartOrder;
 use super::{ConditionHooks, ConditionKind, ConditionState};
 use crate::battle::Battle;
 use crate::effects::Hooks;
+use crate::moves::auroraveil;
 use crate::moves::lightscreen;
 use crate::moves::reflect;
 use crate::moves::safeguard;
@@ -29,6 +30,8 @@ pub(crate) type SwitchIn = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepErro
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
 pub enum SideCondition {
+    /// Aurora Veil, which weakens physical and special attacks on the side.
+    AuroraVeil(AuroraVeil),
     /// Light Screen, which weakens special attacks on the side.
     LightScreen(LightScreen),
     /// Reflect, which weakens physical attacks on the side.
@@ -47,6 +50,7 @@ impl SideCondition {
     /// What it does at the moments the event runner runs (`event_runner.rs`).
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
+            Self::AuroraVeil(_) => &auroraveil::EVENTS,
             Self::LightScreen(_) => &lightscreen::EVENTS,
             Self::Reflect(_) => &reflect::EVENTS,
             Self::Tailwind(_) => &tailwind::EVENTS,
@@ -57,6 +61,7 @@ impl SideCondition {
 
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
+            Self::AuroraVeil(_) => &auroraveil::CONDITION,
             Self::LightScreen(_) => &lightscreen::CONDITION,
             Self::Reflect(_) => &reflect::CONDITION,
             Self::Safeguard(_) => &safeguard::CONDITION,
@@ -71,9 +76,11 @@ impl SideCondition {
         match self {
             Self::StealthRock(_) => Some(stealthrock::switch_in),
             Self::ToxicSpikes(_) => Some(toxicspikes::switch_in),
-            Self::LightScreen(_) | Self::Reflect(_) | Self::Safeguard(_) | Self::Tailwind(_) => {
-                None
-            }
+            Self::AuroraVeil(_)
+            | Self::LightScreen(_)
+            | Self::Reflect(_)
+            | Self::Safeguard(_)
+            | Self::Tailwind(_) => None,
         }
     }
 }
@@ -81,6 +88,7 @@ impl SideCondition {
 impl ConditionKind for SideCondition {
     fn id(&self) -> &'static str {
         match self {
+            Self::AuroraVeil(_) => "auroraveil",
             Self::LightScreen(_) => "lightscreen",
             Self::Reflect(_) => "reflect",
             Self::Safeguard(_) => "safeguard",
@@ -105,6 +113,21 @@ impl ConditionState for Tailwind {
     fn of(condition: &SideCondition) -> Option<&Self> {
         match condition {
             SideCondition::Tailwind(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Aurora Veil's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuroraVeil {}
+
+impl ConditionState for AuroraVeil {
+    type Kind = SideCondition;
+
+    fn of(condition: &SideCondition) -> Option<&Self> {
+        match condition {
+            SideCondition::AuroraVeil(state) => Some(state),
             _ => None,
         }
     }

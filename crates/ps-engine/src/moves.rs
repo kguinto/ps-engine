@@ -38,12 +38,14 @@ mod acrobatics;
 mod acupressure;
 mod assurance;
 mod aurawheel;
+pub(crate) mod auroraveil;
 mod avalanche;
 mod batonpass;
 mod beatup;
 mod belch;
 pub(crate) mod bellydrum;
 mod blizzard;
+pub(crate) mod brickbreak;
 mod bugbite;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
@@ -98,6 +100,7 @@ mod lastrespects;
 pub(crate) mod lightscreen;
 pub(crate) mod lockon;
 mod lowkick;
+pub(crate) mod magicroom;
 mod magneticflux;
 pub(crate) mod magnetrise;
 mod meanlook;
@@ -111,6 +114,7 @@ mod poltergeist;
 pub(crate) mod protect;
 mod psychup;
 mod ragefist;
+mod ragingbull;
 mod recycle;
 pub(crate) mod reflect;
 mod rest;
@@ -302,6 +306,7 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "acupressure" => acupressure::HOOKS,
+        "auroraveil" => auroraveil::HOOKS,
         "batonpass" => batonpass::HOOKS,
         "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
@@ -327,6 +332,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "instruct" => instruct::HOOKS,
         "lightscreen" => lightscreen::HOOKS,
         "lockon" => lockon::HOOKS,
+        "magicroom" => magicroom::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,
         "clangoroussoul" => clangoroussoul::HOOKS,
@@ -391,6 +397,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "beatup" => beatup::HOOKS,
         "belch" => belch::HOOKS,
         "blizzard" => blizzard::HOOKS,
+        "brickbreak" | "psychicfangs" | "ragingbull" => brickbreak::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "bugbite" => bugbite::BUG_BITE,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
@@ -495,6 +502,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "knockoff" => &knockoff::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
+        "ragingbull" => &ragingbull::EVENTS,
         "shellsidearm" => &shellsidearm::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         "weatherball" => &weatherball::EVENTS,

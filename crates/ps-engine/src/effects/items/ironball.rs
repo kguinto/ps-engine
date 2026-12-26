@@ -7,8 +7,8 @@
 //! every one of the holder's types to neutral, not only Flying, so a Corviknight takes a
 //! Ground move normally rather than doubled for being a Steel type. It doesn't when Gravity or
 //! Ingrain grounds the holder already; Showdown also checks Smack Down, which isn't
-//! ported. Its Fling power is for Fling, which isn't ported, nor is anything that makes
-//! an item do nothing, such as Klutz, Embargo or Magic Room.
+//! ported. Its Fling power is for Fling (`moves/fling.rs`). While its holder ignores its
+//! item, as under Klutz or Magic Room, it does none of this (`ignored_items.rs`).
 
 use crate::TypeName;
 use crate::arithmetic::Modifier;

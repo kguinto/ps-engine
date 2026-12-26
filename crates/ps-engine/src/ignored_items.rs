@@ -1,8 +1,9 @@
 //! Items that do nothing for a while: Showdown's `ignoringItem`, and its `hasItem`,
 //! which asks it.
 //!
-//! In Champions a Pokémon ignores its item while it has Klutz
-//! (`effects/abilities/klutz.rs`) that isn't suppressed, and while it's off the field.
+//! In Champions a Pokémon ignores its item while Magic Room is there
+//! (`moves/magicroom.rs`), while it has Klutz (`effects/abilities/klutz.rs`) that isn't
+//! suppressed, and while it's off the field.
 //! Showdown leaves an ignored item's handlers out of every event but `Start` and
 //! `TakeItem` (`effects.rs`'s `of` and `of_for`, which the event runner asks, and the
 //! effects that act as Pokémon come in, `switch_in.rs`): so a Mega Stone still can't be
@@ -16,18 +17,20 @@
 //! something to throw. Checks that read the item itself, as Knock Off's, Thief's and
 //! Mega Evolution's do, see it as usual.
 //!
-//! Embargo and Magic Room would make a Pokémon ignore its item too, and aren't ported:
-//! Embargo isn't in Champions, and a battle that uses Magic Room stops at it. The Primal
-//! Orbs, which are never ignored, aren't in Champions.
+//! Embargo would make a Pokémon ignore its item too, and isn't in Champions, nor are the
+//! Primal Orbs, which are never ignored, or the items Klutz doesn't stop.
 
 use crate::PokemonId;
 use crate::battle::Battle;
 
 impl Battle<'_> {
-    /// Whether a Pokémon ignores its item: it's off the field, or has Klutz that isn't
-    /// suppressed. Showdown's `ignoringItem`, which is the same for Fling's check.
+    /// Whether a Pokémon ignores its item: it's off the field, Magic Room is there, or it
+    /// has Klutz that isn't suppressed. Showdown's `ignoringItem`, which is the same for
+    /// Fling's check.
     pub(crate) fn ignoring_item(&self, holder: PokemonId) -> bool {
-        self.state.position(holder).is_none() || self.ability_works(holder, "klutz")
+        self.state.position(holder).is_none()
+            || crate::moves::magicroom::on(self)
+            || self.ability_works(holder, "klutz")
     }
 
     /// Whether a Pokémon holds the item `id` and doesn't ignore it: Showdown's `hasItem`.
