@@ -5,7 +5,8 @@
 //! reads), then its targets are found (`targets.rs`). Showdown's `BeforeMove` runs
 //! (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
 //! Chop, a foe's Imprison, confusion or paralysis may stop the move, and then the
-//! `MoveAborted` event runs (`move_aborted.rs`). PP is taken, or the move can't be used
+//! `MoveAborted` event runs (`move_aborted.rs`). The move's own last check may stop it
+//! next, as Focus Punch's does when its user lost focus. PP is taken, or the move can't be used
 //! if there's none left, and more for a foe's Pressure once the log says the move was
 //! used (`pp.rs`). The move becomes its user's last move, noting where it was aimed
 //! (`last_move.rs`). The move's own `onTryMove` may stop it, as a two-turn move does as it
@@ -146,6 +147,11 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         || targets::aim(battle, user, id, action.target, next_use),
         Ok,
     )?;
+    // The move's own last check, as Focus Punch's: it fails, with no `MoveAborted`.
+    if moves::stopped_by_own_check(battle, user, id) {
+        battle.clear_active_move();
+        return Ok(());
+    }
 
     // A locked move, such as the strike of a two-turn move, costs no PP, even for
     // Pressure (`options.rs`). `twoturnmove` stays until the end of the turn, so a
@@ -279,8 +285,9 @@ fn act_instead(
 }
 
 /// How the move went if its own `onTryMove` or the checks that follow it stop it, if it
-/// has somebody to aim at, or `None` if it goes on. A two-turn move charging is skipped,
-/// as Showdown's `onTryMove` gives `null` then; anything else stopping it fails.
+/// has somebody to aim at, or `None` if it goes on. The move's own says how, as a
+/// two-turn move charging is skipped, Showdown's `null`; anything else stopping it
+/// fails.
 fn stopped_on_try(
     battle: &mut Battle<'_>,
     usable: &mut Usable,
@@ -297,14 +304,14 @@ fn stopped_on_try(
     // The move's own `onTryMove` runs alone first, as Showdown's `singleEvent`.
     if let Some(try_move) = usable.attack.and_then(|hooks| hooks.try_move) {
         let id = usable.id;
-        let goes_on = battle.run_single_event(
+        let stopped = battle.run_single_event(
             Effect::Move(id),
             Bearer::Pokemon(user),
             Handler::TryMove,
             |battle| try_move(battle, user, usable, target, aimed_at),
         )?;
-        if !goes_on {
-            return Ok(Some(MoveResult::Skipped));
+        if stopped.is_some() {
+            return Ok(stopped);
         }
     }
     let goes_on = try_move::run(battle, user, aimed_at, usable, try_move_name)?;

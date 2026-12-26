@@ -133,6 +133,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
             | MoveTarget::Any
             | MoveTarget::AdjacentAlly
             | MoveTarget::AdjacentAllyOrSelf
+            | MoveTarget::Allies
     ) || (hooks.is_some()
         && matches!(
             data.target,
@@ -317,7 +318,10 @@ fn side_effects_ported(data: &Move, self_coded: bool) -> bool {
             && effect.terrain.is_none()
             && effect.weather.is_none()
             && effect.volatile_status.as_deref().is_none_or(|volatile| {
-                may_flinch && (volatile == "flinch" || volatile == "confusion")
+                may_flinch
+                    && (volatile == "flinch"
+                        || volatile == "confusion"
+                        || volatile == crate::conditions::healblock::ID)
             })
             && effect.self_.as_ref().is_none_or(|own| {
                 own.handlers.is_none()

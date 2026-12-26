@@ -5,8 +5,9 @@
 //! `failinstruct`, as Instruct, Copycat and the moves that lock their user in are, a
 //! two-turn move (`charge`), one that needs a turn to recharge, or one with no PP left.
 //! Showdown also fails it on a Dynamaxed target, a Z-Move or a Max Move, which Champions
-//! doesn't have, and on a target waiting to use Beak Blast, Focus Punch or Shell Trap,
-//! which the engine doesn't port, so no battle it plays gets that far with one.
+//! doesn't have, and on a target waiting to use Focus Punch (`moves/focuspunch.rs`); also
+//! on one waiting to use Beak Blast or Shell Trap, which the engine doesn't port, so no
+//! battle it plays gets that far with one.
 //!
 //! Otherwise it says `-singleturn|p1b: Lopunny|move: Instruct|[of] p1a: Oranguru`, and
 //! adds an action for the target to use that move, aimed where it was last aimed
@@ -42,6 +43,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             || flags.contains(&MoveFlag::Charge)
             || flags.contains(&MoveFlag::Recharge)
             || out_of_pp
+            || super::focuspunch::waiting(battle, target)
         {
             return Ok(false);
         }

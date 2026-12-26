@@ -5,11 +5,11 @@
 
 use super::{
     Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Dig, Disable,
-    Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, GastroAcid, Gem,
-    HelpingHand, Imprison, Ingrain, KingsShield, LockOn, LockedMove, MagnetRise, Metronome,
-    MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect, Roost, SmackDown,
-    SpikyShield, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper, TwoTurnMove,
-    Unburden, Uproar, metronome,
+    Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch,
+    GastroAcid, Gem, HealBlock, HelpingHand, Imprison, Ingrain, KingsShield, LockOn, LockedMove,
+    MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect,
+    Roost, SmackDown, SpikyShield, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
+    TwoTurnMove, Unburden, Uproar, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -37,8 +37,10 @@ impl ConditionKind for Volatile {
             Self::Flinch(_) => "flinch",
             Self::Fly(_) => "fly",
             Self::FocusEnergy(_) => "focusenergy",
+            Self::FocusPunch(_) => "focuspunch",
             Self::GastroAcid(_) => "gastroacid",
             Self::Gem(_) => "gem",
+            Self::HealBlock(_) => "healblock",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
             Self::Metronome(_) => "metronome",
@@ -82,6 +84,7 @@ impl ConditionKind for Volatile {
             | Self::Confusion(_)
             | Self::Flinch(_)
             | Self::Gem(_)
+            | Self::HealBlock(_)
             | Self::LockedMove(_)
             | Self::MustRecharge(_)
             | Self::PartiallyTrapped(_)
@@ -107,6 +110,7 @@ impl ConditionKind for Volatile {
             | Self::Fling(_)
             | Self::Fly(_)
             | Self::FocusEnergy(_)
+            | Self::FocusPunch(_)
             | Self::GastroAcid(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
@@ -183,8 +187,10 @@ states!(
     Flinch,
     Fly,
     FocusEnergy,
+    FocusPunch,
     GastroAcid,
     Gem,
+    HealBlock,
     HelpingHand,
     Imprison,
     Ingrain,
@@ -212,3 +218,138 @@ states!(
     Unburden,
     Uproar,
 );
+
+#[cfg(test)]
+mod tests {
+    use super::super::volatile::Volatile;
+    use super::super::*;
+    use crate::MoveId;
+    use crate::conditions::ConditionKind;
+    use crate::{PokemonId, Position};
+
+    #[test]
+    fn grounding_ids_are_showdowns_and_saved_as_such() {
+        for volatile in [Volatile::Roost(Roost {}), Volatile::SmackDown(SmackDown {})] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+    }
+
+    #[test]
+    fn ids_are_showdowns_and_saved_as_such() {
+        let lock = MoveId::new("closecombat").unwrap();
+        for volatile in [
+            Volatile::Charge(Charge {}),
+            Volatile::DragonCheer(DragonCheer { dragon: true }),
+            Volatile::ChillyReception(ChillyReception {}),
+            Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
+            Volatile::Confusion(Confusion { time: 3 }),
+            Volatile::Counter(Counter::default()),
+            Volatile::MirrorCoat(Counter {
+                slot: Some(Position::new(crate::SideId::P2, crate::Slot::A)),
+                damage: 152,
+            }),
+            Volatile::Fling(Fling {
+                item: crate::ItemId::new("kingsrock").unwrap(),
+            }),
+            Volatile::Flinch(Flinch {}),
+            Volatile::FocusEnergy(FocusEnergy {}),
+            Volatile::Uproar(Uproar {}),
+            Volatile::Encore(Encore { move_id: lock }),
+            Volatile::LockedMove(LockedMove {
+                move_id: lock,
+                true_duration: 2,
+            }),
+            Volatile::Attract(Attract {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 1,
+                },
+            }),
+            Volatile::GastroAcid(GastroAcid {}),
+            Volatile::Gem(Gem {}),
+            Volatile::HelpingHand(HelpingHand::default()),
+            Volatile::Imprison(Imprison {}),
+            Volatile::Metronome(Metronome::default()),
+            Volatile::Ingrain(Ingrain {}),
+            Volatile::MagnetRise(MagnetRise {}),
+            Volatile::MustRecharge(MustRecharge {}),
+            Volatile::PerishSong(PerishSong {}),
+            Volatile::Endure(Endure {}),
+            Volatile::Protect(Protect {}),
+            Volatile::BanefulBunker(BanefulBunker {}),
+            Volatile::KingsShield(KingsShield {}),
+            Volatile::SpikyShield(SpikyShield {}),
+            Volatile::Stall(Stall { counter: 3 }),
+            Volatile::Substitute(Substitute { hp: 58 }),
+            Volatile::Disable(Disable { move_id: lock }),
+            Volatile::Taunt(Taunt {}),
+            Volatile::ThroatChop(ThroatChop {}),
+            Volatile::Torment(Torment {}),
+            Volatile::Bounce(Bounce {}),
+            Volatile::PartiallyTrapped(PartiallyTrapped {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 1,
+                },
+                by_move: MoveId::new("whirlpool").unwrap(),
+                divisor: 8,
+            }),
+            Volatile::Trapped(Trapped {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 0,
+                },
+            }),
+            Volatile::Trapper(Trapper {}),
+            Volatile::Dig(Dig {}),
+            Volatile::Dive(Dive {}),
+            Volatile::Fly(Fly {}),
+            Volatile::SolarBeam(Charging {}),
+            Volatile::SolarBlade(Charging {}),
+            Volatile::ElectroShot(Charging {}),
+            Volatile::MeteorBeam(Charging {}),
+            Volatile::SkyAttack(Charging {}),
+            Volatile::LockOn(LockOn {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 1,
+                },
+            }),
+            Volatile::PhantomForce(PhantomForce {}),
+            Volatile::TwoTurnMove(TwoTurnMove {
+                move_id: lock,
+                target: None,
+            }),
+        ] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+        let json =
+            serde_json::to_value(Volatile::ChoiceLock(ChoiceLock { move_id: lock })).unwrap();
+        assert_eq!(json["move"], "closecombat");
+        let counted = Metronome {
+            last_move: Some(lock),
+            num_consecutive: 2,
+        };
+        let json = serde_json::to_value(Volatile::Metronome(counted)).unwrap();
+        assert_eq!(json["lastMove"], "closecombat");
+        assert_eq!(json["numConsecutive"], 2);
+    }
+
+    #[test]
+    fn focus_punch_and_heal_block_ids_are_showdowns_and_saved_as_such() {
+        let focus = Volatile::FocusPunch(FocusPunch { lost_focus: true });
+        for volatile in [focus.clone(), Volatile::HealBlock(HealBlock {})] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+        assert_eq!(serde_json::to_value(focus).unwrap()["lostFocus"], true);
+    }
+}

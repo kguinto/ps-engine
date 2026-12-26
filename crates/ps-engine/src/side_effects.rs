@@ -11,7 +11,8 @@
 //! anything else, such as Close Combat lowering two stats.
 //!
 //! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
-//! target flinch or confuse it (`conditions/confusion.rs`), or do what its own code does,
+//! target flinch or confuse it (`conditions/confusion.rs`), start Heal Block
+//! (`conditions/healblock.rs`), or do what its own code does,
 //! as Tri Attack's (`moves/triattack.rs`). A status is tried as Showdown's
 //! `trySetStatus` tries it (`set_status.rs`): a target that has a status already, a type
 //! immune to it, the sun for freeze and Immunity for poison stop it, and nothing is said.
@@ -33,7 +34,7 @@ use std::ops::ControlFlow;
 use ps_data::{BoostsTable, HitEffect, SecondaryEffect, StatusId};
 
 use crate::battle::Battle;
-use crate::conditions::{Flinch, Volatile, confusion};
+use crate::conditions::{Flinch, Volatile, confusion, healblock};
 use crate::damage::Hit;
 use crate::effects;
 use crate::event_runner;
@@ -230,6 +231,7 @@ fn apply(
         Some("confusion") => {
             confusion::try_start(battle, hit.target, hit.user, Effect::Move(hit.usable.id))?;
         }
+        Some(healblock::ID) => healblock::start(battle, hit.target, hit.user, hit.usable.id)?,
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(
                 "a side effect's {other}"

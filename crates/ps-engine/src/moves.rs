@@ -89,6 +89,7 @@ mod flail;
 pub(crate) mod fling;
 mod flyingpress;
 pub(crate) mod focusenergy;
+pub(crate) mod focuspunch;
 mod freezedry;
 pub(crate) mod futuresight;
 pub(crate) mod gastroacid;
@@ -202,7 +203,7 @@ pub(crate) mod wonderroom;
 mod worryseed;
 mod yawn;
 
-pub(crate) use aim::{needs_target, target_type, valid_target};
+pub(crate) use aim::{needs_target, offered_target_type, target_type, valid_target};
 use attack_hooks::attack_hooks;
 pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
@@ -350,7 +351,18 @@ pub(crate) type Charge = fn(&mut Battle<'_>, PokemonId);
 pub(crate) fn charge(id: MoveId) -> Option<Charge> {
     match id.as_str() {
         "chillyreception" => Some(chillyreception::charge),
+        "focuspunch" => Some(focuspunch::charge),
         _ => None,
+    }
+}
+
+/// Whether a ported move's own check as its user goes to use it, once nothing else has
+/// stopped it, stops it, having said why: Showdown's `beforeMoveCallback`, which only
+/// Focus Punch has in Champions.
+pub(crate) fn stopped_by_own_check(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    match id.as_str() {
+        "focuspunch" => focuspunch::lost_focus(battle, user),
+        _ => false,
     }
 }
 
