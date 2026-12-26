@@ -105,10 +105,12 @@ pub(crate) enum SwitchCause {
     /// Pokémon's own move, as an Eject Button marks its holder
     /// (`effects/items/ejectbutton.rs`). No line names a move.
     Action,
-    /// Emergency Exit, at the end of the action that brought it in
-    /// (`emergency_exit.rs`).
+    /// Something marked it, or others, at the end of a switch-in action, as Emergency
+    /// Exit does (`emergency_exit.rs`), with fainted Pokémon to be replaced too if
+    /// nothing is left of the turn (`switch_request.rs`).
     ExitOnSwitchIn,
-    /// Emergency Exit, at the end of the turn.
+    /// Something marked it, or others, at the end of the turn, as Emergency Exit does,
+    /// with fainted Pokémon to be replaced too.
     ExitAtEnd,
 }
 

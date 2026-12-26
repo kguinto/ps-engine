@@ -23,7 +23,7 @@ use crate::send_out::{self, SwitchAction};
 use crate::state::{Progress, SwitchCause};
 use crate::{
     Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError,
-    emergency_exit, next_turn, revival, switch_in, turn, turn_choice,
+    emergency_exit, next_turn, revival, switch_in, switch_request, turn, turn_choice,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -54,6 +54,7 @@ pub(crate) fn play(
             queued,
         )?);
     }
+    switch_request::refuse_passes(battle, slots, &switches)?;
     battle.state.rest_of_turn = None;
     battle.update_speed()?;
     // A switch partway through the turn is named after the Pokémon whose move made it,
@@ -110,7 +111,7 @@ pub(crate) fn play(
     } else {
         None
     };
-    if emergency_exit::after_switch_in(battle, &before, queue.clone(), fainted.is_some())? {
+    if emergency_exit::after_switch_in(battle, &before, queue.clone(), fainted)? {
         return Ok(());
     }
     if let Some(queue) = queue {

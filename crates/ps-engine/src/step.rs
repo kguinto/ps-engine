@@ -166,8 +166,7 @@ pub fn step_with(
     options: StepOptions,
 ) -> Result<StepOutput, StoppedStep> {
     let mut battle = Battle::new(state, rolls, options.trace);
-    let played = play(&mut battle, choices).and_then(|()| battle.exit_unchecked());
-    if let Err(error) = played {
+    if let Err(error) = play(&mut battle, choices) {
         return Err(battle.stop(error));
     }
     // The step ends at a new decision, where nothing has been refused yet.

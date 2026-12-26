@@ -27,7 +27,9 @@
 //! effects that react to being hurt (Showdown's `DamagingHit`, run by the event runner),
 //! such as Rough Skin and Air Balloon, and Counter's and Mirror Coat's conditions, which
 //! note the hit (`moves/counter.rs`), then the attack's own code for after hurting
-//! them, as Knock Off's, and last the check for effects waiting to act.
+//! them, as Knock Off's, then the `EmergencyExit` event for the user, with its HP from
+//! before the targets reacted (`emergency_exit.rs`), and last the check for effects
+//! waiting to act.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -41,6 +43,7 @@ use crate::conditions::partiallytrapped;
 use crate::damage::{self, Hit};
 use crate::drag;
 use crate::drain_and_recoil;
+use crate::emergency_exit;
 use crate::event_runner;
 use crate::hit_immunity;
 use crate::moves::{self, AttackHooks};
@@ -160,8 +163,7 @@ pub(crate) fn hit(
         .zip(&dealt)
         .filter_map(|(hit, amount)| amount.map(|amount| (hit, amount)))
         .collect();
-    react_to_damage(battle, &damaged)?;
-    after_hit(battle, attack, &damaged)?;
+    after_damage(battle, attack, &damaged)?;
     battle.check_waiting_in_move(attack, number, None)?;
     Ok(Some(
         damaged
@@ -169,6 +171,23 @@ pub(crate) fn hit(
             .map(|&(hit, amount)| (hit.target, amount))
             .collect(),
     ))
+}
+
+/// What follows the damage of a hit: the targets' reactions to it, the attack's own code
+/// for after hurting them, then, if it hurt any, the `EmergencyExit` event for the user,
+/// with its HP from before the reactions, as Rocky Helmet's.
+fn after_damage(
+    battle: &mut Battle<'_>,
+    attack: &Attack<'_>,
+    damaged: &[(&Hit<'_>, u32)],
+) -> Result<(), StepError> {
+    let user_before = battle.state.pokemon(attack.user).hp();
+    react_to_damage(battle, damaged)?;
+    after_hit(battle, attack, damaged)?;
+    if !damaged.is_empty() {
+        emergency_exit::after_user_damage(battle, attack.user, user_before)?;
+    }
+    Ok(())
 }
 
 /// The attack's own `onAfterHit`, for each target the hit did damage to, even 0, as

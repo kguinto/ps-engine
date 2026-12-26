@@ -4,8 +4,9 @@
 //! places Showdown runs its `EmergencyExit` event, each with the HP its holder had
 //! before (`emergency_exit.rs`, which also asks for the switch). It needs its holder to
 //! have HP, at most half of it now and more than half before, a Pokémon to bring in,
-//! and no other switch out waiting. If it passes, its holder is marked to switch out:
-//! `-activate` with the ability.
+//! and not to be switched or forced out already. If it passes, its holder is marked to
+//! switch out (Showdown's `switchFlag = true`, `self_switch.rs`): `-activate` with the
+//! ability.
 
 use crate::battle::Battle;
 use crate::effects::Hooks;
@@ -18,19 +19,20 @@ pub(super) const HOOKS: Hooks = Hooks {
 };
 
 /// Marks the holder to switch out if it has just fallen to half its HP or below from
-/// `before`, and says whether it did.
+/// `before`.
 #[allow(clippy::unnecessary_wraps, reason = "every hook has this signature")]
-fn exit(battle: &mut Battle<'_>, holder: PokemonId, before: u16) -> Result<bool, StepError> {
+fn exit(battle: &mut Battle<'_>, holder: PokemonId, before: u16) -> Result<(), StepError> {
     let pokemon = battle.state.pokemon(holder);
     let max = pokemon.stats().hp;
     if pokemon.hp() == 0 || above_half(pokemon.hp(), max) || !above_half(before, max) {
-        return Ok(false);
+        return Ok(());
     }
-    let leaving = battle.marked_to_switch(holder);
+    let leaving = battle.marked_to_switch(holder) || battle.forced_out(holder);
     if !battle.can_bring_in(holder.side) || leaving {
-        return Ok(false);
+        return Ok(());
     }
+    battle.mark_switching_out(holder, None);
     let ability = AbilityId::new("emergencyexit").expect("Emergency Exit is an ability");
     battle.add_activate(holder, Arg::Effect(Effect::Ability(ability)));
-    Ok(true)
+    Ok(())
 }
