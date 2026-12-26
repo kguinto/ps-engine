@@ -87,7 +87,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     source_accuracy: Some(AccuracyCheck {
         priority: 0,
-        run: |battle, holder, user, target| Ok(locked_on(battle, holder, user, target)),
+        run: |battle, holder, user, target, _| Ok(locked_on(battle, holder, user, target)),
     }),
     ..Hooks::NONE
 };

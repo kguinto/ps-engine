@@ -10,7 +10,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, holder| {
             let ability = AbilityId::new("drizzle").expect("drizzle is an ability");
             let weather = Weather::RainDance;
-            battle.set_weather(weather, holder, Effect::Ability(ability));
+            battle.set_weather(weather, holder, Effect::Ability(ability))?;
             Ok(())
         },
     }),

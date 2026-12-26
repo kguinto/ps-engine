@@ -9,9 +9,11 @@
 //! for its second hit), the weather, a critical hit, the damage roll, the same-type bonus
 //! (`damage/stab.rs`), type effectiveness (`damage/effectiveness.rs`), a burn, and the
 //! final modifiers, such as Life Orb's and Solid Rock's (`damage/final_modifiers.rs`).
-//! Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move skips all of
-//! that and takes its target's maximum HP, and a move that works out its damage its own
-//! way, as Super Fang does, skips it too.
+//! Then a hit that got through a protection by its user's ability, as Unseen Fist lets a
+//! contact move do in Champions, does a quarter of that, saying so. Damage of 0 becomes
+//! 1, and it's cut to 16 bits. A one-hit knockout move skips all of that and takes its
+//! target's maximum HP, and a move that works out its damage its own way, as Super Fang
+//! does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
@@ -250,11 +252,43 @@ fn modify(
     let after_final = modifier.apply(damage);
     calculation.push(changed("final", damage, after_final, modifier, effects));
     damage = after_final;
+    damage = broken_through(battle, hit, damage, calculation);
     if damage == 0 {
         calculation.push(Step::new("minimum", Some(0), 1));
         return Ok(1);
     }
     Ok(damage % (1 << 16))
+}
+
+/// A hit on a target whose protection the move got through by its user's ability, as
+/// Champions' Unseen Fist and Piercing Drill let a contact move through
+/// (`moves/protect.rs`): a quarter of the damage, as a modifier, and the ability says so,
+/// then the target, as for a Z-Move breaking through. Any other hit is as it was.
+fn broken_through(battle: &mut Battle<'_>, hit: &Hit<'_>, damage: u32, steps: &mut Steps) -> u32 {
+    let Some(&(_, ability)) = battle
+        .protect_bypassed
+        .iter()
+        .find(|(target, _)| *target == hit.target)
+    else {
+        return damage;
+    };
+    let weakened = Modifier::QUARTER.apply(damage);
+    let effects = vec![Effect::Ability(ability)];
+    steps.push(changed(
+        "protect",
+        damage,
+        weakened,
+        Modifier::QUARTER,
+        effects,
+    ));
+    let args = vec![
+        battle.pokemon_arg(hit.user),
+        Arg::Effect(Effect::Ability(ability)),
+    ];
+    battle.add(LineKind::Ability, args);
+    let args = vec![battle.pokemon_arg(hit.target)];
+    battle.add(LineKind::ZBroken, args);
+    weakened
 }
 
 /// The weather's change to damage, by the target's weather, and the effect that changed

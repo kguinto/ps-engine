@@ -197,6 +197,7 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "thief" => super::thief::THIEF,
         "throatchop" => super::throatchop::HOOKS,
         "thunder" => super::thunder::HOOKS,
+        "glaiverush" => super::glaiverush::HOOKS,
         "triattack" => super::triattack::HOOKS,
         "tripleaxel" => super::tripleaxel::HOOKS,
         "upperhand" => super::suckerpunch::UPPER_HAND,
@@ -205,10 +206,11 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "watershuriken" => super::watershuriken::HOOKS,
         "weatherball" => super::weatherball::HOOKS,
         // Moves whose only code is their own handler for an event (`events`), such as
-        // `BasePower`, `Effectiveness` or `AfterMoveSecondarySelf`.
+        // `BasePower`, `Effectiveness` or `AfterMoveSecondarySelf`, or the condition
+        // their side effect starts, which `side_effects.rs` starts, as Salt Cure's.
         "barbbarrage" | "expandingforce" | "facade" | "fellstinger" | "ficklebeam"
         | "flyingpress" | "freezedry" | "gravapple" | "grassyglide" | "lashout"
-        | "mistyexplosion" | "venoshock" => AttackHooks::NONE,
+        | "mistyexplosion" | "saltcure" | "syrupbomb" | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }

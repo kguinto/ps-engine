@@ -2,7 +2,7 @@
 //!
 //! Each counts down in step 1 of the end of the turn (`end_of_turn.rs`), and ends instead
 //! of acting when it runs out: `-weather|none`, then Showdown runs `WeatherChange` on
-//! everyone on the field, which nothing ported reacts to but which is a moment for rolls.
+//! everyone on the field (`weather_change.rs`), as Forecast reacts to.
 //! Otherwise it says it's still there, then makes every Pokémon on the field react to it,
 //! the step's second moment for rolls (`end-1#2`), and checks for waiting effects, its
 //! third.
@@ -66,20 +66,10 @@ fn upkeep(battle: &mut Battle<'_>, _: Bearer) -> Result<(), StepError> {
     battle.check_waiting()
 }
 
-/// The weather has run out.
+/// The weather has run out. Everyone then reacts to the change, which can fail, so
+/// counting down runs it (`countdown.rs`).
 fn end(battle: &mut Battle<'_>, _: Bearer, _: Effect) {
     battle.add(LineKind::Weather, vec![Arg::Text("none".into())]);
-    battle.weather_changed();
-}
-
-impl Battle<'_> {
-    /// Showdown's `eachEvent('WeatherChange')`, run as a weather starts or ends, and as
-    /// Cloud Nine starts or ends: everyone on the field reacts. Nothing ported reacts,
-    /// but Showdown sorts everyone, so it's a moment for rolls.
-    pub(crate) fn weather_changed(&mut self) {
-        let name = self.count_moment(Question::WeatherOrder);
-        self.trace_field_ties(name);
-    }
 }
 
 /// Everyone on the field reacts to the weather, fastest first (Showdown's `Weather`

@@ -183,8 +183,10 @@ pub(crate) struct Eating {
 }
 
 /// What an ability does as it ends, called with its holder and why it ends
-/// (`ability_end.rs`).
-pub(crate) type End = fn(&mut Battle<'_>, PokemonId, crate::ability_end::Ending);
+/// (`ability_end.rs`). It can fail, as Cloud Nine's, after which everyone reacts to the
+/// weather.
+pub(crate) type End =
+    fn(&mut Battle<'_>, PokemonId, crate::ability_end::Ending) -> Result<(), StepError>;
 
 /// What a berry does as it's eaten, called with the Pokémon eating it, the berry, which
 /// it may not hold, and how it came to eat it.
