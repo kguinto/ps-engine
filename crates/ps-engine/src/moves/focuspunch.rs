@@ -3,9 +3,9 @@
 //! Before any move is used in the turn, it starts a condition on its user that lasts
 //! until the end of the turn and says `-singleturn|p1a: Conkeldurr|move: Focus Punch`
 //! (`priority_charge.rs`). An attack that hits the user while it's there makes it lose
-//! focus: Showdown's `onHit`, in the `Hit` event (`one_hit.rs`), which a status move, and
-//! an attack that a substitute takes, don't set off, even an attack that does no damage
-//! does. The condition also keeps its holder from flinching (`onTryAddVolatile`,
+//! focus: Showdown's `onHit`, in the `Hit` event (`one_hit.rs`). A status move, and an
+//! attack that a substitute takes, don't set it off; an attack that does no damage does.
+//! The condition also keeps its holder from flinching (`onTryAddVolatile`,
 //! `status_guards.rs`), quietly.
 //!
 //! As its user goes to use it, once nothing else has stopped the move (`BeforeMove`), a
