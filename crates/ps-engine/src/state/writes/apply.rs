@@ -102,6 +102,9 @@ impl BattleState {
             Change::BondTriggered { pokemon } => {
                 self.pokemon_mut(pokemon.id).set_bond_triggered();
             }
+            Change::HeroMessageDisplayed { pokemon } => {
+                self.pokemon_mut(pokemon.id).set_hero_message_displayed();
+            }
             Change::StartOrder {
                 pokemon, of, to, ..
             } => set_order(self.pokemon_mut(pokemon.id), *of, *to),

@@ -164,6 +164,9 @@ pub fn change_words(change: &Change) -> (String, String) {
         }
         Change::SyrupTriggered { pokemon } => (who(pokemon), "Supersweet Syrup used".to_owned()),
         Change::BondTriggered { pokemon } => (who(pokemon), "Battle Bond used".to_owned()),
+        Change::HeroMessageDisplayed { pokemon } => {
+            (who(pokemon), "Zero to Hero message shown".to_owned())
+        }
         Change::Disabled {
             pokemon,
             id,
