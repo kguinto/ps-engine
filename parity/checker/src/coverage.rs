@@ -88,6 +88,18 @@ impl Coverage {
         })
     }
 
+    /// Whether the engine has an effect, needs nothing for it yet (quiet), or has nothing to
+    /// port because Showdown has no code for it, as for a move that only its data describes.
+    /// False in data from before porting was counted.
+    #[must_use]
+    pub fn is_ported(&self, name: &str) -> bool {
+        !self.ported.is_empty()
+            && matches!(
+                self.ported.get(name),
+                Some(Porting::Ported | Porting::Quiet) | None
+            )
+    }
+
     /// What people call an effect, or its id.
     #[must_use]
     pub fn name<'a>(&'a self, effect: &'a str) -> &'a str {

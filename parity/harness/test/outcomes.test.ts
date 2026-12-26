@@ -1,6 +1,6 @@
 // Tests what outcomes.ts says about rolls, by playing recorded scenarios on the newest Showdown
 // that's built: a miss, sleep's turns, a number of hits, Focus Band, and a roll a scenario forces,
-// which has only one possible answer. Every roll in every scenario has to have an effect and a
+// which has only one possible answer, and a move's data rolls counting for it too. Every roll in every scenario has to have an effect and a
 // question, and every question has to be one that roll names use in `roll_name.rs`, which is read
 // as text so that no build is needed. Loaded Dice's number of hits, worked out from the draw, is
 // checked directly, since few scenarios reach it.
@@ -28,14 +28,15 @@ const parity = join(import.meta.dirname, '../..');
 const read = (folder: string, name: string): unknown =>
   JSON.parse(readFileSync(join(parity, folder, `${name}.json`), 'utf8'));
 
-/** Every roll's outcome in a scenario, in order. */
-function outcomesIn(name: string): Outcome[] {
+/** Every roll's outcome in a scenario, in order, with the data rolls of `dataRolls` too. */
+function outcomesIn(name: string, dataRolls: string[] = []): Outcome[] {
   const outcomes: Outcome[] = [];
   const difference = replay(
     showdown,
     read('scenarios', name) as Scenario,
     read('recordings', name) as Recording,
-    (battle, names) => watchOutcomes(battle, names, outcome => outcomes.push(outcome)),
+    (battle, names) =>
+      watchOutcomes(battle, names, new Set(dataRolls), outcome => outcomes.push(outcome)),
   );
   assert.equal(difference, null);
   return outcomes;
@@ -80,6 +81,32 @@ test('the number of hits is drawn even when the first hit knocks out', () => {
     answersIn('attack/multi-hit-move-knocks-out-with-its-first-hit', ENGINE, 'hits'),
     [{ answer: 4, possible: [2, 3, 4, 5] }],
   );
+});
+
+test("a move's data rolls count for it too, apart from the damage roll", () => {
+  const scenario = 'attack/multi-hit-move-knocks-out-with-its-first-hit';
+  const asked = (dataRolls: string[]) =>
+    outcomesIn(scenario, dataRolls)
+      .filter(o => o.effect === 'move:bulletseed')
+      .map(o => o.question);
+  // Bullet Seed has no function of its own.
+  assert.deepEqual([...new Set(asked(['move:bulletseed']))].toSorted(), [
+    'accuracy',
+    'crit',
+    'hits',
+  ]);
+  assert.deepEqual(asked([]), []);
+});
+
+test("a side effect that King's Rock adds isn't the move's own", () => {
+  const questions = (name: string, move: string) =>
+    outcomesIn(name, [move])
+      .filter(o => o.effect === move)
+      .map(o => o.question);
+  // Ice Shard has no side effect of its own, and Iron Head's flinch is its own.
+  assert.ok(!questions('item/kings-rock-adds-flinch', 'move:iceshard').includes('flinch'));
+  assert.ok(outcomesIn('item/kings-rock-adds-flinch').some(o => o.question === 'flinch'));
+  assert.ok(questions('item/kings-rock-with-iron-head', 'move:ironhead').includes('flinch'));
 });
 
 test('Focus Band saving its holder is its own roll', () => {

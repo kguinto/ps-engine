@@ -275,8 +275,8 @@ again after recording them.
 ### What the scenarios test
 
 If no scenario reaches some of Showdown's code, matching every one says nothing about it.
-`exercised.json` says which code the scenarios run: for each ability and item, for each move
-and condition that has functions of its own in Showdown, and for Showdown's battle engine:
+`exercised.json` says which code the scenarios run: for each ability, item and move in ps-data,
+for each condition that has functions of its own in Showdown, and for Showdown's battle engine:
 
 ```sh
 cargo xtask parity coverage      # after adding or changing a scenario
@@ -337,6 +337,20 @@ attributed.
 A move that isn't in ps-data is listed for its condition alone, because something else can
 start that, as Psychic Noise does with Heal Block's.
 
+A move with no function of its own, such as Thunderbolt, does only what its data says: its
+side effects, number of hits, drain, recoil and the like. The battle engine's code does that,
+and is counted there, but the move is listed too. It counts as run in a battle when Showdown
+uses it, including when another move, such as Copycat, calls it. The rolls its data makes
+count towards its own `outcomes` as well as the engine's: its accuracy, crits, number of hits,
+each of its side effects' chances, and who Roar drags in. Not the damage roll, which is the
+same for every move, nor a side effect or a switch that something else adds, such as King's
+Rock's flinch or Red Card's switch. So such a move is tested in full only once each of those
+has gone every way it can. A move with functions doesn't get these outcomes yet, so that
+adding them couldn't take any move away from what was already tested in full. `status.md`, the
+pull request's comment and the site count these moves apart, as well as among all effects.
+A move that no Pokémon in ps-data learns is left out only by an entry in
+`coverage-excluded.toml`, as for anything else.
+
 Some abilities and items have no function of their own, such as Levitate, Light Clay and
 Battle Armor. They're listed too, and count as run in a battle when Showdown asks whether a
 Pokémon has one and it does, or uses its fixed value. Which code that leads to is counted
@@ -359,7 +373,8 @@ an ability that no Pokémon in ps-data has, such as Dancer.
 
 CI records everything again, so it fails if the list is out of date. A pull request's
 comment has the totals before and after, and names the effects that are newly in a scenario
-or no longer in one.
+or no longer in one. Effects that the base didn't count at all, as for every move without
+functions before they were listed, are only counted, not named.
 
 The [pages for viewing battles](#viewing-a-battle) show all of this, with a page for each
 effect.
@@ -446,7 +461,8 @@ The pages are in four sections:
   many blocks of the battle engine no scenario runs, if that changes.
 - **Effects**: how many are listed, have a scenario, are ported and are verified, and how far
   each has got. An effect that needs nothing yet in the battles the engine can play (quiet)
-  counts as ported. Each effect has a page, with the scenarios
+  counts as ported, and so does one Showdown has no code for, such as a move that only its data
+  describes. Each effect has a page, with the scenarios
   written to test it, the others that run it, and the code none of them runs. The list ends
   with what of the effects isn't counted.
 - **Battle engine**: the same for Showdown's battle engine, counted in methods: a row for each
