@@ -234,7 +234,7 @@ fn accuracy_takes_a_number_and_can_miss() {
 fn what_isnt_supported_is_named() {
     let state = started(
         [
-            set("snorlax", 0, &["octolock", "noretreat"]),
+            set("snorlax", 0, &["beakblast", "courtchange"]),
             set("garchomp", 0, &["nastyplot"]),
         ],
         [
@@ -254,9 +254,9 @@ fn what_isnt_supported_is_named() {
     };
     assert_eq!(
         not_supported(&with((0, Some(Position::P2A)))),
-        "move: Octolock"
+        "move: Beak Blast"
     );
-    assert_eq!(not_supported(&with((1, None))), "move: No Retreat");
+    assert_eq!(not_supported(&with((1, None))), "move: Court Change");
     // A move that needs a target has to be given one.
     let error = step(&state, &with((0, None)), Rolls::likeliest())
         .unwrap_err()

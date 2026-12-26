@@ -52,7 +52,7 @@
           },
           "moves": [
             "flareblitz",
-            "noretreat",
+            "courtchange",
             "extremespeed",
             "crunch"
           ]
@@ -103,7 +103,7 @@
           },
           "moves": [
             "flareblitz",
-            "noretreat",
+            "courtchange",
             "extremespeed",
             "crunch"
           ]
