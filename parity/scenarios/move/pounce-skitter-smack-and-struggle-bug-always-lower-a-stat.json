@@ -1,0 +1,138 @@
+{
+  "about": "Pounce lowers its target's Speed, and Skitter Smack and Struggle Bug lower Special Attack, each a side effect with a 100% chance; Struggle Bug hits both foes. Over five turns each lands a critical hit and doesn't on another, Pounce misses once against Bright Powder, and Skitter Smack, with 90% accuracy, misses once",
+  "subjects": [
+    "move:pounce",
+    "move:skittersmack",
+    "move:strugglebug"
+  ],
+  "expect": [
+    "|-crit|p2b: Snorlax",
+    "|-crit|p1b: Heracross",
+    "|-crit|p2a: Banette",
+    "|-miss|p1a: Ariados|p2b: Snorlax",
+    "|-miss|p2a: Banette|p1b: Heracross",
+    "|-unboost|p2b: Snorlax|spe|1",
+    "|-unboost|p1b: Heracross|spa|1"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000000e",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ariados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "pounce"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "heracross",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "strugglebug"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "banette",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "skittersmack"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 2, move 1",
+      "p2": "move 1 2, move 1"
+    },
+    {
+      "p1": "move 1 2, move 1",
+      "p2": "move 1 2, move 1"
+    },
+    {
+      "p1": "move 1 2, move 1",
+      "p2": "move 1 2, move 1"
+    },
+    {
+      "p1": "move 1 2, move 1",
+      "p2": "move 1 2, move 1"
+    },
+    {
+      "p1": "move 1 2, move 1",
+      "p2": "move 1 2, move 1"
+    }
+  ]
+}

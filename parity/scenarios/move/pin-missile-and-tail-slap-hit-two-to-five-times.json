@@ -1,0 +1,154 @@
+{
+  "about": "Pin Missile and Tail Slap each hit two to five times, from one roll a turn (two or three times at 35% each, four or five at 15% each), with a roll for a critical hit at each hit. Over eight turns each hits two, three, four and five times, lands a critical hit, and misses once: Pin Missile has 95% accuracy and Tail Slap 85%",
+  "subjects": [
+    "move:pinmissile",
+    "move:tailslap"
+  ],
+  "expect": [
+    "|-hitcount|p2a: Corviknight|2",
+    "|-hitcount|p2a: Corviknight|3",
+    "|-hitcount|p2a: Corviknight|4",
+    "|-hitcount|p2a: Corviknight|5",
+    "|-hitcount|p2b: Aggron|2",
+    "|-hitcount|p2b: Aggron|3",
+    "|-hitcount|p2b: Aggron|4",
+    "|-hitcount|p2b: Aggron|5",
+    "|-crit|p2a: Corviknight",
+    "|-crit|p2b: Aggron",
+    "|-miss|p1a: Ariados|p2a: Corviknight",
+    "|-miss|p1b: Lycanroc|p2b: Aggron"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000007",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ariados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "pinmissile"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "lycanroc",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "tailslap"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "corviknight",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "aggron",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "sitrusberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "about": "Wood Hammer hurts its user by a third of the damage it deals. Noble Roar lowers its target's Attack and Special Attack, Spicy Extract raises its target's Attack by two and lowers its Defense by two, and Metal Sound lowers its target's Special Defense by two. Over five turns Wood Hammer lands a critical hit one turn and not another, and Metal Sound misses once against Bright Powder",
+  "subjects": [
+    "move:woodhammer",
+    "move:nobleroar",
+    "move:spicyextract",
+    "move:metalsound"
+  ],
+  "expect": [
+    "|-damage|p1a: Rillaboom|",
+    "|[from] Recoil",
+    "|-crit|p2b: Cobalion",
+    "|-unboost|p1b: Scovillain|atk|1\n|-unboost|p1b: Scovillain|spa|1",
+    "|-boost|p2a: Pyroar|atk|2\n|-unboost|p2a: Pyroar|def|2",
+    "|-unboost|p1a: Rillaboom|spd|2",
+    "|-miss|p2b: Cobalion|p1a: Rillaboom"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "rillaboom",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "woodhammer"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "scovillain",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "spicyextract"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "pyroar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "nobleroar"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cobalion",
+          "gender": "N",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "metalsound"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 2, move 1 1"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 2, move 1 1"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 2, move 1 1"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 2, move 1 1"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 2, move 1 1"
+    }
+  ]
+}
