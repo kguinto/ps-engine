@@ -1,6 +1,6 @@
 {
   "about": "A frozen Pokémon thaws when Scorching Sands hits it, though it isn't a Fire attack",
-  "subjects": ["condition:frz"],
+  "subjects": ["move:scorchingsands", "condition:frz"],
   "expect": [
     "|-status|p2a: Snorlax|frz",
     "|move|p1b: Sandaconda|Scorching Sands|p2a: Snorlax\n",

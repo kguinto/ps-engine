@@ -1,6 +1,6 @@
 {
   "about": "Aromatic Mist and Coaching each raise the stats of the user's partner, the only Pokémon they can target: Aromatic Mist its Special Defense, Coaching its Attack and Defense",
-  "subjects": [],
+  "subjects": ["move:aromaticmist", "move:coaching"],
   "expect": [
     "|-boost|p1b: Lucario|spd|1",
     "|-boost|p1a: Alcremie|atk|1\n|-boost|p1a: Alcremie|def|1"

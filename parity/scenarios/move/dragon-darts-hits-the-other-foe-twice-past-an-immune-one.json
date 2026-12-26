@@ -1,5 +1,6 @@
 {
   "about": "Dragon Darts aimed at two foes, one of them immune, hits the other twice with no message for the immune one",
+  "subjects": ["move:dragondarts"],
   "expect": [
     "|move|p1a: Dragapult|Dragon Darts|p2b: Snorlax\n|split|p2\n|-damage|p2b: Snorlax|186/235\n|-damage|p2b: Snorlax|79/100\n|-anim|p1a: Dragapult|Dragon Darts|p2b: Snorlax"
   ],

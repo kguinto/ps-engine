@@ -1,6 +1,6 @@
 {
 "showdown": "24c80eefdadc02bbcac1d3a3e69c9f89dad244f7",
-"scenario": "d4f5135f9267da20e1ee48009d86d71a4b75611870eba17032728f9e56227991",
+"scenario": "d6c434e264b4d3f1c32dbd23ce59a5df87ef776074e489758f06a99a7e6f7138",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{}],"pokemon":[{"species":"dragapult","position":null,"hp":163,"maxhp":163,"status":null,"item":null,"ability":"clearbody","types":["Dragon","Ghost"],"stats":{"atk":140,"def":95,"spa":120,"spd":95,"spe":162},"boosts":{},"speed":162,"volatiles":{},"moves":[["dragondarts",12,12]]}]},{"conditions":{},"slots":[{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"honeygather","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["curse",12,12]]}]}],"orders":{"weather":0,"terrain":0,"field":{},"sides":[{"conditions":{},"slots":[{}],"pokemon":[{"status":0,"ability":0,"item":0,"volatiles":{}}]},{"conditions":{},"slots":[{}],"pokemon":[{"status":0,"ability":0,"item":0,"volatiles":{}}]}]}},
 "steps": [

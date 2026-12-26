@@ -1,6 +1,6 @@
 {
   "about": "Triple Arrows has a higher critical-hit ratio, and two side effects rolled apart: a 50% chance to lower Defense and a 30% chance to make its target flinch. One turn both happen, and the other neither does",
-  "subjects": [],
+  "subjects": ["move:triplearrows"],
   "expect": [
     "|-unboost|p2a: Slowking|def|1\n|cant|p2a: Slowking|flinch",
     "/100\n|move|p2a: Slowking|Nasty Plot"

@@ -1,5 +1,6 @@
 {
   "about": "Thunder Wave fails on a Pokémon that is already burned",
+  "subjects": ["move:thunderwave"],
   "expect": [
     "|-status|p2a: Snorlax|brn\n|move|p1b: Snorlax|Thunder Wave||[still]\n|-fail|p1b: Snorlax"
   ],

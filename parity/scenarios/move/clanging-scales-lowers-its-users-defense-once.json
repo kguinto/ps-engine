@@ -1,6 +1,6 @@
 {
   "about": "Clanging Scales hits both foes, then lowers its user's Defense by one stage, once for the move rather than once for each foe",
-  "subjects": [],
+  "subjects": ["move:clangingscales"],
   "expect": [
     "|-unboost|p1a: Kommo-o|def|1"
   ],

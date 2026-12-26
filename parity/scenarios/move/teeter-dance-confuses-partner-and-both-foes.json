@@ -1,6 +1,6 @@
 {
   "about": "Teeter Dance confuses every Pokémon next to its user, its partner as well as both foes",
-  "subjects": ["condition:confusion"],
+  "subjects": ["move:teeterdance", "condition:confusion"],
   "expect": [
     "|-start|p2a: Snorlax|confusion",
     "|-start|p2b: Slowking|confusion",

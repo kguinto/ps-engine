@@ -1,6 +1,6 @@
 {
   "about": "Sunny Day doubles a Chlorophyll ally's Speed in time for it to move earlier that turn",
-  "subjects": ["condition:sunnyday", "ability:chlorophyll"],
+  "subjects": ["move:sunnyday", "condition:sunnyday", "ability:chlorophyll"],
   "expect": ["|move|p1a: Dragapult|Sunny Day|p1a: Dragapult\n|-weather|SunnyDay\n|move|p1b: Venusaur|Nasty Plot|p1b: Venusaur\n|-boost|p1b: Venusaur|spa|2\n|move|p2a: Garchomp|Swords Dance|p2a: Garchomp"],
   "regulation": "M-D",
   "patch": null,

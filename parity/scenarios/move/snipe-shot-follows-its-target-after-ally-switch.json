@@ -1,6 +1,7 @@
 {
   "about": "Snipe Shot follows its target when Ally Switch moves it, while another attack goes to whoever is in the place it was aimed at",
   "subjects": [
+    "move:snipeshot",
     "move:allyswitch"
   ],
   "expect": [

@@ -1,5 +1,6 @@
 {
   "about": "In singles, Whirlwind drags in one of the target's two other Pokémon at random",
+  "subjects": ["move:whirlwind"],
   "expect": [
     "|drag|p2a: Gengar|Gengar, L50, M|100/100"
   ],

@@ -1,6 +1,6 @@
 {
   "about": "Matcha Gotcha hits both foes, heals its user by half the damage it deals to each, and rolls its 20% chance to burn for each: it burns Gardevoir but not Snorlax",
-  "subjects": ["condition:brn"],
+  "subjects": ["move:matchagotcha", "condition:brn"],
   "expect": [
     "|[from] drain|[of] p2a: Gardevoir",
     "|[from] drain|[of] p2b: Snorlax",

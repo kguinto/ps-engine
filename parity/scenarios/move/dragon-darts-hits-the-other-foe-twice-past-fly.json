@@ -1,5 +1,6 @@
 {
   "about": "Dragon Darts hits the other foe twice while one foe is in the air from Fly",
+  "subjects": ["move:dragondarts"],
   "expect": [
     "|-prepare|p2a: Aerodactyl|Fly",
     "|move|p1a: Dragapult|Dragon Darts|p2b: Snorlax\n|split|p2\n|-damage|p2b: Snorlax|135/235"

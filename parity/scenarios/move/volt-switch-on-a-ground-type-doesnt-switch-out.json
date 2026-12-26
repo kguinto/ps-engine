@@ -1,5 +1,6 @@
 {
   "about": "Volt Switch doesn't affect a Ground type, so its user stays in and the turn goes on without a switch",
+  "subjects": ["move:voltswitch"],
   "expect": [
     "|-immune|p2a: Garchomp",
     "|move|p2b: Machamp|Nasty Plot|p2b: Machamp",

@@ -1,5 +1,6 @@
 {
   "about": "U-turn knocks out its target: its user is replaced at once, and the target at the end of the turn",
+  "subjects": ["move:uturn"],
   "expect": [
     "|faint|p2a: Alakazam",
     "|switch|p1a: Gengar|Gengar, L50, M|135/135|[from] U-turn",

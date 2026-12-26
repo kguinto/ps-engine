@@ -1,6 +1,6 @@
 {
   "about": "Air Cutter hits both foes, each with its own roll for a critical hit at the higher ratio: one lands a critical hit, the other doesn't",
-  "subjects": [],
+  "subjects": ["move:aircutter"],
   "expect": [
     "|-crit|"
   ],

@@ -1,6 +1,6 @@
 {
   "about": "Howl raises the Attack of its user and its partner, as a spread move",
-  "subjects": [],
+  "subjects": ["move:howl"],
   "expect": [
     "|move|p1a: Arcanine|Howl|p1a: Arcanine|[spread] p1a,p1b",
     "|-boost|p1a: Arcanine|atk|1",

@@ -1,5 +1,6 @@
 {
   "about": "A Pokémon that was slower moves first the turn after using Agility",
+  "subjects": ["move:agility"],
   "expect": [
     "|-boost|p1a: Metagross|spe|2",
     "|turn|3"

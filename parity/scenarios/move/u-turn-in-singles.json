@@ -1,5 +1,6 @@
 {
   "about": "In singles, U-turn switches its user out before the foe moves, and the turn goes on",
+  "subjects": ["move:uturn"],
   "expect": [
     "|switch|p1a: Gengar|Gengar, L50, M|100/100|[from] U-turn",
     "|move|p2a: Snorlax|Nasty Plot|p2a: Snorlax"

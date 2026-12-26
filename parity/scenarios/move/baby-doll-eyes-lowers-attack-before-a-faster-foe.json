@@ -1,6 +1,6 @@
 {
   "about": "Baby-Doll Eyes has priority, so the slower Sylveon lowers Lucario's Attack before Lucario uses Swords Dance",
-  "subjects": [],
+  "subjects": ["move:babydolleyes"],
   "expect": [
     "|move|p1a: Sylveon|Baby-Doll Eyes|p2a: Lucario\n|-unboost|p2a: Lucario|atk|1"
   ],
