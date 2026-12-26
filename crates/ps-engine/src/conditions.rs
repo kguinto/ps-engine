@@ -59,6 +59,7 @@ use serde::{Deserialize, Serialize};
 pub use crate::effects::FlashFire;
 pub use crate::effects::Unburden;
 pub use crate::moves::allyswitch::AllySwitch;
+pub use crate::moves::aquaring::AquaRing;
 pub use crate::moves::attract::Attract;
 pub use crate::moves::banefulbunker::BanefulBunker;
 pub use crate::moves::charge::Charge;

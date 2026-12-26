@@ -13,7 +13,9 @@
 //! hidden trap, whichever comes first, as Showdown's `tryTrap` does, and a Ghost type
 //! can't be trapped at all: Showdown skips `MaybeTrapPokemon` for one, and `tryTrap`
 //! leaves it free. A Shed Shell sets its holder free in both events, at priority -10,
-//! after everything else has trapped it (`effects/items/shedshell.rs`).
+//! after everything else has trapped it (`effects/items/shedshell.rs`). Fairy Lock traps
+//! every Pokémon openly from the field (`moves/fairylock.rs`). After both events, each
+//! foe's species' trapping abilities may still warn the player (`trap_warning.rs`).
 //!
 //! The event runner (`event_runner.rs`) collects the handlers as Showdown's
 //! `findEventHandlers` does: the Pokémon's own (its status, conditions, ability, item
@@ -64,7 +66,7 @@ impl Traps {
 }
 
 /// Showdown's `runTrappingImmunity`: a Ghost type can't be trapped.
-fn can_be_trapped(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+pub(crate) fn can_be_trapped(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
     !battle
         .state
         .pokemon(pokemon)
@@ -106,6 +108,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Traps, 
         let name = battle.count_at(Moment::MaybeTrapPokemon(position), Question::EffectOrder);
         run_handlers(battle, pokemon, &mut traps, name, found)?;
     }
+    crate::trap_warning::warn(battle, pokemon, &mut traps)?;
     Ok(traps)
 }
 

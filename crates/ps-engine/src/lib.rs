@@ -200,6 +200,7 @@ mod team_choice;
 mod terrain_change;
 mod trace;
 mod trap_pokemon;
+mod trap_warning;
 mod try_heal;
 mod try_hit;
 mod try_hit_side;

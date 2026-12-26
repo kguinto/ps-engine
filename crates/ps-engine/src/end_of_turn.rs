@@ -32,15 +32,13 @@
 //! `conditions/lifecycle.rs`, then runs what they do if they're still there. What the
 //! weather and terrain do is in `conditions/weather.rs` and `conditions/terrain.rs`.
 
+mod residual_order;
+
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionKind, ConditionResidual, terrain};
 use crate::effects::{self, Residual};
-use crate::speed::{Precedence, Ranked};
-use crate::trace::{Bearer, tied_groups};
-use crate::{
-    BattleState, Effect, Handler, LineKind, Moment, PokemonId, Position, Question, RollId, Slot,
-    StepError,
-};
+use crate::trace::Bearer;
+use crate::{Effect, Handler, LineKind, Moment, PokemonId, Position, Question, StepError};
 
 /// An effect that acts at the end of the turn.
 #[derive(Clone, Copy)]
@@ -88,6 +86,7 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
     battle.moment = Moment::End;
     battle.add(LineKind::Spacer, Vec::new());
     battle.update_speed()?;
+    let speeds = residual_order::Speeds::take(&battle.state);
     let waiting = gather(battle);
 
     // Each step is counted once, as the effects are gathered.
@@ -110,7 +109,7 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             .copied()
             .filter(|w| w.step() == step)
             .collect();
-        for w in order(battle, here, name)? {
+        for w in residual_order::order(battle, &speeds, here, name)? {
             // Showdown tells of knockouts after each effect that acted, and stops if the
             // battle is won.
             if act(battle, w)? == Acted::Ran {
@@ -202,123 +201,6 @@ fn gather(battle: &Battle<'_>) -> Vec<Waiting> {
         }
     }
     waiting
-}
-
-/// One step's effects in order. Effects and conditions of Pokémon and conditions on slots
-/// go by the recorded speed of the Pokémon there, then by kind, and conditions on a side
-/// as if it had a Speed of 0, with ties settled by the step's roll. The field's
-/// conditions are alone in their steps, or in order of their sub-orders (Trick Room's 1,
-/// then the terrain's 7), and the conditions on a Pokémon that run out do nothing else,
-/// so their order doesn't matter.
-///
-/// This is Showdown's `fieldEvent('Residual')`, which collects and sorts these handlers
-/// itself with `speedSort`, step by step, rather than through `runEvent`, so it isn't
-/// the event runner's to sort.
-fn order(
-    battle: &mut Battle<'_>,
-    here: Vec<Waiting>,
-    name: RollId,
-) -> Result<Vec<Waiting>, StepError> {
-    let (mut keyed, mut fixed): (Vec<Waiting>, Vec<Waiting>) = here
-        .into_iter()
-        .partition(|w| key(&battle.state, w).is_some());
-    fixed.sort_by_key(|w| match w {
-        Waiting::Condition { residual, .. } => residual.sub_order,
-        _ => u8::MAX,
-    });
-    trace_lasting_ties(battle, &fixed, name);
-    if keyed.len() < 2 {
-        return Ok(fixed.into_iter().chain(keyed).collect());
-    }
-    // A holder with two effects here is in the order twice: its lower kind first.
-    keyed.sort_by_key(|w| key(&battle.state, w).map(|ranked| ranked.precedence.sub_order));
-    let keys = keyed.iter().filter_map(|w| key(&battle.state, w)).collect();
-    let lasting: Vec<Position> = fixed
-        .iter()
-        .filter_map(|w| match *w {
-            Waiting::Lasting { holder, .. } => battle.state.position(holder),
-            _ => None,
-        })
-        .collect();
-    let order = battle.speed_sort_effects(keys, &lasting, name)?;
-    let mut sorted = fixed;
-    sorted.extend(order.into_iter().map(|i| keyed[i]));
-    Ok(sorted)
-}
-
-/// Where an effect goes in its step's order, and the position it's ordered by, or `None`
-/// if it isn't ordered by Speed.
-fn key(state: &BattleState, waiting: &Waiting) -> Option<Ranked> {
-    match *waiting {
-        Waiting::Effect {
-            holder,
-            position,
-            effect,
-            residual,
-        }
-        | Waiting::OnPokemon {
-            holder,
-            position,
-            effect,
-            residual,
-        } => {
-            let speed = state.pokemon(holder).recorded_speed();
-            let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
-            Some(Ranked::new(precedence, position).of(effect))
-        }
-        // A side has no Speed.
-        Waiting::Condition {
-            at: At::Side(side, _),
-            residual,
-            effect,
-        } => {
-            let precedence = Precedence::speed(0).sub_order(residual.sub_order);
-            Some(Ranked::new(precedence, Position::new(side, Slot::A)).of(effect))
-        }
-        Waiting::Condition {
-            at: At::Volatile(holder, _),
-            residual,
-            effect,
-        } => {
-            let speed = state.pokemon(holder).recorded_speed();
-            let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
-            let position = state.position(holder)?;
-            Some(Ranked::new(precedence, position).of(effect))
-        }
-        // Showdown finds a slot's conditions through the Pokémon in it.
-        Waiting::Condition {
-            at: At::Slot(position, _),
-            residual,
-            effect,
-        } => {
-            let speed = state
-                .at(position)
-                .map_or(0, |id| state.pokemon(id).recorded_speed());
-            let precedence = Precedence::speed(speed).sub_order(residual.sub_order);
-            Some(Ranked::new(precedence, position).of(effect))
-        }
-        _ => None,
-    }
-}
-
-/// Records the ties between conditions that run out, by their holders' recorded speed.
-/// Showdown shuffles them, but they do nothing else, so the engine doesn't roll.
-fn trace_lasting_ties(battle: &mut Battle<'_>, fixed: &[Waiting], name: RollId) {
-    if !battle.tracing() {
-        return;
-    }
-    let mut lasting: Vec<(i32, Position)> = fixed
-        .iter()
-        .filter_map(|w| match *w {
-            Waiting::Lasting { holder, .. } => Some((
-                battle.state.pokemon(holder).recorded_speed(),
-                battle.state.position(holder)?,
-            )),
-            _ => None,
-        })
-        .collect();
-    lasting.sort_by_key(|(speed, position)| (-speed, *position));
-    battle.trace_tie(name, &tied_groups(&lasting), false);
 }
 
 /// What came of an effect's turn, which decides whether knockouts are told after it, as

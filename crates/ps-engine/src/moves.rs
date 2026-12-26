@@ -47,6 +47,7 @@ mod afteryou;
 mod aim;
 mod alluringvoice;
 pub(crate) mod allyswitch;
+pub(crate) mod aquaring;
 mod assurance;
 mod attack_hooks;
 pub(crate) mod attract;
@@ -80,6 +81,7 @@ pub(crate) mod disable;
 mod doodle;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
+mod eeriespell;
 mod electroball;
 pub(crate) mod encore;
 mod endeavor;
@@ -87,6 +89,7 @@ pub(crate) mod endure;
 mod entrainment;
 mod expandingforce;
 pub(crate) mod facade;
+pub(crate) mod fairylock;
 mod fakeout;
 mod fellstinger;
 mod ficklebeam;
@@ -250,6 +253,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "acupressure" => acupressure::HOOKS,
         "afteryou" => afteryou::HOOKS,
         "allyswitch" => allyswitch::HOOKS,
+        "aquaring" => aquaring::HOOKS,
         "attract" => attract::HOOKS,
         "auroraveil" => auroraveil::HOOKS,
         "banefulbunker" => banefulbunker::HOOKS,
@@ -267,6 +271,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "followme" => followme::FOLLOW_ME,
         "entrainment" => entrainment::HOOKS,
         "gastroacid" => gastroacid::HOOKS,
+        "fairylock" => fairylock::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
         "conversion" => conversion::HOOKS,
