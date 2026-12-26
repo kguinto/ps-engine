@@ -1,0 +1,142 @@
+{
+  "about": "Against Bright Powder and Double Team, Ice Shard and Icy Wind each miss at least once, and Ice Shard lands a critical hit, from Super Luck and a Scope Lens. Ice Shard moves first for its priority, and Icy Wind lowers the target's Speed when it hits. Then Sheer Cold, whose accuracy is a flat 30% for an Ice-type user that no evasion changes, hits and knocks the target out",
+  "subjects": [
+    "move:iceshard",
+    "move:icywind",
+    "move:sheercold"
+  ],
+  "expect": [
+    "|move|p1a: Glalie|Ice Shard|p2a: Musharna|[miss]",
+    "|move|p1a: Glalie|Ice Shard|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Glalie|Icy Wind|p2a: Musharna|[miss]",
+    "|move|p1a: Glalie|Sheer Cold|p2a: Musharna\n|split|p2\n|-damage|p2a: Musharna|0 fnt",
+    "|-ohko"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000004",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "glalie",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "iceshard",
+            "icywind",
+            "sheercold"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "calmmind",
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    }
+  ]
+}
