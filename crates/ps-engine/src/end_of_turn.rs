@@ -233,7 +233,14 @@ fn order(
     // A holder with two effects here is in the order twice: its lower kind first.
     keyed.sort_by_key(|w| key(&battle.state, w).map(|ranked| ranked.precedence.sub_order));
     let keys = keyed.iter().filter_map(|w| key(&battle.state, w)).collect();
-    let order = battle.speed_sort_effects(keys, name)?;
+    let lasting: Vec<Position> = fixed
+        .iter()
+        .filter_map(|w| match *w {
+            Waiting::Lasting { holder, .. } => battle.state.position(holder),
+            _ => None,
+        })
+        .collect();
+    let order = battle.speed_sort_effects(keys, &lasting, name)?;
     let mut sorted = fixed;
     sorted.extend(order.into_iter().map(|i| keyed[i]));
     Ok(sorted)

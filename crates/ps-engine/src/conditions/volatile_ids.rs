@@ -4,11 +4,12 @@
 //! by type. A new condition adds a line to each.
 
 use super::{
-    Attract, Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Dig, Disable, Dive,
-    DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, GastroAcid, Gem,
-    HelpingHand, Imprison, Ingrain, LockOn, LockedMove, MagnetRise, Metronome, MustRecharge,
-    PartiallyTrapped, PerishSong, PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop,
-    Torment, Trapped, Trapper, TwoTurnMove, Unburden, Uproar, metronome,
+    Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Dig, Disable,
+    Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, GastroAcid, Gem,
+    HelpingHand, Imprison, Ingrain, KingsShield, LockOn, LockedMove, MagnetRise, Metronome,
+    MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect, SpikyShield, Stall,
+    Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper, TwoTurnMove, Unburden, Uproar,
+    metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -17,6 +18,7 @@ impl ConditionKind for Volatile {
     fn id(&self) -> &'static str {
         match self {
             Self::Attract(_) => "attract",
+            Self::BanefulBunker(_) => "banefulbunker",
             Self::Bounce(_) => "bounce",
             Self::Charge(_) => "charge",
             Self::ChillyReception(_) => "chillyreception",
@@ -42,6 +44,7 @@ impl ConditionKind for Volatile {
             Self::Metronome(_) => "metronome",
             Self::MeteorBeam(_) => "meteorbeam",
             Self::Ingrain(_) => "ingrain",
+            Self::KingsShield(_) => "kingsshield",
             Self::LockOn(_) => "lockon",
             Self::LockedMove(_) => "lockedmove",
             Self::PartiallyTrapped(_) => "partiallytrapped",
@@ -54,6 +57,7 @@ impl ConditionKind for Volatile {
             Self::SolarBeam(_) => "solarbeam",
             Self::SolarBlade(_) => "solarblade",
             Self::Protect(_) => "protect",
+            Self::SpikyShield(_) => "spikyshield",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
             Self::Taunt(_) => "taunt",
@@ -86,6 +90,7 @@ impl ConditionKind for Volatile {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
             Self::Attract(_)
+            | Self::BanefulBunker(_)
             | Self::Bounce(_)
             | Self::Charge(_)
             | Self::ChillyReception(_)
@@ -104,6 +109,7 @@ impl ConditionKind for Volatile {
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
+            | Self::KingsShield(_)
             | Self::LockOn(_)
             | Self::MagnetRise(_)
             | Self::MeteorBeam(_)
@@ -111,6 +117,7 @@ impl ConditionKind for Volatile {
             | Self::PerishSong(_)
             | Self::PhantomForce(_)
             | Self::Protect(_)
+            | Self::SpikyShield(_)
             | Self::SkyAttack(_)
             | Self::SolarBeam(_)
             | Self::SolarBlade(_)
@@ -155,6 +162,7 @@ macro_rules! states {
 
 states!(
     Attract,
+    BanefulBunker,
     Bounce,
     Charge,
     ChillyReception,
@@ -176,6 +184,7 @@ states!(
     HelpingHand,
     Imprison,
     Ingrain,
+    KingsShield,
     LockOn,
     LockedMove,
     MagnetRise,
@@ -185,6 +194,7 @@ states!(
     PerishSong,
     PhantomForce,
     Protect,
+    SpikyShield,
     Stall,
     Substitute,
     Taunt,

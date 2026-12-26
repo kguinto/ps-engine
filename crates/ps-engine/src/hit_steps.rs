@@ -14,31 +14,30 @@
 //! as the move hits, after accuracy (`use_move.rs`).
 //!
 //! Then Showdown's `TryHit` event can stop the move at each target (`try_hit.rs`): Psychic
-//! Terrain for a move with raised priority at a grounded foe, Protect for a move with
-//! its flag, each saying so with `-activate`, and the targets' abilities, as Sturdy's and
-//! Volt Absorb's. Then the target's types can make it immune, then a
-//! Grass type is immune to a powder move such as Spore, then the move's own check can
-//! make it immune, as Mean Look's for a Ghost type, then a Dark type to a move made
-//! faster by Prankster (`hit_immunity.rs`), and then accuracy is rolled for each target
-//! (`accuracy.rs`), unless the move can't miss, as it can't once a target's Flash Fire
-//! has taken it. A one-hit knockout move's own immunity comes just before its accuracy. A
-//! miss is written as `-miss`; a move aimed at one Pokémon also gets `[miss]` on its
-//! `move` line. Last, a move such as Feint ends its targets' Protect.
+//! Terrain for a move with raised priority at a grounded foe, Protect and the rest of its
+//! family, such as Quick Guard, for a move they guard against, each saying so with
+//! `-activate`, and the targets' abilities, as Sturdy's and Volt Absorb's. Then the
+//! target's types can make it immune, then a Grass type is immune to a powder move such
+//! as Spore, then the move's own check can make it immune, as Mean Look's for a Ghost
+//! type, then a Dark type to a move made faster by Prankster (`hit_immunity.rs`), and
+//! then accuracy is rolled for each target (`accuracy.rs`), unless the move can't miss,
+//! as it can't once a target's Flash Fire has taken it. A one-hit knockout move's own
+//! immunity comes just before its accuracy. A miss is written as `-miss`; a move aimed
+//! at one Pokémon also gets `[miss]` on its `move` line. Last, a move such as Feint ends
+//! its targets' protections and the guards on their side.
 //!
 //! Besides the targets reached, the steps say whether any of them failed at a target it
-//! didn't reach. Every stop is Showdown's `false` except Protect's, whose `onTryHit`
-//! gives `NOT_FAIL`, so a move that reaches nobody fails, or is only skipped when Protect
-//! alone stopped it (`move_result.rs`).
+//! didn't reach. Every stop is Showdown's `false` except the Protect family's, whose
+//! `onTryHit` gives `NOT_FAIL`, so a move that reaches nobody fails, or is only skipped
+//! when those alone stopped it (`move_result.rs`).
 //!
 //! While Dragon Darts is to hit each of two targets once, a miss, a dodge, Protect or a
 //! type immunity stops it at one of them without saying so, and it then hits the other
 //! twice (`smart_target.rs`).
 
-use std::borrow::Cow;
-
 use crate::accuracy::accuracy;
 use crate::battle::Battle;
-use crate::conditions::{At, Protect};
+use crate::conditions::At;
 use crate::effects;
 use crate::hit_immunity;
 use crate::invulnerability;
@@ -166,7 +165,7 @@ pub(crate) fn reached(
         miss(battle, user, target, spread, smart)?;
     }
     if usable.data.breaks_protect == Some(true) {
-        break_protection(battle, usable, &reached)?;
+        break_protection(battle, usable, &reached);
     }
     let failed_somewhere = reached.len() + protected < aimed;
     Ok(Reached {
@@ -197,35 +196,37 @@ fn miss(
 }
 
 /// Showdown's `hitStepBreakProtect`, for a move such as Feint: it ends its targets'
-/// Protect and their Protect counter, saying `-activate|p2a: Snorlax|move: Feint`, or
-/// `move: <name>|[broken]` for another such move. The other moves and side conditions it
-/// would end aren't ported, so a target with one would stop the battle.
-fn break_protection(
-    battle: &mut Battle<'_>,
-    usable: &Usable,
-    targets: &[PokemonId],
-) -> Result<(), StepError> {
-    const OWN: [&str; 6] = [
+/// protections of the Protect family and the guards on their side, and if it ended any,
+/// their Protect counter, saying `-activate|p2a: Snorlax|move: Feint`, or `move:
+/// <name>|[broken]` for another such move.
+fn break_protection(battle: &mut Battle<'_>, usable: &Usable, targets: &[PokemonId]) {
+    const OWN: [&str; 7] = [
         "banefulbunker",
         "burningbulwark",
         "kingsshield",
         "obstruct",
+        "protect",
         "silktrap",
         "spikyshield",
     ];
     const SIDE: [&str; 4] = ["craftyshield", "matblock", "quickguard", "wideguard"];
     for &target in targets {
-        let volatiles = battle.state.pokemon(target).volatiles();
-        let side = battle.state.side(target.side);
-        if OWN.iter().any(|id| volatiles.contains(id))
-            || SIDE.iter().any(|id| side.conditions().contains(id))
-        {
-            return Err(StepError::Unported(Cow::Borrowed("breaking protection")));
+        let mut broke = false;
+        for id in OWN {
+            if battle.state.pokemon(target).volatiles().contains(id) {
+                battle.remove_condition(At::Volatile(target, id));
+                broke = true;
+            }
         }
-        if volatiles.get::<Protect>().is_none() {
+        for id in SIDE {
+            if battle.state.side(target.side).conditions().contains(id) {
+                battle.remove_condition(At::Side(target.side, id));
+                broke = true;
+            }
+        }
+        if !broke {
             continue;
         }
-        battle.remove_condition(At::Volatile(target, "protect"));
         let mut args = vec![
             battle.pokemon_arg(target),
             Arg::Effect(Effect::Move(usable.id)),
@@ -236,5 +237,4 @@ fn break_protection(
         battle.add(LineKind::Activate, args);
         battle.remove_condition(At::Volatile(target, "stall"));
     }
-    Ok(())
 }

@@ -32,16 +32,21 @@ impl Battle<'_> {
     /// `items`. Where a holder has more than one of them, an order of positions can't tell
     /// its effects apart, so the roll is an order of effects, each named with its holder's
     /// position, as the harness names Showdown's shuffle then (`names.ts`). Each needs its
-    /// effect ([`Ranked::of`]).
+    /// effect ([`Ranked::of`]). The same goes where a holder of one of them also holds one
+    /// of the effects sorted in the same list that take no part in the order, held at
+    /// `others`, as the conditions that only run out at the end of the turn: Showdown
+    /// sorts them all together.
     pub(crate) fn speed_sort_effects(
         &mut self,
         items: Vec<Ranked>,
+        others: &[Position],
         name: RollId,
     ) -> Result<Vec<usize>, StepError> {
         let shared = items.iter().enumerate().any(|(i, item)| {
             items[..i]
                 .iter()
                 .any(|other| other.position == item.position)
+                || others.contains(&item.position)
         });
         let mut indexed: Vec<(usize, Ranked)> = items.into_iter().enumerate().collect();
         // Stable, so that something in the list twice keeps the order it came in.
@@ -289,7 +294,7 @@ mod tests {
             condition(SideId::P2, "auroraveil", 10),
             condition(SideId::P1, "reflect", 1),
         ];
-        let order = battle.speed_sort_effects(items, name).unwrap();
+        let order = battle.speed_sort_effects(items, &[], name).unwrap();
         // Both sides' Reflect tie, by the likeliest order p1's first, and Aurora Veil
         // comes after them.
         assert_eq!(order, vec![2, 0, 1]);
@@ -311,10 +316,34 @@ mod tests {
             condition(SideId::P2, "reflect", 1),
             condition(SideId::P1, "reflect", 1),
         ];
-        assert_eq!(battle.speed_sort_effects(items, name).unwrap(), vec![1, 0]);
+        assert_eq!(
+            battle.speed_sort_effects(items, &[], name).unwrap(),
+            vec![1, 0]
+        );
         let [record] = battle.dice.records() else {
             panic!("one roll");
         };
         assert!(matches!(record.default, RollValue::Order(_)));
+    }
+
+    #[test]
+    fn a_holder_of_an_effect_outside_the_order_ties_by_effect() {
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let name = battle.count_at(Moment::EndStep(26), Question::EffectOrder);
+        let items = vec![
+            condition(SideId::P2, "wideguard", 4),
+            condition(SideId::P1, "wideguard", 4),
+        ];
+        // p1a also holds a condition that only runs out, sorted in the same list.
+        let others = [Position::new(SideId::P1, Slot::A)];
+        assert_eq!(
+            battle.speed_sort_effects(items, &others, name).unwrap(),
+            vec![1, 0]
+        );
+        let [record] = battle.dice.records() else {
+            panic!("one roll");
+        };
+        assert!(matches!(record.default, RollValue::EffectOrder(_)));
     }
 }

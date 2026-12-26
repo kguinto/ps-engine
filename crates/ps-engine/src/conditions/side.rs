@@ -16,11 +16,14 @@ use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::moves::auroraveil;
 use crate::moves::lightscreen;
+use crate::moves::quickguard;
 use crate::moves::reflect;
 use crate::moves::safeguard;
+use crate::moves::side_guard;
 use crate::moves::stealthrock;
 use crate::moves::tailwind;
 use crate::moves::toxicspikes;
+use crate::moves::wideguard;
 use crate::{Effect, MoveId, PokemonId, StepError};
 
 /// What an entry hazard does to a Pokémon coming onto its side.
@@ -34,6 +37,8 @@ pub enum SideCondition {
     AuroraVeil(AuroraVeil),
     /// Light Screen, which weakens special attacks on the side.
     LightScreen(LightScreen),
+    /// Quick Guard, which keeps moves with raised priority from the side this turn.
+    QuickGuard(QuickGuard),
     /// Reflect, which weakens physical attacks on the side.
     Reflect(Reflect),
     /// Safeguard, which keeps foes from giving the side a status.
@@ -44,6 +49,9 @@ pub enum SideCondition {
     Tailwind(Tailwind),
     /// Toxic Spikes, which poison each Pokémon on the ground that comes onto the side.
     ToxicSpikes(ToxicSpikes),
+    /// Wide Guard, which keeps moves that hit more than one Pokémon from the side this
+    /// turn.
+    WideGuard(WideGuard),
 }
 
 impl SideCondition {
@@ -53,7 +61,9 @@ impl SideCondition {
             Self::AuroraVeil(_) => &auroraveil::EVENTS,
             Self::LightScreen(_) => &lightscreen::EVENTS,
             Self::Reflect(_) => &reflect::EVENTS,
+            Self::QuickGuard(_) => &quickguard::EVENTS,
             Self::Tailwind(_) => &tailwind::EVENTS,
+            Self::WideGuard(_) => &wideguard::EVENTS,
             Self::Safeguard(_) => &safeguard::EVENTS,
             Self::StealthRock(_) | Self::ToxicSpikes(_) => &Hooks::NONE,
         }
@@ -68,6 +78,7 @@ impl SideCondition {
             Self::StealthRock(_) => &stealthrock::CONDITION,
             Self::Tailwind(_) => &tailwind::CONDITION,
             Self::ToxicSpikes(_) => &toxicspikes::CONDITION,
+            Self::QuickGuard(_) | Self::WideGuard(_) => &side_guard::CONDITION,
         }
     }
 
@@ -80,7 +91,9 @@ impl SideCondition {
             | Self::LightScreen(_)
             | Self::Reflect(_)
             | Self::Safeguard(_)
-            | Self::Tailwind(_) => None,
+            | Self::QuickGuard(_)
+            | Self::Tailwind(_)
+            | Self::WideGuard(_) => None,
         }
     }
 }
@@ -95,6 +108,8 @@ impl ConditionKind for SideCondition {
             Self::StealthRock(_) => "stealthrock",
             Self::Tailwind(_) => "tailwind",
             Self::ToxicSpikes(_) => "toxicspikes",
+            Self::QuickGuard(_) => "quickguard",
+            Self::WideGuard(_) => "wideguard",
         }
     }
 
@@ -206,6 +221,36 @@ impl ConditionState for ToxicSpikes {
     fn of(condition: &SideCondition) -> Option<&Self> {
         match condition {
             SideCondition::ToxicSpikes(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Quick Guard's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuickGuard {}
+
+impl ConditionState for QuickGuard {
+    type Kind = SideCondition;
+
+    fn of(condition: &SideCondition) -> Option<&Self> {
+        match condition {
+            SideCondition::QuickGuard(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Wide Guard's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WideGuard {}
+
+impl ConditionState for WideGuard {
+    type Kind = SideCondition;
+
+    fn of(condition: &SideCondition) -> Option<&Self> {
+        match condition {
+            SideCondition::WideGuard(state) => Some(state),
             _ => None,
         }
     }
