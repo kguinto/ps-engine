@@ -48,6 +48,11 @@ use crate::{Arg, Effect, Handler, LineKind, PokemonId, Position, StepError, Tag}
 /// What a status move does to the targets it reached, in the move's `occurrence`th use
 /// this turn. It fails if its own check that it can hit says no, as Showdown's
 /// `onTryHit` for it, which runs as the move hits, after accuracy.
+///
+/// Gives back the targets a spread move's `[spread]` names: all it reached, unless it
+/// did nothing to any, as Showdown's `hitStepMoveHitLoop` counts every target as hit
+/// once one hit counts, and none if all failed. A target whose substitute made the move
+/// fail counts, as Showdown's `null` isn't a failure there.
 pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -56,9 +61,9 @@ pub(crate) fn run(
     reached: &[PokemonId],
     spread: bool,
     occurrence: u8,
-) -> Result<(), StepError> {
+) -> Result<Vec<PokemonId>, StepError> {
     let Some(&first) = reached.first() else {
-        return Ok(());
+        return Ok(Vec::new());
     };
     if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
         // Showdown's `singleEvent('TryHit')`, not its `TryHit` event (`try_hit.rs`).
@@ -69,12 +74,12 @@ pub(crate) fn run(
         })?;
         if !hits {
             fail(battle, user)?;
-            return Ok(());
+            return Ok(Vec::new());
         }
     }
     if targets::at_field_or_side(usable.data.target) {
         apply(battle, usable, user, first, occurrence, None)?;
-        return Ok(());
+        return Ok(reached.to_vec());
     }
     let effect = Effect::Move(usable.id).name();
     let at = |battle: &Battle<'_>, target| Hit {
@@ -106,30 +111,32 @@ pub(crate) fn run(
     // Showdown's hits end at once, with no `EmergencyExit` event, when the move did
     // nothing to any target.
     if hit.is_empty() {
-        return Ok(());
+        return Ok(reached.to_vec());
     }
-    let mut applied = Vec::with_capacity(hit.len());
+    let hit_count = hit.len();
+    let mut applied = Vec::with_capacity(hit_count);
     for target in hit {
         let event = at(battle, target);
-        applied.push(apply(
-            battle,
-            usable,
-            user,
-            target,
-            occurrence,
-            Some(&event),
-        )?);
+        let result = apply(battle, usable, user, target, occurrence, Some(&event))?;
+        applied.push((target, result));
     }
     // Showdown says the move failed once it has acted on every target, if it failed
     // loudly at one and did nothing at any.
-    if applied.contains(&Applied::Failed) && !applied.contains(&Applied::Did) {
+    let did = |&(_, result): &(PokemonId, Applied)| result == Applied::Did;
+    if applied.iter().any(|&(_, result)| result == Applied::Failed) && !applied.iter().any(did) {
         fail(battle, user)?;
     }
     // Showdown's `hitStepMoveHitLoop` runs the `EmergencyExit` event for every target
     // with HP, even of a status move, counting it as having taken no HP, and even one
     // its `TryPrimaryHit` left out: it asks its own list of targets, not the hit's.
     let exits: Vec<(PokemonId, u32)> = reached.iter().map(|&target| (target, 0)).collect();
-    emergency_exit::after_hits(battle, &exits)
+    emergency_exit::after_hits(battle, &exits)?;
+    let counted = hit_count < reached.len() || applied.iter().any(did);
+    Ok(if counted {
+        reached.to_vec()
+    } else {
+        Vec::new()
+    })
 }
 
 /// Says the move failed: `-fail`, and `[still]` on its `move` line, as when it fails at
@@ -218,6 +225,7 @@ fn apply(
     {
         battle.add_fail(user);
         battle.attr_last_move(Tag::Still, None)?;
+        applied = Applied::Quiet;
     }
     // Showdown's `Hit` event for the target's effects, as Own Tempo's says it can't be
     // confused, before Showdown forces the target out.
