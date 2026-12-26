@@ -21,6 +21,7 @@ use super::Counter;
 use super::Dig;
 use super::Disable;
 use super::DragonCheer;
+use super::Encore;
 use super::Endure;
 use super::FlashFire;
 use super::Flinch;
@@ -32,6 +33,7 @@ use super::HelpingHand;
 use super::Imprison;
 use super::Ingrain;
 use super::LockOn;
+use super::LockedMove;
 use super::MagnetRise;
 use super::Metronome;
 use super::MustRecharge;
@@ -55,6 +57,7 @@ use super::choicelock;
 use super::confusion;
 use super::flinch;
 use super::gem;
+use super::lockedmove;
 use super::metronome;
 use super::partiallytrapped;
 use super::stall;
@@ -66,6 +69,7 @@ use crate::moves::chillyreception;
 use crate::moves::counter;
 use crate::moves::disable;
 use crate::moves::dragoncheer;
+use crate::moves::encore;
 use crate::moves::endure;
 use crate::moves::fling;
 use crate::moves::focusenergy;
@@ -109,6 +113,8 @@ pub enum Volatile {
     Disable(Disable),
     /// Dragon Cheer, which raises its holder's critical-hit stage.
     DragonCheer(DragonCheer),
+    /// Encore, which keeps its holder to the move it used last.
+    Encore(Encore),
     /// It used Endure, and can't be knocked out by a move this turn.
     Endure(Endure),
     /// Flash Fire's boost, after a Fire move hit its holder.
@@ -132,6 +138,8 @@ pub enum Volatile {
     Ingrain(Ingrain),
     /// It used Lock-On: its next move against the Pokémon it locked on to can't miss.
     LockOn(LockOn),
+    /// It's on a rampage, as after Outrage: locked into the move, then confused.
+    LockedMove(LockedMove),
     /// It used Magnet Rise, and floats off the ground.
     MagnetRise(MagnetRise),
     /// Its Metronome item's count of the times it used the same move in a row.
@@ -190,6 +198,7 @@ impl Volatile {
             Self::MirrorCoat(_) => &counter::MIRROR_COAT_EVENTS,
             Self::Dig(_) => &two_turn::DIG_EVENTS,
             Self::Disable(_) => &disable::EVENTS,
+            Self::Encore(_) => &encore::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
             Self::Fling(_) => &fling::EVENTS,
@@ -199,6 +208,7 @@ impl Volatile {
             Self::Imprison(_) => &imprison::EVENTS,
             Self::Ingrain(_) => &ingrain::EVENTS,
             Self::LockOn(_) => &lockon::EVENTS,
+            Self::LockedMove(_) => &lockedmove::EVENTS,
             Self::Metronome(_) => &metronome::EVENTS,
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
@@ -227,6 +237,7 @@ impl Volatile {
             Self::Counter(_) | Self::MirrorCoat(_) => &counter::CONDITION,
             Self::Disable(_) => &disable::CONDITION,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
+            Self::Encore(_) => &encore::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
             Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
             Self::Fling(_) => &fling::CONDITION,
@@ -239,6 +250,7 @@ impl Volatile {
             Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
             Self::LockOn(_) => &lockon::CONDITION,
+            Self::LockedMove(_) => &lockedmove::CONDITION,
             Self::PartiallyTrapped(_) => &partiallytrapped::HOOKS,
             Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
@@ -254,6 +266,24 @@ impl Volatile {
             Self::TwoTurnMove(_) => &two_turn::CONDITION,
             Self::Unburden(_) => &effects::UNBURDEN_CONDITION,
             Self::Uproar(_) => &uproar::CONDITION,
+        }
+    }
+
+    /// What the condition does once it has run out at the end of the turn, beyond its
+    /// end handler, where that can fail: the rampage's confusion, which rolls
+    /// (`lockedmove.rs`).
+    ///
+    /// # Errors
+    ///
+    /// If it returns one.
+    pub(super) fn ran_out(
+        self,
+        battle: &mut crate::battle::Battle<'_>,
+        holder: crate::PokemonId,
+    ) -> Result<(), crate::StepError> {
+        match self {
+            Self::LockedMove(locked) => lockedmove::ended(battle, holder, locked),
+            _ => Ok(()),
         }
     }
 }
@@ -285,6 +315,11 @@ mod tests {
             Volatile::Flinch(Flinch {}),
             Volatile::FocusEnergy(FocusEnergy {}),
             Volatile::Uproar(Uproar {}),
+            Volatile::Encore(Encore { move_id: lock }),
+            Volatile::LockedMove(LockedMove {
+                move_id: lock,
+                true_duration: 2,
+            }),
             Volatile::Attract(Attract {
                 source: PokemonId {
                     side: crate::SideId::P2,

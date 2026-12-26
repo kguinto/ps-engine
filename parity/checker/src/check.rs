@@ -514,7 +514,7 @@ mod tests {
         let outcome = check(&scenario, &recording);
         assert_eq!(
             outcome.verdict,
-            Verdict::Unported("move: Raging Fury".to_owned())
+            Verdict::Unported("move: Burning Jealousy".to_owned())
         );
         let started: usize = recording.steps[..2].iter().map(|s| s.log.len()).sum();
         assert_eq!(outcome.lines, started);

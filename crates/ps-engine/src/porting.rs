@@ -75,6 +75,7 @@ const PORTED_CONDITIONS: &[&str] = &[
     "frz",
     "futuremove",
     "gem",
+    "lockedmove",
     "mustrecharge",
     "par",
     "partiallytrapped",
@@ -121,7 +122,8 @@ mod tests {
         assert_eq!(of("condition:par"), Porting::Ported);
         assert_eq!(of("condition:brn"), Porting::Ported);
         assert_eq!(of("condition:frz"), Porting::Ported);
-        assert_eq!(of("condition:lockedmove"), Porting::Unported);
+        assert_eq!(of("condition:lockedmove"), Porting::Ported);
+        assert_eq!(of("condition:commanded"), Porting::Unported);
         assert_eq!(effects_with_code().count(), listed().len());
     }
 
@@ -164,7 +166,7 @@ mod tests {
             assert_eq!(PORTED_CONDITIONS.contains(&id), a_kind_has(id), "{id}");
         }
         assert!(a_kind_has("stall") && a_kind_has("raindance") && a_kind_has("brn"));
-        assert!(a_kind_has("frz") && !a_kind_has("lockedmove"));
+        assert!(a_kind_has("frz") && a_kind_has("lockedmove") && !a_kind_has("commanded"));
         // Named after the moves that make them, so counted with the moves.
         let listed: Vec<_> = listed()
             .iter()

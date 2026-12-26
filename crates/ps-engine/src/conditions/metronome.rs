@@ -12,7 +12,7 @@
 //! count at all, as it stops before `TryMove` (`two_turn.rs`), and its strike counts one
 //! more if the move used last was the same, and otherwise goes to 1. Showdown asks for
 //! `twoturnmove` itself there, not for any lock (`options/lock.rs`), so a lock such as
-//! Outrage's, once it's ported, won't count this way. Among the final modifiers to
+//! Outrage's counts as any move used again does. Among the final modifiers to
 //! damage (`damage.rs`), it gives ×4096, ×4915, ×5734, ×6553, ×7372 or ×8192 in 4096ths
 //! by the count, from 0 to 5 or more.
 //!

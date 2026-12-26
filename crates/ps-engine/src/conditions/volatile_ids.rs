@@ -5,10 +5,10 @@
 
 use super::{
     Attract, Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Dig, Disable, DragonCheer,
-    Endure, FlashFire, Flinch, Fling, FocusEnergy, GastroAcid, Gem, HelpingHand, Imprison, Ingrain,
-    LockOn, MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong, PhantomForce,
-    Protect, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper, TwoTurnMove,
-    Unburden, Uproar, metronome,
+    Encore, Endure, FlashFire, Flinch, Fling, FocusEnergy, GastroAcid, Gem, HelpingHand, Imprison,
+    Ingrain, LockOn, LockedMove, MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong,
+    PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
+    TwoTurnMove, Unburden, Uproar, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -26,6 +26,7 @@ impl ConditionKind for Volatile {
             Self::Dig(_) => "dig",
             Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
+            Self::Encore(_) => "encore",
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
             Self::Fling(_) => "fling",
@@ -38,6 +39,7 @@ impl ConditionKind for Volatile {
             Self::Metronome(_) => "metronome",
             Self::Ingrain(_) => "ingrain",
             Self::LockOn(_) => "lockon",
+            Self::LockedMove(_) => "lockedmove",
             Self::PartiallyTrapped(_) => "partiallytrapped",
             Self::MagnetRise(_) => "magnetrise",
             Self::MirrorCoat(_) => "mirrorcoat",
@@ -67,6 +69,7 @@ impl ConditionKind for Volatile {
             | Self::Confusion(_)
             | Self::Flinch(_)
             | Self::Gem(_)
+            | Self::LockedMove(_)
             | Self::MustRecharge(_)
             | Self::PartiallyTrapped(_)
             | Self::Stall(_)
@@ -83,6 +86,7 @@ impl ConditionKind for Volatile {
             | Self::Dig(_)
             | Self::Disable(_)
             | Self::DragonCheer(_)
+            | Self::Encore(_)
             | Self::Endure(_)
             | Self::Fling(_)
             | Self::FocusEnergy(_)
@@ -145,6 +149,7 @@ states!(
     Dig,
     Disable,
     DragonCheer,
+    Encore,
     Endure,
     FlashFire,
     Fling,
@@ -156,6 +161,7 @@ states!(
     Imprison,
     Ingrain,
     LockOn,
+    LockedMove,
     MagnetRise,
     Metronome,
     MustRecharge,
