@@ -96,6 +96,7 @@ mod limber;
 mod liquidooze;
 mod liquidvoice;
 mod longreach;
+mod magicbounce;
 mod magicguard;
 mod magician;
 mod magmaarmor;
@@ -341,6 +342,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "liquidooze" => liquidooze::HOOKS,
         "liquidvoice" => liquidvoice::HOOKS,
         "longreach" => longreach::HOOKS,
+        "magicbounce" => magicbounce::HOOKS,
         "magicguard" => magicguard::HOOKS,
         "magician" => magician::HOOKS,
         "magmaarmor" => magmaarmor::HOOKS,

@@ -98,6 +98,7 @@ mod attacked_by;
 mod battle;
 mod before_turn;
 mod boosts;
+mod bounced_move;
 mod broken_abilities;
 mod called_move;
 mod changes;

@@ -205,6 +205,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         added_secondaries: Vec::new(),
         allies: Vec::new(),
         source: None,
+        bounced: None,
         boosts: Vec::new(),
     };
     battle.start_landing_move(source, id(), infiltrates);

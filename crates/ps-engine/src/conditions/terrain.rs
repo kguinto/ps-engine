@@ -59,7 +59,7 @@ pub(crate) const PSYCHIC_EVENTS: Hooks = Hooks {
         priority: 4,
         run: |battle, _, at| {
             let data = at.usable.data;
-            if move_priority::as_used(battle, at.user, at.usable.id) <= 0
+            if move_priority::of_use(battle, at.user, at.usable) <= 0
                 || data.target == MoveTarget::Self_
                 || two_turn::semi_invulnerable(battle.state.pokemon(at.target))
                 || at.user.side == at.target.side

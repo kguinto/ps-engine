@@ -214,7 +214,7 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
     let state = started(
         [
             set("abomasnow", Some("abomasite")),
-            set("absol", Some("absolite")),
+            set("excadrill", Some("excadrite")),
         ],
         [set("snorlax", None), set("snorlax", None)],
     );
@@ -229,11 +229,11 @@ fn mega_evolution_that_cant_happen_is_refused_or_unported() {
         try_p1([true, true]),
         Err(StepError::InvalidChoice(_))
     ));
-    // Mega Absol's Magic Bounce isn't ported.
+    // Mega Excadrill's Piercing Drill isn't ported.
     let Err(StepError::Unported(what)) = try_p1([false, true]) else {
         panic!("expected it to be unported");
     };
-    assert_eq!(what, "ability: Magic Bounce");
+    assert_eq!(what, "ability: Piercing Drill");
 
     let choices = Choices {
         p1: Some(nasty_plot([false, false])),

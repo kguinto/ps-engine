@@ -37,7 +37,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             {
                 super::keep_off(battle, holder, ID);
             }
-            Ok(())
+            Ok(true)
         },
     }),
     ..Hooks::NONE
