@@ -86,8 +86,10 @@ pub(crate) type PrepareHit =
 
 /// A ported move's check that it can go ahead (`PrepareHit`), if it has one: those of
 /// Protect, its copies and Endure, against the counter (`conditions/stall.rs`), Ally
-/// Switch's, against a counter of its own (`moves/allyswitch.rs`), and Fling's, which
-/// needs an item to throw (`moves/fling.rs`).
+/// Switch's, against a counter of its own (`moves/allyswitch.rs`), Shell Side Arm's,
+/// which marks its line with its category (`moves/shellsidearm.rs`), Destiny Bond's,
+/// which fails if its user still has the condition (`moves/destinybond.rs`), and
+/// Fling's, which needs an item to throw (`moves/fling.rs`).
 pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     match id.as_str() {
         "banefulbunker" | "detect" | "endure" | "kingsshield" | "protect" | "spikyshield" => {
