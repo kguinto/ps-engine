@@ -1,0 +1,166 @@
+{
+  "about": "With Focus Energy and Super Luck, Ceaseless Edge, Covet, Glaive Rush, Expanding Force, Flail and Freeze-Dry each land a critical hit on one foe; then Ceaseless Edge, Covet, Glaive Rush, Expanding Force, Flail and Freeze-Dry each miss the other, which holds Bright Powder and has Minimized 3 times",
+  "subjects": [
+    "move:ceaselessedge",
+    "move:covet",
+    "move:expandingforce",
+    "move:flail",
+    "move:freezedry",
+    "move:glaiverush"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Ceaseless Edge|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Ceaseless Edge|p2a: Snorlax|[miss]",
+    "|move|p1a: Audino|Covet|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Covet|p2a: Snorlax|[miss]",
+    "|move|p1a: Audino|Glaive Rush|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Glaive Rush|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Expanding Force|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1b: Audino|Expanding Force|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Flail|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1b: Audino|Flail|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Freeze-Dry|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1b: Audino|Freeze-Dry|p2a: Snorlax|[miss]"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "ceaselessedge",
+            "covet",
+            "glaiverush"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "expandingforce",
+            "flail",
+            "freezedry"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 2 2",
+      "p2": "move 1, move 3"
+    },
+    {
+      "p1": "move 3 2, move 3 2",
+      "p2": "move 1, move 4"
+    },
+    {
+      "p1": "move 4 2, move 4 2",
+      "p2": "move 3, move 1"
+    },
+    {
+      "p1": "move 2 1, move 2 1",
+      "p2": "move 4, move 2"
+    },
+    {
+      "p1": "move 3 1, move 3 1",
+      "p2": "move 2, move 3"
+    },
+    {
+      "p1": "move 4 1, move 4 1",
+      "p2": "move 3, move 4"
+    }
+  ]
+}

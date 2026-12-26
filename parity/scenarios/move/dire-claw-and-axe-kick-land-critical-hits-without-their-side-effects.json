@@ -1,0 +1,129 @@
+{
+  "about": "With Focus Energy and Super Luck, Dire Claw and Axe Kick each land a critical hit without their side effects: no status from Dire Claw, no confusion from Axe Kick",
+  "subjects": [],
+  "expect": [
+    "|move|p1a: Audino|Dire Claw|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Axe Kick|p2b: Snorlax\n|-supereffective|p2b: Snorlax|1\n|-crit|p2b: Snorlax"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "direclaw",
+            "axekick"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 3, move 2"
+    },
+    {
+      "p1": "move 2 2, move 1",
+      "p2": "move 4, move 3"
+    },
+    {
+      "p1": "move 3 2, move 1",
+      "p2": "move 2, move 4"
+    }
+  ]
+}

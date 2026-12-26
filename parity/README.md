@@ -345,9 +345,9 @@ count towards its own `outcomes` as well as the engine's: its accuracy, crits, n
 each of its side effects' chances, and who Roar drags in. Not the damage roll, which is the
 same for every move, nor a side effect or a switch that something else adds, such as King's
 Rock's flinch or Red Card's switch. So such a move is tested in full only once each of those
-has gone every way it can. A move with functions doesn't get these outcomes yet, so that
-adding them couldn't take any move away from what was already tested in full. `status.md`, the
-pull request's comment and the site count these moves apart, as well as among all effects.
+has gone every way it can. A move with functions, such as Knock Off, gets the same outcomes
+from its data, as well as its code. `status.md`, the pull request's comment and the site count
+moves without functions apart, as well as among all effects.
 A move that no Pokémon in ps-data learns is left out only by an entry in
 `coverage-excluded.toml`, as for anything else.
 
