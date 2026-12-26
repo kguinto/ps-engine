@@ -1,0 +1,147 @@
+{
+  "about": "Against Bright Powder and Double Team, Bug Buzz and Boomburst each miss at least once, and each lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens; Bug Buzz's 10% chance to lower Special Defense goes each way. Fissure misses, then knocks the target out in one hit, ending the battle",
+  "subjects": [
+    "move:bugbuzz",
+    "move:boomburst",
+    "move:fissure"
+  ],
+  "expect": [
+    "|move|p1a: Flygon|Bug Buzz|p2a: Swampert|[miss]",
+    "|move|p1a: Flygon|Bug Buzz|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Flygon|Bug Buzz|p2a: Swampert\n|split|p2",
+    "|move|p1a: Flygon|Boomburst|p2a: Swampert|[miss]",
+    "|move|p1a: Flygon|Boomburst|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Flygon|Boomburst|p2a: Swampert\n|split|p2",
+    "|move|p1a: Flygon|Fissure|p2a: Swampert|[miss]",
+    "|move|p1a: Flygon|Fissure|p2a: Swampert\n|split|p2",
+    "|-unboost|p2a: Swampert|spd|1",
+    "|faint|p2a: Swampert\n|-ohko"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000005a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "flygon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bugbuzz",
+            "boomburst",
+            "fissure"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    }
+  ]
+}

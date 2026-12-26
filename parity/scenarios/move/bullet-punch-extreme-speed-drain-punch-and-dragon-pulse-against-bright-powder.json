@@ -1,0 +1,172 @@
+{
+  "about": "Against Bright Powder and Double Team, Bullet Punch, Extreme Speed, Drain Punch and Dragon Pulse each miss at least once, and each lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens. Drain Punch heals its user by half the damage it deals",
+  "subjects": [
+    "move:bulletpunch",
+    "move:extremespeed",
+    "move:drainpunch",
+    "move:dragonpulse"
+  ],
+  "expect": [
+    "|move|p1a: Lucario|Bullet Punch|p2a: Swampert|[miss]",
+    "|move|p1a: Lucario|Bullet Punch|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Lucario|Bullet Punch|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|move|p1a: Lucario|Extreme Speed|p2a: Swampert|[miss]",
+    "|move|p1a: Lucario|Extreme Speed|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Lucario|Extreme Speed|p2a: Swampert\n|split|p2",
+    "|move|p1a: Lucario|Drain Punch|p2a: Swampert|[miss]",
+    "|move|p1a: Lucario|Drain Punch|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Lucario|Drain Punch|p2a: Swampert\n|split|p2",
+    "|move|p1a: Lucario|Dragon Pulse|p2a: Swampert|[miss]",
+    "|move|p1a: Lucario|Dragon Pulse|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Lucario|Dragon Pulse|p2a: Swampert\n|split|p2",
+    "|[from] drain|[of] p2a: Swampert"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000005",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "lucario",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulletpunch",
+            "extremespeed",
+            "drainpunch",
+            "dragonpulse"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "facade"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    }
+  ]
+}

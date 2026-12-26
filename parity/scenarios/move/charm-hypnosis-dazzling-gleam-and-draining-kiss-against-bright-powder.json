@@ -1,0 +1,170 @@
+{
+  "about": "Against Bright Powder and Double Team, Charm, Hypnosis, Dazzling Gleam and Draining Kiss each miss at least once. Dazzling Gleam and Draining Kiss each land a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens, and Draining Kiss heals its user by three quarters of the damage it deals",
+  "subjects": [
+    "move:charm",
+    "move:hypnosis",
+    "move:dazzlinggleam",
+    "move:drainingkiss"
+  ],
+  "expect": [
+    "|move|p1a: Gardevoir|Charm|p2a: Swampert|[miss]",
+    "|move|p1a: Gardevoir|Hypnosis|p2a: Swampert|[miss]",
+    "|move|p1a: Gardevoir|Dazzling Gleam|p2a: Swampert|[miss]",
+    "|move|p1a: Gardevoir|Dazzling Gleam|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Gardevoir|Dazzling Gleam|p2a: Swampert\n|split|p2",
+    "|move|p1a: Gardevoir|Draining Kiss|p2a: Swampert|[miss]",
+    "|move|p1a: Gardevoir|Draining Kiss|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Gardevoir|Draining Kiss|p2a: Swampert\n|split|p2",
+    "|-unboost|p2a: Swampert|atk|2",
+    "|-status|p2a: Swampert|slp|[from] move: Hypnosis",
+    "|[from] drain|[of] p2a: Swampert"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000000c",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gardevoir",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "charm",
+            "hypnosis",
+            "dazzlinggleam",
+            "drainingkiss"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "facade"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    }
+  ]
+}

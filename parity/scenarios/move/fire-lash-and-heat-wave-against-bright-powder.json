@@ -1,0 +1,139 @@
+{
+  "about": "Against Bright Powder and Double Team, Fire Lash and Heat Wave each miss at least once, and each lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens. Fire Lash always lowers Defense, and Heat Wave's 10% chance to burn comes up",
+  "subjects": [
+    "move:firelash",
+    "move:heatwave"
+  ],
+  "expect": [
+    "|move|p1a: Salazzle|Fire Lash|p2a: Swampert|[miss]",
+    "|move|p1a: Salazzle|Fire Lash|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Salazzle|Fire Lash|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert|[miss]",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|-unboost|p2a: Swampert|def|1",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert\n|split|p2\n|-damage|p2a: Swampert|164/207\n|-damage|p2a: Swampert|79/100\n|-status|p2a: Swampert|brn"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000003",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "salazzle",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "firelash",
+            "heatwave"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    }
+  ]
+}

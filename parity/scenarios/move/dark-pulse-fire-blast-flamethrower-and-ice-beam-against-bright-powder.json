@@ -1,0 +1,173 @@
+{
+  "about": "Against Bright Powder and Double Team, Dark Pulse, Fire Blast, Flamethrower and Ice Beam each miss at least once, and each lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens. Fire Blast's 10% chance to burn comes up, and the side effects of the others are rolled each time they hit",
+  "subjects": [
+    "move:darkpulse",
+    "move:fireblast",
+    "move:flamethrower",
+    "move:icebeam"
+  ],
+  "expect": [
+    "|move|p1a: Absol|Dark Pulse|p2a: Swampert|[miss]",
+    "|move|p1a: Absol|Dark Pulse|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Absol|Dark Pulse|p2a: Swampert\n|split|p2",
+    "|move|p1a: Absol|Fire Blast|p2a: Swampert|[miss]",
+    "|move|p1a: Absol|Fire Blast|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Absol|Fire Blast|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|move|p1a: Absol|Flamethrower|p2a: Swampert|[miss]",
+    "|move|p1a: Absol|Flamethrower|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Absol|Flamethrower|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|move|p1a: Absol|Ice Beam|p2a: Swampert|[miss]",
+    "|move|p1a: Absol|Ice Beam|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Absol|Ice Beam|p2a: Swampert\n|split|p2",
+    "|move|p1a: Absol|Fire Blast|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2\n|-damage|p2a: Swampert|191/207\n|-damage|p2a: Swampert|92/100\n|-status|p2a: Swampert|brn",
+    "|cant|p2a: Swampert|flinch"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000089",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "absol",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "darkpulse",
+            "fireblast",
+            "flamethrower",
+            "icebeam"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    }
+  ]
+}

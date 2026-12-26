@@ -1,0 +1,176 @@
+{
+  "about": "Against Bright Powder and Double Team, Explosion, Frost Breath and Dynamic Punch each miss at least once. Three Pokémon each use Explosion, fainting whether it hits or not: one with Super Luck and a Scope Lens, so that its Explosion can land a critical hit, and two with Super Luck alone. Frost Breath always lands a critical hit, and Dynamic Punch always confuses",
+  "subjects": [
+    "move:explosion",
+    "move:frostbreath",
+    "move:dynamicpunch"
+  ],
+  "expect": [
+    "|move|p1a: Glalie|Explosion|p2a: Skarmory|[miss]",
+    "|move|p1a: Garganacl|Explosion|p2a: Skarmory\n|-resisted|p2a: Skarmory|1\n|-crit|p2a: Skarmory",
+    "|move|p1a: Cryogonal|Explosion|p2a: Skarmory\n|-resisted|p2a: Skarmory|1\n|split|p2",
+    "|move|p1a: Cryogonal|Frost Breath|p2a: Skarmory|[miss]",
+    "|move|p1a: Glalie|Frost Breath|p2a: Skarmory\n|-crit|p2a: Skarmory",
+    "|move|p1a: Garganacl|Dynamic Punch|p2a: Skarmory|[miss]",
+    "|move|p1a: Garganacl|Dynamic Punch|p2a: Skarmory\n|-crit|p2a: Skarmory",
+    "|move|p1a: Garganacl|Dynamic Punch|p2a: Skarmory\n|split|p2",
+    "|faint|p1a: Glalie",
+    "|faint|p1a: Cryogonal",
+    "|faint|p1a: Garganacl",
+    "|-start|p2a: Skarmory|confusion"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000000a8",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "glalie",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "frostbreath",
+            "explosion"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "cryogonal",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "frostbreath",
+            "explosion"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "garganacl",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "dynamicpunch",
+            "explosion"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "skarmory",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 123",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "switch 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "switch 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    }
+  ]
+}

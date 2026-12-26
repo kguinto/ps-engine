@@ -1,0 +1,174 @@
+{
+  "about": "Against Bright Powder and Double Team, Brave Bird, Flare Blitz, Bulldoze and Earthquake each miss at least once, and each lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens. Brave Bird and Flare Blitz hurt their user, Flare Blitz's 10% chance to burn comes up, and Bulldoze always lowers Speed",
+  "subjects": [
+    "move:bravebird",
+    "move:flareblitz",
+    "move:bulldoze",
+    "move:earthquake"
+  ],
+  "expect": [
+    "|move|p1a: Blaziken|Brave Bird|p2a: Swampert|[miss]",
+    "|move|p1a: Blaziken|Brave Bird|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Blaziken|Brave Bird|p2a: Swampert\n|split|p2",
+    "|move|p1a: Blaziken|Flare Blitz|p2a: Swampert|[miss]",
+    "|move|p1a: Blaziken|Flare Blitz|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Blaziken|Flare Blitz|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|move|p1a: Blaziken|Bulldoze|p2a: Swampert|[miss]",
+    "|move|p1a: Blaziken|Bulldoze|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Blaziken|Bulldoze|p2a: Swampert\n|split|p2",
+    "|move|p1a: Blaziken|Earthquake|p2a: Swampert|[miss]",
+    "|move|p1a: Blaziken|Earthquake|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Blaziken|Earthquake|p2a: Swampert\n|split|p2",
+    "|move|p1a: Blaziken|Flare Blitz|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert\n|split|p2\n|-damage|p2a: Swampert|102/207\n|-damage|p2a: Swampert|49/100\n|-status|p2a: Swampert|brn",
+    "|-unboost|p2a: Swampert|spe|1",
+    "|[from] Recoil"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000013",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "blaziken",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bravebird",
+            "flareblitz",
+            "bulldoze",
+            "earthquake"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "about": "Against Bright Powder and Double Team, Body Press, Breaking Swipe, High Horsepower and Earth Power each miss at least once, and each lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens. Breaking Swipe always lowers Attack, and Earth Power's 10% chance to lower Special Defense goes each way",
+  "subjects": [
+    "move:bodypress",
+    "move:breakingswipe",
+    "move:highhorsepower",
+    "move:earthpower"
+  ],
+  "expect": [
+    "|move|p1a: Tyranitar|Body Press|p2a: Swampert|[miss]",
+    "|move|p1a: Tyranitar|Body Press|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Tyranitar|Body Press|p2a: Swampert\n|split|p2",
+    "|move|p1a: Tyranitar|Breaking Swipe|p2a: Swampert|[miss]",
+    "|move|p1a: Tyranitar|Breaking Swipe|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Tyranitar|Breaking Swipe|p2a: Swampert\n|split|p2",
+    "|move|p1a: Tyranitar|High Horsepower|p2a: Swampert|[miss]",
+    "|move|p1a: Tyranitar|High Horsepower|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Tyranitar|High Horsepower|p2a: Swampert\n|split|p2",
+    "|move|p1a: Tyranitar|Earth Power|p2a: Swampert|[miss]",
+    "|move|p1a: Tyranitar|Earth Power|p2a: Swampert\n|-crit|p2a: Swampert",
+    "|move|p1a: Tyranitar|Earth Power|p2a: Swampert\n|split|p2",
+    "|-unboost|p2a: Swampert|atk|1",
+    "|-unboost|p2a: Swampert|spd|1"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000034",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "tyranitar",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bodypress",
+            "breakingswipe",
+            "highhorsepower",
+            "earthpower"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    }
+  ]
+}
