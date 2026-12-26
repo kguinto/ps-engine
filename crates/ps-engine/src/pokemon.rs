@@ -311,6 +311,14 @@ impl Pokemon {
             .listed_for(&self.types, with_added, self.roosting())
     }
 
+    /// Its types as Showdown keeps them (`types`), `???` included, without a type an
+    /// effect added, and with Flying while it has Roost's condition, which Showdown takes
+    /// away only as a type is checked.
+    #[must_use]
+    pub fn kept_types(&self) -> Vec<PokemonType> {
+        self.type_change.listed(&self.types, false)
+    }
+
     /// Whether it has Roost's condition, which takes away its Flying type this turn.
     fn roosting(&self) -> bool {
         self.volatiles.get::<crate::conditions::Roost>().is_some()

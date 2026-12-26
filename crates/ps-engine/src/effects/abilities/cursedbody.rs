@@ -1,29 +1,29 @@
-//! Cursed Body: three times in ten, disables the move that hurt its holder.
+//! Cursed Body: three times in ten, disables the move that hurt its holder, as the move
+//! Disable does (`moves/disable.rs`), for 4 turns, naming the ability.
 //!
-//! Its Disable isn't ported yet (`moves/disable.rs` has the move's), so a battle stops if
-//! it happens. The roll is made, as Showdown makes it, so the battle carries on when it
-//! doesn't.
+//! It reacts as its holder is hurt (`DamagingHit`), so not when a substitute takes the
+//! hit, and Sheer Force doesn't stop it. The roll is named after the holder and its
+//! attacker: `t1:p2a:cursedbody:p1a:activates`. Struggle, and an attacker that has
+//! Disable already, aren't rolled for. Showdown rolls before it checks anything else, so
+//! the roll is made even when the Disable then fails, as when the attacker has used the
+//! last PP of the move.
 
-use std::borrow::Cow;
+use ps_data::MoveFlag;
 
 use crate::effects::{DamagingHit, Hooks};
-use crate::{EffectMoment, EffectName, Moment, Question, RollId, RollTarget, StepError};
+use crate::{AbilityId, Effect, EffectMoment, EffectName, Moment, Question, RollId, RollTarget};
 
 pub(super) const HOOKS: Hooks = Hooks {
     damaging_hit: Some(DamagingHit {
         order: None,
         run: |battle, holder, hit, _| {
             let attacker = battle.state.pokemon(hit.user);
-            // Struggle, Max Moves and moves that hit later, as Future Sight, can't be
-            // disabled, and an attacker that has Disable already isn't rolled for.
-            // Champions has no Max Moves.
+            // Struggle and moves that hit later, as Future Sight does, can't be disabled,
+            // and an attacker that has Disable already isn't rolled for.
+            let later = hit.usable.data.flags.contains(&MoveFlag::Futuremove);
             if attacker.volatiles().contains("disable")
                 || crate::moves::struggle::is(hit.usable.id)
-                || hit
-                    .usable
-                    .data
-                    .flags
-                    .contains(&ps_data::MoveFlag::Futuremove)
+                || later
             {
                 return Ok(());
             }
@@ -48,9 +48,8 @@ pub(super) const HOOKS: Hooks = Hooks {
                 question: Question::Activates,
             };
             if battle.dice.chance(id, 3, 10)? {
-                return Err(StepError::Unported(Cow::Borrowed(
-                    "Cursed Body disabling a move",
-                )));
+                let ability = Effect::Ability(AbilityId::new("cursedbody").expect("an ability"));
+                crate::moves::disable::start(battle, hit.user, holder, ability)?;
             }
             Ok(())
         },

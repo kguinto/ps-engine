@@ -79,6 +79,8 @@ fn condition(id: ConditionId) -> Result<&'static str, String> {
         "psn" => "psn",
         "confusion" => "confusion",
         "lockedmove" => "lockedmove",
+        // Showdown names Heal Block's condition after the move, with its kind.
+        "healblock" => "move: Heal Block",
         // Showdown looks up a condition named after Steel Beam, or after a move that
         // crashes, which doesn't exist, so it writes the id it was given.
         "steelbeam" => "steelbeam",

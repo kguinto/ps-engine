@@ -260,7 +260,7 @@ fn spore_puts_to_sleep_for_two_or_three_tries() {
     assert_eq!(lines(&next, LineKind::Cant).len(), 1);
     // Its Nasty Plot worked on turn 1; the move sleep stopped on turn 2 didn't.
     let last_turn = |state: &BattleState| state.pokemon(P2A).turn_history().move_last_turn;
-    assert_eq!(last_turn(&slept.state), MoveResult::StatusMoveReached);
+    assert_eq!(last_turn(&slept.state), MoveResult::Worked);
     assert_eq!(last_turn(&next.state), MoveResult::Failed);
     let woke = play(&next.state, &[]);
     assert_eq!(lines(&woke, LineKind::CureStatus).len(), 1);

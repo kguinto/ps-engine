@@ -1,13 +1,14 @@
 //! A move's own handlers outside its hit: its hook table for the moments the event runner
 //! runs ([`events`]), what it does before any move is used in the turn ([`charge`]), and
-//! its own check as it gets ready to hit ([`prepare_hit`]). Each maps a move to what its
+//! its own check as its user goes to use it ([`stopped_by_own_check`]), and its own check as it
+//! gets ready to hit ([`prepare_hit`]). Each maps a move to what its
 //! file under `moves/` gives, if it has one.
 
 use super::{
     Usable, allyswitch, aurawheel, beatup, ceaselessedge, chillyreception, comeuppance, counter,
     destinybond, endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam, fling,
-    flyingpress, freezedry, grassyglide, gravapple, growth, icespinner, knockoff, lashout,
-    lastresort, leechseed, meanlook, mistyexplosion, ragingbull, rapidspin, shellsidearm,
+    flyingpress, focuspunch, freezedry, grassyglide, gravapple, growth, icespinner, knockoff,
+    lashout, lastresort, leechseed, meanlook, mistyexplosion, ragingbull, rapidspin, shellsidearm,
     solarbeam, spitup, steelroller, struggle, terrainpulse, trick, venoshock, weatherball,
     worryseed,
 };
@@ -23,7 +24,18 @@ pub(crate) type Charge = fn(&mut Battle<'_>, PokemonId);
 pub(crate) fn charge(id: MoveId) -> Option<Charge> {
     match id.as_str() {
         "chillyreception" => Some(chillyreception::charge),
+        "focuspunch" => Some(focuspunch::charge),
         _ => None,
+    }
+}
+
+/// Whether a ported move's own check as its user goes to use it, once nothing else has
+/// stopped it, stops it, having said why: Showdown's `beforeMoveCallback`, which only
+/// Focus Punch has in Champions.
+pub(crate) fn stopped_by_own_check(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) -> bool {
+    match id.as_str() {
+        "focuspunch" => focuspunch::lost_focus(battle, user),
+        _ => false,
     }
 }
 

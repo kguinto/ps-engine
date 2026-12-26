@@ -65,10 +65,22 @@ fn hit(
         move_result::finish(battle, user, none_reached);
     }
     if usable.category == MoveCategory::Status {
+        // Showdown's `useMove` keeps what the move gave only if nothing it did set the
+        // result first, as a move it calls does (`called_move.rs`).
         if !reached.is_empty() {
-            move_result::finish(battle, user, MoveResult::StatusMoveReached);
+            move_result::finish(battle, user, MoveResult::None);
         }
         let hit = status_move::run(battle, usable, user, position, &reached, spread, occurrence)?;
+        let unset = battle.state.pokemon(user).turn_history().move_this_turn == MoveResult::None;
+        if !reached.is_empty() && unset {
+            // It worked once it counted as hitting anyone.
+            let result = if hit.is_empty() {
+                MoveResult::Failed
+            } else {
+                MoveResult::Worked
+            };
+            move_result::finish(battle, user, result);
+        }
         if spread && prepared {
             attack::mark_spread(battle, &hit)?;
         }
