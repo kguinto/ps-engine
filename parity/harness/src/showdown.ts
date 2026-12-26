@@ -125,6 +125,7 @@ export interface ActiveMove {
   id: string;
   target: string;
   multihit?: unknown;
+  forceSwitch?: boolean;
   /** Whether it's a real move, rather than a stand-in such as recharging. */
   exists: boolean;
 }
@@ -144,6 +145,8 @@ export interface Battle {
   sides: Side[];
   effect: Effect;
   effectState: EffectState;
+  /** The move being used, if one is. */
+  activeMove: ActiveMove | null;
   dex: { moves: { get(move: unknown): ActiveMove } };
   queue: { list: Action[] } & Record<string, AnyFunction>;
   actions: Record<string, AnyFunction>;

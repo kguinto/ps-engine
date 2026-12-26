@@ -8,7 +8,8 @@
 //
 // ps-data can't give the list by itself: it leaves out plain functions, so an effect such
 // as Cheri Berry looks as if it has no code. Effects that only Showdown's battle engine
-// handles, such as Levitate, have no function of their own: effects-without-code.ts has them.
+// handles, such as Levitate, have no function of their own, and neither has a move that
+// only its data describes, such as Thunderbolt: effects-without-code.ts has them.
 //
 // It also says whose each function is, so that the tracer (effect-calls.ts) can name an
 // effect from the code that ran, the same way.
@@ -47,14 +48,15 @@ const idsIn = (gameData: string, folder: string) =>
     .map(file => file.slice(0, -'.json'.length))
     .toSorted();
 
-/** The abilities and items in ps-data, such as `ability:levitate`.
+/** The abilities, items and moves in ps-data, such as `ability:levitate`.
  *
  * @param gameData - ps-data's `data` folder
  */
-export function abilitiesAndItems(gameData: string): string[] {
+export function abilitiesItemsAndMoves(gameData: string): string[] {
   return [
     ...idsIn(gameData, 'abilities').map(id => `ability:${id}`),
     ...idsIn(gameData, 'items').map(id => `item:${id}`),
+    ...idsIn(gameData, 'moves').map(id => `move:${id}`),
   ];
 }
 

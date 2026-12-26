@@ -15,7 +15,7 @@ import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 
 import { addRan, BlockCounter, hasRun } from './code-blocks.ts';
 import type { Place, Ran } from './code-blocks.ts';
-import { abilitiesAndItems, effectCallbacks } from './effects.ts';
+import { abilitiesItemsAndMoves, effectCallbacks } from './effects.ts';
 import { effectsWithoutCode, handledElsewhere, watchUses } from './effects-without-code.ts';
 import type { Callback } from './effects.ts';
 import { engineCallbacks } from './engine-code.ts';
@@ -58,7 +58,7 @@ export interface Measured {
   generation: number;
   /** Every callback of every effect, whether or not it ran. */
   callbacks: Located[];
-  /** Abilities and items with no function of their own, such as `ability:levitate`. */
+  /** Abilities, items and moves with no function of their own, such as `ability:levitate`. */
   withoutCode: string[];
   /** Those of `withoutCode` that do something in battle, such as `ability:levitate`. */
   handledElsewhere: string[];
@@ -104,7 +104,7 @@ export async function measure(job: Job): Promise<Measured> {
   }));
   const callbacks = located.slice(0, effects.length);
   const engine = located.slice(effects.length);
-  const withoutCode = effectsWithoutCode(abilitiesAndItems(job.gameData), effects);
+  const withoutCode = effectsWithoutCode(abilitiesItemsAndMoves(job.gameData), effects);
   const uses: Measured['uses'] = new Map();
   const total: Ran = new Map();
   const inScenarios: Ran = new Map();
@@ -122,7 +122,9 @@ export async function measure(job: Job): Promise<Measured> {
     try {
       difference = replay(showdown, scenario, recording, (played, names) => {
         watchUses(played, showdown, withoutCode, effect => mattered.add(effect));
-        watchOutcomes(played, names, outcome => addOutcome(outcomes, outcome, inScenario, matches));
+        watchOutcomes(played, names, withoutCode, outcome =>
+          addOutcome(outcomes, outcome, inScenario, matches),
+        );
       });
     } catch (error) {
       throw new Error(`${file}: ${(error as Error).message}`, { cause: error });

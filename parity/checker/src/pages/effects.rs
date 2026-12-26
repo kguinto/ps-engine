@@ -10,8 +10,6 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use ps_engine::Porting;
-
 use super::battles::table;
 use super::coverage_levels::{self, CoverageLevel};
 use super::list_filter::{self, button};
@@ -84,7 +82,7 @@ fn filters(coverage: &Coverage) -> String {
     let tested = count(&|effect| !effect.subject_of.is_empty());
     out += &button("is", "tested", "Has a scenario", Some(tested));
     if !coverage.ported.is_empty() {
-        let ported = effects.keys().filter(|n| is_ported(coverage, n)).count();
+        let ported = effects.keys().filter(|n| coverage.is_ported(n)).count();
         out += &button("is", "ported", "Ported", Some(ported));
     }
     if coverage.verified.is_measured() {
@@ -118,7 +116,7 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
             } else {
                 " tested"
             },
-            if is_ported(coverage, name) {
+            if coverage.is_ported(name) {
                 " ported"
             } else {
                 ""
@@ -136,14 +134,6 @@ fn table_of_kind(contents: &Contents<'_>, coverage: &Coverage, kind: &str, title
         out += "</tr>";
     }
     out + "</table></div></section>"
-}
-
-/// Whether the engine has an effect, or needs nothing for it yet.
-fn is_ported(coverage: &Coverage, name: &str) -> bool {
-    matches!(
-        coverage.ported.get(name),
-        Some(Porting::Ported | Porting::Quiet)
-    )
 }
 
 /// A kind's effects, by the names people know them by.

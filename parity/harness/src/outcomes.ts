@@ -16,6 +16,14 @@
 //   `damage`, and so on. They count once for the whole engine, not for each move, because the code
 //   that reacts to them is the engine's and is the same for every move. A move's own reaction,
 //   such as High Jump Kick's crash, is its own code, which code coverage already counts.
+// - **A move's data rolls**: a move with no function of its own, such as Thunderbolt, has nothing
+//   but its data to test, so the engine's rolls that its data makes count for it too: its
+//   accuracy, crits, number of hits, each of its own side effects' chances, and who Roar drags
+//   in. Not the damage roll, which is the same for every move, nor a side effect that something
+//   else adds, such as King's Rock's flinch, nor a switch that something else forces, such as
+//   Red Card's. It's tested in full only once each has gone every way it can. A move with
+//   functions doesn't get them, for now, so that adding them can't take any of these away from
+//   what's already tested in full.
 // - **An effect's rolls** are drawn while its handler runs, which `effect-calls.ts` watches,
 //   naming the effect as coverage does. The question comes from `HANDLER_ROLLS` in
 //   `handler-rolls.ts`, a table of effect to question built from reading Showdown's Champions
@@ -72,6 +80,8 @@ export interface Call {
 export interface Asked {
   question: string;
   answer?: (result: unknown) => Answer;
+  /** For the battle engine's rolls, whether the active move's data makes it. Yes if left out. */
+  ofMove?: boolean;
 }
 
 /** Who is drawing a number now, and what they're asking. */
@@ -228,9 +238,19 @@ const describeCall = ({ kind, args }: Call) => {
   return `${kind === 'chance' ? 'randomChance' : kind}(${shown.join(', ')})`;
 };
 
-/** Watches a battle's rolls, calling `seen` with each one's outcome. Throws for a roll it can't
- * attribute. `names` is the battle's namer, which says which numbers are ties and targets. */
-export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outcome) => void) {
+/**
+ * Watches a battle's rolls, calling `seen` with each one's outcome. Throws for a roll it can't
+ * attribute.
+ *
+ * @param names - the battle's namer, which says which numbers are ties and targets
+ * @param dataRolls - the moves whose data rolls count for them too, such as `move:thunderbolt`
+ */
+export function watchOutcomes(
+  battle: Battle,
+  names: Names,
+  dataRolls: ReadonlySet<string>,
+  seen: (outcome: Outcome) => void,
+) {
   const askers: Asker[] = [];
   const calls: Call[] = [];
 
@@ -254,13 +274,23 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
       throw new Error(`a roll with no question: ${describeCall(call)} in ${who}`);
     }
 
-    const { question, answer = asAnswer } = typeof asked === 'string' ? { question: asked } : asked;
-    seen({
+    const {
+      question,
+      answer = asAnswer,
+      ofMove = true,
+    } = typeof asked === 'string' ? { question: asked } : asked;
+    const outcome = {
       effect: asker.effect,
       question,
       answer: answer(result),
       possible: possibleAnswers(call, answer),
-    });
+    };
+    seen(outcome);
+    const move = battle.activeMove && `move:${battle.activeMove.id}`;
+
+    if (asker.effect === ENGINE && ofMove && move && dataRolls.has(move)) {
+      seen({ ...outcome, effect: move });
+    }
   };
 
   const { prng } = battle;
@@ -321,25 +351,42 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
   // Confusion's damage to its own Pokémon too: it's the same roll.
   engineMethod(battle, 'randomizer', call =>
     call.kind === 'random' && call.args[0] === 16
-      ? { question: 'damage', answer: r => 100 - (r as number) }
+      ? { question: 'damage', answer: r => 100 - (r as number), ofMove: false }
       : undefined,
   );
 
   // Roar, Whirlwind, Dragon Tail and Circle Throw.
   engineMethod(battle, 'getRandomSwitchable', call =>
-    call.kind === 'sample' ? 'dragged-in' : undefined,
+    call.kind === 'sample'
+      ? { question: 'dragged-in', ofMove: Boolean(battle.activeMove?.forceSwitch) }
+      : undefined,
   );
 
   type Secondary = Parameters<typeof sideEffectQuestion>[0] & { chance?: number };
 
   // A move's side effects: one `random(100)` for each, in the list that `ModifySecondaries`
-  // gives, which can take some away.
-  let secondaries: Secondary[] | null = null;
+  // gives, which can take some away. Something else can add one, as King's Rock does, after the
+  // move's own, and the move's own data tells them apart. Not by their chance, which Serene Grace
+  // doubles.
+  const withoutChance = ({ chance: _chance, ...rest }: Secondary) => JSON.stringify(rest);
+  /** A target's side effects, each with whether it's one of the move's own. */
+  let secondaries: { secondary: Secondary; ofMove: boolean }[] | null = null;
   wrap(battle, 'runEvent', (run, args) => {
     const result = run(...args);
 
     if (args[0] === 'ModifySecondaries' && askers.at(-1)?.where === 'secondaries') {
-      secondaries = [...(result as Secondary[])];
+      const { id } = args[3] as { id: string };
+      const data = battle.dex.moves.get(id) as unknown as { secondaries?: Secondary[] | null };
+      const own = (data.secondaries ?? []).map(withoutChance);
+      secondaries = (result as Secondary[]).map(secondary => {
+        const at = own.indexOf(withoutChance(secondary));
+
+        if (at >= 0) {
+          own.splice(at, 1);
+        }
+
+        return { secondary, ofMove: at >= 0 };
+      });
     }
 
     return result;
@@ -355,13 +402,14 @@ export function watchOutcomes(battle: Battle, names: Names, seen: (outcome: Outc
           return undefined;
         }
 
-        const secondary = secondaries?.shift();
+        const next = secondaries?.shift();
 
-        if (!secondary) {
+        if (!next) {
           return undefined;
         }
 
-        return { question: sideEffectQuestion(secondary), answer: below(secondary.chance) };
+        const { secondary, ofMove } = next;
+        return { question: sideEffectQuestion(secondary), answer: below(secondary.chance), ofMove };
       })(() => run(...args));
     } finally {
       secondaries = before;
