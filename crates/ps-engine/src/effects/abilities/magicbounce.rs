@@ -22,10 +22,10 @@ use crate::battle::Battle;
 use crate::bounced_move;
 use crate::effects::Hooks;
 use crate::moves::Usable;
+use crate::semi_invulnerable::semi_invulnerable;
 use crate::trace::Bearer;
 use crate::try_hit::TryHit;
 use crate::try_hit_side::AllyTryHitSide;
-use crate::two_turn;
 use crate::{Position, Slot};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -34,7 +34,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         run: |battle, _, at| {
             if at.target == at.user
                 || !reflects(at.usable)
-                || two_turn::semi_invulnerable(battle.state.pokemon(at.target))
+                || semi_invulnerable(battle.state.pokemon(at.target))
             {
                 return Ok(true);
             }
@@ -73,5 +73,5 @@ fn left_semi_invulnerable(battle: &Battle<'_>, side: crate::SideId) -> bool {
     battle
         .state
         .at(Position::new(side, Slot::A))
-        .is_some_and(|left| two_turn::semi_invulnerable(battle.state.pokemon(left)))
+        .is_some_and(|left| semi_invulnerable(battle.state.pokemon(left)))
 }
