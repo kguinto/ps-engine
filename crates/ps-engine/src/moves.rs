@@ -143,6 +143,7 @@ mod skillswap;
 mod sleeptalk;
 mod snore;
 mod soak;
+mod solarbeam;
 mod spite;
 mod stageswap;
 pub(crate) mod stealthrock;
@@ -327,7 +328,8 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "belch" => belch::HOOKS,
         "blizzard" => blizzard::HOOKS,
         "brickbreak" | "psychicfangs" | "ragingbull" => brickbreak::HOOKS,
-        "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
+        "bounce" | "dig" | "dive" | "electroshot" | "fly" | "meteorbeam" | "phantomforce"
+        | "skyattack" | "solarbeam" | "solarblade" => crate::two_turn::HOOKS,
         "bugbite" => bugbite::BUG_BITE,
         "burnup" => burnup::BURN_UP,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
@@ -446,6 +448,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "mistyexplosion" => &mistyexplosion::EVENTS,
         "ragingbull" => &ragingbull::EVENTS,
         "shellsidearm" => &shellsidearm::EVENTS,
+        "solarbeam" | "solarblade" => &solarbeam::EVENTS,
         "steelroller" => &steelroller::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         "terrainpulse" => &terrainpulse::EVENTS,

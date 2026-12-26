@@ -815,6 +815,26 @@ export class Names {
       return target;
     });
 
+    // A two-turn move called by another, as by Copycat, whose target has fainted, picks
+    // a foe's slot at random as it starts charging (`twoturnmove`'s `onStart`). It's
+    // named as the move's random target, which it can't have picked too: that needs a
+    // foe that hasn't fainted.
+    wrap(battle, 'sample', run => {
+      const use = this.#uses.at(-1);
+
+      if (battle.effect.id !== 'twoturnmove' || !use) {
+        return run();
+      }
+
+      const picked = this.#from('target', run);
+
+      if (isPokemon(picked)) {
+        this.#setTarget(use, picked.getSlot(), false);
+      }
+
+      return picked;
+    });
+
     wrap(battle.actions, 'runMove', (run, _move: never, user: Pokemon) => {
       // A move can be used inside another one, through Dancer.
       const before = { last: this.#lastUse, early: this.#early };

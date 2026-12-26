@@ -19,11 +19,11 @@
 //!
 //! It counts down in step 27 of the end of the turn, with its sub-order 2, and says so
 //! when it ends. As it starts it brings down every Pokémon held up by Magnet Rise or in
-//! the air from Bounce, in the order of the field: the conditions go without an `-end`,
-//! and `-activate|p2b: Metagross|move: Gravity` says so, once for each Pokémon. One
-//! brought down from Bounce that hasn't moved yet this turn doesn't strike
-//! (`two_turn.rs`). It also ends Telekinesis and Pokémon being in the air from Fly or
-//! Sky Drop; none of those is ported.
+//! the air from Fly or Bounce, in the order of the field: the conditions go without an
+//! `-end`, and `-activate|p2b: Metagross|move: Gravity` says so, once for each Pokémon.
+//! One brought down from Fly or Bounce that hasn't moved yet this turn doesn't strike
+//! (`two_turn.rs`). It also ends Telekinesis and Pokémon being in the air from Sky Drop;
+//! neither is ported.
 
 use ps_data::MoveFlag;
 
@@ -52,8 +52,8 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         }
         battle.start_pseudo_weather(condition, Some(TURNS));
         battle.add(LineKind::FieldStart, vec![Arg::Effect(condition.effect())]);
-        // It brings down everyone in the air from Bounce or held up by Magnet Rise, in the
-        // order of the field, saying so once for each, with no `-end` for the conditions.
+        // It brings down everyone in the air from Fly or Bounce or held up by Magnet Rise, in
+        // the order of the field, saying so once for each, with no `-end` for the conditions.
         for (_, pokemon) in battle.state.active() {
             let mut brought_down = two_turn::bring_down(battle, pokemon);
             if super::magnetrise::has(battle, pokemon) {
