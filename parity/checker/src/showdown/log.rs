@@ -231,6 +231,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Win => "win",
         LineKind::Tie => "tie",
         LineKind::DetailsChange => "detailschange",
+        LineKind::Replace => "replace",
         LineKind::FormeChange => "-formechange",
         LineKind::Mega => "-mega",
         LineKind::Transform => "-transform",

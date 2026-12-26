@@ -12,11 +12,13 @@
 //! (`event_runner.rs`): the fainted Pokémon's own effects (`onFaint`), as Destiny Bond's
 //! condition (`moves/destinybond.rs`), and its ally's (`onAllyFaint`), as Receiver. The
 //! fainted Pokémon's conditions and its ally's ability can't tie, as their kinds differ,
-//! and in doubles a Pokémon has one ally, so the event has no roll name. Showdown's
-//! Illusion acts then too, and isn't ported. A Pokémon queued to faint by one of these,
-//! as by Destiny Bond, faints in the same resolution, and the win is checked afterwards
-//! even where it wouldn't have been. A move such as Explosion queues its user to faint
-//! just after its `move` line, before it hits anyone (`self_destruct`).
+//! and in doubles a Pokémon has one ally, so the event has no roll name. Illusion's
+//! disguise drops then too, saying nothing (`illusion.rs`), but outside the event: its
+//! `onFaint` could tie with an ally's ability, and its order can't change anything, as
+//! nothing else reads the disguise before the ability ends. A Pokémon queued to faint by
+//! one of these, as by Destiny Bond, faints in the same resolution, and the win is
+//! checked afterwards even where it wouldn't have been. A move such as Explosion queues
+//! its user to faint just after its `move` line, before it hits anyone (`self_destruct`).
 //!
 //! Each Pokémon is queued with who made it run out of HP and whether a move did, as
 //! Showdown's `faint` keeps its source and effect; a Pokémon already queued keeps the
@@ -149,6 +151,7 @@ impl Battle<'_> {
             self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
             self.write_fainted(id);
             self.faint_event(queued)?;
+            self.drop_disguise(id);
             self.end_ability(id)?;
             self.faint_queue.remove(0);
             self.leave_field(id);

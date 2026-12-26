@@ -19,8 +19,8 @@
 //! It's skipped for a Pokémon whose type is known and that can't be trapped, a Ghost
 //! type, and Showdown's `singleEvent` passes over it while the Pokémon's own ability is
 //! suppressed (`suppressed_abilities.rs`). Showdown also skips a hidden ability that's
-//! unreleased, which ps-data doesn't mark and no trapping ability in Champions is, and
-//! looks at the species a foe's Illusion shows, which isn't ported.
+//! unreleased, which ps-data doesn't mark and no trapping ability in Champions is. A foe
+//! that Illusion disguises is judged by the species it looks like (`illusion.rs`).
 
 use crate::battle::Battle;
 use crate::effects;
@@ -44,7 +44,8 @@ pub(crate) fn warn(
         return Ok(());
     }
     for foe in battle.foes(pokemon) {
-        let species = &battle.patch.pokedex[battle.state.pokemon(foe).species().data_id()];
+        let shown = battle.disguise(foe).unwrap_or(foe);
+        let species = &battle.patch.pokedex[battle.state.pokemon(shown).species().data_id()];
         let abilities = &species.abilities;
         let possible: Vec<AbilityId> = [
             Some(&abilities.first),

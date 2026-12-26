@@ -147,12 +147,17 @@ impl<'a> Battle<'a> {
 
     /// A Pokémon as it is now, for the log. One that has fainted is no longer on the
     /// field to Showdown, so it's named without its position, though it keeps its place
-    /// until it's replaced.
+    /// until it's replaced. One that Illusion disguises looks like the other Pokémon, in
+    /// the species that one has now (`illusion.rs`).
     pub(crate) fn pokemon_ref(&self, id: PokemonId) -> PokemonRef {
+        let (looks_like, species) = match self.disguise(id) {
+            Some(other) => (other, self.state.pokemon(other).species()),
+            None => (id, self.state.pokemon(id).base_species()),
+        };
         PokemonRef {
             id,
-            looks_like: id,
-            species: self.state.pokemon(id).base_species(),
+            looks_like,
+            species,
             position: self.state.position(id).filter(|_| !self.fainted(id)),
         }
     }

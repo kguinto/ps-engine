@@ -27,9 +27,10 @@
 //! request shows (Showdown's `setSpecies` with `isTransform`), and is in `transform.rs`.
 //! A forme's weight is its species', which is read where it's needed (`weight.rs`).
 //!
-//! Not handled, because nothing in Champions reaches it yet: Illusion, which shows the
-//! species it copies; and a forme with no source that lasts the rest of the battle, as
-//! Terastal formes, which keeps a `cantsuppress` ability.
+//! Not handled, because nothing in Champions reaches it yet: a change of forme while
+//! Illusion disguises the Pokémon, which shows the species it looks like (no Pokémon
+//! with Illusion changes forme); and a forme with no source that lasts the rest of the
+//! battle, as Terastal formes, which keeps a `cantsuppress` ability.
 
 use std::borrow::Cow;
 

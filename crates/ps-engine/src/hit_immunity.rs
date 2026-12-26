@@ -156,7 +156,9 @@ pub(crate) fn prankster_affects(
         .data
         .status
         .is_some_and(|status| type_chart::immune_to_status(status, &types));
-    if !immune_anyway {
+    // Showdown gives the hint for a disguised target whatever its types, which would
+    // tell the player more than the Pokémon it looks like does.
+    if !immune_anyway || battle.disguise(target).is_some() {
         let hint = "Since gen 7, Dark is immune to Prankster moves.";
         battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
     }
