@@ -180,6 +180,7 @@ mod step;
 mod suppressed_abilities;
 mod switch_in;
 mod switch_out;
+mod switch_request;
 mod targets;
 mod team_choice;
 mod trace;
