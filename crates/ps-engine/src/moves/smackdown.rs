@@ -12,8 +12,9 @@
 //! `-end`. If there's nothing to bring down, the condition doesn't start and nothing is
 //! said, though its state still takes a number (`numbering.rs`). So a Pokémon holding
 //! an Air Balloon but not a Flying type isn't marked, though the hit pops its balloon,
-//! which leaves it on the ground all the same. Otherwise it says `-start|p2a: Corviknight|Smack Down`.
-//! Showdown also ends Telekinesis, which isn't in Champions.
+//! which leaves it on the ground all the same. Otherwise it says
+//! `-start|p2a: Corviknight|Smack Down`. Showdown also ends Telekinesis, which isn't in
+//! Champions.
 //!
 //! Started again while it's there (`onRestart`), it brings its holder down from Fly or
 //! Bounce in the same way, saying `-start` again, and otherwise does nothing.

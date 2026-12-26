@@ -6,8 +6,9 @@
 //! other type, as Showdown's `onEffectiveness` does (`damage/effectiveness.rs`): it sets
 //! every one of the holder's types to neutral, not only Flying, so a Corviknight takes a
 //! Ground move normally rather than doubled for being a Steel type. It doesn't when
-//! Gravity, Ingrain or Smack Down grounds the holder already. Its Fling power is for Fling (`moves/fling.rs`). While its holder ignores its
-//! item, as under Klutz or Magic Room, it does none of this (`ignored_items.rs`).
+//! Gravity, Ingrain or Smack Down grounds the holder already. Its Fling power is for
+//! Fling (`moves/fling.rs`). While its holder ignores its item, as under Klutz or Magic
+//! Room, it does none of this (`ignored_items.rs`).
 
 use crate::TypeName;
 use crate::arithmetic::Modifier;

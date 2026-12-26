@@ -22,10 +22,9 @@
 //! Pokémon isn't on the field to Showdown, so only the field's handlers answer for it.
 //! Only Shed Shell's handlers have a priority, so a Pokémon's conditions, such as Mean
 //! Look's and Whirlpool's, always tie, and so do two foes' Shadow Tags at the same
-//! speed. Showdown
-//! shuffles them, which uses a random number, so each event's tie is settled by the
-//! roll named after the Pokémon's position, counted each time it comes up in the turn,
-//! tie or not: `t3:trap-pokemon-p1a:effect-order` and
+//! speed. Showdown shuffles them, which uses a random number, so each event's tie is
+//! settled by the roll named after the Pokémon's position, counted each time it comes
+//! up in the turn, tie or not: `t3:trap-pokemon-p1a:effect-order` and
 //! `t3:maybe-trap-pokemon-p1a:effect-order`. The order changes nothing else.
 //!
 //! The start of the turn (`options/restrictions.rs`) writes the result to the Pokémon.
