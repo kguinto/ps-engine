@@ -93,7 +93,7 @@ pub struct ActiveOptions {
 
 /// What a Pokémon is locked into, which is all it can do this turn: Showdown's
 /// `getLockedMove`. While it's locked, it's trapped and can't Mega Evolve. Any lock into a
-/// move, such as Outrage's once it's ported, is a [`Locked::Move`].
+/// move, such as Outrage's, is a [`Locked::Move`].
 ///
 /// Not `#[non_exhaustive]`, on purpose: whoever writes the request out has to decide what
 /// each new kind of lock looks like, and a wildcard would hide that.

@@ -73,6 +73,7 @@ mod doodle;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
 mod electroball;
+pub(crate) mod encore;
 mod endeavor;
 pub(crate) mod endure;
 mod entrainment;
@@ -132,6 +133,7 @@ mod psychup;
 mod quash;
 mod ragefist;
 mod ragingbull;
+mod rampage;
 mod recycle;
 pub(crate) mod reflect;
 mod reflecttype;
@@ -226,6 +228,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
         "disable" => disable::HOOKS,
+        "encore" => encore::HOOKS,
         "doodle" => doodle::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
@@ -376,6 +379,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,
         "upperhand" => suckerpunch::UPPER_HAND,
+        "outrage" | "petaldance" | "ragingfury" | "thrash" => rampage::HOOKS,
         "uproar" => uproar::HOOKS,
         "watershuriken" => watershuriken::HOOKS,
         "weatherball" => weatherball::HOOKS,

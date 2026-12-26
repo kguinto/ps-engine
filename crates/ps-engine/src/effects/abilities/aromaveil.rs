@@ -5,8 +5,8 @@
 //! (Showdown's `onAllyTryAddVolatile`, run by the event runner, `status_guards.rs`).
 //! When a move tried, it says so, naming its holder: `-block|p2b: Florges|ability:
 //! Aroma Veil|[of] p2a: Aromatisse`; for anything else, such as Cute Charm, it says
-//! nothing. Of those conditions, Encore's and Heal Block's aren't ported; the moves that
-//! would start them stop the battle first.
+//! nothing. Of those conditions, Heal Block's isn't ported; the move that would start it
+//! stops the battle first.
 
 use crate::effects::Hooks;
 use crate::status_guards::{Refusal, Starting};

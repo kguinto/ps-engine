@@ -103,6 +103,7 @@ t3:p1a:attract:stopped
 t3:p1a:frz:thaw
 t3:p1a:confusion:turns
 t3:p1a:partiallytrapped:turns
+t3:p1a:lockedmove:turns
 t3:p1a:confusion:hurts-itself
 t3:p1a:confusion:damage
 t3:p2a:slp:turns
