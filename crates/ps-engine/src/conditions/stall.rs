@@ -91,8 +91,8 @@ impl Battle<'_> {
     }
 }
 
-/// The state kept for moves of the Protect family used in a row: the odds against the next one
-/// working, as Showdown's `effectState.counter`. It works 1 time in `counter`.
+/// The state kept for moves of the Protect family used in a row: the odds against the
+/// next one working, as Showdown's `effectState.counter`. It works 1 time in `counter`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stall {
     /// 3 after one use, tripled with each use after, up to 729.

@@ -17,14 +17,14 @@
 //! Terrain for a move with raised priority at a grounded foe, Protect and the rest of its
 //! family, such as Quick Guard, for a move they guard against, each saying so with
 //! `-activate`, and the targets' abilities, as Sturdy's and Volt Absorb's. Then the
-//! target's types can make it immune, then a Grass type is immune to a powder move such as Spore, then the move's own check can
-//! make it immune, as Mean Look's for a Ghost type, then a Dark type to a move made
-//! faster by Prankster (`hit_immunity.rs`), and then accuracy is rolled for each target
-//! (`accuracy.rs`), unless the move can't miss, as it can't once a target's Flash Fire
-//! has taken it. A one-hit knockout move's own immunity comes just before its accuracy. A
-//! miss is written as `-miss`; a move aimed at one Pokémon also gets `[miss]` on its
-//! `move` line. Last, a move such as Feint ends its targets' protections and the guards
-//! on their side.
+//! target's types can make it immune, then a Grass type is immune to a powder move such
+//! as Spore, then the move's own check can make it immune, as Mean Look's for a Ghost
+//! type, then a Dark type to a move made faster by Prankster (`hit_immunity.rs`), and
+//! then accuracy is rolled for each target (`accuracy.rs`), unless the move can't miss,
+//! as it can't once a target's Flash Fire has taken it. A one-hit knockout move's own
+//! immunity comes just before its accuracy. A miss is written as `-miss`; a move aimed
+//! at one Pokémon also gets `[miss]` on its `move` line. Last, a move such as Feint ends
+//! its targets' protections and the guards on their side.
 //!
 //! Besides the targets reached, the steps say whether any of them failed at a target it
 //! didn't reach. Every stop is Showdown's `false` except the Protect family's, whose
