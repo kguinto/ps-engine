@@ -84,6 +84,7 @@ mod hypercutter;
 mod icebody;
 mod illuminate;
 mod immunity;
+mod imposter;
 mod infiltrator;
 mod innardsout;
 mod innerfocus;
@@ -336,6 +337,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "icebody" => icebody::HOOKS,
         "illuminate" => illuminate::HOOKS,
         "immunity" => immunity::HOOKS,
+        "imposter" => imposter::HOOKS,
         "infiltrator" => infiltrator::HOOKS,
         "innardsout" => innardsout::HOOKS,
         "innerfocus" => innerfocus::HOOKS,

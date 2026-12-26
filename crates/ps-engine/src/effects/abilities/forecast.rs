@@ -11,8 +11,8 @@
 //! (`forme_change.rs`), saying
 //! `-formechange|p1a: Castform|Castform-Sunny|[msg]|[from] ability: Forecast`, with the
 //! forme's type; it keeps its ability, and leaving the field takes it back to its plain
-//! forme. A Pokémon that isn't a Castform keeps its forme. Showdown also skips a Castform
-//! that has transformed, but Transform isn't ported. Showdown's `effectiveWeather` would
+//! forme. A Pokémon that isn't a Castform keeps its forme, and so does one that has
+//! transformed (`transform.rs`), even into a Castform. Showdown's `effectiveWeather` would
 //! hide the sun and rain from a holder of Utility Umbrella, which Champions doesn't have,
 //! and its Mega Sol check doesn't apply, as the effect asking is the ability.
 
@@ -40,7 +40,7 @@ pub(super) const HOOKS: Hooks = Hooks {
 fn follow_weather(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     let pokemon = battle.state.pokemon(holder);
     let data = battle.patch.pokedex[pokemon.species().data_id()];
-    if data.base_species.as_deref().unwrap_or(&data.name) != "Castform" {
+    if data.base_species.as_deref().unwrap_or(&data.name) != "Castform" || pokemon.transformed() {
         return Ok(());
     }
     let wanted = match battle.effective_weather() {

@@ -215,6 +215,7 @@ mod tidyup;
 mod topsyturvy;
 pub(crate) mod torment;
 pub(crate) mod toxicspikes;
+mod transform;
 mod triattack;
 mod trick;
 mod trickortreat;
@@ -348,6 +349,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "tidyup" => tidyup::HOOKS,
         "torment" => torment::HOOKS,
         "toxicspikes" => toxicspikes::HOOKS,
+        "transform" => transform::HOOKS,
         "trick" => trick::TRICK,
         "switcheroo" => trick::SWITCHEROO,
         "trickroom" => trickroom::HOOKS,

@@ -178,7 +178,7 @@ impl Battle<'_> {
     }
 
     /// Stops the battle if an ability a Pokémon is about to be given isn't ported.
-    fn check_ported(&self, ability: AbilityId) -> Result<(), StepError> {
+    pub(crate) fn check_ported(&self, ability: AbilityId) -> Result<(), StepError> {
         if effects::ability(ability).is_some() {
             return Ok(());
         }
