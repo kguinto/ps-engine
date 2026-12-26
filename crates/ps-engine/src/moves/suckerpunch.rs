@@ -6,11 +6,10 @@
 //! has moved already, switched in this turn, or is to recharge, which Showdown chooses
 //! as its Recharge move, a status move. Sucker Punch also fails against a status move
 //! (Showdown's exception for Me First is left out: Champions doesn't have it). Upper
-//! Hand also fails unless the
-//! move is an attack with raised priority: the priority Showdown last worked out for it
-//! as the moves were sorted, so a move made faster by its user's ability, as Gale Wings
-//! does, counts, and the fraction Quick Claw or Quick Draw gives doesn't
-//! (`move_priority.rs`). Upper Hand's flinch is in its data.
+//! Hand also fails unless the move is an attack with raised priority: the priority
+//! Showdown last worked out for it as the moves were sorted, so a move made faster by its
+//! user's ability, as Gale Wings does, counts, and the fraction Quick Claw or Quick Draw
+//! gives doesn't (`move_priority.rs`). Upper Hand's flinch is in its data.
 
 use ps_data::MoveCategory;
 
