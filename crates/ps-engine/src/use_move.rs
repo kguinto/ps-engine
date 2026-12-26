@@ -2,7 +2,8 @@
 //! the moves the engine can use (`moves.rs`).
 //!
 //! In order: the move action is counted (Showdown's `activeMoveActions`, which Fake Out
-//! reads), then its targets are found (`targets.rs`). Showdown's `BeforeMove` runs
+//! reads), then its targets are found (`targets.rs`), or for some moves only once
+//! nothing below can stop them (`targets::aimed_late`). Showdown's `BeforeMove` runs
 //! (`move_checks.rs`): Chilly Reception's joke is told, then sleep, a flinch, Throat
 //! Chop, a foe's Imprison, confusion or paralysis may stop the move, and then the
 //! `MoveAborted` event runs (`move_aborted.rs`). The move's own last check may stop it
@@ -66,7 +67,6 @@ use crate::pp;
 use crate::prioritized::MovedUp;
 use crate::reach;
 use crate::recharge;
-use crate::scripted_target;
 use crate::spread_target;
 use crate::swap_position;
 use crate::targets;
@@ -139,8 +139,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
     let name = Effect::Move(id).name();
     let next_use = battle.next_use(position, name);
     let chosen = swap_position::chosen_target(battle, user, id, &action);
-    // Most moves are aimed now; one aimed its own way only once it's sure to be used.
-    let late = scripted_target::aimed_late(battle, user, id);
+    // Most moves are aimed now; some only once they're sure to be used.
+    let late = targets::aimed_late(battle, user, id, chosen);
     let aimed = (!late)
         .then(|| targets::aim(battle, user, id, chosen, next_use))
         .transpose()?;

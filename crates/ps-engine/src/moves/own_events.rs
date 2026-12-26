@@ -5,12 +5,12 @@
 //! file under `moves/` gives, if it has one.
 
 use super::{
-    Usable, allyswitch, aurawheel, beatup, ceaselessedge, chillyreception, comeuppance, counter,
-    destinybond, endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam, fling,
-    flyingpress, focuspunch, freezedry, grassyglide, gravapple, growth, icespinner, knockoff,
-    lashout, lastresort, leechseed, meanlook, mistyexplosion, orderup, ragingbull, rapidspin,
-    shellsidearm, solarbeam, sparklingaria, spitup, steelroller, struggle, terrainpulse, trick,
-    venoshock, weatherball, worryseed,
+    Usable, allyswitch, aurawheel, beakblast, beatup, ceaselessedge, chillyreception, comeuppance,
+    counter, destinybond, endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam,
+    fling, flyingpress, focuspunch, freezedry, grassyglide, gravapple, growth, icespinner,
+    knockoff, lashout, lastresort, leechseed, meanlook, mistyexplosion, orderup, ragingbull,
+    rapidspin, shellsidearm, solarbeam, sparklingaria, spitup, steelroller, struggle, terrainpulse,
+    trick, venoshock, weatherball, worryseed,
 };
 use crate::battle::Battle;
 use crate::effects::Hooks;
@@ -23,6 +23,7 @@ pub(crate) type Charge = fn(&mut Battle<'_>, PokemonId);
 /// `priorityChargeCallback` (`priority_charge.rs`), called with its user.
 pub(crate) fn charge(id: MoveId) -> Option<Charge> {
     match id.as_str() {
+        "beakblast" => Some(beakblast::charge),
         "chillyreception" => Some(chillyreception::charge),
         "focuspunch" => Some(focuspunch::charge),
         _ => None,
@@ -56,6 +57,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "attract" => &super::attract::MOVE_EVENTS,
         "aurawheel" => &aurawheel::EVENTS,
         "barbbarrage" | "venoshock" => &venoshock::EVENTS,
+        "beakblast" => &beakblast::MOVE_EVENTS,
         "beatup" => &beatup::EVENTS,
         "comeuppance" | "metalburst" => &comeuppance::EVENTS,
         "counter" | "mirrorcoat" => &counter::EVENTS,

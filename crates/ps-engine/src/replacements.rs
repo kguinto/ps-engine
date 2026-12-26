@@ -16,7 +16,9 @@
 //! and once its effects have run the rest of the turn is played (`turn.rs`). Each
 //! Pokémon comes in, then their effects run together, as at the start of the battle.
 //! Showdown checks for waiting effects (`Update`) only after the last of them, before
-//! those effects: a moment, as after any action.
+//! those effects: a moment, as after any action. If a side passed for a slot while a
+//! Pokémon with HP left another, it's asked again for that slot first, and the effects
+//! wait for the Pokémon it brings in (`switch_request.rs`).
 
 use crate::battle::Battle;
 use crate::send_out::{self, SwitchAction};
@@ -54,7 +56,11 @@ pub(crate) fn play(
             queued,
         )?);
     }
-    switch_request::refuse_passes(battle, slots, &switches)?;
+    let passed = switch_request::passed(battle, slots, &switches);
+    let waiting = rest
+        .as_ref()
+        .map(|rest| rest.entering.clone())
+        .unwrap_or_default();
     battle.state.rest_of_turn = None;
     battle.update_speed()?;
     // A switch partway through the turn is named after the Pokémon whose move made it,
@@ -91,6 +97,14 @@ pub(crate) fn play(
             battle.check_waiting()?;
         }
     }
+    if let Some(passed) = passed {
+        let mut kept = rest.expect("only a Pokémon marked to switch out leaves with HP");
+        kept.entering.extend(entering);
+        battle.state.rest_of_turn = Some(kept);
+        battle.state.progress = Progress::Switch(passed);
+        return Ok(());
+    }
+    entering.extend(waiting);
     let before: Vec<(PokemonId, u16)> = entering
         .iter()
         .map(|id| (*id, battle.state.pokemon(*id).hp()))

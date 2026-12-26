@@ -4,11 +4,11 @@
 //! by type. A new condition adds a line to each.
 
 use super::{
-    AllySwitch, AquaRing, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock,
-    Commanded, Commanding, Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer,
-    Electrify, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe,
-    GastroAcid, Gem, HealBlock, HelpingHand, Imprison, Ingrain, KingsShield, LeechSeed, LockOn,
-    LockedMove, MagnetRise, Metronome, MustRecharge, NoRetreat, Octolock, PartiallyTrapped,
+    AllySwitch, AquaRing, Attract, BanefulBunker, BeakBlast, Bounce, Charge, ChillyReception,
+    ChoiceLock, Commanded, Commanding, Confusion, Curse, DestinyBond, Dig, Disable, Dive,
+    DragonCheer, Electrify, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch,
+    FollowMe, GastroAcid, Gem, HealBlock, HelpingHand, Imprison, Ingrain, KingsShield, LeechSeed,
+    LockOn, LockedMove, MagnetRise, Metronome, MustRecharge, NoRetreat, Octolock, PartiallyTrapped,
     PerishSong, PhantomForce, PowerTrick, Protect, RagePowder, Roost, SmackDown, SparklingAria,
     SpikyShield, Stall, Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
     TwoTurnMove, Unburden, Uproar, Yawn, metronome,
@@ -24,6 +24,7 @@ impl ConditionKind for Volatile {
             Self::AquaRing(_) => "aquaring",
             Self::Attract(_) => "attract",
             Self::BanefulBunker(_) => "banefulbunker",
+            Self::BeakBlast(_) => "beakblast",
             Self::Bounce(_) => "bounce",
             Self::Charge(_) => "charge",
             Self::ChillyReception(_) => "chillyreception",
@@ -123,6 +124,7 @@ impl ConditionKind for Volatile {
             | Self::AquaRing(_)
             | Self::Attract(_)
             | Self::BanefulBunker(_)
+            | Self::BeakBlast(_)
             | Self::Bounce(_)
             | Self::Charge(_)
             | Self::ChillyReception(_)
@@ -220,6 +222,7 @@ states!(
     AquaRing,
     Attract,
     BanefulBunker,
+    BeakBlast,
     Curse,
     DestinyBond,
     LeechSeed,
@@ -328,12 +331,24 @@ mod tests {
     }
 
     #[test]
+    fn priority_charge_ids_are_showdowns_and_saved_as_such() {
+        for volatile in [
+            Volatile::BeakBlast(BeakBlast {}),
+            Volatile::ChillyReception(ChillyReception {}),
+        ] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+    }
+
+    #[test]
     fn ids_are_showdowns_and_saved_as_such() {
         let lock = MoveId::new("closecombat").unwrap();
         for volatile in [
             Volatile::Charge(Charge {}),
             Volatile::DragonCheer(DragonCheer { dragon: true }),
-            Volatile::ChillyReception(ChillyReception {}),
             Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
             Volatile::Confusion(Confusion { time: 3 }),
             Volatile::Counter(Counter::default()),

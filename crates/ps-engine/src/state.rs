@@ -77,6 +77,12 @@ pub(crate) struct RestOfTurn {
     /// Why the Pokémon at `after` leaves, or, if it doesn't, that others leave after
     /// its action.
     pub cause: SwitchCause,
+    /// The Pokémon an earlier request in this switch brought in, whose effects haven't
+    /// run yet: the request was asked again for slots a side passed for while a Pokémon
+    /// with HP left another (`switch_request.rs`), and their effects run with those of
+    /// the Pokémon brought in next, after them, as Showdown's `runSwitch` gathers them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entering: Vec<PokemonId>,
 }
 
 /// The actions of a turn still to come, in the order they'll go.
