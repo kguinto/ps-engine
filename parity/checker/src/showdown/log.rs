@@ -256,6 +256,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::FieldActivate => "-fieldactivate",
         LineKind::SideStart => "-sidestart",
         LineKind::SideEnd => "-sideend",
+        LineKind::SwapSideConditions => "-swapsideconditions",
         other => return Err(format!("how Showdown writes a {other:?} line")),
     })
 }

@@ -4,11 +4,11 @@
 //! by type. A new condition adds a line to each.
 
 use super::{
-    AllySwitch, AquaRing, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock,
-    Commanded, Commanding, Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer,
-    Electrify, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe,
-    GastroAcid, Gem, HealBlock, HelpingHand, Imprison, Ingrain, KingsShield, LeechSeed, LockOn,
-    LockedMove, MagnetRise, Metronome, MustRecharge, NoRetreat, Octolock, PartiallyTrapped,
+    AllySwitch, AquaRing, Attract, BanefulBunker, BeakBlast, Bounce, Charge, ChillyReception,
+    ChoiceLock, Commanded, Commanding, Confusion, Curse, DestinyBond, Dig, Disable, Dive,
+    DragonCheer, Electrify, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch,
+    FollowMe, GastroAcid, Gem, HealBlock, HelpingHand, Imprison, Ingrain, KingsShield, LeechSeed,
+    LockOn, LockedMove, MagnetRise, Metronome, MustRecharge, NoRetreat, Octolock, PartiallyTrapped,
     PerishSong, PhantomForce, PowerTrick, Protect, RagePowder, Roost, SmackDown, SparklingAria,
     SpikyShield, Stall, Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
     TwoTurnMove, Unburden, Uproar, Yawn, metronome,
@@ -24,6 +24,7 @@ impl ConditionKind for Volatile {
             Self::AquaRing(_) => "aquaring",
             Self::Attract(_) => "attract",
             Self::BanefulBunker(_) => "banefulbunker",
+            Self::BeakBlast(_) => "beakblast",
             Self::Bounce(_) => "bounce",
             Self::Charge(_) => "charge",
             Self::ChillyReception(_) => "chillyreception",
@@ -123,6 +124,7 @@ impl ConditionKind for Volatile {
             | Self::AquaRing(_)
             | Self::Attract(_)
             | Self::BanefulBunker(_)
+            | Self::BeakBlast(_)
             | Self::Bounce(_)
             | Self::Charge(_)
             | Self::ChillyReception(_)
@@ -220,6 +222,7 @@ states!(
     AquaRing,
     Attract,
     BanefulBunker,
+    BeakBlast,
     Curse,
     DestinyBond,
     LeechSeed,
@@ -370,6 +373,7 @@ mod tests {
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::BanefulBunker(BanefulBunker {}),
+            Volatile::BeakBlast(BeakBlast {}),
             Volatile::KingsShield(KingsShield {}),
             Volatile::SpikyShield(SpikyShield {}),
             Volatile::Stall(Stall { counter: 3 }),

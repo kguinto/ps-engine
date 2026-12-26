@@ -10,8 +10,9 @@
 //! down. At 0 it ends, `-end|p2a: Snorlax|confusion`, and the move goes on. Otherwise it
 //! says `-activate|p2a: Snorlax|confusion`, and a third of the time (33 in 100) its
 //! holder hurts itself instead of moving: a typeless physical hit of power 40 with its
-//! own Attack and Defense at their stages, and a damage roll, but nothing else the damage
-//! of an attack has. The log says `-damage|p2a: Snorlax|180/235|[from] confusion`.
+//! own Attack and Defense at their stages, which Unaware never ignores, as Showdown
+//! makes the confused Pokémon its own target, and a damage roll, but nothing else the
+//! damage of an attack has. The log says `-damage|p2a: Snorlax|180/235|[from] confusion`.
 //!
 //! Its rolls are named after its holder's position: `t3:p2a:confusion:turns`,
 //! `t3:p2a:confusion:hurts-itself` and `t3:p2a:confusion:damage`.
@@ -19,17 +20,16 @@
 //! It also holds the state struct [`Confusion`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
-use std::borrow::Cow;
-
 use crate::Visibility;
 use ps_data::StatIdExceptHp;
 use serde::{Deserialize, Serialize};
 
 use super::{ConditionHooks, Volatile};
 use crate::battle::Battle;
+use crate::boosts::Boosts;
 use crate::damage;
 use crate::effects::Hooks;
-use crate::modify_boost;
+use crate::modify_boost::{self, Active};
 use crate::move_checks::BeforeMove;
 use crate::set_status::Outcome;
 use crate::trace::Bearer;
@@ -163,24 +163,25 @@ fn stops_move(
 /// The damage of the hit a confused Pokémon gives itself: Showdown's
 /// `getConfusionDamage`, at level 50.
 fn self_hit(battle: &mut Battle<'_>, user: PokemonId, name: RollId) -> Result<u32, StepError> {
-    let boosts = battle.state.pokemon(user).boosts();
-    let (atk, def) = (boosts.atk, boosts.def);
-    // Showdown asks everyone's `ModifyBoost` here too, while the move about to be used is
-    // active, so a foe's Unaware ignores these stages if that move was aimed at it. The
-    // engine doesn't keep whom the move was aimed at by this point.
-    if (atk != 0 || def != 0) && modify_boost::anyone_else_modifies(battle, user) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a confused Pokémon hurting itself with its stages changed beside Unaware",
-        )));
-    }
-    let attack = damage::stat_at(battle, user, StatIdExceptHp::Atk, atk);
-    let defense = damage::stat_at(battle, user, StatIdExceptHp::Def, def);
+    let boosts = stages(battle, user);
+    let attack = damage::stat_at(battle, user, StatIdExceptHp::Atk, boosts.atk);
+    let defense = damage::stat_at(battle, user, StatIdExceptHp::Def, boosts.def);
     let level_factor = 2 * damage::LEVEL / 5 + 2;
     let base = level_factor * POWER * attack / defense / 50 + 2;
     // Showdown keeps it to 16 bits before the damage roll.
     let base = base % (1 << 16);
     let percent = u32::from(battle.dice.damage(name)?);
     Ok((base * percent / 100).max(1))
+}
+
+/// The stages the hit a confused Pokémon gives itself uses: its own, as everyone's
+/// `ModifyBoost` makes of them. Showdown makes the confused Pokémon the target of its
+/// own move for the hit (`activeTarget`), so a foe's Unaware never ignores them, even
+/// the Unaware of the foe the move was aimed at: Unaware ignores the stages of whoever
+/// uses a move at its holder, and leaves its holder's own alone.
+fn stages(battle: &Battle<'_>, user: PokemonId) -> Boosts {
+    let boosts = *battle.state.pokemon(user).boosts();
+    modify_boost::modified(battle, user, boosts, Active { user, target: user })
 }
 
 fn set_time(battle: &mut Battle<'_>, holder: PokemonId, time: u8) {

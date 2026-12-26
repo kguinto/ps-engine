@@ -132,6 +132,7 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "assurance" => super::assurance::HOOKS,
         "aurawheel" => super::aurawheel::HOOKS,
         "avalanche" => super::avalanche::HOOKS,
+        "beakblast" => super::beakblast::HOOKS,
         "beatup" => super::beatup::HOOKS,
         "belch" => super::belch::HOOKS,
         "blizzard" => super::blizzard::HOOKS,

@@ -127,7 +127,7 @@ mod tests {
         assert_eq!(of("item:heatrock"), Porting::Quiet);
         assert_eq!(of("move:tailwind"), Porting::Ported);
         assert_eq!(of("move:protect"), Porting::Ported);
-        assert_eq!(of("move:courtchange"), Porting::Unported);
+        assert_eq!(of("move:powershift"), Porting::Unported);
         assert_eq!(of("condition:par"), Porting::Ported);
         assert_eq!(of("condition:brn"), Porting::Ported);
         assert_eq!(of("condition:frz"), Porting::Ported);

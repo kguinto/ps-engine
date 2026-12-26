@@ -1,7 +1,8 @@
 //! The stat stages a calculation uses, which can differ from a Pokémon's own: Showdown's
 //! `ModifyBoost` event, asked as a damage calculation works out the attacking and
-//! defending stats (`damage/stats.rs`) and as a move's accuracy is checked
-//! (`accuracy.rs`, `multiaccuracy.rs`).
+//! defending stats (`damage/stats.rs`), as a move's accuracy is checked
+//! (`accuracy.rs`, `multiaccuracy.rs`), and as a confused Pokémon hurts itself
+//! (`conditions/confusion.rs`).
 //!
 //! In Champions only `onAnyModifyBoost` handlers answer it, as Unaware has, found on
 //! everyone on the field with HP left (`effects/abilities/`). Each is told whose stages
@@ -55,18 +56,4 @@ pub(crate) fn modified(
         }
     }
     boosts
-}
-
-/// Whether anyone on the field but `pokemon` has an effect that could change the stages
-/// worked out for it, as Unaware, for a calculation that can't say who is using a move
-/// at whom yet.
-pub(crate) fn anyone_else_modifies(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
-    battle.state.active().into_iter().any(|(_, holder)| {
-        holder != pokemon
-            && !battle.fainted(holder)
-            && !event_runner::on_pokemon(battle, holder, Handler::AnyModifyBoost, |hooks| {
-                hooks.any_modify_boost.map(|hook| (0, hook))
-            })
-            .is_empty()
-    })
 }

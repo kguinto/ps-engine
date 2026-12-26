@@ -19,6 +19,7 @@ use crate::moves::allyswitch;
 use crate::moves::aquaring;
 use crate::moves::attract;
 use crate::moves::banefulbunker;
+use crate::moves::beakblast;
 use crate::moves::charge;
 use crate::moves::chillyreception;
 use crate::moves::counter;
@@ -104,6 +105,7 @@ impl Volatile {
             Self::PhantomForce(_) => &semi_invulnerable::PHANTOM_FORCE_EVENTS,
             Self::Protect(_) => &protect::EVENTS,
             Self::BanefulBunker(_) => &banefulbunker::EVENTS,
+            Self::BeakBlast(_) => &beakblast::EVENTS,
             Self::KingsShield(_) => &kingsshield::EVENTS,
             Self::SpikyShield(_) => &spikyshield::EVENTS,
             Self::Substitute(_) => &substitute::EVENTS,
@@ -172,6 +174,7 @@ impl Volatile {
             Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::PerishSong(_) => &perishsong::CONDITION,
+            Self::BeakBlast(_) => &beakblast::CONDITION,
             Self::BanefulBunker(_)
             | Self::KingsShield(_)
             | Self::Protect(_)

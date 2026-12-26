@@ -11,8 +11,8 @@
 //!
 //! What the hook does is up to the move: Chilly Reception's only marks its user, so its
 //! message can come before it's used (`moves/chillyreception.rs`), and Focus Punch's
-//! starts a condition that says so at once (`moves/focuspunch.rs`). Beak Blast and Shell
-//! Trap have one too, but aren't ported.
+//! starts a condition that says so at once (`moves/focuspunch.rs`), as Beak Blast's does
+//! (`moves/beakblast.rs`). Shell Trap has one too, but isn't ported.
 
 use crate::battle::Battle;
 use crate::moves::{self, Charge};

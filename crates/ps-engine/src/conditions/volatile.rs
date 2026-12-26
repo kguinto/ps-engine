@@ -15,6 +15,7 @@ use super::AllySwitch;
 use super::AquaRing;
 use super::Attract;
 use super::BanefulBunker;
+use super::BeakBlast;
 use super::Bounce;
 use super::Charge;
 use super::Charging;
@@ -97,6 +98,9 @@ pub enum Volatile {
     /// It used Baneful Bunker: moves that Protect blocks don't reach it this turn, and
     /// one that touches it poisons its user.
     BanefulBunker(BanefulBunker),
+    /// It's heating up its beak for Beak Blast: an attack that touches it this turn burns
+    /// its user.
+    BeakBlast(BeakBlast),
     /// It's in the air in the middle of Bounce, and most moves miss it.
     Bounce(Bounce),
     /// Charge, which doubles its holder's next Electric move.
