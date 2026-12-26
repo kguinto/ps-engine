@@ -212,9 +212,8 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         // condition their side effect starts, which `side_effects.rs` starts, as Salt Cure's.
         "barbbarrage" | "expandingforce" | "facade" | "fellstinger" | "ficklebeam"
         | "flyingpress" | "freezedry" | "gravapple" | "grassyglide" | "lashout"
-        | "mistyexplosion" | "saltcure" | "sparklingaria" | "syrupbomb" | "venoshock" => {
-            AttackHooks::NONE
-        }
+        | "mistyexplosion" | "orderup" | "saltcure" | "sparklingaria" | "syrupbomb"
+        | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }

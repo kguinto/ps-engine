@@ -146,6 +146,7 @@ mod mistyexplosion;
 mod moonlight;
 pub(crate) mod noretreat;
 pub(crate) mod octolock;
+mod orderup;
 mod own_events;
 mod painsplit;
 mod partingshot;

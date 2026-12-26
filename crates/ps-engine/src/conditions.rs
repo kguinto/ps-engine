@@ -28,6 +28,7 @@
 
 pub(crate) mod burn;
 pub(crate) mod choicelock;
+pub(crate) mod commanding;
 pub(crate) mod confusion;
 mod copy_volatiles;
 mod countdown;
@@ -115,6 +116,8 @@ pub use crate::semi_invulnerable::PhantomForce;
 pub use crate::two_turn::Charging;
 pub use crate::two_turn::TwoTurnMove;
 pub use choicelock::ChoiceLock;
+pub use commanding::Commanded;
+pub use commanding::Commanding;
 pub use confusion::Confusion;
 pub use field::Field;
 pub use field::MagicRoom;

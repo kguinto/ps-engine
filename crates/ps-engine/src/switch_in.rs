@@ -98,6 +98,7 @@ pub(crate) fn run_effects(
     entering: &[PokemonId],
 ) -> Result<(), StepError> {
     battle.moment = Moment::SwitchIn;
+    battle.awaiting_switch_in = false;
     if let Some(error) = entering
         .iter()
         .find_map(|id| effects::unported(battle, *id))

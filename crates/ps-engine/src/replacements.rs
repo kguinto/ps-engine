@@ -7,7 +7,7 @@
 //! as many as it has Pokémon to bring in: the rest pass. Its choices are read slot by
 //! slot from the left, as Showdown reads them, so a slot that doesn't need replacing is
 //! passed over without being named, and `pass` is accepted only for a slot that can't
-//! be filled. A switch is refused as in a turn (`turn_choice.rs`). `default` fills each
+//! be filled. A switch is refused as in a turn (`switch_choice.rs`). `default` fills each
 //! slot with the first Pokémon that can come in.
 //!
 //! The switches go fastest first by the Speed of the Pokémon that fainted, with ties
@@ -23,7 +23,7 @@ use crate::send_out::{self, SwitchAction};
 use crate::state::{Progress, SwitchCause};
 use crate::{
     Choices, Moment, PokemonId, Position, SideChoice, SideId, SlotChoice, StepError,
-    emergency_exit, next_turn, revival, switch_in, switch_request, turn, turn_choice,
+    emergency_exit, next_turn, revival, switch_choice, switch_in, switch_request, turn,
 };
 
 /// Brings in the replacements chosen for the slots marked in `slots`, then goes on with
@@ -256,7 +256,7 @@ impl Chooser<'_, '_> {
                 .find(|place| !self.chosen.contains(place))
                 .ok_or_else(|| self.invalid("it has nobody left to bring in"))?,
         };
-        let target = turn_choice::read_switch(self.battle, position, place, &self.chosen)?;
+        let target = switch_choice::read_switch(self.battle, position, place, &self.chosen)?;
         if self.switches_left == 0 {
             return Err(self.invalid("it chose more switches than it has Pokémon to bring in"));
         }

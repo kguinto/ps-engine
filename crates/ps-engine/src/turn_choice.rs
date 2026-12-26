@@ -2,7 +2,8 @@
 //! be made, as Showdown's `chooseMove` and `chooseSwitch` check them.
 //!
 //! Choices are read slot by slot from the left, one for each Pokémon on the field. A
-//! slot whose Pokémon has fainted can be left out, and is passed over, or be passed
+//! slot whose Pokémon has fainted, or is inside its partner's mouth through Commander
+//! (`conditions/commanding.rs`), can be left out, and is passed over, or be passed
 //! explicitly; a Pokémon that can act can't be passed.
 //!
 //! Each Pokémon on the field chooses a move by its place in the request, and a target
@@ -35,17 +36,16 @@
 //! choice. Showdown checks those last, after the move itself, and takes a locked
 //! Pokémon's or Struggle's choice before them, leaving the Mega Evolution out.
 //!
-//! A switch is refused as invalid if there's no Pokémon in that place, it's already on
-//! the field, it has fainted, or the side's other slot chose it too. Then, if the Pokémon
-//! switching out is trapped (`options.rs`), it's refused as unavailable or invalid, by
-//! whether the refusal shows its player something new (`reveal.rs`).
+//! A switch is read as `switch_choice.rs` says.
 
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::moves;
 use crate::options;
-use crate::pokemon::{MoveSlot, Trapping};
+use crate::pokemon::MoveSlot;
 use crate::reveal;
 use crate::send_out::SwitchAction;
+use crate::switch_choice;
 use crate::two_turn;
 use crate::use_move::{Chosen, MoveAction};
 use crate::{
@@ -92,13 +92,16 @@ fn read_side(
         )));
     }
     // Showdown reads the choices slot by slot from the left. A slot whose Pokémon has
-    // fainted is passed over without being named, but can be passed explicitly.
+    // fainted, or is inside its partner's mouth through Commander, is passed over without
+    // being named, but can be passed explicitly.
     let can_act = |index: usize| {
         let position = Position::new(side, battle.state.slots()[index]);
         battle
             .state
             .at(position)
-            .filter(|id| battle.state.pokemon(*id).hp() > 0)
+            .filter(|id| {
+                battle.state.pokemon(*id).hp() > 0 && !commanding::is_commanding(battle, *id)
+            })
             .map(|_| position)
     };
     let skip_fainted = |index: &mut usize| {
@@ -130,8 +133,8 @@ fn read_side(
         };
         let action = match slot {
             SlotChoice::Switch(place) => {
-                let target = read_switch(battle, position, place, &switching_in)?;
-                refuse_if_trapped(battle, position)?;
+                let target = switch_choice::read_switch(battle, position, place, &switching_in)?;
+                switch_choice::refuse_if_trapped(battle, position)?;
                 switching_in.push(place);
                 TurnAction::Switch(SwitchAction {
                     user: battle.state.at(position).expect("it's on the field"),
@@ -171,53 +174,6 @@ fn read_side(
         ));
     }
     Ok(actions)
-}
-
-/// The Pokémon a slot chose to switch to, by its place in the side's lineup.
-pub(crate) fn read_switch(
-    battle: &Battle<'_>,
-    position: Position,
-    place: u8,
-    switching_in: &[u8],
-) -> Result<PokemonId, StepError> {
-    let invalid = |why: String| StepError::InvalidChoice(format!("{position}: {why}"));
-    let lineup = battle.state.side(position.side).lineup();
-    let Some(&index) = lineup.get(usize::from(place)) else {
-        return Err(invalid(format!(
-            "there's no Pokémon in place {} to switch to",
-            place + 1
-        )));
-    };
-    if usize::from(place) < battle.state.game_type().active_per_side() {
-        return Err(invalid(
-            "it can't switch to a Pokémon on the field".to_owned(),
-        ));
-    }
-    if switching_in.contains(&place) {
-        return Err(invalid(format!(
-            "the Pokémon in place {} can only switch in once",
-            place + 1
-        )));
-    }
-    let target = PokemonId {
-        side: position.side,
-        index,
-    };
-    if battle.state.pokemon(target).hp() == 0 {
-        return Err(invalid("it can't switch to a fainted Pokémon".to_owned()));
-    }
-    Ok(target)
-}
-
-/// Refuses a switch out of a position whose Pokémon is trapped. Only a switch chosen for
-/// a turn can be: replacing a Pokémon that fainted never is, as in Showdown.
-fn refuse_if_trapped(battle: &Battle<'_>, position: Position) -> Result<(), StepError> {
-    let user = battle.state.at(position).expect("it's on the field");
-    if battle.state.pokemon(user).trapped != Trapping::No {
-        let why = format!("{position}: it's trapped");
-        return Err(reveal::refuse_trapped(&battle.state, position, why));
-    }
-    Ok(())
 }
 
 /// A Pokémon's choice of a move, checked against the options its request shows

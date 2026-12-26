@@ -37,6 +37,7 @@
 use ps_data::SelfSwitch;
 
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::state::TurnQueue;
 use crate::switch_request::{self, Ending};
 use crate::use_move::MoveAction;
@@ -44,9 +45,13 @@ use crate::{MoveId, PokemonId, Position, StepError};
 
 impl Battle<'_> {
     /// Marks a Pokémon to switch out once its move's action is over, if it still has HP
-    /// and its side has someone to bring in.
+    /// and its side has someone to bring in, unless it's a Dondozo with a Tatsugiri
+    /// inside its mouth through Commander (`conditions/commanding.rs`).
     pub(crate) fn switch_out(&mut self, user: PokemonId, id: MoveId) {
-        if self.state.pokemon(user).hp() > 0 && self.can_bring_in(user.side) {
+        if self.state.pokemon(user).hp() > 0
+            && self.can_bring_in(user.side)
+            && commanding::commander_of(self, user).is_none()
+        {
             self.mark_switching_out(user, Some(id));
         }
     }
