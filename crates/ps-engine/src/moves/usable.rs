@@ -146,9 +146,14 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
-    // A status move can give any status.
+    // A status move can give any status, and confuse its target, as Confuse Ray does
+    // (`status_move.rs`).
+    let confuses = !attack && data.volatile_status.as_deref() == Some("confusion");
     let more = (attack && data.status.is_some())
-        || (data.volatile_status.is_some() && hooks.is_none() && !(attack && partially_traps(data)))
+        || (data.volatile_status.is_some()
+            && hooks.is_none()
+            && !(attack && partially_traps(data))
+            && !confuses)
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
         || (data.pseudo_weather.is_some() && hooks.is_none())

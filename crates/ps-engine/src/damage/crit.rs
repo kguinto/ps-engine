@@ -22,6 +22,7 @@ use super::steps::{Step, Steps};
 use crate::battle::Battle;
 use crate::conditions::DragonCheer;
 use crate::event_runner;
+use crate::moves::focusenergy;
 use crate::{Effect, Handler, MoveId, PokemonId, Question, StepError, effects};
 
 /// How an effect answers a critical hit on its holder, and its priority: higher goes
@@ -82,6 +83,11 @@ fn rolled(battle: &mut Battle<'_>, hit: &Hit<'_>, steps: &mut Steps) -> Result<b
     {
         ratio += if cheer.dragon { 2 } else { 1 };
         effects.push(Effect::Move(MoveId::new("dragoncheer").expect("a move")));
+    }
+    // Focus Energy's condition adds 2 (`moves/focusenergy.rs`).
+    if focusenergy::has(battle, hit.user) {
+        ratio += focusenergy::STAGES;
+        effects.push(Effect::Move(MoveId::new(focusenergy::ID).expect("a move")));
     }
     let stage = ratio.min(4);
     steps.push(Step::new("crit-stage", Some(u32::from(base)), u32::from(stage)).with(effects));

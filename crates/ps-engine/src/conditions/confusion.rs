@@ -1,5 +1,5 @@
 //! Confusion, a condition on a Pokémon (`confusion`), from a move's side effect such as
-//! Dynamic Punch's.
+//! Dynamic Punch's, or from a status move's data, as Confuse Ray's (`status_move.rs`).
 //!
 //! It doesn't start on a Pokémon that's confused already, and Safeguard and Misty Terrain
 //! keep it off (`status_guards.rs`). As it starts it says `-start|p2a: Snorlax|confusion`,

@@ -6,9 +6,16 @@
 //! for each target (`try_primary_hit.rs`): a target behind a substitute that the move
 //! doesn't get past is taken out, with a `-fail` for each (`moves/substitute.rs`).
 //! Only then does the move act on each target left, in order: it changes stats, heals,
-//! gives a status, forces the target out, or does what its code does. So a spread move
-//! such as Sweet Scent says it failed against a substitute before it lowers the other
-//! target's evasion. A move aimed at the field or a side acts once.
+//! gives a status, confuses the target, as Confuse Ray does (`conditions/confusion.rs`),
+//! or does what its code does; then the target's effects react to the hit (Showdown's
+//! `Hit` event, `one_hit.rs`), as Own Tempo says it can't be confused; then the move
+//! forces the target out, as Roar does. So a spread move such as Sweet Scent says it
+//! failed against a substitute before it lowers the other target's evasion. A move aimed
+//! at the field or a side acts once, and nothing reacts to it.
+//!
+//! A move that confuses fails, `-fail`, once it has acted on every target, if the
+//! confusion failed loudly at one, as at a target confused already, and the move did
+//! nothing at any: Flatter that raised its target's Special Attack hasn't failed.
 //!
 //! A spread status move that forces anyone out or makes its user faint stops the battle
 //! instead (`moves.rs`): Showdown forces targets out only after it has acted on all of
@@ -26,10 +33,12 @@ use std::borrow::Cow;
 use crate::arithmetic::round_fraction;
 use crate::attack;
 use crate::battle::Battle;
+use crate::conditions::confusion;
 use crate::damage::Hit;
 use crate::drag;
 use crate::emergency_exit;
 use crate::moves::Usable;
+use crate::one_hit;
 use crate::set_status::Outcome;
 use crate::targets;
 use crate::trace::Bearer;
@@ -39,6 +48,11 @@ use crate::{Arg, Effect, Handler, LineKind, PokemonId, Position, StepError, Tag}
 /// What a status move does to the targets it reached, in the move's `occurrence`th use
 /// this turn. It fails if its own check that it can hit says no, as Showdown's
 /// `onTryHit` for it, which runs as the move hits, after accuracy.
+///
+/// Gives back the targets a spread move's `[spread]` names: all it reached, unless it
+/// did nothing to any, as Showdown's `hitStepMoveHitLoop` counts every target as hit
+/// once one hit counts, and none if all failed. A target whose substitute made the move
+/// fail counts, as Showdown's `null` isn't a failure there.
 pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -47,9 +61,9 @@ pub(crate) fn run(
     reached: &[PokemonId],
     spread: bool,
     occurrence: u8,
-) -> Result<(), StepError> {
+) -> Result<Vec<PokemonId>, StepError> {
     let Some(&first) = reached.first() else {
-        return Ok(());
+        return Ok(Vec::new());
     };
     if let Some(try_hit) = usable.hooks.and_then(|hooks| hooks.try_hit) {
         // Showdown's `singleEvent('TryHit')`, not its `TryHit` event (`try_hit.rs`).
@@ -60,28 +74,30 @@ pub(crate) fn run(
         })?;
         if !hits {
             fail(battle, user)?;
-            return Ok(());
+            return Ok(Vec::new());
         }
     }
     if targets::at_field_or_side(usable.data.target) {
-        return apply(battle, usable, user, first, occurrence);
+        apply(battle, usable, user, first, occurrence, None)?;
+        return Ok(reached.to_vec());
     }
+    let effect = Effect::Move(usable.id).name();
+    let at = |battle: &Battle<'_>, target| Hit {
+        usable,
+        user,
+        target,
+        spread,
+        bond_again: false,
+        moment: attack::moment(battle, position, effect, user, target, None),
+        occurrence,
+        earlier_damage: 0,
+        smart: false,
+    };
     // Showdown's `TryPrimaryHit`, target by target, where a substitute makes the move
     // fail at its holder.
-    let effect = Effect::Move(usable.id).name();
     let mut hit = Vec::with_capacity(reached.len());
     for &target in reached {
-        let event = Hit {
-            usable,
-            user,
-            target,
-            spread,
-            bond_again: false,
-            moment: attack::moment(battle, position, effect, user, target, None),
-            occurrence,
-            earlier_damage: 0,
-            smart: false,
-        };
+        let event = at(battle, target);
         match try_primary_hit::run(battle, &event)? {
             Struck::Target => hit.push(target),
             Struck::Failed => {}
@@ -95,16 +111,32 @@ pub(crate) fn run(
     // Showdown's hits end at once, with no `EmergencyExit` event, when the move did
     // nothing to any target.
     if hit.is_empty() {
-        return Ok(());
+        return Ok(reached.to_vec());
     }
+    let hit_count = hit.len();
+    let mut applied = Vec::with_capacity(hit_count);
     for target in hit {
-        apply(battle, usable, user, target, occurrence)?;
+        let event = at(battle, target);
+        let result = apply(battle, usable, user, target, occurrence, Some(&event))?;
+        applied.push((target, result));
+    }
+    // Showdown says the move failed once it has acted on every target, if it failed
+    // loudly at one and did nothing at any.
+    let did = |&(_, result): &(PokemonId, Applied)| result == Applied::Did;
+    if applied.iter().any(|&(_, result)| result == Applied::Failed) && !applied.iter().any(did) {
+        fail(battle, user)?;
     }
     // Showdown's `hitStepMoveHitLoop` runs the `EmergencyExit` event for every target
     // with HP, even of a status move, counting it as having taken no HP, and even one
     // its `TryPrimaryHit` left out: it asks its own list of targets, not the hit's.
     let exits: Vec<(PokemonId, u32)> = reached.iter().map(|&target| (target, 0)).collect();
-    emergency_exit::after_hits(battle, &exits)
+    emergency_exit::after_hits(battle, &exits)?;
+    let counted = hit_count < reached.len() || applied.iter().any(did);
+    Ok(if counted {
+        reached.to_vec()
+    } else {
+        Vec::new()
+    })
 }
 
 /// Says the move failed: `-fail`, and `[still]` on its `move` line, as when it fails at
@@ -114,19 +146,34 @@ pub(crate) fn fail(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepE
     battle.attr_last_move(Tag::Still, None)
 }
 
-/// What a move does on hitting, as Showdown's `runMoveEffects` for one target, then
-/// its forcing the target out, in the move's `occurrence`th use this turn.
+/// How what a move did to a target counts towards whether it failed: Showdown's
+/// `didSomething` for the target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Applied {
+    /// It did something: `true`.
+    Did,
+    /// It did nothing, and said why, or nothing more is to be said: `null`, or a
+    /// failure it has already written.
+    Quiet,
+    /// It did nothing, and the move fails loudly unless it did something to another
+    /// target: `false`.
+    Failed,
+}
+
+/// What a move does on hitting, as Showdown's `runMoveEffects` for one target, with the
+/// target's effects' reactions (`Hit`) if the move hit it as `event`, then its forcing
+/// the target out, in the move's `occurrence`th use this turn.
 fn apply(
     battle: &mut Battle<'_>,
     usable: &Usable,
     user: PokemonId,
     target: PokemonId,
     occurrence: u8,
-) -> Result<(), StepError> {
+    event: Option<&Hit<'_>>,
+) -> Result<Applied, StepError> {
     let id = usable.id;
-    if !usable.boosts.is_empty() {
-        battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
-    }
+    let boosted = !usable.boosts.is_empty()
+        && battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
     if let Some((numerator, denominator)) = usable.data.heal {
         let pokemon = battle.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
@@ -134,7 +181,7 @@ fn apply(
             let args = vec![battle.pokemon_arg(target), Arg::Text("heal".into())];
             battle.add(LineKind::Fail, args);
             battle.attr_last_move(Tag::Still, None)?;
-            return Ok(());
+            return Ok(Applied::Quiet);
         }
         // Showdown rounds to the nearest, halves up, and doesn't clamp.
         let amount = round_fraction(max, numerator, denominator);
@@ -148,24 +195,26 @@ fn apply(
     if let Some(status) = usable.data.status
         && battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started
     {
-        return Ok(());
+        return Ok(Applied::Quiet);
+    }
+    // Confusion from the move's data, as Confuse Ray's and Flatter's. A ported move's
+    // code starts its own condition.
+    let mut applied = Applied::Did;
+    if usable.hooks.is_none() && usable.data.volatile_status.as_deref() == Some("confusion") {
+        applied = match confusion::try_start(battle, target, user, Effect::Move(id))? {
+            _ if boosted => Applied::Did,
+            Outcome::Started => Applied::Did,
+            Outcome::Stopped => Applied::Quiet,
+            Outcome::Failed => Applied::Failed,
+        };
     }
     // Roar fails if there's no one to bring in. Nothing ported forces a switch and does
     // anything else.
-    if usable.data.force_switch == Some(true) {
-        if !battle.can_bring_in(target.side) {
-            battle.add_fail(user);
-            battle.attr_last_move(Tag::Still, None)?;
-            return Ok(());
-        }
-        let position = battle
-            .state
-            .position(user)
-            .expect("its user is on the field");
-        let name = Effect::Move(usable.id).name();
-        let moment = attack::moment(battle, position, name, user, target, None);
-        let dragged_in = drag::roll_name(battle, moment, occurrence);
-        battle.force_out(user, target, dragged_in)?;
+    let force_switch = usable.data.force_switch == Some(true);
+    if force_switch && !battle.can_bring_in(target.side) {
+        battle.add_fail(user);
+        battle.attr_last_move(Tag::Still, None)?;
+        return Ok(Applied::Quiet);
     }
     let hit = usable.hooks.map(|hooks| hooks.hit);
     if hit.is_some() {
@@ -176,6 +225,22 @@ fn apply(
     {
         battle.add_fail(user);
         battle.attr_last_move(Tag::Still, None)?;
+        applied = Applied::Quiet;
+    }
+    // Showdown's `Hit` event for the target's effects, as Own Tempo's says it can't be
+    // confused, before Showdown forces the target out.
+    if let Some(event) = event {
+        one_hit::react_to_hit(battle, event, false)?;
+    }
+    if force_switch {
+        let position = battle
+            .state
+            .position(user)
+            .expect("its user is on the field");
+        let name = Effect::Move(usable.id).name();
+        let moment = attack::moment(battle, position, name, user, target, None);
+        let dragged_in = drag::roll_name(battle, moment, occurrence);
+        battle.force_out(user, target, dragged_in)?;
     }
     // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
     // 0 HP, with no line until the faint is told.
@@ -183,5 +248,5 @@ fn apply(
         battle.set_hp(user, 0);
         battle.queue_faint(user, Some(user), true);
     }
-    Ok(())
+    Ok(applied)
 }
