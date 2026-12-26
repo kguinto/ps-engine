@@ -6,11 +6,10 @@
 //! action is over doesn't switch, as Showdown's `faint` clears the mark.
 //!
 //! Once the move's action is over, after the check for waiting effects that ends every
-//! action, Showdown gives Pursuit its chance, which checks for waiting effects again,
-//! though Champions has no Pursuit. Then it asks the user's player who
-//! comes in, and the other player waits (`switch_request.rs`). The turn stops there: the step ends with the
-//! moves still to come kept in the state, in the order Showdown's queue has them, with
-//! their fractions of priority (`RestOfTurn`). The step that takes the choice brings the
+//! action, Showdown asks the user's player who comes in, and the other player waits
+//! (`switch_request.rs`, which gives Pursuit its chance first). The turn stops there,
+//! with the moves still to come kept in the state, in the order Showdown's queue has
+//! them, with their fractions of priority (`RestOfTurn`). The step that takes the choice brings the
 //! Pokémon in as a replacement (`replacements.rs`), its switch line naming the move
 //! (`[from] U-turn`), with its rolls named after the move's user
 //! (`t1:after-p1a:switch-order`), and then plays the rest of the turn (`turn.rs`).
@@ -31,11 +30,9 @@
 //! An Eject Button marks its holder too, with no move (Showdown's `switchFlag = true`,
 //! `effects/items/ejectbutton.rs`), and so does Emergency Exit after a move's damage
 //! (`emergency_exit.rs`). Champions' Eject Button, unlike the main games', leaves a
-//! U-turn user's mark, so both can be marked after one action: each gets Pursuit's
-//! chance in turn, by sides then slots, and one request asks both players at once
-//! (`replacements.rs`). Only the Pokémon whose action it was has its move named on
-//! the switch line. Marks of Pokémon no longer on the field, as one a Red Card dragged
-//! out (`drag.rs`), or out of HP, are dropped.
+//! U-turn user's mark, so both can be marked after one action, and one request asks
+//! for both. Only the Pokémon whose action it was has its move named on the switch
+//! line.
 
 use ps_data::SelfSwitch;
 

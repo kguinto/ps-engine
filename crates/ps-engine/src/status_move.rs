@@ -92,6 +92,8 @@ pub(crate) fn run(
             }
         }
     }
+    // Showdown's hits end at once, with no `EmergencyExit` event, when the move did
+    // nothing to any target.
     if hit.is_empty() {
         return Ok(());
     }
@@ -99,7 +101,8 @@ pub(crate) fn run(
         apply(battle, usable, user, target, occurrence)?;
     }
     // Showdown's `hitStepMoveHitLoop` runs the `EmergencyExit` event for every target
-    // with HP, even of a status move, counting it as having taken no HP.
+    // with HP, even of a status move, counting it as having taken no HP, and even one
+    // its `TryPrimaryHit` left out: it asks its own list of targets, not the hit's.
     let exits: Vec<(PokemonId, u32)> = reached.iter().map(|&target| (target, 0)).collect();
     emergency_exit::after_hits(battle, &exits)
 }

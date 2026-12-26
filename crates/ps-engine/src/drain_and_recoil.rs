@@ -48,6 +48,8 @@ pub(crate) fn recoil(
         let recoil = Effect::Condition(ConditionId::new("recoil").expect("a condition"));
         battle.damage(user, amount, Some((recoil, user)))?;
     } else {
+        // Showdown's `applyRecoilDamage` returns before its `EmergencyExit` event for a
+        // move with no recoil.
         return Ok(());
     }
     emergency_exit::after_user_damage(battle, user, before)
