@@ -99,6 +99,7 @@ mod marvelscale;
 mod megalauncher;
 mod megasol;
 mod merciless;
+mod mimicry;
 mod minus;
 mod mirrorarmor;
 mod modifier_checks;
@@ -328,6 +329,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "megalauncher" => megalauncher::HOOKS,
         "megasol" => megasol::HOOKS,
         "merciless" => merciless::HOOKS,
+        "mimicry" => mimicry::HOOKS,
         "minus" => minus::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
