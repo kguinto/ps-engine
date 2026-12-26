@@ -25,8 +25,9 @@
 //! Striking, the move takes no PP and no Pressure, and its `move` line ends
 //! `[from] lockedmove`. Its `onTryMove` finds its own condition, takes it away, and the
 //! move goes on as any other. `twoturnmove` stays until it runs out at the end of the
-//! turn. Gravity brings down a Pokémon in the middle of Fly or Bounce, ending both
-//! conditions, and it doesn't strike if it hasn't moved yet ([`bring_down`]).
+//! turn. Gravity and Smack Down bring down a Pokémon in the middle of Fly or Bounce,
+//! ending both conditions, and it doesn't strike if it hasn't moved yet
+//! ([`bring_down`]).
 //!
 //! A strike stopped before it's used, as by paralysis, sleep or a flinch, ends
 //! `twoturnmove` (`onMoveAborted`, its hook table's entry for the `MoveAborted` event,
@@ -272,9 +273,9 @@ pub(crate) fn aimed_at(pokemon: &Pokemon) -> Option<Position> {
     pokemon.volatiles().get::<TwoTurnMove>()?.target
 }
 
-/// Brings a Pokémon down from Fly or Bounce, as Gravity does as it starts: both
-/// conditions go, and its move this turn is canceled if it hasn't moved yet. Says whether
-/// it was up.
+/// Brings a Pokémon down from Fly or Bounce, as Gravity does as it starts and Smack
+/// Down does as it hits (`moves/smackdown.rs`): both conditions go, and its move this
+/// turn is canceled if it hasn't moved yet. Says whether it was up.
 pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
     let volatiles = battle.state.pokemon(pokemon).volatiles();
     let up = if volatiles.get::<Bounce>().is_some() {

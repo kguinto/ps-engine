@@ -128,9 +128,18 @@ pub(crate) type DisableMove = fn(
 ) -> Result<(), StepError>;
 
 /// Whether an effect traps a Pokémon as the turn starts, or might, called with the
-/// effect's holder and the Pokémon worked out for. No ported `TrapPokemon` or
-/// `MaybeTrapPokemon` handler has a priority (Shed Shell's would), so every one has 0.
+/// effect's holder and the Pokémon worked out for.
 pub(crate) type TrapPokemon = fn(&Battle<'_>, Bearer, PokemonId, &mut crate::trap_pokemon::Traps);
+
+/// A Pokémon's own effect's handler for whether it's trapped as the turn starts, or
+/// might be, and its priority: higher goes first. Only Shed Shell's has one, -10, so it
+/// comes after every other. No foe's handler has one.
+#[derive(Clone, Copy)]
+pub(crate) struct Trap {
+    /// Showdown's `onTrapPokemonPriority` or `onMaybeTrapPokemonPriority`.
+    pub priority: i8,
+    pub run: TrapPokemon,
+}
 
 /// What an effect locks a Pokémon into, if anything, called with the Pokémon whose lock
 /// is asked. Showdown gives no `LockMove` handler a priority, so none has one here.

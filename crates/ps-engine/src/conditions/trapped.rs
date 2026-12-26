@@ -24,7 +24,7 @@
 use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::effects::Hooks;
+use crate::effects::{Hooks, Trap};
 use crate::{Arg, PokemonId};
 use serde::{Deserialize, Serialize};
 
@@ -43,7 +43,10 @@ pub(crate) const TRAPPED: ConditionHooks = ConditionHooks {
 /// What `trapped` does at the moments the event runner runs: as each turn starts, it
 /// traps its holder openly.
 pub(crate) const TRAPPED_EVENTS: Hooks = Hooks {
-    trap_pokemon: Some(|battle, _, pokemon, traps| traps.try_trap(battle, pokemon, false)),
+    trap_pokemon: Some(Trap {
+        priority: 0,
+        run: |battle, _, pokemon, traps| traps.try_trap(battle, pokemon, false),
+    }),
     ..Hooks::NONE
 };
 

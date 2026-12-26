@@ -46,6 +46,8 @@ use super::PartiallyTrapped;
 use super::PerishSong;
 use super::PhantomForce;
 use super::Protect;
+use super::Roost;
+use super::SmackDown;
 use super::SpikyShield;
 use super::Stall;
 #[cfg(doc)]
@@ -89,6 +91,8 @@ use crate::moves::lockon;
 use crate::moves::magnetrise;
 use crate::moves::perishsong;
 use crate::moves::protect;
+use crate::moves::roost;
+use crate::moves::smackdown;
 use crate::moves::spikyshield;
 use crate::moves::substitute;
 use crate::moves::taunt;
@@ -187,6 +191,10 @@ pub enum Volatile {
     SolarBlade(Charging),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
+    /// It used Roost, and isn't a Flying type for the rest of the turn.
+    Roost(Roost),
+    /// It was brought down by Smack Down, and is on the ground while it stays in.
+    SmackDown(SmackDown),
     /// It used Spiky Shield: moves that Protect blocks don't reach it this turn, and one
     /// that touches it hurts its user.
     SpikyShield(SpikyShield),
@@ -304,6 +312,8 @@ impl Volatile {
             | Self::KingsShield(_)
             | Self::Protect(_)
             | Self::SpikyShield(_) => &protect::CONDITION,
+            Self::Roost(_) => &roost::CONDITION,
+            Self::SmackDown(_) => &smackdown::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Substitute(_) => &substitute::CONDITION,
             Self::Taunt(_) => &taunt::CONDITION,
@@ -342,6 +352,16 @@ mod tests {
     use crate::MoveId;
     use crate::conditions::ConditionKind;
     use crate::{PokemonId, Position};
+
+    #[test]
+    fn grounding_ids_are_showdowns_and_saved_as_such() {
+        for volatile in [Volatile::Roost(Roost {}), Volatile::SmackDown(SmackDown {})] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+    }
 
     #[test]
     fn ids_are_showdowns_and_saved_as_such() {

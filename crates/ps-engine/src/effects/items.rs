@@ -36,6 +36,7 @@ mod redcard;
 mod resistberries;
 mod rockyhelmet;
 mod scopelens;
+mod shedshell;
 mod shellbell;
 mod sitrusberry;
 mod terrainseeds;
@@ -87,6 +88,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "redcard" => redcard::HOOKS,
         "rockyhelmet" => rockyhelmet::HOOKS,
         "scopelens" => scopelens::HOOKS,
+        "shedshell" => shedshell::HOOKS,
         "shellbell" => shellbell::HOOKS,
         "sitrusberry" => sitrusberry::HOOKS,
         "toxicorb" => orbs::TOXIC_ORB,

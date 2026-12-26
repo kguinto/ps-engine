@@ -27,7 +27,7 @@ use crate::battle::Battle;
 use crate::changes::HealedBy;
 use crate::conditions::{ConditionHooks, ConditionResidual, Volatile};
 use crate::drag::DragOut;
-use crate::effects::Hooks;
+use crate::effects::{Hooks, Trap};
 use crate::trace::Bearer;
 use crate::{Arg, Effect, MoveId, PokemonId};
 use serde::{Deserialize, Serialize};
@@ -75,7 +75,10 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
 /// What the condition does at the moments the event runner runs: as each turn starts,
 /// it traps its holder openly, and it stops a move forcing its holder out.
 pub(crate) const EVENTS: Hooks = Hooks {
-    trap_pokemon: Some(|battle, _, pokemon, traps| traps.try_trap(battle, pokemon, false)),
+    trap_pokemon: Some(Trap {
+        priority: 0,
+        run: |battle, _, pokemon, traps| traps.try_trap(battle, pokemon, false),
+    }),
     drag_out: Some(DragOut {
         priority: 0,
         run: |battle, holder| {

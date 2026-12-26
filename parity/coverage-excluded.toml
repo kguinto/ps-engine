@@ -2383,13 +2383,6 @@ blocks = [
 ]
 
 [[excluded]]
-kind = "not-in-champions"
-reason = "only Burn Up and Double Shock leave a type of ???, and nothing in ps-data that can use them can also be Flying"
-blocks = [
-  { effect = "engine:pokemon", callback = "isGrounded", code = '&& "roost" in this.volatiles' },
-]
-
-[[excluded]]
 kind = "other-formats"
 reason = "nothing in Champions handles SemiLockMove: only older generations' moves do"
 blocks = [
