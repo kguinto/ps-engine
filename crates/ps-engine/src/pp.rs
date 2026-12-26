@@ -56,8 +56,10 @@ pub(crate) fn pressure(
     if targets.is_empty() || moves::struggle::is(usable.id) || usable.bounced.is_some() {
         return Ok(());
     }
+    // Champions leaves out a foe inside its partner's mouth through Commander here, but
+    // not for a move aimed at the whole field.
     let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
-        battle.foes(user)
+        crate::targets::reachable_foes(battle, user)
     } else {
         match usable.data.target {
             MoveTarget::All => battle.foes(user),

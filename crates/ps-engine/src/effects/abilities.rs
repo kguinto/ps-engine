@@ -26,6 +26,7 @@ mod chlorophyll;
 mod clearbody;
 mod cloudnine;
 mod colorchange;
+mod commander;
 mod competitive;
 mod compoundeyes;
 mod contact_status;
@@ -280,6 +281,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "clearbody" => clearbody::HOOKS,
         "cloudnine" => cloudnine::HOOKS,
         "colorchange" => colorchange::HOOKS,
+        "commander" => commander::HOOKS,
         "competitive" => competitive::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,

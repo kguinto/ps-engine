@@ -3,6 +3,7 @@
 //! of the turn, how it ends), and what it does as it runs out that can fail.
 
 use super::choicelock;
+use super::commanding;
 use super::confusion;
 use super::flinch;
 use super::gem;
@@ -71,6 +72,8 @@ impl Volatile {
             Self::Charge(_) => &charge::EVENTS,
             Self::ChillyReception(_) => &chillyreception::EVENTS,
             Self::ChoiceLock(_) => &choicelock::EVENTS,
+            Self::Commanded(_) => &commanding::COMMANDED_EVENTS,
+            Self::Commanding(_) => &commanding::COMMANDING_EVENTS,
             Self::Confusion(_) => &confusion::EVENTS,
             Self::Counter(_) => &counter::COUNTER_EVENTS,
             Self::DestinyBond(_) => &destinybond::EVENTS,
@@ -132,6 +135,8 @@ impl Volatile {
             Self::Charge(_) => &charge::CONDITION,
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
+            Self::Commanded(_) => &commanding::COMMANDED,
+            Self::Commanding(_) => &commanding::COMMANDING,
             Self::Confusion(_) => &confusion::HOOKS,
             Self::Counter(_) | Self::MirrorCoat(_) => &counter::CONDITION,
             Self::Curse(_) => &curse::CONDITION,

@@ -14,6 +14,7 @@ use crate::{AbilityId, Arg, BoostStat, Effect};
 pub(super) const HOOKS: Hooks = Hooks {
     drag_out: Some(DragOut {
         priority: 1,
+        refuses: false,
         run: |battle, holder| {
             battle.add_activate(holder, Arg::Effect(guard_dog()));
             false

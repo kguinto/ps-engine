@@ -134,6 +134,7 @@ pub(crate) fn come_in(
     entry: Entry,
 ) -> Result<(), StepError> {
     battle.write_came_in(id);
+    battle.awaiting_switch_in = true;
     battle.number_coming_in(id);
     // Showdown does this as it runs `SwitchIn`, saying nothing, so when can't matter.
     battle.restart_toxic(id);

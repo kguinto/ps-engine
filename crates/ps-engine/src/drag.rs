@@ -9,8 +9,9 @@
 //! [`Hooks::drag_out`] from its own file, with Showdown's priority. Suction Cups and
 //! Guard Dog, at priority 1, then Ingrain's condition (`moves/ingrain.rs`), at 0, say so
 //! and stop it, without the move failing; the first to stop it ends the event. Commander's
-//! conditions would too, at 2, but aren't ported, so nothing that has them can be on the
-//! field. Showdown asks again just before dragging the target out (`dragIn`), once it
+//! conditions (`conditions/commanding.rs`), at 2, stop it saying nothing, and make a
+//! status move such as Roar fail, `-fail`, as their handler gives `false` where the
+//! others give `null`. Showdown asks again just before dragging the target out (`dragIn`), once it
 //! has picked who comes in: the target may have taken an ability that stops it since, as
 //! Wandering Spirit's swap after the hit can give it Guard Dog.
 //!
@@ -51,9 +52,11 @@ use crate::{
 pub(crate) struct DragOut {
     /// Showdown's `onDragOutPriority`.
     pub priority: i8,
+    /// Whether stopping it makes a status move fail, as Commander's conditions do:
+    /// Showdown's `false`, where the others' `null` stops it without that.
+    pub refuses: bool,
     /// Called with the holder. It says whether the holder may be forced out, having said
-    /// why not. Commander's conditions, when ported, need a third answer: Showdown's
-    /// `false`, which makes a status move fail, where the others' `null` doesn't.
+    /// why not.
     pub run: fn(&mut Battle<'_>, PokemonId) -> bool,
 }
 
@@ -77,7 +80,8 @@ impl Battle<'_> {
 
     /// Marks a move's target to be forced out once the move's action is over, as
     /// Showdown's `forceSwitch`, if it and the move's user still have HP and its side has
-    /// someone to bring in. `name` names the roll for who comes in.
+    /// someone to bring in. `name` names the roll for who comes in. Says whether an
+    /// effect refused outright, which makes a status move fail.
     ///
     /// # Errors
     ///
@@ -87,17 +91,23 @@ impl Battle<'_> {
         user: PokemonId,
         target: PokemonId,
         name: RollId,
-    ) -> Result<(), StepError> {
+    ) -> Result<bool, StepError> {
         let able = self.state.pokemon(target).hp() > 0
             && self.state.pokemon(user).hp() > 0
             && self.can_bring_in(target.side);
-        if able
-            && may_drag_out(self, target)?
-            && !self.forced_out.iter().any(|(id, _)| *id == target)
-        {
-            self.forced_out.push((target, name));
+        if !able {
+            return Ok(false);
         }
-        Ok(())
+        match may_drag_out(self, target)? {
+            Answer::May => {
+                if !self.forced_out.iter().any(|(id, _)| *id == target) {
+                    self.forced_out.push((target, name));
+                }
+                Ok(false)
+            }
+            Answer::Stopped => Ok(false),
+            Answer::Refused => Ok(true),
+        }
     }
 }
 
@@ -107,19 +117,33 @@ impl Battle<'_> {
 /// # Errors
 ///
 /// If a handler returns one, or two handlers tie, which no ported ones can.
-fn may_drag_out(battle: &mut Battle<'_>, target: PokemonId) -> Result<bool, StepError> {
-    let hook = |hooks: &Hooks| hooks.drag_out.map(|hook| (hook.priority, hook.run));
+fn may_drag_out(battle: &mut Battle<'_>, target: PokemonId) -> Result<Answer, StepError> {
+    let hook = |hooks: &Hooks| hooks.drag_out.map(|hook| (hook.priority, hook));
     let found = event_runner::on_pokemon(battle, target, Handler::DragOut, hook);
-    let mut may = true;
+    let mut answer = Answer::May;
     battle.run_untied_event(found, |battle, handler| {
-        may = (handler.hook)(battle, target);
-        Ok(if may {
-            ControlFlow::Continue(())
+        if (handler.hook.run)(battle, target) {
+            return Ok(ControlFlow::Continue(()));
+        }
+        answer = if handler.hook.refuses {
+            Answer::Refused
         } else {
-            ControlFlow::Break(())
-        })
+            Answer::Stopped
+        };
+        Ok(ControlFlow::Break(()))
     })?;
-    Ok(may)
+    Ok(answer)
+}
+
+/// What the target's effects answer as a move is about to force it out.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Answer {
+    /// It may be forced out.
+    May,
+    /// An effect stopped it: Showdown's `null`.
+    Stopped,
+    /// An effect refused outright: Showdown's `false`, which makes a status move fail.
+    Refused,
 }
 
 /// Drags out each Pokémon a move forced out, and brings in another at random, as
@@ -150,7 +174,7 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
             side: out.side,
             index,
         };
-        if !may_drag_out(battle, out)? {
+        if may_drag_out(battle, out)? != Answer::May {
             continue;
         }
         battle.pending.retain(|id| *id != out);
