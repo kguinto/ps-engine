@@ -219,6 +219,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::SetHp => "-sethp",
         LineKind::Activate => "-activate",
         LineKind::Block => "-block",
+        LineKind::SingleMove => "-singlemove",
         LineKind::SingleTurn => "-singleturn",
         LineKind::VolatileStart => "-start",
         LineKind::VolatileEnd => "-end",

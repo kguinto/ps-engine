@@ -21,6 +21,8 @@ use super::ChoiceLock;
 use super::ConditionHooks;
 use super::Confusion;
 use super::Counter;
+use super::Curse;
+use super::DestinyBond;
 use super::Dig;
 use super::Disable;
 use super::Dive;
@@ -41,6 +43,7 @@ use super::HelpingHand;
 use super::Imprison;
 use super::Ingrain;
 use super::KingsShield;
+use super::LeechSeed;
 use super::LockOn;
 use super::LockedMove;
 use super::MagnetRise;
@@ -57,6 +60,7 @@ use super::SpikyShield;
 use super::Stall;
 #[cfg(doc)]
 use super::StartOrder;
+use super::Stockpile;
 use super::Substitute;
 use super::Taunt;
 use super::ThroatChop;
@@ -66,6 +70,7 @@ use super::Trapper;
 use super::TwoTurnMove;
 use super::Unburden;
 use super::Uproar;
+use super::Yawn;
 use super::choicelock;
 use super::confusion;
 use super::flinch;
@@ -83,6 +88,8 @@ use crate::moves::banefulbunker;
 use crate::moves::charge;
 use crate::moves::chillyreception;
 use crate::moves::counter;
+use crate::moves::curse;
+use crate::moves::destinybond;
 use crate::moves::disable;
 use crate::moves::dragoncheer;
 use crate::moves::encore;
@@ -96,6 +103,7 @@ use crate::moves::helpinghand;
 use crate::moves::imprison;
 use crate::moves::ingrain;
 use crate::moves::kingsshield;
+use crate::moves::leechseed;
 use crate::moves::lockon;
 use crate::moves::magnetrise;
 use crate::moves::perishsong;
@@ -103,11 +111,13 @@ use crate::moves::protect;
 use crate::moves::roost;
 use crate::moves::smackdown;
 use crate::moves::spikyshield;
+use crate::moves::stockpile;
 use crate::moves::substitute;
 use crate::moves::taunt;
 use crate::moves::throatchop;
 use crate::moves::torment;
 use crate::moves::uproar;
+use crate::moves::yawn;
 use crate::{effects, recharge, semi_invulnerable, two_turn};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
@@ -134,6 +144,11 @@ pub enum Volatile {
     /// It chose Counter, and notes the last physical attack by a foe that hurt it this
     /// turn.
     Counter(Counter),
+    /// It's cursed by a Ghost type's Curse, and loses HP at the end of each turn.
+    Curse(Curse),
+    /// It used Destiny Bond: a foe whose move knocks it out before it moves again faints
+    /// too.
+    DestinyBond(DestinyBond),
     /// It's underground in the middle of Dig, and most moves miss it.
     Dig(Dig),
     /// Disable, which stops its holder using the move it used last.
@@ -179,6 +194,9 @@ pub enum Volatile {
     /// It used King's Shield: attacks that Protect blocks don't reach it this turn, and
     /// one that touches it lowers its user's Attack.
     KingsShield(KingsShield),
+    /// It's seeded by Leech Seed, and loses HP at the end of each turn to whoever is in
+    /// the seeder's position.
+    LeechSeed(LeechSeed),
     /// It used Lock-On: its next move against the Pokémon it locked on to can't miss.
     LockOn(LockOn),
     /// It's on a rampage, as after Outrage: locked into the move, then confused.
@@ -221,6 +239,8 @@ pub enum Volatile {
     SpikyShield(SpikyShield),
     /// It used a move of the Protect family, and using one again soon may not work.
     Stall(Stall),
+    /// What it has stored with Stockpile, for Spit Up and Swallow.
+    Stockpile(Stockpile),
     /// Its substitute, which takes hits meant for it.
     Substitute(Substitute),
     /// Taunt, which stops its holder using status moves.
@@ -243,6 +263,8 @@ pub enum Volatile {
     Unburden(Unburden),
     /// It's making an uproar, locked into Uproar, and nobody can fall asleep.
     Uproar(Uproar),
+    /// It's drowsy from Yawn, and falls asleep at the end of the next turn.
+    Yawn(Yawn),
 }
 
 impl Volatile {
@@ -256,6 +278,7 @@ impl Volatile {
             Self::ChoiceLock(_) => &choicelock::EVENTS,
             Self::Confusion(_) => &confusion::EVENTS,
             Self::Counter(_) => &counter::COUNTER_EVENTS,
+            Self::DestinyBond(_) => &destinybond::EVENTS,
             Self::MirrorCoat(_) => &counter::MIRROR_COAT_EVENTS,
             Self::Dig(_) => &semi_invulnerable::DIG_EVENTS,
             Self::Dive(_) => &semi_invulnerable::DIVE_EVENTS,
@@ -311,6 +334,8 @@ impl Volatile {
             Self::ChoiceLock(_) => &choicelock::HOOKS,
             Self::Confusion(_) => &confusion::HOOKS,
             Self::Counter(_) | Self::MirrorCoat(_) => &counter::CONDITION,
+            Self::Curse(_) => &curse::CONDITION,
+            Self::DestinyBond(_) => &destinybond::CONDITION,
             Self::Disable(_) => &disable::CONDITION,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
             Self::Encore(_) => &encore::CONDITION,
@@ -329,6 +354,7 @@ impl Volatile {
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Metronome(_) => &metronome::HOOKS,
             Self::Ingrain(_) => &ingrain::CONDITION,
+            Self::LeechSeed(_) => &leechseed::CONDITION,
             Self::LockOn(_) => &lockon::CONDITION,
             Self::LockedMove(_) => &lockedmove::CONDITION,
             Self::PartiallyTrapped(_) => &partiallytrapped::HOOKS,
@@ -342,6 +368,7 @@ impl Volatile {
             Self::Roost(_) => &roost::CONDITION,
             Self::SmackDown(_) => &smackdown::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
+            Self::Stockpile(_) => &stockpile::CONDITION,
             Self::Substitute(_) => &substitute::CONDITION,
             Self::Taunt(_) => &taunt::CONDITION,
             Self::Torment(_) => &torment::CONDITION,
@@ -351,12 +378,13 @@ impl Volatile {
             Self::TwoTurnMove(_) => &two_turn::CONDITION,
             Self::Unburden(_) => &effects::UNBURDEN_CONDITION,
             Self::Uproar(_) => &uproar::CONDITION,
+            Self::Yawn(_) => &yawn::CONDITION,
         }
     }
 
     /// What the condition does once it has run out at the end of the turn, beyond its
     /// end handler, where that can fail: the rampage's confusion, which rolls
-    /// (`lockedmove.rs`).
+    /// (`lockedmove.rs`), and the sleep Yawn's drowsiness ends in (`moves/yawn.rs`).
     ///
     /// # Errors
     ///
@@ -368,6 +396,7 @@ impl Volatile {
     ) -> Result<(), crate::StepError> {
         match self {
             Self::LockedMove(locked) => lockedmove::ended(battle, holder, locked),
+            Self::Yawn(state) => yawn::ran_out(battle, holder, state),
             _ => Ok(()),
         }
     }

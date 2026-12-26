@@ -335,10 +335,17 @@ enum Acted {
 
 fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
     match waiting {
-        Waiting::Condition { at, residual, .. } => {
-            let Some(effect) = battle.condition_effect(at) else {
+        Waiting::Condition {
+            at,
+            residual,
+            effect,
+        } => {
+            // A terrain or weather that has replaced the one listed, as a Pokémon taking
+            // Psychic Surge by Receiver at the end of the turn sets, is passed over: Showdown
+            // checks its handler's state is still the field's.
+            if battle.condition_effect(at) != Some(effect) {
                 return Ok(Acted::Skipped);
-            };
+            }
             let handler = match at {
                 At::Weather | At::Terrain | At::PseudoWeather(_) => Handler::FieldResidual,
                 At::Side(..) => Handler::SideResidual,
