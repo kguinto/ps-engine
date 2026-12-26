@@ -72,10 +72,9 @@ impl SideCondition {
             Self::Tailwind(_) => &tailwind::EVENTS,
             Self::WideGuard(_) => &wideguard::EVENTS,
             Self::Safeguard(_) => &safeguard::EVENTS,
-            Self::Spikes(_)
-            | Self::StealthRock(_)
-            | Self::StickyWeb(_)
-            | Self::ToxicSpikes(_) => &Hooks::NONE,
+            Self::Spikes(_) | Self::StealthRock(_) | Self::StickyWeb(_) | Self::ToxicSpikes(_) => {
+                &Hooks::NONE
+            }
         }
     }
 

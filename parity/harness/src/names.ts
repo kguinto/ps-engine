@@ -788,8 +788,10 @@ export class Names {
 
   #watchMoves() {
     const battle = this.#battle;
-    wrap(battle, 'getRandomTarget', (run, _user: never, move: never) => {
-      const { id, target: kind } = move as ActiveMove;
+    wrap(battle, 'getRandomTarget', (run, _user: never, move: string | ActiveMove) => {
+      // Champions' Curse picks a foe from inside its own code by the move's name, as
+      // `getRandomTarget(source, 'Curse')`, which is named as the move's random target.
+      const { id, target: kind } = battle.dex.moves.get(move);
       this.#drew = false;
       const target = this.#from('target', run);
 

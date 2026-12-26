@@ -51,9 +51,7 @@ pub(crate) fn switch_in(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<(
     let web = Effect::Move(MoveId::new("stickyweb").expect("a move"));
     let args = vec![battle.pokemon_arg(pokemon), Arg::KindedEffect(web)];
     battle.add(LineKind::Activate, args);
-    let source = battle
-        .state
-        .at(Position::new(pokemon.side.foe(), Slot::A));
+    let source = battle.state.at(Position::new(pokemon.side.foe(), Slot::A));
     battle.boost(pokemon, &[(BoostStat::Spe, -1)], source, web, false)?;
     Ok(())
 }
