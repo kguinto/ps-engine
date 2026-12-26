@@ -1,0 +1,77 @@
+{
+  "about": "Population Bomb from a Pokémon with Hustle: each later hit checks accuracy with Hustle's multiplier, 90 times 3277/4096, to 72",
+  "subjects": [
+    "ability:hustle"
+  ],
+  "expect": [
+    "|-hitcount|p2a: Snorlax|2"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000000a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "maushold",
+          "gender": "M",
+          "shiny": false,
+          "ability": "hustle",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "populationbomb",
+            "calmmind",
+            "confuseray"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "nastyplot"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    }
+  ]
+}
