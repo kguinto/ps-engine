@@ -1,5 +1,6 @@
 {
   "about": "Dragon Tail drags its target out, and the Pokémon dragged in has its Intimidate act straight away, before the next move",
+  "subjects": ["move:dragontail"],
   "expect": [
     "|drag|p2a: Gyarados|Gyarados, L50, M|100/100\n|-ability|p2a: Gyarados|Intimidate|boost"
   ],

@@ -1,6 +1,6 @@
 {
   "about": "Toxic Thread lowers its target's Speed by two stages, then poisons it; once it's poisoned, Toxic Thread still lowers its Speed and then fails",
-  "subjects": ["condition:psn"],
+  "subjects": ["move:toxicthread", "condition:psn"],
   "expect": [
     "|-unboost|p2a: Snorlax|spe|2\n|-status|p2a: Snorlax|psn",
     "|-unboost|p2a: Snorlax|spe|2\n|-fail|p2a: Snorlax|psn"

@@ -1,5 +1,6 @@
 {
   "about": "With two foes it can hit, Dragon Darts hits each of them once",
+  "subjects": ["move:dragondarts"],
   "expect": ["|-anim|p1a: Dragapult|Dragon Darts|p2b: Snorlax"],
   "regulation": "M-D",
   "patch": null,

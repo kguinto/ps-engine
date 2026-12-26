@@ -1,5 +1,6 @@
 {
   "about": "Recover heals, and fails at full HP",
+  "subjects": ["move:recover"],
   "expect": [
     "|-heal|p1a: Milotic",
     "|-fail|p1a: Milotic"

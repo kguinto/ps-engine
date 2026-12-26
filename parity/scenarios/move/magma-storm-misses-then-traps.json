@@ -1,6 +1,6 @@
 {
   "about": "Magma Storm can miss; once it hits, it traps its target, which takes damage at the end of each turn and can't switch out",
-  "subjects": ["condition:partiallytrapped"],
+  "subjects": ["move:magmastorm", "condition:partiallytrapped"],
   "expect": [
     "|-miss|p1a: Heatran",
     "|-activate|p2a: Snorlax|move: Magma Storm|[of] p1a: Heatran",

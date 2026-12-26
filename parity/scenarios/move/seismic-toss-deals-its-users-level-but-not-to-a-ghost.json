@@ -1,6 +1,6 @@
 {
   "about": "Seismic Toss takes as much HP as its user's level, whatever the stats, but doesn't affect a Ghost type",
-  "subjects": [],
+  "subjects": ["move:seismictoss"],
   "expect": [
     "|-damage|p2a: Snorlax|",
     "|-immune|p2b: Gengar"

@@ -1,6 +1,6 @@
 {
   "about": "Life Dew heals its user and its partner by a quarter of their HP, and fails for one at full HP",
-  "subjects": [],
+  "subjects": ["move:lifedew"],
   "expect": [
     "|-fail|p1b: Snorlax|heal"
   ],

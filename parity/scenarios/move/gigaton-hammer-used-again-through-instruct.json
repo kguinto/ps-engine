@@ -1,6 +1,7 @@
 {
   "about": "Instruct makes Tinkaton use Gigaton Hammer again in a row, with a hint that only such effects can",
   "subjects": [
+    "move:gigatonhammer",
     "move:instruct"
   ],
   "expect": [

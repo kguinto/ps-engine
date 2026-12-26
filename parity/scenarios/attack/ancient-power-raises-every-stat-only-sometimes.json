@@ -1,5 +1,6 @@
 {
   "about": "Ancient Power raises all its user's stats only sometimes: once in two uses here",
+  "subjects": ["move:ancientpower"],
   "expect": [
     "|-boost|p1a: Aerodactyl|spe|1",
     "|-damage|p2b: Machamp|85/100\n|move|p2b: Machamp|Nasty Plot|p2b: Machamp"

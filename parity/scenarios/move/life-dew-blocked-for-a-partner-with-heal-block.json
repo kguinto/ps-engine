@@ -1,6 +1,7 @@
 {
   "about": "Life Dew heals its user, but fails for a partner that Psychic Noise gave Heal Block, saying its user failed",
   "subjects": [
+    "move:lifedew",
     "move:healblock"
   ],
   "expect": [

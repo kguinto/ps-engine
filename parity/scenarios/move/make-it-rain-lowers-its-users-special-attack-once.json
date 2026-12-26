@@ -1,6 +1,6 @@
 {
   "about": "Make It Rain hits both foes, then lowers its user's Special Attack by two stages, once for the move rather than once for each foe",
-  "subjects": [],
+  "subjects": ["move:makeitrain"],
   "expect": [
     "|-unboost|p1a: Gholdengo|spa|2"
   ],

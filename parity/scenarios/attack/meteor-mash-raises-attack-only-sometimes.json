@@ -1,5 +1,6 @@
 {
   "about": "Meteor Mash raises its user's Attack only sometimes: once in two uses here",
+  "subjects": ["move:meteormash"],
   "expect": [
     "|-boost|p1a: Metagross|atk|1",
     "|-damage|p2b: Machamp|15/100\n|move|p2b: Machamp|Nasty Plot|p2b: Machamp"

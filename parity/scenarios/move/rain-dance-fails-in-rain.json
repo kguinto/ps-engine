@@ -1,6 +1,7 @@
 {
   "about": "Rain Dance fails when it's already raining, and Sunny Day replaces the rain",
   "subjects": [
+    "move:raindance",
     "condition:raindance",
     "condition:sunnyday"
   ],

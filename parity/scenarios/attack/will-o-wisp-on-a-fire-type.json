@@ -1,5 +1,6 @@
 {
   "about": "Will-O-Wisp has no effect on a Fire type",
+  "subjects": ["move:willowisp"],
   "expect": ["|-immune|p2a: Incineroar"],
   "regulation": "M-D",
   "patch": null,

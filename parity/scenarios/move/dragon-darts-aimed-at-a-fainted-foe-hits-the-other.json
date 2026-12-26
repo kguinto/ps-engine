@@ -1,5 +1,6 @@
 {
   "about": "Dragon Darts aimed at a foe that faints before it moves hits the other foe instead",
+  "subjects": ["move:dragondarts"],
   "expect": [
     "|faint|p2a: Gengar\n|move|p1a: Dragapult|Dragon Darts|p2b: Snorlax\n|split|p2\n|-damage|p2b: Snorlax|207/235"
   ],

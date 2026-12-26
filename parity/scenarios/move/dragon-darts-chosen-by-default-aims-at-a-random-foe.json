@@ -1,5 +1,6 @@
 {
   "about": "Dragon Darts chosen by the automatic choice in doubles is aimed at a foe picked at random, then hits it and its partner",
+  "subjects": ["move:dragondarts"],
   "expect": [
     "|move|p1a: Dragapult|Dragon Darts|p2b: Snorlax"
   ],

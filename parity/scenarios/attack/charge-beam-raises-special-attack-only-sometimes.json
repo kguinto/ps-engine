@@ -1,5 +1,6 @@
 {
   "about": "Charge Beam raises its user's Special Attack only sometimes: once in two uses here",
+  "subjects": ["move:chargebeam"],
   "expect": [
     "|-damage|p2a: Snorlax|88/100\n|move|p2b: Machamp|Nasty Plot|p2b: Machamp",
     "|-boost|p1a: Porygon-Z|spa|1"

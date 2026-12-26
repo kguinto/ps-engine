@@ -1,6 +1,6 @@
 {
   "about": "A Pokémon can't move on the turn after using Hyper Beam",
-  "subjects": ["condition:mustrecharge"],
+  "subjects": ["move:hyperbeam", "condition:mustrecharge"],
   "expect": [
     "|-mustrecharge|p1a: Dragonite",
     "|cant|p1a: Dragonite|recharge",

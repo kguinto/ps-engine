@@ -1,5 +1,6 @@
 {
   "about": "Volt Switch brings in a Pokémon whose Intimidate acts before the next move",
+  "subjects": ["move:voltswitch"],
   "expect": [
     "|switch|p1a: Gyarados|Gyarados, L50, M|100/100|[from] Volt Switch\n|-ability|p1a: Gyarados|Intimidate|boost"
   ],

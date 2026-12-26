@@ -1,5 +1,6 @@
 {
   "about": "Roar drags out a Pokémon that hasn't moved yet, as it chose Trick Room, which goes after Roar, so its move never comes",
+  "subjects": ["move:roar"],
   "expect": [
     "|drag|p2a: Gengar|Gengar, L50, M|100/100\n|\n|upkeep"
   ],

@@ -1,5 +1,6 @@
 {
   "about": "Dragon Darts has no second foe to aim at in singles, so both darts hit the one foe",
+  "subjects": ["move:dragondarts"],
   "expect": [
     "|move|p1a: Dragapult|Dragon Darts|p2a: Snorlax",
     "|-anim|p1a: Dragapult|Dragon Darts|p2a: Snorlax"

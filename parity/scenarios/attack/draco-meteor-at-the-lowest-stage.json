@@ -1,5 +1,6 @@
 {
   "about": "Draco Meteor lowers nothing further, and says nothing, once Special Attack is at -6",
+  "subjects": ["move:dracometeor"],
   "expect": ["|-damage|p2a: Snorlax|165/235 slp"],
   "regulation": "M-D",
   "patch": null,
