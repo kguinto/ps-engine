@@ -62,6 +62,7 @@ mod forewarn;
 mod friendguard;
 mod frisk;
 mod furcoat;
+mod galewings;
 mod goodasgold;
 mod gooey;
 mod grasspelt;
@@ -142,6 +143,7 @@ mod punkrock;
 mod purepower;
 mod purifyingsalt;
 mod queenlymajesty;
+mod quickdraw;
 mod quickfeet;
 mod raindish;
 mod raise_when_hit;
@@ -308,6 +310,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "friendguard" => friendguard::HOOKS,
         "frisk" => frisk::HOOKS,
         "furcoat" => furcoat::HOOKS,
+        "galewings" => galewings::HOOKS,
         "goodasgold" => goodasgold::HOOKS,
         "gooey" => gooey::HOOKS,
         "grasspelt" => grasspelt::HOOKS,
@@ -384,6 +387,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "purepower" => purepower::HOOKS,
         "purifyingsalt" => purifyingsalt::HOOKS,
         "queenlymajesty" => queenlymajesty::HOOKS,
+        "quickdraw" => quickdraw::HOOKS,
         "quickfeet" => quickfeet::HOOKS,
         "raindish" => raindish::HOOKS,
         "rattled" => rattled::HOOKS,

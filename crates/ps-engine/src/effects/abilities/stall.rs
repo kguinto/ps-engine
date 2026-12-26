@@ -10,7 +10,7 @@ use crate::move_priority::FractionalPriority;
 pub(super) const HOOKS: Hooks = Hooks {
     fractional_priority: Some(FractionalPriority {
         priority: 0,
-        run: |_, _, _| Ok(Some(-1)),
+        run: |_, _, _, _| Ok(Some(-1)),
     }),
     ..Hooks::NONE
 };

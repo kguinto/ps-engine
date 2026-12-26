@@ -87,6 +87,9 @@ pub(crate) struct MoveAction {
     /// partner's (`prioritized.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moved_up: Option<MovedUp>,
+    /// Quash sent it to the back of the turn's queue (`quashed.rs`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quashed: bool,
 }
 
 /// What a Pokémon chose to use: a move, or Recharge, which Showdown chooses like a move

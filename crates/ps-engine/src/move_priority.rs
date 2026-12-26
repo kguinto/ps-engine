@@ -5,8 +5,10 @@
 //! the moves were chosen, as Showdown's queue resolves each action (`resolveAction`),
 //! and the fraction it gives is kept for the turn. It starts from 0, not the move's
 //! priority, and each handler that answers replaces it: Stall's lowers it, then Quick
-//! Claw's, with a lower priority, can raise it on a roll (`effects/items/quickclaw.rs`).
-//! It's asked for a recharge too.
+//! Draw's, with a lower priority, can raise it on a roll for an attack
+//! (`effects/abilities/quickdraw.rs`), and Quick Claw's, lower still, on a roll of its own
+//! if nothing raised it yet (`effects/items/quickclaw.rs`). It's asked for a recharge
+//! too, which Showdown asks with its Recharge move, a status move.
 //!
 //! `ModifyPriority` is asked each time the moves still to come are sorted, as Showdown's
 //! `getActionSpeed` asks it, from the move's own priority, as Prankster raises a status
@@ -38,7 +40,10 @@ use crate::effects::Hooks;
 use crate::event_runner::{self, Found};
 use crate::moves::{self, Usable};
 use crate::trace::Bearer;
-use crate::{Effect, Handler, MoveId, PokemonId, StepError};
+use crate::use_move::Chosen;
+use crate::{
+    Arg, Effect, EffectMoment, Handler, Moment, MoveId, PokemonId, Question, RollId, StepError,
+};
 
 /// What an effect makes of the fraction of priority its holder's move gets this turn,
 /// and its priority: higher goes first.
@@ -46,10 +51,14 @@ use crate::{Effect, Handler, MoveId, PokemonId, StepError};
 pub(crate) struct FractionalPriority {
     /// Showdown's `onFractionalPriorityPriority`.
     pub priority: i8,
-    /// Called with the Pokémon whose move it is and the fraction so far, in tenths. It
-    /// gives the new fraction, or `None` to leave it.
-    pub run: fn(&mut Battle<'_>, PokemonId, i8) -> Result<Option<i8>, StepError>,
+    /// Called with the Pokémon whose move it is, what it chose and the fraction so far,
+    /// in tenths. It gives the new fraction, or `None` to leave it.
+    pub run: FractionalRun,
 }
+
+/// A [`FractionalPriority`] hook's function.
+pub(crate) type FractionalRun =
+    fn(&mut Battle<'_>, PokemonId, Chosen, i8) -> Result<Option<i8>, StepError>;
 
 /// How an effect changes the priority of its holder's move, and its priority: higher
 /// goes first. It changes nothing else, so it can be asked again without the trace.
@@ -66,12 +75,16 @@ pub(crate) struct ModifyPriority {
 pub(crate) type ModifyRun = fn(&Battle<'_>, PokemonId, &Move, i8) -> Option<i8>;
 
 /// The fraction a Pokémon's move this turn adds to its priority, in tenths: Showdown's
-/// `FractionalPriority` event, asked once as choices are made.
+/// `FractionalPriority` event, asked once as choices are made, for what it chose.
 ///
 /// # Errors
 ///
 /// If a handler returns one, or a roll can't be made.
-pub(crate) fn fractional(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8, StepError> {
+pub(crate) fn fractional(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    chosen: Chosen,
+) -> Result<i8, StepError> {
     let hook = |hooks: &Hooks| {
         hooks
             .fractional_priority
@@ -80,7 +93,7 @@ pub(crate) fn fractional(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8,
     let found = handlers(battle, user, Handler::FractionalPriority, hook);
     let mut fraction = 0;
     battle.run_untied_event(found, |battle, handler| {
-        Ok(match (handler.hook)(battle, user, fraction)? {
+        Ok(match (handler.hook)(battle, user, chosen, fraction)? {
             Some(answer) => {
                 fraction = answer;
                 end_if_zero(answer)
@@ -89,6 +102,45 @@ pub(crate) fn fractional(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8,
         })
     })?;
     Ok(fraction)
+}
+
+/// Rolls for an effect that may let its holder's move go first in its priority this
+/// turn, as Quick Claw and Quick Draw do, and says so if it does:
+/// `-activate|p1a: Slowbro|ability: Quick Draw`. The roll is named after the holder and
+/// the effect, `t3:p1a:quickdraw:activates`, with `#2` for a second in the turn, as for
+/// the move Instruct adds.
+///
+/// # Errors
+///
+/// If the roll can't be made.
+pub(crate) fn rolls_to_go_first(
+    battle: &mut Battle<'_>,
+    holder: PokemonId,
+    effect: Effect,
+    numerator: u32,
+    denominator: u32,
+) -> Result<bool, StepError> {
+    let user = battle
+        .state
+        .position(holder)
+        .expect("a Pokémon choosing a move is on the field");
+    let name = RollId {
+        turn: battle.state.turn(),
+        moment: Moment::Effect(EffectMoment {
+            user,
+            effect: effect.name(),
+            target: None,
+            hit: None,
+            stage: None,
+        }),
+        occurrence: battle.count_use(user, effect.name()),
+        question: Question::Activates,
+    };
+    if !battle.dice.chance(name, numerator, denominator)? {
+        return Ok(false);
+    }
+    battle.add_activate(holder, Arg::Effect(effect));
+    Ok(true)
 }
 
 /// A Pokémon's move's priority as the moves are sorted: Showdown's `ModifyPriority`

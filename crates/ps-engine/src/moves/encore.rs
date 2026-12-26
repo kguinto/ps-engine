@@ -199,12 +199,14 @@ fn change_action(
             "move: Encore changing a move to one with its own action before the turn's moves",
         )));
     }
-    let fraction = move_priority::fractional(battle, target)?;
+    let fraction = move_priority::fractional(battle, target, Chosen::Move(encored))?;
     let (action, old_fraction) = &mut battle.queue[place];
     action.id = Chosen::Move(encored);
     action.target = None;
     action.mega = false;
     action.moved_up = None;
+    // A new action, as Showdown's `changeAction` makes, with no mark from Quash.
+    action.quashed = false;
     *old_fraction = fraction;
     Ok(())
 }
