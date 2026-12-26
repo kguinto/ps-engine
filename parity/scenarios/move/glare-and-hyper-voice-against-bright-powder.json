@@ -1,0 +1,129 @@
+{
+  "about": "Against Bright Powder and Double Team, Glare and Hyper Voice each miss at least once, Glare paralyzes, and Hyper Voice lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens, the last knocking the target out",
+  "subjects": [
+    "move:glare",
+    "move:hypervoice"
+  ],
+  "expect": [
+    "|move|p1a: Drampa|Glare|p2a: Musharna|[miss]",
+    "|move|p1a: Drampa|Hyper Voice|p2a: Musharna|[miss]",
+    "|move|p1a: Drampa|Hyper Voice|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Drampa|Hyper Voice|p2a: Musharna\n|split|p2",
+    "|-status|p2a: Musharna|par",
+    "|faint|p2a: Musharna"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000009",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "drampa",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "glare",
+            "hypervoice"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "telepathy",
+          "item": "brightpowder",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "protect",
+            "lightscreen"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    }
+  ]
+}

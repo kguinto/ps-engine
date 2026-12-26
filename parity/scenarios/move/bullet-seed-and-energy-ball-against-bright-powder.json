@@ -1,0 +1,140 @@
+{
+  "about": "Against Bright Powder and Double Team, Bullet Seed and Energy Ball each miss at least once. Bullet Seed hits from two to five times and Energy Ball's 10% chance to lower Special Defense goes each way, and both land a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens",
+  "subjects": [
+    "move:bulletseed",
+    "move:energyball"
+  ],
+  "expect": [
+    "|move|p1a: Sceptile|Bullet Seed|p2a: Musharna|[miss]",
+    "|move|p1a: Sceptile|Bullet Seed|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Sceptile|Bullet Seed|p2a: Musharna\n|split|p2",
+    "|move|p1a: Sceptile|Energy Ball|p2a: Musharna|[miss]",
+    "|move|p1a: Sceptile|Energy Ball|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Sceptile|Energy Ball|p2a: Musharna\n|split|p2",
+    "|-hitcount|p2a: Musharna|2",
+    "|-hitcount|p2a: Musharna|5",
+    "|-unboost|p2a: Musharna|spd|1"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000010d",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "sceptile",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bulletseed",
+            "energyball"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "telepathy",
+          "item": "brightpowder",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "protect",
+            "reflect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    }
+  ]
+}
