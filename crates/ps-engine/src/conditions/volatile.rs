@@ -53,6 +53,8 @@ use super::MagnetRise;
 use super::Metronome;
 use super::Minimize;
 use super::MustRecharge;
+use super::NoRetreat;
+use super::Octolock;
 use super::PartiallyTrapped;
 use super::PerishSong;
 use super::PhantomForce;
@@ -158,6 +160,11 @@ pub enum Volatile {
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
+    /// It used No Retreat, and can't use it again while it stays on the field.
+    NoRetreat(NoRetreat),
+    /// It's held by Octolock: it can't switch out while the move's user is on the field,
+    /// and its Defense and Special Defense fall at the end of each turn.
+    Octolock(Octolock),
     /// It used King's Shield: attacks that Protect blocks don't reach it this turn, and
     /// one that touches it lowers its user's Attack.
     KingsShield(KingsShield),

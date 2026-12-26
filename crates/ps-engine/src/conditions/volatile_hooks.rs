@@ -42,6 +42,8 @@ use crate::moves::leechseed;
 use crate::moves::lockon;
 use crate::moves::magnetrise;
 use crate::moves::minimize;
+use crate::moves::noretreat;
+use crate::moves::octolock;
 use crate::moves::perishsong;
 use crate::moves::powertrick;
 use crate::moves::protect;
@@ -89,6 +91,7 @@ impl Volatile {
             Self::HelpingHand(_) => &helpinghand::EVENTS,
             Self::Imprison(_) => &imprison::EVENTS,
             Self::Ingrain(_) => &ingrain::EVENTS,
+            Self::Octolock(_) => &octolock::CONDITION_EVENTS,
             Self::LockOn(_) => &lockon::EVENTS,
             Self::LockedMove(_) => &lockedmove::EVENTS,
             Self::Metronome(_) => &metronome::EVENTS,
@@ -155,6 +158,8 @@ impl Volatile {
             Self::Metronome(_) => &metronome::HOOKS,
             Self::Minimize(_) => &minimize::CONDITION,
             Self::Ingrain(_) => &ingrain::CONDITION,
+            Self::NoRetreat(_) => &noretreat::CONDITION,
+            Self::Octolock(_) => &octolock::CONDITION,
             Self::LeechSeed(_) => &leechseed::CONDITION,
             Self::LockOn(_) => &lockon::CONDITION,
             Self::LockedMove(_) => &lockedmove::CONDITION,

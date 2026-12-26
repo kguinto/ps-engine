@@ -18,6 +18,11 @@
 //! left. A Pokémon with no HP keeps its condition, as Showdown's `removeVolatile` does
 //! nothing to one, until it faints itself.
 //!
+//! No Retreat starts `trapped` on its own user with no link (`moves/noretreat.rs`): its
+//! state names the Pokémon itself, as Showdown's does, and it lasts until its holder
+//! leaves. Jaw Lock links two of each, one pair each way (`moves/jawlock.rs`), so either
+//! leaving frees the other.
+//!
 //! It also holds the state structs [`Trapped`] and [`Trapper`], which the matching
 //! variants of [`Volatile`](crate::conditions::Volatile) wrap.
 
@@ -80,6 +85,29 @@ pub(crate) fn start(battle: &mut Battle<'_>, target: PokemonId, source: PokemonI
     true
 }
 
+/// Traps `pokemon` with no link to another Pokémon, and says whether it did: Showdown's
+/// `addVolatile('trapped')` from No Retreat. It does nothing to a Pokémon trapped that way
+/// already, or that has fainted.
+pub(crate) fn start_unlinked(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
+    let state = battle.state.pokemon(pokemon);
+    if state.hp() == 0 || state.volatiles().contains(TRAPPED_ID) {
+        return false;
+    }
+    let trapped = Volatile::Trapped(Trapped { source: pokemon });
+    battle.start_volatile(pokemon, trapped, None);
+    battle.add_activate(pokemon, Arg::Text(TRAPPED_ID.into()));
+    true
+}
+
+/// Whether a Pokémon is trapped by a move such as Mean Look, or by No Retreat.
+pub(crate) fn has(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+    battle
+        .state
+        .pokemon(pokemon)
+        .volatiles()
+        .contains(TRAPPED_ID)
+}
+
 /// Ends the conditions linked to a Pokémon leaving the field, on the Pokémon they link it
 /// to, in the order its own started.
 pub(crate) fn unlink(battle: &mut Battle<'_>, leaving: PokemonId) {
@@ -107,6 +135,10 @@ fn free_trapper(battle: &mut Battle<'_>, leaving: PokemonId) {
     else {
         return;
     };
+    // No Retreat's names its holder, and isn't linked.
+    if source == leaving {
+        return;
+    }
     let others = trapped_by(battle, source)
         .into_iter()
         .any(|other| other != leaving);
@@ -133,7 +165,9 @@ fn trapped_by(battle: &Battle<'_>, source: PokemonId) -> Vec<PokemonId> {
         .filter_map(|(_, id)| {
             let state = battle.state.pokemon(id).volatiles().entry::<Trapped>()?;
             match state.condition() {
-                Volatile::Trapped(trapped) if trapped.source == source => Some((state.order(), id)),
+                Volatile::Trapped(trapped) if trapped.source == source && id != source => {
+                    Some((state.order(), id))
+                }
                 _ => None,
             }
         })
@@ -146,7 +180,7 @@ fn trapped_by(battle: &Battle<'_>, source: PokemonId) -> Vec<PokemonId> {
 /// which Showdown links it to (`linkedPokemon`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Trapped {
-    /// The move's user.
+    /// The move's user, or for No Retreat's, its holder.
     pub source: PokemonId,
 }
 

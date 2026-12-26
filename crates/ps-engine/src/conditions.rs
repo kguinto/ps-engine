@@ -88,6 +88,8 @@ pub use crate::moves::leechseed::LeechSeed;
 pub use crate::moves::lockon::LockOn;
 pub use crate::moves::magnetrise::MagnetRise;
 pub use crate::moves::minimize::Minimize;
+pub use crate::moves::noretreat::NoRetreat;
+pub use crate::moves::octolock::Octolock;
 pub use crate::moves::perishsong::PerishSong;
 pub use crate::moves::powertrick::PowerTrick;
 pub use crate::moves::protect::Protect;

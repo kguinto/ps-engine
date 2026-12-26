@@ -641,10 +641,10 @@ pub(crate) mod tests {
                 partway: false,
             }
         );
-        assert_eq!(view.verdict, unported("move: No Retreat"));
+        assert_eq!(view.verdict, unported("move: Court Change"));
         assert_eq!(
             view.steps[2].engine.describe(&view.verdict),
-            "stopped here: unported: move: No Retreat"
+            "stopped here: unported: move: Court Change"
         );
         let (scenario, recording, trace) = traced();
         let outcome = Outcome {

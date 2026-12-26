@@ -37,10 +37,10 @@ pub(super) fn blocks_intimidate(
 /// The `onTryBoost` of Clear Body and the abilities like it: it takes drops out of a
 /// change that someone other than its holder causes, every drop, or for `stat` only
 /// that stat's, and says so, with `-fail`, naming the stat if it keeps out only one,
-/// unless the change comes from a move with side effects. A change its holder causes
-/// itself, such as Close Combat's, goes ahead. A stat already as low as it goes asks to
-/// drop by 0, which isn't a drop. Showdown also stays quiet for Octolock, which
-/// Champions doesn't have.
+/// unless the change comes from a move with side effects, or from Octolock's condition
+/// at the end of the turn (`moves/octolock.rs`). A change its holder causes itself, such
+/// as Close Combat's, goes ahead. A stat already as low as it goes asks to drop by 0,
+/// which isn't a drop.
 pub(super) fn keep_out_drops(
     battle: &mut Battle<'_>,
     holder: PokemonId,
@@ -55,7 +55,11 @@ pub(super) fn keep_out_drops(
     attempt
         .changes
         .retain(|&(which, change)| change >= 0 || stat.is_some_and(|stat| stat != which));
-    if attempt.changes.len() == before || attempt.by_move_with_side_effects(battle) {
+    let octolock = Effect::Move(crate::MoveId::new("octolock").expect("a move"));
+    if attempt.changes.len() == before
+        || attempt.by_move_with_side_effects(battle)
+        || attempt.effect == octolock
+    {
         return;
     }
     let ability = Effect::Ability(AbilityId::new(id).expect("an ability"));
