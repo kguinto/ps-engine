@@ -11,6 +11,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::AllySwitch;
+use super::AquaRing;
 use super::Attract;
 use super::BanefulBunker;
 use super::Bounce;
@@ -83,6 +84,7 @@ use super::stall;
 use super::trapped;
 use crate::effects::Hooks;
 use crate::moves::allyswitch;
+use crate::moves::aquaring;
 use crate::moves::attract;
 use crate::moves::banefulbunker;
 use crate::moves::charge;
@@ -126,6 +128,8 @@ use crate::{effects, recharge, semi_invulnerable, two_turn};
 pub enum Volatile {
     /// It used Ally Switch, and notes the odds against the next use in a row working.
     AllySwitch(AllySwitch),
+    /// It used Aqua Ring: it heals at the end of each turn.
+    AquaRing(AquaRing),
     /// It's infatuated, and may not move for love of the Pokémon that infatuated it.
     Attract(Attract),
     /// It used Baneful Bunker: moves that Protect blocks don't reach it this turn, and
@@ -347,6 +351,7 @@ impl Volatile {
             Self::FocusPunch(_) => &focuspunch::CONDITION,
             Self::FollowMe(_) | Self::RagePowder(_) => &followme::CONDITION,
             Self::AllySwitch(_) => &allyswitch::CONDITION,
+            Self::AquaRing(_) => &aquaring::CONDITION,
             Self::GastroAcid(_) => &gastroacid::CONDITION,
             Self::Gem(_) => &gem::HOOKS,
             Self::HealBlock(_) => &healblock::CONDITION,

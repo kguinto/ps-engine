@@ -150,6 +150,7 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "clearsmog" => super::clearsmog::HOOKS,
         "doubleshock" => super::burnup::DOUBLE_SHOCK,
         "dragonenergy" | "eruption" | "waterspout" => super::dragonenergy::HOOKS,
+        "eeriespell" => super::eeriespell::HOOKS,
         "electroball" => super::electroball::HOOKS,
         "endeavor" => super::endeavor::HOOKS,
         "fakeout" => super::fakeout::FAKE_OUT,

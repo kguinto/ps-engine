@@ -4,13 +4,13 @@
 //! by type. A new condition adds a line to each.
 
 use super::{
-    AllySwitch, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock, Confusion,
-    Curse, DestinyBond, Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling,
-    Fly, FocusEnergy, FocusPunch, FollowMe, GastroAcid, Gem, HealBlock, HelpingHand, Imprison,
-    Ingrain, KingsShield, LeechSeed, LockOn, LockedMove, MagnetRise, Metronome, MustRecharge,
-    PartiallyTrapped, PerishSong, PhantomForce, Protect, RagePowder, Roost, SmackDown, SpikyShield,
-    Stall, Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper, TwoTurnMove,
-    Unburden, Uproar, Yawn, metronome,
+    AllySwitch, AquaRing, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock,
+    Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire,
+    Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe, GastroAcid, Gem, HealBlock, HelpingHand,
+    Imprison, Ingrain, KingsShield, LeechSeed, LockOn, LockedMove, MagnetRise, Metronome,
+    MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect, RagePowder, Roost,
+    SmackDown, SpikyShield, Stall, Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped,
+    Trapper, TwoTurnMove, Unburden, Uproar, Yawn, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -19,6 +19,7 @@ impl ConditionKind for Volatile {
     fn id(&self) -> &'static str {
         match self {
             Self::AllySwitch(_) => "allyswitch",
+            Self::AquaRing(_) => "aquaring",
             Self::Attract(_) => "attract",
             Self::BanefulBunker(_) => "banefulbunker",
             Self::Bounce(_) => "bounce",
@@ -104,6 +105,7 @@ impl ConditionKind for Volatile {
                 Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
             }
             Self::AllySwitch(_)
+            | Self::AquaRing(_)
             | Self::Attract(_)
             | Self::BanefulBunker(_)
             | Self::Bounce(_)
@@ -187,6 +189,7 @@ macro_rules! states {
 
 states!(
     AllySwitch,
+    AquaRing,
     Attract,
     BanefulBunker,
     Curse,
@@ -403,5 +406,14 @@ mod tests {
             assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
         }
         assert_eq!(serde_json::to_value(focus).unwrap()["lostFocus"], true);
+    }
+
+    #[test]
+    fn aqua_ring_id_is_showdowns_and_saved_as_such() {
+        let volatile = Volatile::AquaRing(AquaRing {});
+        let json = serde_json::to_value(&volatile).unwrap();
+        assert_eq!(json["id"], "aquaring");
+        assert_eq!(volatile.effect().name().as_str(), volatile.id());
+        assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
     }
 }

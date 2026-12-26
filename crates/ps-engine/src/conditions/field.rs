@@ -21,6 +21,7 @@ use super::EffectState;
 use super::terrain;
 use super::weather;
 use crate::effects::Hooks;
+use crate::moves::fairylock;
 use crate::moves::gravity;
 use crate::moves::magicroom;
 use crate::moves::trickroom;
@@ -192,6 +193,8 @@ impl ConditionKind for Terrain {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
 pub enum PseudoWeather {
+    /// Fairy Lock, which stops every Pokémon switching out.
+    FairyLock,
     /// Gravity.
     Gravity,
     /// Magic Room, which makes every Pokémon's item do nothing.
@@ -204,11 +207,12 @@ pub enum PseudoWeather {
 
 impl PseudoWeather {
     /// What it does at the moments the event runner runs (`event_runner.rs`): Gravity
-    /// disables moves as the turn starts, and Wonder Room hints at a move's changed stat
+    /// disables moves and Fairy Lock traps as the turn starts, and Wonder Room hints at a move's changed stat
     /// just before its `move` line. Gravity's change to accuracy is worked out where
     /// accuracy is (`accuracy.rs`).
     pub(crate) const fn events(self) -> &'static Hooks {
         match self {
+            Self::FairyLock => &fairylock::EVENTS,
             Self::Gravity => &gravity::EVENTS,
             Self::WonderRoom => &wonderroom::EVENTS,
             Self::MagicRoom(_) | Self::TrickRoom => &Hooks::NONE,
@@ -217,6 +221,7 @@ impl PseudoWeather {
 
     pub(super) const fn hooks(self) -> &'static ConditionHooks {
         match self {
+            Self::FairyLock => &fairylock::CONDITION,
             Self::Gravity => &gravity::CONDITION,
             Self::MagicRoom(_) => &magicroom::CONDITION,
             Self::TrickRoom => &trickroom::CONDITION,
@@ -228,6 +233,7 @@ impl PseudoWeather {
 impl ConditionKind for PseudoWeather {
     fn id(&self) -> &'static str {
         match self {
+            Self::FairyLock => "fairylock",
             Self::Gravity => "gravity",
             Self::MagicRoom(_) => "magicroom",
             Self::TrickRoom => "trickroom",
@@ -286,6 +292,7 @@ mod tests {
             let _ = terrain.move_id();
         }
         for pseudo_weather in [
+            PseudoWeather::FairyLock,
             PseudoWeather::Gravity,
             PseudoWeather::MagicRoom(MagicRoom {
                 source: PokemonId {
