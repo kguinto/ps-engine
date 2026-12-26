@@ -44,6 +44,8 @@ use super::PartiallyTrapped;
 use super::PerishSong;
 use super::PhantomForce;
 use super::Protect;
+use super::Roost;
+use super::SmackDown;
 use super::Stall;
 #[cfg(doc)]
 use super::StartOrder;
@@ -84,6 +86,8 @@ use crate::moves::lockon;
 use crate::moves::magnetrise;
 use crate::moves::perishsong;
 use crate::moves::protect;
+use crate::moves::roost;
+use crate::moves::smackdown;
 use crate::moves::substitute;
 use crate::moves::taunt;
 use crate::moves::throatchop;
@@ -175,6 +179,10 @@ pub enum Volatile {
     SolarBlade(Charging),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
+    /// It used Roost, and isn't a Flying type for the rest of the turn.
+    Roost(Roost),
+    /// It was brought down by Smack Down, and is on the ground while it stays in.
+    SmackDown(SmackDown),
     /// It used Protect or Endure, and using one again soon may not work.
     Stall(Stall),
     /// Its substitute, which takes hits meant for it.
@@ -283,6 +291,8 @@ impl Volatile {
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::PerishSong(_) => &perishsong::CONDITION,
             Self::Protect(_) => &protect::CONDITION,
+            Self::Roost(_) => &roost::CONDITION,
+            Self::SmackDown(_) => &smackdown::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Substitute(_) => &substitute::CONDITION,
             Self::Taunt(_) => &taunt::CONDITION,
@@ -364,6 +374,8 @@ mod tests {
             Volatile::PerishSong(PerishSong {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
+            Volatile::Roost(Roost {}),
+            Volatile::SmackDown(SmackDown {}),
             Volatile::Stall(Stall { counter: 3 }),
             Volatile::Substitute(Substitute { hp: 58 }),
             Volatile::Disable(Disable { move_id: lock }),

@@ -75,6 +75,8 @@ pub use crate::moves::lockon::LockOn;
 pub use crate::moves::magnetrise::MagnetRise;
 pub use crate::moves::perishsong::PerishSong;
 pub use crate::moves::protect::Protect;
+pub use crate::moves::roost::Roost;
+pub use crate::moves::smackdown::SmackDown;
 pub use crate::moves::substitute::Substitute;
 pub use crate::moves::taunt::Taunt;
 pub use crate::moves::throatchop::ThroatChop;

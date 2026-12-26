@@ -316,17 +316,24 @@ impl Pokemon {
     }
 
     /// Its types, as every check of a type reads them: Showdown's `getTypes`, with any
-    /// type an effect added, and without `???` (`pokemon_types.rs`).
+    /// type an effect added, and without `???` (`pokemon_types.rs`), nor Flying while
+    /// it has Roost's condition (`moves/roost.rs`).
     #[must_use]
     pub fn types(&self) -> Cow<'_, [TypeName]> {
-        self.type_change.types(&self.types)
+        self.type_change.types_for(&self.types, self.roosting())
     }
 
     /// Its types as Showdown lists them (`getTypes`), `???` included, with or without a
-    /// type an effect added.
+    /// type an effect added, and without Flying while it has Roost's condition.
     #[must_use]
     pub fn listed_types(&self, with_added: bool) -> Vec<PokemonType> {
-        self.type_change.listed(&self.types, with_added)
+        self.type_change
+            .listed_for(&self.types, with_added, self.roosting())
+    }
+
+    /// Whether it has Roost's condition, which takes away its Flying type this turn.
+    fn roosting(&self) -> bool {
+        self.volatiles.get::<crate::conditions::Roost>().is_some()
     }
 
     /// What effects have changed of its types.

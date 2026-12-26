@@ -12,15 +12,17 @@
 //! switch (`options.rs`, `reveal.rs`). Being trapped openly wins over Shadow Tag's
 //! hidden trap, whichever comes first, as Showdown's `tryTrap` does, and a Ghost type
 //! can't be trapped at all: Showdown skips `MaybeTrapPokemon` for one, and `tryTrap`
-//! leaves it free.
+//! leaves it free. A Shed Shell sets its holder free in both events, at priority -10,
+//! after everything else has trapped it (`effects/items/shedshell.rs`).
 //!
 //! The event runner (`event_runner.rs`) collects the handlers as Showdown's
 //! `findEventHandlers` does: the Pokémon's own (its status, conditions, ability, item
 //! and slot's conditions), each foe's `onFoe…` handler, its side's and the field's. A
 //! foe that has fainted isn't asked, as Showdown's `foes()` leaves it out, and a fainted
 //! Pokémon isn't on the field to Showdown, so only the field's handlers answer for it.
-//! No ported handler has a priority, so a Pokémon's conditions, such as Mean Look's and
-//! Whirlpool's, always tie, and so do two foes' Shadow Tags at the same speed. Showdown
+//! Only Shed Shell's handlers have a priority, so a Pokémon's conditions, such as Mean
+//! Look's and Whirlpool's, always tie, and so do two foes' Shadow Tags at the same
+//! speed. Showdown
 //! shuffles them, which uses a random number, so each event's tie is settled by the
 //! roll named after the Pokémon's position, counted each time it comes up in the turn,
 //! tie or not: `t3:trap-pokemon-p1a:effect-order` and
@@ -31,7 +33,7 @@
 use std::ops::ControlFlow;
 
 use crate::battle::Battle;
-use crate::effects::{Hooks, TrapPokemon};
+use crate::effects::{Hooks, Trap, TrapPokemon};
 use crate::event_runner::{self, Found};
 use crate::pokemon::Trapping;
 use crate::{Handler, Moment, PokemonId, Question, StepError, TypeName};
@@ -94,11 +96,10 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Traps, 
     // Type can make a type unknown (`pokemon_types.rs`); so can Transform and Imposter,
     // which aren't ported.
     if battle.state.pokemon(pokemon).type_change().unknown || can_be_trapped(battle, pokemon) {
-        // No ported effect has an `onMaybeTrapPokemon` of its own.
         let found = handlers(
             battle,
             pokemon,
-            (Handler::MaybeTrapPokemon, |_| None),
+            (Handler::MaybeTrapPokemon, |hooks| hooks.maybe_trap_pokemon),
             (Handler::FoeMaybeTrapPokemon, |hooks| {
                 hooks.foe_maybe_trap_pokemon
             }),
@@ -109,19 +110,21 @@ pub(crate) fn run(battle: &mut Battle<'_>, pokemon: PokemonId) -> Result<Traps, 
     Ok(traps)
 }
 
-type Pick = fn(&Hooks) -> Option<TrapPokemon>;
+type OwnPick = fn(&Hooks) -> Option<Trap>;
+type FoePick = fn(&Hooks) -> Option<TrapPokemon>;
 
 /// The handlers of one of the events, as `findEventHandlers` finds them: `own` picks
-/// the Pokémon's, its side's and the field's hook, and `foe` each foe's.
+/// the Pokémon's, its side's and the field's hook, with its priority, and `foe` each
+/// foe's, which has none.
 fn handlers(
     battle: &Battle<'_>,
     pokemon: PokemonId,
-    own: (Handler, Pick),
-    foe: (Handler, Pick),
+    own: (Handler, OwnPick),
+    foe: (Handler, FoePick),
 ) -> Vec<Found<TrapPokemon>> {
     let (own_handler, own_pick) = own;
     let (foe_handler, foe_pick) = foe;
-    let hook = |hooks: &Hooks| own_pick(hooks).map(|run| (0, run));
+    let hook = |hooks: &Hooks| own_pick(hooks).map(|trap| (trap.priority, trap.run));
     let mut found = Vec::new();
     if !battle.fainted(pokemon) {
         found = event_runner::on_pokemon(battle, pokemon, own_handler, hook);

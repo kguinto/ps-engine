@@ -36,7 +36,7 @@ use super::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::Visibility;
 use crate::arithmetic::hp_share;
 use crate::battle::Battle;
-use crate::effects::Hooks;
+use crate::effects::{Hooks, Trap};
 use crate::trace::Bearer;
 use crate::{
     Arg, ConditionId, Effect, EffectMoment, LineKind, Moment, MoveId, PokemonId, Question, RollId,
@@ -126,16 +126,19 @@ pub(crate) fn start(
 /// What the condition does at the moments the event runner runs: as each turn starts,
 /// it traps its holder openly while the move's user is on the field.
 pub(crate) const EVENTS: Hooks = Hooks {
-    trap_pokemon: Some(|battle, _, pokemon, traps| {
-        let user_on_field = battle
-            .state
-            .pokemon(pokemon)
-            .volatiles()
-            .get::<PartiallyTrapped>()
-            .is_some_and(|state| on_field(battle, state.source));
-        if user_on_field {
-            traps.try_trap(battle, pokemon, false);
-        }
+    trap_pokemon: Some(Trap {
+        priority: 0,
+        run: |battle, _, pokemon, traps| {
+            let user_on_field = battle
+                .state
+                .pokemon(pokemon)
+                .volatiles()
+                .get::<PartiallyTrapped>()
+                .is_some_and(|state| on_field(battle, state.source));
+            if user_on_field {
+                traps.try_trap(battle, pokemon, false);
+            }
+        },
     }),
     ..Hooks::NONE
 };

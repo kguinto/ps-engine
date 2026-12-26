@@ -141,6 +141,7 @@ mod rest;
 pub(crate) mod revivalblessing;
 mod risingvoltage;
 mod roleplay;
+pub(crate) mod roost;
 mod round;
 pub(crate) mod safeguard;
 mod shedtail;
@@ -149,6 +150,7 @@ mod side_condition;
 mod simplebeam;
 mod skillswap;
 mod sleeptalk;
+pub(crate) mod smackdown;
 mod snore;
 mod soak;
 mod solarbeam;
@@ -299,6 +301,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "psychicterrain" => terrain::PSYCHIC,
         "psychup" => psychup::HOOKS,
         "quash" => quash::HOOKS,
+        "roost" => roost::HOOKS,
         "raindance" => weather::RAIN_DANCE,
         "sunnyday" => weather::SUNNY_DAY,
         "sandstorm" => weather::SANDSTORM,
@@ -365,6 +368,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "risingvoltage" => risingvoltage::HOOKS,
         "round" => round::HOOKS,
         "shellsidearm" => shellsidearm::HOOKS,
+        "smackdown" => smackdown::HOOKS,
         "snore" => snore::HOOKS,
         "steelbeam" => steelbeam::HOOKS,
         "steelroller" => steelroller::HOOKS,

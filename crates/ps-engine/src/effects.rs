@@ -41,7 +41,7 @@ pub(crate) use signatures::{
     AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, BasePower,
     ChangeBoost, Damage, DamagingHit, DisableMove, Eat, EatItem, Eating, End, HitReaction, Hook,
     LockMove, ModifierResult, ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat,
-    PowerSoFar, Residual, TakeItem, TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
+    PowerSoFar, Residual, TakeItem, Trap, TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
 };
 pub(crate) use update::update;
 
