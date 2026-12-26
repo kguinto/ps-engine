@@ -37,6 +37,7 @@
 
 mod acrobatics;
 mod acupressure;
+mod alluringvoice;
 mod assurance;
 mod attack_hooks;
 pub(crate) mod attract;
@@ -148,6 +149,7 @@ mod soak;
 mod solarbeam;
 mod spite;
 mod stageswap;
+mod statsplit;
 pub(crate) mod stealthrock;
 mod steelbeam;
 mod steelroller;
@@ -300,9 +302,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "trickortreat" => trickortreat::TRICK_OR_TREAT,
         "electricterrain" => terrain::ELECTRIC,
         "grassyterrain" => terrain::GRASSY,
+        "guardsplit" => statsplit::GUARD_SPLIT,
         "guardswap" => stageswap::GUARD_SWAP,
         "magneticflux" => magneticflux::HOOKS,
         "mistyterrain" => terrain::MISTY,
+        "powersplit" => statsplit::POWER_SPLIT,
         "powerswap" => stageswap::POWER_SWAP,
         "psychicterrain" => terrain::PSYCHIC,
         "psychup" => psychup::HOOKS,
@@ -310,6 +314,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "sunnyday" => weather::SUNNY_DAY,
         "sandstorm" => weather::SANDSTORM,
         "snowscape" => weather::SNOWSCAPE,
+        "speedswap" => statsplit::SPEED_SWAP,
         "strengthsap" => strengthsap::HOOKS,
         "topsyturvy" => topsyturvy::HOOKS,
         "wonderroom" => wonderroom::HOOKS,
@@ -324,6 +329,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
         "acrobatics" => acrobatics::HOOKS,
+        "alluringvoice" => alluringvoice::ALLURING_VOICE,
         "assurance" => assurance::HOOKS,
         "aurawheel" => aurawheel::HOOKS,
         "avalanche" => avalanche::HOOKS,
@@ -334,6 +340,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "bounce" | "dig" | "dive" | "electroshot" | "fly" | "meteorbeam" | "phantomforce"
         | "skyattack" | "solarbeam" | "solarblade" => crate::two_turn::HOOKS,
         "bugbite" => bugbite::BUG_BITE,
+        "burningjealousy" => alluringvoice::BURNING_JEALOUSY,
         "burnup" => burnup::BURN_UP,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,

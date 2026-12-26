@@ -1,8 +1,8 @@
 //! The writes to a Pokémon other than its moves and status: HP, stat stages, ability,
 //! item, what its item keeps of its own and what it keeps of its items, whether its
 //! Supersweet Syrup has acted, the numbers of their states, forme, what effects have
-//! changed of its types, recorded Speed, its marks for fainting and being trapped,
-//! attackers, and what it loses as it leaves the field.
+//! changed of its types, its stats in battle, recorded Speed, its marks for fainting and
+//! being trapped, attackers, and what it loses as it leaves the field.
 
 use ps_data::Patch;
 
@@ -13,7 +13,9 @@ use crate::conditions::{StartOrder, Writer};
 use crate::copied_boosts::ItemState;
 use crate::pokemon::{FormeLasts, Trapping, Unseen};
 use crate::pokemon_types::TypeChange;
-use crate::{AbilityId, BoostStat, Change, ItemHistory, ItemId, OrderOf, PokemonId, SpeciesId};
+use crate::{
+    AbilityId, BoostStat, Change, ItemHistory, ItemId, OrderOf, PokemonId, SpeciesId, StatsTable,
+};
 
 impl Battle<'_> {
     /// Sets a Pokémon's HP. Says what it was.
@@ -186,6 +188,21 @@ impl Battle<'_> {
             from,
             to,
         });
+    }
+
+    /// Sets a Pokémon's stats in battle, as Speed Swap and the splits do, keeping its
+    /// maximum HP.
+    pub(crate) fn write_stored_stats(&mut self, pokemon: PokemonId, to: StatsTable) {
+        let from = *self.state.pokemon(pokemon).stats();
+        self.state.pokemon_mut(pokemon).set_stored_stats(to);
+        let to = *self.state.pokemon(pokemon).stats();
+        if from != to {
+            self.trace_change(|battle| Change::StoredStats {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
     }
 
     /// Records a Pokémon's Speed, which orders effects.

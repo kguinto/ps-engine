@@ -5,10 +5,8 @@
 //! nickname or the base species, cut to 20 UTF-16 units.
 //!
 //! Its nature and Stat Points are kept so that its stats can be worked out again when it
-//! changes forme (`forme_change.rs`). A forme that lasts only while it's on the field
-//! keeps the one it goes back to as it leaves, as Showdown's `baseSpecies` and
-//! `baseStoredStats` do: Showdown's `clearVolatile` sets its species back to its base
-//! species. Its details (in the log and the request) show only the forme it has for the
+//! changes forme (`forme_change.rs`). Its forme, and the stats it has in it and in battle,
+//! are in `pokemon/forme.rs`. Its details (in the log and the request) show only the forme it has for the
 //! rest of the battle, as Showdown's `details` do. Whether it can Mega Evolve
 //! is settled when the battle is set up, from the item it starts with, as Showdown's
 //! `canMegaEvo` is: losing the item later doesn't change it.
@@ -17,6 +15,8 @@
 //! (`StartOrder`), which outlive them as Showdown's do: a Pokémon that leaves the field
 //! keeps its ability's, and one that faints keeps its status's. Which change hands out a
 //! number is in `numbering.rs`.
+
+mod forme;
 
 use std::borrow::Cow;
 
@@ -36,6 +36,8 @@ use crate::{
     AbilityId, Boosts, Gender, ItemId, MoveId, NatureId, PokemonSet, Position, SpeciesId,
     StatsTable, StatusId, TypeName, mega, stats,
 };
+use forme::Forme;
+pub use forme::FormeLasts;
 
 /// A Pokémon in a battle.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -85,7 +87,12 @@ pub struct Pokemon {
     bond_triggered: bool,
     nature: NatureId,
     stat_points: StatsTable,
+    /// Its stats in its forme: Showdown's `baseStoredStats` (`pokemon/forme.rs`).
     stats: StatsTable,
+    /// Its stats in battle, while a move such as Speed Swap has made them differ from
+    /// its forme's: Showdown's `storedStats` (`pokemon/forme.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stored_stats: Option<StatsTable>,
     hp: u16,
     status: Option<Status>,
     boosts: Boosts,
@@ -121,26 +128,6 @@ pub struct Pokemon {
     /// Who has attacked it, oldest first (`attacked_by.rs`).
     #[serde(default)]
     attacked_by: Vec<Attacker>,
-}
-
-/// A forme as a Pokémon has it: its species, the types and the stats it gives.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-struct Forme {
-    species: SpeciesId,
-    types: Vec<TypeName>,
-    stats: StatsTable,
-}
-
-/// How long a change of forme lasts: Showdown's `isPermanent`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FormeLasts {
-    /// For the rest of the battle, as Mega Evolution does: it becomes the Pokémon's base
-    /// forme, which its details show.
-    RestOfBattle,
-    /// Until the Pokémon leaves the field, as Stance Change's formes do: it then goes back
-    /// to its base forme.
-    WhileOnField,
 }
 
 /// Whether a Pokémon can't switch out this turn, worked out as the turn starts
@@ -266,6 +253,7 @@ impl Pokemon {
             // Showdown starts it at the Speed stat, before anything can change it.
             recorded_speed: i32::from(stats.spe),
             stats,
+            stored_stats: None,
             moves,
             last_move: None,
             last_move_used: None,
@@ -303,16 +291,6 @@ impl Pokemon {
     #[must_use]
     pub fn entered_species(&self) -> SpeciesId {
         self.entered_species.unwrap_or(self.species)
-    }
-
-    /// The forme it has for the rest of the battle, which its details show: Showdown's
-    /// base species. It differs from [`species`](Self::species) only while it has a forme
-    /// that lasts until it leaves the field.
-    #[must_use]
-    pub fn base_species(&self) -> SpeciesId {
-        self.base_forme
-            .as_ref()
-            .map_or(self.species, |base| base.species)
     }
 
     /// Its types, as every check of a type reads them: Showdown's `getTypes`, with any
@@ -395,12 +373,6 @@ impl Pokemon {
     #[must_use]
     pub const fn bond_triggered(&self) -> bool {
         self.bond_triggered
-    }
-
-    /// Maximum HP and its other stats, without changes from battle.
-    #[must_use]
-    pub const fn stats(&self) -> &StatsTable {
-        &self.stats
     }
 
     /// HP left; 0 means it has fainted.
@@ -551,50 +523,6 @@ impl Pokemon {
         self.can_mega = to;
     }
 
-    /// The stats it would have in another forme, as Showdown's `setSpecies` works them
-    /// out, keeping its HP: Showdown only works out the new maximum HP for a forme that
-    /// lasts the rest of the battle, and the caller checks that it doesn't change.
-    pub(crate) fn forme_stats(&self, species: SpeciesId, patch: &Patch) -> StatsTable {
-        let data = patch.pokedex[species.data_id()];
-        let nature = patch.natures[self.nature.as_str()];
-        let stats = stats::stats(&data.base_stats, &self.stat_points, nature);
-        StatsTable {
-            hp: self.stats.hp,
-            ..stats
-        }
-    }
-
-    /// Changes it into another forme: its species, types, stats and base ability. One that
-    /// lasts the rest of the battle becomes its base forme; one that lasts while it's on
-    /// the field keeps the base forme to go back to. Its ability and recorded Speed are
-    /// changed apart.
-    pub(crate) fn set_forme(
-        &mut self,
-        species: SpeciesId,
-        types: &[TypeName],
-        stats: StatsTable,
-        base_ability: AbilityId,
-        lasts: FormeLasts,
-    ) {
-        match lasts {
-            FormeLasts::RestOfBattle => self.base_forme = None,
-            FormeLasts::WhileOnField => {
-                if self.base_forme.is_none() {
-                    self.base_forme = Some(Forme {
-                        species: self.species,
-                        types: self.types.clone(),
-                        stats: self.stats,
-                    });
-                }
-            }
-        }
-        self.species = species;
-        self.types = types.to_vec();
-        self.type_change = TypeChange::default();
-        self.stats = stats;
-        self.base_ability = base_ability;
-    }
-
     pub(crate) fn set_type_change(&mut self, change: TypeChange) {
         self.type_change = change;
     }
@@ -660,7 +588,7 @@ impl Pokemon {
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
     /// `clearVolatile`. Its ability goes back to the one it normally has, its forme to its
-    /// base forme, and its recorded Speed to its Speed stat, as Showdown's `setSpecies`
+    /// base forme, its stats to its forme's, and its recorded Speed to its Speed stat, as Showdown's `setSpecies`
     /// sets it. It loses its conditions, so it takes a [`Writer`], which only
     /// `conditions/` can make.
     pub(crate) fn leave_field(&mut self, _: Writer) {
@@ -674,6 +602,7 @@ impl Pokemon {
             self.types = base.types;
             self.stats = base.stats;
         }
+        self.stored_stats = None;
         self.type_change = TypeChange::default();
         self.last_move = None;
         self.last_move_used = None;

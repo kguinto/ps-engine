@@ -109,6 +109,9 @@ impl BattleState {
             Change::RecordedSpeed { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_recorded_speed(*to);
             }
+            Change::StoredStats { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_stored_stats(*to);
+            }
             Change::LastMove { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_last_move(*to),
             Change::LastMoveUsed { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_last_move_used(*to);
