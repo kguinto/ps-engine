@@ -4,7 +4,7 @@
 //!
 //! Pokémon are listed in the order their team was entered, with `None` for those that
 //! weren't brought. There's an entry of slot conditions for each slot on the field. Of
-//! the side conditions the engine has, only Toxic Spikes has layers.
+//! the side conditions the engine has, Spikes and Toxic Spikes have layers.
 
 use std::collections::BTreeMap;
 
@@ -37,6 +37,9 @@ fn side_snapshot(state: &BattleState, side: SideId) -> SideSnapshot {
                 let condition = SideCondition {
                     duration: state.duration().map(u32::from),
                     layers: match state.condition() {
+                        ps_engine::conditions::SideCondition::Spikes(spikes) => {
+                            Some(u32::from(spikes.layers))
+                        }
                         ps_engine::conditions::SideCondition::ToxicSpikes(spikes) => {
                             Some(u32::from(spikes.layers))
                         }

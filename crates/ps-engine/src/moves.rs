@@ -59,6 +59,7 @@ pub(crate) mod bellydrum;
 mod blizzard;
 pub(crate) mod brickbreak;
 mod bugbite;
+mod ceaselessedge;
 mod burnup;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
@@ -72,6 +73,7 @@ mod corrosivegas;
 pub(crate) mod counter;
 mod crushgrip;
 mod curse;
+mod defog;
 mod direclaw;
 pub(crate) mod disable;
 mod doodle;
@@ -101,6 +103,7 @@ mod gravapple;
 pub(crate) mod gravity;
 mod growth;
 mod gyroball;
+mod hazard_clearing;
 mod haze;
 mod healbell;
 pub(crate) mod healingwish;
@@ -142,6 +145,7 @@ pub(crate) mod quickguard;
 mod ragefist;
 mod ragingbull;
 mod rampage;
+mod rapidspin;
 mod recycle;
 pub(crate) mod reflect;
 mod reflecttype;
@@ -167,9 +171,11 @@ pub(crate) mod spikyshield;
 mod spite;
 mod stageswap;
 mod statsplit;
+pub(crate) mod spikes;
 pub(crate) mod stealthrock;
 mod steelbeam;
 mod steelroller;
+pub(crate) mod stickyweb;
 mod stompingtantrum;
 mod storedpower;
 mod strengthsap;
@@ -186,6 +192,7 @@ mod terrainpulse;
 pub(crate) mod thief;
 pub(crate) mod throatchop;
 mod thunder;
+mod tidyup;
 mod topsyturvy;
 pub(crate) mod torment;
 pub(crate) mod toxicspikes;
@@ -248,6 +255,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "defog" => defog::HOOKS,
         "disable" => disable::HOOKS,
         "encore" => encore::HOOKS,
         "doodle" => doodle::HOOKS,
@@ -302,13 +310,16 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "soak" => soak::SOAK,
         "spikyshield" => spikyshield::HOOKS,
         "spite" => spite::HOOKS,
+        "spikes" => spikes::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
+        "stickyweb" => stickyweb::HOOKS,
         "stuffcheeks" => stuffcheeks::HOOKS,
         "substitute" => substitute::HOOKS,
         "synthesis" => moonlight::SYNTHESIS,
         "tailwind" => tailwind::HOOKS,
         "taunt" => taunt::HOOKS,
         "teatime" => teatime::HOOKS,
+        "tidyup" => tidyup::HOOKS,
         "torment" => torment::HOOKS,
         "toxicspikes" => toxicspikes::HOOKS,
         "trick" => trick::TRICK,
@@ -392,8 +403,10 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "grassyglide" => &grassyglide::EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "growth" => &growth::EVENTS,
+        "ceaselessedge" | "stoneaxe" => &ceaselessedge::EVENTS,
         "icespinner" => &icespinner::EVENTS,
         "knockoff" => &knockoff::EVENTS,
+        "mortalspin" | "rapidspin" => &rapidspin::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "mistyexplosion" => &mistyexplosion::EVENTS,

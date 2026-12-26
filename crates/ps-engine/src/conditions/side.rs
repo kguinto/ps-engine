@@ -20,7 +20,9 @@ use crate::moves::quickguard;
 use crate::moves::reflect;
 use crate::moves::safeguard;
 use crate::moves::side_guard;
+use crate::moves::spikes;
 use crate::moves::stealthrock;
+use crate::moves::stickyweb;
 use crate::moves::tailwind;
 use crate::moves::toxicspikes;
 use crate::moves::wideguard;
@@ -43,8 +45,13 @@ pub enum SideCondition {
     Reflect(Reflect),
     /// Safeguard, which keeps foes from giving the side a status.
     Safeguard(Safeguard),
+    /// Spikes, which hurt each Pokémon on the ground that comes onto the side.
+    Spikes(Spikes),
     /// Stealth Rock, which hurts each Pokémon that comes onto the side.
     StealthRock(StealthRock),
+    /// Sticky Web, which lowers the Speed of each Pokémon on the ground that comes onto
+    /// the side.
+    StickyWeb(StickyWeb),
     /// Tailwind, which doubles the side's Speed.
     Tailwind(Tailwind),
     /// Toxic Spikes, which poison each Pokémon on the ground that comes onto the side.
@@ -65,7 +72,10 @@ impl SideCondition {
             Self::Tailwind(_) => &tailwind::EVENTS,
             Self::WideGuard(_) => &wideguard::EVENTS,
             Self::Safeguard(_) => &safeguard::EVENTS,
-            Self::StealthRock(_) | Self::ToxicSpikes(_) => &Hooks::NONE,
+            Self::Spikes(_)
+            | Self::StealthRock(_)
+            | Self::StickyWeb(_)
+            | Self::ToxicSpikes(_) => &Hooks::NONE,
         }
     }
 
@@ -75,7 +85,9 @@ impl SideCondition {
             Self::LightScreen(_) => &lightscreen::CONDITION,
             Self::Reflect(_) => &reflect::CONDITION,
             Self::Safeguard(_) => &safeguard::CONDITION,
+            Self::Spikes(_) => &spikes::CONDITION,
             Self::StealthRock(_) => &stealthrock::CONDITION,
+            Self::StickyWeb(_) => &stickyweb::CONDITION,
             Self::Tailwind(_) => &tailwind::CONDITION,
             Self::ToxicSpikes(_) => &toxicspikes::CONDITION,
             Self::QuickGuard(_) | Self::WideGuard(_) => &side_guard::CONDITION,
@@ -85,7 +97,9 @@ impl SideCondition {
     /// What it does to a Pokémon coming onto its side, if it's an entry hazard.
     pub(crate) const fn switch_in(&self) -> Option<SwitchIn> {
         match self {
+            Self::Spikes(_) => Some(spikes::switch_in),
             Self::StealthRock(_) => Some(stealthrock::switch_in),
+            Self::StickyWeb(_) => Some(stickyweb::switch_in),
             Self::ToxicSpikes(_) => Some(toxicspikes::switch_in),
             Self::AuroraVeil(_)
             | Self::LightScreen(_)
@@ -105,7 +119,9 @@ impl ConditionKind for SideCondition {
             Self::LightScreen(_) => "lightscreen",
             Self::Reflect(_) => "reflect",
             Self::Safeguard(_) => "safeguard",
+            Self::Spikes(_) => "spikes",
             Self::StealthRock(_) => "stealthrock",
+            Self::StickyWeb(_) => "stickyweb",
             Self::Tailwind(_) => "tailwind",
             Self::ToxicSpikes(_) => "toxicspikes",
             Self::QuickGuard(_) => "quickguard",
@@ -203,6 +219,39 @@ impl ConditionState for StealthRock {
     fn of(condition: &SideCondition) -> Option<&Self> {
         match condition {
             SideCondition::StealthRock(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Spikes' state: how many layers there are, 1 to 3.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Spikes {
+    /// How many layers there are: each hurts Pokémon coming in more.
+    pub layers: u8,
+}
+
+impl ConditionState for Spikes {
+    type Kind = SideCondition;
+
+    fn of(condition: &SideCondition) -> Option<&Self> {
+        match condition {
+            SideCondition::Spikes(state) => Some(state),
+            _ => None,
+        }
+    }
+}
+
+/// Sticky Web's state: it has none of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StickyWeb {}
+
+impl ConditionState for StickyWeb {
+    type Kind = SideCondition;
+
+    fn of(condition: &SideCondition) -> Option<&Self> {
+        match condition {
+            SideCondition::StickyWeb(state) => Some(state),
             _ => None,
         }
     }
