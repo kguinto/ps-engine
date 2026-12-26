@@ -34,6 +34,8 @@
 //! may stop a berry being eaten, `t3:p1a:drain:try-heal:effect-order` for those that may
 //! change how much a Pokémon is healed, named after it and what heals it, `t3:p1a:explosion:try-move:effect-order` for those
 //! that check whether a move can be used,
+//! `t3:p1a:healbell:try-hit-side:effect-order` for those that react as a move aimed at a
+//! side is about to act,
 //! `t3:p1a:matchagotcha:after-move-secondary:effect-order` for those of an attack's
 //! targets that react once it's done, or `t3:p2a:slp:set-status:effect-order` and
 //! `t3:p2a:confusion:try-add-volatile:effect-order` for those that may stop a status or
@@ -167,6 +169,10 @@ pub enum Stage {
     /// After the move's `move` line, as effects such as Damp check whether it can be
     /// used: Showdown's `TryMove`. `t3:p1a:explosion:try-move:effect-order`.
     TryMove,
+    /// As a move aimed at a side or a team is about to act, when the effects of the
+    /// Pokémon on that side react to it, as Soundproof does to Heal Bell: Showdown's
+    /// `TryHitSide`. `t3:p1a:healbell:try-hit-side:effect-order`, counted as the use.
+    TryHitSide,
     /// As a status is about to start on a Pokémon, when its effects, its allies', its
     /// side's and the field's may stop it, as Insomnia and Safeguard do: Showdown's
     /// `SetStatus`. `t3:p2a:slp:set-status:effect-order`. The effect is the status, and
@@ -443,6 +449,7 @@ fn write_moment(f: &mut fmt::Formatter<'_>, moment: Moment, occurrence: u8) -> f
             Some(Stage::TryEatItem) => f.write_str(":try-eat-item")?,
             Some(Stage::TryHeal) => f.write_str(":try-heal")?,
             Some(Stage::TryMove) => f.write_str(":try-move")?,
+            Some(Stage::TryHitSide) => f.write_str(":try-hit-side")?,
             Some(Stage::SetStatus) => f.write_str(":set-status")?,
             Some(Stage::TryAddVolatile) => f.write_str(":try-add-volatile")?,
             Some(Stage::TryBoost) => f.write_str(":try-boost")?,
@@ -532,6 +539,7 @@ fn parse(text: &str) -> Result<RollId, Cow<'static, str>> {
             "try-eat-item" => Some(Stage::TryEatItem),
             "try-heal" => Some(Stage::TryHeal),
             "try-move" => Some(Stage::TryMove),
+            "try-hit-side" => Some(Stage::TryHitSide),
             "set-status" => Some(Stage::SetStatus),
             "try-add-volatile" => Some(Stage::TryAddVolatile),
             "try-boost" => Some(Stage::TryBoost),

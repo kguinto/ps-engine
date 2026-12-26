@@ -3,7 +3,8 @@
 //! whole field or a side, from `PrepareHit` on.
 //!
 //! The move gets ready to hit first (`prepare_hit.rs`), then a move aimed at the field or
-//! a side reaches everyone it's aimed at, and any other reaches those that pass the steps
+//! a side reaches everyone it's aimed at, once a move aimed at a side has asked the
+//! `TryHitSide` event (`try_hit_side.rs`), and any other reaches those that pass the steps
 //! of a hit (`hit_steps.rs`). An attack then hits them (`attack.rs`), or a status move
 //! acts on them (`status_move.rs`). How the move went is kept as it gets as far as it
 //! will (`move_result.rs`): one that reached nobody failed, unless only Protect stopped
@@ -19,7 +20,11 @@ use crate::moves::Usable;
 use crate::prepare_hit;
 use crate::status_move;
 use crate::targets;
-use crate::{Effect, Moment, MoveResult, PokemonId, Position, Question, RollId, StepError};
+use crate::try_hit_side;
+use crate::use_move;
+use crate::{
+    Effect, Moment, MoveResult, MoveTarget, PokemonId, Position, Question, RollId, Stage, StepError,
+};
 
 /// Finds whom a move reaches of those it's aimed at, and hits them, in the move's
 /// `occurrence`th use this turn.
@@ -134,6 +139,12 @@ fn reach(
     let (reached, failed_somewhere) = if !prepared {
         (Vec::new(), true)
     } else if targets::at_field_or_side(usable.data.target) {
+        // A move aimed at a side or a team, not the whole field, asks `TryHitSide` of the
+        // side it's aimed at.
+        if let (Some(first), false) = (first, usable.data.target == MoveTarget::All) {
+            let name = use_move::stage_name(battle, position, name, occurrence, Stage::TryHitSide);
+            try_hit_side::run(battle, usable, user, first.side, name)?;
+        }
         (aim.targets.clone(), false)
     } else {
         let targets = &aim.targets;

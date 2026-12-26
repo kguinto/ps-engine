@@ -10,10 +10,10 @@
 //! that can stop it, so the first Damp to act stops the move: the fastest holder's.
 //! Showdown shuffles holders tied for Speed, and the first of them stops the move and
 //! is named in the `cant` line. The event runner settles that with the roll
-//! `t3:p1a:explosion:try-move:effect-order`, named after the move's use. Nothing else
-//! ported handles `TryMove` at Damp's priority, so only holders can tie there. Armor Tail, Dazzling and Queenly
-//! Majesty would, but they stop only moves with raised priority, which none of these
-//! moves can have, so their place among holders changes nothing.
+//! `t3:p1a:explosion:try-move:effect-order`, named after the move's use. Armor Tail's and
+//! Queenly Majesty's holders can tie with them too (`priority_guard.rs`), but those stop only
+//! moves with raised priority, which none of these moves can have, so their place among
+//! Damp's holders changes nothing.
 //!
 //! Damp is breakable, so a move whose user has Mold Breaker ignores it
 //! (`broken_abilities.rs`), and Explosion goes off.
@@ -33,7 +33,7 @@ use crate::{AbilityId, Arg, Effect, LineKind, Tag};
 pub(super) const HOOKS: Hooks = Hooks {
     any_try_move: Some(TryMove {
         priority: 0,
-        run: |battle, holder, user, usable| {
+        run: |battle, holder, user, _, usable| {
             let Bearer::Pokemon(holder) = holder else {
                 return Ok(true);
             };
