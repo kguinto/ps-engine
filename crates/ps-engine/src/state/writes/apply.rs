@@ -78,6 +78,9 @@ impl BattleState {
             Change::LeftField { pokemon } => replay::left_field(self, pokemon.id),
             Change::Lineup { side, lineup } => self.side_mut(*side).lineup.clone_from(lineup),
             Change::Forme { .. } => self.apply_forme(change),
+            Change::Transformed { pokemon, moves } => {
+                self.pokemon_mut(pokemon.id).transform_moves(moves.clone());
+            }
             Change::CanMega { pokemon, to } => self.pokemon_mut(pokemon.id).set_can_mega(*to),
             Change::Ability { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_ability(*to),
             Change::AbilityState { pokemon, to, .. } => {

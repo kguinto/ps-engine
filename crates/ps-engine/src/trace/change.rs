@@ -30,8 +30,8 @@ use crate::pokemon_types::TypeChange;
 use crate::reveal::Revealed;
 use crate::trace::Holder;
 use crate::{
-    AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, PokemonRef, Position, SideId,
-    SpeciesId, StatsTable, StatusId, TurnHistory, TypeName,
+    AbilityId, BoostStat, Effect, ItemHistory, ItemId, MoveId, MoveSlot, PokemonRef, Position,
+    SideId, SpeciesId, StatsTable, StatusId, TurnHistory, TypeName,
 };
 
 /// A write to the battle's state, made through one of the engine's operations.
@@ -168,6 +168,16 @@ pub enum Change {
         side: SideId,
         /// The Pokémon it brought, by their place in the team, those on the field first.
         lineup: Vec<u8>,
+    },
+    /// A Pokémon transformed (`transform.rs`), and now has copies of its target's moves
+    /// in place of its own, which it takes back as it leaves the field, as part of
+    /// [`Change::LeftField`]. The rest of what it copied is recorded apart: its forme
+    /// ([`Change::Forme`]), types, stats in battle, stages, conditions and ability.
+    Transformed {
+        /// Who.
+        pokemon: PokemonRef,
+        /// Its moves now.
+        moves: Vec<MoveSlot>,
     },
     /// A Pokémon changed forme, as it does when it Mega Evolves. Its ability and recorded
     /// Speed change apart. Going back to its base forme as it leaves the field is part of
@@ -476,6 +486,7 @@ impl Change {
             | Self::Switched { .. }
             | Self::LeftField { .. }
             | Self::Forme { .. }
+            | Self::Transformed { .. }
             | Self::Types { .. }
             | Self::Ability { .. }
             | Self::ItemUsedUp { .. }
