@@ -31,8 +31,8 @@
 //! as Round does, or add one, as Instruct does, which goes ahead of every other move at
 //! the next sort (`prioritized.rs`); a Pokémon can then have two moves to come. Quash
 //! sends one to the back instead, behind every other move at the next sort
-//! (`quashed.rs`). As each
-//! action ends, the move still active becomes the battle's last move (`last_move.rs`).
+//! (`quashed.rs`). As each action ends, the move still active becomes the battle's last
+//! move (`last_move.rs`).
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
 //! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is canceled,

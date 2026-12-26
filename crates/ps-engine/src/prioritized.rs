@@ -14,8 +14,9 @@
 //! line ends `[from] move: Round`, Round's power reads it (`moves/round.rs`), and it
 //! inherits Round's `ignoreAbility`, so it ignores abilities if the Pokémon that moved it
 //! up has Mold Breaker (`use_move.rs`). After You's and Instruct's come from nothing, so
-//! they're used as if chosen: After You's loses any `[from]` Round had given it. The mark is part of the saved queue when a turn stops partway, as for Emergency
-//! Exit (`state.rs`).
+//! they're used as if chosen: After You's loses any `[from]` Round had given it. The
+//! mark is part of the saved queue when a turn stops partway, as for Emergency Exit
+//! (`state.rs`).
 
 use serde::{Deserialize, Serialize};
 
