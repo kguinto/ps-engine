@@ -5,11 +5,12 @@
 
 use super::{
     AllySwitch, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock, Confusion,
-    Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy,
-    FollowMe, GastroAcid, Gem, HelpingHand, Imprison, Ingrain, KingsShield, LockOn, LockedMove,
-    MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect,
-    RagePowder, Roost, SmackDown, SpikyShield, Stall, Substitute, Taunt, ThroatChop, Torment,
-    Trapped, Trapper, TwoTurnMove, Unburden, Uproar, metronome,
+    Curse, DestinyBond, Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling,
+    Fly, FocusEnergy, FollowMe, GastroAcid, Gem, HelpingHand, Imprison, Ingrain, KingsShield,
+    LeechSeed, LockOn, LockedMove, MagnetRise, Metronome, MustRecharge, PartiallyTrapped,
+    PerishSong, PhantomForce, Protect, RagePowder, Roost, SmackDown, SpikyShield, Stall, Stockpile,
+    Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper, TwoTurnMove, Unburden, Uproar, Yawn,
+    metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -26,6 +27,8 @@ impl ConditionKind for Volatile {
             Self::ChoiceLock(_) => "choicelock",
             Self::Confusion(_) => "confusion",
             Self::Counter(_) => "counter",
+            Self::Curse(_) => "curse",
+            Self::DestinyBond(_) => "destinybond",
             Self::Dig(_) => "dig",
             Self::Dive(_) => "dive",
             Self::Disable(_) => "disable",
@@ -47,6 +50,7 @@ impl ConditionKind for Volatile {
             Self::MeteorBeam(_) => "meteorbeam",
             Self::Ingrain(_) => "ingrain",
             Self::KingsShield(_) => "kingsshield",
+            Self::LeechSeed(_) => "leechseed",
             Self::LockOn(_) => "lockon",
             Self::LockedMove(_) => "lockedmove",
             Self::PartiallyTrapped(_) => "partiallytrapped",
@@ -64,6 +68,7 @@ impl ConditionKind for Volatile {
             Self::SmackDown(_) => "smackdown",
             Self::SpikyShield(_) => "spikyshield",
             Self::Stall(_) => "stall",
+            Self::Stockpile(_) => "stockpile",
             Self::Substitute(_) => "substitute",
             Self::Taunt(_) => "taunt",
             Self::Torment(_) => "torment",
@@ -73,6 +78,7 @@ impl ConditionKind for Volatile {
             Self::TwoTurnMove(_) => "twoturnmove",
             Self::Unburden(_) => "unburden",
             Self::Uproar(_) => "uproar",
+            Self::Yawn(_) => "yawn",
         }
     }
 
@@ -101,6 +107,8 @@ impl ConditionKind for Volatile {
             | Self::Charge(_)
             | Self::ChillyReception(_)
             | Self::Counter(_)
+            | Self::Curse(_)
+            | Self::DestinyBond(_)
             | Self::Dig(_)
             | Self::Disable(_)
             | Self::Dive(_)
@@ -117,6 +125,7 @@ impl ConditionKind for Volatile {
             | Self::Imprison(_)
             | Self::Ingrain(_)
             | Self::KingsShield(_)
+            | Self::LeechSeed(_)
             | Self::LockOn(_)
             | Self::MagnetRise(_)
             | Self::MeteorBeam(_)
@@ -131,11 +140,13 @@ impl ConditionKind for Volatile {
             | Self::SmackDown(_)
             | Self::SolarBeam(_)
             | Self::SolarBlade(_)
+            | Self::Stockpile(_)
             | Self::Substitute(_)
             | Self::Taunt(_)
             | Self::ThroatChop(_)
             | Self::Torment(_)
-            | Self::Uproar(_) => {
+            | Self::Uproar(_)
+            | Self::Yawn(_) => {
                 Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
             }
             // Showdown's `metronome` condition is the item's, not the move's.
@@ -174,6 +185,11 @@ states!(
     AllySwitch,
     Attract,
     BanefulBunker,
+    Curse,
+    DestinyBond,
+    LeechSeed,
+    Stockpile,
+    Yawn,
     Bounce,
     Charge,
     ChillyReception,
