@@ -289,6 +289,18 @@ pub enum Change {
         /// After.
         to: i32,
     },
+    /// A Pokémon's stats in battle, as Speed Swap and the splits change them: Showdown's
+    /// `storedStats`. Its maximum HP doesn't change. Changing forme or leaving the field
+    /// puts them back to its forme's, as part of [`Change::Forme`] or
+    /// [`Change::LeftField`].
+    StoredStats {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: StatsTable,
+        /// After.
+        to: StatsTable,
+    },
     /// The last move a Pokémon used.
     LastMove {
         /// Whose.
@@ -485,6 +497,7 @@ impl Change {
             | Self::StartOrder { .. }
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }
+            | Self::StoredStats { .. }
             | Self::LastMove { .. }
             | Self::LastMoveTarget { .. }
             | Self::LastMoveUsed { .. }
