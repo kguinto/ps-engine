@@ -8,8 +8,8 @@ use super::{
     Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy,
     FollowMe, GastroAcid, Gem, HelpingHand, Imprison, Ingrain, KingsShield, LockOn, LockedMove,
     MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect,
-    RagePowder, SpikyShield, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
-    TwoTurnMove, Unburden, Uproar, metronome,
+    RagePowder, Roost, SmackDown, SpikyShield, Stall, Substitute, Taunt, ThroatChop, Torment,
+    Trapped, Trapper, TwoTurnMove, Unburden, Uproar, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -60,6 +60,8 @@ impl ConditionKind for Volatile {
             Self::SolarBlade(_) => "solarblade",
             Self::Protect(_) => "protect",
             Self::RagePowder(_) => "ragepowder",
+            Self::Roost(_) => "roost",
+            Self::SmackDown(_) => "smackdown",
             Self::SpikyShield(_) => "spikyshield",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
@@ -123,8 +125,10 @@ impl ConditionKind for Volatile {
             | Self::PhantomForce(_)
             | Self::Protect(_)
             | Self::RagePowder(_)
+            | Self::Roost(_)
             | Self::SpikyShield(_)
             | Self::SkyAttack(_)
+            | Self::SmackDown(_)
             | Self::SolarBeam(_)
             | Self::SolarBlade(_)
             | Self::Substitute(_)
@@ -203,6 +207,8 @@ states!(
     PhantomForce,
     Protect,
     RagePowder,
+    Roost,
+    SmackDown,
     SpikyShield,
     Stall,
     Substitute,

@@ -177,6 +177,7 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "risingvoltage" => super::risingvoltage::HOOKS,
         "round" => super::round::HOOKS,
         "shellsidearm" => super::shellsidearm::HOOKS,
+        "smackdown" => super::smackdown::HOOKS,
         "snore" => super::snore::HOOKS,
         "steelbeam" => super::steelbeam::HOOKS,
         "steelroller" => super::steelroller::HOOKS,

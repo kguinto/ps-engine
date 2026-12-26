@@ -24,7 +24,9 @@
 //! foe's trap even as a Ghost type (`trap_pokemon.rs`).
 //!
 //! Showdown's `getTypes` also runs a `Type` event, in which only Roost's condition takes
-//! a type away; Roost isn't ported, so nothing changes types there yet.
+//! a type away: Flying, for the turn (`moves/roost.rs`). The Pokémon applies it as it
+//! gives its types (`Pokemon::types`, `Pokemon::listed_types`), so nothing here keeps
+//! it.
 
 use std::borrow::Cow;
 use std::fmt;
@@ -88,10 +90,33 @@ impl TypeChange {
     /// asked for.
     #[must_use]
     pub fn listed(&self, forme: &[TypeName], with_added: bool) -> Vec<PokemonType> {
+        self.listed_for(forme, with_added, false)
+    }
+
+    /// The types every check of a type reads, given the forme's: the listed ones with
+    /// the type added, leaving out `???`. They're the forme's own while nothing has
+    /// changed.
+    #[must_use]
+    pub fn types<'a>(&self, forme: &'a [TypeName]) -> Cow<'a, [TypeName]> {
+        self.types_for(forme, false)
+    }
+
+    /// The listed types, as [`listed`](Self::listed), without Flying if the Pokémon
+    /// has Roost's condition (`roosting`), which Showdown's `Type` event takes away
+    /// before the type added goes on (`moves/roost.rs`).
+    pub(crate) fn listed_for(
+        &self,
+        forme: &[TypeName],
+        with_added: bool,
+        roosting: bool,
+    ) -> Vec<PokemonType> {
         let mut types: Vec<PokemonType> = match &self.set {
             Some(set) => set.clone(),
             None => forme.iter().copied().map(PokemonType::Typed).collect(),
         };
+        if roosting {
+            types = crate::moves::roost::without_flying(types);
+        }
         if types.is_empty() {
             types.push(PokemonType::Typed(TypeName::Normal));
         }
@@ -101,16 +126,18 @@ impl TypeChange {
         types
     }
 
-    /// The types every check of a type reads, given the forme's: the listed ones with
-    /// the type added, leaving out `???`. They're the forme's own while nothing has
-    /// changed.
-    #[must_use]
-    pub fn types<'a>(&self, forme: &'a [TypeName]) -> Cow<'a, [TypeName]> {
-        if self.is_none() && !forme.is_empty() {
+    /// The types every check reads, as [`types`](Self::types), without Flying if the
+    /// Pokémon has Roost's condition (`roosting`).
+    pub(crate) fn types_for<'a>(
+        &self,
+        forme: &'a [TypeName],
+        roosting: bool,
+    ) -> Cow<'a, [TypeName]> {
+        if self.is_none() && !forme.is_empty() && !roosting {
             return Cow::Borrowed(forme);
         }
         Cow::Owned(
-            self.listed(forme, true)
+            self.listed_for(forme, true, roosting)
                 .into_iter()
                 .filter_map(|kind| match kind {
                     PokemonType::Typed(kind) => Some(kind),

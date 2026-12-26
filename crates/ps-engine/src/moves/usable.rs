@@ -156,14 +156,15 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     // A ported attack aimed its own way (`scripted`), as Counter is.
     let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
     // Data the engine doesn't act on yet. A ported move's hooks do what its
-    // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks.
+    // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks, and
+    // a ported attack's hooks what its `volatileStatus` asks, as Smack Down's do.
     // A status move can give any status, and confuse its target, as Confuse Ray does
     // (`status_move.rs`).
     let confuses = !attack && data.volatile_status.as_deref() == Some("confusion");
     let more = (attack && data.status.is_some())
         || (data.volatile_status.is_some()
             && hooks.is_none()
-            && !(attack && partially_traps(data))
+            && !(attack && (partially_traps(data) || attack_hooks.is_some()))
             && !confuses)
         || (data.side_condition.is_some() && hooks.is_none())
         || (data.slot_condition.is_some() && hooks.is_none())
@@ -176,7 +177,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
                     data,
                     attack_hooks.is_some_and(|hooks| hooks.self_hit.is_some()),
                 ))
-            && !passes_on(data, hooks.is_some()))
+            && !passes_on(data, hooks.is_some())
+            && !(!attack && hooks.is_some() && self_volatile_only(data)))
         || (data.self_boost.is_some() && !attack)
         // A status move that makes its user faint if it hits, such as Memento, is ported.
         // So is an attack that makes its user faint whatever happens, such as Explosion.
@@ -269,6 +271,24 @@ fn passes_on(data: &Move, hooked: bool) -> bool {
             data.self_switch,
             Some(ps_data::SelfSwitch::CopyVolatile | ps_data::SelfSwitch::ShedTail)
         )
+}
+
+/// Whether a move's `self` effect only starts a condition on its user, as Roost's does,
+/// which a ported status move's hooks start themselves (`moves/roost.rs`).
+fn self_volatile_only(data: &Move) -> bool {
+    data.self_.as_ref().is_some_and(|own| {
+        own.volatile_status.is_some()
+            && own.chance.is_none()
+            && own.boosts.is_none()
+            && own.status.is_none()
+            && own.side_condition.is_none()
+            && own.slot_condition.is_none()
+            && own.pseudo_weather.is_none()
+            && own.terrain.is_none()
+            && own.weather.is_none()
+            && own.self_.is_none()
+            && own.handlers.is_none()
+    })
 }
 
 /// Whether the engine can hit as many times as a multi-hit attack does: a set number,

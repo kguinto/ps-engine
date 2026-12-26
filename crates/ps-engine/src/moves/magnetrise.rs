@@ -2,8 +2,8 @@
 //! affect it.
 //!
 //! Before it's used, its own check (Showdown's `onTry`, `MoveHooks::try_use`) fails it if
-//! the user has used Ingrain, with `-fail` and `[still]` (`move_checks.rs`). Smack Down's
-//! condition fails it too, which isn't ported. Under Gravity it's disabled, and stopped
+//! the user has used Ingrain or been brought down by Smack Down (`moves/smackdown.rs`),
+//! with `-fail` and `[still]` (`move_checks.rs`). Under Gravity it's disabled, and stopped
 //! at `BeforeMove` if chosen before (`moves/gravity.rs`), so its own Gravity check, for
 //! the Z-move, can't be reached. Gravity starting brings its holder down. Then
 //! it starts a condition on its user, `-start|p1a: Metagross|Magnet Rise`, and fails if
@@ -37,8 +37,11 @@ fn effect() -> Effect {
 }
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
-    // Showdown's `onTry`: it fails loudly if its user has used Ingrain.
-    try_use: Some(|battle, user| ingrain::has(battle, user).then_some(Refusal::Loud)),
+    // Showdown's `onTry`: it fails loudly if its user has been brought down by Smack Down
+    // or has used Ingrain.
+    try_use: Some(|battle, user| {
+        (super::smackdown::has(battle, user) || ingrain::has(battle, user)).then_some(Refusal::Loud)
+    }),
     try_hit: None,
     hit: |battle, user, _| {
         if has(battle, user) {
