@@ -104,6 +104,8 @@ pub(crate) const EVENTS: Hooks = Hooks {
         let Some(source) = cause.source else {
             return Ok(());
         };
+        // Showdown's `onFaint` starts with `!source?.hp`, so a foe already at 0 HP, as
+        // one fainting from its own recoil, gets no `-activate` line.
         if battle.state.pokemon(source).hp() == 0 || source.side == holder.side {
             return Ok(());
         }
