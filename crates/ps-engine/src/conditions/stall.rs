@@ -1,12 +1,13 @@
-//! The Protect counter, Showdown's `stall`: using Protect or Endure in a row makes the
-//! next one less likely to work.
+//! The Protect counter, Showdown's `stall`: using moves of the Protect family, such as
+//! Protect, Endure or Quick Guard, in a row makes the next one less likely to work.
 //!
 //! A move of the Protect family that works starts it, with odds of 1 in 3 against the
 //! next (`moves/protect.rs`). Started again while it's there, the odds triple, up to 1
 //! in 729, and it lasts 2 turns again. It lasts 2 turns, this one included, counting
 //! down at the end of each, so it's gone if a turn passes without one. Before such a
 //! move, its user rolls against the odds (`t3:p1a:protect:works`); if the roll fails,
-//! the counter goes and the move fails.
+//! the counter goes and the move fails. Quick Guard and Wide Guard don't roll, but start
+//! the counter or lengthen its odds all the same (`moves/side_guard.rs`).
 //!
 //! It also holds the state struct [`Stall`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -90,7 +91,7 @@ impl Battle<'_> {
     }
 }
 
-/// The state kept for Protect and Endure used in a row: the odds against the next one
+/// The state kept for moves of the Protect family used in a row: the odds against the next one
 /// working, as Showdown's `effectState.counter`. It works 1 time in `counter`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stall {

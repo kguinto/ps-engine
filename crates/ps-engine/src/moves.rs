@@ -47,6 +47,7 @@ pub(crate) mod attract;
 mod aurawheel;
 pub(crate) mod auroraveil;
 mod avalanche;
+pub(crate) mod banefulbunker;
 mod batonpass;
 mod beatup;
 mod belch;
@@ -108,6 +109,7 @@ mod icespinner;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 mod instruct;
+pub(crate) mod kingsshield;
 pub(crate) mod knockoff;
 mod lashout;
 mod lastresort;
@@ -131,6 +133,7 @@ mod poltergeist;
 pub(crate) mod protect;
 mod psychup;
 mod quash;
+pub(crate) mod quickguard;
 mod ragefist;
 mod ragingbull;
 mod rampage;
@@ -146,12 +149,14 @@ pub(crate) mod safeguard;
 mod shedtail;
 mod shellsidearm;
 mod side_condition;
+pub(crate) mod side_guard;
 mod simplebeam;
 mod skillswap;
 mod sleeptalk;
 mod snore;
 mod soak;
 mod solarbeam;
+pub(crate) mod spikyshield;
 mod spite;
 mod stageswap;
 pub(crate) mod stealthrock;
@@ -187,12 +192,14 @@ mod venoshock;
 mod watershuriken;
 mod weather;
 mod weatherball;
+pub(crate) mod wideguard;
 pub(crate) mod wish;
 pub(crate) mod wonderroom;
 mod worryseed;
 mod yawn;
 
 pub(crate) use aim::{needs_target, target_type, valid_target};
+use attack_hooks::attack_hooks;
 pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
@@ -223,6 +230,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "afteryou" => afteryou::HOOKS,
         "attract" => attract::HOOKS,
         "auroraveil" => auroraveil::HOOKS,
+        "banefulbunker" => banefulbunker::HOOKS,
         "batonpass" => batonpass::HOOKS,
         "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
@@ -250,6 +258,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
         "instruct" => instruct::HOOKS,
+        "kingsshield" => kingsshield::HOOKS,
         "forestscurse" => trickortreat::FORESTS_CURSE,
         "lightscreen" => lightscreen::HOOKS,
         "magicpowder" => soak::MAGIC_POWDER,
@@ -263,7 +272,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "painsplit" => painsplit::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "perishsong" => perishsong::HOOKS,
-        "protect" => protect::HOOKS,
+        "detect" | "protect" => protect::HOOKS,
         "recycle" => recycle::HOOKS,
         "reflect" => reflect::HOOKS,
         "reflecttype" => reflecttype::HOOKS,
@@ -276,6 +285,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "skillswap" => skillswap::HOOKS,
         "sleeptalk" => sleeptalk::HOOKS,
         "soak" => soak::SOAK,
+        "spikyshield" => spikyshield::HOOKS,
         "spite" => spite::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
         "stuffcheeks" => stuffcheeks::HOOKS,
@@ -299,6 +309,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "psychicterrain" => terrain::PSYCHIC,
         "psychup" => psychup::HOOKS,
         "quash" => quash::HOOKS,
+        "quickguard" => quickguard::HOOKS,
+        "wideguard" => wideguard::HOOKS,
         "raindance" => weather::RAIN_DANCE,
         "sunnyday" => weather::SUNNY_DAY,
         "sandstorm" => weather::SANDSTORM,
@@ -309,85 +321,6 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "wish" => wish::HOOKS,
         "worryseed" => worryseed::HOOKS,
         "yawn" => yawn::HOOKS,
-        _ => return None,
-    })
-}
-
-/// What a ported attack does beyond its data, or `None` if it has no code in Showdown.
-fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
-    Some(match id.as_str() {
-        "acrobatics" => acrobatics::HOOKS,
-        "assurance" => assurance::HOOKS,
-        "aurawheel" => aurawheel::HOOKS,
-        "avalanche" => avalanche::HOOKS,
-        "beatup" => beatup::HOOKS,
-        "belch" => belch::HOOKS,
-        "blizzard" => blizzard::HOOKS,
-        "brickbreak" | "psychicfangs" | "ragingbull" => brickbreak::HOOKS,
-        "bounce" | "dig" | "dive" | "electroshot" | "fly" | "meteorbeam" | "phantomforce"
-        | "skyattack" | "solarbeam" | "solarblade" => crate::two_turn::HOOKS,
-        "bugbite" => bugbite::BUG_BITE,
-        "burnup" => burnup::BURN_UP,
-        "comeuppance" | "metalburst" => comeuppance::HOOKS,
-        "counter" => counter::COUNTER,
-        "covet" => thief::COVET,
-        "crushgrip" => crushgrip::CRUSH_GRIP,
-        "direclaw" => direclaw::HOOKS,
-        "clearsmog" => clearsmog::HOOKS,
-        "doubleshock" => burnup::DOUBLE_SHOCK,
-        "dragonenergy" | "eruption" | "waterspout" => dragonenergy::HOOKS,
-        "electroball" => electroball::HOOKS,
-        "endeavor" => endeavor::HOOKS,
-        "fakeout" => fakeout::FAKE_OUT,
-        "finalgambit" => finalgambit::HOOKS,
-        "firstimpression" => fakeout::FIRST_IMPRESSION,
-        "flail" | "reversal" => flail::HOOKS,
-        "fling" => fling::HOOKS,
-        "futuresight" => futuresight::HOOKS,
-        "gyroball" => gyroball::HOOKS,
-        "hardpress" => crushgrip::HARD_PRESS,
-        "heatcrash" | "heavyslam" => heavyslam::HOOKS,
-        "hex" | "infernalparade" => hex::HOOKS,
-        "highjumpkick" | "axekick" | "supercellslam" => highjumpkick::HOOKS,
-        "hurricane" => hurricane::HOOKS,
-        "icespinner" => icespinner::HOOKS,
-        "knockoff" => knockoff::HOOKS,
-        "lastresort" => lastresort::HOOKS,
-        "lastrespects" => lastrespects::HOOKS,
-        "lowkick" | "grassknot" => lowkick::HOOKS,
-        "mirrorcoat" => counter::MIRROR_COAT,
-        "payback" => payback::HOOKS,
-        "pollenpuff" => pollenpuff::HOOKS,
-        "pluck" => bugbite::PLUCK,
-        "poltergeist" => poltergeist::HOOKS,
-        "powertrip" | "storedpower" => storedpower::HOOKS,
-        "ragefist" => ragefist::HOOKS,
-        "risingvoltage" => risingvoltage::HOOKS,
-        "round" => round::HOOKS,
-        "shellsidearm" => shellsidearm::HOOKS,
-        "snore" => snore::HOOKS,
-        "steelbeam" => steelbeam::HOOKS,
-        "steelroller" => steelroller::HOOKS,
-        "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
-        "struggle" => struggle::HOOKS,
-        "suckerpunch" => suckerpunch::SUCKER_PUNCH,
-        "superfang" => superfang::HOOKS,
-        "terrainpulse" => terrainpulse::HOOKS,
-        "thief" => thief::THIEF,
-        "throatchop" => throatchop::HOOKS,
-        "thunder" => thunder::HOOKS,
-        "triattack" => triattack::HOOKS,
-        "tripleaxel" => tripleaxel::HOOKS,
-        "upperhand" => suckerpunch::UPPER_HAND,
-        "outrage" | "petaldance" | "ragingfury" | "thrash" => rampage::HOOKS,
-        "uproar" => uproar::HOOKS,
-        "watershuriken" => watershuriken::HOOKS,
-        "weatherball" => weatherball::HOOKS,
-        // Moves whose only code is their own handler for an event (`events`), such as
-        // `BasePower`, `Effectiveness` or `AfterMoveSecondarySelf`.
-        "barbbarrage" | "expandingforce" | "facade" | "fellstinger" | "ficklebeam"
-        | "flyingpress" | "freezedry" | "gravapple" | "grassyglide" | "lashout"
-        | "mistyexplosion" | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }
@@ -464,14 +397,16 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
 pub(crate) type PrepareHit =
     fn(&mut Battle<'_>, PokemonId, &mut Usable, Option<PokemonId>, u8) -> Result<bool, StepError>;
 
-/// A ported move's check that it can go ahead (`PrepareHit`), if it has one: Protect's
-/// and Endure's, against the counter (`conditions/stall.rs`), and Fling's, which
-/// needs an item to throw (`moves/fling.rs`).
+/// A ported move's check that it can go ahead (`PrepareHit`), if it has one: those of
+/// Protect, its copies and Endure, against the counter (`conditions/stall.rs`), and
+/// Fling's, which needs an item to throw (`moves/fling.rs`).
 pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     match id.as_str() {
-        "endure" | "protect" => Some(|battle, user, usable, _, occurrence| {
-            crate::conditions::stall_works(battle, user, usable.id, occurrence)
-        }),
+        "banefulbunker" | "detect" | "endure" | "kingsshield" | "protect" | "spikyshield" => {
+            Some(|battle, user, usable, _, occurrence| {
+                crate::conditions::stall_works(battle, user, usable.id, occurrence)
+            })
+        }
         "shellsidearm" => Some(shellsidearm::prepare_hit),
         "fling" => Some(fling::prepare_hit),
         _ => None,

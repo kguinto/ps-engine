@@ -1,8 +1,8 @@
 //! What a ported attack does beyond its data: [`AttackHooks`], one optional hook for
 //! each point of an attack its code acts at, from whether it goes on once its `move`
 //! line is written to what it does once a hit is done, and the shapes of those hooks.
-//! Each attack's file under `moves/` fills in the ones it needs; `moves.rs` maps each
-//! attack to its table.
+//! Each attack's file under `moves/` fills in the ones it needs, and [`attack_hooks`]
+//! maps each attack to its table.
 
 use ps_data::Accuracy;
 
@@ -10,7 +10,7 @@ use super::Usable;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::status_guards::Refusal;
-use crate::{PokemonId, Position, StepError};
+use crate::{MoveId, PokemonId, Position, StepError};
 
 /// What an attack does to a target on hitting it, given its user and the target.
 pub(crate) type OnHit = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
@@ -121,4 +121,83 @@ impl AttackHooks {
         try_use_against: None,
         instead: None,
     };
+}
+
+/// What a ported attack does beyond its data, or `None` if it has no code in Showdown.
+pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
+    Some(match id.as_str() {
+        "acrobatics" => super::acrobatics::HOOKS,
+        "assurance" => super::assurance::HOOKS,
+        "aurawheel" => super::aurawheel::HOOKS,
+        "avalanche" => super::avalanche::HOOKS,
+        "beatup" => super::beatup::HOOKS,
+        "belch" => super::belch::HOOKS,
+        "blizzard" => super::blizzard::HOOKS,
+        "brickbreak" | "psychicfangs" | "ragingbull" => super::brickbreak::HOOKS,
+        "bounce" | "dig" | "dive" | "electroshot" | "fly" | "meteorbeam" | "phantomforce"
+        | "skyattack" | "solarbeam" | "solarblade" => crate::two_turn::HOOKS,
+        "bugbite" => super::bugbite::BUG_BITE,
+        "burnup" => super::burnup::BURN_UP,
+        "comeuppance" | "metalburst" => super::comeuppance::HOOKS,
+        "counter" => super::counter::COUNTER,
+        "covet" => super::thief::COVET,
+        "crushgrip" => super::crushgrip::CRUSH_GRIP,
+        "direclaw" => super::direclaw::HOOKS,
+        "clearsmog" => super::clearsmog::HOOKS,
+        "doubleshock" => super::burnup::DOUBLE_SHOCK,
+        "dragonenergy" | "eruption" | "waterspout" => super::dragonenergy::HOOKS,
+        "electroball" => super::electroball::HOOKS,
+        "endeavor" => super::endeavor::HOOKS,
+        "fakeout" => super::fakeout::FAKE_OUT,
+        "finalgambit" => super::finalgambit::HOOKS,
+        "firstimpression" => super::fakeout::FIRST_IMPRESSION,
+        "flail" | "reversal" => super::flail::HOOKS,
+        "fling" => super::fling::HOOKS,
+        "futuresight" => super::futuresight::HOOKS,
+        "gyroball" => super::gyroball::HOOKS,
+        "hardpress" => super::crushgrip::HARD_PRESS,
+        "heatcrash" | "heavyslam" => super::heavyslam::HOOKS,
+        "hex" | "infernalparade" => super::hex::HOOKS,
+        "highjumpkick" | "axekick" | "supercellslam" => super::highjumpkick::HOOKS,
+        "hurricane" => super::hurricane::HOOKS,
+        "icespinner" => super::icespinner::HOOKS,
+        "knockoff" => super::knockoff::HOOKS,
+        "lastresort" => super::lastresort::HOOKS,
+        "lastrespects" => super::lastrespects::HOOKS,
+        "lowkick" | "grassknot" => super::lowkick::HOOKS,
+        "mirrorcoat" => super::counter::MIRROR_COAT,
+        "payback" => super::payback::HOOKS,
+        "pollenpuff" => super::pollenpuff::HOOKS,
+        "pluck" => super::bugbite::PLUCK,
+        "poltergeist" => super::poltergeist::HOOKS,
+        "powertrip" | "storedpower" => super::storedpower::HOOKS,
+        "ragefist" => super::ragefist::HOOKS,
+        "risingvoltage" => super::risingvoltage::HOOKS,
+        "round" => super::round::HOOKS,
+        "shellsidearm" => super::shellsidearm::HOOKS,
+        "snore" => super::snore::HOOKS,
+        "steelbeam" => super::steelbeam::HOOKS,
+        "steelroller" => super::steelroller::HOOKS,
+        "stompingtantrum" | "temperflare" => super::stompingtantrum::HOOKS,
+        "struggle" => super::struggle::HOOKS,
+        "suckerpunch" => super::suckerpunch::SUCKER_PUNCH,
+        "superfang" => super::superfang::HOOKS,
+        "terrainpulse" => super::terrainpulse::HOOKS,
+        "thief" => super::thief::THIEF,
+        "throatchop" => super::throatchop::HOOKS,
+        "thunder" => super::thunder::HOOKS,
+        "triattack" => super::triattack::HOOKS,
+        "tripleaxel" => super::tripleaxel::HOOKS,
+        "upperhand" => super::suckerpunch::UPPER_HAND,
+        "outrage" | "petaldance" | "ragingfury" | "thrash" => super::rampage::HOOKS,
+        "uproar" => super::uproar::HOOKS,
+        "watershuriken" => super::watershuriken::HOOKS,
+        "weatherball" => super::weatherball::HOOKS,
+        // Moves whose only code is their own handler for an event (`events`), such as
+        // `BasePower`, `Effectiveness` or `AfterMoveSecondarySelf`.
+        "barbbarrage" | "expandingforce" | "facade" | "fellstinger" | "ficklebeam"
+        | "flyingpress" | "freezedry" | "gravapple" | "grassyglide" | "lashout"
+        | "mistyexplosion" | "venoshock" => AttackHooks::NONE,
+        _ => return None,
+    })
 }

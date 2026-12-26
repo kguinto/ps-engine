@@ -113,6 +113,26 @@ impl Battle<'_> {
         )
     }
 
+    /// Takes HP from a Pokémon by a move's condition on someone else, which the line
+    /// names as the move alone, then who holds it: `[from] Spiky Shield|[of] p1a:
+    /// Chesnaught`. Otherwise as [`Battle::damage`].
+    pub(crate) fn damage_by_move_condition_of(
+        &mut self,
+        target: PokemonId,
+        amount: u32,
+        id: MoveId,
+        holder: PokemonId,
+    ) -> Result<u32, StepError> {
+        let tags = self.cause_tags(Arg::MoveCondition(id), holder, target, false);
+        self.take_hp(
+            target,
+            amount,
+            DamageCause::Effect(Effect::Move(id)),
+            Some(holder),
+            tags,
+        )
+    }
+
     /// Takes HP from a Pokémon by the weather, which the line names alone:
     /// `[from] Sandstorm`. Otherwise as [`Battle::damage`].
     pub(crate) fn damage_by_weather(
