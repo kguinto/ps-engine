@@ -8,8 +8,9 @@
 //! already are those, nothing happens. Otherwise it sets them (`set_type.rs`) and, on a
 //! terrain, says so: `-start|p1a: Stunfisk|typechange|Electric|[from] ability:
 //! Mimicry`; with no terrain, `-activate|p1a: Stunfisk|ability: Mimicry` then
-//! `-end|p1a: Stunfisk|typechange|[silent]`. Showdown also hints for a transformed
-//! holder, which can't come up while Transform isn't ported.
+//! `-end|p1a: Stunfisk|typechange|[silent]`. A holder that has transformed
+//! (`transform.rs`) goes back to the types of its own species, not those it copied, and
+//! says so as on a terrain, then with no terrain adds a hint saying why.
 
 use crate::battle::Battle;
 use crate::conditions::Terrain;
@@ -66,8 +67,13 @@ fn react(battle: &mut Battle<'_>, holder: PokemonId) {
         return;
     }
     battle.set_type(holder, types);
-    if terrain.is_some() {
+    let transformed = battle.state.pokemon(holder).transformed();
+    if terrain.is_some() || transformed {
         battle.say_types(holder, Some(effect()));
+        if terrain.is_none() {
+            let hint = "Transform Mimicry changes you to your original un-transformed types.";
+            battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);
+        }
     } else {
         let args = vec![battle.pokemon_arg(holder), Arg::Effect(effect())];
         battle.add(LineKind::Activate, args);

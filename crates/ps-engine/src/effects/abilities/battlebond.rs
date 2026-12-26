@@ -12,8 +12,8 @@
 //!
 //! Showdown's other handler, `onModifyMove`, makes Water Shuriken hit three times for
 //! Greninja-Ash, which isn't in Champions: Greninja-Bond keeps its forme, so the move
-//! hits as usual. Showdown also checks the holder isn't transformed, which only Transform
-//! and Imposter do, and the engine doesn't support them yet.
+//! hits as usual. A holder that has transformed into Greninja-Bond (`transform.rs`), which
+//! copies the ability, gets nothing.
 
 use crate::effects::Hooks;
 use crate::{AbilityId, Arg, BoostStat, Effect};
@@ -25,6 +25,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             return Ok(());
         }
         if pokemon.species().as_str() != "greninjabond"
+            || pokemon.transformed()
             || pokemon.hp() == 0
             || battle.left(holder.side.foe()) == 0
         {

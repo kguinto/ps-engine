@@ -6,7 +6,8 @@
 //!
 //! Its nature and Stat Points are kept so that its stats can be worked out again when it
 //! changes forme (`forme_change.rs`). Its forme, and the stats it has in it and in battle,
-//! are in `pokemon/forme.rs`.
+//! are in `pokemon/forme.rs`; its moves in `pokemon/move_slot.rs`; what it keeps while it
+//! has transformed in `pokemon/transformed.rs`.
 //!
 //! Its details (in the log and the request) show only the forme it has for the rest of
 //! the battle, as Showdown's `details` do. Whether it can Mega Evolve is settled when the
@@ -19,6 +20,8 @@
 //! number is in `numbering.rs`.
 
 mod forme;
+mod move_slot;
+mod transformed;
 
 use std::borrow::Cow;
 
@@ -40,6 +43,7 @@ use crate::{
 };
 use forme::Forme;
 pub use forme::FormeLasts;
+pub use move_slot::MoveSlot;
 
 /// A Pokémon in a battle.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,6 +104,11 @@ pub struct Pokemon {
     boosts: Boosts,
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
+    /// Its own moves while it has transformed and has copies of another's, to take back
+    /// as it leaves the field: Showdown's `baseMoveSlots`. `None` while it hasn't
+    /// transformed, which is how Showdown's `transformed` is kept (`pokemon/transformed.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base_moves: Option<Vec<MoveSlot>>,
     last_move: Option<MoveId>,
     /// The last move it set out to use since it came in, as it was used: Showdown's
     /// `lastMoveUsed` (`last_move.rs`).
@@ -159,33 +168,6 @@ pub struct Unseen {
     pub maybe_locked: bool,
     /// It might not be able to switch out.
     pub maybe_trapped: bool,
-}
-
-/// One of a Pokémon's moves.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MoveSlot {
-    /// The move.
-    pub id: MoveId,
-    /// PP left.
-    pub pp: u8,
-    /// Maximum PP.
-    pub max_pp: u8,
-    /// It can't be chosen this turn.
-    pub disabled: bool,
-    /// It's disabled, but its player isn't told while it's the last Pokémon on its
-    /// side's field, as when a foe's Imprison blocks it (Showdown's `disabled:
-    /// 'hidden'`).
-    pub hidden: bool,
-    /// It has been used since its Pokémon last came in.
-    pub used: bool,
-}
-
-impl MoveSlot {
-    /// Whether it can be used this turn: it has PP left and isn't disabled, whether or not
-    /// its player is told. Showdown's `getMoves` lists a Pokémon's moves only if one is.
-    pub(crate) const fn usable(&self) -> bool {
-        self.pp > 0 && !self.disabled
-    }
 }
 
 impl Pokemon {
@@ -257,6 +239,7 @@ impl Pokemon {
             stats,
             stored_stats: None,
             moves,
+            base_moves: None,
             last_move: None,
             last_move_used: None,
             last_move_target: None,
@@ -604,11 +587,11 @@ impl Pokemon {
     }
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
-    /// `clearVolatile`. Its ability goes back to the one it normally has, and its forme to
-    /// its base forme. Its stats in battle go back to its forme's, dropping any change
-    /// Speed Swap or a split made, and its recorded Speed to its Speed stat, as Showdown's
-    /// `setSpecies` sets them. It loses its conditions, so it takes a [`Writer`], which
-    /// only `conditions/` can make.
+    /// `clearVolatile`. Its ability goes back to the one it normally has, its forme to
+    /// its base forme, and its moves to its own if it had transformed. Its stats in battle
+    /// go back to its forme's, dropping any change Transform, Speed Swap or a split made,
+    /// and its recorded Speed to its Speed stat, as Showdown's `setSpecies` sets them. It
+    /// loses its conditions, so it takes a [`Writer`], which only `conditions/` can make.
     pub(crate) fn leave_field(&mut self, _: Writer) {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();
@@ -621,6 +604,9 @@ impl Pokemon {
             self.stats = base.stats;
         }
         self.stored_stats = None;
+        if let Some(moves) = self.base_moves.take() {
+            self.moves = moves;
+        }
         self.type_change = TypeChange::default();
         self.last_move = None;
         self.last_move_used = None;

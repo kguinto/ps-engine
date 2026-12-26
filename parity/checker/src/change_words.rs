@@ -121,6 +121,16 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::Forme {
             pokemon, species, ..
         } => (who(pokemon), format!("forme → {species}")),
+        Change::Transformed { pokemon, moves } => {
+            let moves: Vec<String> = moves
+                .iter()
+                .map(|slot| format!("{} {}/{}", slot.id, slot.pp, slot.max_pp))
+                .collect();
+            (
+                who(pokemon),
+                format!("transformed, moves {}", moves.join(", ")),
+            )
+        }
         Change::Types { pokemon, to, .. } => {
             let types = to.set.as_ref().map_or_else(
                 || "types of its forme".to_owned(),

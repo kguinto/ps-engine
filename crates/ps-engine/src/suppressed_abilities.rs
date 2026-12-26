@@ -12,9 +12,10 @@
 //! holder isn't weakened by its burn, ask [`Battle::ability_works`], which is Showdown's
 //! `hasAbility`: a move's Mold Breaker doesn't change it, unlike [`Battle::has_ability`].
 //!
-//! Showdown's Neutralizing Gas, and Transform's effect on an ability marked
-//! `notransform`, change this too, and aren't ported; the item Ability Shield isn't in
-//! Champions.
+//! An ability marked `notransform`, as Hunger Switch, is also suppressed while its
+//! holder has transformed (`transform.rs`), even one that can't be suppressed otherwise.
+//! Showdown's Neutralizing Gas changes this too, and isn't ported; the item Ability
+//! Shield isn't in Champions.
 
 use ps_data::AbilityFlag;
 
@@ -23,10 +24,15 @@ use crate::battle::Battle;
 use crate::moves::gastroacid;
 
 impl Battle<'_> {
-    /// Whether a Pokémon on the field has its ability suppressed: it's under Gastro Acid,
-    /// and the ability can be suppressed.
+    /// Whether a Pokémon on the field has its ability suppressed: it has transformed and
+    /// the ability is marked `notransform`, or it's under Gastro Acid and the ability can
+    /// be suppressed.
     pub(crate) fn ability_suppressed(&self, holder: PokemonId) -> bool {
-        let ability = self.state.pokemon(holder).ability();
+        let pokemon = self.state.pokemon(holder);
+        let ability = pokemon.ability();
+        if pokemon.transformed() && self.ability_has(ability, AbilityFlag::Notransform) {
+            return true;
+        }
         gastroacid::has(self, holder) && !self.ability_has(ability, AbilityFlag::Cantsuppress)
     }
 

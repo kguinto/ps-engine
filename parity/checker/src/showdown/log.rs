@@ -233,6 +233,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::DetailsChange => "detailschange",
         LineKind::FormeChange => "-formechange",
         LineKind::Mega => "-mega",
+        LineKind::Transform => "-transform",
         LineKind::Prepare => "-prepare",
         LineKind::Ability => "-ability",
         LineKind::EndAbility => "-endability",

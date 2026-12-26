@@ -3,18 +3,11 @@
 //! Salamence|[from] ability: Costar`. With no ally on the field, nothing happens. It's
 //! Showdown's `onStart`, run at priority -2, after the abilities that act at 0.
 //!
-//! Every stage is set to the ally's, those at 0 too. Showdown copies four conditions:
-//! Dragon Cheer's, Focus Energy's, Laser Focus's and G-Max Chi Strike's. It takes all
-//! four away from the holder first, silently, then starts on it each the ally has, which
-//! for Dragon Cheer says `-start|p1a: Flamigo|move: Dragon Cheer|[silent]` and keeps the
-//! ally's record of being a Dragon type. Each starts as Showdown's `addVolatile` does,
-//! asking the effects that keep conditions off (`status_guards.rs`). Of the four, only
-//! Dragon Cheer and Focus Energy are in Champions.
+//! Every stage is set to the ally's, those at 0 too. Then the conditions that raise the
+//! ally's critical-hit stage are copied in place of the holder's own (`crit_raises.rs`).
 
-use crate::conditions::{At, DragonCheer, Volatile};
 use crate::effects::{Hook, Hooks};
-use crate::moves::focusenergy;
-use crate::{AbilityId, Arg, Boosts, Effect, LineKind, MoveId, Tag};
+use crate::{AbilityId, Arg, Boosts, Effect, LineKind};
 
 pub(super) const HOOKS: Hooks = Hooks {
     switch_in: Some(Hook {
@@ -31,35 +24,8 @@ pub(super) const HOOKS: Hooks = Hooks {
             for stat in Boosts::STATS {
                 battle.set_boost(holder, stat, boosts.get(stat));
             }
-            battle.remove_condition(At::Volatile(holder, "dragoncheer"));
-            battle.remove_condition(At::Volatile(holder, focusenergy::ID));
             let costar = Effect::Ability(AbilityId::new("costar").expect("an ability"));
-            let cheer = battle
-                .state
-                .pokemon(ally)
-                .volatiles()
-                .get::<DragonCheer>()
-                .copied();
-            if let Some(cheer) = cheer
-                && battle
-                    .volatile_refused(holder, "dragoncheer", holder, costar)?
-                    .is_none()
-            {
-                battle.start_volatile(holder, Volatile::DragonCheer(cheer), None);
-                let args = vec![
-                    battle.pokemon_arg(holder),
-                    Arg::Effect(Effect::Move(MoveId::new("dragoncheer").expect("a move"))),
-                    Arg::Tag(Tag::Silent, None),
-                ];
-                battle.add(LineKind::VolatileStart, args);
-            }
-            if focusenergy::has(battle, ally)
-                && battle
-                    .volatile_refused(holder, focusenergy::ID, holder, costar)?
-                    .is_none()
-            {
-                focusenergy::start(battle, holder, true);
-            }
+            battle.copy_crit_raises(holder, ally, holder, costar)?;
             let args = vec![
                 battle.pokemon_arg(holder),
                 battle.pokemon_arg(ally),
