@@ -19,8 +19,9 @@
 //! `onRestart` does; that's done here too.
 //!
 //! The end of the turn counts conditions down here (`end_of_turn.rs` gathers them): one
-//! that runs out is taken away, then its end handler runs, or for one on the field the
-//! other way round, as Showdown does it there. A Pokémon leaving the field
+//! that runs out is taken away, then its end handler runs, except that a
+//! pseudo-weather's end handler runs first, as Showdown's `removePseudoWeather` does. A
+//! Pokémon leaving the field
 //! loses its conditions with no handler ([`Battle::leave_field`]), as Showdown's
 //! `clearVolatile` does, and frees any Pokémon it trapped with a move such as Mean Look
 //! (`trapped.rs`).

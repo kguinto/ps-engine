@@ -251,3 +251,55 @@ impl Ranked {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Moment, MoveId, Question, RollValue, Rolls, SideId, Slot, sample_battle};
+
+    /// A side's condition at the end of the turn, with no Speed of its own.
+    fn condition(side: SideId, id: &str, sub_order: u8) -> Ranked {
+        let precedence = Precedence::speed(0).sub_order(sub_order);
+        Ranked::new(precedence, Position::new(side, Slot::A))
+            .of(Effect::Move(MoveId::new(id).unwrap()))
+    }
+
+    #[test]
+    fn a_holder_with_two_effects_ties_by_effect() {
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let name = battle.count_at(Moment::EndStep(26), Question::EffectOrder);
+        let items = vec![
+            condition(SideId::P2, "reflect", 1),
+            condition(SideId::P2, "auroraveil", 10),
+            condition(SideId::P1, "reflect", 1),
+        ];
+        let order = battle.speed_sort_effects(items, name).unwrap();
+        // Both sides' Reflect tie, by the likeliest order p1's first, and Aurora Veil
+        // comes after them.
+        assert_eq!(order, vec![2, 0, 1]);
+        let [record] = battle.dice.records() else {
+            panic!("one roll");
+        };
+        let RollValue::EffectOrder(tied) = &record.default else {
+            panic!("an order of effects, not {:?}", record.default);
+        };
+        assert_eq!(tied.len(), 2);
+    }
+
+    #[test]
+    fn holders_with_one_effect_each_tie_by_position() {
+        let state = sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, Rolls::likeliest(), false);
+        let name = battle.count_at(Moment::EndStep(26), Question::EffectOrder);
+        let items = vec![
+            condition(SideId::P2, "reflect", 1),
+            condition(SideId::P1, "reflect", 1),
+        ];
+        assert_eq!(battle.speed_sort_effects(items, name).unwrap(), vec![1, 0]);
+        let [record] = battle.dice.records() else {
+            panic!("one roll");
+        };
+        assert!(matches!(record.default, RollValue::Order(_)));
+    }
+}
