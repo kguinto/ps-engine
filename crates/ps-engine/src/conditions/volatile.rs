@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use super::Attract;
 use super::Bounce;
 use super::Charge;
+use super::Charging;
 use super::ChillyReception;
 use super::ChoiceLock;
 use super::ConditionHooks;
@@ -20,12 +21,14 @@ use super::Confusion;
 use super::Counter;
 use super::Dig;
 use super::Disable;
+use super::Dive;
 use super::DragonCheer;
 use super::Encore;
 use super::Endure;
 use super::FlashFire;
 use super::Flinch;
 use super::Fling;
+use super::Fly;
 use super::FocusEnergy;
 use super::GastroAcid;
 use super::Gem;
@@ -86,7 +89,7 @@ use crate::moves::taunt;
 use crate::moves::throatchop;
 use crate::moves::torment;
 use crate::moves::uproar;
-use crate::{effects, recharge, two_turn};
+use crate::{effects, recharge, semi_invulnerable, two_turn};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,8 +114,12 @@ pub enum Volatile {
     Dig(Dig),
     /// Disable, which stops its holder using the move it used last.
     Disable(Disable),
+    /// It's underwater in the middle of Dive, and most moves miss it.
+    Dive(Dive),
     /// Dragon Cheer, which raises its holder's critical-hit stage.
     DragonCheer(DragonCheer),
+    /// It's charging Electro Shot.
+    ElectroShot(Charging),
     /// Encore, which keeps its holder to the move it used last.
     Encore(Encore),
     /// It used Endure, and can't be knocked out by a move this turn.
@@ -123,6 +130,8 @@ pub enum Volatile {
     Fling(Fling),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
+    /// It's in the air in the middle of Fly, and most moves miss it.
+    Fly(Fly),
     /// Focus Energy, which raises its holder's critical-hit stage.
     FocusEnergy(FocusEnergy),
     /// Gastro Acid, which suppresses its holder's ability.
@@ -142,6 +151,8 @@ pub enum Volatile {
     LockedMove(LockedMove),
     /// It used Magnet Rise, and floats off the ground.
     MagnetRise(MagnetRise),
+    /// It's charging Meteor Beam.
+    MeteorBeam(Charging),
     /// Its Metronome item's count of the times it used the same move in a row.
     Metronome(Metronome),
     /// It chose Mirror Coat, and notes the last special attack by a foe that hurt it
@@ -156,6 +167,12 @@ pub enum Volatile {
     PerishSong(PerishSong),
     /// It's out of sight in the middle of Phantom Force, and every move misses it.
     PhantomForce(PhantomForce),
+    /// It's charging Sky Attack.
+    SkyAttack(Charging),
+    /// It's charging Solar Beam.
+    SolarBeam(Charging),
+    /// It's charging Solar Blade.
+    SolarBlade(Charging),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
     /// It used Protect or Endure, and using one again soon may not work.
@@ -189,14 +206,15 @@ impl Volatile {
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
             Self::Attract(_) => &attract::EVENTS,
-            Self::Bounce(_) => &two_turn::BOUNCE_EVENTS,
+            Self::Bounce(_) | Self::Fly(_) => &semi_invulnerable::IN_THE_AIR_EVENTS,
             Self::Charge(_) => &charge::EVENTS,
             Self::ChillyReception(_) => &chillyreception::EVENTS,
             Self::ChoiceLock(_) => &choicelock::EVENTS,
             Self::Confusion(_) => &confusion::EVENTS,
             Self::Counter(_) => &counter::COUNTER_EVENTS,
             Self::MirrorCoat(_) => &counter::MIRROR_COAT_EVENTS,
-            Self::Dig(_) => &two_turn::DIG_EVENTS,
+            Self::Dig(_) => &semi_invulnerable::DIG_EVENTS,
+            Self::Dive(_) => &semi_invulnerable::DIVE_EVENTS,
             Self::Disable(_) => &disable::EVENTS,
             Self::Encore(_) => &encore::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
@@ -212,7 +230,7 @@ impl Volatile {
             Self::Metronome(_) => &metronome::EVENTS,
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
-            Self::PhantomForce(_) => &two_turn::PHANTOM_FORCE_EVENTS,
+            Self::PhantomForce(_) => &semi_invulnerable::PHANTOM_FORCE_EVENTS,
             Self::Protect(_) => &protect::EVENTS,
             Self::Substitute(_) => &substitute::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
@@ -229,7 +247,16 @@ impl Volatile {
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
             Self::Attract(_) => &attract::CONDITION,
-            Self::Bounce(_) | Self::Dig(_) | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,
+            Self::Bounce(_)
+            | Self::Dig(_)
+            | Self::Dive(_)
+            | Self::Fly(_)
+            | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,
+            Self::ElectroShot(_)
+            | Self::MeteorBeam(_)
+            | Self::SkyAttack(_)
+            | Self::SolarBeam(_)
+            | Self::SolarBlade(_) => &two_turn::CHARGING,
             Self::Charge(_) => &charge::CONDITION,
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
@@ -360,6 +387,13 @@ mod tests {
             }),
             Volatile::Trapper(Trapper {}),
             Volatile::Dig(Dig {}),
+            Volatile::Dive(Dive {}),
+            Volatile::Fly(Fly {}),
+            Volatile::SolarBeam(Charging {}),
+            Volatile::SolarBlade(Charging {}),
+            Volatile::ElectroShot(Charging {}),
+            Volatile::MeteorBeam(Charging {}),
+            Volatile::SkyAttack(Charging {}),
             Volatile::LockOn(LockOn {
                 source: PokemonId {
                     side: crate::SideId::P2,

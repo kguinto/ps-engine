@@ -62,8 +62,21 @@ pub(crate) fn spread_aim(
     kind: MoveTarget,
     name: RollId,
 ) -> Result<Aim, StepError> {
-    let foes = battle.foes(user);
     let shown = shown_foe(battle, user, name)?;
+    Ok(aim_naming(battle, user, kind, shown))
+}
+
+/// Who a spread move is aimed at, as [`spread_aim`], with its `move` line naming `shown`
+/// rather than a foe picked at random, as Showdown's `useMove` does with the target it's
+/// given, as Magic Bounce gives the user of the move it sends back (`bounced_move.rs`):
+/// unless the move can't hit `shown`, when the line names the last it hits.
+pub(crate) fn aim_naming(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    kind: MoveTarget,
+    shown: PokemonId,
+) -> Aim {
+    let foes = battle.foes(user);
     let mut targets: Vec<PokemonId> = Vec::new();
     if kind == MoveTarget::AllAdjacent {
         targets.extend(
@@ -83,13 +96,13 @@ pub(crate) fn spread_aim(
         Some(&last) if !targets.contains(&shown) => last,
         _ => shown,
     };
-    Ok(Aim {
+    Aim {
         shown: Some(shown),
         targets,
         drawn_by: None,
         smart: false,
         undrawn: None,
-    })
+    }
 }
 
 /// The foe a spread move's `move` line names: one that hasn't fainted, picked at random

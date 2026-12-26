@@ -45,9 +45,9 @@ pub(crate) struct Battle<'a> {
     /// the order the queue was last sorted, while a move is being used. Round may move one
     /// of them up, and Instruct add one (`prioritized.rs`).
     pub queue: Vec<(MoveAction, i8)>,
-    /// The move used from inside the one being used, as by Sleep Talk, once it's done:
-    /// Showdown's active move then, which the `AfterMove` event is about
-    /// (`called_move.rs`).
+    /// The move used from inside the one being used, as by Sleep Talk, or sent back by
+    /// Magic Bounce, once it's done: Showdown's active move then, which the `AfterMove`
+    /// event is about (`called_move.rs`, `bounced_move.rs`).
     pub used_inside: Option<Usable>,
     /// Where the last `move` line is in the log, for details added to it later.
     last_move_line: Option<usize>,

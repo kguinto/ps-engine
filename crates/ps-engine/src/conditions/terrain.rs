@@ -13,7 +13,7 @@
 //! with sub-order 2, by their recorded speed (`end_of_turn.rs`): a sixteenth of their
 //! maximum HP, rounded down and at least 1, saying `-heal|…|[from] Grassy Terrain`, and
 //! nothing for one at full HP. It leaves out a Pokémon in the middle of a two-turn move
-//! such as Bounce (`two_turn.rs`), as the terrains do for their changes to power and
+//! such as Bounce (`semi_invulnerable.rs`), as the terrains do for their changes to power and
 //! statuses.
 
 use super::field::counts_down;
@@ -26,11 +26,11 @@ use crate::damage::Hit;
 use crate::effects::{BasePower, Hooks, Residual};
 use crate::grounded::Grounded;
 use crate::move_priority;
+use crate::semi_invulnerable::semi_invulnerable;
 use crate::set_status::plain_move;
 use crate::status_guards::{Refusal, Starting};
 use crate::trace::Bearer;
 use crate::try_hit::TryHit;
-use crate::two_turn;
 use crate::{Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, StatusId, TypeName};
 
 /// What every terrain does to attacks: changes their power, at priority 6, as
@@ -59,9 +59,9 @@ pub(crate) const PSYCHIC_EVENTS: Hooks = Hooks {
         priority: 4,
         run: |battle, _, at| {
             let data = at.usable.data;
-            if move_priority::as_used(battle, at.user, at.usable.id) <= 0
+            if move_priority::of_use(battle, at.user, at.usable) <= 0
                 || data.target == MoveTarget::Self_
-                || two_turn::semi_invulnerable(battle.state.pokemon(at.target))
+                || semi_invulnerable(battle.state.pokemon(at.target))
                 || at.user.side == at.target.side
             {
                 return Ok(true);
@@ -144,7 +144,7 @@ pub(crate) const MISTY_EVENTS: Hooks = Hooks {
 /// Whether a Pokémon is on the ground and not in the middle of a two-turn move such as
 /// Bounce, which Showdown leaves out of every terrain's effects.
 fn on_ground(battle: &Battle<'_>, id: PokemonId) -> bool {
-    battle.grounded(id) == Grounded::Yes && !two_turn::semi_invulnerable(battle.state.pokemon(id))
+    battle.grounded(id) == Grounded::Yes && !semi_invulnerable(battle.state.pokemon(id))
 }
 
 /// The terrain's change to a move's power, if it makes one: Electric, Grassy and Psychic
@@ -211,7 +211,7 @@ pub(crate) fn on_pokemon(battle: &Battle<'_>) -> Option<(Effect, Residual)> {
 /// Grassy Terrain heals a Pokémon on the ground by a sixteenth of its maximum HP.
 fn grassy_healing(battle: &mut Battle<'_>, pokemon: PokemonId) {
     let state = battle.state.pokemon(pokemon);
-    if battle.grounded(pokemon) != Grounded::Yes || two_turn::semi_invulnerable(state) {
+    if battle.grounded(pokemon) != Grounded::Yes || semi_invulnerable(state) {
         return;
     }
     let (hp, max) = (state.hp(), state.stats().hp);

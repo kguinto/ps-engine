@@ -12,7 +12,8 @@
 //!
 //! The priority is the one the move was used with, as Prankster raises a status move's
 //! (`move_priority.rs`). A move used from inside another, as by Copycat, has the priority
-//! of the move that called it, as Showdown copies it from its active move. Mold Breaker's
+//! of the move that called it, as Showdown copies it from its active move, and one Magic
+//! Bounce sent back that of the move it bounced. Mold Breaker's
 //! moves ignore both abilities, as they're breakable (`broken_abilities.rs`).
 
 use ps_data::MoveTarget;
@@ -47,7 +48,7 @@ pub(super) fn guard(
         return Ok(true);
     }
     let at_holders_side = target.is_some_and(|target| target.side == holder.side);
-    if !(at_holders_side || whole_field) || priority(battle, user, usable) <= 0 {
+    if !(at_holders_side || whole_field) || move_priority::of_use(battle, user, usable) <= 0 {
         return Ok(true);
     }
     battle.attr_last_move(Tag::Still, None)?;
@@ -61,10 +62,4 @@ pub(super) fn guard(
     ];
     battle.add(LineKind::Cant, args);
     Ok(false)
-}
-
-/// The priority `user`'s move has as it's used: that of the move it was used from inside,
-/// if any, which is the move its action was for.
-fn priority(battle: &Battle<'_>, user: PokemonId, usable: &Usable) -> i8 {
-    move_priority::as_used(battle, user, usable.source.unwrap_or(usable.id))
 }

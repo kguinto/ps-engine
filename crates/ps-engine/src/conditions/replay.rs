@@ -122,10 +122,13 @@ fn put<C: ConditionKind + Clone>(
 mod tests {
     use super::*;
     use crate::conditions::Bounce;
+    use crate::conditions::Charging;
     use crate::conditions::ChoiceLock;
     use crate::conditions::Counter;
     use crate::conditions::Dig;
+    use crate::conditions::Dive;
     use crate::conditions::Flinch;
+    use crate::conditions::Fly;
     use crate::conditions::Gem;
     use crate::conditions::LockOn;
     use crate::conditions::Metronome;
@@ -172,6 +175,9 @@ mod tests {
             Volatile::Bounce(Bounce {}),
             Volatile::PhantomForce(PhantomForce {}),
             Volatile::Dig(Dig {}),
+            Volatile::Dive(Dive {}),
+            Volatile::Fly(Fly {}),
+            Volatile::SolarBeam(Charging {}),
             Volatile::LockOn(LockOn { source: foe }),
         ];
         for condition in silent {

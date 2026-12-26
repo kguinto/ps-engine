@@ -3,10 +3,11 @@
 //!
 //! Using a move with a Choice item starts it, as Showdown's `onModifyMove` for the item
 //! does (`use_move.rs`). Showdown's lock refuses to start for a move that was bounced
-//! back or Snatched; neither is ported. As each turn starts, every other move is
-//! disabled, and the lock ends if the item isn't a Choice item any more or the Pokémon
-//! doesn't know the move: Showdown's `onDisableMove`, in the `DisableMove` event
-//! (`disable_move.rs`). It lasts until then, or until its holder leaves the field.
+//! back, as by Magic Bounce (`bounced_move.rs`), or Snatched, which isn't ported. As each
+//! turn starts, every other move is disabled, and the lock ends if the item isn't a
+//! Choice item any more or the Pokémon doesn't know the move: Showdown's
+//! `onDisableMove`, in the `DisableMove` event (`disable_move.rs`). It lasts until then,
+//! or until its holder leaves the field.
 //!
 //! Before its holder moves, the lock ends, silently, if the item isn't a Choice item any
 //! more: Showdown's `onBeforeMove`, at priority 0, last of the handlers there
@@ -26,7 +27,7 @@
 //! It also holds the state struct [`ChoiceLock`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
-use super::{At, ConditionHooks};
+use super::{At, ConditionHooks, Volatile};
 use crate::battle::Battle;
 use crate::disable_move::disable_each;
 use crate::effects::Hooks;
@@ -106,6 +107,26 @@ fn before_move(
     battle.attr_last_move(Tag::Still, None)?;
     battle.add_fail(user);
     Ok(false)
+}
+
+/// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
+/// for it, unless it's locked already (`use_move.rs`).
+pub(crate) fn lock(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
+    if would_lock(battle, user) {
+        let lock = Volatile::ChoiceLock(ChoiceLock { move_id: id });
+        battle.start_volatile(user, lock, None);
+    }
+}
+
+/// Whether a Choice item's `onModifyMove` would add its lock to `user`: it holds one, its
+/// item acts, and it isn't locked already.
+pub(crate) fn would_lock(battle: &Battle<'_>, user: PokemonId) -> bool {
+    let pokemon = battle.state.pokemon(user);
+    pokemon
+        .item()
+        .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true))
+        && !battle.ignoring_item(user)
+        && pokemon.volatiles().get::<ChoiceLock>().is_none()
 }
 
 /// What a Choice item does as it starts, Showdown's `onStart` for each: it ends its

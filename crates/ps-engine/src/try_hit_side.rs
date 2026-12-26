@@ -7,9 +7,12 @@
 //! Of the handlers Showdown's `findEventHandlers` collects for it, only the
 //! `onAllyTryHitSide` of the Pokémon on that side ([`Hooks::ally_try_hit_side`]) exist
 //! in Champions: Soundproof's says its holder is immune to a sound move such as Heal
-//! Bell, without stopping it, and Sap Sipper's would take an ally's Grass move aimed at
-//! their side, which no move in Champions is (`effects/abilities/`). No ported handler
-//! stops the move, so the event can't: Magic Bounce's would, by bouncing a hazard back.
+//! Bell, without stopping it, Sap Sipper's would take an ally's Grass move aimed at
+//! their side, which no move in Champions is, and Magic Bounce's stops a foe's move such
+//! as Stealth Rock by sending it back (`effects/abilities/`). The first handler that
+//! stops the move ends the event, as Showdown's `runEvent` stops at the first falsy
+//! answer, and the move then fails without a `-fail` line, as Magic Bounce's answer is
+//! `null` (`reach.rs`).
 //!
 //! Showdown shuffles handlers tied for Speed, as two Soundproof allies are, which the
 //! event runner settles with the roll named after the move's use, such as
@@ -31,8 +34,9 @@ use crate::{Handler, PokemonId, RollId, SideId, StepError};
 pub(crate) struct AllyTryHitSide {
     /// Showdown's `onAllyTryHitSidePriority`.
     pub priority: i8,
-    /// Called with the effect's holder and the move.
-    pub run: fn(&mut Battle<'_>, Bearer, &SideMove<'_>) -> Result<(), StepError>,
+    /// Called with the effect's holder and the move. It says whether the move goes on,
+    /// having said why not.
+    pub run: fn(&mut Battle<'_>, Bearer, &SideMove<'_>) -> Result<bool, StepError>,
 }
 
 /// A move aimed at a side or a team, as a `TryHitSide` handler sees it.
@@ -47,7 +51,7 @@ pub(crate) struct SideMove<'a> {
 }
 
 /// Runs the `TryHitSide` event for `user`'s move, aimed at `side`, settling ties
-/// with the roll `name`.
+/// with the roll `name`, and says whether the move goes on.
 ///
 /// # Errors
 ///
@@ -58,7 +62,7 @@ pub(crate) fn run(
     user: PokemonId,
     side: SideId,
     name: RollId,
-) -> Result<(), StepError> {
+) -> Result<bool, StepError> {
     let mut found = Vec::new();
     for (_, holder) in battle.state.active() {
         if holder.side != side || battle.fainted(holder) {
@@ -77,8 +81,14 @@ pub(crate) fn run(
         ));
     }
     let side_move = SideMove { usable, user, side };
+    let mut goes_on = true;
     battle.run_event(name, found, |battle, handler| {
-        (handler.hook)(battle, handler.holder, &side_move)?;
-        Ok(ControlFlow::Continue(()))
-    })
+        goes_on = (handler.hook)(battle, handler.holder, &side_move)?;
+        Ok(if goes_on {
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        })
+    })?;
+    Ok(goes_on)
 }

@@ -38,7 +38,8 @@
 //! A move used from inside another, as Sleep Talk uses one, goes through the same steps
 //! from its `ModifyMove` on ([`use_inner`], `called_move.rs`). Its `move` line ends
 //! `[from]` the move that called it, as does that of a move another moved up, as Round
-//! does its partner's (`prioritized.rs`); a locked move's ends `[from] lockedmove`.
+//! does its partner's (`prioritized.rs`); a locked move's ends `[from] lockedmove`. A
+//! move Magic Bounce sends back goes through the same steps (`bounced_move.rs`).
 //! `ModifyMove` may stop a called move before its `move` line (`modify_move.rs`).
 //!
 //! Rolls during a move are named after its user's position, the move, and how many
@@ -49,7 +50,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::after_move;
 use crate::battle::Battle;
-use crate::conditions::{ChoiceLock, Volatile};
+use crate::bounced_move;
+use crate::conditions::choicelock;
 use crate::last_move;
 use crate::modify_move;
 use crate::move_aborted;
@@ -157,7 +159,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, action: MoveAction) -> Result<(), Ste
         return Ok(());
     }
     last_move::used(battle, user, id, action.target, &aim);
-    lock_choice(battle, user, id);
+    choicelock::lock(battle, user, id);
     // An action another move moved up, as Round does its partner's, comes from that
     // move, unless the move is locked (`prioritized.rs`).
     if let Some(moved_up) = action.moved_up.filter(|_| !locked) {
@@ -223,7 +225,7 @@ pub(crate) fn use_inner(
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
     // the like make their user faint before anything is hit.
-    let stopped = stopped_on_try(battle, &usable, user, &aim, target, try_move_name)?;
+    let stopped = stopped_on_try(battle, &mut usable, user, &aim, target, try_move_name)?;
     if let Some(result) = stopped {
         move_result::finish(battle, user, result);
     }
@@ -277,7 +279,7 @@ fn act_instead(
 /// as Showdown's `onTryMove` gives `null` then; anything else stopping it fails.
 fn stopped_on_try(
     battle: &mut Battle<'_>,
-    usable: &Usable,
+    usable: &mut Usable,
     user: PokemonId,
     aim: &targets::Aim,
     target: Option<Position>,
@@ -286,6 +288,8 @@ fn stopped_on_try(
     if aim.shown.is_none() {
         return Ok(None);
     }
+    // Showdown's `target` once the targets are known is the last of them.
+    let aimed_at = aim.targets.last().copied().or(aim.shown);
     // The move's own `onTryMove` runs alone first, as Showdown's `singleEvent`.
     if let Some(try_move) = usable.attack.and_then(|hooks| hooks.try_move) {
         let id = usable.id;
@@ -293,14 +297,12 @@ fn stopped_on_try(
             Effect::Move(id),
             Bearer::Pokemon(user),
             Handler::TryMove,
-            |battle| try_move(battle, user, id, target),
+            |battle| try_move(battle, user, usable, target, aimed_at),
         )?;
         if !goes_on {
             return Ok(Some(MoveResult::Skipped));
         }
     }
-    // Showdown's `target` once the targets are known is the last of them.
-    let aimed_at = aim.targets.last().copied().or(aim.shown);
     let goes_on = try_move::run(battle, user, aimed_at, usable, try_move_name)?;
     Ok((!goes_on).then_some(MoveResult::Failed))
 }
@@ -328,31 +330,10 @@ pub(crate) fn stage_name(
     }
 }
 
-/// A Choice item locks its holder into the move it uses, as Showdown's `onModifyMove`
-/// for it, unless it's locked already. The lock keeps the move (`conditions/choicelock.rs`).
-fn lock_choice(battle: &mut Battle<'_>, user: PokemonId, id: MoveId) {
-    let choice = battle
-        .state
-        .pokemon(user)
-        .item()
-        .is_some_and(|item| battle.patch.items[item.as_str()].is_choice == Some(true))
-        && !battle.ignoring_item(user);
-    if choice
-        && battle
-            .state
-            .pokemon(user)
-            .volatiles()
-            .get::<ChoiceLock>()
-            .is_none()
-    {
-        let lock = Volatile::ChoiceLock(ChoiceLock { move_id: id });
-        battle.start_volatile(user, lock, None);
-    }
-}
-
 /// Writes the `move` line, naming whom the move is aimed at, or `null` for nobody. A
 /// locked move's ends `[from] lockedmove`, and one used from inside another, or moved up
-/// by another, ends `[from]` that move, as `[from] move: Sleep Talk`.
+/// by another, ends `[from]` that move, as `[from] move: Sleep Talk`; one Magic Bounce
+/// sent back ends `[from] ability: Magic Bounce`.
 fn write_move_line(
     battle: &mut Battle<'_>,
     user: PokemonId,
@@ -373,6 +354,8 @@ fn write_move_line(
         args.push(Arg::from_effect(from));
     } else if let Some(source) = usable.source {
         args.push(Arg::from_effect(Effect::Move(source)));
+    } else if usable.bounced.is_some() {
+        args.push(Arg::from_effect(bounced_move::by()));
     }
     battle.add_move_line(args);
 }

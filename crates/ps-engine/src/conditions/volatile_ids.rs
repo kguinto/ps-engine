@@ -4,11 +4,11 @@
 //! by type. A new condition adds a line to each.
 
 use super::{
-    Attract, Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Dig, Disable, DragonCheer,
-    Encore, Endure, FlashFire, Flinch, Fling, FocusEnergy, GastroAcid, Gem, HelpingHand, Imprison,
-    Ingrain, LockOn, LockedMove, MagnetRise, Metronome, MustRecharge, PartiallyTrapped, PerishSong,
-    PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
-    TwoTurnMove, Unburden, Uproar, metronome,
+    Attract, Bounce, Charge, ChillyReception, ChoiceLock, Confusion, Dig, Disable, Dive,
+    DragonCheer, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, GastroAcid, Gem,
+    HelpingHand, Imprison, Ingrain, LockOn, LockedMove, MagnetRise, Metronome, MustRecharge,
+    PartiallyTrapped, PerishSong, PhantomForce, Protect, Stall, Substitute, Taunt, ThroatChop,
+    Torment, Trapped, Trapper, TwoTurnMove, Unburden, Uproar, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -24,19 +24,23 @@ impl ConditionKind for Volatile {
             Self::Confusion(_) => "confusion",
             Self::Counter(_) => "counter",
             Self::Dig(_) => "dig",
+            Self::Dive(_) => "dive",
             Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
+            Self::ElectroShot(_) => "electroshot",
             Self::Encore(_) => "encore",
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
             Self::Fling(_) => "fling",
             Self::Flinch(_) => "flinch",
+            Self::Fly(_) => "fly",
             Self::FocusEnergy(_) => "focusenergy",
             Self::GastroAcid(_) => "gastroacid",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
             Self::Metronome(_) => "metronome",
+            Self::MeteorBeam(_) => "meteorbeam",
             Self::Ingrain(_) => "ingrain",
             Self::LockOn(_) => "lockon",
             Self::LockedMove(_) => "lockedmove",
@@ -46,6 +50,9 @@ impl ConditionKind for Volatile {
             Self::MustRecharge(_) => "mustrecharge",
             Self::PerishSong(_) => "perishsong",
             Self::PhantomForce(_) => "phantomforce",
+            Self::SkyAttack(_) => "skyattack",
+            Self::SolarBeam(_) => "solarbeam",
+            Self::SolarBlade(_) => "solarblade",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
@@ -85,10 +92,13 @@ impl ConditionKind for Volatile {
             | Self::Counter(_)
             | Self::Dig(_)
             | Self::Disable(_)
+            | Self::Dive(_)
             | Self::DragonCheer(_)
+            | Self::ElectroShot(_)
             | Self::Encore(_)
             | Self::Endure(_)
             | Self::Fling(_)
+            | Self::Fly(_)
             | Self::FocusEnergy(_)
             | Self::GastroAcid(_)
             | Self::HelpingHand(_)
@@ -96,10 +106,14 @@ impl ConditionKind for Volatile {
             | Self::Ingrain(_)
             | Self::LockOn(_)
             | Self::MagnetRise(_)
+            | Self::MeteorBeam(_)
             | Self::MirrorCoat(_)
             | Self::PerishSong(_)
             | Self::PhantomForce(_)
             | Self::Protect(_)
+            | Self::SkyAttack(_)
+            | Self::SolarBeam(_)
+            | Self::SolarBlade(_)
             | Self::Substitute(_)
             | Self::Taunt(_)
             | Self::ThroatChop(_)
@@ -148,12 +162,14 @@ states!(
     Confusion,
     Dig,
     Disable,
+    Dive,
     DragonCheer,
     Encore,
     Endure,
     FlashFire,
     Fling,
     Flinch,
+    Fly,
     FocusEnergy,
     GastroAcid,
     Gem,

@@ -13,6 +13,7 @@ use ps_data::{Move, MoveCategory, MultiHit, SecondaryEffect};
 
 use super::{AttackHooks, MoveHooks, attack_hooks, hooks, struggle};
 use crate::battle::Battle;
+use crate::bounced_move::Bounced;
 use crate::{AbilityId, BoostStat, Effect, MoveId, MoveTarget, PokemonId, StepError, TypeName};
 
 /// A move the engine can use: its data, and what it does beyond that.
@@ -71,6 +72,9 @@ pub(crate) struct Usable {
     /// up, as Round does (`prioritized.rs`). The `move` line names it, and Pressure takes
     /// its PP.
     pub source: Option<MoveId>,
+    /// Whether Magic Bounce sent it back, and with what priority: Showdown's
+    /// `hasBounced`, so it isn't sent back again (`bounced_move.rs`).
+    pub bounced: Option<Bounced>,
     /// Side effects its own `onPrepareHit` added to its data's, as Fling's adds a burn
     /// for a Flame Orb (`moves/fling.rs`). They're rolled after every other
     /// (`side_effects.rs`).
@@ -230,6 +234,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         parental_bond: false,
         allies: Vec::new(),
         source: None,
+        bounced: None,
         added_secondaries: Vec::new(),
         // Clangorous Soul makes its own changes, in its code.
         boosts: if super::clangoroussoul::is(id) {
