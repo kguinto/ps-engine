@@ -49,6 +49,8 @@ use super::PartiallyTrapped;
 use super::PerishSong;
 use super::PhantomForce;
 use super::Protect;
+use super::Roost;
+use super::SmackDown;
 use super::SpikyShield;
 use super::Stall;
 #[cfg(doc)]
@@ -97,6 +99,8 @@ use crate::moves::lockon;
 use crate::moves::magnetrise;
 use crate::moves::perishsong;
 use crate::moves::protect;
+use crate::moves::roost;
+use crate::moves::smackdown;
 use crate::moves::spikyshield;
 use crate::moves::stockpile;
 use crate::moves::substitute;
@@ -205,6 +209,10 @@ pub enum Volatile {
     SolarBlade(Charging),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
+    /// It used Roost, and isn't a Flying type for the rest of the turn.
+    Roost(Roost),
+    /// It was brought down by Smack Down, and is on the ground while it stays in.
+    SmackDown(SmackDown),
     /// It used Spiky Shield: moves that Protect blocks don't reach it this turn, and one
     /// that touches it hurts its user.
     SpikyShield(SpikyShield),
@@ -330,6 +338,8 @@ impl Volatile {
             | Self::KingsShield(_)
             | Self::Protect(_)
             | Self::SpikyShield(_) => &protect::CONDITION,
+            Self::Roost(_) => &roost::CONDITION,
+            Self::SmackDown(_) => &smackdown::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Stockpile(_) => &stockpile::CONDITION,
             Self::Substitute(_) => &substitute::CONDITION,
@@ -373,7 +383,43 @@ mod tests {
     use crate::{PokemonId, Position};
 
     #[test]
-    #[allow(clippy::too_many_lines, reason = "a list with every kind of volatile")]
+    fn residual_ids_are_showdowns_and_saved_as_such() {
+        for volatile in [
+            Volatile::Curse(Curse {}),
+            Volatile::DestinyBond(DestinyBond {}),
+            Volatile::LeechSeed(LeechSeed {
+                source_slot: Position::new(crate::SideId::P2, crate::Slot::B),
+            }),
+            Volatile::Stockpile(Stockpile {
+                layers: 2,
+                def: -2,
+                spd: -1,
+            }),
+            Volatile::Yawn(Yawn {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 0,
+                },
+            }),
+        ] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+    }
+
+    #[test]
+    fn grounding_ids_are_showdowns_and_saved_as_such() {
+        for volatile in [Volatile::Roost(Roost {}), Volatile::SmackDown(SmackDown {})] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+    }
+
+    #[test]
     fn ids_are_showdowns_and_saved_as_such() {
         let lock = MoveId::new("closecombat").unwrap();
         for volatile in [
@@ -393,22 +439,6 @@ mod tests {
             Volatile::Flinch(Flinch {}),
             Volatile::FocusEnergy(FocusEnergy {}),
             Volatile::Uproar(Uproar {}),
-            Volatile::Curse(Curse {}),
-            Volatile::DestinyBond(DestinyBond {}),
-            Volatile::LeechSeed(LeechSeed {
-                source_slot: Position::new(crate::SideId::P2, crate::Slot::B),
-            }),
-            Volatile::Stockpile(Stockpile {
-                layers: 2,
-                def: -2,
-                spd: -1,
-            }),
-            Volatile::Yawn(Yawn {
-                source: PokemonId {
-                    side: crate::SideId::P2,
-                    index: 0,
-                },
-            }),
             Volatile::Encore(Encore { move_id: lock }),
             Volatile::LockedMove(LockedMove {
                 move_id: lock,

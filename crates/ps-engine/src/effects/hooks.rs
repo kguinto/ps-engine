@@ -6,8 +6,8 @@
 use super::{
     AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, BasePower,
     ChangeBoost, Damage, DamagingHit, DisableMove, Eat, EatItem, End, HitReaction, Hook, LockMove,
-    ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat, Residual, TakeItem, TrapPokemon,
-    TryBoost, TryEatItem, TryHeal, WeatherHook,
+    ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat, Residual, TakeItem, Trap,
+    TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
 };
 use crate::TypeName;
 use crate::status_guards::Guard;
@@ -207,13 +207,15 @@ pub(crate) struct Hooks {
     pub foe_disable_move: Option<DisableMove>,
     /// Whether its holder can switch out is worked out as the turn starts: Showdown's
     /// `onTrapPokemon`, run by the event runner (`trap_pokemon.rs`).
-    pub trap_pokemon: Option<TrapPokemon>,
+    pub trap_pokemon: Option<Trap>,
+    /// Whether its holder might be trapped, as its player is told, is worked out as the
+    /// turn starts: Showdown's `onMaybeTrapPokemon`, as Shed Shell has (`trap_pokemon.rs`).
+    pub maybe_trap_pokemon: Option<Trap>,
     /// Whether a foe can switch out is worked out as the turn starts: Showdown's
     /// `onFoeTrapPokemon`, as Shadow Tag has (`trap_pokemon.rs`).
     pub foe_trap_pokemon: Option<TrapPokemon>,
     /// Whether a foe might be trapped, as its player is told, is worked out as the turn
     /// starts: Showdown's `onFoeMaybeTrapPokemon`, as Shadow Tag has (`trap_pokemon.rs`).
-    /// No ported effect has an `onMaybeTrapPokemon` of its own.
     pub foe_maybe_trap_pokemon: Option<TrapPokemon>,
     /// What its holder is locked into, asked as the turn's choices are made and as a move
     /// is used: Showdown's `onLockMove`, run by the event runner (`options/lock.rs`).
@@ -432,6 +434,7 @@ impl Hooks {
         disable_move: None,
         foe_disable_move: None,
         trap_pokemon: None,
+        maybe_trap_pokemon: None,
         foe_trap_pokemon: None,
         foe_maybe_trap_pokemon: None,
         lock_move: None,
