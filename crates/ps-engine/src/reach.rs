@@ -4,11 +4,11 @@
 //!
 //! The move gets ready to hit first (`prepare_hit.rs`), then a move aimed at the field or
 //! a side reaches everyone it's aimed at, once a move aimed at a side has asked the
-//! `TryHitSide` event (`try_hit_side.rs`), unless that stopped it, and any other reaches those that pass the steps
-//! of a hit (`hit_steps.rs`). An attack then hits them (`attack.rs`), or a status move
-//! acts on them (`status_move.rs`). How the move went is kept as it gets as far as it
-//! will (`move_result.rs`): one that reached nobody failed, unless only Protect stopped
-//! it; an attack worked if a hit affected a target.
+//! `TryHitSide` event (`try_hit_side.rs`), unless that stopped it, and any other reaches
+//! those that pass the steps of a hit (`hit_steps.rs`). An attack then hits them
+//! (`attack.rs`), or a status move acts on them (`status_move.rs`). How the move went is
+//! kept as it gets as far as it will (`move_result.rs`): one that reached nobody failed,
+//! unless only Protect stopped it; an attack worked if a hit affected a target.
 
 use ps_data::MoveCategory;
 

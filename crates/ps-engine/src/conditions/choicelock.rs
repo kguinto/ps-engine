@@ -3,10 +3,11 @@
 //!
 //! Using a move with a Choice item starts it, as Showdown's `onModifyMove` for the item
 //! does (`use_move.rs`). Showdown's lock refuses to start for a move that was bounced
-//! back, as by Magic Bounce (`bounced_move.rs`), or Snatched, which isn't ported. As each turn starts, every other move is
-//! disabled, and the lock ends if the item isn't a Choice item any more or the Pokémon
-//! doesn't know the move: Showdown's `onDisableMove`, in the `DisableMove` event
-//! (`disable_move.rs`). It lasts until then, or until its holder leaves the field.
+//! back, as by Magic Bounce (`bounced_move.rs`), or Snatched, which isn't ported. As each
+//! turn starts, every other move is disabled, and the lock ends if the item isn't a
+//! Choice item any more or the Pokémon doesn't know the move: Showdown's
+//! `onDisableMove`, in the `DisableMove` event (`disable_move.rs`). It lasts until then,
+//! or until its holder leaves the field.
 //!
 //! Before its holder moves, the lock ends, silently, if the item isn't a Choice item any
 //! more: Showdown's `onBeforeMove`, at priority 0, last of the handlers there
