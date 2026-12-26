@@ -354,6 +354,16 @@ mod tests {
     use crate::{PokemonId, Position};
 
     #[test]
+    fn grounding_ids_are_showdowns_and_saved_as_such() {
+        for volatile in [Volatile::Roost(Roost {}), Volatile::SmackDown(SmackDown {})] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+    }
+
+    #[test]
     fn ids_are_showdowns_and_saved_as_such() {
         let lock = MoveId::new("closecombat").unwrap();
         for volatile in [
@@ -395,8 +405,6 @@ mod tests {
             Volatile::PerishSong(PerishSong {}),
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
-            Volatile::Roost(Roost {}),
-            Volatile::SmackDown(SmackDown {}),
             Volatile::BanefulBunker(BanefulBunker {}),
             Volatile::KingsShield(KingsShield {}),
             Volatile::SpikyShield(SpikyShield {}),
