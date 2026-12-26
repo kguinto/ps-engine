@@ -26,8 +26,8 @@
 //! substitute ends it silently as it starts (`moves/substitute.rs`). Baton Pass passes it
 //! on, as Showdown's has no `noCopy`, still naming the move's user.
 //!
-//! Showdown asks `hasItem` for the Binding Band, which nothing that makes an item do
-//! nothing (Klutz, Embargo, Magic Room) can change, as none is ported.
+//! Showdown asks `hasItem` for the Binding Band, so it does nothing while its holder
+//! ignores its item, as under Klutz or Magic Room (`ignored_items.rs`).
 //!
 //! It also holds the state struct [`PartiallyTrapped`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.

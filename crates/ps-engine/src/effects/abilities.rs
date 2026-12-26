@@ -145,6 +145,7 @@ mod sandspit;
 mod sandstream;
 mod sandveil;
 mod scrappy;
+mod screencleaner;
 mod seedsower;
 mod shadowtag;
 mod sharpness;
@@ -364,6 +365,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sandstream" => sandstream::HOOKS,
         "sandveil" => sandveil::HOOKS,
         "scrappy" => scrappy::HOOKS,
+        "screencleaner" => screencleaner::HOOKS,
         "seedsower" => seedsower::HOOKS,
         "shadowtag" => shadowtag::HOOKS,
         "sharpness" => sharpness::HOOKS,

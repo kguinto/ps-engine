@@ -1,5 +1,5 @@
 //! Infiltrator: its holder's moves get past the target's substitute, and the target
-//! side's Reflect, Light Screen and Safeguard.
+//! side's screens and Safeguard.
 //!
 //! Its `onModifyMove`, at priority 0, run by the event runner just before the move's line
 //! (`modify_move.rs`), marks the move being used as one that `infiltrates`
