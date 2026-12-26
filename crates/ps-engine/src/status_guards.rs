@@ -5,12 +5,16 @@
 //! Each asks, as Showdown's `findEventHandlers` finds them: the effects of the Pokémon it
 //! would start on (`onSetStatus`, `onTryAddVolatile`: [`Hooks::set_status`],
 //! [`Hooks::try_add_volatile`]), those of that Pokémon and its allies for allies
-//! (`onAllySetStatus`, `onAllyTryAddVolatile`), the conditions on its side, such as
+//! (`onAllySetStatus`, `onAllyTryAddVolatile`), those of everyone on the field with HP
+//! left for anyone (`onAnySetStatus`, [`Hooks::any_set_status`]), as Uproar's condition
+//! keeps everyone awake (`moves/uproar.rs`), the conditions on its side, such as
 //! Safeguard (`moves/safeguard.rs`), and the field's, such as Electric and Misty Terrain
-//! (`conditions/terrain.rs`). No effect in Champions has an `onFoe…`, `onAny…` or `onSource…`
-//! handler for either, so they aren't asked. None has a priority, so they go by their
-//! holders' recorded speed: a side and the field have none, so they come after every
-//! Pokémon, the terrain first, with its sub-order of 0, then a side's condition, with 4.
+//! (`conditions/terrain.rs`). No effect in Champions has an `onFoe…` or `onSource…`
+//! handler for either, nor an `onAnyTryAddVolatile`, so they aren't asked. None has a
+//! priority, so they go by their holders' recorded speed: a side and the field have
+//! none, so they come after every Pokémon, the terrain first, with its sub-order of 0,
+//! then a side's condition, with 4. So Uproar says a Pokémon can't fall asleep before
+//! Electric Terrain would.
 //! The first that refuses ends the event, as Showdown's `runEvent` stops at the first
 //! `false` or `null`. Each says why only for some causes, written beside it, and refuses
 //! either loudly or quietly ([`Refusal`]), which decides whether a move that tried says
@@ -168,9 +172,25 @@ impl Battle<'_> {
             };
             guard.map(|guard| (0, guard))
         };
+        let any_hook = move |hooks: &Hooks| {
+            hooks
+                .any_set_status
+                .filter(|_| status)
+                .map(|guard| (0, guard))
+        };
         let mut found = event_runner::on_pokemon(self, target, own, hook);
         for holder in self.allies_and_self(target) {
             found.extend(event_runner::on_pokemon(self, holder, ally, ally_hook));
+        }
+        for (_, holder) in self.state.active() {
+            if self.state.pokemon(holder).hp() > 0 {
+                found.extend(event_runner::on_pokemon(
+                    self,
+                    holder,
+                    Handler::AnySetStatus,
+                    any_hook,
+                ));
+            }
         }
         found.extend(event_runner::on_side(&self.state, target.side, own, hook));
         found.extend(event_runner::on_field(&self.state, own, hook));

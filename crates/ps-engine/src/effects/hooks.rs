@@ -239,6 +239,9 @@ pub(crate) struct Hooks {
     /// A status is about to start on its holder or an ally: Showdown's
     /// `onAllySetStatus` (`status_guards.rs`).
     pub ally_set_status: Option<Guard>,
+    /// A status is about to start on anyone on the field: Showdown's `onAnySetStatus`, as
+    /// Uproar's condition has (`status_guards.rs`).
+    pub any_set_status: Option<Guard>,
     /// A status has just started on its holder: Showdown's `onAfterSetStatus`
     /// (`after_set_status.rs`).
     pub after_set_status: Option<crate::after_set_status::AfterSetStatus>,
@@ -430,6 +433,7 @@ impl Hooks {
         drag_out: None,
         set_status: None,
         ally_set_status: None,
+        any_set_status: None,
         try_add_volatile: None,
         ally_try_add_volatile: None,
         modify_secondaries: None,

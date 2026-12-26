@@ -11,7 +11,7 @@
 //! The event runner (`event_runner.rs`) collects the handlers as Showdown's
 //! `findEventHandlers` does: the Pokémon's own `onLockMove` (its status, conditions and
 //! slot's conditions), its side's conditions' and the field's. Only conditions on a
-//! Pokémon answer in Champions, `mustrecharge` and `twoturnmove`
+//! Pokémon answer in Champions, such as `mustrecharge` and `twoturnmove`
 //! (`recharge.rs`, `two_turn.rs`); no ability or item has an `onLockMove`, and no effect
 //! has an `onAllyLockMove`, `onFoeLockMove`, `onSourceLockMove` or `onAnyLockMove`, so
 //! they aren't asked. That keeps the event to the state alone, so a request can ask it.

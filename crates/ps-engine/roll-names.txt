@@ -99,6 +99,7 @@ t3:p1a:fakeout:p2a:secondaries-order
 
 # Conditions
 t3:p1a:par:stopped
+t3:p1a:attract:stopped
 t3:p1a:frz:thaw
 t3:p1a:confusion:turns
 t3:p1a:partiallytrapped:turns
@@ -110,6 +111,7 @@ t3:p1a:protect:works
 # Abilities and items
 t3:p2a:effectspore:p1a:result
 t3:p2a:flamebody:p1a:activates
+t3:p2a:cutecharm:p1a:activates
 t3:p1a:healer:p1b:activates
 t3:p1a:shedskin:activates
 t3:p1a:forewarn:move

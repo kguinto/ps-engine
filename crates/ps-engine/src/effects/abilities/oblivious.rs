@@ -3,31 +3,46 @@
 //!
 //! Taunt, Attract and Captivate do nothing to its holder: `-immune|p1a: Slowbro|[from]
 //! ability: Oblivious`, and the move goes no further at it (Showdown's `onTryHit`, run by
-//! the event runner, `try_hit.rs`). A holder that's taunted anyway is cured at the next
-//! check for waiting effects (`onUpdate`): `-activate|p1a: Slowbro|ability: Oblivious`,
-//! then Taunt's own end line. Intimidate's drop is taken out and the ability says so
-//! (`blocks_intimidate`).
-//!
-//! Its handlers for infatuation, Showdown's `attract` condition, have nothing to do: the
-//! cure at `onUpdate`, and its immunity to it (`onImmunity`), which Attract and Cute
-//! Charm ask. Neither is ported, so nothing can infatuate a Pokémon, and Attract and
-//! Captivate stop the battle before they reach their target.
+//! the event runner, `try_hit.rs`). Infatuation from anything else, such as Cute Charm,
+//! doesn't start on its holder, silently (`onImmunity`, `status_immunity.rs`). A holder
+//! that's infatuated or taunted anyway, as when it gains the ability, is cured at the
+//! next check for waiting effects (`onUpdate`): `-activate|p1a: Slowbro|ability:
+//! Oblivious`, then infatuation's own `-end|p1a: Slowbro|Attract|[silent]` and
+//! `-end|p1a: Slowbro|move: Attract|[from] ability: Oblivious`, then the same for Taunt,
+//! whose own end line is all it says. Intimidate's drop is taken out and the ability
+//! says so (`blocks_intimidate`).
 
 use crate::conditions::At;
 use crate::effects::{Hook, Hooks, TryBoost};
+use crate::status_immunity::{Immunity, ImmunityTo};
 use crate::try_hit::TryHit;
-use crate::{AbilityId, Arg, Effect, LineKind};
+use crate::{AbilityId, Arg, Effect, LineKind, MoveId};
 
 pub(super) const HOOKS: Hooks = Hooks {
     update: Some(Hook {
         priority: 0,
         run: |battle, holder| {
+            if battle.state.pokemon(holder).volatiles().contains("attract") {
+                battle.add_activate(holder, Arg::Effect(oblivious()));
+                battle.end_condition(At::Volatile(holder, "attract"));
+                let attract = Effect::Move(MoveId::new("attract").expect("a move"));
+                let args = vec![
+                    battle.pokemon_arg(holder),
+                    Arg::Effect(attract),
+                    Arg::from_effect(oblivious()),
+                ];
+                battle.add(LineKind::VolatileEnd, args);
+            }
             if battle.state.pokemon(holder).volatiles().contains("taunt") {
                 battle.add_activate(holder, Arg::Effect(oblivious()));
                 battle.end_condition(At::Volatile(holder, "taunt"));
             }
             Ok(())
         },
+    }),
+    immunity: Some(Immunity {
+        priority: 0,
+        run: |_, _, _, to| to == ImmunityTo::Attract,
     }),
     try_hit: Some(TryHit {
         priority: 0,

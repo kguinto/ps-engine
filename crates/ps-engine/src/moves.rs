@@ -3,7 +3,8 @@
 //! Most status moves have no code of their own in Showdown: what they do is all in their
 //! data, such as Swords Dance's `boosts` or Recover's `heal`. The engine uses any of
 //! those whose data asks only for what it has: raising and lowering stats, healing the
-//! user, giving a status, as Thunder Wave, Toxic and Spore do, and forcing the target
+//! user, giving a status, as Thunder Wave, Toxic and Spore do, confusing the target, as
+//! Confuse Ray does, and forcing the target
 //! out, as Roar does, aimed at one Pokémon. Those that don't force anyone out can also
 //! be aimed at more than one, as Sweet Scent is at both foes (`status_move.rs`). Powder
 //! moves such as Spore don't affect Grass types (`hit_steps.rs`). A move with code of
@@ -38,6 +39,7 @@ mod acrobatics;
 mod acupressure;
 mod assurance;
 mod attack_hooks;
+pub(crate) mod attract;
 mod aurawheel;
 pub(crate) mod auroraveil;
 mod avalanche;
@@ -79,6 +81,7 @@ mod finalgambit;
 mod flail;
 pub(crate) mod fling;
 mod flyingpress;
+pub(crate) mod focusenergy;
 mod freezedry;
 pub(crate) mod futuresight;
 pub(crate) mod gastroacid;
@@ -169,6 +172,7 @@ mod trick;
 mod trickortreat;
 pub(crate) mod trickroom;
 mod tripleaxel;
+pub(crate) mod uproar;
 mod usable;
 mod venoshock;
 mod watershuriken;
@@ -223,6 +227,7 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "acupressure" => acupressure::HOOKS,
+        "attract" => attract::HOOKS,
         "auroraveil" => auroraveil::HOOKS,
         "batonpass" => batonpass::HOOKS,
         "bellydrum" => bellydrum::HOOKS,
@@ -232,6 +237,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "doodle" => doodle::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
+        "focusenergy" => focusenergy::HOOKS,
         "entrainment" => entrainment::HOOKS,
         "gastroacid" => gastroacid::HOOKS,
         "gravity" => gravity::HOOKS,
@@ -375,6 +381,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,
+        "uproar" => uproar::HOOKS,
         "watershuriken" => watershuriken::HOOKS,
         "weatherball" => weatherball::HOOKS,
         // Moves whose only code is their own handler for an event (`events`), such as
@@ -416,6 +423,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
     }
     match id.as_str() {
         "block" | "meanlook" => &meanlook::EVENTS,
+        "attract" => &attract::MOVE_EVENTS,
         "aurawheel" => &aurawheel::EVENTS,
         "barbbarrage" | "venoshock" => &venoshock::EVENTS,
         "beatup" => &beatup::EVENTS,

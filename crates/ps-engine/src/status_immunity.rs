@@ -6,7 +6,10 @@
 //! the status, plain poison for toxic, and as a sandstorm is about to hurt a Pokémon
 //! (`spreadDamage`, `conditions/weather.rs`), with the weather, and as Effect Spore is
 //! about to act on an attacker (`effects/abilities/effectspore.rs`), with powder, which
-//! Overcoat makes its holder immune to. The types' immunity,
+//! Overcoat makes its holder immune to. It asks it too as infatuation is about to start
+//! (`moves/attract.rs`), with `attract`, which Oblivious makes its holder immune to; it
+//! asks it of no other condition, as no other effect in Champions makes anyone immune to
+//! one. The types' immunity,
 //! which Showdown checks first, stays with each caller (`type_chart.rs`), and only if
 //! the Pokémon's types don't make it immune is the event asked. Its handlers
 //! (Showdown's `onImmunity`) come from the Pokémon's own effects, its side's conditions
@@ -40,6 +43,9 @@ pub(crate) enum ImmunityTo {
     Sandstorm,
     /// Powder, as Effect Spore asks of the Pokémon that touched its holder.
     Powder,
+    /// Infatuation about to start (`moves/attract.rs`), which Oblivious makes its holder
+    /// immune to.
+    Attract,
 }
 
 /// Whether an effect makes its holder immune, and its priority: higher goes first.

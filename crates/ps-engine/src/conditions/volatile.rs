@@ -5,18 +5,18 @@
 //! ([`StartOrder`]), and keeps a Pokémon's in the order they started. Only the
 //! conditions the engine plays are named here, in [`Volatile`], which ties them together. What
 //! each does, and its state's struct, are in the file of the move or effect that makes it,
-//! or in its own under `conditions/` if several make it.
+//! or in its own under `conditions/` if several make it. Here each variant is tied to its
+//! hook tables; its id and the effect the log names it by are in `volatile_ids.rs`.
 
 use serde::{Deserialize, Serialize};
 
+use super::Attract;
 use super::Bounce;
 use super::Charge;
 use super::Charging;
 use super::ChillyReception;
 use super::ChoiceLock;
 use super::ConditionHooks;
-use super::ConditionKind;
-use super::ConditionState;
 use super::Confusion;
 use super::Counter;
 use super::Dig;
@@ -28,6 +28,7 @@ use super::FlashFire;
 use super::Flinch;
 use super::Fling;
 use super::Fly;
+use super::FocusEnergy;
 use super::GastroAcid;
 use super::Gem;
 use super::HelpingHand;
@@ -52,6 +53,7 @@ use super::Trapped;
 use super::Trapper;
 use super::TwoTurnMove;
 use super::Unburden;
+use super::Uproar;
 use super::choicelock;
 use super::confusion;
 use super::flinch;
@@ -61,6 +63,7 @@ use super::partiallytrapped;
 use super::stall;
 use super::trapped;
 use crate::effects::Hooks;
+use crate::moves::attract;
 use crate::moves::charge;
 use crate::moves::chillyreception;
 use crate::moves::counter;
@@ -68,6 +71,7 @@ use crate::moves::disable;
 use crate::moves::dragoncheer;
 use crate::moves::endure;
 use crate::moves::fling;
+use crate::moves::focusenergy;
 use crate::moves::gastroacid;
 use crate::moves::helpinghand;
 use crate::moves::imprison;
@@ -80,14 +84,15 @@ use crate::moves::substitute;
 use crate::moves::taunt;
 use crate::moves::throatchop;
 use crate::moves::torment;
-use crate::{
-    AbilityId, ConditionId, Effect, MoveId, effects, recharge, semi_invulnerable, two_turn,
-};
+use crate::moves::uproar;
+use crate::{effects, recharge, semi_invulnerable, two_turn};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
 pub enum Volatile {
+    /// It's infatuated, and may not move for love of the Pokémon that infatuated it.
+    Attract(Attract),
     /// It's in the air in the middle of Bounce, and most moves miss it.
     Bounce(Bounce),
     /// Charge, which doubles its holder's next Electric move.
@@ -121,6 +126,8 @@ pub enum Volatile {
     Flinch(Flinch),
     /// It's in the air in the middle of Fly, and most moves miss it.
     Fly(Fly),
+    /// Focus Energy, which raises its holder's critical-hit stage.
+    FocusEnergy(FocusEnergy),
     /// Gastro Acid, which suppresses its holder's ability.
     GastroAcid(GastroAcid),
     /// It used up a gem, which makes its attacks stronger this turn.
@@ -182,12 +189,15 @@ pub enum Volatile {
     /// It has lost its item since Unburden came in, which doubles its Speed while it
     /// holds nothing.
     Unburden(Unburden),
+    /// It's making an uproar, locked into Uproar, and nobody can fall asleep.
+    Uproar(Uproar),
 }
 
 impl Volatile {
     /// What it does at the moments the event runner runs (`event_runner.rs`).
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
+            Self::Attract(_) => &attract::EVENTS,
             Self::Bounce(_) | Self::Fly(_) => &semi_invulnerable::IN_THE_AIR_EVENTS,
             Self::Charge(_) => &charge::EVENTS,
             Self::ChillyReception(_) => &chillyreception::EVENTS,
@@ -219,12 +229,14 @@ impl Volatile {
             Self::Trapped(_) => &trapped::TRAPPED_EVENTS,
             Self::TwoTurnMove(_) => &two_turn::EVENTS,
             Self::Unburden(_) => &effects::UNBURDEN_EVENTS,
+            Self::Uproar(_) => &uproar::EVENTS,
             _ => &Hooks::NONE,
         }
     }
 
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
+            Self::Attract(_) => &attract::CONDITION,
             Self::Bounce(_)
             | Self::Dig(_)
             | Self::Dive(_)
@@ -246,6 +258,7 @@ impl Volatile {
             Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
             Self::Fling(_) => &fling::CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
+            Self::FocusEnergy(_) => &focusenergy::CONDITION,
             Self::GastroAcid(_) => &gastroacid::CONDITION,
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
@@ -267,182 +280,16 @@ impl Volatile {
             Self::Trapper(_) => &trapped::TRAPPER,
             Self::TwoTurnMove(_) => &two_turn::CONDITION,
             Self::Unburden(_) => &effects::UNBURDEN_CONDITION,
+            Self::Uproar(_) => &uproar::CONDITION,
         }
     }
 }
-
-impl ConditionKind for Volatile {
-    fn id(&self) -> &'static str {
-        match self {
-            Self::Bounce(_) => "bounce",
-            Self::Charge(_) => "charge",
-            Self::ChillyReception(_) => "chillyreception",
-            Self::ChoiceLock(_) => "choicelock",
-            Self::Confusion(_) => "confusion",
-            Self::Counter(_) => "counter",
-            Self::Dig(_) => "dig",
-            Self::Dive(_) => "dive",
-            Self::Disable(_) => "disable",
-            Self::DragonCheer(_) => "dragoncheer",
-            Self::ElectroShot(_) => "electroshot",
-            Self::Endure(_) => "endure",
-            Self::FlashFire(_) => "flashfire",
-            Self::Fling(_) => "fling",
-            Self::Flinch(_) => "flinch",
-            Self::Fly(_) => "fly",
-            Self::GastroAcid(_) => "gastroacid",
-            Self::Gem(_) => "gem",
-            Self::HelpingHand(_) => "helpinghand",
-            Self::Imprison(_) => "imprison",
-            Self::Metronome(_) => "metronome",
-            Self::MeteorBeam(_) => "meteorbeam",
-            Self::Ingrain(_) => "ingrain",
-            Self::LockOn(_) => "lockon",
-            Self::PartiallyTrapped(_) => "partiallytrapped",
-            Self::MagnetRise(_) => "magnetrise",
-            Self::MirrorCoat(_) => "mirrorcoat",
-            Self::MustRecharge(_) => "mustrecharge",
-            Self::PerishSong(_) => "perishsong",
-            Self::PhantomForce(_) => "phantomforce",
-            Self::SkyAttack(_) => "skyattack",
-            Self::SolarBeam(_) => "solarbeam",
-            Self::SolarBlade(_) => "solarblade",
-            Self::Protect(_) => "protect",
-            Self::Stall(_) => "stall",
-            Self::Substitute(_) => "substitute",
-            Self::Taunt(_) => "taunt",
-            Self::Torment(_) => "torment",
-            Self::ThroatChop(_) => "throatchop",
-            Self::Trapped(_) => "trapped",
-            Self::Trapper(_) => "trapper",
-            Self::TwoTurnMove(_) => "twoturnmove",
-            Self::Unburden(_) => "unburden",
-        }
-    }
-
-    fn effect(&self) -> Effect {
-        match self {
-            Self::FlashFire(_) | Self::Unburden(_) => {
-                Effect::Ability(AbilityId::new(self.id()).expect("an ability's condition's id"))
-            }
-            Self::ChoiceLock(_)
-            | Self::Confusion(_)
-            | Self::Flinch(_)
-            | Self::Gem(_)
-            | Self::MustRecharge(_)
-            | Self::PartiallyTrapped(_)
-            | Self::Stall(_)
-            | Self::Trapped(_)
-            | Self::Trapper(_)
-            | Self::TwoTurnMove(_) => {
-                Effect::Condition(ConditionId::new(self.id()).expect("a shared condition's id"))
-            }
-            Self::Bounce(_)
-            | Self::Charge(_)
-            | Self::ChillyReception(_)
-            | Self::Counter(_)
-            | Self::Dig(_)
-            | Self::Disable(_)
-            | Self::Dive(_)
-            | Self::DragonCheer(_)
-            | Self::ElectroShot(_)
-            | Self::Endure(_)
-            | Self::Fling(_)
-            | Self::Fly(_)
-            | Self::GastroAcid(_)
-            | Self::HelpingHand(_)
-            | Self::Imprison(_)
-            | Self::Ingrain(_)
-            | Self::LockOn(_)
-            | Self::MagnetRise(_)
-            | Self::MeteorBeam(_)
-            | Self::MirrorCoat(_)
-            | Self::PerishSong(_)
-            | Self::PhantomForce(_)
-            | Self::Protect(_)
-            | Self::SkyAttack(_)
-            | Self::SolarBeam(_)
-            | Self::SolarBlade(_)
-            | Self::Substitute(_)
-            | Self::Taunt(_)
-            | Self::ThroatChop(_)
-            | Self::Torment(_) => {
-                Effect::Move(MoveId::new(self.id()).expect("a move's condition's id"))
-            }
-            // Showdown's `metronome` condition is the item's, not the move's.
-            Self::Metronome(_) => Effect::Item(metronome::item()),
-        }
-    }
-
-    fn shown_as(&self) -> Effect {
-        match self {
-            Self::PartiallyTrapped(state) => Effect::Move(state.by_move),
-            _ => self.effect(),
-        }
-    }
-}
-
-/// Finds each condition's own state among a Pokémon's, by its type: the variant of
-/// [`Volatile`] with the same name holds it.
-macro_rules! states {
-    ($($name:ident),* $(,)?) => {
-        $(
-            impl ConditionState for $name {
-                type Kind = Volatile;
-
-                fn of(condition: &Volatile) -> Option<&Self> {
-                    match condition {
-                        Volatile::$name(state) => Some(state),
-                        _ => None,
-                    }
-                }
-            }
-        )*
-    };
-}
-
-states!(
-    Bounce,
-    Charge,
-    ChillyReception,
-    ChoiceLock,
-    Confusion,
-    Dig,
-    Disable,
-    Dive,
-    DragonCheer,
-    Endure,
-    FlashFire,
-    Fling,
-    Flinch,
-    Fly,
-    GastroAcid,
-    Gem,
-    HelpingHand,
-    Imprison,
-    Ingrain,
-    LockOn,
-    MagnetRise,
-    Metronome,
-    MustRecharge,
-    PartiallyTrapped,
-    PerishSong,
-    PhantomForce,
-    Protect,
-    Stall,
-    Substitute,
-    Taunt,
-    ThroatChop,
-    Torment,
-    Trapped,
-    Trapper,
-    TwoTurnMove,
-    Unburden,
-);
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::MoveId;
+    use crate::conditions::ConditionKind;
     use crate::{PokemonId, Position};
 
     #[test]
@@ -463,6 +310,14 @@ mod tests {
                 item: crate::ItemId::new("kingsrock").unwrap(),
             }),
             Volatile::Flinch(Flinch {}),
+            Volatile::FocusEnergy(FocusEnergy {}),
+            Volatile::Uproar(Uproar {}),
+            Volatile::Attract(Attract {
+                source: PokemonId {
+                    side: crate::SideId::P2,
+                    index: 1,
+                },
+            }),
             Volatile::GastroAcid(GastroAcid {}),
             Volatile::Gem(Gem {}),
             Volatile::HelpingHand(HelpingHand::default()),
