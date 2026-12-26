@@ -4,8 +4,9 @@
 //! Each one's `onTry` runs once its targets are known (`move_checks.rs`), and fails the
 //! move, `-fail|p1a: Absol` and `[still]`, if the target has no move still to come: it
 //! has moved already, switched in this turn, or is to recharge, which Showdown chooses
-//! as its Recharge move, a status move. Sucker Punch also fails against a status move,
-//! other than Me First, which Champions doesn't have. Upper Hand also fails unless the
+//! as its Recharge move, a status move. Sucker Punch also fails against a status move
+//! (Showdown's exception for Me First is left out: Champions doesn't have it). Upper
+//! Hand also fails unless the
 //! move is an attack with raised priority: the priority Showdown last worked out for it
 //! as the moves were sorted, so a move made faster by its user's ability, as Gale Wings
 //! does, counts, and the fraction Quick Claw or Quick Draw gives doesn't
@@ -24,8 +25,7 @@ use crate::{MoveId, PokemonId};
 /// status move.
 pub(super) const SUCKER_PUNCH: AttackHooks = AttackHooks {
     try_use_against: Some(|battle, _, target| {
-        let works = queued_move(battle, target)
-            .is_some_and(|id| !is_status(battle, id) || id.as_str() == "mefirst");
+        let works = queued_move(battle, target).is_some_and(|id| !is_status(battle, id));
         (!works).then_some(Refusal::Loud)
     }),
     ..AttackHooks::NONE
