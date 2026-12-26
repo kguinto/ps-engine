@@ -158,6 +158,8 @@ mod pp;
 mod prepare_hit;
 mod prioritized;
 mod priority_charge;
+mod quashed;
+mod queued_move;
 mod reach;
 mod recharge;
 mod replacements;

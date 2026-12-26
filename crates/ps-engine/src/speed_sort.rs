@@ -148,10 +148,14 @@ pub(crate) fn has_tie(items: &[Ranked]) -> bool {
 }
 
 /// Where something goes in an order, as Showdown compares actions and handlers
-/// (`comparePriority`): by priority, then its fraction, then Speed, highest first, then
-/// by sub-order, lowest first. A sort leaves out the parts it doesn't use.
+/// (`comparePriority`): by an action's order, lowest first, then by priority, then its
+/// fraction, then Speed, highest first, then by sub-order, lowest first. A sort leaves
+/// out the parts it doesn't use.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Precedence {
+    /// Showdown's `order` for an action: 200 for a move, and 201 for one Quash sent to
+    /// the back (`quashed.rs`).
+    pub order: Option<u8>,
     pub priority: Option<i8>,
     /// In tenths: Stall's −0.1 is −1.
     pub fraction: Option<i8>,
@@ -163,10 +167,19 @@ impl Precedence {
     /// By Speed alone.
     pub(crate) const fn speed(speed: i32) -> Self {
         Self {
+            order: None,
             priority: None,
             fraction: None,
             speed: Some(speed),
             sub_order: None,
+        }
+    }
+
+    /// With an action's order as well.
+    pub(crate) const fn order(self, order: u8) -> Self {
+        Self {
+            order: Some(order),
+            ..self
         }
     }
 
@@ -199,12 +212,14 @@ impl Ord for Precedence {
     fn cmp(&self, other: &Self) -> Ordering {
         // A sort fills in the same parts for everything in it, so `None` never meets
         // `Some`.
-        (other.priority, other.fraction, other.speed, self.sub_order).cmp(&(
-            self.priority,
-            self.fraction,
-            self.speed,
-            other.sub_order,
-        ))
+        self.order.cmp(&other.order).then_with(|| {
+            (other.priority, other.fraction, other.speed, self.sub_order).cmp(&(
+                self.priority,
+                self.fraction,
+                self.speed,
+                other.sub_order,
+            ))
+        })
     }
 }
 

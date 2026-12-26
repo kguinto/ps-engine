@@ -16,7 +16,9 @@
 //! (`self_switch.rs`). A ported move can also act before any move is used in the turn
 //! (`priority_charge.rs`), say something as its user goes to use it, use another move
 //! from inside itself, as Sleep Talk does (`called_move.rs`), move up another Pokémon's
-//! action, as Round does, or add one, as Instruct does (`prioritized.rs`), and be usable while asleep, as Snore is
+//! action, as Round does, or add one, as Instruct does (`prioritized.rs`), send one to the
+//! back of the turn, as Quash does (`quashed.rs`), read a target's move still to come, as
+//! Sucker Punch does (`queued_move.rs`), and be usable while asleep, as Snore is
 //! (`conditions/sleep.rs`). Attacks with no
 //! code are used if they hit one Pokémon or everyone next to their user, once or 2 to 5
 //! times, with nothing more than damage, draining, recoil, changes to the user's stats,
@@ -37,6 +39,8 @@
 
 mod acrobatics;
 mod acupressure;
+mod afteryou;
+mod aim;
 mod assurance;
 mod attack_hooks;
 pub(crate) mod attract;
@@ -109,6 +113,7 @@ mod lashout;
 mod lastresort;
 mod lastrespects;
 pub(crate) mod lightscreen;
+mod listed_boosts;
 pub(crate) mod lockon;
 mod lowkick;
 pub(crate) mod magicroom;
@@ -125,6 +130,7 @@ mod pollenpuff;
 mod poltergeist;
 pub(crate) mod protect;
 mod psychup;
+mod quash;
 mod ragefist;
 mod ragingbull;
 mod rampage;
@@ -157,6 +163,7 @@ mod strengthsap;
 pub(crate) mod struggle;
 mod stuffcheeks;
 pub(crate) mod substitute;
+mod suckerpunch;
 mod superfang;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
@@ -185,15 +192,15 @@ pub(crate) mod wonderroom;
 mod worryseed;
 mod yawn;
 
+pub(crate) use aim::{needs_target, target_type, valid_target};
 pub(crate) use attack_hooks::{AttackHooks, Instead};
+pub(crate) use listed_boosts::{boosts, changes};
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
-
-use ps_data::{BoostsTable, Move};
 
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::status_guards::Refusal;
-use crate::{BoostStat, MoveId, MoveTarget, Pokemon, PokemonId, Position, StepError, TypeName};
+use crate::{MoveId, PokemonId, StepError};
 
 /// What a ported move does beyond its data, each called with its user and target.
 #[derive(Clone, Copy)]
@@ -209,26 +216,11 @@ pub(crate) struct MoveHooks {
     pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>,
 }
 
-/// Moves whose data lists the stats they change in an order other than ps-data's.
-/// Showdown changes them in the order it lists them, which the log shows.
-const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
-    (
-        "shellsmash",
-        &[
-            BoostStat::Def,
-            BoostStat::Spd,
-            BoostStat::Atk,
-            BoostStat::Spa,
-            BoostStat::Spe,
-        ],
-    ),
-    ("shiftgear", &[BoostStat::Spe, BoostStat::Atk]),
-];
-
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "acupressure" => acupressure::HOOKS,
+        "afteryou" => afteryou::HOOKS,
         "attract" => attract::HOOKS,
         "auroraveil" => auroraveil::HOOKS,
         "batonpass" => batonpass::HOOKS,
@@ -306,6 +298,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "powerswap" => stageswap::POWER_SWAP,
         "psychicterrain" => terrain::PSYCHIC,
         "psychup" => psychup::HOOKS,
+        "quash" => quash::HOOKS,
         "raindance" => weather::RAIN_DANCE,
         "sunnyday" => weather::SUNNY_DAY,
         "sandstorm" => weather::SANDSTORM,
@@ -377,6 +370,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "steelroller" => steelroller::HOOKS,
         "stompingtantrum" | "temperflare" => stompingtantrum::HOOKS,
         "struggle" => struggle::HOOKS,
+        "suckerpunch" => suckerpunch::SUCKER_PUNCH,
         "superfang" => superfang::HOOKS,
         "terrainpulse" => terrainpulse::HOOKS,
         "thief" => thief::THIEF,
@@ -384,6 +378,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "thunder" => thunder::HOOKS,
         "triattack" => triattack::HOOKS,
         "tripleaxel" => tripleaxel::HOOKS,
+        "upperhand" => suckerpunch::UPPER_HAND,
         "outrage" | "petaldance" | "ragingfury" | "thrash" => rampage::HOOKS,
         "uproar" => uproar::HOOKS,
         "watershuriken" => watershuriken::HOOKS,
@@ -480,107 +475,5 @@ pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
         "shellsidearm" => Some(shellsidearm::prepare_hit),
         "fling" => Some(fling::prepare_hit),
         _ => None,
-    }
-}
-
-/// Who a move is aimed at when its user chooses it. Curse is a different move for
-/// Ghost types, aimed at a foe, and in Champions at the user for anyone else.
-pub(crate) fn target_type(
-    battle_patch: &ps_data::Patch,
-    pokemon: &Pokemon,
-    id: MoveId,
-) -> MoveTarget {
-    if id.as_str() == "curse" && !pokemon.types().contains(&TypeName::Ghost) {
-        return MoveTarget::Self_;
-    }
-    battle_patch.moves[id.as_str()].target
-}
-
-/// Whether a move aimed this way needs its target chosen in doubles, as Showdown's
-/// `targetTypeChoices`.
-pub(crate) const fn needs_target(target: MoveTarget) -> bool {
-    matches!(
-        target,
-        MoveTarget::Normal
-            | MoveTarget::Any
-            | MoveTarget::AdjacentAlly
-            | MoveTarget::AdjacentAllyOrSelf
-            | MoveTarget::AdjacentFoe
-    )
-}
-
-/// Whether a user can aim a move this way at a position, as Showdown's `validTargetLoc`
-/// in doubles and singles, where every position is next to every other. The position has
-/// to be one the battle has.
-pub(crate) fn valid_target(kind: MoveTarget, user: Position, target: Position) -> bool {
-    let is_self = user == target;
-    let is_foe = user.side != target.side;
-    match kind {
-        MoveTarget::RandomNormal | MoveTarget::Scripted | MoveTarget::Normal | MoveTarget::Any => {
-            !is_self
-        }
-        MoveTarget::AdjacentAlly => !is_self && !is_foe,
-        MoveTarget::AdjacentAllyOrSelf => !is_foe,
-        MoveTarget::AdjacentFoe => is_foe,
-        _ => false,
-    }
-}
-
-/// The stat changes in a move's data, in the order Showdown makes them.
-pub(crate) fn boosts(data: &Move) -> Vec<(BoostStat, i8)> {
-    data.boosts
-        .as_ref()
-        .map(|table| changes(table, &ps_data::to_id(&data.name)))
-        .unwrap_or_default()
-}
-
-/// The stat changes in a table from a move's data, in the order Showdown makes them:
-/// the order its data lists them, which is Showdown's usual order unless the move is
-/// in [`LISTED_ORDER`].
-pub(crate) fn changes(table: &BoostsTable, id: &str) -> Vec<(BoostStat, i8)> {
-    let stage = |stat| match stat {
-        BoostStat::Atk => table.atk,
-        BoostStat::Def => table.def,
-        BoostStat::Spa => table.spa,
-        BoostStat::Spd => table.spd,
-        BoostStat::Spe => table.spe,
-        BoostStat::Accuracy => table.accuracy,
-        BoostStat::Evasion => table.evasion,
-    };
-    let order = LISTED_ORDER
-        .iter()
-        .find(|(listed, _)| *listed == id)
-        .map_or(&crate::Boosts::STATS[..], |(_, order)| order);
-    order
-        .iter()
-        .filter_map(|&stat| stage(stat).map(|change| (stat, change)))
-        .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn listed_orders_have_every_stat_the_data_has() {
-        let patch = ps_data::latest();
-        for (id, order) in LISTED_ORDER {
-            let data = patch.moves[id];
-            let table = data.boosts.as_ref().unwrap();
-            let count = [
-                table.atk,
-                table.def,
-                table.spa,
-                table.spd,
-                table.spe,
-                table.accuracy,
-                table.evasion,
-            ]
-            .iter()
-            .flatten()
-            .count();
-            assert_eq!(boosts(data).len(), count, "{id}");
-            assert_eq!(order.len(), count, "{id}");
-        }
     }
 }

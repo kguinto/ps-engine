@@ -29,8 +29,10 @@
 //! A Pokémon that has fainted doesn't move, and its skipped move isn't followed by a sort:
 //! the next goes by the order already made. A move can move up an action still to come,
 //! as Round does, or add one, as Instruct does, which goes ahead of every other move at
-//! the next sort (`prioritized.rs`); a Pokémon can then have two moves to come. As each
-//! action ends, the move still active becomes the battle's last move (`last_move.rs`).
+//! the next sort (`prioritized.rs`); a Pokémon can then have two moves to come. Quash
+//! sends one to the back instead, behind every other move at the next sort
+//! (`quashed.rs`). As each action ends, the move still active becomes the battle's last
+//! move (`last_move.rs`).
 //!
 //! A Pokémon a move forced out, as with Roar, is dragged out once the move's action is
 //! over, before anyone faints (`drag.rs`). If it hadn't moved yet, its move is canceled,
@@ -80,7 +82,7 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
     battle.update_speed()?;
     let mut fractional = Vec::new();
     for action in &actions {
-        fractional.push(move_priority::fractional(battle, action.user)?);
+        fractional.push(move_priority::fractional(battle, action.user, action.id)?);
     }
     let megas: Vec<PokemonId> = actions
         .iter()
@@ -275,7 +277,8 @@ pub(crate) fn switch_order(
 
 /// The moves still to come in the order they'll be used, as Showdown sorts its queue:
 /// one another move moved up first (`prioritized.rs`), then by priority with its
-/// fraction, then by Speed.
+/// fraction, then by Speed, and one Quash sent to the back last (`quashed.rs`), even if
+/// it had been moved up.
 pub(crate) fn order(
     battle: &mut Battle<'_>,
     actions: &[(MoveAction, i8)],
@@ -284,7 +287,7 @@ pub(crate) fn order(
     let mut order = Vec::new();
     let mut rest = Vec::new();
     for &queued in actions {
-        if queued.0.moved_up.is_some() {
+        if queued.0.moved_up.is_some() && !queued.0.quashed {
             order.push(queued);
         } else {
             rest.push(queued);
@@ -306,6 +309,7 @@ pub(crate) fn order(
             };
             let speed = speed::action_speed(battle, action.user)?;
             let precedence = Precedence::speed(speed)
+                .order(if action.quashed { 201 } else { 200 })
                 .priority(priority)
                 .fraction(fraction);
             let ranked = Ranked::new(precedence, position);

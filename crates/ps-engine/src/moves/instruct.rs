@@ -52,13 +52,14 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::of(battle.pokemon_arg(user)),
         ];
         battle.add(LineKind::SingleTurn, args);
-        let fraction = move_priority::fractional(battle, target)?;
+        let fraction = move_priority::fractional(battle, target, Chosen::Move(last))?;
         let action = MoveAction {
             user: target,
             id: Chosen::Move(last),
             target: aimed,
             mega: false,
             moved_up: None,
+            quashed: false,
         };
         battle.move_up_new(action, fraction);
         Ok(true)
