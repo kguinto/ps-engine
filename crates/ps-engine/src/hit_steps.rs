@@ -3,7 +3,7 @@
 //! `hitStepAccuracy` and `hitStepBreakProtect`, in that order.
 //!
 //! First, a target in the middle of a two-turn move, such as Bounce, dodges most moves
-//! (`two_turn.rs`), unless No Guard lets the move through: Showdown's `Invulnerability`
+//! (`semi_invulnerable.rs`), unless No Guard lets the move through: Showdown's `Invulnerability`
 //! event (`invulnerability.rs`). A dodge is written as a miss, as for accuracy below.
 //! Helping Hand always reaches its target, as does Toxic used by a Poison type: Showdown
 //! checks both by id before asking the event.

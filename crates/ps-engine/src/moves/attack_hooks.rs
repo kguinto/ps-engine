@@ -10,7 +10,7 @@ use super::Usable;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::status_guards::Refusal;
-use crate::{MoveId, PokemonId, Position, StepError};
+use crate::{PokemonId, Position, StepError};
 
 /// What an attack does to a target on hitting it, given its user and the target.
 pub(crate) type OnHit = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
@@ -92,10 +92,16 @@ pub(crate) type SelfHit = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepError
 /// it worked, or how it failed.
 pub(crate) type Instead = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Option<Refusal>;
 
-/// A move's `onTryMove`, called with its user, its id and the position it was aimed at.
-/// It says whether the move goes on.
-pub(crate) type TryMove =
-    fn(&mut Battle<'_>, PokemonId, MoveId, Option<Position>) -> Result<bool, StepError>;
+/// A move's `onTryMove`, called with its user, the move as it's being used, the position
+/// it was aimed at, and whom it's aimed at now, Showdown's `target` once the targets are
+/// known. It says whether the move goes on.
+pub(crate) type TryMove = fn(
+    &mut Battle<'_>,
+    PokemonId,
+    &mut Usable,
+    Option<Position>,
+    Option<PokemonId>,
+) -> Result<bool, StepError>;
 
 impl AttackHooks {
     /// No hooks, to fill in the rest of a move's.

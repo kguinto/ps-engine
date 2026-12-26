@@ -223,7 +223,7 @@ pub(crate) fn use_inner(
     // With somebody to aim at, even if there's nobody to hit, the move's own `onTryMove`
     // may stop it, as a two-turn move's charging does, then Damp may, and Explosion and
     // the like make their user faint before anything is hit.
-    let stopped = stopped_on_try(battle, &usable, user, &aim, target, try_move_name)?;
+    let stopped = stopped_on_try(battle, &mut usable, user, &aim, target, try_move_name)?;
     if let Some(result) = stopped {
         move_result::finish(battle, user, result);
     }
@@ -277,7 +277,7 @@ fn act_instead(
 /// as Showdown's `onTryMove` gives `null` then; anything else stopping it fails.
 fn stopped_on_try(
     battle: &mut Battle<'_>,
-    usable: &Usable,
+    usable: &mut Usable,
     user: PokemonId,
     aim: &targets::Aim,
     target: Option<Position>,
@@ -286,6 +286,8 @@ fn stopped_on_try(
     if aim.shown.is_none() {
         return Ok(None);
     }
+    // Showdown's `target` once the targets are known is the last of them.
+    let aimed_at = aim.targets.last().copied().or(aim.shown);
     // The move's own `onTryMove` runs alone first, as Showdown's `singleEvent`.
     if let Some(try_move) = usable.attack.and_then(|hooks| hooks.try_move) {
         let id = usable.id;
@@ -293,14 +295,12 @@ fn stopped_on_try(
             Effect::Move(id),
             Bearer::Pokemon(user),
             Handler::TryMove,
-            |battle| try_move(battle, user, id, target),
+            |battle| try_move(battle, user, usable, target, aimed_at),
         )?;
         if !goes_on {
             return Ok(Some(MoveResult::Skipped));
         }
     }
-    // Showdown's `target` once the targets are known is the last of them.
-    let aimed_at = aim.targets.last().copied().or(aim.shown);
     let goes_on = try_move::run(battle, user, aimed_at, usable, try_move_name)?;
     Ok((!goes_on).then_some(MoveResult::Failed))
 }

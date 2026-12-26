@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Bounce;
 use super::Charge;
+use super::Charging;
 use super::ChillyReception;
 use super::ChoiceLock;
 use super::ConditionHooks;
@@ -20,11 +21,13 @@ use super::Confusion;
 use super::Counter;
 use super::Dig;
 use super::Disable;
+use super::Dive;
 use super::DragonCheer;
 use super::Endure;
 use super::FlashFire;
 use super::Flinch;
 use super::Fling;
+use super::Fly;
 use super::GastroAcid;
 use super::Gem;
 use super::HelpingHand;
@@ -77,7 +80,9 @@ use crate::moves::substitute;
 use crate::moves::taunt;
 use crate::moves::throatchop;
 use crate::moves::torment;
-use crate::{AbilityId, ConditionId, Effect, MoveId, effects, recharge, two_turn};
+use crate::{
+    AbilityId, ConditionId, Effect, MoveId, effects, recharge, semi_invulnerable, two_turn,
+};
 
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,8 +105,12 @@ pub enum Volatile {
     Dig(Dig),
     /// Disable, which stops its holder using the move it used last.
     Disable(Disable),
+    /// It's underwater in the middle of Dive, and most moves miss it.
+    Dive(Dive),
     /// Dragon Cheer, which raises its holder's critical-hit stage.
     DragonCheer(DragonCheer),
+    /// It's charging Electro Shot.
+    ElectroShot(Charging),
     /// It used Endure, and can't be knocked out by a move this turn.
     Endure(Endure),
     /// Flash Fire's boost, after a Fire move hit its holder.
@@ -110,6 +119,8 @@ pub enum Volatile {
     Fling(Fling),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
+    /// It's in the air in the middle of Fly, and most moves miss it.
+    Fly(Fly),
     /// Gastro Acid, which suppresses its holder's ability.
     GastroAcid(GastroAcid),
     /// It used up a gem, which makes its attacks stronger this turn.
@@ -125,6 +136,8 @@ pub enum Volatile {
     LockOn(LockOn),
     /// It used Magnet Rise, and floats off the ground.
     MagnetRise(MagnetRise),
+    /// It's charging Meteor Beam.
+    MeteorBeam(Charging),
     /// Its Metronome item's count of the times it used the same move in a row.
     Metronome(Metronome),
     /// It chose Mirror Coat, and notes the last special attack by a foe that hurt it
@@ -139,6 +152,12 @@ pub enum Volatile {
     PerishSong(PerishSong),
     /// It's out of sight in the middle of Phantom Force, and every move misses it.
     PhantomForce(PhantomForce),
+    /// It's charging Sky Attack.
+    SkyAttack(Charging),
+    /// It's charging Solar Beam.
+    SolarBeam(Charging),
+    /// It's charging Solar Blade.
+    SolarBlade(Charging),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
     /// It used Protect or Endure, and using one again soon may not work.
@@ -169,14 +188,15 @@ impl Volatile {
     /// What it does at the moments the event runner runs (`event_runner.rs`).
     pub(crate) const fn events(&self) -> &'static Hooks {
         match self {
-            Self::Bounce(_) => &two_turn::BOUNCE_EVENTS,
+            Self::Bounce(_) | Self::Fly(_) => &semi_invulnerable::IN_THE_AIR_EVENTS,
             Self::Charge(_) => &charge::EVENTS,
             Self::ChillyReception(_) => &chillyreception::EVENTS,
             Self::ChoiceLock(_) => &choicelock::EVENTS,
             Self::Confusion(_) => &confusion::EVENTS,
             Self::Counter(_) => &counter::COUNTER_EVENTS,
             Self::MirrorCoat(_) => &counter::MIRROR_COAT_EVENTS,
-            Self::Dig(_) => &two_turn::DIG_EVENTS,
+            Self::Dig(_) => &semi_invulnerable::DIG_EVENTS,
+            Self::Dive(_) => &semi_invulnerable::DIVE_EVENTS,
             Self::Disable(_) => &disable::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
@@ -190,7 +210,7 @@ impl Volatile {
             Self::Metronome(_) => &metronome::EVENTS,
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
-            Self::PhantomForce(_) => &two_turn::PHANTOM_FORCE_EVENTS,
+            Self::PhantomForce(_) => &semi_invulnerable::PHANTOM_FORCE_EVENTS,
             Self::Protect(_) => &protect::EVENTS,
             Self::Substitute(_) => &substitute::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
@@ -205,7 +225,16 @@ impl Volatile {
 
     pub(super) const fn hooks(&self) -> &'static ConditionHooks {
         match self {
-            Self::Bounce(_) | Self::Dig(_) | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,
+            Self::Bounce(_)
+            | Self::Dig(_)
+            | Self::Dive(_)
+            | Self::Fly(_)
+            | Self::PhantomForce(_) => &two_turn::MOVE_CONDITION,
+            Self::ElectroShot(_)
+            | Self::MeteorBeam(_)
+            | Self::SkyAttack(_)
+            | Self::SolarBeam(_)
+            | Self::SolarBlade(_) => &two_turn::CHARGING,
             Self::Charge(_) => &charge::CONDITION,
             Self::ChillyReception(_) => &chillyreception::CONDITION,
             Self::ChoiceLock(_) => &choicelock::HOOKS,
@@ -252,17 +281,21 @@ impl ConditionKind for Volatile {
             Self::Confusion(_) => "confusion",
             Self::Counter(_) => "counter",
             Self::Dig(_) => "dig",
+            Self::Dive(_) => "dive",
             Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
+            Self::ElectroShot(_) => "electroshot",
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
             Self::Fling(_) => "fling",
             Self::Flinch(_) => "flinch",
+            Self::Fly(_) => "fly",
             Self::GastroAcid(_) => "gastroacid",
             Self::Gem(_) => "gem",
             Self::HelpingHand(_) => "helpinghand",
             Self::Imprison(_) => "imprison",
             Self::Metronome(_) => "metronome",
+            Self::MeteorBeam(_) => "meteorbeam",
             Self::Ingrain(_) => "ingrain",
             Self::LockOn(_) => "lockon",
             Self::PartiallyTrapped(_) => "partiallytrapped",
@@ -271,6 +304,9 @@ impl ConditionKind for Volatile {
             Self::MustRecharge(_) => "mustrecharge",
             Self::PerishSong(_) => "perishsong",
             Self::PhantomForce(_) => "phantomforce",
+            Self::SkyAttack(_) => "skyattack",
+            Self::SolarBeam(_) => "solarbeam",
+            Self::SolarBlade(_) => "solarblade",
             Self::Protect(_) => "protect",
             Self::Stall(_) => "stall",
             Self::Substitute(_) => "substitute",
@@ -307,19 +343,26 @@ impl ConditionKind for Volatile {
             | Self::Counter(_)
             | Self::Dig(_)
             | Self::Disable(_)
+            | Self::Dive(_)
             | Self::DragonCheer(_)
+            | Self::ElectroShot(_)
             | Self::Endure(_)
             | Self::Fling(_)
+            | Self::Fly(_)
             | Self::GastroAcid(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
             | Self::LockOn(_)
             | Self::MagnetRise(_)
+            | Self::MeteorBeam(_)
             | Self::MirrorCoat(_)
             | Self::PerishSong(_)
             | Self::PhantomForce(_)
             | Self::Protect(_)
+            | Self::SkyAttack(_)
+            | Self::SolarBeam(_)
+            | Self::SolarBlade(_)
             | Self::Substitute(_)
             | Self::Taunt(_)
             | Self::ThroatChop(_)
@@ -366,11 +409,13 @@ states!(
     Confusion,
     Dig,
     Disable,
+    Dive,
     DragonCheer,
     Endure,
     FlashFire,
     Fling,
     Flinch,
+    Fly,
     GastroAcid,
     Gem,
     HelpingHand,
@@ -452,6 +497,13 @@ mod tests {
             }),
             Volatile::Trapper(Trapper {}),
             Volatile::Dig(Dig {}),
+            Volatile::Dive(Dive {}),
+            Volatile::Fly(Fly {}),
+            Volatile::SolarBeam(Charging {}),
+            Volatile::SolarBlade(Charging {}),
+            Volatile::ElectroShot(Charging {}),
+            Volatile::MeteorBeam(Charging {}),
+            Volatile::SkyAttack(Charging {}),
             Volatile::LockOn(LockOn {
                 source: PokemonId {
                     side: crate::SideId::P2,

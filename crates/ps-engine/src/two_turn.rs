@@ -1,15 +1,20 @@
-//! Moves that charge on one turn and strike on the next, such as Bounce and Phantom
-//! Force: Showdown's `twoturnmove` condition, and the moves' own conditions, which keep
-//! their user out of reach in between.
+//! Moves that charge on one turn and strike on the next, such as Solar Beam, Fly and
+//! Phantom Force: Showdown's `twoturnmove` condition, and the moves' own conditions.
 //!
 //! Charging is the move's `onTryMove`, which comes after its PP is taken, its `move` line
-//! and Pressure, and before Damp and Metronome's count (`use_move.rs`). Without its own
-//! condition, the user charges: `-prepare|p1a: Gengar|Phantom Force`, then `twoturnmove`
-//! starts, and as it starts, the move's own condition (both last 2 turns, counting this
-//! one), and `[still]` hides the target on the `move` line. Then the move stops there,
-//! with no `-fail`; it counts as not having worked, and the effects that act after a move
-//! still do. Showdown's `ChargeMove` event comes between the line and the conditions, for
-//! Power Herb, which isn't in Champions.
+//! and Pressure, and before Damp and Metronome's count (`use_move.rs`). The user charges:
+//! `-prepare|p1a: Gengar|Phantom Force`. A few moves then raise a stat, or strike at once
+//! in the right weather (`charge_turn.rs`). Otherwise `twoturnmove` starts, and as it
+//! starts, the move's own condition (`own`), and `[still]` hides the target on the `move`
+//! line. Then the move stops there, with no `-fail`; it counts as not having worked, and
+//! the effects that act after a move still do. Showdown's `ChargeMove` event comes
+//! between the line and the conditions, for Power Herb, which isn't in Champions.
+//!
+//! A move's own condition is the one in its data, such as Fly's, which lasts 2 turns,
+//! counting this one, and keeps its holder out of reach (`semi_invulnerable.rs`). A move
+//! with none, such as Solar Beam, gets a condition named after it all the same, as
+//! Showdown's `addVolatile` makes one from any id, but with no handlers and no end of its
+//! own ([`Charging`]).
 //!
 //! Until the next turn's move, `twoturnmove` locks the user into it (`onLockMove`,
 //! `options/lock.rs`), as with recharging (`recharge.rs`): it's trapped openly
@@ -20,39 +25,34 @@
 //! Striking, the move takes no PP and no Pressure, and its `move` line ends
 //! `[from] lockedmove`. Its `onTryMove` finds its own condition, takes it away, and the
 //! move goes on as any other. `twoturnmove` stays until it runs out at the end of the
-//! turn.
+//! turn. Gravity brings down a Pokémon in the middle of Fly or Bounce, ending both
+//! conditions, and it doesn't strike if it hasn't moved yet ([`bring_down`]).
 //!
-//! While the move's own condition is there, moves aimed at its holder miss it, as the
-//! first of the steps that decide which targets a move reaches (`hit_steps.rs`), through
-//! the `Invulnerability` event (`invulnerability.rs`): Bounce and Dig are reached only by
-//! a few moves, Phantom Force by none, unless No Guard or Lock-On lets the move through.
-//! Dig's holder also takes twice the damage from the moves that reach it, and isn't hurt
-//! by the sandstorm. Terrains don't heal it or keep a status off it
-//! (`conditions/terrain.rs`, `status_guards.rs`). Gravity brings down a Pokémon in the
-//! middle of Bounce (`moves/gravity.rs`).
-//!
-//! A strike stopped before it's used, as by paralysis, ends `twoturnmove`
-//! (`onMoveAborted`, its hook table's entry for the `MoveAborted` event,
+//! A strike stopped before it's used, as by paralysis, sleep or a flinch, ends
+//! `twoturnmove` (`onMoveAborted`, its hook table's entry for the `MoveAborted` event,
 //! `move_aborted.rs`), which takes the move's condition with it (`onEnd`). If its user
 //! also has Charge, whose `onMoveAborted` runs at the same time, the event runner
 //! settles the tie with `t3:p1a:phantomforce:move-aborted:effect-order`. Its order changes
 //! nothing seen, as Charge only ends after an Electric move, but it uses a random number.
 //!
-//! It also holds the state structs [`Bounce`], [`Dig`], [`PhantomForce`] and
-//! [`TwoTurnMove`], which the matching variants of [`Volatile`](crate::conditions::Volatile)
-//! wrap.
+//! It also holds the state structs [`Charging`] and [`TwoTurnMove`], which the matching
+//! variants of [`Volatile`](crate::conditions::Volatile) wrap.
 
 use crate::Visibility;
-use crate::arithmetic::Modifier;
 use crate::battle::Battle;
+use crate::charge_turn;
 use crate::conditions::{At, ConditionHooks, ConditionKind, Volatile};
-use crate::effects::{Hooks, ModifyDamage};
-use crate::invulnerability::{Invulnerability, Reach};
+use crate::effects::Hooks;
 use crate::move_aborted::MoveAborted;
-use crate::moves::AttackHooks;
-use crate::status_immunity::{Immunity, ImmunityTo};
+use crate::moves::{AttackHooks, Usable};
+use crate::prepare_hit;
+use crate::semi_invulnerable::{Bounce, Dig, Dive, Fly, PhantomForce};
+use crate::targets;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, LineKind, Locked, MoveId, Pokemon, PokemonId, Position, StepError, Tag};
+use crate::{
+    Arg, Effect, EffectMoment, LineKind, Locked, Moment, MoveId, Pokemon, PokemonId, Position,
+    Question, RollId, StepError, Tag,
+};
 use serde::{Deserialize, Serialize};
 
 /// Showdown's id for the condition.
@@ -61,7 +61,21 @@ const ID: &str = "twoturnmove";
 /// How many turns the conditions last, counting the one they start in.
 const TURNS: u8 = 2;
 
-/// What Bounce and Phantom Force do beyond their data: charge or strike.
+/// The ids of the moves' own conditions.
+const OWN: [&str; 10] = [
+    "bounce",
+    "dig",
+    "dive",
+    "electroshot",
+    "fly",
+    "meteorbeam",
+    "phantomforce",
+    "skyattack",
+    "solarbeam",
+    "solarblade",
+];
+
+/// What the two-turn moves do beyond their data: charge or strike.
 pub(crate) const HOOKS: AttackHooks = AttackHooks {
     try_move: Some(try_move),
     ..AttackHooks::NONE
@@ -78,14 +92,23 @@ pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
     visibility: Visibility::Internal,
 };
 
-/// What the moves' own conditions do beyond keeping their holder out of reach: they last
-/// two turns.
+/// What the moves' own conditions in their data do beyond keeping their holder out of
+/// reach: they last two turns.
 pub(crate) const MOVE_CONDITION: ConditionHooks = ConditionHooks {
     lasts: true,
     residual: None,
     end: None,
     no_copy: false,
     // It has no line of its own.
+    visibility: Visibility::Internal,
+};
+
+/// What the condition named after a move with none in its data does: nothing.
+pub(crate) const CHARGING: ConditionHooks = ConditionHooks {
+    lasts: false,
+    residual: None,
+    end: None,
+    no_copy: false,
     visibility: Visibility::Internal,
 };
 
@@ -99,30 +122,42 @@ fn end(battle: &mut Battle<'_>, bearer: Bearer, _: Effect) {
 }
 
 fn remove_own(battle: &mut Battle<'_>, holder: PokemonId) {
-    battle.remove_condition(At::Volatile(holder, "bounce"));
-    battle.remove_condition(At::Volatile(holder, "dig"));
-    battle.remove_condition(At::Volatile(holder, "phantomforce"));
-}
-
-/// The move's own condition, to start as it charges.
-fn own(id: MoveId) -> Volatile {
-    match id.as_str() {
-        "bounce" => Volatile::Bounce(Bounce {}),
-        "dig" => Volatile::Dig(Dig {}),
-        "phantomforce" => Volatile::PhantomForce(PhantomForce {}),
-        other => unreachable!("{other} isn't a two-turn move the engine has"),
+    for id in OWN {
+        battle.remove_condition(At::Volatile(holder, id));
     }
 }
 
+/// The move's own condition, to start as it charges, and how many turns it lasts.
+fn own(id: MoveId) -> (Volatile, Option<u8>) {
+    let charging = Charging {};
+    let own = match id.as_str() {
+        "bounce" => Volatile::Bounce(Bounce {}),
+        "dig" => Volatile::Dig(Dig {}),
+        "dive" => Volatile::Dive(Dive {}),
+        "fly" => Volatile::Fly(Fly {}),
+        "phantomforce" => Volatile::PhantomForce(PhantomForce {}),
+        "electroshot" => return (Volatile::ElectroShot(charging), None),
+        "meteorbeam" => return (Volatile::MeteorBeam(charging), None),
+        "skyattack" => return (Volatile::SkyAttack(charging), None),
+        "solarbeam" => return (Volatile::SolarBeam(charging), None),
+        "solarblade" => return (Volatile::SolarBlade(charging), None),
+        other => unreachable!("{other} isn't a two-turn move the engine has"),
+    };
+    (own, Some(TURNS))
+}
+
 /// The move's `onTryMove`: charges, or strikes if it charged last turn. Says whether the
-/// move goes on. `target` is the position it was aimed at, if one was chosen.
+/// move goes on. `target` is the position it was aimed at, if one was chosen, and
+/// `defender` whom it's aimed at now.
 pub(crate) fn try_move(
     battle: &mut Battle<'_>,
     user: PokemonId,
-    id: MoveId,
+    usable: &mut Usable,
     target: Option<Position>,
+    defender: Option<PokemonId>,
 ) -> Result<bool, StepError> {
-    let own = own(id);
+    let id = usable.id;
+    let (own, turns) = own(id);
     if battle
         .state
         .pokemon(user)
@@ -133,16 +168,81 @@ pub(crate) fn try_move(
         battle.remove_condition(At::Volatile(user, own.id()));
         return Ok(true);
     }
-    let args = vec![battle.pokemon_arg(user), Arg::Effect(Effect::Move(id))];
-    battle.add(LineKind::Prepare, args);
+    let user_arg = battle.pokemon_arg(user);
+    battle.add(
+        LineKind::Prepare,
+        vec![user_arg.clone(), Arg::Effect(Effect::Move(id))],
+    );
+    charge_turn::raise(battle, user, id)?;
+    if charge_turn::weather_skips(battle, user, id) {
+        battle.attr_last_move(Tag::Still, None)?;
+        let mut args = vec![user_arg, Arg::Effect(Effect::Move(id))];
+        args.extend(defender.map(|defender| battle.pokemon_arg(defender)));
+        battle.add_anim_line(args);
+        return Ok(true);
+    }
+    let target = if usable.source.is_some() {
+        called_target(battle, user, id, defender)?
+    } else {
+        target
+    };
     let charging = TwoTurnMove {
         move_id: id,
         target,
     };
     battle.start_volatile(user, Volatile::TwoTurnMove(charging), Some(TURNS));
-    battle.start_volatile(user, own, Some(TURNS));
+    battle.start_volatile(user, own, turns);
     battle.attr_last_move(Tag::Still, None)?;
+    // As `twoturnmove` starts, it runs what acts as a move gets ready to hit, such as
+    // Protean, which changes its user's type on the charging turn too.
+    prepare_hit::run_others(battle, usable, user, false)?;
     Ok(false)
+}
+
+/// Where a move called by another, as by Copycat, strikes next turn: where `defender`
+/// is, or if it has fainted, one of the foes' positions at random, fainted or not, as
+/// Showdown's `sample` of `foes(true)`. The pick is named as the move's random target,
+/// which it can't have picked too, as that needs a foe that hasn't fainted. Showdown
+/// leaves out a move aimed at its user, which no two-turn move is.
+fn called_target(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    defender: Option<PokemonId>,
+) -> Result<Option<Position>, StepError> {
+    let Some(mut defender) = defender else {
+        return Ok(None);
+    };
+    if battle.fainted(defender) {
+        let foes: Vec<PokemonId> = battle
+            .state
+            .active()
+            .into_iter()
+            .map(|(_, id)| id)
+            .filter(|id| id.side != user.side)
+            .collect();
+        let position = battle
+            .state
+            .position(user)
+            .expect("its user is on the field");
+        let effect = Effect::Move(id).name();
+        let name = RollId {
+            turn: battle.state.turn(),
+            moment: Moment::Effect(EffectMoment {
+                user: position,
+                effect,
+                target: None,
+                hit: None,
+                stage: None,
+            }),
+            occurrence: battle.next_use(position, effect) - 1,
+            question: Question::Target,
+        };
+        if let Some(picked) = targets::pick(battle, name, &foes)? {
+            defender = picked;
+        }
+    }
+    Ok(battle.state.position(defender))
 }
 
 /// What `twoturnmove` does at the moments the event runner runs: it locks its holder
@@ -172,107 +272,29 @@ pub(crate) fn aimed_at(pokemon: &Pokemon) -> Option<Position> {
     pokemon.volatiles().get::<TwoTurnMove>()?.target
 }
 
-/// Whether a Pokémon is out of reach in the middle of a two-turn move, as Showdown's
-/// `isSemiInvulnerable`.
-pub(crate) fn semi_invulnerable(pokemon: &Pokemon) -> bool {
-    let volatiles = pokemon.volatiles();
-    volatiles.get::<Bounce>().is_some()
-        || volatiles.get::<Dig>().is_some()
-        || volatiles.get::<PhantomForce>().is_some()
-}
-
-/// What Bounce's condition does at the moments the event runner runs: its holder dodges
-/// every move but those that reach the sky (`onInvulnerability`, `invulnerability.rs`).
-pub(crate) const BOUNCE_EVENTS: Hooks = Hooks {
-    invulnerability: Some(Invulnerability {
-        priority: 0,
-        run: |_, _, _, _, id| {
-            const REACH_THE_SKY: [&str; 7] = [
-                "gust",
-                "twister",
-                "skyuppercut",
-                "thunder",
-                "hurricane",
-                "smackdown",
-                "thousandarrows",
-            ];
-            Ok((!REACH_THE_SKY.contains(&id.as_str())).then_some(Reach::Dodged))
-        },
-    }),
-    ..Hooks::NONE
-};
-
-/// The moves that reach a Pokémon in the middle of Dig, and do twice the damage to it.
-const REACH_UNDERGROUND: [&str; 2] = ["earthquake", "magnitude"];
-
-/// What Dig's condition does at the moments the event runner runs: its holder dodges
-/// every move but those that reach underground (`onInvulnerability`,
-/// `invulnerability.rs`), which do twice the damage to it, as a final modifier
-/// (`onSourceModifyDamage`, `damage/final_modifiers.rs`), and the sandstorm doesn't hurt
-/// it (`onImmunity`, `status_immunity.rs`). Showdown's immunity to hail too isn't needed,
-/// as Champions has no hail.
-pub(crate) const DIG_EVENTS: Hooks = Hooks {
-    invulnerability: Some(Invulnerability {
-        priority: 0,
-        run: |_, _, _, _, id| {
-            Ok((!REACH_UNDERGROUND.contains(&id.as_str())).then_some(Reach::Dodged))
-        },
-    }),
-    source_modify_damage: Some(ModifyDamage {
-        priority: 0,
-        run: |_, _, hit, _| {
-            Ok(REACH_UNDERGROUND
-                .contains(&hit.usable.id.as_str())
-                .then_some(Modifier::DOUBLE))
-        },
-    }),
-    immunity: Some(Immunity {
-        priority: 0,
-        run: |_, _, _, to| to == ImmunityTo::Sandstorm,
-    }),
-    ..Hooks::NONE
-};
-
-/// What Phantom Force's condition does at the moments the event runner runs: its holder
-/// dodges every move (`onInvulnerability`, `invulnerability.rs`).
-pub(crate) const PHANTOM_FORCE_EVENTS: Hooks = Hooks {
-    invulnerability: Some(Invulnerability {
-        priority: 0,
-        run: |_, _, _, _, _| Ok(Some(Reach::Dodged)),
-    }),
-    ..Hooks::NONE
-};
-
-/// Brings a Pokémon down from Bounce, as Gravity does as it starts: both conditions go,
-/// and its move this turn is canceled if it hasn't moved yet. Says whether it was up.
+/// Brings a Pokémon down from Fly or Bounce, as Gravity does as it starts: both
+/// conditions go, and its move this turn is canceled if it hasn't moved yet. Says whether
+/// it was up.
 pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
-    if battle
-        .state
-        .pokemon(pokemon)
-        .volatiles()
-        .get::<Bounce>()
-        .is_none()
-    {
+    let volatiles = battle.state.pokemon(pokemon).volatiles();
+    let up = if volatiles.get::<Bounce>().is_some() {
+        "bounce"
+    } else if volatiles.get::<Fly>().is_some() {
+        "fly"
+    } else {
         return false;
-    }
-    battle.remove_condition(At::Volatile(pokemon, "bounce"));
+    };
+    battle.remove_condition(At::Volatile(pokemon, up));
     // Showdown's `queue.cancelMove`: `turn.rs` drops the move of whoever isn't pending.
     battle.pending.retain(|id| *id != pokemon);
     battle.remove_condition(At::Volatile(pokemon, ID));
     true
 }
 
-/// Bounce's state: it has none of its own.
+/// The state of the condition named after a two-turn move that has none in its data,
+/// such as Solar Beam, which only marks that it charged: it has none of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Bounce {}
-
-/// Dig's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Dig {}
-
-/// Phantom Force's state: it has none of its own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PhantomForce {}
+pub struct Charging {}
 
 /// The state of charging a move that strikes next turn: the move, which Showdown keeps
 /// as `effectState.move`, and where it was aimed, which Showdown keeps on the move's own

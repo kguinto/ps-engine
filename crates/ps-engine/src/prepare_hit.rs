@@ -13,6 +13,9 @@
 //! Parental Bond makes it hit twice (`effects/abilities/parentalbond.rs`). No ported
 //! handler of the second fails the move, so they give no answer.
 //!
+//! Showdown asks the second alone too as a two-turn move starts charging, so Protean
+//! changes its user's type then (`two_turn.rs`).
+//!
 //! Only abilities answer the second among the effects ported, and a Pokémon has one, so
 //! nothing there can tie and the event has no roll name ([`Battle::run_untied_event`]);
 //! the harness records Showdown's shuffle in it as unnamed (`names.ts`). Showdown also
@@ -69,6 +72,23 @@ pub(crate) fn run(
             return Ok(false);
         }
     }
+    run_others(battle, usable, user, spread)?;
+    Ok(true)
+}
+
+/// Runs everyone else's handlers in the `PrepareHit` event, without the move's own
+/// check, as Showdown's `runEvent` alone: also asked as a two-turn move charges
+/// (`two_turn.rs`), with `spread` false.
+///
+/// # Errors
+///
+/// If a handler returns one.
+pub(crate) fn run_others(
+    battle: &mut Battle<'_>,
+    usable: &mut Usable,
+    user: PokemonId,
+    spread: bool,
+) -> Result<(), StepError> {
     let hook = |hooks: &Hooks| hooks.prepare_hit.map(|hook| (hook.priority, hook.run));
     let mut found = event_runner::on_pokemon(battle, user, Handler::PrepareHit, hook);
     found.extend(event_runner::on_side(
@@ -85,6 +105,5 @@ pub(crate) fn run(
     battle.run_untied_event(found, |battle, handler| {
         (handler.hook)(battle, handler.holder, user, usable, spread)?;
         Ok(ControlFlow::Continue(()))
-    })?;
-    Ok(true)
+    })
 }
