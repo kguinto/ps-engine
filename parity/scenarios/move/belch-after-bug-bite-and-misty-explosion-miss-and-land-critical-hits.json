@@ -1,0 +1,140 @@
+{
+  "about": "With Focus Energy and Super Luck, Bug Bite lands a critical hit and eats the foe's Sitrus Berry, which lets its user use Belch: it misses one foe and lands a critical hit on the other. Misty Explosion lands critical hits on its user's partner and one foe, and misses the other, which holds Bright Powder and has Minimized three times",
+  "subjects": [
+    "move:belch",
+    "move:bugbite",
+    "move:mistyexplosion"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Bug Bite|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Belch|p2b: Snorlax|[miss]",
+    "|move|p1a: Audino|Belch|p2a: Snorlax\n|-crit|p2a: Snorlax",
+    "|-miss|p1b: Audino|p2a: Snorlax\n|-crit|p1a: Audino"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000021",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "bugbite",
+            "belch"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "mistyexplosion"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "sitrusberry",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 1",
+      "p2": "move 1, move 3"
+    },
+    {
+      "p1": "move 3 2, move 1",
+      "p2": "move 1, move 4"
+    },
+    {
+      "p1": "move 3 1, move 2",
+      "p2": "move 3, move 1"
+    }
+  ]
+}

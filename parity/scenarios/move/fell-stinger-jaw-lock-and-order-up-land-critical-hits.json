@@ -1,0 +1,148 @@
+{
+  "about": "With Focus Energy and Super Luck, Fell Stinger, Jaw Lock, Low Kick, Order Up, Pollen Puff and Power Trip each land a critical hit on one foe",
+  "subjects": [
+    "move:fellstinger",
+    "move:jawlock",
+    "move:lowkick",
+    "move:orderup",
+    "move:pollenpuff",
+    "move:powertrip"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Fell Stinger|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Jaw Lock|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Low Kick|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Order Up|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Pollen Puff|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Power Trip|p2b: Dondozo\n|-crit|p2b: Dondozo"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "fellstinger",
+            "jawlock",
+            "lowkick"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "orderup",
+            "pollenpuff",
+            "powertrip"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 2 2",
+      "p2": "move 4, move 3"
+    },
+    {
+      "p1": "move 3 2, move 3 2",
+      "p2": "move 2, move 4"
+    },
+    {
+      "p1": "move 4 2, move 4 2",
+      "p2": "move 3, move 1"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "about": "With Focus Energy and Super Luck, Spirit Shackle, Clear Smog, Crush Grip, Eerie Spell and Electro Ball each land a critical hit on one foe",
+  "subjects": [
+    "move:clearsmog",
+    "move:crushgrip",
+    "move:eeriespell",
+    "move:electroball",
+    "move:spiritshackle"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Spirit Shackle|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Clear Smog|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Crush Grip|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Eerie Spell|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Electro Ball|p2b: Dondozo\n|-supereffective|p2b: Dondozo|1\n|-crit|p2b: Dondozo"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "spiritshackle",
+            "clearsmog",
+            "crushgrip"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "eeriespell",
+            "electroball"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 2 2",
+      "p2": "move 4, move 3"
+    },
+    {
+      "p1": "move 3 2, move 3 2",
+      "p2": "move 2, move 4"
+    },
+    {
+      "p1": "move 4 2, move 1",
+      "p2": "move 3, move 1"
+    }
+  ]
+}

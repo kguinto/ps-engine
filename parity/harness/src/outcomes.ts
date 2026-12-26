@@ -16,14 +16,13 @@
 //   `damage`, and so on. They count once for the whole engine, not for each move, because the code
 //   that reacts to them is the engine's and is the same for every move. A move's own reaction,
 //   such as High Jump Kick's crash, is its own code, which code coverage already counts.
-// - **A move's data rolls**: a move with no function of its own, such as Thunderbolt, has nothing
-//   but its data to test, so the engine's rolls that its data makes count for it too: its
-//   accuracy, crits, number of hits, each of its own side effects' chances, and who Roar drags
-//   in. Not the damage roll, which is the same for every move, nor a side effect that something
-//   else adds, such as King's Rock's flinch, nor a switch that something else forces, such as
-//   Red Card's. It's tested in full only once each has gone every way it can. A move with
-//   functions doesn't get them, for now, so that adding them can't take any of these away from
-//   what's already tested in full.
+// - **A move's data rolls**: the engine's rolls that a move's data makes count for that move
+//   too: its accuracy, crits, number of hits, each of its own side effects' chances, and who Roar
+//   drags in. For a move with no function of its own, such as Thunderbolt, they're all there is
+//   to test; a move with functions, such as Knock Off, has them as well as its code. Not the
+//   damage roll, which is the same for every move, nor a side effect that something else adds,
+//   such as King's Rock's flinch, nor a switch that something else forces, such as Red Card's.
+//   A move is tested in full only once each has gone every way it can.
 // - **An effect's rolls** are drawn while its handler runs, which `effect-calls.ts` watches,
 //   naming the effect as coverage does. The question comes from `HANDLER_ROLLS` in
 //   `handler-rolls.ts`, a table of effect to question built from reading Showdown's Champions
@@ -243,7 +242,7 @@ const describeCall = ({ kind, args }: Call) => {
  * attribute.
  *
  * @param names - the battle's namer, which says which numbers are ties and targets
- * @param dataRolls - the moves whose data rolls count for them too, such as `move:thunderbolt`
+ * @param dataRolls - the moves whose data rolls count for them too: every move in ps-data
  */
 export function watchOutcomes(
   battle: Battle,

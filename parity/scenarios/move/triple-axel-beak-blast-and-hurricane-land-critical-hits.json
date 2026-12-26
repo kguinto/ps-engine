@@ -1,0 +1,146 @@
+{
+  "about": "With Focus Energy and Super Luck, Triple Axel, Weather Ball, Beak Blast, Hurricane and Thunder each land a critical hit on one foe",
+  "subjects": [
+    "move:beakblast",
+    "move:hurricane",
+    "move:thunder",
+    "move:tripleaxel",
+    "move:weatherball"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Triple Axel|p2b: Dondozo\n|-resisted|p2b: Dondozo|1\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Weather Ball|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Beak Blast|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Hurricane|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Thunder|p2b: Dondozo\n|-supereffective|p2b: Dondozo|1\n|-crit|p2b: Dondozo",
+    "|-start|p2b: Dondozo|confusion"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000000a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "tripleaxel",
+            "weatherball",
+            "beakblast"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "hurricane",
+            "thunder"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 2 2",
+      "p2": "move 4, move 3"
+    },
+    {
+      "p1": "move 3 2, move 3 2",
+      "p2": "move 2, move 4"
+    },
+    {
+      "p1": "move 4 2, move 1",
+      "p2": "move 3, move 1"
+    }
+  ]
+}

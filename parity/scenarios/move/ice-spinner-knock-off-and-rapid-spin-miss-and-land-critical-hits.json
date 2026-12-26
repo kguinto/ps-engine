@@ -1,0 +1,166 @@
+{
+  "about": "With Focus Energy and Super Luck, Ice Spinner, Knock Off, Lash Out, Payback, Psychic Fangs and Rapid Spin each land a critical hit on one foe; then Ice Spinner, Knock Off, Lash Out, Payback, Psychic Fangs and Rapid Spin each miss the other, which holds Bright Powder and has Minimized 3 times",
+  "subjects": [
+    "move:icespinner",
+    "move:knockoff",
+    "move:lashout",
+    "move:payback",
+    "move:psychicfangs",
+    "move:rapidspin"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Ice Spinner|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Ice Spinner|p2a: Snorlax|[miss]",
+    "|move|p1a: Audino|Knock Off|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Knock Off|p2a: Snorlax|[miss]",
+    "|move|p1a: Audino|Lash Out|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1a: Audino|Lash Out|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Payback|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1b: Audino|Payback|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Psychic Fangs|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1b: Audino|Psychic Fangs|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Rapid Spin|p2b: Snorlax\n|-crit|p2b: Snorlax",
+    "|move|p1b: Audino|Rapid Spin|p2a: Snorlax|[miss]"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000002",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "icespinner",
+            "knockoff",
+            "lashout"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "payback",
+            "psychicfangs",
+            "rapidspin"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 2 2",
+      "p2": "move 1, move 3"
+    },
+    {
+      "p1": "move 3 2, move 3 2",
+      "p2": "move 1, move 4"
+    },
+    {
+      "p1": "move 4 2, move 4 2",
+      "p2": "move 3, move 1"
+    },
+    {
+      "p1": "move 2 1, move 2 1",
+      "p2": "move 4, move 2"
+    },
+    {
+      "p1": "move 3 1, move 3 1",
+      "p2": "move 2, move 3"
+    },
+    {
+      "p1": "move 4 1, move 4 1",
+      "p2": "move 3, move 4"
+    }
+  ]
+}

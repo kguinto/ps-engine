@@ -1,0 +1,147 @@
+{
+  "about": "With Focus Energy and Super Luck, Sucker Punch and Upper Hand land critical hits on a foe using Quick Attack, and so do Focus Punch, whose user isn't hit, and Fling. Then Sucker Punch, Upper Hand and Focus Punch miss the other foe, which holds Bright Powder and has Minimized three times before using Quick Attack too",
+  "subjects": [
+    "move:fling",
+    "move:focuspunch",
+    "move:suckerpunch",
+    "move:upperhand"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Sucker Punch|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Upper Hand|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Focus Punch|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Fling|p2b: Dondozo",
+    "|move|p1a: Audino|Sucker Punch|p2a: Dondozo|[miss]",
+    "|move|p1a: Audino|Upper Hand|p2a: Dondozo|[miss]",
+    "|move|p1b: Audino|Focus Punch|p2a: Dondozo|[miss]"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000008",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "suckerpunch",
+            "upperhand"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "ironball",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "focuspunch",
+            "fling"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "quickattack",
+            "recover"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "quickattack",
+            "recover",
+            "slackoff"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 2 2",
+      "p2": "move 1, move 1 1"
+    },
+    {
+      "p1": "move 3 2, move 3 2",
+      "p2": "move 1, move 1 1"
+    },
+    {
+      "p1": "move 2 1, move 2 1",
+      "p2": "move 2 1, move 1 1"
+    },
+    {
+      "p1": "move 3 1, move 1",
+      "p2": "move 2 1, move 1 1"
+    }
+  ]
+}
