@@ -5,13 +5,13 @@
 
 use super::{
     AllySwitch, AquaRing, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock,
-    Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer, Electrify, Encore, Endure,
-    FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe, GastroAcid, Gem, HealBlock,
-    HelpingHand, Imprison, Ingrain, KingsShield, LeechSeed, LockOn, LockedMove, MagnetRise,
-    Metronome, MustRecharge, NoRetreat, Octolock, PartiallyTrapped, PerishSong, PhantomForce,
-    PowerTrick, Protect, RagePowder, Roost, SmackDown, SparklingAria, SpikyShield, Stall,
-    Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper, TwoTurnMove, Unburden,
-    Uproar, Yawn, metronome,
+    Commanded, Commanding, Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer,
+    Electrify, Encore, Endure, FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe,
+    GastroAcid, Gem, HealBlock, HelpingHand, Imprison, Ingrain, KingsShield, LeechSeed, LockOn,
+    LockedMove, MagnetRise, Metronome, MustRecharge, NoRetreat, Octolock, PartiallyTrapped,
+    PerishSong, PhantomForce, PowerTrick, Protect, RagePowder, Roost, SmackDown, SparklingAria,
+    SpikyShield, Stall, Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped, Trapper,
+    TwoTurnMove, Unburden, Uproar, Yawn, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use super::{GlaiveRush, Minimize, SaltCure, SyrupBomb};
@@ -28,6 +28,8 @@ impl ConditionKind for Volatile {
             Self::Charge(_) => "charge",
             Self::ChillyReception(_) => "chillyreception",
             Self::ChoiceLock(_) => "choicelock",
+            Self::Commanded(_) => "commanded",
+            Self::Commanding(_) => "commanding",
             Self::Confusion(_) => "confusion",
             Self::Counter(_) => "counter",
             Self::Curse(_) => "curse",
@@ -102,6 +104,8 @@ impl ConditionKind for Volatile {
                 Effect::Ability(AbilityId::new(self.id()).expect("an ability's condition's id"))
             }
             Self::ChoiceLock(_)
+            | Self::Commanded(_)
+            | Self::Commanding(_)
             | Self::Confusion(_)
             | Self::Flinch(_)
             | Self::Gem(_)
@@ -225,6 +229,8 @@ states!(
     Charge,
     ChillyReception,
     ChoiceLock,
+    Commanded,
+    Commanding,
     Confusion,
     Dig,
     Disable,

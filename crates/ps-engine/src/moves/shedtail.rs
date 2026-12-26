@@ -5,8 +5,8 @@
 //! move without `[still]`. The engine checks in `hit`, which comes to the same for a move
 //! that targets its user:
 //!
-//! - its user's side has no one to bring in: `-fail|p1a: Sceptile`. Showdown also fails
-//!   it for a Pokémon in Commander's mouth, which isn't ported;
+//! - its user's side has no one to bring in, or it's a Dondozo with a Tatsugiri inside
+//!   its mouth through Commander (`conditions/commanding.rs`): `-fail|p1a: Sceptile`;
 //! - its user has a substitute already: `-fail|p1a: Sceptile|move: Shed Tail`;
 //! - its user has half its maximum HP or less, rounded up:
 //!   `-fail|p1a: Sceptile|move: Shed Tail|[weak]`.
@@ -19,6 +19,7 @@
 //! (`conditions/copy_volatiles.rs`).
 
 use super::{MoveHooks, substitute};
+use crate::conditions::commanding;
 use crate::{Arg, Effect, LineKind, MoveId, Tag};
 
 pub(super) const HOOKS: MoveHooks = MoveHooks {
@@ -26,7 +27,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let mut args = vec![battle.pokemon_arg(user)];
-        if !battle.can_bring_in(user.side) {
+        if !battle.can_bring_in(user.side) || commanding::commander_of(battle, user).is_some() {
             battle.add(LineKind::Fail, args);
             return Ok(true);
         }

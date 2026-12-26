@@ -13,14 +13,15 @@
 //!
 //! Champions' Eject Button, unlike the main games', leaves the attacker's own mark to
 //! switch out, so after U-turn both the attacker and the holder switch out. Showdown
-//! also skips a holder in Sky Drop, being called back or with Commander's conditions:
-//! Sky Drop isn't in Champions, nobody is being called back as an attack ends, and
-//! Commander isn't ported, so no holder can have those.
+//! also skips a holder in Sky Drop or being called back, which none can be (Sky Drop
+//! isn't in Champions, and nobody is being called back as an attack ends), and one with
+//! Commander's conditions (`conditions/commanding.rs`), which keeps its item.
 
 use ps_data::{MoveCategory, MoveFlag};
 
 use crate::after_move_secondary::AfterMoveSecondary;
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::effects::Hooks;
 use crate::moves::Usable;
 use crate::{PokemonId, StepError};
@@ -50,6 +51,7 @@ fn eject(
     if !battle.can_bring_in(holder.side)
         || battle.forced_out(holder)
         || battle.anyone_marked_without_move()
+        || commanding::kept_on_field(battle, holder)
     {
         return Ok(());
     }

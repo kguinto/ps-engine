@@ -20,6 +20,8 @@ use super::Charge;
 use super::Charging;
 use super::ChillyReception;
 use super::ChoiceLock;
+use super::Commanded;
+use super::Commanding;
 use super::Confusion;
 use super::Counter;
 use super::Curse;
@@ -103,6 +105,12 @@ pub enum Volatile {
     ChillyReception(ChillyReception),
     /// A Choice item's lock into the move its holder used.
     ChoiceLock(ChoiceLock),
+    /// It has a Tatsugiri inside its mouth through Commander: its stats rose, and it
+    /// can't leave the field.
+    Commanded(Commanded),
+    /// It's inside its partner Dondozo's mouth through Commander: it makes no choice,
+    /// moves can't reach it, and it can't leave the field.
+    Commanding(Commanding),
     /// It's confused, and may hurt itself instead of moving.
     Confusion(Confusion),
     /// It chose Counter, and notes the last physical attack by a foe that hurt it this

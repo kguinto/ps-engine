@@ -6,7 +6,8 @@
 //! (`semi_invulnerable.rs`), unless No Guard lets the move through: Showdown's `Invulnerability`
 //! event (`invulnerability.rs`). A dodge is written as a miss, as for accuracy below.
 //! Helping Hand always reaches its target, as does Toxic used by a Poison type: Showdown
-//! checks both by id before asking the event.
+//! checks both by id before asking the event. Between the two, Champions makes a target
+//! inside its partner's mouth through Commander dodge (`conditions/commanding.rs`).
 //!
 //! Each step goes through every target before the next starts, so a spread move's
 //! `-immune` lines all come before its accuracy rolls. A status move's own check that it
@@ -38,6 +39,7 @@
 use crate::accuracy::accuracy;
 use crate::battle::Battle;
 use crate::conditions::At;
+use crate::conditions::commanding;
 use crate::effects;
 use crate::hit_immunity;
 use crate::invulnerability;
@@ -60,7 +62,14 @@ fn dodges(
             .pokemon(user)
             .types()
             .contains(&TypeName::Poison);
-    if id == "helpinghand" || poison_toxic {
+    if id == "helpinghand" {
+        return Ok(false);
+    }
+    // Champions checks Commander before anything else can let the move through.
+    if commanding::is_commanding(battle, target) {
+        return Ok(true);
+    }
+    if poison_toxic {
         return Ok(false);
     }
     invulnerability::dodges(battle, usable.id, user, target)

@@ -57,22 +57,27 @@
 //! Dragon Darts is aimed in a way of its own, at its target and the target's partner
 //! (`smart_target.rs`).
 //!
-//! Champions' `commanding` volatile also steers targets in Showdown, but nothing ported
-//! starts it.
-
-use std::borrow::Cow;
+//! Showdown's `getRandomTarget`, which picks a target when the one chosen can't be had,
+//! is in `random_target.rs`.
+//!
+//! Champions treats a Pokémon inside its partner's mouth through Commander
+//! (`conditions/commanding.rs`) as it treats one that has fainted: a move aimed at it as a
+//! foe is aimed at another foe at random, one aimed at it as a partner fails, and no
+//! random pick, spread move or move aimed at its user and partners includes it.
 
 use ps_data::MoveFlag;
 
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::move_drawing::Undrawn;
 use crate::moves;
+pub(crate) use crate::random_target::{on_the_left, pick, random_target, reachable_foes};
 use crate::scripted_target;
 use crate::smart_target;
 use crate::spread_target;
 use crate::{
-    AbilityId, EffectMoment, GameType, Moment, MoveId, MoveTarget, Pick, PokemonId, Position,
-    Question, RollId, RollValue, Slot, StepError,
+    AbilityId, EffectMoment, GameType, Moment, MoveId, MoveTarget, PokemonId, Position, Question,
+    RollId, StepError,
 };
 
 /// Who a move is aimed at.
@@ -246,7 +251,11 @@ fn allies(battle: &Battle<'_>, user: PokemonId) -> Aim {
         .active()
         .into_iter()
         .map(|(_, id)| id)
-        .filter(|&id| id.side == user.side && battle.state.pokemon(id).hp() > 0)
+        .filter(|&id| {
+            id.side == user.side
+                && battle.state.pokemon(id).hp() > 0
+                && !commanding::is_commanding(battle, id)
+        })
         .collect();
     Aim {
         shown: Some(user),
@@ -292,7 +301,7 @@ fn aimed(
         }
     };
     Ok(match aimed {
-        Some(target) if !battle.fainted(target) => Ok(Some(target)),
+        Some(target) if !commanding::out_of_reach(battle, target) => Ok(Some(target)),
         // A partner that has fainted stays the target, so the move fails, unless
         // Lightning Rod or Storm Drain draws it (`move_drawing.rs`), or it lands in a
         // later turn, on the partner's slot.
@@ -345,83 +354,7 @@ fn land_aimed(battle: &Battle<'_>, id: MoveId, target: Option<PokemonId>) -> Aim
 /// Pokémon that has fainted, as Showdown's `getMoveTargets`.
 pub(crate) fn land(battle: &Battle<'_>, target: Option<PokemonId>) -> Aim {
     match target {
-        Some(target) if !battle.fainted(target) => Aim::at(target),
+        Some(target) if !commanding::out_of_reach(battle, target) => Aim::at(target),
         shown => Aim::nobody(shown),
     }
-}
-
-/// Whom Showdown's `getRandomTarget` aims a move at when its chosen target can't be:
-/// its user, if the move can be aimed at it; a partner, at random, if it's aimed only at
-/// one; otherwise a foe that hasn't fainted, at random, or the foe on the left if none
-/// is left.
-pub(crate) fn random_target(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    kind: MoveTarget,
-    name: RollId,
-) -> Result<Option<PokemonId>, StepError> {
-    let singles = battle.state.game_type() == GameType::Singles;
-    match kind {
-        MoveTarget::Self_
-        | MoveTarget::All
-        | MoveTarget::AllySide
-        | MoveTarget::AllyTeam
-        | MoveTarget::AdjacentAllyOrSelf => Ok(Some(user)),
-        MoveTarget::AdjacentAlly if singles => Ok(None),
-        MoveTarget::AdjacentAlly => {
-            let partners: Vec<PokemonId> = battle
-                .state
-                .active()
-                .into_iter()
-                .map(|(_, id)| id)
-                .filter(|&id| {
-                    id.side == user.side && id != user && battle.state.pokemon(id).hp() > 0
-                })
-                .collect();
-            pick(battle, name, &partners)
-        }
-        _ if singles => on_the_left(battle, user).map(Some),
-        _ => {
-            let foes = battle.foes(user);
-            match pick(battle, name, &foes)? {
-                Some(foe) => Ok(Some(foe)),
-                None => on_the_left(battle, user).map(Some),
-            }
-        }
-    }
-}
-
-/// One of some Pokémon on the field, at random as Showdown's `sample`, or `None` if
-/// there are none, which takes no roll.
-pub(crate) fn pick(
-    battle: &mut Battle<'_>,
-    name: RollId,
-    among: &[PokemonId],
-) -> Result<Option<PokemonId>, StepError> {
-    let Some(&first) = among.first() else {
-        return Ok(None);
-    };
-    let at = |id: PokemonId| battle.state.position(id).expect("it's on the field");
-    let list: Vec<RollValue> = among
-        .iter()
-        .map(|&id| RollValue::Pick(Pick::Position(at(id))))
-        .collect();
-    Ok(Some(match battle.dice.sample(name, &list)? {
-        RollValue::Pick(Pick::Position(at)) => battle.state.at(at).unwrap_or(first),
-        _ => first,
-    }))
-}
-
-/// The foe on the left, fainted or not, as Showdown's `foe.active[0]`.
-///
-/// # Errors
-///
-/// If there's nobody there, which Showdown never has once a battle has started.
-pub(crate) fn on_the_left(battle: &Battle<'_>, user: PokemonId) -> Result<PokemonId, StepError> {
-    battle
-        .state
-        .at(Position::new(user.side.foe(), Slot::A))
-        .ok_or(StepError::Unported(Cow::Borrowed(
-            "a move aimed at an empty position",
-        )))
 }

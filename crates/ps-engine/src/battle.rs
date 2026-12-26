@@ -79,6 +79,10 @@ pub(crate) struct Battle<'a> {
     /// everyone reacts to the change: Showdown's `abilityState.ending`
     /// (`effective_weather.rs`).
     pub weather_suppression_ending: Option<PokemonId>,
+    /// A Pokémon has come in whose effects of coming in haven't run yet: Showdown's
+    /// `runSwitch` waiting next in its queue, which Commander waits for
+    /// (`effects/abilities/commander.rs`).
+    pub awaiting_switch_in: bool,
 }
 
 impl<'a> Battle<'a> {
@@ -114,6 +118,7 @@ impl<'a> Battle<'a> {
             hit_targets: None,
             protect_bypassed: Vec::new(),
             weather_suppression_ending: None,
+            awaiting_switch_in: false,
         }
     }
 

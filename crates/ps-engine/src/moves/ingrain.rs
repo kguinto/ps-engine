@@ -81,6 +81,7 @@ pub(crate) const EVENTS: Hooks = Hooks {
     }),
     drag_out: Some(DragOut {
         priority: 0,
+        refuses: false,
         run: |battle, holder| {
             battle.add_activate(holder, Arg::Effect(Effect::Move(id())));
             false

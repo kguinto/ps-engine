@@ -24,6 +24,7 @@
 use std::ops::ControlFlow;
 
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::event_runner;
 use crate::move_drawing::{self, Undrawn};
 use crate::moves;
@@ -57,7 +58,8 @@ pub(crate) fn aimed_late(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bo
 /// at. It's chosen with no target, so Showdown aims it at a foe picked at random by the
 /// roll `name`, in doubles, or at the foe, in singles; then where the `ModifyTarget`
 /// event says, as Comeuppance's `onModifyTarget` does; at a foe picked at random again
-/// if a foe it's aimed at has fainted; then, in doubles, where the `RedirectTarget`
+/// if a foe it's aimed at has fainted or is inside its partner's mouth through Commander;
+/// then, in doubles, where the `RedirectTarget`
 /// event says, as Counter's condition's `onRedirectTarget` does, or to an ability's
 /// holder that draws it.
 ///
@@ -84,7 +86,9 @@ pub(crate) fn aim(
     } else if !chosen {
         target = random_target(battle, user, kind, name)?;
     }
-    if target.is_none_or(|target| target.side != user.side && battle.fainted(target)) {
+    if target
+        .is_none_or(|target| target.side != user.side && commanding::out_of_reach(battle, target))
+    {
         target = random_target(battle, user, kind, name)?;
     }
     if let Some(holder) = move_drawing::follower(battle, user, kind)? {

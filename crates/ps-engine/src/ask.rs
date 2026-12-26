@@ -7,8 +7,10 @@
 //! each point in the battle, and each side as its own player sees it.
 //!
 //! A Pokémon that used Revival Blessing is shown as `reviving` while its player is asked
-//! whom to revive.
+//! whom to revive, and one inside its partner's mouth through Commander as `commanding`
+//! (`conditions/commanding.rs`).
 
+use crate::conditions::commanding;
 use crate::state::Progress;
 use crate::{
     BattleState, PokemonId, PokemonInfo, Position, Request, Requests, SideId, SideInfo, options,
@@ -84,7 +86,8 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
                     base_ability: pokemon.base_ability(),
                     ability: pokemon.ability(),
                     item: pokemon.item(),
-                    commanding: false,
+                    commanding: pokemon.hp() > 0
+                        && pokemon.volatiles().contains(commanding::COMMANDING_ID),
                     reviving: reviving(state, side, place),
                 }
             })

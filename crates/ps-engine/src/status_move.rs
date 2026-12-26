@@ -264,7 +264,13 @@ fn apply(
         let name = Effect::Move(usable.id).name();
         let moment = attack::moment(battle, position, name, user, target, None);
         let dragged_in = drag::roll_name(battle, moment, occurrence);
-        battle.force_out(user, target, dragged_in)?;
+        // Commander's conditions refuse outright, which Showdown's `forceSwitch` makes a
+        // failure of a status move.
+        if battle.force_out(user, target, dragged_in)? {
+            battle.add_fail(user);
+            battle.attr_last_move(Tag::Still, None)?;
+            applied = Applied::Quiet;
+        }
     }
     // Memento makes its user faint once it has hit, as Showdown's `faint`: straight to
     // 0 HP, with no line until the faint is told.

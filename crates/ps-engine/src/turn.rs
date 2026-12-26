@@ -47,6 +47,7 @@
 //! is settled again before the first move, so it isn't a moment.
 
 use crate::battle::Battle;
+use crate::conditions::commanding;
 use crate::send_out::{self, SwitchAction};
 use crate::speed::{Precedence, Ranked};
 use crate::state::{Progress, TurnQueue};
@@ -148,6 +149,10 @@ pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<()
     }
 
     for user in megas {
+        // Commander cancels everything its holder chose (`conditions/commanding.rs`).
+        if commanding::is_commanding(battle, user) {
+            continue;
+        }
         battle.moment = Moment::After(position(battle, user));
         mega::run(battle, user)?;
         battle.check_waiting()?;
@@ -179,6 +184,9 @@ pub(crate) fn play_moves(
     battle: &mut Battle<'_>,
     mut actions: Vec<(MoveAction, i8)>,
 ) -> Result<(), StepError> {
+    // Commander cancels the moves of a Pokémon that went inside its partner's mouth this
+    // turn, before they're sorted (`conditions/commanding.rs`).
+    actions.retain(|(action, _)| !commanding::is_commanding(battle, action.user));
     battle.pending = actions.iter().map(|(action, _)| action.user).collect();
     // Showdown doesn't sort its queue again after an action that didn't run, as a fainted
     // Pokémon's move.
