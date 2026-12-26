@@ -1,0 +1,145 @@
+{
+  "about": "Overheat lowers its user's Special Attack by two after it hits, Torch Song raises its user's Special Attack by one and Psyshield Bash its user's Defense by one, each a side effect with a 100% chance, while Slack Off heals half its user's HP. Over six turns each attack lands a critical hit one turn and not another, and Overheat and Psyshield Bash, with 90% accuracy, each miss once. Chandelure has Unaware, so Torch Song's boosts don't knock it out",
+  "subjects": [
+    "move:overheat",
+    "move:torchsong",
+    "move:psyshieldbash",
+    "move:slackoff"
+  ],
+  "expect": [
+    "|-unboost|p2a: Chandelure|spa|2",
+    "|-boost|p1a: Skeledirge|spa|1",
+    "|-boost|p1b: Wyrdeer|def|1",
+    "|move|p2b: Hippowdon|Slack Off|p2b: Hippowdon\n|split|p2\n|-heal|p2b: Hippowdon|",
+    "|-crit|p2a: Chandelure",
+    "|-crit|p2b: Hippowdon",
+    "|-crit|p1a: Skeledirge",
+    "|-miss|p2a: Chandelure|p1a: Skeledirge",
+    "|-miss|p1b: Wyrdeer|p2b: Hippowdon"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000032",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "skeledirge",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "torchsong"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "wyrdeer",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "psyshieldbash"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "chandelure",
+          "gender": "M",
+          "shiny": false,
+          "ability": "unaware",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "overheat"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "hippowdon",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "slackoff"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    }
+  ]
+}
