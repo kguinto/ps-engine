@@ -56,6 +56,7 @@ pub(crate) mod auroraveil;
 mod avalanche;
 pub(crate) mod banefulbunker;
 mod batonpass;
+pub(crate) mod beakblast;
 mod beatup;
 mod belch;
 pub(crate) mod bellydrum;
@@ -74,6 +75,7 @@ mod conversion2;
 mod copycat;
 mod corrosivegas;
 pub(crate) mod counter;
+mod courtchange;
 mod crushgrip;
 pub(crate) mod curse;
 mod defog;
@@ -303,6 +305,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "corrosivegas" => corrosivegas::HOOKS,
         "growth" => growth::HOOKS,
         "haze" => haze::HOOKS,
+        "courtchange" => courtchange::HOOKS,
         "healbell" => healbell::HOOKS,
         "healingwish" => healingwish::HOOKS,
         "healpulse" => healpulse::HOOKS,

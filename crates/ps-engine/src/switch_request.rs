@@ -19,10 +19,9 @@
 //!
 //! A side asked to fill more slots than it has Pokémon to bring in passes for the rest.
 //! If one leaving has HP, it can be brought back in once it's gone, and Showdown then
-//! asks again, before the effects of the one coming in, which the engine doesn't do
-//! yet: it stops with an error there.
-
-use std::borrow::Cow;
+//! asks again for the slots passed, before the effects of the one coming in
+//! ([`passed`]): those effects wait in the state (`RestOfTurn::entering`) and run with
+//! those of the Pokémon brought in by the next request (`replacements.rs`).
 
 use crate::battle::Battle;
 use crate::self_switch::{passes, revival_blessing};
@@ -102,6 +101,7 @@ pub(crate) fn ask(
         queue: queue.unwrap_or_default(),
         after,
         cause,
+        entering: Vec::new(),
     });
     Ok(true)
 }
@@ -125,29 +125,29 @@ fn marked_leaving(battle: &Battle<'_>) -> Vec<(Position, PokemonId, Option<MoveI
     leaving
 }
 
-/// Refuses, as unported, replacements in which a side passes for a slot it was asked to
-/// fill while a Pokémon with HP leaves another, as when two Emergency Exit holders
-/// leave with one Pokémon to bring in. Showdown keeps the mark of the Pokémon that
-/// stayed, or of the fainted one, and asks again once the switch is made, before the
-/// effects of the one coming in, with the Pokémon just switched out to bring in.
-///
-/// # Errors
-///
-/// If a side does.
-pub(crate) fn refuse_passes(
+/// The slots to ask about again once the replacements in `switches` are made, if any:
+/// those a side passed for, as asked in `slots`, while a Pokémon with HP leaves another,
+/// as when two Emergency Exit holders leave with one Pokémon to bring in. Showdown keeps
+/// the mark of the Pokémon that stayed, or of the fainted one, and once the switches are
+/// made the side has someone to bring in again, the Pokémon just switched out, so it asks
+/// again, before the effects of those coming in. The Pokémon that stayed had Pursuit's
+/// chance when it was first marked, and doesn't get it again.
+pub(crate) fn passed(
     battle: &Battle<'_>,
     slots: [[bool; 2]; 2],
     switches: &[SwitchAction],
-) -> Result<(), StepError> {
+) -> Option<[[bool; 2]; 2]> {
+    let mut again = [[false; 2]; 2];
     for side in SideId::ALL {
         let ours = || switches.iter().filter(|switch| switch.user.side == side);
-        let asked = slots[side.index()].iter().filter(|&&flag| flag).count();
-        let alive_leaving = ours().any(|switch| battle.state.pokemon(switch.user).hp() > 0);
-        if ours().count() < asked && alive_leaving {
-            return Err(StepError::Unported(Cow::Borrowed(
-                "a switch request in which a slot passes while a Pokémon with HP leaves another",
-            )));
+        if !ours().any(|switch| battle.state.pokemon(switch.user).hp() > 0) {
+            continue;
+        }
+        for (i, &slot) in battle.state.slots().iter().enumerate() {
+            let position = Position::new(side, slot);
+            let filled = ours().any(|switch| battle.state.position(switch.user) == Some(position));
+            again[side.index()][i] = slots[side.index()][i] && !filled;
         }
     }
-    Ok(())
+    again.iter().flatten().any(|&flag| flag).then_some(again)
 }
