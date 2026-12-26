@@ -1,5 +1,6 @@
 {
   "about": "Flip Turn switches its user out once it has hit, as U-turn does",
+  "subjects": ["move:flipturn"],
   "expect": [
     "|switch|p1a: Gengar|Gengar, L50, M|100/100|[from] Flip Turn"
   ],

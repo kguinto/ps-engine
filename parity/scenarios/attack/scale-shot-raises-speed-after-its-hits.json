@@ -1,5 +1,6 @@
 {
   "about": "Scale Shot lowers Defense and raises Speed once, after all its hits",
+  "subjects": ["move:scaleshot"],
   "expect": ["|-boost|p1a: Garchomp|spe|1"],
   "regulation": "M-D",
   "patch": null,

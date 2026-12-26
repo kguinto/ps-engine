@@ -1,5 +1,6 @@
 {
   "about": "U-turn doesn't switch its user out when its side has no one to bring in, and nobody is asked",
+  "subjects": ["move:uturn"],
   "expect": [
     "|move|p1a: Arcanine|U-turn|p2a: Snorlax",
     "|move|p2b: Machamp|Nasty Plot|p2b: Machamp",

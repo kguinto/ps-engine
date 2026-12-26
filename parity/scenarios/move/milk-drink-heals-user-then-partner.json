@@ -1,6 +1,6 @@
 {
   "about": "Milk Drink heals half of the HP of its user or of its partner: Gogoat drinks itself after Hyper Voice hurts both, then gives it to Snorlax after the next one",
-  "subjects": [],
+  "subjects": ["move:milkdrink"],
   "expect": [
     "|-heal|p1a: Gogoat|",
     "|-heal|p1b: Snorlax|"

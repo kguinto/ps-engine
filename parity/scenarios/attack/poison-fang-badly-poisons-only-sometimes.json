@@ -1,5 +1,6 @@
 {
   "about": "Poison Fang badly poisons its target only sometimes: one of the two it bites here",
+  "subjects": ["move:poisonfang"],
   "expect": [
     "|-status|p2a: Snorlax|tox",
     "|-damage|p2b: Machamp|75/100\n|move|p2b: Machamp|Nasty Plot|p2b: Machamp"

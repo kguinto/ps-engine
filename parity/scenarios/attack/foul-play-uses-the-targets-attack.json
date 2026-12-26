@@ -1,5 +1,6 @@
 {
   "about": "Foul Play uses the target's Attack and stat stages, not the user's",
+  "subjects": ["move:foulplay"],
   "expect": ["|move|p1a: Gengar|Foul Play|p2a: Machamp"],
   "regulation": "M-D",
   "patch": null,

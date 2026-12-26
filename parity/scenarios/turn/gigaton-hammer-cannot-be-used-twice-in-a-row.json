@@ -1,5 +1,6 @@
 {
   "about": "After Gigaton Hammer, it is disabled for one turn, so the next choice has to be another move",
+  "subjects": ["move:gigatonhammer"],
   "expect": ["|move|p1a: Tinkaton|Gigaton Hammer|"],
   "regulation": "M-D",
   "patch": null,

@@ -1,6 +1,6 @@
 {
   "about": "Sludge Bomb has a 30% chance to poison: it poisons Snorlax the first turn, and doesn't poison Slowking the next",
-  "subjects": ["condition:psn"],
+  "subjects": ["move:sludgebomb", "condition:psn"],
   "expect": [
     "|-status|p2a: Snorlax|psn"
   ],

@@ -1,5 +1,6 @@
 {
   "about": "Giga Drain heals nothing when its user has full HP",
+  "subjects": ["move:gigadrain"],
   "expect": ["|move|p1a: Venusaur|Giga Drain|p2a: Snorlax"],
   "regulation": "M-D",
   "patch": null,

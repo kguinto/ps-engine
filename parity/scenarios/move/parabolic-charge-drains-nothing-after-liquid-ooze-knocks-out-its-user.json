@@ -1,6 +1,7 @@
 {
   "about": "Parabolic Charge drains its partner's Liquid Ooze first, which knocks out its user, so it drains nothing from the foes",
   "subjects": [
+    "move:paraboliccharge",
     "ability:liquidooze"
   ],
   "expect": [

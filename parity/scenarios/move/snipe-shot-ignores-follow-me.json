@@ -1,6 +1,7 @@
 {
   "about": "Snipe Shot keeps its target although the target's partner used Follow Me",
   "subjects": [
+    "move:snipeshot",
     "move:followme"
   ],
   "expect": [

@@ -1,5 +1,6 @@
 {
   "about": "U-turn switches its user out as soon as it has hit, and the rest of the turn goes on after the replacement comes in",
+  "subjects": ["move:uturn"],
   "expect": [
     "|switch|p1a: Gengar|Gengar, L50, M|135/135|[from] U-turn",
     "|move|p2b: Machamp|Nasty Plot|p2b: Machamp"

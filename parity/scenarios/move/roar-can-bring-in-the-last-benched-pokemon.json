@@ -1,5 +1,6 @@
 {
   "about": "Roar picks at random which benched Pokémon comes in, and can pick the last one",
+  "subjects": ["move:roar"],
   "expect": [
     "|drag|p2a: Garchomp|Garchomp, L50, M|100/100"
   ],

@@ -1,5 +1,6 @@
 {
   "about": "Muddy Water lowers its targets' accuracy only sometimes: one of the two here",
+  "subjects": ["move:muddywater"],
   "expect": [
     "|-unboost|p2a: Snorlax|accuracy|1"
   ],

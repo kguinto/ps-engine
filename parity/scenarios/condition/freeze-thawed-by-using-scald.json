@@ -1,6 +1,6 @@
 {
   "about": "A frozen Pokémon thaws by using Scald",
-  "subjects": ["condition:frz"],
+  "subjects": ["move:scald", "condition:frz"],
   "expect": [
     "|-status|p2a: Milotic|frz",
     "|-curestatus|p2a: Milotic|frz|[from] move: Scald"
