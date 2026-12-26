@@ -149,7 +149,7 @@ impl Battle<'_> {
             self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
             self.write_fainted(id);
             self.faint_event(queued)?;
-            self.end_ability(id);
+            self.end_ability(id)?;
             self.faint_queue.remove(0);
             self.leave_field(id);
             // Showdown checks for a win after a faint that queued another, as Destiny

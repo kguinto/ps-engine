@@ -37,7 +37,10 @@ pub(super) const HOOKS: Hooks = Hooks {
         start(battle, holder);
         Ok(true)
     }),
-    end: Some(|battle, holder, _| battle.remove_condition(At::Volatile(holder, "unburden"))),
+    end: Some(|battle, holder, _| {
+        battle.remove_condition(At::Volatile(holder, "unburden"));
+        Ok(())
+    }),
     ..Hooks::NONE
 };
 

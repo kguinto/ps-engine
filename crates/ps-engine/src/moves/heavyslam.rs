@@ -2,8 +2,8 @@
 //! they are, as their `basePowerCallback` works out from both weights (`weight.rs`),
 //! the target's first: 40 power for a user less than twice as heavy, then 60 from twice,
 //! 80 from three times, 100 from four times and 120 from five times. Showdown has them
-//! fail against a Dynamaxed target, which can't happen in Champions; its double damage
-//! against a target that used Minimize waits for Minimize, which isn't ported.
+//! fail against a Dynamaxed target, which can't happen in Champions. A target that used
+//! Minimize takes twice the damage, and can't dodge it (`moves/minimize.rs`).
 
 use super::AttackHooks;
 use crate::weight::weight;

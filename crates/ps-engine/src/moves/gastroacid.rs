@@ -52,7 +52,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         battle.start_volatile(target, Volatile::GastroAcid(GastroAcid {}), None);
         let args = vec![battle.pokemon_arg(target)];
         battle.add(LineKind::EndAbility, args);
-        battle.end_ability(target);
+        battle.end_ability(target)?;
         Ok(true)
     },
 };

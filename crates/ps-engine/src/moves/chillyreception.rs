@@ -29,7 +29,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_hit: None,
     hit: |battle, user, _| {
         let id = id();
-        let snowed = battle.set_weather(Weather::Snowscape, user, Effect::Move(id));
+        let snowed = battle.set_weather(Weather::Snowscape, user, Effect::Move(id))?;
         battle.switch_out(user, id);
         Ok(snowed || battle.can_bring_in(user.side))
     },

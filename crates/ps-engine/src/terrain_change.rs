@@ -35,7 +35,7 @@ impl Battle<'_> {
     ///
     /// If a roll for their order can't be made, or an effect that reacts returns one.
     pub(crate) fn terrain_changed(&mut self) -> Result<(), StepError> {
-        let name = self.terrain_order_name();
+        let name = self.field_order_name(Question::TerrainOrder);
         let reacting: Vec<Ranked> = self
             .state
             .active()
@@ -65,18 +65,19 @@ impl Battle<'_> {
         Ok(())
     }
 
-    /// The name of the roll for the order of everyone on the field: after the use of the
-    /// move being used, if there is one, as the harness names it then
+    /// The name of the roll for the order of everyone on the field as they react to a
+    /// change of the terrain or the weather (`question`): after the use of the move being
+    /// used, if there is one, as the harness names it then
     /// (`t1:p1a:mistyterrain:terrain-order`), and otherwise after the moment, counted
     /// (`t1:switch-in:terrain-order`). A second change in the same use, which Showdown
     /// leaves unnamed, would share the first's name.
-    fn terrain_order_name(&mut self) -> RollId {
+    pub(crate) fn field_order_name(&mut self, question: Question) -> RollId {
         let using = self.active_move.and_then(|active| {
             let position = self.state.position(active.user)?;
             Some((position, Effect::Move(active.id).name()))
         });
         let Some((user, effect)) = using else {
-            return self.count_moment(Question::TerrainOrder);
+            return self.count_moment(question);
         };
         RollId {
             turn: self.state.turn(),
@@ -89,7 +90,7 @@ impl Battle<'_> {
             }),
             // The use was counted as it started.
             occurrence: self.next_use(user, effect) - 1,
-            question: Question::TerrainOrder,
+            question,
         }
     }
 
