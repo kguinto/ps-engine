@@ -5,11 +5,12 @@
 //! file under `moves/` gives, if it has one.
 
 use super::{
-    Usable, allyswitch, aurawheel, beatup, chillyreception, comeuppance, counter, destinybond,
-    endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam, fling, flyingpress,
-    focuspunch, freezedry, grassyglide, gravapple, growth, icespinner, knockoff, lashout,
-    lastresort, leechseed, meanlook, mistyexplosion, ragingbull, shellsidearm, solarbeam, spitup,
-    steelroller, struggle, terrainpulse, trick, venoshock, weatherball, worryseed,
+    Usable, allyswitch, aurawheel, beatup, ceaselessedge, chillyreception, comeuppance, counter,
+    destinybond, endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam, fling,
+    flyingpress, focuspunch, freezedry, grassyglide, gravapple, growth, icespinner, knockoff,
+    lashout, lastresort, leechseed, meanlook, mistyexplosion, ragingbull, rapidspin, shellsidearm,
+    solarbeam, spitup, steelroller, struggle, terrainpulse, trick, venoshock, weatherball,
+    worryseed,
 };
 use crate::battle::Battle;
 use crate::effects::Hooks;
@@ -70,8 +71,10 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "grassyglide" => &grassyglide::EVENTS,
         "gravapple" => &gravapple::EVENTS,
         "growth" => &growth::EVENTS,
+        "ceaselessedge" | "stoneaxe" => &ceaselessedge::EVENTS,
         "icespinner" => &icespinner::EVENTS,
         "knockoff" => &knockoff::EVENTS,
+        "mortalspin" | "rapidspin" => &rapidspin::EVENTS,
         "lashout" => &lashout::EVENTS,
         "lastresort" => &lastresort::EVENTS,
         "leechseed" => &leechseed::EVENTS,
