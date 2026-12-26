@@ -145,6 +145,15 @@ impl Battle<'_> {
         });
     }
 
+    /// Marks that a Pokémon's Zero to Hero has said it changed forme, for the rest of the
+    /// battle.
+    pub(crate) fn write_hero_message_displayed(&mut self, pokemon: PokemonId) {
+        self.state.pokemon_mut(pokemon).set_hero_message_displayed();
+        self.trace_change(|battle| Change::HeroMessageDisplayed {
+            pokemon: battle.pokemon_ref(pokemon),
+        });
+    }
+
     /// Sets a Pokémon's item, as Showdown's `setItem` does, or as a move that took it
     /// and failed puts it back.
     pub(crate) fn write_item(&mut self, pokemon: PokemonId, to: Option<ItemId>) {

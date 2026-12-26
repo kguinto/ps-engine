@@ -238,6 +238,7 @@ mod watercompaction;
 mod waterveil;
 mod weakarmor;
 mod whitesmoke;
+mod zerotohero;
 
 pub use flashfire::FlashFire;
 pub(crate) use flashfire::{
@@ -487,6 +488,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "waterveil" => waterveil::HOOKS,
         "weakarmor" => weakarmor::HOOKS,
         "whitesmoke" => whitesmoke::HOOKS,
+        "zerotohero" => zerotohero::HOOKS,
         _ => return None,
     })
 }

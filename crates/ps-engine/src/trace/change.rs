@@ -273,6 +273,11 @@ pub enum Change {
         /// Whose.
         pokemon: PokemonRef,
     },
+    /// A Pokémon's Zero to Hero said it changed forme, which it does once in a battle.
+    HeroMessageDisplayed {
+        /// Whose.
+        pokemon: PokemonRef,
+    },
     /// The number of the state of a Pokémon's ability, item or status
     /// (`effectOrder`).
     StartOrder {
@@ -506,6 +511,7 @@ impl Change {
             | Self::ItemHistory { .. }
             | Self::SyrupTriggered { .. }
             | Self::BondTriggered { .. }
+            | Self::HeroMessageDisplayed { .. }
             | Self::StartOrder { .. }
             | Self::Numbered { .. }
             | Self::RecordedSpeed { .. }
