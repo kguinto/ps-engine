@@ -19,11 +19,12 @@
 // goes through too. The rolls its data makes are counted for it as well (outcomes.ts).
 //
 // For the engine's list of effects that have code (effect-list.ts), `handledElsewhere` tells
-// the abilities and items apart without playing a battle, since no battle can reach some of them. One counts as
-// handled if the text of any of Showdown's functions names it in quotes, or its data has a
-// fixed value for an event. That errs towards listing one: an effect named for some other
-// reason is listed too, which only makes the engine refuse it until it's ported. A move with
-// no function is never listed: the engine does what its data says, so there's nothing to port.
+// the abilities and items apart without playing a battle, since no battle can reach some of
+// them. One counts as handled if the text of any of Showdown's functions names it in quotes,
+// or its data has a fixed value for an event. That errs towards listing one: an effect named
+// for some other reason is listed too, which only makes the engine refuse it until it's
+// ported. A move with no function is never listed: the engine does what its data says, so
+// there's nothing to port.
 
 import { wrap } from './calculation.ts';
 import type { Callback } from './effects.ts';
@@ -92,9 +93,9 @@ export function watchUses(
 
 /**
  * The abilities and items among `withoutCode` that Showdown handles somewhere other than in
- * functions of their own: those that one of `functions` names, such as Levitate in `Pokemon.isGrounded`,
- * and those with a fixed value for an event, such as Battle Armor's `onCriticalHit: false`.
- * The rest, such as Honey Gather, do nothing in battle.
+ * functions of their own: those that one of `functions` names, such as Levitate in
+ * `Pokemon.isGrounded`, and those with a fixed value for an event, such as Battle Armor's
+ * `onCriticalHit: false`. The rest, such as Honey Gather, do nothing in battle.
  *
  * @param functions - every function of Showdown's that a battle can run: the effects' and the
  * battle engine's

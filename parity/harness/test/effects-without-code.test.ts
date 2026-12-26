@@ -1,7 +1,8 @@
 // Tests noticing when an effect with no function of its own matters, by playing recorded
-// scenarios on the newest Showdown that's built: one Showdown asks about by name, and one
-// that's only a fixed value, and a move used through another. Also tests telling them apart from those that do nothing
-// without playing a battle, for the engine's list of effects that have code.
+// scenarios on the newest Showdown that's built: one Showdown asks about by name, one that's
+// only a fixed value, and a move used through another. Also tests telling them apart from
+// those that do nothing without playing a battle, for the engine's list of effects that have
+// code.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

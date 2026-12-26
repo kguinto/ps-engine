@@ -1,9 +1,10 @@
 // Tests what outcomes.ts says about rolls, by playing recorded scenarios on the newest Showdown
 // that's built: a miss, sleep's turns, a number of hits, Focus Band, and a roll a scenario forces,
-// which has only one possible answer, and a move's data rolls counting for it too. Every roll in every scenario has to have an effect and a
-// question, and every question has to be one that roll names use in `roll_name.rs`, which is read
-// as text so that no build is needed. Loaded Dice's number of hits, worked out from the draw, is
-// checked directly, since few scenarios reach it.
+// which has only one possible answer, and a move's data rolls counting for it too. Every roll in
+// every scenario has to have an effect and a question, and every question has to be one that
+// roll names use in `roll_name.rs`, which is read as text so that no build is needed. Loaded
+// Dice's number of hits, worked out from the draw, is checked directly, since few scenarios
+// reach it.
 
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
