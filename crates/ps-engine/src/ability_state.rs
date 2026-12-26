@@ -5,8 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ItemId;
 use crate::copied_boosts::CopiedBoosts;
+use crate::{ItemId, PokemonId};
 
 /// What a Pokémon's ability keeps of its own, as Showdown's `abilityState`, for the
 /// abilities that need it.
@@ -54,6 +54,11 @@ pub struct AbilityState {
     /// Showdown's `protean` and `libero`.
     #[serde(default)]
     pub changed_type: bool,
+    /// Who Illusion disguises its holder as, while it does: Showdown's `illusion`, which
+    /// it keeps on the Pokémon, but which lasts no longer than the ability's state
+    /// (`illusion.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub illusion: Option<PokemonId>,
 }
 
 impl AbilityState {
@@ -68,5 +73,6 @@ impl AbilityState {
         copied: None,
         berserk_waiting: false,
         changed_type: false,
+        illusion: None,
     };
 }

@@ -128,6 +128,7 @@ mod hit_steps;
 mod hp_loss;
 mod id;
 mod ignored_items;
+mod illusion;
 mod invulnerability;
 mod item_history;
 mod item_transfer;
