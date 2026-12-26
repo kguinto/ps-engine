@@ -7,7 +7,7 @@
 //! [`engine_events`](crate::engine_events) uses the names to turn the engine's trace into
 //! the viewer's events.
 
-use ps_engine::{Change, ConditionChange, Effect, Holder, ItemId, PokemonRef};
+use ps_engine::{Change, ConditionChange, Effect, Holder, ItemId, PokemonRef, StatsTable};
 
 use crate::showdown::log::stat_name;
 
@@ -191,6 +191,14 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::RecordedSpeed { pokemon, from, to } => {
             (who(pokemon), format!("recorded Speed {from} → {to}"))
         }
+        Change::StoredStats { pokemon, from, to } => (
+            who(pokemon),
+            format!(
+                "stats in battle {} → {}",
+                stats_words(from),
+                stats_words(to)
+            ),
+        ),
         Change::LastMove { pokemon, from, to } => (
             who(pokemon),
             format!("last move {} → {}", move_or_none(*from), move_or_none(*to)),
@@ -231,4 +239,12 @@ pub fn change_words(change: &Change) -> (String, String) {
             (who(pokemon), format!("attacked by {attackers:?}"))
         }
     }
+}
+
+/// Stats other than HP, in a few words: `atk 120, def 95, spa 80, spd 95, spe 100`.
+fn stats_words(stats: &StatsTable) -> String {
+    format!(
+        "atk {}, def {}, spa {}, spd {}, spe {}",
+        stats.atk, stats.def, stats.spa, stats.spd, stats.spe
+    )
 }

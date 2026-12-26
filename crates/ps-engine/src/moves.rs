@@ -41,6 +41,7 @@ mod acrobatics;
 mod acupressure;
 mod afteryou;
 mod aim;
+mod alluringvoice;
 mod assurance;
 mod attack_hooks;
 pub(crate) mod attract;
@@ -159,6 +160,7 @@ mod solarbeam;
 pub(crate) mod spikyshield;
 mod spite;
 mod stageswap;
+mod statsplit;
 pub(crate) mod stealthrock;
 mod steelbeam;
 mod steelroller;
@@ -224,6 +226,10 @@ pub(crate) struct MoveHooks {
 }
 
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
+#[expect(
+    clippy::too_many_lines,
+    reason = "a lookup table with one line per ported move, not logic"
+)]
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "acupressure" => acupressure::HOOKS,
@@ -302,9 +308,11 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "trickortreat" => trickortreat::TRICK_OR_TREAT,
         "electricterrain" => terrain::ELECTRIC,
         "grassyterrain" => terrain::GRASSY,
+        "guardsplit" => statsplit::GUARD_SPLIT,
         "guardswap" => stageswap::GUARD_SWAP,
         "magneticflux" => magneticflux::HOOKS,
         "mistyterrain" => terrain::MISTY,
+        "powersplit" => statsplit::POWER_SPLIT,
         "powerswap" => stageswap::POWER_SWAP,
         "psychicterrain" => terrain::PSYCHIC,
         "psychup" => psychup::HOOKS,
@@ -315,6 +323,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "sunnyday" => weather::SUNNY_DAY,
         "sandstorm" => weather::SANDSTORM,
         "snowscape" => weather::SNOWSCAPE,
+        "speedswap" => statsplit::SPEED_SWAP,
         "strengthsap" => strengthsap::HOOKS,
         "topsyturvy" => topsyturvy::HOOKS,
         "wonderroom" => wonderroom::HOOKS,

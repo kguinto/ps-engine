@@ -127,6 +127,7 @@ impl AttackHooks {
 pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
     Some(match id.as_str() {
         "acrobatics" => super::acrobatics::HOOKS,
+        "alluringvoice" => super::alluringvoice::ALLURING_VOICE,
         "assurance" => super::assurance::HOOKS,
         "aurawheel" => super::aurawheel::HOOKS,
         "avalanche" => super::avalanche::HOOKS,
@@ -137,6 +138,7 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "bounce" | "dig" | "dive" | "electroshot" | "fly" | "meteorbeam" | "phantomforce"
         | "skyattack" | "solarbeam" | "solarblade" => crate::two_turn::HOOKS,
         "bugbite" => super::bugbite::BUG_BITE,
+        "burningjealousy" => super::alluringvoice::BURNING_JEALOUSY,
         "burnup" => super::burnup::BURN_UP,
         "comeuppance" | "metalburst" => super::comeuppance::HOOKS,
         "counter" => super::counter::COUNTER,
