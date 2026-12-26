@@ -91,8 +91,11 @@ pub(crate) fn run(battle: &mut Battle<'_>) -> Result<(), StepError> {
     let waiting = gather(battle);
 
     // Each step is counted once, as the effects are gathered.
+    // The unnumbered step comes last, as Showdown sorts a handler without an order after
+    // every one with an order: a condition that only runs out is still there if a
+    // knockout before it ends the battle.
     let mut steps: Vec<Option<u8>> = waiting.iter().map(|w| w.step()).collect();
-    steps.sort_unstable();
+    steps.sort_unstable_by_key(|step| (step.is_none(), *step));
     steps.dedup();
     let mut names = Vec::new();
     for step in steps {
