@@ -112,7 +112,7 @@ impl Aim {
     }
 
     /// Named on the `move` line, if anyone, but with nobody to hit.
-    pub(crate) const fn nobody(shown: Option<PokemonId>) -> Self {
+    const fn nobody(shown: Option<PokemonId>) -> Self {
         Self {
             shown,
             targets: Vec::new(),
