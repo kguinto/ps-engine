@@ -312,14 +312,19 @@ fn run_move_effects(
 
 /// The effects of a target that react to being hit, as Anger Point does to a critical
 /// hit: Showdown's `Hit` event, with the target's `onHit` handlers, run by the event
-/// runner. No ported effect has `onSourceHit`, `onAllyHit`, `onFoeHit` or `onAnyHit`,
-/// and only Anger Point has an `onHit` of its own among them, so none can tie, and no
-/// roll is named.
+/// runner, after an attack and after a status move (`status_move.rs`). No ported effect
+/// has `onSourceHit`, `onAllyHit`, `onFoeHit` or `onAnyHit`, and only Anger Point and
+/// Own Tempo have an `onHit` of their own among them, both abilities, so none can tie,
+/// and no roll is named.
 ///
 /// # Errors
 ///
 /// If an effect needs something that isn't ported.
-fn react_to_hit(battle: &mut Battle<'_>, hit: &Hit<'_>, crit: bool) -> Result<(), StepError> {
+pub(crate) fn react_to_hit(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    crit: bool,
+) -> Result<(), StepError> {
     let found = event_runner::on_pokemon(battle, hit.target, Handler::Hit, |hooks| {
         hooks.hit.map(|react| (0, react))
     });

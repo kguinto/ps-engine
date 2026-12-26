@@ -6,18 +6,17 @@
 //! then, as Showdown's `useItem` does, it's taken away and its holder's allies are told
 //! (Symbiosis may give it another item). Only then does it end all of those conditions
 //! its holder has, in that order, each with its own end line, such as `-end|p1a:
-//! Snorlax|move: Taunt`. Of those conditions only Taunt, Torment and Disable are ported;
-//! nothing can start the others. Showdown writes infatuation's end line itself,
-//! `-end|p1a: Snorlax|move: Attract|[from] item: Mental Herb`, which is left for when
-//! Attract is ported.
+//! Snorlax|move: Taunt`. Infatuation's own end line is silent, so Showdown writes
+//! another after it: `-end|p1a: Snorlax|move: Attract|[from] item: Mental Herb`. Of those
+//! conditions, Encore and Heal Block aren't ported; nothing can start them.
 //!
 //! Flung by Fling, it ends them on the target in the same way, without being used up
 //! ([`flung_at`]).
 
-use crate::PokemonId;
 use crate::battle::Battle;
 use crate::conditions::At;
 use crate::effects::{Hook, Hooks};
+use crate::{Arg, Effect, ItemId, LineKind, MoveId, PokemonId};
 
 /// The conditions it ends, by Showdown's id, in Showdown's order.
 const CONDITIONS: [&str; 6] = [
@@ -62,6 +61,15 @@ fn held_back(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
 /// Ends every one of the conditions a Pokémon has, in order.
 fn end_all(battle: &mut Battle<'_>, pokemon: PokemonId) {
     for id in CONDITIONS {
-        battle.end_condition(At::Volatile(pokemon, id));
+        if battle.end_condition(At::Volatile(pokemon, id)) && id == "attract" {
+            let attract = Effect::Move(MoveId::new(id).expect("a move"));
+            let herb = Effect::Item(ItemId::new("mentalherb").expect("an item"));
+            let args = vec![
+                battle.pokemon_arg(pokemon),
+                Arg::Effect(attract),
+                Arg::from_effect(herb),
+            ];
+            battle.add(LineKind::VolatileEnd, args);
+        }
     }
 }
