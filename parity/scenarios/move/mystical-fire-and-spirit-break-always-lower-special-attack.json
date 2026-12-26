@@ -1,0 +1,135 @@
+{
+  "about": "Mystical Fire and Spirit Break lower their target's Special Attack by one, a side effect with a 100% chance, so on every hit. Over five turns each lands a critical hit one turn and not another, and Mystical Fire misses once against Bright Powder",
+  "subjects": [
+    "move:mysticalfire",
+    "move:spiritbreak"
+  ],
+  "expect": [
+    "|-crit|p2a: Torkoal",
+    "|-crit|p2b: Corviknight",
+    "|-miss|p1a: Gallade|p2a: Torkoal",
+    "|-unboost|p2a: Torkoal|spa|1",
+    "|-unboost|p2b: Corviknight|spa|1"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gallade",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "mysticalfire"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "grimmsnarl",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "spiritbreak"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "torkoal",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "corviknight",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

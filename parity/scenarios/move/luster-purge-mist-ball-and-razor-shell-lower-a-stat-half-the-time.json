@@ -1,0 +1,142 @@
+{
+  "about": "Luster Purge, Mist Ball and Razor Shell each have a 50% chance to lower a stat of their target: Special Defense, Special Attack and Defense. Over six turns each lowers it one turn and not another, and lands a critical hit one turn and not another; Razor Shell, with 95% accuracy, misses once",
+  "subjects": [
+    "move:lusterpurge",
+    "move:mistball",
+    "move:razorshell"
+  ],
+  "expect": [
+    "|-unboost|p2a: Slowking|spd|1",
+    "|-unboost|p2b: Snorlax|spa|1",
+    "|-unboost|p1a: Latios|def|1",
+    "|-crit|p2a: Slowking",
+    "|-crit|p2b: Snorlax",
+    "|-crit|p1a: Latios",
+    "|-miss|p2a: Slowking|p1a: Latios"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000002a",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "latios",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "lusterpurge"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "latias",
+          "gender": "F",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "mistball"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "slowking",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "razorshell"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 1, move 1 2",
+      "p2": "move 1 1, move 1"
+    }
+  ]
+}

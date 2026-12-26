@@ -1,0 +1,136 @@
+{
+  "about": "Sludge Wave hits its user's partner as well as both foes, though not the Steel-type Aggron, each with a 10% chance to be poisoned, and Mountain Gale, with 85% accuracy, has a 30% chance to make its slower target flinch. Over five turns each side effect happens and doesn't, each move lands a critical hit and doesn't, and each misses once: Sludge Wave against Bright Powder",
+  "subjects": [
+    "move:sludgewave",
+    "move:mountaingale"
+  ],
+  "expect": [
+    "|-status|p2b: Snorlax|psn",
+    "|cant|p2a: Aggron|flinch",
+    "|-crit|p2a: Aggron",
+    "|-crit|p2b: Snorlax",
+    "|-miss|p1b: Avalugg|p2a: Aggron",
+    "|-miss|p1a: Ariados|p2b: Snorlax"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,000000000000000000000000000000ec",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ariados",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "sludgewave"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "avalugghisui",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 32
+          },
+          "moves": [
+            "mountaingale"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "aggron",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "irondefense"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    },
+    {
+      "p1": "move 1, move 1 1",
+      "p2": "move 1, move 1"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "about": "Twin Beam always hits twice, with a roll for a critical hit at each hit. Shadow Punch and Smart Strike never miss, so they roll for no accuracy, even against Bright Powder: each lands a critical hit one turn and not another",
+  "subjects": [
+    "move:twinbeam",
+    "move:shadowpunch",
+    "move:smartstrike"
+  ],
+  "expect": [
+    "|-hitcount|p2b: Snorlax|2",
+    "|move|p1b: Banette|Shadow Punch|p2a: Aggron\n|-crit|p2a: Aggron",
+    "|move|p2a: Aggron|Smart Strike|p1a: Farigiraf\n|-crit|p1a: Farigiraf",
+    "|-crit|p2b: Snorlax"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000013",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "farigiraf",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "twinbeam"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "banette",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "shadowpunch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "aggron",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "smartstrike"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 1, move 1"
+    },
+    {
+      "p1": "move 1 2, move 1 1",
+      "p2": "move 1 1, move 1"
+    }
+  ]
+}
