@@ -89,6 +89,9 @@ fn hit(
         }
         return Ok(());
     }
+    if prepared {
+        battle.hit_targets = Some(reached.clone());
+    }
     let attack = Attack {
         usable,
         user,

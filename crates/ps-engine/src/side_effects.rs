@@ -13,8 +13,9 @@
 //! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
 //! target flinch or confuse it (`conditions/confusion.rs`), start Heal Block
 //! (`conditions/healblock.rs`) or a move's own condition, as Salt Cure's
-//! (`moves/saltcure.rs`), or do what its own code does,
-//! as Tri Attack's (`moves/triattack.rs`). A status is tried as Showdown's
+//! (`moves/saltcure.rs`) or the one Sparkling Aria's code reads once it's done
+//! (`moves/sparklingaria.rs`), or do what its own code does, as Tri Attack's
+//! (`moves/triattack.rs`). A status is tried as Showdown's
 //! `trySetStatus` tries it (`set_status.rs`): a target that has a status already, a type
 //! immune to it, the sun for freeze and Immunity for poison stop it, and nothing is said.
 //! A flinch or confusion can be stopped by the target's effects, as Inner Focus does
@@ -40,6 +41,7 @@ use crate::damage::Hit;
 use crate::effects;
 use crate::event_runner;
 use crate::moves;
+use crate::moves::sparklingaria;
 use crate::recharge;
 use crate::trace::Bearer;
 use crate::{
@@ -233,6 +235,7 @@ fn apply(
             confusion::try_start(battle, hit.target, hit.user, Effect::Move(hit.usable.id))?;
         }
         Some(healblock::ID) => healblock::start(battle, hit.target, hit.user, hit.usable.id)?,
+        Some(sparklingaria::ID) => sparklingaria::start(battle, hit.target, hit.user)?,
         Some(moves::saltcure::ID) => moves::saltcure::start(battle, hit.target, hit.user)?,
         Some(moves::syrupbomb::ID) => moves::syrupbomb::start(battle, hit.target, hit.user)?,
         Some(other) => {

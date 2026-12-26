@@ -25,6 +25,7 @@ use crate::moves::curse;
 use crate::moves::destinybond;
 use crate::moves::disable;
 use crate::moves::dragoncheer;
+use crate::moves::electrify;
 use crate::moves::encore;
 use crate::moves::endure;
 use crate::moves::fling;
@@ -44,10 +45,12 @@ use crate::moves::minimize;
 use crate::moves::noretreat;
 use crate::moves::octolock;
 use crate::moves::perishsong;
+use crate::moves::powertrick;
 use crate::moves::protect;
 use crate::moves::roost;
 use crate::moves::saltcure;
 use crate::moves::smackdown;
+use crate::moves::sparklingaria;
 use crate::moves::spikyshield;
 use crate::moves::stockpile;
 use crate::moves::substitute;
@@ -75,6 +78,7 @@ impl Volatile {
             Self::Dig(_) => &semi_invulnerable::DIG_EVENTS,
             Self::Dive(_) => &semi_invulnerable::DIVE_EVENTS,
             Self::Disable(_) => &disable::EVENTS,
+            Self::Electrify(_) => &electrify::EVENTS,
             Self::Encore(_) => &encore::EVENTS,
             Self::Endure(_) => &endure::EVENTS,
             Self::FlashFire(_) => &effects::FLASH_FIRE_EVENTS,
@@ -134,6 +138,7 @@ impl Volatile {
             Self::DestinyBond(_) => &destinybond::CONDITION,
             Self::Disable(_) => &disable::CONDITION,
             Self::DragonCheer(_) => &dragoncheer::CONDITION,
+            Self::Electrify(_) => &electrify::CONDITION,
             Self::Encore(_) => &encore::CONDITION,
             Self::Endure(_) => &endure::CONDITION,
             Self::FlashFire(_) => &effects::FLASH_FIRE_CONDITION,
@@ -169,6 +174,8 @@ impl Volatile {
             Self::Roost(_) => &roost::CONDITION,
             Self::SaltCure(_) => &saltcure::CONDITION,
             Self::SmackDown(_) => &smackdown::CONDITION,
+            Self::SparklingAria(_) => &sparklingaria::CONDITION,
+            Self::PowerTrick(_) => &powertrick::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Stockpile(_) => &stockpile::CONDITION,
             Self::Substitute(_) => &substitute::CONDITION,
