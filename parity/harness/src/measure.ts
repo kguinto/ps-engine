@@ -104,7 +104,10 @@ export async function measure(job: Job): Promise<Measured> {
   }));
   const callbacks = located.slice(0, effects.length);
   const engine = located.slice(effects.length);
-  const withoutCode = effectsWithoutCode(abilitiesItemsAndMoves(job.gameData), effects);
+  const listed = abilitiesItemsAndMoves(job.gameData);
+  const withoutCode = effectsWithoutCode(listed, effects);
+  // Every move's data rolls count for it, whether or not it has functions of its own.
+  const moves = new Set(listed.filter(effect => effect.startsWith('move:')));
   const uses: Measured['uses'] = new Map();
   const total: Ran = new Map();
   const inScenarios: Ran = new Map();
@@ -122,7 +125,7 @@ export async function measure(job: Job): Promise<Measured> {
     try {
       difference = replay(showdown, scenario, recording, (played, names) => {
         watchUses(played, showdown, withoutCode, effect => mattered.add(effect));
-        watchOutcomes(played, names, withoutCode, outcome =>
+        watchOutcomes(played, names, moves, outcome =>
           addOutcome(outcomes, outcome, inScenario, matches),
         );
       });

@@ -1,0 +1,199 @@
+{
+  "about": "Strength Sap, Super Fang, Switcheroo, Throat Chop, Brick Break, Fling, Trick and Taunt each miss a foe that holds Bright Powder and has Minimized three times, while their users wait on the bench",
+  "subjects": [
+    "move:fling",
+    "move:switcheroo",
+    "move:trick"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Strength Sap|p2a: Snorlax|[miss]",
+    "|move|p1a: Audino|Super Fang|p2a: Snorlax|[miss]",
+    "|move|p1a: Audino|Switcheroo|p2a: Snorlax|[miss]",
+    "|move|p1a: Audino|Throat Chop|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Brick Break|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Fling|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Trick|p2a: Snorlax|[miss]",
+    "|move|p1b: Audino|Taunt|p2a: Snorlax|[miss]"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000000d",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "strengthsap",
+            "superfang",
+            "switcheroo",
+            "throatchop"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "ironball",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "brickbreak",
+            "fling",
+            "trick",
+            "taunt"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "medicham",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "medicham",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "snorlax",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1234",
+      "p2": "team 12"
+    },
+    {
+      "p1": "switch 3, switch 4",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 3"
+    },
+    {
+      "p1": "switch 3, switch 4",
+      "p2": "move 1, move 4"
+    },
+    {
+      "p1": "move 1 1, move 1 1",
+      "p2": "move 3, move 1"
+    },
+    {
+      "p1": "move 2 1, move 2 1",
+      "p2": "move 4, move 2"
+    },
+    {
+      "p1": "move 3 1, move 3 1",
+      "p2": "move 2, move 3"
+    },
+    {
+      "p1": "move 4 1, move 4 1",
+      "p2": "move 3, move 4"
+    }
+  ]
+}

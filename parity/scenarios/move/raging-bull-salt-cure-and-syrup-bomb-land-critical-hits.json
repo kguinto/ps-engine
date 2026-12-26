@@ -1,0 +1,147 @@
+{
+  "about": "With Focus Energy and Super Luck, Raging Bull, Rising Voltage, Salt Cure, Shell Side Arm, Syrup Bomb and Tri Attack each land a critical hit on one foe",
+  "subjects": [
+    "move:ragingbull",
+    "move:risingvoltage",
+    "move:saltcure",
+    "move:shellsidearm",
+    "move:syrupbomb"
+  ],
+  "expect": [
+    "|move|p1a: Audino|Raging Bull|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Rising Voltage|p2b: Dondozo\n|-supereffective|p2b: Dondozo|1\n|-crit|p2b: Dondozo",
+    "|move|p1a: Audino|Salt Cure|p2b: Dondozo\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Shell Side Arm|p2b: Dondozo|[anim] Shell Side Arm Special\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Syrup Bomb|p2b: Dondozo\n|-supereffective|p2b: Dondozo|1\n|-crit|p2b: Dondozo",
+    "|move|p1b: Audino|Tri Attack|p2b: Dondozo\n|-crit|p2b: Dondozo"
+  ],
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "ragingbull",
+            "risingvoltage",
+            "saltcure"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "audino",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "focusenergy",
+            "shellsidearm",
+            "syrupbomb",
+            "triattack"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "minimize",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        },
+        {
+          "nickname": null,
+          "species": "dondozo",
+          "gender": "F",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost",
+            "softboiled"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 12",
+      "p2": "team 12"
+    },
+    {
+      "p1": "move 1, move 1",
+      "p2": "move 1, move 2"
+    },
+    {
+      "p1": "move 2 2, move 2 2",
+      "p2": "move 4, move 3"
+    },
+    {
+      "p1": "move 3 2, move 3 2",
+      "p2": "move 2, move 4"
+    },
+    {
+      "p1": "move 4 2, move 4 2",
+      "p2": "move 3, move 1"
+    }
+  ]
+}
