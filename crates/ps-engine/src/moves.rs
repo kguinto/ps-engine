@@ -34,8 +34,10 @@
 //! are, two-turn moves such as Bounce, which charge first (`two_turn.rs`), moves aimed
 //! their own way that hit back at whoever hurt their user, as Counter and Comeuppance do
 //! (`moves/counter.rs`, `moves/comeuppance.rs`), and Future Sight, which lands at the end
-//! of a later turn (`moves/futuresight.rs`). Anything else stops the battle with an error
-//! naming it when it's used.
+//! of a later turn (`moves/futuresight.rs`). A ported move's handlers for other moments,
+//! such as its own immunity check or what it does after it's used, are looked up in
+//! `moves/own_events.rs`. Anything else stops the battle with an error naming it when
+//! it's used.
 
 mod acrobatics;
 mod acupressure;
@@ -68,7 +70,8 @@ mod copycat;
 mod corrosivegas;
 pub(crate) mod counter;
 mod crushgrip;
-mod curse;
+pub(crate) mod curse;
+pub(crate) mod destinybond;
 mod direclaw;
 pub(crate) mod disable;
 mod doodle;
@@ -115,6 +118,7 @@ pub(crate) mod knockoff;
 mod lashout;
 mod lastresort;
 mod lastrespects;
+pub(crate) mod leechseed;
 pub(crate) mod lightscreen;
 mod listed_boosts;
 pub(crate) mod lockon;
@@ -125,6 +129,7 @@ pub(crate) mod magnetrise;
 mod meanlook;
 mod mistyexplosion;
 mod moonlight;
+mod own_events;
 mod painsplit;
 mod partingshot;
 mod payback;
@@ -159,11 +164,13 @@ mod soak;
 mod solarbeam;
 pub(crate) mod spikyshield;
 mod spite;
+mod spitup;
 mod stageswap;
 mod statsplit;
 pub(crate) mod stealthrock;
 mod steelbeam;
 mod steelroller;
+pub(crate) mod stockpile;
 mod stompingtantrum;
 mod storedpower;
 mod strengthsap;
@@ -172,6 +179,7 @@ mod stuffcheeks;
 pub(crate) mod substitute;
 mod suckerpunch;
 mod superfang;
+mod swallow;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
 mod teatime;
@@ -198,16 +206,16 @@ pub(crate) mod wideguard;
 pub(crate) mod wish;
 pub(crate) mod wonderroom;
 mod worryseed;
-mod yawn;
+pub(crate) mod yawn;
 
 pub(crate) use aim::{needs_target, target_type, valid_target};
 use attack_hooks::attack_hooks;
 pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
+pub(crate) use own_events::{Charge, charge, events, prepare_hit};
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
 
 use crate::battle::Battle;
-use crate::effects::Hooks;
 use crate::status_guards::Refusal;
 use crate::{MoveId, PokemonId, StepError};
 
@@ -241,6 +249,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "destinybond" => destinybond::HOOKS,
         "disable" => disable::HOOKS,
         "encore" => encore::HOOKS,
         "doodle" => doodle::HOOKS,
@@ -330,6 +339,9 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "wish" => wish::HOOKS,
         "worryseed" => worryseed::HOOKS,
         "yawn" => yawn::HOOKS,
+        "leechseed" => leechseed::HOOKS,
+        "stockpile" => stockpile::HOOKS,
+        "swallow" => swallow::HOOKS,
         _ => return None,
     })
 }
@@ -337,87 +349,4 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
 /// Whether the engine has a move that Showdown has code for (`porting.rs`).
 pub(crate) fn is_ported(id: MoveId) -> bool {
     hooks(id).is_some() || attack_hooks(id).is_some()
-}
-
-/// What a move does before any move is used in the turn, called with its user.
-pub(crate) type Charge = fn(&mut Battle<'_>, PokemonId);
-
-/// What a ported move does before any move is used in the turn, as Showdown's
-/// `priorityChargeCallback` (`priority_charge.rs`), called with its user.
-pub(crate) fn charge(id: MoveId) -> Option<Charge> {
-    match id.as_str() {
-        "chillyreception" => Some(chillyreception::charge),
-        _ => None,
-    }
-}
-
-/// A move's own hook table, for the moments the event runner runs (`event_runner.rs`),
-/// such as its `onModifyType` (`modify_type.rs`), its `onModifyMove` (`modify_move.rs`),
-/// its `onTryImmunity` (`hit_immunity.rs`), its `onBasePower` (`damage/base_power.rs`)
-/// and its `onEffectiveness` (`damage/effectiveness.rs`), and for its own
-/// callbacks, such as `beforeTurnCallback`
-/// (`before_turn.rs`). A move in a Pokémon's moveset that isn't ported can still have
-/// one, for what it does before it's used, as Last Resort's `onDisableMove`.
-pub(crate) fn events(id: MoveId) -> &'static Hooks {
-    if struggle::is(id) {
-        return &struggle::EVENTS;
-    }
-    match id.as_str() {
-        "block" | "meanlook" => &meanlook::EVENTS,
-        "attract" => &attract::MOVE_EVENTS,
-        "aurawheel" => &aurawheel::EVENTS,
-        "barbbarrage" | "venoshock" => &venoshock::EVENTS,
-        "beatup" => &beatup::EVENTS,
-        "comeuppance" | "metalburst" => &comeuppance::EVENTS,
-        "counter" | "mirrorcoat" => &counter::EVENTS,
-        "endeavor" => &endeavor::EVENTS,
-        "expandingforce" => &expandingforce::EVENTS,
-        "facade" => &facade::EVENTS,
-        "fakeout" => &fakeout::FAKE_OUT_EVENTS,
-        "fellstinger" => &fellstinger::EVENTS,
-        "ficklebeam" => &ficklebeam::EVENTS,
-        "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
-        "flyingpress" => &flyingpress::EVENTS,
-        "freezedry" => &freezedry::EVENTS,
-        "grassyglide" => &grassyglide::EVENTS,
-        "gravapple" => &gravapple::EVENTS,
-        "growth" => &growth::EVENTS,
-        "icespinner" => &icespinner::EVENTS,
-        "knockoff" => &knockoff::EVENTS,
-        "lashout" => &lashout::EVENTS,
-        "lastresort" => &lastresort::EVENTS,
-        "mistyexplosion" => &mistyexplosion::EVENTS,
-        "ragingbull" => &ragingbull::EVENTS,
-        "shellsidearm" => &shellsidearm::EVENTS,
-        "solarbeam" | "solarblade" => &solarbeam::EVENTS,
-        "steelroller" => &steelroller::EVENTS,
-        "switcheroo" | "trick" => &trick::EVENTS,
-        "terrainpulse" => &terrainpulse::EVENTS,
-        "weatherball" => &weatherball::EVENTS,
-        "worryseed" => &worryseed::EVENTS,
-        _ => &Hooks::NONE,
-    }
-}
-
-/// Whether a ported move can go ahead once its targets are known, as Showdown's
-/// `onPrepareHit`, called with its user, the move, which it may change for the rest of
-/// its use, its target, if it has one, and which use of it this is in the turn. If not,
-/// it fails.
-pub(crate) type PrepareHit =
-    fn(&mut Battle<'_>, PokemonId, &mut Usable, Option<PokemonId>, u8) -> Result<bool, StepError>;
-
-/// A ported move's check that it can go ahead (`PrepareHit`), if it has one: those of
-/// Protect, its copies and Endure, against the counter (`conditions/stall.rs`), and
-/// Fling's, which needs an item to throw (`moves/fling.rs`).
-pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
-    match id.as_str() {
-        "banefulbunker" | "detect" | "endure" | "kingsshield" | "protect" | "spikyshield" => {
-            Some(|battle, user, usable, _, occurrence| {
-                crate::conditions::stall_works(battle, user, usable.id, occurrence)
-            })
-        }
-        "shellsidearm" => Some(shellsidearm::prepare_hit),
-        "fling" => Some(fling::prepare_hit),
-        _ => None,
-    }
 }

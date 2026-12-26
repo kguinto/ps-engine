@@ -1,5 +1,6 @@
 //! Curse: a Pokémon that isn't a Ghost type changes its own stats, and fails once none
-//! can change; a Ghost type's Curse isn't supported.
+//! can change; a Ghost type gives up half its HP to curse a foe, which loses a quarter
+//! of its HP at the end of each turn.
 //!
 //! These check the engine's own rules. Whether it does them as Showdown does is checked
 //! against recordings of Showdown, in `parity/`.
@@ -7,7 +8,7 @@
 use ps_engine::{
     AbilityId, BattleSpec, BattleState, BoostStat, Choices, Gender, LineKind, LogEntry, MoveId,
     NatureId, PlayerSpec, PokemonId, PokemonSet, Position, RegulationId, Rolls, SideChoice, SideId,
-    SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, step,
+    SlotChoice, SpeciesId, StatsTable, StepOutput, step,
 };
 
 fn set(species: &str, moves: &[&str]) -> PokemonSet {
@@ -113,7 +114,7 @@ fn curse_changes_its_users_stats_until_none_can_change() {
 }
 
 #[test]
-fn a_ghost_types_curse_isnt_supported() {
+fn a_ghost_type_gives_up_half_its_hp_to_curse_a_foe() {
     let state = started(
         vec![set("gengar", &["curse"]), set("snorlax", &["nastyplot"])],
         vec![
@@ -128,6 +129,17 @@ fn a_ghost_types_curse_isnt_supported() {
         ])),
         p2: Some(SideChoice::Slots(vec![aimed(None), aimed(None)])),
     };
-    let result = step(&state, &choices, Rolls::likeliest()).map_err(|stopped| stopped.error);
-    assert!(matches!(result, Err(StepError::Unported(_))));
+    let turn = step(&state, &choices, Rolls::likeliest()).unwrap();
+    let hp = |side, index| turn.state.pokemon(PokemonId { side, index }).hp();
+    let max = |side, index| turn.state.pokemon(PokemonId { side, index }).stats().hp;
+    assert_eq!(
+        hp(SideId::P1, 0),
+        max(SideId::P1, 0) - max(SideId::P1, 0) / 2
+    );
+    assert_eq!(
+        hp(SideId::P2, 0),
+        max(SideId::P2, 0) - max(SideId::P2, 0) / 4
+    );
+    assert_eq!(hp(SideId::P2, 1), max(SideId::P2, 1));
+    assert_eq!(lines(&turn, LineKind::VolatileStart).len(), 1);
 }

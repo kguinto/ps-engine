@@ -178,6 +178,7 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "round" => super::round::HOOKS,
         "shellsidearm" => super::shellsidearm::HOOKS,
         "snore" => super::snore::HOOKS,
+        "spitup" => super::spitup::HOOKS,
         "steelbeam" => super::steelbeam::HOOKS,
         "steelroller" => super::steelroller::HOOKS,
         "stompingtantrum" | "temperflare" => super::stompingtantrum::HOOKS,

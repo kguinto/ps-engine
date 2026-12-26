@@ -295,7 +295,7 @@ fn read_slot(
         {
             return Err(invalid(format!("{target} isn't a target for {id}")));
         }
-        (target, _) => target,
+        (target, _) => moves::curse::chosen_target(id, option.target, position, target),
     };
     // A Pokémon offered only Struggle, or whose moves are all disabled out of sight, uses
     // Struggle whatever it chose, with no Mega Evolution.

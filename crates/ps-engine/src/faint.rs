@@ -8,12 +8,15 @@
 //! Pokémon in the queue, in the order it was queued, writes its `faint` line, counts
 //! toward its side's total of fainted Pokémon, runs Showdown's `Faint` event, ends its
 //! ability (`ability_end.rs`), and loses everything that lasts only on the field, as a
-//! Pokémon switching out does. Of the ported effects, only an ally's Receiver acts in
-//! the `Faint` event (`onAllyFaint`); in doubles a Pokémon has one ally, and no item
-//! acts then, so there's never a tie to settle. Effects not yet ported that act then on
-//! the Pokémon fainting itself, as Illusion's and Destiny Bond's `onFaint`, would need
-//! the event runner and a roll for ties. A move such as Explosion queues its user to
-//! faint just after its `move` line, before it hits anyone (`self_destruct`).
+//! Pokémon switching out does. The `Faint` event runs through the event runner
+//! (`event_runner.rs`): the fainted Pokémon's own effects (`onFaint`), as Destiny Bond's
+//! condition (`moves/destinybond.rs`), and its ally's (`onAllyFaint`), as Receiver. The
+//! fainted Pokémon's conditions and its ally's ability can't tie, as their kinds differ,
+//! and in doubles a Pokémon has one ally, so the event has no roll name. Showdown's
+//! Illusion acts then too, and isn't ported. A Pokémon queued to faint by one of these,
+//! as by Destiny Bond, faints in the same resolution, and the win is checked afterwards
+//! even where it wouldn't have been. A move such as Explosion queues its user to faint
+//! just after its `move` line, before it hits anyone (`self_destruct`).
 //!
 //! Each Pokémon is queued with who made it run out of HP and whether a move did, as
 //! Showdown's `faint` keeps its source and effect; a Pokémon already queued keeps the
@@ -32,15 +35,28 @@
 //! (`replacements.rs` brings the new ones in). A side with no one left to bring in
 //! carries on with the slot empty in all but name: the fainted Pokémon stays there.
 
+use std::ops::ControlFlow;
+
 use crate::battle::Battle;
+use crate::event_runner;
 use crate::moves::Usable;
 use crate::state::{MOST_ACTIVE_PER_SIDE, Progress};
 use crate::{Arg, BattleResult, Handler, LineKind, PokemonId, Position, SideId, StepError};
-use crate::{effects, trace::Bearer};
 
 /// What an effect does as its holder's ally faints: Showdown's `onAllyFaint`, called with
 /// the holder and the Pokémon that fainted.
 pub(crate) type AllyFaint = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
+
+/// What an effect does as its holder faints: Showdown's `onFaint`, called with the holder
+/// and the cause of its faint.
+pub(crate) type OwnFaint = fn(&mut Battle<'_>, PokemonId, Queued) -> Result<(), StepError>;
+
+/// A handler in the `Faint` event: the fainted Pokémon's own, or its ally's.
+#[derive(Clone, Copy)]
+enum FaintHook {
+    Own(OwnFaint),
+    Ally(AllyFaint),
+}
 
 /// A Pokémon queued to faint, with what made it run out of HP: Showdown's entry in its
 /// `faintQueue`.
@@ -53,6 +69,9 @@ pub(crate) struct Queued {
     pub source: Option<PokemonId>,
     /// Whether a move did, as Showdown's `effect.effectType === 'Move'`.
     pub by_move: bool,
+    /// Whether that move strikes later, as Future Sight does: Showdown's `futuremove`
+    /// flag on the effect.
+    pub future_move: bool,
 }
 
 impl Battle<'_> {
@@ -81,10 +100,17 @@ impl Battle<'_> {
     /// keeps its first cause.
     pub(crate) fn queue_faint(&mut self, id: PokemonId, source: Option<PokemonId>, by_move: bool) {
         if !self.queued_to_faint(id) {
+            let future_move = by_move
+                && self.active_move.is_some_and(|active| {
+                    self.patch.moves[active.id.as_str()]
+                        .flags
+                        .contains(&ps_data::MoveFlag::Futuremove)
+                });
             self.faint_queue.push(Queued {
                 target: id,
                 source,
                 by_move,
+                future_move,
             });
         }
     }
@@ -99,7 +125,7 @@ impl Battle<'_> {
     /// If an effect acting as a Pokémon faints returns one.
     pub(crate) fn resolve_faints(
         &mut self,
-        check_win: bool,
+        mut check_win: bool,
         if_none: bool,
     ) -> Result<(), StepError> {
         if self.state.ended() {
@@ -117,14 +143,20 @@ impl Battle<'_> {
             // It's named on the field as it faints, and as its ability ends, so it leaves
             // the queue only then.
             let queued = self.faint_queue[0];
+            let left = self.faint_queue.len();
             let id = queued.target;
             let shown = self.pokemon_ref(id);
             self.add(LineKind::Faint, vec![Arg::Pokemon(shown)]);
             self.write_fainted(id);
-            self.faint_event(id)?;
+            self.faint_event(queued)?;
             self.end_ability(id);
             self.faint_queue.remove(0);
             self.leave_field(id);
+            // Showdown checks for a win after a faint that queued another, as Destiny
+            // Bond's does, even where it wouldn't otherwise.
+            if self.faint_queue.len() >= left {
+                check_win = true;
+            }
             last = Some(queued);
         }
         if check_win && self.check_win(last.map(|queued| queued.target)) {
@@ -136,23 +168,35 @@ impl Battle<'_> {
         Ok(())
     }
 
-    /// Showdown's `Faint` event for a Pokémon that has just fainted: its allies' effects
-    /// that act then (`onAllyFaint`), for each ally on the field with HP left.
-    fn faint_event(&mut self, fainted: PokemonId) -> Result<(), StepError> {
+    /// Showdown's `Faint` event for a Pokémon that has just fainted: its own effects that
+    /// act then (`onFaint`), and its allies' (`onAllyFaint`), for each ally on the field
+    /// with HP left, in the event runner's order.
+    fn faint_event(&mut self, queued: Queued) -> Result<(), StepError> {
+        let fainted = queued.target;
+        let mut found = event_runner::on_pokemon(self, fainted, Handler::Faint, |hooks| {
+            hooks.faint.map(|hook| (0, FaintHook::Own(hook)))
+        });
         let allies: Vec<PokemonId> = self
             .allies_and_self(fainted)
             .into_iter()
             .filter(|&ally| ally != fainted)
             .collect();
         for ally in allies {
-            for (effect, hooks) in effects::of(self, ally) {
-                if let Some(hook) = hooks.ally_faint {
-                    self.trace_handler(effect, Bearer::Pokemon(ally), Handler::AllyFaint);
-                    hook(self, ally, fainted)?;
-                }
-            }
+            found.extend(event_runner::on_pokemon(
+                self,
+                ally,
+                Handler::AllyFaint,
+                |hooks| hooks.ally_faint.map(|hook| (0, FaintHook::Ally(hook))),
+            ));
         }
-        Ok(())
+        self.run_untied_event(found, |battle, handler| {
+            let holder = handler.pokemon().expect("only Pokémon act as one faints");
+            match handler.hook {
+                FaintHook::Own(run) => run(battle, holder, queued)?,
+                FaintHook::Ally(run) => run(battle, holder, fainted)?,
+            }
+            Ok(ControlFlow::Continue(()))
+        })
     }
 
     /// Resolves the faint queue after a move's hits, as Showdown does for status moves
