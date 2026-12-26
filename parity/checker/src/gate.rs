@@ -275,7 +275,7 @@ mod tests {
         /// written, or with `base`, the base's.
         fn matched_before(&self, base: bool) {
             let status = self.read(STATUS);
-            let matched = status.replace("unported: move: Sticky Web", "match");
+            let matched = status.replace("unported: move: Power Trick", "match");
             assert_ne!(status, matched);
             self.write(if base { "base/status.json" } else { STATUS }, &matched);
         }
@@ -321,13 +321,13 @@ mod tests {
         let why = repo.compare().1.unwrap_err();
         assert_eq!(
             why,
-            "this used to match: turn/example: unported: move: Sticky Web"
+            "this used to match: turn/example: unported: move: Power Trick"
         );
         assert!(repo.read("reports/comparison.md").contains("| 0 of 1 |"));
         assert_eq!(repo.read("reports/random.txt"), "");
         // Nothing differs, so there's nothing to show.
         assert!(!repo.has("reports/mismatches.md"));
-        assert!(repo.read(STATUS).contains("unported: move: Sticky Web"));
+        assert!(repo.read(STATUS).contains("unported: move: Power Trick"));
         assert!(repo.read(PAGE).contains("| Scenarios matched | 0 of 1 |"));
     }
 

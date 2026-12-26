@@ -13,7 +13,7 @@ Early days. It plays singles and doubles battles from team preview to the end:
 - Moves drawn away from the Pokémon they were aimed at, by moves such as Follow Me and abilities such as Lightning Rod, and partners swapping places, as with Ally Switch.
 - Stats shared or swapped mid-battle, by moves such as Power Split and Speed Swap, until the Pokémon switches out or changes forme.
 - Held items taken, given, thrown or eaten mid-battle, by moves such as Trick, Knock Off and Fling and by abilities, and items ignored, as with Klutz.
-- Entry hazards, which hurt or poison Pokémon that switch in.
+- Entry hazards, which hurt, poison or slow Pokémon that switch in, and moves that clear them.
 - Status conditions, such as paralysis and freezing, and partial support for confusion.
 - Partial support for weather, terrains and other conditions on a position, a side or the whole field, such as an attack set to land there later.
 

@@ -63,6 +63,7 @@ mod blizzard;
 pub(crate) mod brickbreak;
 mod bugbite;
 mod burnup;
+mod ceaselessedge;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod clangoroussoul;
@@ -75,6 +76,7 @@ mod corrosivegas;
 pub(crate) mod counter;
 mod crushgrip;
 pub(crate) mod curse;
+mod defog;
 pub(crate) mod destinybond;
 mod direclaw;
 pub(crate) mod disable;
@@ -108,6 +110,7 @@ mod gravapple;
 pub(crate) mod gravity;
 mod growth;
 mod gyroball;
+mod hazard_clearing;
 mod haze;
 mod healbell;
 pub(crate) mod healingwish;
@@ -151,6 +154,7 @@ pub(crate) mod quickguard;
 mod ragefist;
 mod ragingbull;
 mod rampage;
+mod rapidspin;
 mod recycle;
 pub(crate) mod reflect;
 mod reflecttype;
@@ -172,6 +176,7 @@ pub(crate) mod smackdown;
 mod snore;
 mod soak;
 mod solarbeam;
+pub(crate) mod spikes;
 pub(crate) mod spikyshield;
 mod spite;
 mod spitup;
@@ -180,6 +185,7 @@ mod statsplit;
 pub(crate) mod stealthrock;
 mod steelbeam;
 mod steelroller;
+pub(crate) mod stickyweb;
 pub(crate) mod stockpile;
 mod stompingtantrum;
 mod storedpower;
@@ -198,6 +204,7 @@ mod terrainpulse;
 pub(crate) mod thief;
 pub(crate) mod throatchop;
 mod thunder;
+mod tidyup;
 mod topsyturvy;
 pub(crate) mod torment;
 pub(crate) mod toxicspikes;
@@ -261,6 +268,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "bellydrum" => bellydrum::HOOKS,
         "charge" => charge::HOOKS,
         "curse" => curse::HOOKS,
+        "defog" => defog::HOOKS,
         "destinybond" => destinybond::HOOKS,
         "disable" => disable::HOOKS,
         "encore" => encore::HOOKS,
@@ -317,13 +325,16 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "soak" => soak::SOAK,
         "spikyshield" => spikyshield::HOOKS,
         "spite" => spite::HOOKS,
+        "spikes" => spikes::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
+        "stickyweb" => stickyweb::HOOKS,
         "stuffcheeks" => stuffcheeks::HOOKS,
         "substitute" => substitute::HOOKS,
         "synthesis" => moonlight::SYNTHESIS,
         "tailwind" => tailwind::HOOKS,
         "taunt" => taunt::HOOKS,
         "teatime" => teatime::HOOKS,
+        "tidyup" => tidyup::HOOKS,
         "torment" => torment::HOOKS,
         "toxicspikes" => toxicspikes::HOOKS,
         "trick" => trick::TRICK,
