@@ -10,9 +10,10 @@
 //! (`damage/stab.rs`), type effectiveness (`damage/effectiveness.rs`), a burn, and the
 //! final modifiers, such as Life Orb's and Solid Rock's (`damage/final_modifiers.rs`).
 //! Then a hit that got through a protection by its user's ability, as Unseen Fist lets a
-//! contact move do in Champions, does a quarter of that, saying so. Damage of 0 becomes 1, and it's cut to 16 bits. A one-hit knockout move skips all of
-//! that and takes its target's maximum HP, and a move that works out its damage its own
-//! way, as Super Fang does, skips it too.
+//! contact move do in Champions, does a quarter of that, saying so. Damage of 0 becomes
+//! 1, and it's cut to 16 bits. A one-hit knockout move skips all of that and takes its
+//! target's maximum HP, and a move that works out its damage its own way, as Super Fang
+//! does, skips it too.
 //!
 //! Every step is in whole numbers with Showdown's rounding (`modifier.rs`). Effects that
 //! answer the same question chain their multipliers, and the result is applied once.
