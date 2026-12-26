@@ -160,6 +160,9 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::AbilityState { pokemon, from, to } => {
             (who(pokemon), format!("ability state {from:?} → {to:?}"))
         }
+        Change::ItemState { pokemon, from, to } => {
+            (who(pokemon), format!("item state {from:?} → {to:?}"))
+        }
         Change::StartOrder {
             pokemon,
             of,

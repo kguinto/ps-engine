@@ -19,11 +19,11 @@
 //! couldn't move still gets a line, unless the change came with something else, such as
 //! a move's side effect or Intimidate (Showdown's `isSecondary`), or, for an ability's,
 //! unless it's neither that nor the holder's own change, as Defiant's is (`isSelf`).
-//! Last, the target's effects are told of the change as made (`AfterBoost`), as Rattled
-//! is of Intimidate's. If anything changed, the target notes whether the change, as
-//! capped, asked to raise or lower any stat, for the rest of the turn
-//! (`turn_history.rs`), as Lash Out asks. Whether anything changed is given back, which
-//! Parting Shot needs.
+//! Last, the target's effects, and its foes', are told of the change as made
+//! (`AfterBoost`, `after_boost.rs`), as Rattled is of Intimidate's. If anything changed,
+//! the target notes whether the change, as capped, asked to raise or lower any stat, for
+//! the rest of the turn (`turn_history.rs`), as Lash Out asks. Whether anything changed
+//! is given back, which Parting Shot needs.
 //! Belly Drum's and Anger Point's changes say `-setboost` instead, with the stage the
 //! stat ends at (`moves/bellydrum.rs`).
 
@@ -71,7 +71,8 @@ enum Said {
     /// Only for an ability's change, for one that comes with something else, such as a
     /// move's side effect or Intimidate's. An ability isn't shown then.
     Secondary,
-    /// Only for an ability's change, for one its holder causes itself, as Defiant's.
+    /// Only for an ability's change, for one that's part of what its cause does
+    /// itself, as Defiant's or Strength Sap's.
     Own,
 }
 
@@ -113,6 +114,20 @@ impl Battle<'_> {
         effect: Effect,
     ) -> Result<bool, StepError> {
         self.boost_as(target, changes, Some(target), effect, Said::Own)
+    }
+
+    /// Raises or lowers stats as a change `source` causes to `target` as part of what
+    /// it does itself, as Strength Sap's drop and Magnetic Flux's raises are: Showdown's
+    /// `boost` with `isSelf`. A stat that can't go any further gets no line, unless the
+    /// change comes from an ability.
+    pub(crate) fn boost_as_self(
+        &mut self,
+        target: PokemonId,
+        changes: &[(BoostStat, i8)],
+        source: PokemonId,
+        effect: Effect,
+    ) -> Result<bool, StepError> {
+        self.boost_as(target, changes, Some(source), effect, Said::Own)
     }
 
     fn boost_as(
@@ -219,7 +234,7 @@ impl Battle<'_> {
                 self.add(kind, line(self));
             }
         }
-        after_boost(self, target, &attempt)?;
+        crate::after_boost::run(self, &attempt)?;
         if success {
             // Showdown notes what was asked, once capped, not what moved.
             let raised = attempt.changes.iter().any(|&(_, change)| change > 0);
@@ -334,26 +349,6 @@ fn after_each_boost(
     });
     battle.run_untied_event(found, |battle, handler| {
         (handler.hook)(battle, target, attempt, moved)?;
-        Ok(ControlFlow::Continue(()))
-    })
-}
-
-/// Tells the target's effects of the change as made, whatever it changed: Showdown's
-/// `AfterBoost`, with its `onAfterBoost` handlers, run by the event runner
-/// (`event_runner.rs`), as Rattled raises its holder's Speed after Intimidate and
-/// Adrenaline Orb is used. Only abilities and items have one, so a Pokémon's own can't
-/// tie, and no roll is named. Showdown asks foes' `onFoeAfterBoost` too, as Opportunist
-/// and Mirror Herb have, but neither is ported.
-fn after_boost(
-    battle: &mut Battle<'_>,
-    target: PokemonId,
-    attempt: &Attempt,
-) -> Result<(), StepError> {
-    let found = event_runner::on_pokemon(battle, target, Handler::AfterBoost, |hooks| {
-        hooks.after_boost.map(|hook| (0, hook))
-    });
-    battle.run_untied_event(found, |battle, handler| {
-        (handler.hook)(battle, target, attempt)?;
         Ok(ControlFlow::Continue(()))
     })
 }
