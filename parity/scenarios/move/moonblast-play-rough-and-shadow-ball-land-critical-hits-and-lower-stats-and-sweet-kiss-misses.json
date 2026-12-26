@@ -1,0 +1,167 @@
+{
+  "about": "Against Bright Powder and Double Team, Moonblast, Shadow Ball and Sweet Kiss each miss at least once, and the three attacks each land a critical hit, from Super Luck and a Scope Lens. Moonblast's 30% chance to lower Special Attack and Play Rough's 10% chance to lower Attack each happen, Shadow Ball is super effective, and Sweet Kiss confuses",
+  "subjects": [
+    "move:moonblast",
+    "move:playrough",
+    "move:shadowball",
+    "move:sweetkiss"
+  ],
+  "expect": [
+    "|move|p1a: Clefable|Moonblast|p2a: Musharna|[miss]",
+    "|move|p1a: Clefable|Moonblast|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Clefable|Play Rough|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Clefable|Shadow Ball|p2a: Musharna|[miss]",
+    "|move|p1a: Clefable|Shadow Ball|p2a: Musharna\n|-supereffective|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Clefable|Sweet Kiss|p2a: Musharna|[miss]",
+    "|-unboost|p2a: Musharna|spa|1",
+    "|-unboost|p2a: Musharna|atk|1"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000003",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "clefable",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "moonblast",
+            "playrough",
+            "shadowball",
+            "sweetkiss"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "calmmind",
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    }
+  ]
+}
