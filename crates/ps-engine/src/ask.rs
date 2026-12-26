@@ -77,7 +77,7 @@ fn side_info(state: &BattleState, side: SideId) -> SideInfo {
                     gender: pokemon.gender(),
                     shiny: pokemon.shiny(),
                     hp: pokemon.hp(),
-                    stats: *pokemon.stats(),
+                    stats: *pokemon.base_stored_stats(),
                     status: pokemon.status(),
                     active: place < state.game_type().active_per_side(),
                     moves: pokemon.moves().iter().map(|slot| slot.id).collect(),

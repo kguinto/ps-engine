@@ -641,10 +641,10 @@ pub(crate) mod tests {
                 partway: false,
             }
         );
-        assert_eq!(view.verdict, unported("move: Burning Jealousy"));
+        assert_eq!(view.verdict, unported("move: Sticky Web"));
         assert_eq!(
             view.steps[2].engine.describe(&view.verdict),
-            "stopped here: unported: move: Burning Jealousy"
+            "stopped here: unported: move: Sticky Web"
         );
         let (scenario, recording, trace) = traced();
         let outcome = Outcome {

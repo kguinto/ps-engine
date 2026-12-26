@@ -11,6 +11,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::Attract;
+use super::BanefulBunker;
 use super::Bounce;
 use super::Charge;
 use super::Charging;
@@ -35,6 +36,7 @@ use super::Gem;
 use super::HelpingHand;
 use super::Imprison;
 use super::Ingrain;
+use super::KingsShield;
 use super::LockOn;
 use super::LockedMove;
 use super::MagnetRise;
@@ -46,6 +48,7 @@ use super::PhantomForce;
 use super::Protect;
 use super::Roost;
 use super::SmackDown;
+use super::SpikyShield;
 use super::Stall;
 #[cfg(doc)]
 use super::StartOrder;
@@ -69,6 +72,7 @@ use super::stall;
 use super::trapped;
 use crate::effects::Hooks;
 use crate::moves::attract;
+use crate::moves::banefulbunker;
 use crate::moves::charge;
 use crate::moves::chillyreception;
 use crate::moves::counter;
@@ -82,12 +86,14 @@ use crate::moves::gastroacid;
 use crate::moves::helpinghand;
 use crate::moves::imprison;
 use crate::moves::ingrain;
+use crate::moves::kingsshield;
 use crate::moves::lockon;
 use crate::moves::magnetrise;
 use crate::moves::perishsong;
 use crate::moves::protect;
 use crate::moves::roost;
 use crate::moves::smackdown;
+use crate::moves::spikyshield;
 use crate::moves::substitute;
 use crate::moves::taunt;
 use crate::moves::throatchop;
@@ -101,6 +107,9 @@ use crate::{effects, recharge, semi_invulnerable, two_turn};
 pub enum Volatile {
     /// It's infatuated, and may not move for love of the Pokémon that infatuated it.
     Attract(Attract),
+    /// It used Baneful Bunker: moves that Protect blocks don't reach it this turn, and
+    /// one that touches it poisons its user.
+    BanefulBunker(BanefulBunker),
     /// It's in the air in the middle of Bounce, and most moves miss it.
     Bounce(Bounce),
     /// Charge, which doubles its holder's next Electric move.
@@ -149,6 +158,9 @@ pub enum Volatile {
     /// It used Ingrain: it heals at the end of each turn, and can't switch out or be
     /// forced out.
     Ingrain(Ingrain),
+    /// It used King's Shield: attacks that Protect blocks don't reach it this turn, and
+    /// one that touches it lowers its user's Attack.
+    KingsShield(KingsShield),
     /// It used Lock-On: its next move against the Pokémon it locked on to can't miss.
     LockOn(LockOn),
     /// It's on a rampage, as after Outrage: locked into the move, then confused.
@@ -183,7 +195,10 @@ pub enum Volatile {
     Roost(Roost),
     /// It was brought down by Smack Down, and is on the ground while it stays in.
     SmackDown(SmackDown),
-    /// It used Protect or Endure, and using one again soon may not work.
+    /// It used Spiky Shield: moves that Protect blocks don't reach it this turn, and one
+    /// that touches it hurts its user.
+    SpikyShield(SpikyShield),
+    /// It used a move of the Protect family, and using one again soon may not work.
     Stall(Stall),
     /// Its substitute, which takes hits meant for it.
     Substitute(Substitute),
@@ -240,6 +255,9 @@ impl Volatile {
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
             Self::PhantomForce(_) => &semi_invulnerable::PHANTOM_FORCE_EVENTS,
             Self::Protect(_) => &protect::EVENTS,
+            Self::BanefulBunker(_) => &banefulbunker::EVENTS,
+            Self::KingsShield(_) => &kingsshield::EVENTS,
+            Self::SpikyShield(_) => &spikyshield::EVENTS,
             Self::Substitute(_) => &substitute::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
             Self::ThroatChop(_) => &throatchop::EVENTS,
@@ -290,7 +308,10 @@ impl Volatile {
             Self::MagnetRise(_) => &magnetrise::CONDITION,
             Self::MustRecharge(_) => &recharge::CONDITION,
             Self::PerishSong(_) => &perishsong::CONDITION,
-            Self::Protect(_) => &protect::CONDITION,
+            Self::BanefulBunker(_)
+            | Self::KingsShield(_)
+            | Self::Protect(_)
+            | Self::SpikyShield(_) => &protect::CONDITION,
             Self::Roost(_) => &roost::CONDITION,
             Self::SmackDown(_) => &smackdown::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
@@ -376,6 +397,9 @@ mod tests {
             Volatile::Protect(Protect {}),
             Volatile::Roost(Roost {}),
             Volatile::SmackDown(SmackDown {}),
+            Volatile::BanefulBunker(BanefulBunker {}),
+            Volatile::KingsShield(KingsShield {}),
+            Volatile::SpikyShield(SpikyShield {}),
             Volatile::Stall(Stall { counter: 3 }),
             Volatile::Substitute(Substitute { hp: 58 }),
             Volatile::Disable(Disable { move_id: lock }),

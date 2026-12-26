@@ -6,8 +6,9 @@
 //! The event runner (`event_runner.rs`) collects each target's handlers as Showdown's
 //! `findEventHandlers` does: the target's own `onTryHit` ([`Hooks::try_hit`]), its side's
 //! conditions' and the field's, each from its effect's own file with Showdown's priority:
-//! Psychic Terrain's at 4 (`conditions/terrain.rs`), Protect's at 3 (`moves/protect.rs`),
-//! and abilities' at 0, as Sturdy's for a one-hit knockout move or Volt Absorb's for an
+//! the side guards' at 4 (`moves/side_guard.rs`), as is Psychic Terrain's
+//! (`conditions/terrain.rs`), Protect's and its copies' at 3 (`moves/protect.rs`), and
+//! abilities' at 0, as Sturdy's for a one-hit knockout move or Volt Absorb's for an
 //! Electric one (`effects/abilities/`). Showdown would also ask the target's allies'
 //! `onAllyTryHit`, its foes' `onFoeTryHit`, anyone's `onAnyTryHit` and the user's
 //! `onSourceTryHit`, but nothing in Champions has them. The move's own `onTryHit` isn't

@@ -31,7 +31,7 @@ pub struct TurnHistory {
     /// `hurtThisTurn`, which Assurance asks.
     pub hurt: Option<u16>,
     /// Whether a change to its stats this turn asked to raise one: Showdown's
-    /// `statsRaisedThisTurn`.
+    /// `statsRaisedThisTurn`, which Alluring Voice and Burning Jealousy ask.
     pub stats_raised: bool,
     /// Whether a change to its stats this turn asked to lower one: Showdown's
     /// `statsLoweredThisTurn`, which Lash Out asks.

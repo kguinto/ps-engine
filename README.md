@@ -10,6 +10,7 @@ Early days. It plays singles and doubles battles from team preview to the end:
 - Mega Evolution, and other changes of forme, for the rest of the battle or until the Pokémon switches out.
 - Abilities given, swapped or suppressed mid-battle, by moves such as Skill Swap and Gastro Acid and by other abilities.
 - Types changed or added mid-battle, by moves such as Soak and Forest's Curse and by abilities such as Protean, until the Pokémon switches out.
+- Stats shared or swapped mid-battle, by moves such as Power Split and Speed Swap, until the Pokémon switches out or changes forme.
 - Held items taken, given, thrown or eaten mid-battle, by moves such as Trick, Knock Off and Fling and by abilities, and items ignored, as with Klutz.
 - Entry hazards, which hurt or poison Pokémon that switch in.
 - Status conditions, such as paralysis and freezing, and partial support for confusion.
