@@ -215,7 +215,7 @@ impl Battle<'_> {
         let asked = if poison { StatusId::Psn } else { status };
         let corrodes = poison && self.corrodes(source);
         if !corrodes
-            && (type_chart::immune_to_status(status, pokemon.types())
+            && (type_chart::immune_to_status(status, &pokemon.types())
                 || status_immunity::made_immune(self, target, ImmunityTo::Status(asked))?)
         {
             if by_move.is_some() {

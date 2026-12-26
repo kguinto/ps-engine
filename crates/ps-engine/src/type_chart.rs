@@ -45,6 +45,39 @@ pub(crate) fn immune_to_status(status: StatusId, types: &[TypeName]) -> bool {
     types.iter().any(|kind| immune.contains(kind))
 }
 
+/// Every type, in the order of Showdown's type chart, which is how its `dex.types.names()`
+/// lists them, Stellar included.
+pub(crate) const ALL: [TypeName; 19] = [
+    TypeName::Bug,
+    TypeName::Dark,
+    TypeName::Dragon,
+    TypeName::Electric,
+    TypeName::Fairy,
+    TypeName::Fighting,
+    TypeName::Fire,
+    TypeName::Flying,
+    TypeName::Ghost,
+    TypeName::Grass,
+    TypeName::Ground,
+    TypeName::Ice,
+    TypeName::Normal,
+    TypeName::Poison,
+    TypeName::Psychic,
+    TypeName::Rock,
+    TypeName::Steel,
+    TypeName::Stellar,
+    TypeName::Water,
+];
+
+/// Whether a type resists a move of another, or is immune to it: its `damageTaken` for
+/// it is 2 or 3.
+pub(crate) fn resists(patch: &Patch, attacking: TypeName, defending: TypeName) -> bool {
+    matches!(
+        taken(patch, attacking, defending),
+        DamageTaken::Resists | DamageTaken::Immune
+    )
+}
+
 /// Whether any of these types is immune to a move made faster by Prankster: Dark is.
 pub(crate) fn immune_to_prankster(types: &[TypeName]) -> bool {
     types.contains(&TypeName::Dark)

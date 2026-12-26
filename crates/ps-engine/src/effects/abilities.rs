@@ -23,6 +23,7 @@ mod cheekpouch;
 mod chlorophyll;
 mod clearbody;
 mod cloudnine;
+mod colorchange;
 mod competitive;
 mod compoundeyes;
 mod contact_status;
@@ -123,6 +124,7 @@ mod poisonpoint;
 mod poisontouch;
 mod prankster;
 mod pressure;
+mod protean;
 mod psychicsurge;
 mod punkrock;
 mod purepower;
@@ -247,6 +249,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
         "cloudnine" => cloudnine::HOOKS,
+        "colorchange" => colorchange::HOOKS,
         "competitive" => competitive::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,
@@ -307,6 +310,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "keeneye" => keeneye::HOOKS,
         "klutz" => klutz::HOOKS,
         "leafguard" => leafguard::HOOKS,
+        "libero" => protean::LIBERO,
         "lightmetal" => lightmetal::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "limber" => limber::HOOKS,
@@ -343,6 +347,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "poisontouch" => poisontouch::HOOKS,
         "prankster" => prankster::HOOKS,
         "pressure" => pressure::HOOKS,
+        "protean" => protean::PROTEAN,
         "psychicsurge" => psychicsurge::HOOKS,
         "punkrock" => punkrock::HOOKS,
         "purepower" => purepower::HOOKS,

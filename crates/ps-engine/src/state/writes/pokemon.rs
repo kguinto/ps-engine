@@ -1,16 +1,18 @@
 //! The writes to a Pokémon other than its moves and status: HP, stat stages, ability,
 //! item, what its item keeps of its own and what it keeps of its items, whether its
-//! Supersweet Syrup has acted, the numbers of their states, forme, recorded Speed, its
-//! marks for fainting and being trapped, attackers, and what it loses as it leaves the
-//! field.
+//! Supersweet Syrup has acted, the numbers of their states, forme, what effects have
+//! changed of its types, recorded Speed, its marks for fainting and being trapped,
+//! attackers, and what it loses as it leaves the field.
 
 use ps_data::Patch;
 
+use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::battle::Battle;
 use crate::conditions::{StartOrder, Writer};
 use crate::copied_boosts::ItemState;
-use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
+use crate::pokemon::{FormeLasts, Trapping, Unseen};
+use crate::pokemon_types::TypeChange;
 use crate::{AbilityId, BoostStat, Change, ItemHistory, ItemId, OrderOf, PokemonId, SpeciesId};
 
 impl Battle<'_> {
@@ -229,6 +231,19 @@ impl Battle<'_> {
             });
         }
         self.write_recorded_speed(pokemon, i32::from(stats.spe));
+    }
+
+    /// Sets what effects have changed of a Pokémon's types (`pokemon_types.rs`).
+    pub(crate) fn write_type_change(&mut self, pokemon: PokemonId, to: TypeChange) {
+        let from = self.state.pokemon(pokemon).type_change().clone();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_type_change(to.clone());
+            self.trace_change(|battle| Change::Types {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
     }
 
     /// Sets the forme a Pokémon can Mega Evolve into.

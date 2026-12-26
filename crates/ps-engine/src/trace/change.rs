@@ -20,10 +20,13 @@
 //!
 //! [`BattleState::apply`]: crate::BattleState::apply
 
+use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::conditions::{ConditionValue, StartOrder, Status};
 use crate::copied_boosts::ItemState;
-use crate::pokemon::{AbilityState, FormeLasts, Trapping, Unseen};
+use crate::last_move::MoveUsed;
+use crate::pokemon::{FormeLasts, Trapping, Unseen};
+use crate::pokemon_types::TypeChange;
 use crate::reveal::Revealed;
 use crate::trace::Holder;
 use crate::{
@@ -183,6 +186,17 @@ pub enum Change {
         /// How long the forme lasts.
         lasts: FormeLasts,
     },
+    /// What effects have changed of a Pokémon's types, as Soak sets them and Forest's
+    /// Curse adds one. Changing forme or leaving the field undoes it, as part of
+    /// [`Change::Forme`] or [`Change::LeftField`].
+    Types {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: TypeChange,
+        /// After.
+        to: TypeChange,
+    },
     /// Whether a Pokémon can Mega Evolve changed. Showdown takes it from every Pokémon on
     /// a side once one has, so it's a change of its own rather than part of
     /// [`Change::Forme`].
@@ -283,6 +297,16 @@ pub enum Change {
         from: Option<MoveId>,
         /// After.
         to: Option<MoveId>,
+    },
+    /// The last move a Pokémon set out to use, with the type it had, which Conversion 2
+    /// reads.
+    LastMoveUsed {
+        /// Whose.
+        pokemon: PokemonRef,
+        /// Before.
+        from: Option<MoveUsed>,
+        /// After.
+        to: Option<MoveUsed>,
     },
     /// Where a Pokémon's last move was aimed, which Instruct aims it at again.
     LastMoveTarget {
@@ -439,6 +463,7 @@ impl Change {
             | Self::Switched { .. }
             | Self::LeftField { .. }
             | Self::Forme { .. }
+            | Self::Types { .. }
             | Self::Ability { .. }
             | Self::ItemUsedUp { .. }
             | Self::ItemLost { .. }
@@ -462,6 +487,7 @@ impl Change {
             | Self::RecordedSpeed { .. }
             | Self::LastMove { .. }
             | Self::LastMoveTarget { .. }
+            | Self::LastMoveUsed { .. }
             | Self::BattleLastMove { .. }
             | Self::TurnHistory { .. }
             | Self::TimesAttacked { .. }
