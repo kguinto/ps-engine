@@ -10,7 +10,7 @@
 //! Its `onAnyInvulnerability`, at priority 1, run by the event runner as a move checks
 //! whether its target is out of reach (`invulnerability.rs`), lets the move through if
 //! its holder uses it or is its target, before the condition of a two-turn move such as
-//! Bounce can make the target dodge it (`two_turn.rs`). Showdown doesn't shuffle that
+//! Bounce can make the target dodge it (`semi_invulnerable.rs`). Showdown doesn't shuffle that
 //! event's ties, so two holders make no roll there.
 
 use crate::accuracy::AccuracyCheck;

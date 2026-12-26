@@ -17,13 +17,17 @@ use crate::pokemon_types::PokemonType;
 use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError, Tag, TypeName};
 
 pub(super) const BURN_UP: AttackHooks = AttackHooks {
-    try_move: Some(|battle, user, id, _| own_type_only(battle, user, id, TypeName::Fire)),
+    try_move: Some(|battle, user, usable, _, _| {
+        own_type_only(battle, user, usable.id, TypeName::Fire)
+    }),
     self_hit: Some(|battle, user| lose_type(battle, user, "burnup", TypeName::Fire)),
     ..AttackHooks::NONE
 };
 
 pub(super) const DOUBLE_SHOCK: AttackHooks = AttackHooks {
-    try_move: Some(|battle, user, id, _| own_type_only(battle, user, id, TypeName::Electric)),
+    try_move: Some(|battle, user, usable, _, _| {
+        own_type_only(battle, user, usable.id, TypeName::Electric)
+    }),
     self_hit: Some(|battle, user| lose_type(battle, user, "doubleshock", TypeName::Electric)),
     ..AttackHooks::NONE
 };
