@@ -12,6 +12,11 @@
 //! again: it fails too, unless it could have been aimed at its user, which it then is.
 //! A failing move's `move` line still names whom it was aimed at, as Showdown's does.
 //!
+//! A move that lands in a later turn, as Future Sight does, is the exception: Showdown's
+//! `getMoveTargets` keeps a target that has fainted for it, as the attack is aimed at the
+//! slot rather than at whoever is in it now. So it's aimed at a fainted partner, or at
+//! the fainted foe on the left, as any move would be, and goes on to mark that slot.
+//!
 //! A move aimed at the foes' side, such as Stealth Rock, names a foe picked as for a
 //! spread move, the roll `t1:p2a:stealthrock:shown-target`, and sets its condition on
 //! that foe's side. Showdown picks one when the move is chosen and again when it's
@@ -47,6 +52,8 @@
 //! starts it.
 
 use std::borrow::Cow;
+
+use ps_data::MoveFlag;
 
 use crate::battle::Battle;
 use crate::move_drawing::Undrawn;
@@ -202,12 +209,12 @@ fn aim_as(
     } else if smart {
         smart_target::aimed_at(battle, user, kind, chosen, name)?
     } else {
-        match aimed(battle, user, kind, position, chosen, name)? {
+        match aimed(battle, user, id, kind, position, chosen, name)? {
             Ok(target) => target,
             Err(aim) => return Ok(aim),
         }
     };
-    let mut aim = land(battle, target);
+    let mut aim = land_aimed(battle, id, target);
     aim.undrawn = target.map(|target| Undrawn {
         aimed: kind,
         target,
@@ -222,6 +229,7 @@ fn aim_as(
 fn aimed(
     battle: &mut Battle<'_>,
     user: PokemonId,
+    id: MoveId,
     kind: MoveTarget,
     position: Position,
     chosen: Option<Position>,
@@ -235,18 +243,20 @@ fn aimed(
         // fainted: picking once, here, gives the same result (`turn_choice.rs`).
         None if battle.state.game_type() == GameType::Doubles => None,
         None => {
-            return random_target(battle, user, kind, name).map(|target| Err(land(battle, target)));
+            return random_target(battle, user, kind, name)
+                .map(|target| Err(land_aimed(battle, id, target)));
         }
     };
     Ok(match aimed {
         Some(target) if !battle.fainted(target) => Ok(Some(target)),
         // A partner that has fainted stays the target, so the move fails, unless
-        // Lightning Rod or Storm Drain draws it (`move_drawing.rs`).
+        // Lightning Rod or Storm Drain draws it (`move_drawing.rs`), or it lands in a
+        // later turn, on the partner's slot.
         Some(target) if target.side == user.side => {
             let mut aim = if kind == MoveTarget::AdjacentAllyOrSelf {
                 Aim::at(user)
             } else {
-                Aim::nobody(Some(target))
+                land_aimed(battle, id, Some(target))
             };
             aim.undrawn = Some(Undrawn {
                 aimed: kind,
@@ -258,6 +268,19 @@ fn aimed(
         }
         _ => Ok(random_target(battle, user, kind, name)?),
     })
+}
+
+/// Who the move `id`, aimed at one Pokémon, hits: as [`land`], except that a move that
+/// lands in a later turn, as Future Sight does, keeps a target that has fainted, as
+/// Showdown's `getMoveTargets` does for a move with the `futuremove` flag.
+fn land_aimed(battle: &Battle<'_>, id: MoveId, target: Option<PokemonId>) -> Aim {
+    let future = battle.patch.moves[id.as_str()]
+        .flags
+        .contains(&MoveFlag::Futuremove);
+    match target {
+        Some(target) if future => Aim::at(target),
+        target => land(battle, target),
+    }
 }
 
 /// Who a move aimed at one Pokémon hits: nobody if it's aimed at nobody, or at a
