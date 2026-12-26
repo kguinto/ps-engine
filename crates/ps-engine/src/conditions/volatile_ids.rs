@@ -331,12 +331,24 @@ mod tests {
     }
 
     #[test]
+    fn priority_charge_ids_are_showdowns_and_saved_as_such() {
+        for volatile in [
+            Volatile::BeakBlast(BeakBlast {}),
+            Volatile::ChillyReception(ChillyReception {}),
+        ] {
+            let json = serde_json::to_value(&volatile).unwrap();
+            assert_eq!(json["id"], volatile.id());
+            assert_eq!(volatile.effect().name().as_str(), volatile.id());
+            assert_eq!(serde_json::from_value::<Volatile>(json).unwrap(), volatile);
+        }
+    }
+
+    #[test]
     fn ids_are_showdowns_and_saved_as_such() {
         let lock = MoveId::new("closecombat").unwrap();
         for volatile in [
             Volatile::Charge(Charge {}),
             Volatile::DragonCheer(DragonCheer { dragon: true }),
-            Volatile::ChillyReception(ChillyReception {}),
             Volatile::ChoiceLock(ChoiceLock { move_id: lock }),
             Volatile::Confusion(Confusion { time: 3 }),
             Volatile::Counter(Counter::default()),
@@ -373,7 +385,6 @@ mod tests {
             Volatile::Endure(Endure {}),
             Volatile::Protect(Protect {}),
             Volatile::BanefulBunker(BanefulBunker {}),
-            Volatile::BeakBlast(BeakBlast {}),
             Volatile::KingsShield(KingsShield {}),
             Volatile::SpikyShield(SpikyShield {}),
             Volatile::Stall(Stall { counter: 3 }),
