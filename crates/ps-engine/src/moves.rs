@@ -124,6 +124,7 @@ mod icespinner;
 pub(crate) mod imprison;
 pub(crate) mod ingrain;
 mod instruct;
+mod jawlock;
 pub(crate) mod kingsshield;
 pub(crate) mod knockoff;
 mod lashout;
@@ -140,6 +141,8 @@ pub(crate) mod magnetrise;
 mod meanlook;
 mod mistyexplosion;
 mod moonlight;
+pub(crate) mod noretreat;
+pub(crate) mod octolock;
 mod own_events;
 mod painsplit;
 mod partingshot;
@@ -178,6 +181,7 @@ mod soak;
 mod solarbeam;
 pub(crate) mod spikes;
 pub(crate) mod spikyshield;
+mod spiritshackle;
 mod spite;
 mod spitup;
 mod stageswap;
@@ -303,6 +307,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "magicroom" => magicroom::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,
+        "noretreat" => noretreat::HOOKS,
+        "octolock" => octolock::HOOKS,
         "clangoroussoul" => clangoroussoul::HOOKS,
         "moonlight" => moonlight::MOONLIGHT,
         "morningsun" => moonlight::MORNING_SUN,

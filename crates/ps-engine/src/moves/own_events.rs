@@ -52,6 +52,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
     }
     match id.as_str() {
         "block" | "meanlook" => &meanlook::EVENTS,
+        "octolock" => &super::octolock::EVENTS,
         "attract" => &super::attract::MOVE_EVENTS,
         "aurawheel" => &aurawheel::EVENTS,
         "barbbarrage" | "venoshock" => &venoshock::EVENTS,

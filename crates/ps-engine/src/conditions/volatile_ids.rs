@@ -8,9 +8,9 @@ use super::{
     Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire,
     Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe, GastroAcid, Gem, HealBlock, HelpingHand,
     Imprison, Ingrain, KingsShield, LeechSeed, LockOn, LockedMove, MagnetRise, Metronome,
-    MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect, RagePowder, Roost,
-    SmackDown, SpikyShield, Stall, Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped,
-    Trapper, TwoTurnMove, Unburden, Uproar, Yawn, metronome,
+    MustRecharge, NoRetreat, Octolock, PartiallyTrapped, PerishSong, PhantomForce, Protect,
+    RagePowder, Roost, SmackDown, SpikyShield, Stall, Stockpile, Substitute, Taunt, ThroatChop,
+    Torment, Trapped, Trapper, TwoTurnMove, Unburden, Uproar, Yawn, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -52,6 +52,8 @@ impl ConditionKind for Volatile {
             Self::Metronome(_) => "metronome",
             Self::MeteorBeam(_) => "meteorbeam",
             Self::Ingrain(_) => "ingrain",
+            Self::NoRetreat(_) => "noretreat",
+            Self::Octolock(_) => "octolock",
             Self::KingsShield(_) => "kingsshield",
             Self::LeechSeed(_) => "leechseed",
             Self::LockOn(_) => "lockon",
@@ -130,6 +132,8 @@ impl ConditionKind for Volatile {
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
+            | Self::NoRetreat(_)
+            | Self::Octolock(_)
             | Self::KingsShield(_)
             | Self::LeechSeed(_)
             | Self::LockOn(_)
@@ -221,6 +225,8 @@ states!(
     HelpingHand,
     Imprison,
     Ingrain,
+    NoRetreat,
+    Octolock,
     KingsShield,
     LockOn,
     LockedMove,

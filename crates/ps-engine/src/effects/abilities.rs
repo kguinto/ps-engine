@@ -156,6 +156,7 @@ mod ripen;
 mod rivalry;
 mod rockhead;
 mod roughskin;
+mod runaway;
 mod sandforce;
 mod sandrush;
 mod sandspit;
@@ -400,6 +401,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "rivalry" => rivalry::HOOKS,
         "rockhead" => rockhead::HOOKS,
         "roughskin" => roughskin::HOOKS,
+        "runaway" => runaway::HOOKS,
         "sandforce" => sandforce::HOOKS,
         "sandrush" => sandrush::HOOKS,
         "sandspit" => sandspit::HOOKS,

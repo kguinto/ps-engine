@@ -51,6 +51,7 @@ pub(crate) mod terrain;
 pub(crate) mod toxic;
 pub(crate) mod trapped;
 mod volatile;
+mod volatile_hooks;
 mod volatile_ids;
 mod weather;
 
@@ -83,6 +84,8 @@ pub use crate::moves::kingsshield::KingsShield;
 pub use crate::moves::leechseed::LeechSeed;
 pub use crate::moves::lockon::LockOn;
 pub use crate::moves::magnetrise::MagnetRise;
+pub use crate::moves::noretreat::NoRetreat;
+pub use crate::moves::octolock::Octolock;
 pub use crate::moves::perishsong::PerishSong;
 pub use crate::moves::protect::Protect;
 pub use crate::moves::roost::Roost;
