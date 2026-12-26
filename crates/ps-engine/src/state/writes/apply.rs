@@ -110,6 +110,12 @@ impl BattleState {
                 self.pokemon_mut(pokemon.id).set_recorded_speed(*to);
             }
             Change::LastMove { pokemon, to, .. } => self.pokemon_mut(pokemon.id).set_last_move(*to),
+            Change::LastMoveUsed { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_last_move_used(*to);
+            }
+            Change::Types { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_type_change(to.clone());
+            }
             Change::LastMoveTarget { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_last_move_target(*to);
             }

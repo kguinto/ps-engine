@@ -1,8 +1,9 @@
 //! The writes to a Pokémon's moves and what it did with them: PP, whether each move has
-//! been used and is disabled, the move it used last, what happened to it this turn and
-//! last, and how many times attacks have hit it.
+//! been used and is disabled, the move it used last and the one it last set out to use,
+//! what happened to it this turn and last, and how many times attacks have hit it.
 
 use crate::battle::Battle;
+use crate::last_move::MoveUsed;
 use crate::{Change, MoveId, MoveResult, PokemonId, Position, TurnHistory};
 
 impl Battle<'_> {
@@ -62,6 +63,19 @@ impl Battle<'_> {
         if from != to {
             self.state.pokemon_mut(pokemon).set_last_move(to);
             self.trace_change(|battle| Change::LastMove {
+                pokemon: battle.pokemon_ref(pokemon),
+                from,
+                to,
+            });
+        }
+    }
+
+    /// Sets the last move a Pokémon set out to use (`last_move.rs`).
+    pub(crate) fn write_last_move_used(&mut self, pokemon: PokemonId, to: Option<MoveUsed>) {
+        let from = self.state.pokemon(pokemon).last_move_used();
+        if from != to {
+            self.state.pokemon_mut(pokemon).set_last_move_used(to);
+            self.trace_change(|battle| Change::LastMoveUsed {
                 pokemon: battle.pokemon_ref(pokemon),
                 from,
                 to,

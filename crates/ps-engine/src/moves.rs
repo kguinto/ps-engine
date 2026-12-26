@@ -37,6 +37,7 @@
 mod acrobatics;
 mod acupressure;
 mod assurance;
+mod attack_hooks;
 mod aurawheel;
 pub(crate) mod auroraveil;
 mod avalanche;
@@ -47,11 +48,14 @@ pub(crate) mod bellydrum;
 mod blizzard;
 pub(crate) mod brickbreak;
 mod bugbite;
+mod burnup;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
 mod clangoroussoul;
 mod clearsmog;
 pub(crate) mod comeuppance;
+mod conversion;
+mod conversion2;
 mod copycat;
 mod corrosivegas;
 pub(crate) mod counter;
@@ -121,6 +125,7 @@ mod ragefist;
 mod ragingbull;
 mod recycle;
 pub(crate) mod reflect;
+mod reflecttype;
 mod rest;
 pub(crate) mod revivalblessing;
 mod risingvoltage;
@@ -134,6 +139,7 @@ mod simplebeam;
 mod skillswap;
 mod sleeptalk;
 mod snore;
+mod soak;
 mod spite;
 mod stageswap;
 pub(crate) mod stealthrock;
@@ -159,6 +165,7 @@ pub(crate) mod torment;
 pub(crate) mod toxicspikes;
 mod triattack;
 mod trick;
+mod trickortreat;
 pub(crate) mod trickroom;
 mod tripleaxel;
 mod usable;
@@ -171,12 +178,12 @@ pub(crate) mod wonderroom;
 mod worryseed;
 mod yawn;
 
+pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
 
-use ps_data::{Accuracy, BoostsTable, Move};
+use ps_data::{BoostsTable, Move};
 
 use crate::battle::Battle;
-use crate::damage::Hit;
 use crate::effects::Hooks;
 use crate::status_guards::Refusal;
 use crate::{BoostStat, MoveId, MoveTarget, Pokemon, PokemonId, Position, StepError, TypeName};
@@ -193,104 +200,6 @@ pub(crate) struct MoveHooks {
     /// What it does on hitting, as Showdown's `onHit` or the condition it starts. It
     /// says whether it did anything.
     pub hit: fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<bool, StepError>,
-}
-
-/// What an attack does to a target on hitting it, given its user and the target.
-pub(crate) type OnHit = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Result<(), StepError>;
-
-/// An attack's accuracy against a target, given its user and the target, if it changes.
-pub(crate) type AccuracyFor = fn(&Battle<'_>, PokemonId, PokemonId) -> Option<Accuracy>;
-
-/// What an attack's side effect does to the target of a hit.
-pub(crate) type OnSideEffect = fn(&mut Battle<'_>, &Hit<'_>) -> Result<(), StepError>;
-
-/// What a ported attack does beyond its data. Each is optional.
-#[derive(Clone, Copy)]
-pub(crate) struct AttackHooks {
-    /// Whether it has no power against a target, given its user and the target, as
-    /// Pollen Puff's `onTryHit` makes it against an ally. It then does no damage, and
-    /// rolls nothing for damage, as Showdown's `getDamage` with no power.
-    pub powerless: Option<fn(&Battle<'_>, PokemonId, PokemonId) -> bool>,
-    /// Its accuracy against a target, given its user and the target, if not its data's,
-    /// as Thunder's `onModifyMove` makes it in rain or sun.
-    pub accuracy: Option<AccuracyFor>,
-    /// Its power against a target on one hit, if not its data's, as Showdown's
-    /// `basePowerCallback`: Triple Axel's grows with each hit. It's asked before the
-    /// critical hit is rolled, and may run events, as Gyro Ball's asks for Speed.
-    pub power: Option<Power>,
-    /// The damage it does to a target, given its user and the target, worked out its
-    /// own way, as Showdown's `damageCallback`. Nothing is rolled for it. It may change
-    /// the battle, as Final Gambit's makes its user faint.
-    pub damage: Option<fn(&mut Battle<'_>, PokemonId, PokemonId) -> u32>,
-    /// What it does to a target on hitting it, after any damage, as Showdown's `onHit`.
-    pub hit: Option<OnHit>,
-    /// What it does as a hit is about to reach its first target, given its user and that
-    /// target, before a substitute can take the hit, as Showdown's own `onTryHit` for an
-    /// attack: Poltergeist names the target's item. No ported attack's stops the hit.
-    pub try_hit: Option<OnHit>,
-    /// What it does to a target its hit did damage to, even 0, once the target's effects
-    /// have reacted to the damage, as Showdown's `onAfterHit`: Knock Off knocks off the
-    /// target's item. Not to a target behind a substitute.
-    pub after_hit: Option<OnHit>,
-    /// What its side effect's code does once the side effect's chance comes up, as the
-    /// side effect's `onHit`. ps-data has the side effect, but not its code.
-    pub side_effect: Option<OnSideEffect>,
-    /// What it does to its user when it reaches none of its targets, as Showdown's
-    /// `onMoveFail`.
-    pub move_fail: Option<MoveFail>,
-    /// Whether it goes on once its `move` line is written, given its user, its id and
-    /// the position it was aimed at, as Showdown's `onTryMove`. A two-turn move stops
-    /// there as it charges (`two_turn.rs`).
-    pub try_move: Option<TryMove>,
-    /// Whether it can be used at all, as Showdown's `onTry`, called with its user once
-    /// its targets are known: `None` if it can, or how it failed, as `MoveHooks::try_use`.
-    pub try_use: Option<fn(&mut Battle<'_>, PokemonId) -> Option<Refusal>>,
-    /// The same check, given its first target too, as Poltergeist's fails against a
-    /// target with no item.
-    pub try_use_against: Option<TryUseAgainst>,
-    /// What it does instead of hitting, given its user and its target, as Future Sight's
-    /// `onTry` sets up its attack to land later: `None` if it worked, or how it failed,
-    /// having said why. Either way, the move hits nobody now.
-    pub instead: Option<Instead>,
-}
-
-/// An attack's check that it can be used at all, given its user and its first target:
-/// `None` if it can, or how it failed.
-pub(crate) type TryUseAgainst = fn(&Battle<'_>, PokemonId, PokemonId) -> Option<Refusal>;
-
-/// An attack's power against a target on one hit, worked out its own way.
-pub(crate) type Power = fn(&mut Battle<'_>, &Hit<'_>) -> Result<u32, StepError>;
-
-/// What an attack does to its user when it reaches none of its targets, given the move as
-/// it's being used and its user.
-pub(crate) type MoveFail = fn(&mut Battle<'_>, &Usable, PokemonId) -> Result<(), StepError>;
-
-/// What a move does instead of hitting, called with its user and its target: `None` if
-/// it worked, or how it failed.
-pub(crate) type Instead = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Option<Refusal>;
-
-/// A move's `onTryMove`, called with its user, its id and the position it was aimed at.
-/// It says whether the move goes on.
-pub(crate) type TryMove =
-    fn(&mut Battle<'_>, PokemonId, MoveId, Option<Position>) -> Result<bool, StepError>;
-
-impl AttackHooks {
-    /// No hooks, to fill in the rest of a move's.
-    pub const NONE: Self = Self {
-        powerless: None,
-        accuracy: None,
-        power: None,
-        damage: None,
-        hit: None,
-        try_hit: None,
-        after_hit: None,
-        side_effect: None,
-        move_fail: None,
-        try_move: None,
-        try_use: None,
-        try_use_against: None,
-        instead: None,
-    };
 }
 
 /// Moves whose data lists the stats they change in an order other than ps-data's.
@@ -326,6 +235,8 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "gastroacid" => gastroacid::HOOKS,
         "gravity" => gravity::HOOKS,
         "chillyreception" => chillyreception::HOOKS,
+        "conversion" => conversion::HOOKS,
+        "conversion2" => conversion2::HOOKS,
         "copycat" => copycat::HOOKS,
         "corrosivegas" => corrosivegas::HOOKS,
         "growth" => growth::HOOKS,
@@ -337,7 +248,9 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "imprison" => imprison::HOOKS,
         "ingrain" => ingrain::HOOKS,
         "instruct" => instruct::HOOKS,
+        "forestscurse" => trickortreat::FORESTS_CURSE,
         "lightscreen" => lightscreen::HOOKS,
+        "magicpowder" => soak::MAGIC_POWDER,
         "lockon" => lockon::HOOKS,
         "magicroom" => magicroom::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
@@ -351,6 +264,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "protect" => protect::HOOKS,
         "recycle" => recycle::HOOKS,
         "reflect" => reflect::HOOKS,
+        "reflecttype" => reflecttype::HOOKS,
         "rest" => rest::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
         "roleplay" => roleplay::HOOKS,
@@ -359,6 +273,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "simplebeam" => simplebeam::HOOKS,
         "skillswap" => skillswap::HOOKS,
         "sleeptalk" => sleeptalk::HOOKS,
+        "soak" => soak::SOAK,
         "spite" => spite::HOOKS,
         "stealthrock" => stealthrock::HOOKS,
         "stuffcheeks" => stuffcheeks::HOOKS,
@@ -372,6 +287,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "trick" => trick::TRICK,
         "switcheroo" => trick::SWITCHEROO,
         "trickroom" => trickroom::HOOKS,
+        "trickortreat" => trickortreat::TRICK_OR_TREAT,
         "electricterrain" => terrain::ELECTRIC,
         "grassyterrain" => terrain::GRASSY,
         "guardswap" => stageswap::GUARD_SWAP,
@@ -407,12 +323,14 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "brickbreak" | "psychicfangs" | "ragingbull" => brickbreak::HOOKS,
         "bounce" | "dig" | "phantomforce" => crate::two_turn::HOOKS,
         "bugbite" => bugbite::BUG_BITE,
+        "burnup" => burnup::BURN_UP,
         "comeuppance" | "metalburst" => comeuppance::HOOKS,
         "counter" => counter::COUNTER,
         "covet" => thief::COVET,
         "crushgrip" => crushgrip::CRUSH_GRIP,
         "direclaw" => direclaw::HOOKS,
         "clearsmog" => clearsmog::HOOKS,
+        "doubleshock" => burnup::DOUBLE_SHOCK,
         "dragonenergy" | "eruption" | "waterspout" => dragonenergy::HOOKS,
         "electroball" => electroball::HOOKS,
         "endeavor" => endeavor::HOOKS,

@@ -140,7 +140,7 @@ fn a_mega_evolution_comes_before_every_move_and_changes_the_pokemon() {
 
     let pokemon = turn.state.pokemon(ABOMASNOW);
     assert_eq!(pokemon.species(), SpeciesId::new("abomasnowmega").unwrap());
-    assert_eq!(pokemon.types(), [TypeName::Grass, TypeName::Ice]);
+    assert_eq!(*pokemon.types(), [TypeName::Grass, TypeName::Ice]);
     assert_eq!(pokemon.ability(), AbilityId::new("snowwarning").unwrap());
     assert_eq!(pokemon.base_ability(), pokemon.ability());
     // Base 132 Attack and 30 Speed, from 92 and 60; HP is the same.

@@ -18,13 +18,18 @@
 //! keeps its ability's, and one that faints keeps its status's. Which change hands out a
 //! number is in `numbering.rs`.
 
+use std::borrow::Cow;
+
 use ps_data::{Patch, Species};
 use serde::{Deserialize, Serialize};
 
+use crate::ability_state::AbilityState;
 use crate::attacked_by::Attacker;
 use crate::conditions::{Conditions, StartOrder, Status, Volatile, Writer};
-use crate::copied_boosts::{CopiedBoosts, ItemState};
+use crate::copied_boosts::ItemState;
 use crate::item_history::ItemHistory;
+use crate::last_move::MoveUsed;
+use crate::pokemon_types::{PokemonType, TypeChange};
 use crate::spec::SpecProblem;
 use crate::turn_history::TurnHistory;
 use crate::{
@@ -46,6 +51,10 @@ pub struct Pokemon {
     #[serde(default)]
     entered_species: Option<SpeciesId>,
     types: Vec<TypeName>,
+    /// What effects have changed of its types (`pokemon_types.rs`). Changing forme or
+    /// leaving the field undoes it.
+    #[serde(default, skip_serializing_if = "TypeChange::is_none")]
+    type_change: TypeChange,
     /// The forme it goes back to as it leaves the field, while it has one that lasts only
     /// until then; `None` while its forme is its base forme.
     #[serde(default)]
@@ -83,6 +92,10 @@ pub struct Pokemon {
     recorded_speed: i32,
     moves: Vec<MoveSlot>,
     last_move: Option<MoveId>,
+    /// The last move it set out to use since it came in, as it was used: Showdown's
+    /// `lastMoveUsed` (`last_move.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_move_used: Option<MoveUsed>,
     /// Where its last move was aimed, which Instruct aims it at again: Showdown's
     /// `lastMoveTargetLoc` (`last_move.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -186,63 +199,6 @@ impl MoveSlot {
     }
 }
 
-/// What a Pokémon's ability keeps of its own, as Showdown's `abilityState`, for the
-/// abilities that need it.
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "each is a different ability's own state, not states of one thing"
-)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AbilityState {
-    /// Whether the ability has started, for one whose state says so: Trace's `seek`,
-    /// waiting for something to copy, and Unnerve's `unnerved`.
-    #[serde(default)]
-    pub seeking: bool,
-    /// Whether Ripen has seen its holder eat a berry that halves a hit, and is waiting to
-    /// halve that hit again: Ripen's `berryWeaken`.
-    #[serde(default)]
-    pub berry_weaken: bool,
-    /// How many more ends of turn Slow Start halves its holder's Attack and Speed for, or
-    /// Cud Chew waits before eating its berry again: Showdown's `counter`. 0 once it has
-    /// worn off.
-    #[serde(default)]
-    pub counter: u8,
-    /// How many of its side's Pokémon had fainted as Supreme Overlord started, up to 5:
-    /// Showdown's `fallen`. 0 if none had.
-    #[serde(default)]
-    pub fallen: u8,
-    /// Whether Disguise has taken a hit, and is waiting to change its holder into its
-    /// busted forme: Disguise's `busted`.
-    #[serde(default)]
-    pub busted: bool,
-    /// The berry Cud Chew will eat again: Showdown's `berry`.
-    #[serde(default)]
-    pub berry: Option<ItemId>,
-    /// The raises Opportunist has copied from foes and not yet made, once it has seen a
-    /// foe's stats change, even if none was a raise: Showdown's `boosts`
-    /// (`copied_boosts.rs`).
-    #[serde(default)]
-    pub copied: Option<CopiedBoosts>,
-    /// Whether Berserk's holder has been hurt by a move that hits once, and Berserk is
-    /// waiting for the move to be done before letting it eat a berry that heals:
-    /// Showdown's `checkedBerserk` set to `false`.
-    #[serde(default)]
-    pub berserk_waiting: bool,
-}
-
-impl AbilityState {
-    /// Nothing kept, as an ability starts.
-    pub const NONE: Self = Self {
-        seeking: false,
-        berry_weaken: false,
-        counter: 0,
-        fallen: 0,
-        busted: false,
-        berry: None,
-        copied: None,
-        berserk_waiting: false,
-    };
-}
 impl Pokemon {
     pub(crate) fn new(set: &PokemonSet, patch: &Patch) -> Result<Self, SpecProblem> {
         let species = find_species(set.species, patch)?;
@@ -290,6 +246,7 @@ impl Pokemon {
             species: set.species,
             entered_species: Some(set.species),
             types: species.types.clone(),
+            type_change: TypeChange::default(),
             base_forme: None,
             gender,
             shiny: set.shiny,
@@ -311,6 +268,7 @@ impl Pokemon {
             stats,
             moves,
             last_move: None,
+            last_move_used: None,
             last_move_target: None,
             turn_history: TurnHistory::default(),
             times_attacked: 0,
@@ -357,10 +315,30 @@ impl Pokemon {
             .map_or(self.species, |base| base.species)
     }
 
-    /// Its types.
+    /// Its types, as every check of a type reads them: Showdown's `getTypes`, with any
+    /// type an effect added, and without `???` (`pokemon_types.rs`).
     #[must_use]
-    pub fn types(&self) -> &[TypeName] {
-        &self.types
+    pub fn types(&self) -> Cow<'_, [TypeName]> {
+        self.type_change.types(&self.types)
+    }
+
+    /// Its types as Showdown lists them (`getTypes`), `???` included, with or without a
+    /// type an effect added.
+    #[must_use]
+    pub fn listed_types(&self, with_added: bool) -> Vec<PokemonType> {
+        self.type_change.listed(&self.types, with_added)
+    }
+
+    /// What effects have changed of its types.
+    #[must_use]
+    pub const fn type_change(&self) -> &TypeChange {
+        &self.type_change
+    }
+
+    /// The last move it set out to use since it came in: Showdown's `lastMoveUsed`.
+    #[must_use]
+    pub const fn last_move_used(&self) -> Option<MoveUsed> {
+        self.last_move_used
     }
 
     /// Its gender.
@@ -612,8 +590,17 @@ impl Pokemon {
         }
         self.species = species;
         self.types = types.to_vec();
+        self.type_change = TypeChange::default();
         self.stats = stats;
         self.base_ability = base_ability;
+    }
+
+    pub(crate) fn set_type_change(&mut self, change: TypeChange) {
+        self.type_change = change;
+    }
+
+    pub(crate) const fn set_last_move_used(&mut self, used: Option<MoveUsed>) {
+        self.last_move_used = used;
     }
 
     /// Its conditions, to change: only `conditions/` can make the [`Writer`] it takes.
@@ -687,7 +674,9 @@ impl Pokemon {
             self.types = base.types;
             self.stats = base.stats;
         }
+        self.type_change = TypeChange::default();
         self.last_move = None;
+        self.last_move_used = None;
         self.turn_history = TurnHistory::default();
         self.times_attacked = 0;
         self.item_history.used_this_turn = false;

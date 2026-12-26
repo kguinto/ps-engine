@@ -17,10 +17,38 @@
 //! or for want of PP, which clears it earlier (`use_move.rs`). A Future Sight landing
 //! clears it too, so it never counts (`moves/futuresight.rs`). Nothing clears the battle's
 //! last move: it lasts through switching and from turn to turn.
+//!
+//! The last move a Pokémon set out to use, Showdown's `lastMoveUsed`, which Conversion 2
+//! reads (`moves/conversion2.rs`), is noted apart ([`set_out`]): as the move starts to be
+//! used, before anything can stop it, a move used from inside another included, with
+//! the type `ModifyType` gave it, as Showdown reads the type of the move it keeps after
+//! that has changed it. Leaving the field clears it.
+
+use serde::{Deserialize, Serialize};
 
 use crate::battle::Battle;
+use crate::moves::Usable;
 use crate::targets::Aim;
-use crate::{MoveId, PokemonId, Position};
+use crate::{MoveId, PokemonId, Position, TypeName};
+
+/// A move a Pokémon set out to use, as it was used: Showdown's `lastMoveUsed`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MoveUsed {
+    /// The move.
+    pub id: MoveId,
+    /// Its type as it was used, once `ModifyType` had changed it; `None` for Struggle,
+    /// which is typeless.
+    pub kind: Option<TypeName>,
+}
+
+/// Notes that `user` set out to use a move, as Showdown's `useMoveInner` does.
+pub(crate) fn set_out(battle: &mut Battle<'_>, user: PokemonId, usable: &Usable) {
+    let last = MoveUsed {
+        id: usable.id,
+        kind: usable.kind,
+    };
+    battle.write_last_move_used(user, Some(last));
+}
 
 /// Notes that `user` used `id`, as it takes PP: its last move, and where it was aimed,
 /// from the position chosen, if any, and the aim.
