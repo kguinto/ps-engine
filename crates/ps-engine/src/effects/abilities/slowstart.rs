@@ -62,7 +62,7 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     end: Some(|battle, holder, ending| {
         if ending == Ending::CalledBack || !slowed(battle, holder) {
-            return;
+            return Ok(());
         }
         let args = vec![
             battle.pokemon_arg(holder),
@@ -70,6 +70,7 @@ pub(super) const HOOKS: Hooks = Hooks {
             Arg::Tag(Tag::Silent, None),
         ];
         battle.add(LineKind::VolatileEnd, args);
+        Ok(())
     }),
     ..Hooks::NONE
 };

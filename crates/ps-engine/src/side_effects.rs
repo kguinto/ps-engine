@@ -12,7 +12,8 @@
 //!
 //! A side effect can lower or raise stats, give a status (`set_status.rs`), make the
 //! target flinch or confuse it (`conditions/confusion.rs`), start Heal Block
-//! (`conditions/healblock.rs`) or a condition the move's own code reads once it's done
+//! (`conditions/healblock.rs`) or a move's own condition, as Salt Cure's
+//! (`moves/saltcure.rs`) or the one Sparkling Aria's code reads once it's done
 //! (`moves/sparklingaria.rs`), or do what its own code does, as Tri Attack's
 //! (`moves/triattack.rs`). A status is tried as Showdown's
 //! `trySetStatus` tries it (`set_status.rs`): a target that has a status already, a type
@@ -235,6 +236,8 @@ fn apply(
         }
         Some(healblock::ID) => healblock::start(battle, hit.target, hit.user, hit.usable.id)?,
         Some(sparklingaria::ID) => sparklingaria::start(battle, hit.target, hit.user)?,
+        Some(moves::saltcure::ID) => moves::saltcure::start(battle, hit.target, hit.user)?,
+        Some(moves::syrupbomb::ID) => moves::syrupbomb::start(battle, hit.target, hit.user)?,
         Some(other) => {
             return Err(StepError::Unported(Cow::Owned(format!(
                 "a side effect's {other}"

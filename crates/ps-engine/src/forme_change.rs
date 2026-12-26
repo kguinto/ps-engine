@@ -115,6 +115,31 @@ pub(crate) fn change_forme(
     source: Option<Effect>,
     lasts: FormeLasts,
 ) -> Result<(), StepError> {
+    change_forme_saying(
+        battle,
+        pokemon,
+        species,
+        source,
+        lasts,
+        Arg::Text(Cow::Borrowed("")),
+    )
+}
+
+/// As [`change_forme`], with Showdown's `message` for a forme that lasts while the
+/// Pokémon is on the field, which its `-formechange` line has after the forme: `[msg]`
+/// for Forecast's, which the client words as a message.
+///
+/// # Errors
+///
+/// As [`change_forme`].
+pub(crate) fn change_forme_saying(
+    battle: &mut Battle<'_>,
+    pokemon: PokemonId,
+    species: SpeciesId,
+    source: Option<Effect>,
+    lasts: FormeLasts,
+    message: Arg,
+) -> Result<(), StepError> {
     supported(battle, pokemon, species, source, lasts)?;
     let patch = battle.patch;
     let taken = ability_taken(battle, pokemon, species, source, lasts);
@@ -142,7 +167,7 @@ pub(crate) fn change_forme(
             }
         }
         FormeLasts::WhileOnField => {
-            let mut args = vec![shown, Arg::Species(species), Arg::Text(Cow::Borrowed(""))];
+            let mut args = vec![shown, Arg::Species(species), message];
             if let Some(effect @ Effect::Ability(_)) = source {
                 args.push(Arg::from_effect(effect));
             }
@@ -154,7 +179,7 @@ pub(crate) fn change_forme(
     };
     // Showdown's `setAbility` ends the old ability, makes the new one's state anew and
     // starts it.
-    battle.end_ability(pokemon);
+    battle.end_ability(pokemon)?;
     battle.write_ability(pokemon, ability);
     battle.number_ability(pokemon);
     battle.start_ability(pokemon)

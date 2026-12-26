@@ -5,8 +5,8 @@
 //! ([`StartOrder`]), and keeps a Pokémon's in the order they started. Only the
 //! conditions the engine plays are named here, in [`Volatile`], which ties them together. What
 //! each does, and its state's struct, are in the file of the move or effect that makes it,
-//! or in its own under `conditions/` if several make it. Each variant is tied to its hook
-//! tables in `volatile_hooks.rs`; its id and the effect the log names it by are in
+//! or in its own under `conditions/` if several make it. Here each variant is tied to its
+//! hook tables in `volatile_hooks.rs`; its id and the effect the log names it by are in
 //! `volatile_ids.rs`.
 
 use serde::{Deserialize, Serialize};
@@ -40,6 +40,7 @@ use super::FocusPunch;
 use super::FollowMe;
 use super::GastroAcid;
 use super::Gem;
+use super::GlaiveRush;
 use super::HealBlock;
 use super::HelpingHand;
 use super::Imprison;
@@ -50,6 +51,7 @@ use super::LockOn;
 use super::LockedMove;
 use super::MagnetRise;
 use super::Metronome;
+use super::Minimize;
 use super::MustRecharge;
 use super::PartiallyTrapped;
 use super::PerishSong;
@@ -58,6 +60,7 @@ use super::PowerTrick;
 use super::Protect;
 use super::RagePowder;
 use super::Roost;
+use super::SaltCure;
 use super::SmackDown;
 use super::SparklingAria;
 use super::SpikyShield;
@@ -66,6 +69,7 @@ use super::Stall;
 use super::StartOrder;
 use super::Stockpile;
 use super::Substitute;
+use super::SyrupBomb;
 use super::Taunt;
 use super::ThroatChop;
 use super::Torment;
@@ -142,6 +146,9 @@ pub enum Volatile {
     GastroAcid(GastroAcid),
     /// It used up a gem, which makes its attacks stronger this turn.
     Gem(Gem),
+    /// It used Glaive Rush: moves aimed at it can't miss and do twice the damage until it
+    /// moves again.
+    GlaiveRush(GlaiveRush),
     /// Heal Block, which stops it healing and using moves that heal.
     HealBlock(HealBlock),
     /// Its ally's Helping Hand, which makes its move stronger this turn.
@@ -163,6 +170,9 @@ pub enum Volatile {
     LockedMove(LockedMove),
     /// It used Magnet Rise, and floats off the ground.
     MagnetRise(MagnetRise),
+    /// It used Minimize: moves that stomp on a small target can't miss it and do twice
+    /// the damage.
+    Minimize(Minimize),
     /// It's charging Meteor Beam.
     MeteorBeam(Charging),
     /// Its Metronome item's count of the times it used the same move in a row.
@@ -192,6 +202,8 @@ pub enum Volatile {
     /// It used Rage Powder, and draws foes' moves to itself this turn, unless they're
     /// immune to powder.
     RagePowder(RagePowder),
+    /// It's cured in salt by Salt Cure, and loses HP at the end of each turn.
+    SaltCure(SaltCure),
     /// It used Roost, and isn't a Flying type for the rest of the turn.
     Roost(Roost),
     /// It was brought down by Smack Down, and is on the ground while it stays in.
@@ -207,6 +219,9 @@ pub enum Volatile {
     Stockpile(Stockpile),
     /// Its substitute, which takes hits meant for it.
     Substitute(Substitute),
+    /// It's covered in syrup by Syrup Bomb, and its Speed drops at the end of each turn
+    /// while the move's user is on the field.
+    SyrupBomb(SyrupBomb),
     /// Taunt, which stops its holder using status moves.
     Taunt(Taunt),
     /// It was hit by Throat Chop, and can't use sound moves.

@@ -317,6 +317,18 @@ pub(crate) struct Hooks {
     /// Lock-On's condition has, run by the event runner (`accuracy.rs`). Called with a
     /// [`Bearer`].
     pub source_accuracy: Option<crate::accuracy::AccuracyCheck>,
+    /// A move aimed at its holder has its accuracy checked: Showdown's `onAccuracy`, as
+    /// Minimize's condition has, run by the event runner (`accuracy.rs`). Called with a
+    /// [`Bearer`].
+    pub accuracy: Option<crate::accuracy::AccuracyCheck>,
+    /// Its holder's move meets a protection of the Protect family at a target: Showdown's
+    /// `onHitProtect`, as Unseen Fist has (`moves/protect.rs`). Called with the holder
+    /// and the move at its target; says whether the move gets through.
+    pub hit_protect: Option<crate::moves::HitProtect>,
+    /// The weather has started or ended, or Cloud Nine has started or ended suppressing
+    /// it: Showdown's `onWeatherChange`, as Forecast has, run on everyone on the field in
+    /// turn (`conditions/weather_change.rs`). Called with the holder.
+    pub weather_change: Option<crate::effects::Hook>,
     /// A move checks whether its holder is out of its reach: Showdown's
     /// `onInvulnerability`, run by the event runner (`invulnerability.rs`).
     pub invulnerability: Option<crate::invulnerability::Invulnerability>,
@@ -466,6 +478,9 @@ impl Hooks {
         modify_type: None,
         any_accuracy: None,
         source_accuracy: None,
+        accuracy: None,
+        hit_protect: None,
+        weather_change: None,
         invulnerability: None,
         any_invulnerability: None,
         source_invulnerability: None,

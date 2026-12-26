@@ -13,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         order: None,
         run: |battle, holder, _, _| {
             let ability = Effect::Ability(AbilityId::new("sandspit").expect("an ability"));
-            battle.set_weather(Weather::Sandstorm, holder, ability);
+            battle.set_weather(Weather::Sandstorm, holder, ability)?;
             Ok(())
         },
     }),

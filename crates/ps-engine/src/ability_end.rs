@@ -10,7 +10,7 @@
 
 use crate::battle::Battle;
 use crate::trace::Bearer;
-use crate::{Effect, Handler, PokemonId, effects};
+use crate::{Effect, Handler, PokemonId, StepError, effects};
 
 /// Why an ability ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,23 +25,23 @@ pub(crate) enum Ending {
 impl Battle<'_> {
     /// Ends a Pokémon's ability, running its `onEnd` if it has one, before the holder
     /// faints or takes another ability, or as Gastro Acid suppresses it.
-    pub(crate) fn end_ability(&mut self, pokemon: PokemonId) {
-        self.end_ability_because(pokemon, Ending::Other);
+    pub(crate) fn end_ability(&mut self, pokemon: PokemonId) -> Result<(), StepError> {
+        self.end_ability_because(pokemon, Ending::Other)
     }
 
     /// Ends the ability of a Pokémon that is switching out or being forced out, with HP
     /// left, before it leaves the field.
-    pub(crate) fn end_ability_called_back(&mut self, pokemon: PokemonId) {
-        self.end_ability_because(pokemon, Ending::CalledBack);
+    pub(crate) fn end_ability_called_back(&mut self, pokemon: PokemonId) -> Result<(), StepError> {
+        self.end_ability_because(pokemon, Ending::CalledBack)
     }
 
-    fn end_ability_because(&mut self, pokemon: PokemonId, ending: Ending) {
+    fn end_ability_because(&mut self, pokemon: PokemonId, ending: Ending) -> Result<(), StepError> {
         let ability = self.state.pokemon(pokemon).ability();
         let Some(end) = effects::ability(ability).and_then(|hooks| hooks.end) else {
-            return;
+            return Ok(());
         };
         let effect = Effect::Ability(ability);
         self.trace_handler(effect, Bearer::Pokemon(pokemon), Handler::End);
-        end(self, pokemon, ending);
+        end(self, pokemon, ending)
     }
 }

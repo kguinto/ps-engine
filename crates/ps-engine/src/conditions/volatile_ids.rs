@@ -13,6 +13,7 @@ use super::{
     ThroatChop, Torment, Trapped, Trapper, TwoTurnMove, Unburden, Uproar, Yawn, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
+use super::{GlaiveRush, Minimize, SaltCure, SyrupBomb};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
 
 impl ConditionKind for Volatile {
@@ -46,6 +47,7 @@ impl ConditionKind for Volatile {
             Self::FocusPunch(_) => "focuspunch",
             Self::FollowMe(_) => "followme",
             Self::GastroAcid(_) => "gastroacid",
+            Self::GlaiveRush(_) => "glaiverush",
             Self::Gem(_) => "gem",
             Self::HealBlock(_) => "healblock",
             Self::HelpingHand(_) => "helpinghand",
@@ -56,6 +58,9 @@ impl ConditionKind for Volatile {
             Self::KingsShield(_) => "kingsshield",
             Self::LeechSeed(_) => "leechseed",
             Self::LockOn(_) => "lockon",
+            Self::Minimize(_) => "minimize",
+            Self::SaltCure(_) => "saltcure",
+            Self::SyrupBomb(_) => "syrupbomb",
             Self::LockedMove(_) => "lockedmove",
             Self::PartiallyTrapped(_) => "partiallytrapped",
             Self::MagnetRise(_) => "magnetrise",
@@ -131,6 +136,10 @@ impl ConditionKind for Volatile {
             | Self::FocusPunch(_)
             | Self::FollowMe(_)
             | Self::GastroAcid(_)
+            | Self::GlaiveRush(_)
+            | Self::Minimize(_)
+            | Self::SaltCure(_)
+            | Self::SyrupBomb(_)
             | Self::HelpingHand(_)
             | Self::Imprison(_)
             | Self::Ingrain(_)
@@ -194,6 +203,10 @@ macro_rules! states {
 }
 
 states!(
+    GlaiveRush,
+    Minimize,
+    SaltCure,
+    SyrupBomb,
     AllySwitch,
     AquaRing,
     Attract,

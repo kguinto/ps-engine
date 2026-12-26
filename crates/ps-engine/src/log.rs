@@ -332,6 +332,9 @@ pub enum LineKind {
     SingleTurn,
     /// A one-hit knockout.
     Ohko,
+    /// A move got through a protection, weakened, as a Z-Move does: in Champions, a
+    /// contact move from a Pokémon with Unseen Fist or Piercing Drill.
+    ZBroken,
     /// Play an animation.
     Anim,
 }

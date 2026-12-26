@@ -60,7 +60,7 @@ impl Battle<'_> {
             return Ok(false);
         }
         self.check_ported(ability)?;
-        self.end_ability(pokemon);
+        self.end_ability(pokemon)?;
         self.write_ability(pokemon, ability);
         self.number_ability(pokemon);
         let is_mummy = matches!(effect, Effect::Ability(id) if id.as_str() == "mummy");
@@ -140,8 +140,8 @@ impl Battle<'_> {
                         between allies.";
             self.add(LineKind::Hint, vec![Arg::Text(Cow::Borrowed(hint))]);
         }
-        self.end_ability(user);
-        self.end_ability(target);
+        self.end_ability(user)?;
+        self.end_ability(target)?;
         self.write_ability(user, yours);
         self.write_ability(target, mine);
         self.number_ability(user);

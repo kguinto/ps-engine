@@ -82,7 +82,7 @@ fn roll(
     // Showdown multiplies effects such as Wide Lens into its floating-point accuracy for
     // a later hit, which the engine doesn't do, unless the hit is sure anyway.
     let modifier = accuracy::modified(battle, usable, user, target, name)?;
-    if accuracy::sure_to_hit(battle, user, target, name)? {
+    if accuracy::sure_to_hit(battle, usable.id, user, target, name)? {
         return Ok(true);
     }
     if modifier != Modifier::ONE {

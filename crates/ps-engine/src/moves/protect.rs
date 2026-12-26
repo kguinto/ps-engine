@@ -20,17 +20,16 @@
 //! It also holds the state struct [`Protect`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
-use std::borrow::Cow;
-
 use ps_data::{MoveCategory, MoveFlag};
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{ConditionHooks, Volatile};
-use crate::effects::Hooks;
+use crate::effects::{self, Hooks};
+use crate::trace::Bearer;
 use crate::try_hit::{MoveAtTarget, TryHit};
-use crate::{AbilityId, Arg, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, Handler, LineKind, MoveId, PokemonId, StepError};
 use serde::{Deserialize, Serialize};
 
 /// What the condition does beyond blocking moves: it lasts until the end of the turn,
@@ -62,14 +61,20 @@ pub(crate) const EVENTS: Hooks = Hooks {
 /// Whether a move gets through a protection of the Protect family at its target:
 /// Showdown's `checkMoveBypassesProtect`. It does if it lacks Protect's flag, or, for a
 /// protection that lets status moves through (`block_status` false), as King's Shield's
-/// does, if it's a status move.
+/// does, if it's a status move. Otherwise Showdown's `HitProtect` event asks its user's
+/// effects, of which only Champions' Unseen Fist and Piercing Drill answer, letting a
+/// contact move through (`effects/abilities/contact_through_protect.rs`): the target is noted,
+/// with the ability, in the move's hit data, so that the hit is weakened (`damage.rs`).
 ///
 /// # Errors
 ///
-/// A move whose user's ability lets it through, as Champions' Unseen Fist does for a
-/// contact move at reduced damage, isn't ported, and stops the battle.
+/// None yet: every check returns `Ok`, as the protections' handlers expect.
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "the protections' handlers propagate it"
+)]
 pub(crate) fn gets_through(
-    battle: &Battle<'_>,
+    battle: &mut Battle<'_>,
     at: &MoveAtTarget<'_>,
     block_status: bool,
 ) -> Result<bool, StepError> {
@@ -79,16 +84,27 @@ pub(crate) fn gets_through(
     {
         return Ok(true);
     }
-    // Showdown's `HitProtect` event, which only Unseen Fist answers. It checks the
-    // move's flag, not Protective Pads, which Champions lacks anyway.
-    let unseen_fist = AbilityId::new("unseenfist").expect("an ability");
-    if battle.state.pokemon(at.user).ability() == unseen_fist && at.usable.contact {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "ability: Unseen Fist through Protect, as Champions has it",
-        )));
+    // Showdown runs the event on the move's user, so only its own effects answer, which
+    // never tie: only its ability has a handler.
+    for (effect, hooks) in effects::of(battle, at.user) {
+        let Some(hit_protect) = hooks.hit_protect else {
+            continue;
+        };
+        battle.trace_handler(effect, Bearer::Pokemon(at.user), Handler::HitProtect);
+        if hit_protect(battle, at.user, at) {
+            if let Effect::Ability(ability) = effect {
+                battle.protect_bypassed.push((at.target, ability));
+            }
+            return Ok(true);
+        }
     }
     Ok(false)
 }
+
+/// How an effect answers as its holder's move meets a protection of the Protect family
+/// at a target: Showdown's `onHitProtect`. Given its holder and the move at its target,
+/// it says whether the move gets through.
+pub(crate) type HitProtect = fn(&Battle<'_>, PokemonId, &MoveAtTarget<'_>) -> bool;
 
 /// What the protections that keep a move from their holder alone share once they stop
 /// it, as Protect's `onTryHit` and those of its copies that punish contact do: they say

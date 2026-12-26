@@ -48,7 +48,7 @@ pub(crate) fn switch(battle: &mut Battle<'_>, action: SwitchAction) -> Result<()
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
     switch_out::run(battle, user)?;
-    battle.end_ability_called_back(user);
+    battle.end_ability_called_back(user)?;
     battle.leave_field(user);
     battle.write_switch(target, position);
     come_in(battle, target, Entry::Switch)
@@ -76,7 +76,7 @@ pub(crate) fn replace(
         .expect("a Pokémon to replace is on the field");
     if battle.state.pokemon(user).hp() > 0 {
         switch_out::run(battle, user)?;
-        battle.end_ability_called_back(user);
+        battle.end_ability_called_back(user)?;
         if let Some(passed) = source.and_then(|source| self_switch::passes(battle, source)) {
             battle.copy_volatiles(user, target, passed);
         }
@@ -102,7 +102,7 @@ pub(crate) fn drag(battle: &mut Battle<'_>, action: SwitchAction) -> Result<(), 
         .position(user)
         .expect("a Pokémon forced out is on the field");
     switch_out::run(battle, user)?;
-    battle.end_ability_called_back(user);
+    battle.end_ability_called_back(user)?;
     battle.leave_field(user);
     battle.write_switch(target, position);
     come_in(battle, target, Entry::Drag)
