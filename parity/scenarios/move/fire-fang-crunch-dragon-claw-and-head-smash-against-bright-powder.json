@@ -1,5 +1,5 @@
 {
-  "about": "Against Bright Powder and Double Team, Fire Fang, Crunch, Dragon Claw and Head Smash each miss at least once, and each lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens. Fire Fang's 10% chances to burn and to make the slower target flinch each come up, Crunch's 20% chance to lower Defense goes each way, and Head Smash hurts its user",
+  "about": "Against Bright Powder and Double Team, Fire Fang, Crunch, Dragon Claw and Head Smash each miss at least once and land a critical hit, with Super Luck and a Scope Lens, and the first three also land a hit that isn't critical. Fire Fang's 10% chances to burn and to make the slower target flinch each come up, Crunch's 20% chance to lower Defense is rolled each time it hits, and Head Smash hurts its user",
   "subjects": [
     "move:firefang",
     "move:crunch",
@@ -7,27 +7,25 @@
     "move:headsmash"
   ],
   "expect": [
-    "|move|p1a: Tyrantrum|Fire Fang|p2a: Swampert|[miss]",
-    "|move|p1a: Tyrantrum|Fire Fang|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
-    "|move|p1a: Tyrantrum|Fire Fang|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
-    "|move|p1a: Tyrantrum|Crunch|p2a: Swampert|[miss]",
-    "|move|p1a: Tyrantrum|Crunch|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Tyrantrum|Crunch|p2a: Swampert\n|split|p2",
-    "|move|p1a: Tyrantrum|Dragon Claw|p2a: Swampert|[miss]",
-    "|move|p1a: Tyrantrum|Dragon Claw|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Tyrantrum|Dragon Claw|p2a: Swampert\n|split|p2",
-    "|move|p1a: Tyrantrum|Head Smash|p2a: Swampert|[miss]",
-    "|move|p1a: Tyrantrum|Head Smash|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
-    "|move|p1a: Tyrantrum|Head Smash|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
-    "|move|p1a: Tyrantrum|Fire Fang|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2\n|-damage|p2a: Swampert|186/207\n|-damage|p2a: Swampert|89/100\n|-status|p2a: Swampert|brn",
-    "|cant|p2a: Swampert|flinch",
-    "|-unboost|p2a: Swampert|def|1",
+    "|move|p1a: Tyrantrum|Fire Fang|p2a: Musharna|[miss]",
+    "|move|p1a: Tyrantrum|Fire Fang|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Tyrantrum|Fire Fang|p2a: Musharna\n|split|p2",
+    "|move|p1a: Tyrantrum|Crunch|p2a: Musharna|[miss]",
+    "|move|p1a: Tyrantrum|Crunch|p2a: Musharna\n|-supereffective|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Tyrantrum|Crunch|p2a: Musharna\n|-supereffective|p2a: Musharna|1\n|split|p2",
+    "|move|p1a: Tyrantrum|Dragon Claw|p2a: Musharna|[miss]",
+    "|move|p1a: Tyrantrum|Dragon Claw|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Tyrantrum|Dragon Claw|p2a: Musharna\n|split|p2",
+    "|move|p1a: Tyrantrum|Head Smash|p2a: Musharna|[miss]",
+    "|move|p1a: Tyrantrum|Head Smash|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Tyrantrum|Fire Fang|p2a: Musharna\n|-crit|p2a: Musharna\n|split|p2\n|-damage|p2a: Musharna|112/223\n|-damage|p2a: Musharna|50/100g\n|-status|p2a: Musharna|brn",
+    "|cant|p2a: Musharna|flinch",
     "|[from] Recoil"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,000000000000000000000000000000c0",
+  "seed": "sodium,00000000000000000000000000000008",
   "players": [
     {
       "name": "Red",
@@ -62,12 +60,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "bold",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -78,9 +76,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "moonlight",
+            "protect",
+            "reflect"
           ]
         }
       ]
@@ -113,43 +111,43 @@
     },
     {
       "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
       "p2": "move 3"
     },
     {
       "p1": "move 1",
       "p2": "move 4"
-    },
-    {
-      "p1": "move 2",
-      "p2": "move 2"
-    },
-    {
-      "p1": "move 1",
-      "p2": "move 3"
     },
     {
       "p1": "move 3",
-      "p2": "move 4"
+      "p2": "move 2"
     },
     {
       "p1": "move 1",
-      "p2": "move 2"
+      "p2": "move 4"
     },
     {
       "p1": "move 4",
-      "p2": "move 3"
-    },
-    {
-      "p1": "move 1",
-      "p2": "move 4"
-    },
-    {
-      "p1": "move 2",
       "p2": "move 2"
     },
     {
       "p1": "move 1",
       "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
     },
     {
       "p1": "move 3",

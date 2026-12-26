@@ -5,19 +5,19 @@
     "move:heatwave"
   ],
   "expect": [
-    "|move|p1a: Salazzle|Fire Lash|p2a: Swampert|[miss]",
-    "|move|p1a: Salazzle|Fire Lash|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
-    "|move|p1a: Salazzle|Fire Lash|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
-    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert|[miss]",
-    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
-    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
-    "|-unboost|p2a: Swampert|def|1",
-    "|move|p1a: Salazzle|Heat Wave|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert\n|split|p2\n|-damage|p2a: Swampert|164/207\n|-damage|p2a: Swampert|79/100\n|-status|p2a: Swampert|brn"
+    "|move|p1a: Salazzle|Fire Lash|p2a: Musharna|[miss]",
+    "|move|p1a: Salazzle|Fire Lash|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Salazzle|Fire Lash|p2a: Musharna\n|split|p2",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Musharna|[miss]",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Musharna\n|split|p2",
+    "|-unboost|p2a: Musharna|def|1",
+    "|move|p1a: Salazzle|Heat Wave|p2a: Musharna\n|split|p2\n|-damage|p2a: Musharna|169/223\n|-damage|p2a: Musharna|75/100\n|-status|p2a: Musharna|brn"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000003",
+  "seed": "sodium,0000000000000000000000000000000a",
   "players": [
     {
       "name": "Red",
@@ -50,12 +50,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "bold",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -66,9 +66,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "moonlight",
+            "protect",
+            "reflect"
           ]
         }
       ]
@@ -89,11 +89,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -101,11 +101,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -113,11 +113,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -125,11 +125,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",

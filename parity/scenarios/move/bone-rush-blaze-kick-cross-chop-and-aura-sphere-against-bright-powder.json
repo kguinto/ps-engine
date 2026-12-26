@@ -7,25 +7,25 @@
     "move:aurasphere"
   ],
   "expect": [
-    "|move|p1a: Lucario|Bone Rush|p2a: Swampert|[miss]",
-    "|move|p1a: Lucario|Bone Rush|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Bone Rush|p2a: Swampert\n|split|p2",
-    "|move|p1a: Lucario|Blaze Kick|p2a: Swampert|[miss]",
-    "|move|p1a: Lucario|Blaze Kick|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Cross Chop|p2a: Swampert|[miss]",
-    "|move|p1a: Lucario|Cross Chop|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Aura Sphere|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Aura Sphere|p2a: Swampert\n|split|p2",
-    "|-hitcount|p2a: Swampert|2",
-    "|-hitcount|p2a: Swampert|3",
-    "|-hitcount|p2a: Swampert|4",
-    "|-hitcount|p2a: Swampert|5",
-    "|move|p1a: Lucario|Blaze Kick|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert\n|split|p2\n|-damage|p2a: Swampert|117/207\n|-damage|p2a: Swampert|56/100\n|-status|p2a: Swampert|brn"
+    "|move|p1a: Lucario|Bone Rush|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Bone Rush|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Bone Rush|p2a: Musharna\n|split|p2",
+    "|move|p1a: Lucario|Blaze Kick|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Blaze Kick|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Cross Chop|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Cross Chop|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Aura Sphere|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Aura Sphere|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|split|p2",
+    "|-hitcount|p2a: Musharna|2",
+    "|-hitcount|p2a: Musharna|3",
+    "|-hitcount|p2a: Musharna|4",
+    "|-hitcount|p2a: Musharna|5",
+    "|move|p1a: Lucario|Blaze Kick|p2a: Musharna\n|-crit|p2a: Musharna\n|split|p2\n|-damage|p2a: Musharna|129/223\n|-damage|p2a: Musharna|57/100\n|-status|p2a: Musharna|brn"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,0000000000000000000000000000000a",
+  "seed": "sodium,00000000000000000000000000000004",
   "players": [
     {
       "name": "Red",
@@ -60,12 +60,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "bold",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -76,9 +76,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "moonlight",
+            "protect",
+            "reflect"
           ]
         }
       ]
@@ -111,6 +111,14 @@
     },
     {
       "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
       "p2": "move 3"
     },
     {
@@ -118,12 +126,28 @@
       "p2": "move 4"
     },
     {
-      "p1": "move 2",
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
       "p2": "move 2"
     },
     {
       "p1": "move 1",
       "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
     },
     {
       "p1": "move 3",
@@ -144,46 +168,6 @@
     {
       "p1": "move 2",
       "p2": "move 2"
-    },
-    {
-      "p1": "move 1",
-      "p2": "move 3"
-    },
-    {
-      "p1": "move 3",
-      "p2": "move 4"
-    },
-    {
-      "p1": "move 1",
-      "p2": "move 2"
-    },
-    {
-      "p1": "move 4",
-      "p2": "move 3"
-    },
-    {
-      "p1": "move 1",
-      "p2": "move 4"
-    },
-    {
-      "p1": "move 2",
-      "p2": "move 2"
-    },
-    {
-      "p1": "move 1",
-      "p2": "move 3"
-    },
-    {
-      "p1": "move 3",
-      "p2": "move 4"
-    },
-    {
-      "p1": "move 1",
-      "p2": "move 2"
-    },
-    {
-      "p1": "move 4",
-      "p2": "move 3"
     }
   ]
 }

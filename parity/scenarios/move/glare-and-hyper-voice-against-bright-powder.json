@@ -1,20 +1,21 @@
 {
-  "about": "Against Bright Powder and Double Team, Glare and Hyper Voice each miss at least once, Glare paralyzes, and Hyper Voice lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens",
+  "about": "Against Bright Powder and Double Team, Glare and Hyper Voice each miss at least once, Glare paralyzes, and Hyper Voice lands a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens, the last knocking the target out",
   "subjects": [
     "move:glare",
     "move:hypervoice"
   ],
   "expect": [
-    "|move|p1a: Drampa|Glare|p2a: Swampert|[miss]",
-    "|move|p1a: Drampa|Hyper Voice|p2a: Swampert|[miss]",
-    "|move|p1a: Drampa|Hyper Voice|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Drampa|Hyper Voice|p2a: Swampert\n|split|p2",
-    "|-status|p2a: Swampert|par"
+    "|move|p1a: Drampa|Glare|p2a: Musharna|[miss]",
+    "|move|p1a: Drampa|Hyper Voice|p2a: Musharna|[miss]",
+    "|move|p1a: Drampa|Hyper Voice|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Drampa|Hyper Voice|p2a: Musharna\n|split|p2",
+    "|-status|p2a: Musharna|par",
+    "|faint|p2a: Musharna"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000009",
   "players": [
     {
       "name": "Red",
@@ -47,12 +48,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "calm",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -63,9 +64,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "moonlight",
+            "protect",
+            "lightscreen"
           ]
         }
       ]
@@ -86,11 +87,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -98,11 +99,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -110,11 +111,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -122,7 +123,7 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     }
   ]
 }

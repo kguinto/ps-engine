@@ -7,24 +7,24 @@
     "move:flatter"
   ],
   "expect": [
-    "|move|p1a: Ampharos|Discharge|p2a: Snorlax|[miss]",
-    "|move|p1a: Ampharos|Discharge|p2a: Snorlax\n|-crit|p2a: Snorlax",
-    "|move|p1a: Ampharos|Discharge|p2a: Snorlax\n|split|p2",
-    "|move|p1a: Ampharos|Electroweb|p2a: Snorlax|[miss]",
-    "|move|p1a: Ampharos|Electroweb|p2a: Snorlax\n|-crit|p2a: Snorlax",
-    "|move|p1a: Ampharos|Electroweb|p2a: Snorlax\n|split|p2",
-    "|move|p1a: Ampharos|Fire Punch|p2a: Snorlax|[miss]",
-    "|move|p1a: Ampharos|Fire Punch|p2a: Snorlax\n|-crit|p2a: Snorlax",
-    "|move|p1a: Ampharos|Fire Punch|p2a: Snorlax\n|split|p2",
-    "|move|p1a: Ampharos|Flatter|p2a: Snorlax|[miss]",
-    "|-unboost|p2a: Snorlax|spe|1",
-    "|-boost|p2a: Snorlax|spa|1\n|-start|p2a: Snorlax|confusion",
-    "|move|p1a: Ampharos|Discharge|p2a: Snorlax\n|split|p2\n|-damage|p2a: Snorlax|227/267\n|-damage|p2a: Snorlax|85/100\n|-status|p2a: Snorlax|par"
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna|[miss]",
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna\n|split|p2",
+    "|move|p1a: Ampharos|Electroweb|p2a: Musharna|[miss]",
+    "|move|p1a: Ampharos|Electroweb|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Ampharos|Electroweb|p2a: Musharna\n|split|p2",
+    "|move|p1a: Ampharos|Fire Punch|p2a: Musharna|[miss]",
+    "|move|p1a: Ampharos|Fire Punch|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Ampharos|Fire Punch|p2a: Musharna\n|split|p2",
+    "|move|p1a: Ampharos|Flatter|p2a: Musharna|[miss]",
+    "|-unboost|p2a: Musharna|spe|1",
+    "|-boost|p2a: Musharna|spa|1\n|-start|p2a: Musharna|confusion",
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna\n|-crit|p2a: Musharna\n|split|p2\n|-damage|p2a: Musharna|140/223\n|-damage|p2a: Musharna|62/100\n|-status|p2a: Musharna|par"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,0000000000000000000000000000000c",
+  "seed": "sodium,00000000000000000000000000000160",
   "players": [
     {
       "name": "Red",
@@ -59,12 +59,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "calm",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -75,9 +75,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "moonlight",
+            "protect",
+            "lightscreen"
           ]
         }
       ]
@@ -98,11 +98,11 @@
     },
     {
       "p1": "move 3",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 4",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -110,11 +110,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 3",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 4",
@@ -122,11 +122,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 3",
@@ -134,11 +134,11 @@
     },
     {
       "p1": "move 4",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -146,11 +146,11 @@
     },
     {
       "p1": "move 3",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 4",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -158,11 +158,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 3",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 4",

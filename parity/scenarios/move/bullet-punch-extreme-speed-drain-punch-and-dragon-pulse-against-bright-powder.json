@@ -7,19 +7,19 @@
     "move:dragonpulse"
   ],
   "expect": [
-    "|move|p1a: Lucario|Bullet Punch|p2a: Swampert|[miss]",
-    "|move|p1a: Lucario|Bullet Punch|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Bullet Punch|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
-    "|move|p1a: Lucario|Extreme Speed|p2a: Swampert|[miss]",
-    "|move|p1a: Lucario|Extreme Speed|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Extreme Speed|p2a: Swampert\n|split|p2",
-    "|move|p1a: Lucario|Drain Punch|p2a: Swampert|[miss]",
-    "|move|p1a: Lucario|Drain Punch|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Drain Punch|p2a: Swampert\n|split|p2",
-    "|move|p1a: Lucario|Dragon Pulse|p2a: Swampert|[miss]",
-    "|move|p1a: Lucario|Dragon Pulse|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Lucario|Dragon Pulse|p2a: Swampert\n|split|p2",
-    "|[from] drain|[of] p2a: Swampert"
+    "|move|p1a: Lucario|Bullet Punch|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Bullet Punch|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Bullet Punch|p2a: Musharna\n|split|p2",
+    "|move|p1a: Lucario|Extreme Speed|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Extreme Speed|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Extreme Speed|p2a: Musharna\n|split|p2",
+    "|move|p1a: Lucario|Drain Punch|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Drain Punch|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Drain Punch|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|split|p2",
+    "|move|p1a: Lucario|Dragon Pulse|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Dragon Pulse|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Dragon Pulse|p2a: Musharna\n|split|p2",
+    "|[from] drain|[of] p2a: Musharna"
   ],
   "regulation": "M-D",
   "game_type": "singles",
@@ -59,12 +59,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "bold",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -75,9 +75,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "facade"
+            "moonlight",
+            "reflect",
+            "round"
           ]
         }
       ]
@@ -98,11 +98,11 @@
     },
     {
       "p1": "move 3",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 4",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -110,11 +110,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 3",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 4",
@@ -122,11 +122,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 3",
@@ -134,11 +134,11 @@
     },
     {
       "p1": "move 4",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -146,11 +146,11 @@
     },
     {
       "p1": "move 3",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 4",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -158,11 +158,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 3",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 4",

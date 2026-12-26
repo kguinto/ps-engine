@@ -5,20 +5,20 @@
     "move:energyball"
   ],
   "expect": [
-    "|move|p1a: Sceptile|Bullet Seed|p2a: Snorlax|[miss]",
-    "|move|p1a: Sceptile|Bullet Seed|p2a: Snorlax\n|-crit|p2a: Snorlax",
-    "|move|p1a: Sceptile|Bullet Seed|p2a: Snorlax\n|split|p2",
-    "|move|p1a: Sceptile|Energy Ball|p2a: Snorlax|[miss]",
-    "|move|p1a: Sceptile|Energy Ball|p2a: Snorlax\n|-crit|p2a: Snorlax",
-    "|move|p1a: Sceptile|Energy Ball|p2a: Snorlax\n|split|p2",
-    "|-hitcount|p2a: Snorlax|2",
-    "|-hitcount|p2a: Snorlax|5",
-    "|-unboost|p2a: Snorlax|spd|1"
+    "|move|p1a: Sceptile|Bullet Seed|p2a: Musharna|[miss]",
+    "|move|p1a: Sceptile|Bullet Seed|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Sceptile|Bullet Seed|p2a: Musharna\n|split|p2",
+    "|move|p1a: Sceptile|Energy Ball|p2a: Musharna|[miss]",
+    "|move|p1a: Sceptile|Energy Ball|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Sceptile|Energy Ball|p2a: Musharna\n|split|p2",
+    "|-hitcount|p2a: Musharna|2",
+    "|-hitcount|p2a: Musharna|5",
+    "|-unboost|p2a: Musharna|spd|1"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000006",
+  "seed": "sodium,0000000000000000000000000000010d",
   "players": [
     {
       "name": "Red",
@@ -51,12 +51,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "snorlax",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "bold",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -67,9 +67,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "moonlight",
+            "protect",
+            "reflect"
           ]
         }
       ]
@@ -90,11 +90,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -102,11 +102,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -114,11 +114,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -126,11 +126,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",

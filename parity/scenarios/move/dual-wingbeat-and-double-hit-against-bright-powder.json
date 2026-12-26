@@ -5,13 +5,13 @@
     "move:doublehit"
   ],
   "expect": [
-    "|move|p1a: Hydreigon|Dual Wingbeat|p2a: Swampert|[miss]",
-    "|move|p1a: Hydreigon|Dual Wingbeat|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Hydreigon|Dual Wingbeat|p2a: Swampert\n|split|p2",
-    "|move|p1a: Hydreigon|Double Hit|p2a: Swampert|[miss]",
-    "|move|p1a: Hydreigon|Double Hit|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Hydreigon|Double Hit|p2a: Swampert\n|split|p2",
-    "|-hitcount|p2a: Swampert|2"
+    "|move|p1a: Hydreigon|Dual Wingbeat|p2a: Musharna|[miss]",
+    "|move|p1a: Hydreigon|Dual Wingbeat|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Hydreigon|Dual Wingbeat|p2a: Musharna\n|split|p2",
+    "|move|p1a: Hydreigon|Double Hit|p2a: Musharna|[miss]",
+    "|move|p1a: Hydreigon|Double Hit|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Hydreigon|Double Hit|p2a: Musharna\n|split|p2",
+    "|-hitcount|p2a: Musharna|2"
   ],
   "regulation": "M-D",
   "game_type": "singles",
@@ -49,12 +49,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "musharna",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "telepathy",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "bold",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -65,9 +65,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "moonlight",
+            "protect",
+            "reflect"
           ]
         }
       ]
@@ -88,11 +88,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -100,11 +100,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -112,11 +112,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -124,7 +124,7 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     }
   ]
 }

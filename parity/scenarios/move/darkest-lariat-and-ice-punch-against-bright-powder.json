@@ -5,18 +5,18 @@
     "move:icepunch"
   ],
   "expect": [
-    "|move|p1a: Pangoro|Darkest Lariat|p2a: Swampert|[miss]",
-    "|move|p1a: Pangoro|Darkest Lariat|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Pangoro|Darkest Lariat|p2a: Swampert\n|split|p2",
-    "|move|p1a: Pangoro|Ice Punch|p2a: Swampert|[miss]",
-    "|move|p1a: Pangoro|Ice Punch|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Pangoro|Ice Punch|p2a: Swampert\n|split|p2",
-    "|move|p1a: Pangoro|Ice Punch|p2a: Swampert\n|-crit|p2a: Swampert\n|split|p2\n|-damage|p2a: Swampert|158/207\n|-damage|p2a: Swampert|76/100\n|-status|p2a: Swampert|frz"
+    "|move|p1a: Pangoro|Darkest Lariat|p2a: Scizor|[miss]",
+    "|move|p1a: Pangoro|Darkest Lariat|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Pangoro|Darkest Lariat|p2a: Scizor\n|split|p2",
+    "|move|p1a: Pangoro|Ice Punch|p2a: Scizor|[miss]",
+    "|move|p1a: Pangoro|Ice Punch|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|-crit|p2a: Scizor",
+    "|move|p1a: Pangoro|Ice Punch|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|split|p2",
+    "|move|p1a: Pangoro|Ice Punch|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|split|p2\n|-damage|p2a: Scizor|163/177\n|-damage|p2a: Scizor|92/100\n|-status|p2a: Scizor|frz"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000002",
+  "seed": "sodium,0000000000000000000000000000000f",
   "players": [
     {
       "name": "Red",
@@ -49,12 +49,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "scizor",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "lightmetal",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "impish",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -65,9 +65,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "roost",
+            "protect",
+            "lightscreen"
           ]
         }
       ]
@@ -88,11 +88,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -100,11 +100,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -112,11 +112,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -124,11 +124,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",

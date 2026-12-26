@@ -8,26 +8,26 @@
     "move:doubleteam"
   ],
   "expect": [
-    "|move|p1a: Absol|Bite|p2a: Swampert|[miss]",
-    "|move|p1a: Absol|Bite|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Absol|Bite|p2a: Swampert\n|split|p2",
-    "|move|p1a: Absol|Brutal Swing|p2a: Swampert|[miss]",
-    "|move|p1a: Absol|Brutal Swing|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Absol|Brutal Swing|p2a: Swampert\n|split|p2",
-    "|move|p1a: Absol|Close Combat|p2a: Swampert|[miss]",
-    "|move|p1a: Absol|Close Combat|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Absol|Close Combat|p2a: Swampert\n|split|p2",
-    "|move|p1a: Absol|Double-Edge|p2a: Swampert|[miss]",
-    "|move|p1a: Absol|Double-Edge|p2a: Swampert\n|-crit|p2a: Swampert",
-    "|move|p1a: Absol|Double-Edge|p2a: Swampert\n|split|p2",
-    "|cant|p2a: Swampert|flinch",
+    "|move|p1a: Absol|Bite|p2a: Scizor|[miss]",
+    "|move|p1a: Absol|Bite|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Absol|Bite|p2a: Scizor\n|split|p2",
+    "|move|p1a: Absol|Brutal Swing|p2a: Scizor|[miss]",
+    "|move|p1a: Absol|Brutal Swing|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Absol|Brutal Swing|p2a: Scizor\n|split|p2",
+    "|move|p1a: Absol|Close Combat|p2a: Scizor|[miss]",
+    "|move|p1a: Absol|Close Combat|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Absol|Close Combat|p2a: Scizor\n|split|p2",
+    "|move|p1a: Absol|Double-Edge|p2a: Scizor|[miss]",
+    "|move|p1a: Absol|Double-Edge|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|-crit|p2a: Scizor",
+    "|move|p1a: Absol|Double-Edge|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|split|p2",
+    "|cant|p2a: Scizor|flinch",
     "|[from] Recoil",
     "|-unboost|p1a: Absol|def|1\n|-unboost|p1a: Absol|spd|1"
   ],
   "regulation": "M-D",
   "game_type": "singles",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000020",
+  "seed": "sodium,000000000000000000000000000002e2",
   "players": [
     {
       "name": "Red",
@@ -62,12 +62,12 @@
       "team": [
         {
           "nickname": null,
-          "species": "swampert",
+          "species": "scizor",
           "gender": "M",
           "shiny": false,
-          "ability": "honeygather",
+          "ability": "lightmetal",
           "item": "brightpowder",
-          "nature": "serious",
+          "nature": "impish",
           "stat_points": {
             "hp": 32,
             "atk": 0,
@@ -78,9 +78,9 @@
           },
           "moves": [
             "doubleteam",
-            "recover",
-            "slackoff",
-            "roost"
+            "roost",
+            "protect",
+            "lightscreen"
           ]
         }
       ]
@@ -101,11 +101,11 @@
     },
     {
       "p1": "move 3",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 4",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -113,11 +113,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 3",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 4",
@@ -125,11 +125,11 @@
     },
     {
       "p1": "move 1",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 2",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 3",
@@ -137,11 +137,11 @@
     },
     {
       "p1": "move 4",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 1",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 2",
@@ -149,11 +149,11 @@
     },
     {
       "p1": "move 3",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 4",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 1",
@@ -161,11 +161,11 @@
     },
     {
       "p1": "move 2",
-      "p2": "move 3"
+      "p2": "move 4"
     },
     {
       "p1": "move 3",
-      "p2": "move 4"
+      "p2": "move 3"
     },
     {
       "p1": "move 4",
