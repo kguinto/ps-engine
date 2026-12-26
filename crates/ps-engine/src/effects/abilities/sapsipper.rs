@@ -27,18 +27,18 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |battle, holder, side_move| {
             let Bearer::Pokemon(holder) = holder else {
-                return Ok(());
+                return Ok(true);
             };
             if side_move.user == holder
                 || side_move.side != side_move.user.side
                 || side_move.usable.kind != Some(TypeName::Grass)
             {
-                return Ok(());
+                return Ok(true);
             }
             let ability = Effect::Ability(AbilityId::new(ID).expect("an ability"));
             let user = Some(side_move.user);
             battle.boost(holder, &[(BoostStat::Atk, 1)], user, ability, false)?;
-            Ok(())
+            Ok(true)
         },
     }),
     ..Hooks::NONE

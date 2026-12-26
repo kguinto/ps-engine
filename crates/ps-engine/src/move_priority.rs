@@ -36,7 +36,7 @@ use ps_data::Move;
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::event_runner::{self, Found};
-use crate::moves;
+use crate::moves::{self, Usable};
 use crate::trace::Bearer;
 use crate::{Effect, Handler, MoveId, PokemonId, StepError};
 
@@ -117,6 +117,17 @@ pub(crate) fn modified(
         Ok(modify(battle, handler, user, data, &mut priority))
     })?;
     Ok(priority)
+}
+
+/// The priority `user`'s move has as it's used: the one Magic Bounce's holder sent back
+/// has that of the move it bounced (`bounced_move.rs`), and one used from inside
+/// another, as by Copycat, that of the move that called it, which is the move its action
+/// was for, as Showdown copies its active move's.
+pub(crate) fn of_use(battle: &Battle<'_>, user: PokemonId, usable: &Usable) -> i8 {
+    usable.bounced.map_or_else(
+        || as_used(battle, user, usable.source.unwrap_or(usable.id)),
+        |bounced| bounced.priority,
+    )
 }
 
 /// A move's priority as Showdown last worked it out for its user, read as it hits, as

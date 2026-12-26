@@ -51,7 +51,9 @@ pub(crate) fn pressure(
     // with no check for Struggle, but `Pokemon.deductPP` then finds no move slot for it
     // and takes none. The engine skips the event, so Pressure's handler, which changes
     // nothing else, isn't traced for Struggle as Showdown runs it.
-    if targets.is_empty() || moves::struggle::is(usable.id) {
+    // A move Magic Bounce sent back comes from an ability, which has no PP for Pressure
+    // to take: Showdown runs the event only for a move with no source, or one from a move.
+    if targets.is_empty() || moves::struggle::is(usable.id) || usable.bounced.is_some() {
         return Ok(());
     }
     let pressured: Vec<PokemonId> = if usable.data.flags.contains(&MoveFlag::Mustpressure) {
