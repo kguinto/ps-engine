@@ -4,7 +4,8 @@
 //! Each Pokémon on the field, in Showdown's order: keeps how its move went as last
 //! turn's, and, unless this is the first turn, forgets the rest of what happened to it
 //! last turn (`turn_history.rs`) and that it used an item (`item_history.rs`), has its
-//! moves checked for being disabled, forgets attacks by Pokémon no longer on the field
+//! moves checked for being disabled, has its real types shown if its foes were shown
+//! others (`set_type.rs`), forgets attacks by Pokémon no longer on the field
 //! and marks the rest as from an earlier turn (`attacked_by.rs`), has who is trapped
 //! worked out, and, if it hasn't fainted, counts another turn there. What stops it
 //! using a move or switching out is kept in the state (`options.rs`).
@@ -46,6 +47,7 @@ pub(crate) fn begin(battle: &mut Battle<'_>) -> Result<(), StepError> {
             battle.update_item_history(id, |history| history.used_this_turn = false);
         }
         options::disable(battle, id)?;
+        battle.show_real_types(id);
         battle.age_attacks(id);
         options::trap(battle, id)?;
         for foe in battle.foes(id) {

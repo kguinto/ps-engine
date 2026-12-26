@@ -200,7 +200,11 @@ pub(crate) fn use_inner(
     let name = Effect::Move(id).name();
     let occurrence = battle.count_use(position, name);
     let try_move_name = stage_name(battle, position, name, occurrence, Stage::TryMove);
-    if !modify_move::run(battle, &mut usable, user, aim.targets.first().copied())? {
+    let goes_on = modify_move::run(battle, &mut usable, user, aim.targets.first().copied())?;
+    // Showdown keeps the move before anything can stop it, and reads the type its
+    // `ModifyType` gave it.
+    last_move::set_out(battle, user, &usable);
+    if !goes_on {
         return Ok((usable, occurrence));
     }
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have

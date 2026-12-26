@@ -121,6 +121,21 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::Forme {
             pokemon, species, ..
         } => (who(pokemon), format!("forme → {species}")),
+        Change::Types { pokemon, to, .. } => {
+            let types = to.set.as_ref().map_or_else(
+                || "types of its forme".to_owned(),
+                |set| {
+                    let names: Vec<String> = set.iter().map(ToString::to_string).collect();
+                    format!("types {}", names.join("/"))
+                },
+            );
+            let added = to
+                .added
+                .map(|added| format!(", {added:?} added"))
+                .unwrap_or_default();
+            let hidden = if to.unknown { ", unknown to foes" } else { "" };
+            (who(pokemon), format!("{types}{added}{hidden}"))
+        }
         Change::CanMega { pokemon, to } => (
             who(pokemon),
             match to {
@@ -179,6 +194,13 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::LastMove { pokemon, from, to } => (
             who(pokemon),
             format!("last move {} → {}", move_or_none(*from), move_or_none(*to)),
+        ),
+        Change::LastMoveUsed { pokemon, to, .. } => (
+            who(pokemon),
+            format!(
+                "last move set out to use → {}",
+                to.map_or_else(|| "none".to_owned(), |used| used.id.to_string())
+            ),
         ),
         Change::LastMoveTarget { pokemon, from, to } => (
             who(pokemon),

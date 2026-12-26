@@ -151,7 +151,11 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         || (data.terrain.is_some() && hooks.is_none())
         || (data.weather.is_some() && hooks.is_none())
         || ((data.secondary.is_some() || data.secondaries.is_some() || data.self_.is_some())
-            && !(attack && side_effects_ported(data))
+            && !(attack
+                && side_effects_ported(
+                    data,
+                    attack_hooks.is_some_and(|hooks| hooks.self_hit.is_some()),
+                ))
             && !passes_on(data, hooks.is_some()))
         || (data.self_boost.is_some() && !attack)
         // A status move that makes its user faint if it hits, such as Memento, is ported.
@@ -262,8 +266,9 @@ fn multihit_ported(data: &Move) -> bool {
 /// Whether the engine can do what an attack's side effects and stat changes to its user
 /// do: change stats, give a status, or make its target flinch or confused. Code in
 /// them, or anything else, isn't ported, except where the attack's hooks do what it
-/// does, as Tri Attack's (`AttackHooks::side_effect`).
-fn side_effects_ported(data: &Move) -> bool {
+/// does, as Tri Attack's (`AttackHooks::side_effect`), and Burn Up's for its `self`
+/// effect (`self_coded`, `AttackHooks::self_hit`).
+fn side_effects_ported(data: &Move, self_coded: bool) -> bool {
     let secondaries = data
         .secondaries
         .iter()
@@ -297,11 +302,13 @@ fn side_effects_ported(data: &Move) -> bool {
             && plain(
                 &SecondaryEffect {
                     volatile_status: None,
+                    handlers: own.handlers.clone().filter(|_| !self_coded),
                     ..own.clone()
                 },
                 false,
             );
-        (own.boosts.is_some() != recharge) && plain_otherwise
+        let only_code = self_coded && own.boosts.is_none() && !recharge;
+        (own.boosts.is_some() != recharge || only_code) && plain_otherwise
     });
     own && secondaries.into_iter().all(|effect| plain(effect, true))
 }
