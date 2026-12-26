@@ -1,6 +1,6 @@
 //! The items the engine has ported, one file each, or one for a group that works the same
 //! way, such as the berries that halve a hit of one type or cure a status, the items that
-//! boost moves of one type, or the Mega Stones.
+//! boost moves of one type, the terrain seeds, or the Mega Stones.
 
 mod adrenalineorb;
 mod airballoon;
@@ -38,6 +38,7 @@ mod rockyhelmet;
 mod scopelens;
 mod shellbell;
 mod sitrusberry;
+mod terrainseeds;
 mod typeboosters;
 mod weaknesspolicy;
 mod whiteherb;
@@ -98,6 +99,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
             return resistberries::hooks(id)
                 .or_else(|| cureberries::hooks(id))
                 .or_else(|| megastones::hooks(id))
+                .or_else(|| terrainseeds::hooks(id))
                 .or_else(|| typeboosters::hooks(id));
         }
     })

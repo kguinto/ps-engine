@@ -238,7 +238,7 @@ fn take_hit(
 }
 
 /// Runs Showdown's `AfterSubDamage` for a hit on the target's substitute: the move's own
-/// handler alone first (`singleEvent`; none is ported, as Ceaseless Edge's isn't), then
+/// handler alone first (`singleEvent`), as Ice Spinner's clears the terrain, then
 /// the target's effects', as an Air Balloon pops, through the event runner. No other
 /// effect in Champions answers it, and only an item does, so nothing can tie and the
 /// event has no roll name.

@@ -194,6 +194,7 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         attack: None,
         kind: Some(data.r#type),
         category: data.category,
+        target: data.target,
         type_changer: None,
         ignored_immunity: IgnoredImmunity::None,
         ignores_evasion: data.ignore_evasion == Some(true),

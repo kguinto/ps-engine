@@ -1,7 +1,8 @@
-//! What an attack does besides damage: changes to its user's stats (Showdown's
-//! `selfDrops`), or its having to recharge (`recharge.rs`), and its side effects on the
-//! target (`secondaries`), in that order, after the damage and before anything reacts to
-//! the hit.
+//! What an attack does besides damage: changes to its user's stats, and what the code of
+//! its `self` effect does to its user, as Burn Up's (Showdown's `selfDrops`), or its
+//! having to recharge (`recharge.rs`), and its side effects on the target
+//! (`secondaries`), in that order, after the damage and before anything reacts to the
+//! hit.
 //!
 //! Each change to stats and side effect rolls a number from 100, even when it always
 //! happens, as Showdown does; having to recharge doesn't roll. The roll is named after
@@ -60,20 +61,26 @@ pub(crate) fn self_drops(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<(), S
     if own.volatile_status.as_deref() == Some("mustrecharge") {
         recharge::start(battle, hit.user);
     }
-    let Some(boosts) = &own.boosts else {
-        return Ok(());
-    };
-    let name = roll(
-        battle,
-        hit,
-        RollTarget::User,
-        question(Some(boosts), None, None),
-    );
-    if battle
-        .dice
-        .chance(name, u32::from(own.chance.unwrap_or(100)), 100)?
-    {
+    if let Some(boosts) = &own.boosts {
+        let name = roll(
+            battle,
+            hit,
+            RollTarget::User,
+            question(Some(boosts), None, None),
+        );
+        if !battle
+            .dice
+            .chance(name, u32::from(own.chance.unwrap_or(100)), 100)?
+        {
+            return Ok(());
+        }
         boost(battle, hit, true, boosts)?;
+    }
+    // Its own code comes after its stat changes, as Showdown's `runMoveEffects` runs it.
+    if let Some(self_hit) = hit.usable.attack.and_then(|hooks| hooks.self_hit) {
+        let effect = Effect::Move(hit.usable.id);
+        battle.trace_handler(effect, Bearer::Pokemon(hit.user), Handler::Hit);
+        self_hit(battle, hit.user)?;
     }
     Ok(())
 }

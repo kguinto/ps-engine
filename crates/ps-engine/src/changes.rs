@@ -18,7 +18,7 @@
 
 use crate::battle::Battle;
 use crate::conditions::{ConditionKind, Terrain, Weather};
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Question, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
 
 /// How long weather and terrain last, unless their setter holds the item that makes
 /// them last longer.
@@ -162,18 +162,28 @@ impl Battle<'_> {
         true
     }
 
-    /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move.
-    pub(crate) fn set_terrain(&mut self, terrain: Terrain, source: PokemonId, effect: Effect) {
+    /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move, then
+    /// everyone on the field reacts to the change (`terrain_change.rs`). Says whether it
+    /// did: not if the same terrain is already there.
+    ///
+    /// # Errors
+    ///
+    /// If an effect that reacts returns one, or a roll for their order can't be made.
+    pub(crate) fn set_terrain(
+        &mut self,
+        terrain: Terrain,
+        source: PokemonId,
+        effect: Effect,
+    ) -> Result<bool, StepError> {
         if self.state.field.terrain_is(terrain) {
-            return;
+            return Ok(false);
         }
         let turns = self.lasting(source, "terrainextender");
         self.start_terrain(terrain, turns);
         let args = self.started_by(Arg::Effect(terrain.effect()), source, effect);
         self.add(LineKind::FieldStart, args);
-        // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
-        let name = self.count_moment(Question::TerrainOrder);
-        self.trace_field_ties(name);
+        self.terrain_changed()?;
+        Ok(true)
     }
 
     fn lasting(&self, source: PokemonId, item: &str) -> u8 {

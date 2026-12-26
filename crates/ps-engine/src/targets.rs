@@ -2,11 +2,9 @@
 //! `getMoveTargets` in Champions.
 //!
 //! A move aimed at one Pokémon hits the one chosen, or its user. A spread move hits
-//! everyone next to its user that it can, its user's partner first for moves that hit
-//! allies too, then the foes from the left. Showdown still picks one foe at random for
-//! the `move` line to name, which is the roll `t1:p1a:rockslide:shown-target`; it
-//! changes nothing else. With no foe left, the line names the foe on the left, and then,
-//! if the move hits anyone, the last it hits instead.
+//! everyone next to its user that it can, with a foe picked at random for the `move`
+//! line to name (`spread_target.rs`), as does a move its own `onModifyMove` makes a
+//! spread move, as Expanding Force's does on Psychic Terrain.
 //!
 //! When a chosen foe has fainted, Showdown picks another foe at random, the roll
 //! `t1:p1b:bodyslam:target`. With none left, the move is aimed at the foe on the left and
@@ -55,6 +53,7 @@ use crate::move_drawing::Undrawn;
 use crate::moves;
 use crate::scripted_target;
 use crate::smart_target;
+use crate::spread_target;
 use crate::{
     AbilityId, EffectMoment, GameType, Moment, MoveId, MoveTarget, Pick, PokemonId, Position,
     Question, RollId, RollValue, Slot, StepError,
@@ -185,38 +184,11 @@ fn aim_as(
     // Showdown aims a move at the foes' side at a foe picked as for a spread move, which
     // the `move` line names, and sets it on that foe's side.
     if kind == MoveTarget::FoeSide {
-        let foe = shown_foe(battle, user, roll(battle, Question::ShownTarget))?;
+        let foe = spread_target::shown_foe(battle, user, roll(battle, Question::ShownTarget))?;
         return Ok(Aim::at(foe));
     }
     if spread(kind) {
-        let foes = battle.foes(user);
-        let shown = shown_foe(battle, user, roll(battle, Question::ShownTarget))?;
-        let mut targets: Vec<PokemonId> = Vec::new();
-        if kind == MoveTarget::AllAdjacent {
-            targets.extend(
-                battle
-                    .state
-                    .active()
-                    .into_iter()
-                    .map(|(_, id)| id)
-                    .filter(|&id| {
-                        id.side == user.side && id != user && battle.state.pokemon(id).hp() > 0
-                    }),
-            );
-        }
-        targets.extend(foes);
-        // Showdown names the last it hits instead of a foe it can't.
-        let shown = match targets.last() {
-            Some(&last) if !targets.contains(&shown) => last,
-            _ => shown,
-        };
-        return Ok(Aim {
-            shown: Some(shown),
-            targets,
-            drawn_by: None,
-            smart: false,
-            undrawn: None,
-        });
+        return spread_target::spread_aim(battle, user, kind, roll(battle, Question::ShownTarget));
     }
     let name = roll(battle, Question::Target);
     if kind == MoveTarget::Scripted {
@@ -243,26 +215,6 @@ fn aim_as(
         smart,
     });
     Ok(aim)
-}
-
-/// The foe a spread move's `move` line names: one that hasn't fainted, picked at random
-/// by the roll `name`, or the foe on the left if none is left. In singles, Showdown
-/// names the foe without a roll.
-fn shown_foe(
-    battle: &mut Battle<'_>,
-    user: PokemonId,
-    name: RollId,
-) -> Result<PokemonId, StepError> {
-    let picked = if battle.state.game_type() == GameType::Singles {
-        None
-    } else {
-        let foes = battle.foes(user);
-        pick(battle, name, &foes)?
-    };
-    match picked {
-        Some(foe) => Ok(foe),
-        None => on_the_left(battle, user),
-    }
 }
 
 /// Whom a move aimed at one chosen Pokémon is aimed at: `Ok` with the target, before any
@@ -360,7 +312,7 @@ pub(crate) fn random_target(
 
 /// One of some Pokémon on the field, at random as Showdown's `sample`, or `None` if
 /// there are none, which takes no roll.
-fn pick(
+pub(crate) fn pick(
     battle: &mut Battle<'_>,
     name: RollId,
     among: &[PokemonId],
@@ -384,7 +336,7 @@ fn pick(
 /// # Errors
 ///
 /// If there's nobody there, which Showdown never has once a battle has started.
-fn on_the_left(battle: &Battle<'_>, user: PokemonId) -> Result<PokemonId, StepError> {
+pub(crate) fn on_the_left(battle: &Battle<'_>, user: PokemonId) -> Result<PokemonId, StepError> {
     battle
         .state
         .at(Position::new(user.side.foe(), Slot::A))

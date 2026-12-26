@@ -25,8 +25,8 @@ pub(super) const HOOKS: Hooks = Hooks {
                     let data = battle.patch.moves[slot.id.as_str()];
                     data.category != MoveCategory::Status
                         && (data.ohko.is_some()
-                            || !type_chart::immune(battle.patch, data.r#type, types)
-                                && type_chart::effectiveness(battle.patch, data.r#type, types) > 0)
+                            || !type_chart::immune(battle.patch, data.r#type, &types)
+                                && type_chart::effectiveness(battle.patch, data.r#type, &types) > 0)
                 })
             });
             if warns {

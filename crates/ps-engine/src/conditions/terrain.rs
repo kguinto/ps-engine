@@ -2,8 +2,8 @@
 //!
 //! Each counts down in step 27 of the end of the turn, after Trick Room (its sub-order
 //! is 7, Trick Room's 1), and ends when it runs out: `-fieldend`, then Showdown runs
-//! `TerrainChange` on everyone on the field, which nothing ported reacts to but which is
-//! a moment for rolls. What they do to moves is where that's worked out (`changes.rs`),
+//! `TerrainChange` on everyone on the field (`terrain_change.rs`), as a move that
+//! clears the terrain does. What they do to moves is where that's worked out (`changes.rs`),
 //! except for their change to power and Psychic Terrain's stopping moves with raised
 //! priority, here. Electric and Misty Terrain's
 //! keeping statuses and conditions off Pokémon on the ground is here too, run by the
@@ -31,7 +31,7 @@ use crate::status_guards::{Refusal, Starting};
 use crate::trace::Bearer;
 use crate::try_hit::TryHit;
 use crate::two_turn;
-use crate::{Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, Question, StatusId, TypeName};
+use crate::{Arg, Effect, LineKind, MoveId, MoveTarget, PokemonId, StatusId, TypeName};
 
 /// What every terrain does to attacks: changes their power, at priority 6, as
 /// Showdown's `onBasePower`.
@@ -59,7 +59,7 @@ pub(crate) const PSYCHIC_EVENTS: Hooks = Hooks {
         priority: 4,
         run: |battle, _, at| {
             let data = at.usable.data;
-            if move_priority::as_used(battle, at.user, data) <= 0
+            if move_priority::as_used(battle, at.user, at.usable.id) <= 0
                 || data.target == MoveTarget::Self_
                 || two_turn::semi_invulnerable(battle.state.pokemon(at.target))
                 || at.user.side == at.target.side
@@ -242,7 +242,6 @@ fn end(battle: &mut Battle<'_>, _: Bearer, effect: Effect) {
         Arg::Effect(effect)
     };
     battle.add(LineKind::FieldEnd, vec![named]);
-    // Showdown runs `TerrainChange` on everyone on the field. Nothing ported reacts.
-    let name = battle.count_moment(Question::TerrainOrder);
-    battle.trace_field_ties(name);
+    // Everyone then reacts to the change, which can fail, so the caller runs it
+    // (`terrain_change.rs`).
 }

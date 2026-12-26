@@ -25,6 +25,7 @@ mod cheekpouch;
 mod chlorophyll;
 mod clearbody;
 mod cloudnine;
+mod colorchange;
 mod competitive;
 mod compoundeyes;
 mod contact_status;
@@ -62,6 +63,7 @@ mod frisk;
 mod furcoat;
 mod goodasgold;
 mod gooey;
+mod grasspelt;
 mod grassysurge;
 mod guarddog;
 mod guts;
@@ -101,6 +103,7 @@ mod marvelscale;
 mod megalauncher;
 mod megasol;
 mod merciless;
+mod mimicry;
 mod minus;
 mod mirrorarmor;
 mod modifier_checks;
@@ -131,6 +134,7 @@ mod poisontouch;
 mod prankster;
 mod pressure;
 mod priority_guard;
+mod protean;
 mod psychicsurge;
 mod punkrock;
 mod purepower;
@@ -193,6 +197,7 @@ mod suctioncups;
 mod superluck;
 mod supersweetsyrup;
 mod supremeoverlord;
+mod surgesurfer;
 mod swarm;
 mod sweetveil;
 mod swiftswim;
@@ -265,6 +270,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
         "cloudnine" => cloudnine::HOOKS,
+        "colorchange" => colorchange::HOOKS,
         "competitive" => competitive::HOOKS,
         "compoundeyes" => compoundeyes::HOOKS,
         "contrary" => contrary::HOOKS,
@@ -301,6 +307,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "furcoat" => furcoat::HOOKS,
         "goodasgold" => goodasgold::HOOKS,
         "gooey" => gooey::HOOKS,
+        "grasspelt" => grasspelt::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
         "guarddog" => guarddog::HOOKS,
         "guts" => guts::HOOKS,
@@ -327,6 +334,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "keeneye" => keeneye::HOOKS,
         "klutz" => klutz::HOOKS,
         "leafguard" => leafguard::HOOKS,
+        "libero" => protean::LIBERO,
         "lightmetal" => lightmetal::HOOKS,
         "lightningrod" => lightningrod::HOOKS,
         "limber" => limber::HOOKS,
@@ -340,6 +348,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "megalauncher" => megalauncher::HOOKS,
         "megasol" => megasol::HOOKS,
         "merciless" => merciless::HOOKS,
+        "mimicry" => mimicry::HOOKS,
         "minus" => minus::HOOKS,
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
@@ -365,6 +374,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "poisontouch" => poisontouch::HOOKS,
         "prankster" => prankster::HOOKS,
         "pressure" => pressure::HOOKS,
+        "protean" => protean::PROTEAN,
         "psychicsurge" => psychicsurge::HOOKS,
         "punkrock" => punkrock::HOOKS,
         "purepower" => purepower::HOOKS,
@@ -427,6 +437,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "superluck" => superluck::HOOKS,
         "supersweetsyrup" => supersweetsyrup::HOOKS,
         "supremeoverlord" => supremeoverlord::HOOKS,
+        "surgesurfer" => surgesurfer::HOOKS,
         "swarm" => swarm::HOOKS,
         "sweetveil" => sweetveil::HOOKS,
         "swiftswim" => swiftswim::HOOKS,

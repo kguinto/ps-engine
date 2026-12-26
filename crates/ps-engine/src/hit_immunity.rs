@@ -84,7 +84,7 @@ fn why_immune(battle: &Battle<'_>, usable: &Usable, target: PokemonId) -> Option
         }
     } else {
         let types = battle.state.pokemon(target).types();
-        type_chart::immune(battle.patch, kind, types).then_some(Immune::Plain)
+        type_chart::immune(battle.patch, kind, &types).then_some(Immune::Plain)
     }
 }
 
@@ -149,13 +149,13 @@ pub(crate) fn prankster_affects(
     let boosted =
         usable.category == MoveCategory::Status && battle.ability_works(user, "prankster");
     let types = battle.state.pokemon(target).types();
-    if !boosted || user.side == target.side || !type_chart::immune_to_prankster(types) {
+    if !boosted || user.side == target.side || !type_chart::immune_to_prankster(&types) {
         return true;
     }
     let immune_anyway = usable
         .data
         .status
-        .is_some_and(|status| type_chart::immune_to_status(status, types));
+        .is_some_and(|status| type_chart::immune_to_status(status, &types));
     if !immune_anyway {
         let hint = "Since gen 7, Dark is immune to Prankster moves.";
         battle.add(LineKind::Hint, vec![Arg::Text(hint.into())]);

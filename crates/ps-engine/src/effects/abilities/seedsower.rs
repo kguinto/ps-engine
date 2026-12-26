@@ -13,7 +13,7 @@ pub(super) const HOOKS: Hooks = Hooks {
         order: None,
         run: |battle, holder, _, _| {
             let ability = Effect::Ability(AbilityId::new("seedsower").expect("an ability"));
-            battle.set_terrain(Terrain::GrassyTerrain, holder, ability);
+            battle.set_terrain(Terrain::GrassyTerrain, holder, ability)?;
             Ok(())
         },
     }),

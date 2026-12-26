@@ -66,8 +66,5 @@ pub(super) fn guard(
 /// The priority `user`'s move has as it's used: that of the move it was used from inside,
 /// if any, which is the move its action was for.
 fn priority(battle: &Battle<'_>, user: PokemonId, usable: &Usable) -> i8 {
-    let data = usable
-        .source
-        .map_or(usable.data, |source| battle.patch.moves[source.as_str()]);
-    move_priority::as_used(battle, user, data)
+    move_priority::as_used(battle, user, usable.source.unwrap_or(usable.id))
 }
