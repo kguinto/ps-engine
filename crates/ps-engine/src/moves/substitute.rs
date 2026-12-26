@@ -36,7 +36,7 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::ops::ControlFlow;
 
-use ps_data::{MoveCategory, MoveFlag};
+use ps_data::MoveCategory;
 
 use super::MoveHooks;
 use crate::Visibility;
@@ -163,7 +163,7 @@ pub(crate) fn hits_substitute(
             .volatiles()
             .get::<Substitute>()
             .is_some()
-        && !usable.data.flags.contains(&MoveFlag::Bypasssub)
+        && !usable.bypasses_sub
         && !battle.move_infiltrates()
 }
 

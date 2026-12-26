@@ -4,11 +4,11 @@
 //! file under `moves/` gives, if it has one.
 
 use super::{
-    Usable, aurawheel, beatup, chillyreception, comeuppance, counter, destinybond, endeavor,
-    expandingforce, facade, fakeout, fellstinger, ficklebeam, fling, flyingpress, freezedry,
-    grassyglide, gravapple, growth, icespinner, knockoff, lashout, lastresort, leechseed, meanlook,
-    mistyexplosion, ragingbull, shellsidearm, solarbeam, spitup, steelroller, struggle,
-    terrainpulse, trick, venoshock, weatherball, worryseed,
+    Usable, allyswitch, aurawheel, beatup, chillyreception, comeuppance, counter, destinybond,
+    endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam, fling, flyingpress,
+    freezedry, grassyglide, gravapple, growth, icespinner, knockoff, lashout, lastresort,
+    leechseed, meanlook, mistyexplosion, ragingbull, shellsidearm, solarbeam, spitup, steelroller,
+    struggle, terrainpulse, trick, venoshock, weatherball, worryseed,
 };
 use crate::battle::Battle;
 use crate::effects::Hooks;
@@ -85,8 +85,9 @@ pub(crate) type PrepareHit =
     fn(&mut Battle<'_>, PokemonId, &mut Usable, Option<PokemonId>, u8) -> Result<bool, StepError>;
 
 /// A ported move's check that it can go ahead (`PrepareHit`), if it has one: those of
-/// Protect, its copies and Endure, against the counter (`conditions/stall.rs`), and
-/// Fling's, which needs an item to throw (`moves/fling.rs`).
+/// Protect, its copies and Endure, against the counter (`conditions/stall.rs`), Ally
+/// Switch's, against a counter of its own (`moves/allyswitch.rs`), and Fling's, which
+/// needs an item to throw (`moves/fling.rs`).
 pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
     match id.as_str() {
         "banefulbunker" | "detect" | "endure" | "kingsshield" | "protect" | "spikyshield" => {
@@ -96,6 +97,7 @@ pub(crate) fn prepare_hit(id: MoveId) -> Option<PrepareHit> {
         }
         "destinybond" => Some(destinybond::prepare_hit),
         "shellsidearm" => Some(shellsidearm::prepare_hit),
+        "allyswitch" => Some(allyswitch::prepare_hit),
         "fling" => Some(fling::prepare_hit),
         _ => None,
     }

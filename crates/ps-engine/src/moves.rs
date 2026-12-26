@@ -18,7 +18,9 @@
 //! from inside itself, as Sleep Talk does (`called_move.rs`), move up another Pokémon's
 //! action, as Round does, or add one, as Instruct does (`prioritized.rs`), send one to the
 //! back of the turn, as Quash does (`quashed.rs`), read a target's move still to come, as
-//! Sucker Punch does (`queued_move.rs`), and be usable while asleep, as Snore is
+//! Sucker Punch does (`queued_move.rs`), draw foes' moves to its user, as Follow Me does
+//! (`move_drawing.rs`), swap its user with its partner, as Ally Switch does
+//! (`swap_position.rs`), and be usable while asleep, as Snore is
 //! (`conditions/sleep.rs`). Attacks with no
 //! code are used if they hit one Pokémon or everyone next to their user, once or 2 to 5
 //! times, with nothing more than damage, draining, recoil, changes to the user's stats,
@@ -44,6 +46,7 @@ mod acupressure;
 mod afteryou;
 mod aim;
 mod alluringvoice;
+pub(crate) mod allyswitch;
 mod assurance;
 mod attack_hooks;
 pub(crate) mod attract;
@@ -92,6 +95,7 @@ mod flail;
 pub(crate) mod fling;
 mod flyingpress;
 pub(crate) mod focusenergy;
+pub(crate) mod followme;
 mod freezedry;
 pub(crate) mod futuresight;
 pub(crate) mod gastroacid;
@@ -244,6 +248,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
         "acupressure" => acupressure::HOOKS,
         "afteryou" => afteryou::HOOKS,
+        "allyswitch" => allyswitch::HOOKS,
         "attract" => attract::HOOKS,
         "auroraveil" => auroraveil::HOOKS,
         "banefulbunker" => banefulbunker::HOOKS,
@@ -258,6 +263,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "dragoncheer" => dragoncheer::HOOKS,
         "endure" => endure::HOOKS,
         "focusenergy" => focusenergy::HOOKS,
+        "followme" => followme::FOLLOW_ME,
         "entrainment" => entrainment::HOOKS,
         "gastroacid" => gastroacid::HOOKS,
         "gravity" => gravity::HOOKS,
@@ -293,6 +299,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "recycle" => recycle::HOOKS,
         "reflect" => reflect::HOOKS,
         "reflecttype" => reflecttype::HOOKS,
+        "ragepowder" => followme::RAGE_POWDER,
         "rest" => rest::HOOKS,
         "revivalblessing" => revivalblessing::HOOKS,
         "roleplay" => roleplay::HOOKS,

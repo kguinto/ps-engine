@@ -243,6 +243,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::ClearNegativeBoost => "-clearnegativeboost",
         LineKind::CopyBoost => "-copyboost",
         LineKind::InvertBoost => "-invertboost",
+        LineKind::Swap => "swap",
         LineKind::SwapBoost => "-swapboost",
         LineKind::Item => "-item",
         LineKind::EndItem => "-enditem",

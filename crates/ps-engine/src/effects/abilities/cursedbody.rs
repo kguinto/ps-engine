@@ -14,10 +14,16 @@ pub(super) const HOOKS: Hooks = Hooks {
         order: None,
         run: |battle, holder, hit, _| {
             let attacker = battle.state.pokemon(hit.user);
-            // Struggle, Max Moves and moves that hit later can't be disabled, and an
-            // attacker that has Disable already isn't rolled for. Of those moves, only
-            // Struggle is ported.
-            if attacker.volatiles().contains("disable") || crate::moves::struggle::is(hit.usable.id)
+            // Struggle, Max Moves and moves that hit later, as Future Sight, can't be
+            // disabled, and an attacker that has Disable already isn't rolled for.
+            // Champions has no Max Moves.
+            if attacker.volatiles().contains("disable")
+                || crate::moves::struggle::is(hit.usable.id)
+                || hit
+                    .usable
+                    .data
+                    .flags
+                    .contains(&ps_data::MoveFlag::Futuremove)
             {
                 return Ok(());
             }

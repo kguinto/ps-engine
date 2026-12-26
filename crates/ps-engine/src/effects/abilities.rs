@@ -186,6 +186,7 @@ mod speedboost;
 mod spicyspray;
 mod stakeout;
 mod stall;
+mod stalwart;
 mod stamina;
 mod stancechange;
 mod stat_drops;
@@ -429,6 +430,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "spicyspray" => spicyspray::HOOKS,
         "stakeout" => stakeout::HOOKS,
         "stall" => stall::HOOKS,
+        "stalwart" => stalwart::HOOKS,
         "stamina" => stamina::HOOKS,
         "stancechange" => stancechange::HOOKS,
         "telepathy" => telepathy::HOOKS,
