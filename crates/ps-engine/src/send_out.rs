@@ -123,7 +123,8 @@ pub(crate) enum Entry {
 /// Writes the line for a Pokémon that has just come onto the field, and records its
 /// Speed, as Showdown does when it queues what happens next, unless it was dragged in.
 /// Its ability's and item's states are made anew, and numbered (`numbering.rs`), and
-/// toxic poison counts from the start again.
+/// toxic poison counts from the start again. Illusion disguises it before the line
+/// (`illusion.rs`).
 ///
 /// # Errors
 ///
@@ -137,6 +138,7 @@ pub(crate) fn come_in(
     battle.number_coming_in(id);
     // Showdown does this as it runs `SwitchIn`, saying nothing, so when can't matter.
     battle.restart_toxic(id);
+    battle.disguise_coming_in(id);
     let pokemon = battle.state.pokemon(id);
     let hp = HpInfo {
         hp: pokemon.hp(),

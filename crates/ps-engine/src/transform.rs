@@ -3,9 +3,9 @@
 //! (`effects/abilities/imposter.rs`) call.
 //!
 //! It fails, saying nothing itself, if the target has fainted, has a substitute or has
-//! transformed, or the user has transformed. Showdown also checks Illusion, Eternamax and
-//! Terastallization; Illusion isn't ported, so no Pokémon on the field can have it, and
-//! the others aren't in Champions.
+//! transformed, if the user has transformed, or if either is disguised by Illusion
+//! (`illusion.rs`). Showdown also checks Eternamax and Terastallization, which aren't in
+//! Champions.
 //!
 //! Otherwise the user copies, in Showdown's order:
 //!
@@ -64,6 +64,8 @@ impl Battle<'_> {
             || copied.volatiles().get::<Substitute>().is_some()
             || copied.transformed()
             || self.state.pokemon(user).transformed()
+            || self.disguise(user).is_some()
+            || self.disguise(target).is_some()
         {
             return Ok(false);
         }
