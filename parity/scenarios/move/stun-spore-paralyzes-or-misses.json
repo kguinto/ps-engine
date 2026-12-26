@@ -1,0 +1,99 @@
+{
+  "about": "Against Bright Powder and Double Team, Stun Spore misses at least once, and otherwise paralyzes the target",
+  "subjects": [
+    "move:stunspore"
+  ],
+  "expect": [
+    "|move|p1a: Vileplume|Stun Spore|p2a: Musharna|[miss]",
+    "|move|p1a: Vileplume|Stun Spore|p2a: Musharna\n|-status|p2a: Musharna|par"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000001",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "vileplume",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "stunspore"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "calmmind",
+            "amnesia"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    }
+  ]
+}

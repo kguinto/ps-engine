@@ -1,0 +1,166 @@
+{
+  "about": "Against Double Team, Population Bomb, Mud-Slap, Water Pulse and Mud Shot each miss at least once, and the first three each land a critical hit, from Super Luck and a Scope Lens. Population Bomb rolls for accuracy at each of its ten hits and stops at the first miss, Mud-Slap always lowers accuracy, Water Pulse has a 20% chance to confuse, and Mud Shot always lowers Speed",
+  "subjects": [
+    "move:populationbomb",
+    "move:mudslap",
+    "move:waterpulse",
+    "move:mudshot"
+  ],
+  "expect": [
+    "|move|p1a: Maushold|Population Bomb|p2a: Scizor|[miss]",
+    "|move|p1a: Maushold|Population Bomb|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|-crit|p2a: Scizor",
+    "|move|p1a: Maushold|Mud-Slap|p2a: Scizor|[miss]",
+    "|move|p1a: Maushold|Mud-Slap|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Maushold|Water Pulse|p2a: Scizor|[miss]",
+    "|move|p1a: Maushold|Water Pulse|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Maushold|Mud Shot|p2a: Scizor|[miss]"
+  ],
+  "game_type": "singles",
+  "regulation": "M-D",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000004",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "maushold",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "populationbomb",
+            "mudslap",
+            "waterpulse",
+            "mudshot"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "roost",
+            "irondefense",
+            "swordsdance"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    }
+  ]
+}
