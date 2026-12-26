@@ -68,9 +68,9 @@ fn hit(
         if !reached.is_empty() {
             move_result::finish(battle, user, MoveResult::StatusMoveReached);
         }
-        status_move::run(battle, usable, user, position, &reached, spread, occurrence)?;
+        let hit = status_move::run(battle, usable, user, position, &reached, spread, occurrence)?;
         if spread && prepared {
-            attack::mark_spread(battle, &reached)?;
+            attack::mark_spread(battle, &hit)?;
         }
         if !reached.is_empty() {
             battle.resolve_hit_faints(user)?;

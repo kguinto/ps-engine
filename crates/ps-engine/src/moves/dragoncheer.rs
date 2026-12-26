@@ -7,8 +7,9 @@
 //! change it. It fails if the ally has it already. The condition adds to its holder's
 //! critical-hit stage (`damage.rs`), and lasts while its holder is on the field.
 //!
-//! Psych Up copies it, silently (`moves/psychup.rs`). Showdown's condition also fails to
-//! start on a Pokémon with Focus Energy's, and Costar copies it; neither is ported.
+//! Its `onStart` fails on a Pokémon with Focus Energy's raise (`moves/focusenergy.rs`),
+//! once its state is numbered. Psych Up copies it, silently (`moves/psychup.rs`).
+//! Showdown's Costar copies it too, which isn't ported.
 //!
 //! In Champions the move has the sound flag, which will matter once Soundproof is
 //! ported: it keeps sound moves from landing, an ally's included.
@@ -40,7 +41,16 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
         if pokemon.volatiles().get::<DragonCheer>().is_some() {
             return Ok(false);
         }
-        let dragon = pokemon.types().contains(&TypeName::Dragon);
+        if super::focusenergy::has(battle, target) {
+            let on_field = battle.state.position(target).is_some();
+            battle.take_start_order(on_field);
+            return Ok(false);
+        }
+        let dragon = battle
+            .state
+            .pokemon(target)
+            .types()
+            .contains(&TypeName::Dragon);
         battle.start_volatile(target, Volatile::DragonCheer(DragonCheer { dragon }), None);
         let cheer = Effect::Move(MoveId::new("dragoncheer").expect("Dragon Cheer is a move"));
         battle.add_start(target, Arg::Effect(cheer));

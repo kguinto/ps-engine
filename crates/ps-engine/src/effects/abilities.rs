@@ -35,6 +35,7 @@ mod costar;
 mod cudchew;
 mod curiousmedicine;
 mod cursedbody;
+mod cutecharm;
 mod damp;
 mod defiant;
 mod disguise;
@@ -280,6 +281,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "curiousmedicine" => curiousmedicine::HOOKS,
         "cudchew" => cudchew::HOOKS,
         "cursedbody" => cursedbody::HOOKS,
+        "cutecharm" => cutecharm::HOOKS,
         "damp" => damp::HOOKS,
         "defiant" => defiant::HOOKS,
         "disguise" => disguise::HOOKS,

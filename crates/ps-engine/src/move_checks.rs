@@ -13,7 +13,7 @@
 //! (`moves/throatchop.rs`, 6), Gravity (`moves/gravity.rs`, 6, after Throat Chop as a
 //! field condition sorts with a Speed of 0), Taunt (`moves/taunt.rs`, 5), a foe's
 //! Imprison (`moves/imprison.rs`, 4), confusion (`conditions/confusion.rs`, 3),
-//! paralysis (`paralysis.rs`, 1), then a Choice item's lock
+//! infatuation (`moves/attract.rs`, 2), paralysis (`paralysis.rs`, 1), then a Choice item's lock
 //! (`conditions/choicelock.rs`, 0). The first that stops the move ends the event, as
 //! Showdown's `runEvent` stops at the first `false`. A move stopped there takes no PP.
 //! Recharging is stopped by its own action before any of this (`recharge.rs`).
