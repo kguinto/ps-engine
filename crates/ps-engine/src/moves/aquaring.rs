@@ -4,7 +4,7 @@
 //! Using it starts a condition on the user, `-start|p1a: Vaporeon|Aqua Ring`, and fails
 //! if it's already there. The condition heals at the end of the turn, in step 6, by its
 //! holder's recorded speed (`end_of_turn.rs`), with `[from] Aqua Ring`. The heal asks the
-//! `TryHeal` event first (`try_heal.rs`), so Big Root makes it 30% more
+//! `TryHeal` event first (`try_heal.rs`), so Big Root multiplies it by 5324/4096
 //! (`effects/items/bigroot.rs`) and Heal Block stops it (`conditions/healblock.rs`). It
 //! lasts while its holder is on the field, and Baton Pass passes it on
 //! (`moves/batonpass.rs`).

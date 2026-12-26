@@ -5,8 +5,9 @@
 //! goes by its holder's Speed then, even if the holder faints or changes forme before its
 //! step, as a Pokémon knocked out by poison goes back to its base Speed. So the recorded
 //! speeds are taken once, as the effects are gathered ([`Speeds`]), and each step is
-//! ordered by those. The engine orders each step as it comes to it, with its own roll for
-//! ties, as Showdown's one sort puts the steps in order first.
+//! ordered by those. Where Showdown sorts every step at once, the engine sorts each step
+//! when it reaches it, with that step's own roll for ties; the steps themselves are in a
+//! fixed order, so the result is the same.
 
 use super::Waiting;
 use crate::battle::Battle;
@@ -139,8 +140,9 @@ fn key(state: &BattleState, speeds: &Speeds, waiting: &Waiting) -> Option<Ranked
     }
 }
 
-/// Records the ties between conditions that run out, by their holders' recorded speed as the end of the turn started.
-/// Showdown shuffles them, but they do nothing else, so the engine doesn't roll.
+/// Records the ties between conditions that run out, by their holders' recorded speed as
+/// the end of the turn started. Showdown shuffles them, but they do nothing else, so the
+/// engine doesn't roll.
 fn trace_lasting_ties(battle: &mut Battle<'_>, speeds: &Speeds, fixed: &[Waiting], name: RollId) {
     if !battle.tracing() {
         return;
