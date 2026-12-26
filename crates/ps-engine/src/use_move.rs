@@ -29,7 +29,8 @@
 //!
 //! A move with nobody to hit, as one aimed only at an ally in singles or at a partner
 //! that has fainted, is marked `[notarget]` and fails, after its PP is taken. Its `move`
-//! line names whom it was aimed at, or `null` for nobody.
+//! line names whom it was aimed at, or `null` for nobody. A move that lands in a later
+//! turn, as Future Sight does, keeps a target that has fainted (`targets.rs`).
 //!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
