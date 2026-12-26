@@ -7,7 +7,8 @@
 //! Its nature and Stat Points are kept so that its stats can be worked out again when it
 //! changes forme (`forme_change.rs`). Its forme, and the stats it has in it and in battle,
 //! are in `pokemon/forme.rs`; its moves in `pokemon/move_slot.rs`; what it keeps while it
-//! has transformed in `pokemon/transformed.rs`.
+//! has transformed in `pokemon/transformed.rs`; what its abilities keep for the whole
+//! battle in `pokemon/ability_flags.rs`.
 //!
 //! Its details (in the log and the request) show only the forme it has for the rest of
 //! the battle, as Showdown's `details` do. Whether it can Mega Evolve is settled when the
@@ -19,6 +20,7 @@
 //! keeps its ability's, and one that faints keeps its status's. Which change hands out a
 //! number is in `numbering.rs`.
 
+mod ability_flags;
 mod forme;
 mod move_slot;
 mod transformed;
@@ -91,6 +93,10 @@ pub struct Pokemon {
     /// which lasts through switching out and changes of ability.
     #[serde(default)]
     bond_triggered: bool,
+    /// Whether its Zero to Hero has said it changed forme: Showdown's
+    /// `heroMessageDisplayed`, which lasts through switching out.
+    #[serde(default)]
+    hero_message_displayed: bool,
     nature: NatureId,
     stat_points: StatsTable,
     /// Its stats in its forme: Showdown's `baseStoredStats` (`pokemon/forme.rs`).
@@ -229,6 +235,7 @@ impl Pokemon {
             item_history: ItemHistory::default(),
             syrup_triggered: false,
             bond_triggered: false,
+            hero_message_displayed: false,
             nature: set.nature,
             stat_points: set.stat_points,
             hp: stats.hp,
@@ -361,18 +368,6 @@ impl Pokemon {
     #[must_use]
     pub const fn item_history(&self) -> ItemHistory {
         self.item_history
-    }
-
-    /// Whether its Supersweet Syrup has acted in this battle, so it won't again.
-    #[must_use]
-    pub const fn syrup_triggered(&self) -> bool {
-        self.syrup_triggered
-    }
-
-    /// Whether its Battle Bond has acted in this battle, so it won't again.
-    #[must_use]
-    pub const fn bond_triggered(&self) -> bool {
-        self.bond_triggered
     }
 
     /// HP left; 0 means it has fainted.
@@ -658,14 +653,6 @@ impl Pokemon {
 
     pub(crate) const fn set_item_history(&mut self, history: ItemHistory) {
         self.item_history = history;
-    }
-
-    pub(crate) const fn set_syrup_triggered(&mut self) {
-        self.syrup_triggered = true;
-    }
-
-    pub(crate) const fn set_bond_triggered(&mut self) {
-        self.bond_triggered = true;
     }
 }
 
