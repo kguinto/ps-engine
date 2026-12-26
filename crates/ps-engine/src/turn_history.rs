@@ -51,22 +51,18 @@ pub enum MoveResult {
     /// it.
     Skipped,
     /// It failed: it was stopped before it was used, as by sleep, missed, found its
-    /// target immune or failed its own check: Showdown's `false`.
+    /// target immune, failed its own check, or was a status move that did nothing to any
+    /// target it reached: Showdown's `false`.
     Failed,
-    /// It worked: an attack hit, even for no damage, or Mega Evolving, before the move:
-    /// Showdown's `true`.
+    /// It worked: an attack hit, even for no damage, a status move did something to a
+    /// target it reached, or Mega Evolving, before the move: Showdown's `true`.
     Worked,
-    /// A status move reached a target. Showdown counts it as worked or failed by what it
-    /// did, which the engine doesn't work out yet, so Stomping Tantrum stops after it.
-    StatusMoveReached,
 }
 
 impl MoveResult {
-    /// Whether Showdown's value is truthy, which Metronome asks. A status move that
-    /// reached a target counts as having worked, since Metronome's count only matters
-    /// for attacks.
+    /// Whether Showdown's value is truthy, which Metronome asks.
     #[must_use]
     pub const fn worked(self) -> bool {
-        matches!(self, Self::Worked | Self::StatusMoveReached)
+        matches!(self, Self::Worked)
     }
 }

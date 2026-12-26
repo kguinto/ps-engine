@@ -95,6 +95,7 @@ mod flail;
 pub(crate) mod fling;
 mod flyingpress;
 pub(crate) mod focusenergy;
+pub(crate) mod focuspunch;
 pub(crate) mod followme;
 mod freezedry;
 pub(crate) mod futuresight;
@@ -214,11 +215,11 @@ pub(crate) mod wonderroom;
 mod worryseed;
 pub(crate) mod yawn;
 
-pub(crate) use aim::{needs_target, target_type, valid_target};
+pub(crate) use aim::{needs_target, offered_target_type, target_type, valid_target};
 use attack_hooks::attack_hooks;
 pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
-pub(crate) use own_events::{Charge, charge, events, prepare_hit};
+pub(crate) use own_events::{Charge, charge, events, prepare_hit, stopped_by_own_check};
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
 
 use crate::battle::Battle;

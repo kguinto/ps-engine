@@ -43,6 +43,9 @@
 //! with the question left open ([`Aim::undrawn`]), and `move_drawing.rs` answers it once
 //! the type is known, before the `move` line.
 //!
+//! A move aimed at its user and its partners (`allies`), as Howl is, hits each of them
+//! with HP left, and is a spread move when that's more than one.
+//!
 //! A move is aimed at a position, so once Ally Switch has swapped two partners, it goes to
 //! whoever is there, unless it keeps its target (`swap_position.rs`). One left aimed at
 //! its user's own position fails, as Showdown's `getTarget` aims it at nobody, unless it
@@ -183,6 +186,9 @@ fn aim_as(
     ) {
         return Ok(Aim::at(user));
     }
+    if kind == MoveTarget::Allies {
+        return Ok(allies(battle, user));
+    }
     let roll = |battle: &Battle<'_>, question| RollId {
         turn: battle.state.turn(),
         moment: Moment::Effect(EffectMoment {
@@ -229,6 +235,26 @@ fn aim_as(
         smart,
     });
     Ok(aim)
+}
+
+/// Whom a move aimed at its user and its partners, as Howl is, hits: each of them on the
+/// field with HP left, from the left, as Showdown's `alliesAndSelf`. The `move` line
+/// names the user.
+fn allies(battle: &Battle<'_>, user: PokemonId) -> Aim {
+    let targets = battle
+        .state
+        .active()
+        .into_iter()
+        .map(|(_, id)| id)
+        .filter(|&id| id.side == user.side && battle.state.pokemon(id).hp() > 0)
+        .collect();
+    Aim {
+        shown: Some(user),
+        targets,
+        drawn_by: None,
+        smart: false,
+        undrawn: None,
+    }
 }
 
 /// Whom a move aimed at one chosen Pokémon is aimed at: `Ok` with the target, before any

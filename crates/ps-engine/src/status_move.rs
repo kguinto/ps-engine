@@ -52,7 +52,9 @@ use crate::{Arg, Effect, Handler, LineKind, PokemonId, Position, StepError, Tag}
 /// Gives back the targets a spread move's `[spread]` names: all it reached, unless it
 /// did nothing to any, as Showdown's `hitStepMoveHitLoop` counts every target as hit
 /// once one hit counts, and none if all failed. A target whose substitute made the move
-/// fail counts, as Showdown's `null` isn't a failure there.
+/// fail counts, as Showdown's `null` isn't a failure there. A move aimed at the field or
+/// a side gives back the Pokémon it's aimed at if it did something, and nobody if not.
+/// So the move worked if it gives back anyone (`move_result.rs`).
 pub(crate) fn run(
     battle: &mut Battle<'_>,
     usable: &Usable,
@@ -78,8 +80,12 @@ pub(crate) fn run(
         }
     }
     if targets::at_field_or_side(usable.data.target) {
-        apply(battle, usable, user, first, occurrence, None)?;
-        return Ok(reached.to_vec());
+        let applied = apply(battle, usable, user, first, occurrence, None)?;
+        return Ok(if applied == Applied::Did {
+            reached.to_vec()
+        } else {
+            Vec::new()
+        });
     }
     let effect = Effect::Move(usable.id).name();
     let at = |battle: &Battle<'_>, target| Hit {
@@ -172,8 +178,13 @@ fn apply(
     event: Option<&Hit<'_>>,
 ) -> Result<Applied, StepError> {
     let id = usable.id;
-    let boosted = !usable.boosts.is_empty()
-        && battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
+    // Showdown's `boost` gives `null` when no stat changed, which counts as having done
+    // nothing unless the move does something else.
+    let boosts = !usable.boosts.is_empty();
+    let boosted =
+        boosts && battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
+    // Something that changes counts as having done something, whatever else did nothing.
+    let mut did = boosted;
     if let Some((numerator, denominator)) = usable.data.heal {
         let pokemon = battle.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
@@ -183,23 +194,36 @@ fn apply(
             battle.attr_last_move(Tag::Still, None)?;
             return Ok(Applied::Quiet);
         }
-        // Showdown rounds to the nearest, halves up, and doesn't clamp.
+        // Showdown rounds to the nearest, halves up, and doesn't clamp. Effects may stop
+        // the heal, as Heal Block does (`try_heal.rs`), and the move then fails.
         let amount = round_fraction(max, numerator, denominator);
+        let amount = battle.try_heal(target, Some(user), Effect::Move(id).into(), amount)?;
+        if amount == 0 {
+            fail(battle, user)?;
+            return Ok(Applied::Quiet);
+        }
         let healed = u16::try_from((hp + amount).min(max)).expect("it's at most the maximum");
         battle.set_hp(target, healed);
         let line = vec![battle.pokemon_arg(target), Arg::Hp(battle.hp_info(target))];
         battle.add_with_hp(target, LineKind::Heal, line);
+        did = true;
     }
     // A status that can't start stops the rest of what the move does, saying nothing
     // more.
-    if let Some(status) = usable.data.status
-        && battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started
-    {
-        return Ok(Applied::Quiet);
+    if let Some(status) = usable.data.status {
+        if battle.try_set_status(target, status, user, Effect::Move(id))? != Outcome::Started {
+            return Ok(Applied::Quiet);
+        }
+        did = true;
     }
+    // Showdown counts a move that tried nothing as having done something.
+    let mut applied = if boosts && !did {
+        Applied::Quiet
+    } else {
+        Applied::Did
+    };
     // Confusion from the move's data, as Confuse Ray's and Flatter's. A ported move's
     // code starts its own condition.
-    let mut applied = Applied::Did;
     if usable.hooks.is_none() && usable.data.volatile_status.as_deref() == Some("confusion") {
         applied = match confusion::try_start(battle, target, user, Effect::Move(id))? {
             _ if boosted => Applied::Did,

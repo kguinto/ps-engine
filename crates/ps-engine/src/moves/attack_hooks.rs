@@ -94,14 +94,15 @@ pub(crate) type Instead = fn(&mut Battle<'_>, PokemonId, PokemonId) -> Option<Re
 
 /// A move's `onTryMove`, called with its user, the move as it's being used, the position
 /// it was aimed at, and whom it's aimed at now, Showdown's `target` once the targets are
-/// known. It says whether the move goes on.
+/// known. It gives how the move went if it stops it, as Showdown's `null` or `false`,
+/// or `None` if the move goes on.
 pub(crate) type TryMove = fn(
     &mut Battle<'_>,
     PokemonId,
     &mut Usable,
     Option<Position>,
     Option<PokemonId>,
-) -> Result<bool, StepError>;
+) -> Result<Option<crate::MoveResult>, StepError>;
 
 impl AttackHooks {
     /// No hooks, to fill in the rest of a move's.
@@ -155,6 +156,7 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "firstimpression" => super::fakeout::FIRST_IMPRESSION,
         "flail" | "reversal" => super::flail::HOOKS,
         "fling" => super::fling::HOOKS,
+        "focuspunch" => super::focuspunch::HOOKS,
         "futuresight" => super::futuresight::HOOKS,
         "gyroball" => super::gyroball::HOOKS,
         "hardpress" => super::crushgrip::HARD_PRESS,

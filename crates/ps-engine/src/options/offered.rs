@@ -46,7 +46,7 @@ pub(crate) fn offered(state: &BattleState, position: Position, id: PokemonId) ->
         .moves()
         .iter()
         .map(|slot| {
-            let target = moves::target_type(patch, pokemon, slot.id);
+            let target = moves::offered_target_type(patch, pokemon, slot.id);
             let refused = revealed.refused.contains(&slot.id);
             MoveOption {
                 id: slot.id,

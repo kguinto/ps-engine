@@ -91,8 +91,9 @@ fn pokemon_snapshot(state: &BattleState, id: PokemonId, pokemon: &Pokemon) -> Po
         },
         item: pokemon.item().map(|item| item.to_string()),
         ability: pokemon.ability().to_string(),
-        // Showdown's `types`, without a type added.
-        types: pokemon.listed_types(false).iter().map(written).collect(),
+        // Showdown's `types`, without a type added, nor Roost's condition taking Flying
+        // away, which only its type checks see.
+        types: pokemon.kept_types().iter().map(written).collect(),
         stats: BTreeMap::from([
             ("atk".to_owned(), table.atk),
             ("def".to_owned(), table.def),

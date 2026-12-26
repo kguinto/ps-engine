@@ -13,9 +13,10 @@
 //! skipped if not, as when Protect blocked it, whose `onTryHit` gives Showdown's
 //! `NOT_FAIL`. An attack that reached a target worked if its first hit affected one
 //! (`attack.rs`), and failed if not. A move that does something instead of hitting, as
-//! Future Sight does, worked unless that failed. A status move that reached a target is
-//! counted by Showdown by what it did, which isn't worked out yet: it's
-//! [`MoveResult::StatusMoveReached`], and Stomping Tantrum stops after it.
+//! Future Sight does, worked unless that failed. A status move that reached a target
+//! worked if it counted as hitting any of them, by doing something to one or by a
+//! substitute stopping it, and failed if not (`status_move.rs`), unless a move it called
+//! set the result first, as Showdown's `useMove` keeps that (`reach.rs`).
 
 use crate::battle::Battle;
 use crate::{MoveResult, PokemonId};

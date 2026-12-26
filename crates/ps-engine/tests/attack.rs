@@ -333,7 +333,7 @@ fn sandstorm_and_snow_raise_defenses() {
 }
 
 #[test]
-fn cursed_body_rolls_and_stops_the_battle_only_if_it_disables() {
+fn cursed_body_rolls_and_disables_the_move_that_hit_it() {
     let state = started(&["aerialace"], set("snorlax", "cursedbody", &["nastyplot"]));
     // Three in ten: it doesn't happen at the likeliest.
     let hit = attack(&state, &[]).unwrap();
@@ -342,10 +342,24 @@ fn cursed_body_rolls_and_stops_the_battle_only_if_it_disables() {
             .iter()
             .any(|r| r.id.to_string() == "t1:p2a:cursedbody:p1a:activates")
     );
+    assert!(
+        hit.state
+            .pokemon(KANGASKHAN)
+            .volatiles()
+            .get::<ps_engine::conditions::Disable>()
+            .is_none()
+    );
     let disabled = [("t1:p2a:cursedbody:p1a:activates", RollValue::Happens(true))];
+    let disabled = attack(&state, &disabled).unwrap();
+    let disable = disabled
+        .state
+        .pokemon(KANGASKHAN)
+        .volatiles()
+        .get::<ps_engine::conditions::Disable>()
+        .copied();
     assert_eq!(
-        attack(&state, &disabled).unwrap_err(),
-        StepError::Unported("Cursed Body disabling a move".into())
+        disable.map(|disable| disable.move_id),
+        Some(MoveId::new("aerialace").unwrap())
     );
 }
 

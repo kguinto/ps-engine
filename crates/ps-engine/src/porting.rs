@@ -4,7 +4,8 @@
 //! The effects are those in `effects-with-code.txt` (`effects_with_code.rs`). An ability or
 //! an item is ported if it has a file under `effects/`, and quiet if it's in `effects.rs`'s
 //! list of those with nothing to do yet. A move is ported if it has a file under `moves/`.
-//! A condition is ported if one of the kinds of condition has it (`conditions/`). Anything
+//! A condition is ported if one of the kinds of condition has it (`conditions/`), and so
+//! is a move that isn't in Champions whose condition one of them has. Anything
 //! else is unported: a battle that reaches it stops with an error naming it.
 //!
 //! This only reports what the engine already decides elsewhere. It decides nothing.
@@ -59,9 +60,16 @@ fn porting(effect: &str) -> Porting {
         Some(Effect::Item(id)) => crate::effects::item_porting(id),
         Some(Effect::Move(id)) if crate::moves::is_ported(id) => Porting::Ported,
         None if kind == "condition" && PORTED_CONDITIONS.contains(&id) => Porting::Ported,
+        None if kind == "move" && PORTED_MOVE_CONDITIONS.contains(&id) => Porting::Ported,
         _ => Porting::Unported,
     }
 }
+
+/// The ids of moves that aren't in Champions but whose condition another effect starts
+/// and one of the kinds has, as Psychic Noise starts Heal Block's
+/// (`conditions/healblock.rs`): their code in Showdown is the condition's, so they're
+/// ported with it. A test checks each against the kinds.
+const PORTED_MOVE_CONDITIONS: &[&str] = &["healblock"];
 
 /// The ids of every condition one of the kinds has (`conditions/`), of those that are
 /// conditions in Showdown rather than a move's, sorted. A condition named after the move
@@ -123,6 +131,7 @@ mod tests {
         assert_eq!(of("condition:frz"), Porting::Ported);
         assert_eq!(of("condition:lockedmove"), Porting::Ported);
         assert_eq!(of("condition:commanded"), Porting::Unported);
+        assert_eq!(of("move:healblock"), Porting::Ported);
         assert_eq!(effects_with_code().count(), listed().len());
     }
 
@@ -152,6 +161,15 @@ mod tests {
             || has::<SlotCondition>(id)
             || has::<Status>(id)
             || has::<Volatile>(id)
+    }
+
+    /// A move not in Champions is counted as ported only if a kind has its condition.
+    #[test]
+    fn every_ported_move_condition_is_one_a_kind_has() {
+        for id in PORTED_MOVE_CONDITIONS {
+            assert!(crate::MoveId::new(id).is_none(), "{id} is in Champions");
+            assert!(a_kind_has(id), "{id}");
+        }
     }
 
     /// The conditions Showdown has code for that one of the kinds has are exactly those

@@ -39,6 +39,7 @@
 //! It also holds the state structs [`Charging`] and [`TwoTurnMove`], which the matching
 //! variants of [`Volatile`](crate::conditions::Volatile) wrap.
 
+use crate::MoveResult;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::charge_turn;
@@ -147,8 +148,8 @@ fn own(id: MoveId) -> (Volatile, Option<u8>) {
     (own, Some(TURNS))
 }
 
-/// The move's `onTryMove`: charges, or strikes if it charged last turn. Says whether the
-/// move goes on. `target` is the position it was aimed at, if one was chosen, and
+/// The move's `onTryMove`: charges, or strikes if it charged last turn. Gives how the
+/// move went if it stops, or `None` if it goes on. `target` is the position it was aimed at, if one was chosen, and
 /// `defender` whom it's aimed at now.
 pub(crate) fn try_move(
     battle: &mut Battle<'_>,
@@ -156,7 +157,7 @@ pub(crate) fn try_move(
     usable: &mut Usable,
     target: Option<Position>,
     defender: Option<PokemonId>,
-) -> Result<bool, StepError> {
+) -> Result<Option<MoveResult>, StepError> {
     let id = usable.id;
     let (own, turns) = own(id);
     if battle
@@ -167,7 +168,7 @@ pub(crate) fn try_move(
         .is_some()
     {
         battle.remove_condition(At::Volatile(user, own.id()));
-        return Ok(true);
+        return Ok(None);
     }
     let user_arg = battle.pokemon_arg(user);
     battle.add(
@@ -180,7 +181,7 @@ pub(crate) fn try_move(
         let mut args = vec![user_arg, Arg::Effect(Effect::Move(id))];
         args.extend(defender.map(|defender| battle.pokemon_arg(defender)));
         battle.add_anim_line(args);
-        return Ok(true);
+        return Ok(None);
     }
     let target = if usable.source.is_some() {
         called_target(battle, user, id, defender)?
@@ -197,7 +198,8 @@ pub(crate) fn try_move(
     // As `twoturnmove` starts, it runs what acts as a move gets ready to hit, such as
     // Protean, which changes its user's type on the charging turn too.
     prepare_hit::run_others(battle, usable, user, false)?;
-    Ok(false)
+    // Showdown's `onTryMove` gives `null` as it charges.
+    Ok(Some(MoveResult::Skipped))
 }
 
 /// Where a move called by another, as by Copycat, strikes next turn: where `defender`
