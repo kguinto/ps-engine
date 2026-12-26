@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-nextest@0.9.152
       - run: cargo nextest run --workspace --locked --profile ci
@@ -283,7 +283,7 @@ jobs:
           cargo xtask parity fingerprint "$prints/linux.txt"
           cargo xtask parity fingerprint "$prints/linux-again.txt" --same-as "$prints/linux.txt"
       - run: rustup target add wasm32-wasip1
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: wasmtime@51.0.1
       - name: Check parity as WebAssembly, and compare everything with Linux
@@ -353,7 +353,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-deny@0.22.3
       - run: cargo deny --locked check
