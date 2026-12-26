@@ -35,15 +35,21 @@
 //! fainted, and the harness names Showdown's last pick. A move aimed at a partner is
 //! aimed at it as the choice is made (`turn_choice.rs`).
 //!
-//! In doubles, Lightning Rod and Storm Drain draw a move of their type aimed at one
-//! Pokémon to their holder, if it could have been aimed there, saying so after the
-//! `move` line, which names their holder. Showdown asks them in `getMoveTargets`, once
+//! In doubles, a foe's Follow Me or Rage Powder draws a move aimed at one Pokémon to its
+//! user, and Lightning Rod and Storm Drain draw a move of their type to their holder,
+//! saying so after the `move` line, if it could have been aimed there. The `move` line
+//! names the Pokémon it's drawn to. Showdown asks them in `getMoveTargets`, once
 //! `ModifyType` has changed the move's type (`modify_type.rs`), so a move is aimed first
 //! with the question left open ([`Aim::undrawn`]), and `move_drawing.rs` answers it once
 //! the type is known, before the `move` line.
 //!
 //! A move aimed at its user and its partners (`allies`), as Howl is, hits each of them
 //! with HP left, and is a spread move when that's more than one.
+//!
+//! A move is aimed at a position, so once Ally Switch has swapped two partners, it goes to
+//! whoever is there, unless it keeps its target (`swap_position.rs`). One left aimed at
+//! its user's own position fails, as Showdown's `getTarget` aims it at nobody, unless it
+//! lands in a later turn, which is then aimed at its user.
 //!
 //! A move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed as
 //! `scripted_target.rs` says.
@@ -262,6 +268,17 @@ fn aimed(
     name: RollId,
 ) -> Result<Result<Option<PokemonId>, Aim>, StepError> {
     let aimed = match chosen {
+        // A swap, as Ally Switch makes, can leave a move aimed at its user's own place.
+        Some(at) if at == position && aimed_at_self_fails(battle, user, kind) => {
+            let future = battle.patch.moves[id.as_str()]
+                .flags
+                .contains(&MoveFlag::Futuremove);
+            return Ok(Err(if future {
+                Aim::at(user)
+            } else {
+                Aim::nobody(None)
+            }));
+        }
         Some(at) if moves::valid_target(kind, position, at) => battle.state.at(at),
         Some(_) => None,
         // In doubles, only the automatic choice leaves a move without a target. Showdown
@@ -294,6 +311,20 @@ fn aimed(
         }
         _ => Ok(random_target(battle, user, kind, name)?),
     })
+}
+
+/// Whether a move aimed this way (`kind`) at its user's own place fails, as it can be once
+/// a swap has put its user where its target was: Showdown's `getTarget` aims it at nobody
+/// if it's aimed at one Pokémon other than its user, unless it's a two-turn move's strike.
+fn aimed_at_self_fails(battle: &Battle<'_>, user: PokemonId, kind: MoveTarget) -> bool {
+    matches!(
+        kind,
+        MoveTarget::AdjacentAlly | MoveTarget::Any | MoveTarget::Normal
+    ) && !battle
+        .state
+        .pokemon(user)
+        .volatiles()
+        .contains("twoturnmove")
 }
 
 /// Who the move `id`, aimed at one Pokémon, hits: as [`land`], except that a move that

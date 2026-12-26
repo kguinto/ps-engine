@@ -62,6 +62,7 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             mega: false,
             moved_up: None,
             quashed: false,
+            original_target: None,
         };
         battle.move_up_new(action, fraction);
         Ok(true)

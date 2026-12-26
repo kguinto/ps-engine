@@ -108,6 +108,7 @@ t3:p1a:confusion:hurts-itself
 t3:p1a:confusion:damage
 t3:p2a:slp:turns
 t3:p1a:protect:works
+t2:p1a:allyswitch:works
 
 # Abilities and items
 t3:p2a:effectspore:p1a:result

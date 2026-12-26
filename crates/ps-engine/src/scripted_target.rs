@@ -14,8 +14,9 @@
 //! (`event_runner::move_handler`); no other effect in Champions has one, so nothing
 //! ties and the event has no roll name. `RedirectTarget` is a `priorityEvent`, asked
 //! only in doubles, which takes the first answer without a shuffle
-//! (`event_runner::first_answer`): the user's conditions' `onRedirectTarget`, as
-//! Counter's. Lightning Rod's and Storm Drain's `onAnyRedirectTarget` belong to the same
+//! (`event_runner::first_answer`): a foe's Follow Me or Rage Powder, whose
+//! `onFoeRedirectTarget` has priority 1 (`move_drawing.rs`), then the user's conditions'
+//! `onRedirectTarget`, as Counter's, at priority -1. Lightning Rod's and Storm Drain's `onAnyRedirectTarget` belong to the same
 //! event in Showdown, but only draw moves of a type none of these moves has, so the
 //! engine asks them afterwards, once the move's type is known (`move_drawing.rs`), which
 //! comes to the same.
@@ -24,7 +25,7 @@ use std::ops::ControlFlow;
 
 use crate::battle::Battle;
 use crate::event_runner;
-use crate::move_drawing::Undrawn;
+use crate::move_drawing::{self, Undrawn};
 use crate::moves;
 use crate::targets::{Aim, land, random_target};
 use crate::trace::Bearer;
@@ -85,6 +86,9 @@ pub(crate) fn aim(
     }
     if target.is_none_or(|target| target.side != user.side && battle.fainted(target)) {
         target = random_target(battle, user, kind, name)?;
+    }
+    if let Some(holder) = move_drawing::follower(battle, user, kind)? {
+        return Ok(land(battle, Some(holder)));
     }
     if battle.state.game_type() == GameType::Doubles
         && let Some(at) = redirect_target(battle, user, id)

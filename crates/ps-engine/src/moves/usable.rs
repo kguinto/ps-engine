@@ -83,6 +83,13 @@ pub(crate) struct Usable {
     /// its data, which its own `onModifyMove` can change, as Growth's doubles them in sun
     /// (`moves/growth.rs`). A status move makes them as it hits (`status_move.rs`).
     pub boosts: Vec<(BoostStat, i8)>,
+    /// Whether it keeps its target, so nothing draws it elsewhere: Showdown's
+    /// `tracksTarget`, from its data, as Snipe Shot's, which Stalwart's `onModifyMove`
+    /// sets (`move_drawing.rs`).
+    pub tracks_target: bool,
+    /// Whether it gets past a substitute: its `bypasssub` flag, as sound moves have, which
+    /// Champions' Stalwart's `onModifyMove` sets (`moves/substitute.rs`).
+    pub bypasses_sub: bool,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -125,30 +132,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
     if hooks.is_none() && attack_hooks.is_none() && Effect::Move(id).has_code() {
         return Err(unported());
     }
-    let aimed = matches!(
-        data.target,
-        MoveTarget::Self_
-            | MoveTarget::Normal
-            | MoveTarget::AdjacentFoe
-            | MoveTarget::Any
-            | MoveTarget::AdjacentAlly
-            | MoveTarget::AdjacentAllyOrSelf
-            | MoveTarget::Allies
-    ) || (hooks.is_some()
-        && matches!(
-            data.target,
-            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
-        ));
-    // An attack aimed at a foe at random, as Struggle is.
-    let aimed = aimed || (attack && data.target == MoveTarget::RandomNormal);
-    // A spread move: any attack, and a status move that forces nobody out and doesn't
-    // make its user faint, such as Sweet Scent, with no code or with ported code, as
-    // Corrosive Gas has (`status_move.rs`).
-    let spread = crate::targets::spread(data.target);
-    let aimed = aimed
-        || (spread && (attack || (data.force_switch.is_none() && data.selfdestruct.is_none())));
-    // A ported attack aimed its own way (`scripted`), as Counter is.
-    let aimed = aimed || (attack_hooks.is_some() && data.target == MoveTarget::Scripted);
+    let aimed = aimed(data, hooks.is_some(), attack_hooks.is_some());
     // Data the engine doesn't act on yet. A ported move's hooks do what its
     // `volatileStatus`, `sideCondition`, `pseudoWeather`, `weather` or `terrain` asks, and
     // a ported attack's hooks what its `volatileStatus` asks, as Smack Down's do.
@@ -245,7 +229,39 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         } else {
             super::boosts(data)
         },
+        tracks_target: data.tracks_target == Some(true),
+        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
     })
+}
+
+/// Whether the engine can aim a move the way its data says, given whether it has hooks,
+/// as a move, and as an attack.
+fn aimed(data: &Move, hooked: bool, attack_hooked: bool) -> bool {
+    let attack = data.category != MoveCategory::Status;
+    let aimed = matches!(
+        data.target,
+        MoveTarget::Self_
+            | MoveTarget::Normal
+            | MoveTarget::AdjacentFoe
+            | MoveTarget::Any
+            | MoveTarget::AdjacentAlly
+            | MoveTarget::AdjacentAllyOrSelf
+            | MoveTarget::Allies
+    ) || (hooked
+        && matches!(
+            data.target,
+            MoveTarget::All | MoveTarget::AllySide | MoveTarget::FoeSide | MoveTarget::AllyTeam
+        ));
+    // An attack aimed at a foe at random, as Struggle is.
+    let aimed = aimed || (attack && data.target == MoveTarget::RandomNormal);
+    // A spread move: any attack, and a status move that forces nobody out and doesn't
+    // make its user faint, such as Sweet Scent, with no code or with ported code, as
+    // Corrosive Gas has (`status_move.rs`).
+    let spread = crate::targets::spread(data.target);
+    let aimed = aimed
+        || (spread && (attack || (data.force_switch.is_none() && data.selfdestruct.is_none())));
+    // A ported attack aimed its own way (`scripted`), as Counter is.
+    aimed || (attack_hooked && data.target == MoveTarget::Scripted)
 }
 
 /// Whether an attack partially traps its targets, as Whirlpool does

@@ -58,6 +58,7 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::effects::FlashFire;
 pub use crate::effects::Unburden;
+pub use crate::moves::allyswitch::AllySwitch;
 pub use crate::moves::attract::Attract;
 pub use crate::moves::banefulbunker::BanefulBunker;
 pub use crate::moves::charge::Charge;
@@ -70,6 +71,7 @@ pub use crate::moves::endure::Endure;
 pub use crate::moves::fling::Fling;
 pub use crate::moves::focusenergy::FocusEnergy;
 pub use crate::moves::focuspunch::FocusPunch;
+pub use crate::moves::followme::{FollowMe, RagePowder};
 pub use crate::moves::gastroacid::GastroAcid;
 pub use crate::moves::helpinghand::HelpingHand;
 pub use crate::moves::imprison::Imprison;

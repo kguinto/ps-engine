@@ -8,7 +8,8 @@ use crate::reveal::Revealed;
 use crate::{Change, PokemonId, Position, SideId, Slot};
 
 impl Battle<'_> {
-    /// Sets a side's lineup, as it's chosen at team preview.
+    /// Sets a side's lineup, as it's chosen at team preview, or as two of its Pokémon
+    /// swap places (`swap_position.rs`).
     pub(crate) fn write_lineup(&mut self, side: SideId, lineup: Vec<u8>) {
         if self.state.side(side).lineup == lineup {
             return;
