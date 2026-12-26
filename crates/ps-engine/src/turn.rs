@@ -140,7 +140,7 @@ pub(crate) fn play_queue(battle: &mut Battle<'_>, queue: TurnQueue) -> Result<()
             charges: charges.clone(),
             moves: actions.clone(),
         };
-        if emergency_exit::after_switch_in(battle, &[(switch.target, before)], Some(rest), false)? {
+        if emergency_exit::after_switch_in(battle, &[(switch.target, before)], Some(rest), None)? {
             return Ok(());
         }
     }
@@ -229,7 +229,7 @@ pub(crate) fn play_moves(
     }
     // Showdown marks the fainted to be replaced first.
     let fainted = battle.mark_for_replacement();
-    if emergency_exit::at_end(battle, &before, fainted.is_some())? {
+    if emergency_exit::at_end(battle, &before, fainted)? {
         return Ok(());
     }
     if let Some(slots) = fainted {

@@ -22,9 +22,8 @@ use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
 use crate::use_move::MoveAction;
 use crate::{
-    Arg, BattleState, Effect, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId,
-    PokemonRef, Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag,
-    patch_data,
+    Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef,
+    Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag, patch_data,
 };
 
 /// A battle partway through a step.
@@ -62,10 +61,6 @@ pub(crate) struct Battle<'a> {
     /// if one did, waiting for the action to end (`self_switch.rs`): Showdown's
     /// `switchFlag`.
     pub switching_out: Vec<(PokemonId, Option<MoveId>)>,
-    /// Pokémon with an effect answering the `EmergencyExit` event, with that effect,
-    /// whose HP has fallen past half since the event was last run for them
-    /// (`emergency_exit.rs`).
-    pub exit_unchecked: Vec<(PokemonId, Effect)>,
     /// What the engine has done so far, for the step's trace.
     pub recorder: Recorder,
     /// The move being used, whose user's Mold Breaker may make others' abilities do
@@ -101,7 +96,6 @@ impl<'a> Battle<'a> {
             faint_queue: Vec::new(),
             forced_out: Vec::new(),
             switching_out: Vec::new(),
-            exit_unchecked: Vec::new(),
             recorder: Recorder::new(trace),
             active_move: None,
         }

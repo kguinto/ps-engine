@@ -8,11 +8,9 @@
 //! maximum HP, rounded down as Showdown's `damage` takes whole HP, and at least 1. It
 //! comes from a condition named after the move, which doesn't exist, so the log shows
 //! the move's id (`[from] highjumpkick`), and Magic Guard stops it, as it isn't a move's
-//! damage (`hp_loss.rs`). Emergency Exit after the crash isn't ported: the engine stops
-//! at the end of the action if the crash takes its holder past half
-//! (`emergency_exit.rs`). Axe Kick's chance to confuse is in its data
-//! (`side_effects.rs`), and Reckless powers these moves up
-//! (`effects/abilities/reckless.rs`).
+//! damage (`hp_loss.rs`). Emergency Exit is asked after the crash (`emergency_exit.rs`).
+//! Axe Kick's chance to confuse is in its data (`side_effects.rs`), and Reckless powers
+//! these moves up (`effects/abilities/reckless.rs`).
 
 use super::AttackHooks;
 use crate::battle::Battle;

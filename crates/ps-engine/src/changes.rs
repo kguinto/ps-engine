@@ -129,10 +129,7 @@ impl Battle<'_> {
 
     /// Sets a Pokémon's HP, with no line.
     pub(crate) fn set_hp(&mut self, pokemon: PokemonId, to: u16) {
-        let from = self.write_hp(pokemon, to);
-        if from != to {
-            self.note_hp_change(pokemon, from, to);
-        }
+        self.write_hp(pokemon, to);
     }
 
     /// Sets the PP of one of a Pokémon's moves, with no line.

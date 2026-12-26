@@ -14,6 +14,12 @@
 //! instead (`moves.rs`): Showdown forces targets out only after it has acted on all of
 //! them, which this doesn't do. One with code, such as Corrosive Gas, runs it for each
 //! target in turn.
+//!
+//! Then, unless the move is aimed at the field or a side, Showdown's `EmergencyExit`
+//! event runs for every target with HP left, as after an attack (`emergency_exit.rs`),
+//! counting the HP before as what it was left with the last time it lost any this turn.
+//! So a Pokémon hurt earlier in the turn can leave once Pain Split or Belly Drum takes
+//! it to half its HP.
 
 use std::borrow::Cow;
 
@@ -22,6 +28,7 @@ use crate::attack;
 use crate::battle::Battle;
 use crate::damage::Hit;
 use crate::drag;
+use crate::emergency_exit;
 use crate::moves::Usable;
 use crate::set_status::Outcome;
 use crate::targets;
@@ -85,10 +92,19 @@ pub(crate) fn run(
             }
         }
     }
+    // Showdown's hits end at once, with no `EmergencyExit` event, when the move did
+    // nothing to any target.
+    if hit.is_empty() {
+        return Ok(());
+    }
     for target in hit {
         apply(battle, usable, user, target, occurrence)?;
     }
-    Ok(())
+    // Showdown's `hitStepMoveHitLoop` runs the `EmergencyExit` event for every target
+    // with HP, even of a status move, counting it as having taken no HP, and even one
+    // its `TryPrimaryHit` left out: it asks its own list of targets, not the hit's.
+    let exits: Vec<(PokemonId, u32)> = reached.iter().map(|&target| (target, 0)).collect();
+    emergency_exit::after_hits(battle, &exits)
 }
 
 /// Says the move failed: `-fail`, and `[still]` on its `move` line, as when it fails at
