@@ -11,20 +11,26 @@
 
 use super::AttackHooks;
 use super::spikes;
+use crate::PokemonId;
 use crate::battle::Battle;
 use crate::conditions::{SideCondition, StealthRock};
 use crate::effects::{self, Hooks};
-use crate::{PokemonId, StepError};
 
 /// What Ceaseless Edge does after a hit.
 pub(super) const CEASELESS_EDGE: AttackHooks = AttackHooks {
-    after_hit: Some(|battle, user, _| set(battle, user, "ceaselessedge")),
+    after_hit: Some(|battle, user, _| {
+        set(battle, user, "ceaselessedge");
+        Ok(())
+    }),
     ..AttackHooks::NONE
 };
 
 /// What Stone Axe does after a hit.
 pub(super) const STONE_AXE: AttackHooks = AttackHooks {
-    after_hit: Some(|battle, user, _| set(battle, user, "stoneaxe")),
+    after_hit: Some(|battle, user, _| {
+        set(battle, user, "stoneaxe");
+        Ok(())
+    }),
     ..AttackHooks::NONE
 };
 
@@ -42,16 +48,17 @@ pub(crate) const EVENTS: Hooks = Hooks {
         } else {
             "ceaselessedge"
         };
-        set(battle, active.user, id)
+        set(battle, active.user, id);
+        Ok(())
     }),
     ..Hooks::NONE
 };
 
 /// Sets the hazard of the move `id` on its user's foes' side, unless Sheer Force took
 /// the move's side effects away.
-fn set(battle: &mut Battle<'_>, user: PokemonId, id: &str) -> Result<(), StepError> {
+fn set(battle: &mut Battle<'_>, user: PokemonId, id: &str) {
     if effects::drops_side_effects(battle, user, battle.patch.moves[id]) {
-        return Ok(());
+        return;
     }
     let side = user.side.foe();
     if id == "stoneaxe" {
@@ -60,5 +67,4 @@ fn set(battle: &mut Battle<'_>, user: PokemonId, id: &str) -> Result<(), StepErr
     } else {
         spikes::lay(battle, side);
     }
-    Ok(())
 }

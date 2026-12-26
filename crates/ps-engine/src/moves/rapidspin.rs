@@ -17,17 +17,23 @@ use super::hazard_clearing;
 use crate::battle::Battle;
 use crate::conditions::At;
 use crate::effects::{self, Hooks};
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PokemonId};
 
 /// What Rapid Spin does after a hit.
 pub(super) const RAPID_SPIN: AttackHooks = AttackHooks {
-    after_hit: Some(|battle, user, _| free(battle, user, "rapidspin")),
+    after_hit: Some(|battle, user, _| {
+        free(battle, user, "rapidspin");
+        Ok(())
+    }),
     ..AttackHooks::NONE
 };
 
 /// What Mortal Spin does after a hit.
 pub(super) const MORTAL_SPIN: AttackHooks = AttackHooks {
-    after_hit: Some(|battle, user, _| free(battle, user, "mortalspin")),
+    after_hit: Some(|battle, user, _| {
+        free(battle, user, "mortalspin");
+        Ok(())
+    }),
     ..AttackHooks::NONE
 };
 
@@ -45,18 +51,19 @@ pub(crate) const EVENTS: Hooks = Hooks {
         } else {
             "rapidspin"
         };
-        free(battle, active.user, id)
+        free(battle, active.user, id);
+        Ok(())
     }),
     ..Hooks::NONE
 };
 
 /// Frees the user of the move `id` and clears its side, unless Sheer Force took the
 /// move's side effects away.
-fn free(battle: &mut Battle<'_>, user: PokemonId, id: &str) -> Result<(), StepError> {
+fn free(battle: &mut Battle<'_>, user: PokemonId, id: &str) {
     let by = MoveId::new(id).expect("a move");
     let data = battle.patch.moves[id];
     if effects::drops_side_effects(battle, user, data) {
-        return Ok(());
+        return;
     }
     if battle.end_condition(At::Volatile(user, "leechseed")) {
         let seed = Effect::Move(MoveId::new("leechseed").expect("a move"));
@@ -70,5 +77,4 @@ fn free(battle: &mut Battle<'_>, user: PokemonId, id: &str) -> Result<(), StepEr
     }
     hazard_clearing::clear(battle, user.side, Some((by, user)));
     battle.end_condition(At::Volatile(user, "partiallytrapped"));
-    Ok(())
 }
