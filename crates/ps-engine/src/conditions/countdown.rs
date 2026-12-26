@@ -3,9 +3,11 @@
 //!
 //! A condition that runs out is taken away and its end handler runs, as ending it any
 //! other way does (`lifecycle.rs`). Then, for a Pokémon's condition, comes what it does
-//! as it runs out that can fail ([`Volatile::ran_out`](super::Volatile::ran_out)): end handlers can't, but
+//! as it runs out that can fail ([`Volatile::ran_out`]): end handlers can't, but
 //! Showdown's `onEnd` for a rampage (`lockedmove.rs`) rolls for the confusion it starts.
 
+#[cfg(doc)]
+use super::Volatile;
 use super::lifecycle::At;
 use super::{ConditionKind, ConditionResidual};
 use crate::battle::Battle;
@@ -15,7 +17,7 @@ use crate::{PokemonId, Position, SideId, StepError};
 impl Battle<'_> {
     /// Counts a condition down by a turn, at the end of the turn. One that runs out is
     /// taken away, then its end handler runs, and then what a Pokémon's condition does
-    /// as it runs out that can fail ([`Volatile::ran_out`](super::Volatile::ran_out)). Says whether it's still
+    /// as it runs out that can fail ([`Volatile::ran_out`]). Says whether it's still
     /// there.
     ///
     /// # Errors
