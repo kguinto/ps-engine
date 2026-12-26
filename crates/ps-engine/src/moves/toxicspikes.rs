@@ -22,7 +22,7 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, SideCondition, ToxicSpikes};
 use crate::grounded::Grounded;
 use crate::{
-    Arg, Effect, LineKind, MoveId, PokemonId, Position, Slot, StatusId, StepError, TypeName,
+    Arg, Effect, LineKind, MoveId, PokemonId, Position, SideId, Slot, StatusId, StepError, TypeName,
 };
 
 /// The most layers there can be.
@@ -31,29 +31,43 @@ const MOST: u8 = 2;
 pub(super) const HOOKS: MoveHooks = MoveHooks {
     try_use: None,
     try_hit: None,
-    hit: |battle, _, target| {
-        let side = target.side;
-        let layers = battle
-            .state
-            .side(side)
-            .conditions()
-            .get::<ToxicSpikes>()
-            .map(|spikes| spikes.layers);
-        let spikes = SideCondition::ToxicSpikes(ToxicSpikes {
-            layers: layers.map_or(1, |layers| layers + 1),
-        });
-        match layers {
-            None => battle.start_side_condition(side, spikes.clone(), None),
-            Some(layers) if layers >= MOST => return Ok(false),
-            Some(_) => battle.change_side_condition(side, spikes.clone()),
-        }
-        battle.add(
-            LineKind::SideStart,
-            vec![Arg::Side(side), Arg::Effect(spikes.effect())],
-        );
-        Ok(true)
-    },
+    hit: |battle, _, target| Ok(lay(battle, target.side)),
 };
+
+/// Lays a layer of Toxic Spikes on `side`, saying so, or nothing if there are two
+/// already: what the move does, and Toxic Debris (`effects/abilities/toxicdebris.rs`).
+/// Whether a layer was laid.
+pub(crate) fn lay(battle: &mut Battle<'_>, side: SideId) -> bool {
+    let layers = battle
+        .state
+        .side(side)
+        .conditions()
+        .get::<ToxicSpikes>()
+        .map(|spikes| spikes.layers);
+    let spikes = SideCondition::ToxicSpikes(ToxicSpikes {
+        layers: layers.map_or(1, |layers| layers + 1),
+    });
+    match layers {
+        None => battle.start_side_condition(side, spikes.clone(), None),
+        Some(layers) if layers >= MOST => return false,
+        Some(_) => battle.change_side_condition(side, spikes.clone()),
+    }
+    battle.add(
+        LineKind::SideStart,
+        vec![Arg::Side(side), Arg::Effect(spikes.effect())],
+    );
+    true
+}
+
+/// Whether `side` has as many layers as there can be.
+pub(crate) fn full(battle: &Battle<'_>, side: SideId) -> bool {
+    battle
+        .state
+        .side(side)
+        .conditions()
+        .get::<ToxicSpikes>()
+        .is_some_and(|spikes| spikes.layers >= MOST)
+}
 
 /// What the condition does beyond acting on Pokémon coming in: nothing.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {

@@ -28,6 +28,7 @@ use super::Dig;
 use super::Disable;
 use super::Dive;
 use super::DragonCheer;
+use super::Electrify;
 use super::Encore;
 use super::Endure;
 use super::FlashFire;
@@ -55,11 +56,13 @@ use super::MustRecharge;
 use super::PartiallyTrapped;
 use super::PerishSong;
 use super::PhantomForce;
+use super::PowerTrick;
 use super::Protect;
 use super::RagePowder;
 use super::Roost;
 use super::SaltCure;
 use super::SmackDown;
+use super::SparklingAria;
 use super::SpikyShield;
 use super::Stall;
 #[cfg(doc)]
@@ -118,6 +121,8 @@ pub enum Volatile {
     DragonCheer(DragonCheer),
     /// It's charging Electro Shot.
     ElectroShot(Charging),
+    /// Electrify made it: its moves this turn are Electric.
+    Electrify(Electrify),
     /// Encore, which keeps its holder to the move it used last.
     Encore(Encore),
     /// It used Endure, and can't be knocked out by a move this turn.
@@ -190,6 +195,8 @@ pub enum Volatile {
     SolarBeam(Charging),
     /// It's charging Solar Blade.
     SolarBlade(Charging),
+    /// It used Power Trick, and its Attack and Defense stats are swapped.
+    PowerTrick(PowerTrick),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
     /// It used Rage Powder, and draws foes' moves to itself this turn, unless they're
@@ -201,6 +208,8 @@ pub enum Volatile {
     Roost(Roost),
     /// It was brought down by Smack Down, and is on the ground while it stays in.
     SmackDown(SmackDown),
+    /// Sparkling Aria hit it, and is to cure its burn once it's done.
+    SparklingAria(SparklingAria),
     /// It used Spiky Shield: moves that Protect blocks don't reach it this turn, and one
     /// that touches it hurts its user.
     SpikyShield(SpikyShield),

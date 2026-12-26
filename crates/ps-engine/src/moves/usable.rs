@@ -339,6 +339,7 @@ fn side_effects_ported(data: &Move, self_coded: bool) -> bool {
                         || volatile == "confusion"
                         || volatile == crate::conditions::healblock::ID
                         || volatile == super::saltcure::ID
+                        || volatile == super::sparklingaria::ID
                         || volatile == super::syrupbomb::ID)
             })
             && effect.self_.as_ref().is_none_or(|own| {

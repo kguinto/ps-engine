@@ -15,8 +15,9 @@
 //! by an ability that also powers the move up is marked on the move
 //! ([`Usable::type_changer`]), as Showdown's `typeChangerBoosted`.
 //!
-//! In Champions only the user's ability answers the second part, so no two handlers can
-//! tie and the event has no roll name ([`Battle::run_untied_event`]). The handlers write
+//! In Champions only the user's ability and Electrify's condition (`moves/electrify.rs`)
+//! answer the second part, at different priorities, so no two handlers can tie and the
+//! event has no roll name ([`Battle::run_untied_event`]). The handlers write
 //! nothing to the log. Struggle is typeless by then, as its own `onModifyMove` runs
 //! before the second part, so no ability changes its type.
 
