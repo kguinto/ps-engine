@@ -1,0 +1,172 @@
+{
+  "about": "Against Bright Powder and Double Team, Discharge, Electroweb, Fire Punch and Flatter each miss at least once. The three attacks each land a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens; Electroweb always lowers Speed, and Flatter raises Special Attack and confuses",
+  "subjects": [
+    "move:discharge",
+    "move:electroweb",
+    "move:firepunch",
+    "move:flatter"
+  ],
+  "expect": [
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna|[miss]",
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna\n|split|p2",
+    "|move|p1a: Ampharos|Electroweb|p2a: Musharna|[miss]",
+    "|move|p1a: Ampharos|Electroweb|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Ampharos|Electroweb|p2a: Musharna\n|split|p2",
+    "|move|p1a: Ampharos|Fire Punch|p2a: Musharna|[miss]",
+    "|move|p1a: Ampharos|Fire Punch|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Ampharos|Fire Punch|p2a: Musharna\n|split|p2",
+    "|move|p1a: Ampharos|Flatter|p2a: Musharna|[miss]",
+    "|-unboost|p2a: Musharna|spe|1",
+    "|-boost|p2a: Musharna|spa|1\n|-start|p2a: Musharna|confusion",
+    "|move|p1a: Ampharos|Discharge|p2a: Musharna\n|-crit|p2a: Musharna\n|split|p2\n|-damage|p2a: Musharna|140/223\n|-damage|p2a: Musharna|62/100\n|-status|p2a: Musharna|par"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000160",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "ampharos",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "discharge",
+            "electroweb",
+            "firepunch",
+            "flatter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "telepathy",
+          "item": "brightpowder",
+          "nature": "calm",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "protect",
+            "lightscreen"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    }
+  ]
+}

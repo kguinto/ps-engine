@@ -1,7 +1,8 @@
 {
   "about": "Feint gets through Spiky Shield without being hurt, though it makes contact, and ends it, so a later attack that turn hits",
   "subjects": [
-    "move:spikyshield"
+    "move:spikyshield",
+    "move:feint"
   ],
   "expect": [
     "|-activate|p1a: Chesnaught|move: Feint",

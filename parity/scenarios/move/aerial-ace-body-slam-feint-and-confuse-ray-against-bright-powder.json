@@ -1,0 +1,170 @@
+{
+  "about": "Against Bright Powder and Double Team, Body Slam, Feint and Confuse Ray each miss at least once, while Aerial Ace never misses. The three attacks each land a critical hit and a hit that isn't critical, with Super Luck and a Scope Lens, and Body Slam's 30% chance to paralyze goes each way",
+  "subjects": [
+    "move:aerialace",
+    "move:bodyslam",
+    "move:feint",
+    "move:confuseray"
+  ],
+  "expect": [
+    "|move|p1a: Absol|Aerial Ace|p2a: Scizor\n|-crit|p2a: Scizor",
+    "|move|p1a: Absol|Aerial Ace|p2a: Scizor\n|split|p2",
+    "|move|p1a: Absol|Body Slam|p2a: Scizor|[miss]",
+    "|move|p1a: Absol|Body Slam|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|-crit|p2a: Scizor",
+    "|move|p1a: Absol|Body Slam|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|split|p2",
+    "|move|p1a: Absol|Feint|p2a: Scizor|[miss]",
+    "|move|p1a: Absol|Feint|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|-crit|p2a: Scizor",
+    "|move|p1a: Absol|Feint|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|split|p2",
+    "|move|p1a: Absol|Confuse Ray|p2a: Scizor|[miss]",
+    "|move|p1a: Absol|Body Slam|p2a: Scizor\n|-resisted|p2a: Scizor|1\n|split|p2\n|-damage|p2a: Scizor|162/177\n|-damage|p2a: Scizor|91/100\n|-status|p2a: Scizor|par",
+    "|-start|p2a: Scizor|confusion"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,0000000000000000000000000000000b",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "absol",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "aerialace",
+            "bodyslam",
+            "feint",
+            "confuseray"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "scizor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "lightmetal",
+          "item": "brightpowder",
+          "nature": "impish",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "roost",
+            "protect",
+            "lightscreen"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    }
+  ]
+}

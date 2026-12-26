@@ -1,0 +1,173 @@
+{
+  "about": "Against Bright Powder and Double Team, Bone Rush, Blaze Kick and Cross Chop each miss at least once, while Aura Sphere never misses. Bone Rush hits from two to five times, each hit rolling for a critical hit, and Aura Sphere lands a critical hit and one that isn't, with Super Luck and a Scope Lens. Blaze Kick and Cross Chop have a high critical hit ratio, so with those every hit is critical, and Blaze Kick's 10% chance to burn comes up",
+  "subjects": [
+    "move:bonerush",
+    "move:blazekick",
+    "move:crosschop",
+    "move:aurasphere"
+  ],
+  "expect": [
+    "|move|p1a: Lucario|Bone Rush|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Bone Rush|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Bone Rush|p2a: Musharna\n|split|p2",
+    "|move|p1a: Lucario|Blaze Kick|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Blaze Kick|p2a: Musharna\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Cross Chop|p2a: Musharna|[miss]",
+    "|move|p1a: Lucario|Cross Chop|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Aura Sphere|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|-crit|p2a: Musharna",
+    "|move|p1a: Lucario|Aura Sphere|p2a: Musharna\n|-resisted|p2a: Musharna|1\n|split|p2",
+    "|-hitcount|p2a: Musharna|2",
+    "|-hitcount|p2a: Musharna|3",
+    "|-hitcount|p2a: Musharna|4",
+    "|-hitcount|p2a: Musharna|5",
+    "|move|p1a: Lucario|Blaze Kick|p2a: Musharna\n|-crit|p2a: Musharna\n|split|p2\n|-damage|p2a: Musharna|129/223\n|-damage|p2a: Musharna|57/100\n|-status|p2a: Musharna|brn"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000004",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "lucario",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "bonerush",
+            "blazekick",
+            "crosschop",
+            "aurasphere"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "musharna",
+          "gender": "M",
+          "shiny": false,
+          "ability": "telepathy",
+          "item": "brightpowder",
+          "nature": "bold",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "moonlight",
+            "protect",
+            "reflect"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    }
+  ]
+}
