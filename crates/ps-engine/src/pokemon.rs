@@ -6,10 +6,12 @@
 //!
 //! Its nature and Stat Points are kept so that its stats can be worked out again when it
 //! changes forme (`forme_change.rs`). Its forme, and the stats it has in it and in battle,
-//! are in `pokemon/forme.rs`. Its details (in the log and the request) show only the forme it has for the
-//! rest of the battle, as Showdown's `details` do. Whether it can Mega Evolve
-//! is settled when the battle is set up, from the item it starts with, as Showdown's
-//! `canMegaEvo` is: losing the item later doesn't change it.
+//! are in `pokemon/forme.rs`.
+//!
+//! Its details (in the log and the request) show only the forme it has for the rest of
+//! the battle, as Showdown's `details` do. Whether it can Mega Evolve is settled when the
+//! battle is set up, from the item it starts with, as Showdown's `canMegaEvo` is: losing
+//! the item later doesn't change it.
 //!
 //! It keeps the numbers Showdown gives the states of its ability, item and status
 //! (`StartOrder`), which outlive them as Showdown's do: a Pokémon that leaves the field
@@ -587,10 +589,11 @@ impl Pokemon {
     }
 
     /// Loses what lasts only while it's on the field, as it leaves: Showdown's
-    /// `clearVolatile`. Its ability goes back to the one it normally has, its forme to its
-    /// base forme, its stats to its forme's, and its recorded Speed to its Speed stat, as Showdown's `setSpecies`
-    /// sets it. It loses its conditions, so it takes a [`Writer`], which only
-    /// `conditions/` can make.
+    /// `clearVolatile`. Its ability goes back to the one it normally has, and its forme to
+    /// its base forme. Its stats in battle go back to its forme's, dropping any change
+    /// Speed Swap or a split made, and its recorded Speed to its Speed stat, as Showdown's
+    /// `setSpecies` sets them. It loses its conditions, so it takes a [`Writer`], which
+    /// only `conditions/` can make.
     pub(crate) fn leave_field(&mut self, _: Writer) {
         self.boosts = Boosts::default();
         self.volatiles = Conditions::new();

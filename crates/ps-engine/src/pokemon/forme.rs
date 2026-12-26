@@ -93,9 +93,9 @@ impl Pokemon {
 
     /// Changes it into another forme: its species, types, stats and base ability. One that
     /// lasts the rest of the battle becomes its base forme; one that lasts while it's on
-    /// the field keeps the base forme to go back to. Its stats are the forme's, so a
-    /// change Speed Swap or a split made goes. Its ability and recorded Speed are changed
-    /// apart.
+    /// the field keeps the base forme to go back to. Its stats are the forme's, so any
+    /// change Speed Swap or a split made is dropped. Its ability and recorded Speed are
+    /// changed apart.
     pub(crate) fn set_forme(
         &mut self,
         species: SpeciesId,
