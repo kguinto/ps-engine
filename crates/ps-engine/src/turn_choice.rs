@@ -12,8 +12,9 @@
 //! only when a side has two places on the field. A side can also leave every choice to
 //! Showdown's automatic choice, which takes each Pokémon's first move that it can use.
 //! In doubles, it leaves a move that needs a target without one, and Showdown aims it at
-//! random: the roll `t1:p1a:bodyslam:target`, made as the move is used (`targets.rs`),
-//! except for a move aimed at a partner, which can only be aimed at the one there.
+//! random: the roll `t1:p1a:bodyslam:target`, made once the move is sure to be used
+//! (`targets.rs`), except for a move aimed at a partner, which can only be aimed at the
+//! one there.
 //!
 //! A move is checked against the options the request shows (`options.rs`, with what
 //! refused choices have shown since, `reveal.rs`), not worked out again here: the moves
@@ -288,10 +289,10 @@ fn read_slot(
 ///   fainted, Showdown picks nobody: this gives `None`, and `random_target` finds nobody
 ///   as the move is used, so it fails with no target.
 /// - `Normal`, `Any` and `AdjacentFoe`: left without a target here, and aimed at a foe at
-///   random as the move is used (`targets.rs`). That gives Showdown's result and the name
-///   the harness gives its pick: Showdown aims again as the move is used if the foe it
-///   picked has fainted, and the foes left then are among those it picked from, in the
-///   same positions.
+///   random once the move is sure to be used (`targets.rs`). That gives Showdown's
+///   result and the name the harness gives its pick: Showdown aims again as the move is
+///   used if the foe it picked has fainted, and the foes left then are among those it
+///   picked from, in the same positions.
 /// - `AdjacentAllyOrSelf`, such as Acupressure: left without a target here, and aimed at
 ///   its user as the move is used, as Showdown aims it, with no roll.
 fn automatic_target(

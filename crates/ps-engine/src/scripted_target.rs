@@ -5,8 +5,8 @@
 //! it's chosen, the roll `t1:p1a:counter:target`, and then the move's code may aim it
 //! elsewhere (`moves/counter.rs`, `moves/comeuppance.rs`). In singles it's aimed at the
 //! foe, with no roll. The engine aims one in doubles only once its user is sure to use
-//! it, after the checks that can stop it (`use_move.rs`): the harness names the pick
-//! only for a move that's used.
+//! it, after the checks that can stop it (`targets::aimed_late`): the harness names the
+//! pick only for a move that's used.
 //!
 //! Two events can aim it elsewhere, each answered from the effects' hook tables.
 //! `ModifyTarget` is a `runEvent` that Showdown runs with `onEffect`, so the move's own
@@ -46,14 +46,6 @@ pub(crate) struct RedirectTarget {
     pub run: fn(&Battle<'_>, Bearer, PokemonId, MoveId) -> Option<Position>,
 }
 
-/// Whether a move is aimed only once its user is sure to use it, after the checks that
-/// can stop it: one aimed its own way (`scripted`), in doubles. Showdown picks its foe
-/// when it's chosen, and the harness names that pick only if the move is used.
-pub(crate) fn aimed_late(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> bool {
-    let kind = moves::target_type(battle.patch, battle.state.pokemon(user), id);
-    battle.state.game_type() == GameType::Doubles && kind == MoveTarget::Scripted
-}
-
 /// Who a move aimed its own way (`scripted`), as Counter and Comeuppance are, is aimed
 /// at. It's chosen with no target, so Showdown aims it at a foe picked at random by the
 /// roll `name`, in doubles, or at the foe, in singles; then where the `ModifyTarget`
@@ -86,6 +78,9 @@ pub(crate) fn aim(
     } else if !chosen {
         target = random_target(battle, user, kind, name)?;
     }
+    // The `move` line names whom it's aimed at so far, Showdown's target as its
+    // `getMoveTargets` starts.
+    let shown = target;
     if target
         .is_none_or(|target| target.side != user.side && commanding::out_of_reach(battle, target))
     {
@@ -100,6 +95,11 @@ pub(crate) fn aim(
         target = battle.state.at(at);
     }
     let mut aim = land(battle, target);
+    // Showdown's `getMoveTargets` gives up on a target out of reach without changing
+    // the `move` line, as for a foe that fainted after Counter's condition noted it.
+    if aim.targets.is_empty() && shown.is_some() {
+        aim.shown = shown;
+    }
     aim.undrawn = target.map(|target| Undrawn::at(kind, target));
     Ok(aim)
 }

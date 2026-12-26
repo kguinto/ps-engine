@@ -30,10 +30,12 @@
 //! In doubles only the automatic choice leaves a move aimed at one Pokémon without a
 //! target. Showdown aims it as the choice is made, with `getRandomTarget`: at the user if
 //! it can be, and otherwise at a foe that hasn't fainted, at random. The engine makes
-//! that pick as the move is used, the roll `t1:p1a:bodyslam:target`, among the foes left
-//! then. That gives Showdown's result, as Showdown picks again if the foe it picked has
-//! fainted, and the harness names Showdown's last pick. A move aimed at a partner is
-//! aimed at it as the choice is made (`turn_choice.rs`).
+//! that pick once the move is sure to be used, after the checks that can stop it, the
+//! roll `t1:p1a:bodyslam:target`, among the foes left then. That gives Showdown's result,
+//! as Showdown picks again if the foe it picked has fainted, and the harness names
+//! Showdown's last pick, but only for a move that's used: a move stopped by sleep or a
+//! flinch picks nobody. A move aimed at a partner is aimed at it as the choice is made
+//! (`turn_choice.rs`).
 //!
 //! In doubles, a foe's Follow Me or Rage Powder draws a move aimed at one Pokémon to its
 //! user, and Lightning Rod and Storm Drain draw a move of their type to their holder,
@@ -134,6 +136,29 @@ pub(crate) const fn at_field_or_side(kind: MoveTarget) -> bool {
 /// Whether a move aimed this way hits everyone next to its user.
 pub(crate) const fn spread(kind: MoveTarget) -> bool {
     matches!(kind, MoveTarget::AllAdjacent | MoveTarget::AllAdjacentFoes)
+}
+
+/// Whether a move is aimed only once its user is sure to use it, after the checks that
+/// can stop it, as sleep and a flinch can: in doubles, one aimed its own way
+/// (`scripted_target.rs`), or one aimed at a single Pokémon that the automatic choice
+/// left without a target. Showdown picks a foe for either as the choice is made, and
+/// picks again as the move starts only if that foe has fainted. The harness names the
+/// first pick only if the move is used, so a move stopped before then picks no foe
+/// here, where Showdown's pick changes nothing.
+pub(crate) fn aimed_late(
+    battle: &Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    chosen: Option<Position>,
+) -> bool {
+    if battle.state.game_type() != GameType::Doubles {
+        return false;
+    }
+    match moves::target_type(battle.patch, battle.state.pokemon(user), id) {
+        MoveTarget::Scripted => true,
+        MoveTarget::Normal | MoveTarget::Any | MoveTarget::AdjacentFoe => chosen.is_none(),
+        _ => false,
+    }
 }
 
 /// Who a move is aimed at. `occurrence` is which use of the move this will be this
