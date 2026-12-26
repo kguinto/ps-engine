@@ -3,13 +3,13 @@
 //!
 //! Showdown keeps these in three places: one weather, one terrain, and any number of
 //! pseudo-weathers. So there are three enums, and [`Field`] holds one of each of the
-//! first two and a list of the third. None of them has state of its own beyond how long
-//! it has left, and Showdown never numbers their states (their
-//! [`StartOrder`](crate::conditions::StartOrder) is 0), because it makes them without a
-//! target.
+//! first two and a list of the third. Only Magic Room has state of its own beyond how
+//! long it has left: the Pokémon that started it, which its lines name. Showdown never
+//! numbers their states (their [`StartOrder`](crate::conditions::StartOrder) is 0),
+//! because it makes them without a target.
 //!
 //! Only the conditions the engine plays are here. What they do is in `weather.rs`,
-//! `terrain.rs` and `moves/trickroom.rs`.
+//! `terrain.rs` and the files of the moves that make them, such as `moves/trickroom.rs`.
 
 use serde::{Deserialize, Serialize};
 
@@ -22,9 +22,10 @@ use super::terrain;
 use super::weather;
 use crate::effects::Hooks;
 use crate::moves::gravity;
+use crate::moves::magicroom;
 use crate::moves::trickroom;
 use crate::moves::wonderroom;
-use crate::{ConditionId, Effect, MoveId};
+use crate::{ConditionId, Effect, MoveId, PokemonId};
 
 /// The conditions on the whole field.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -193,6 +194,8 @@ impl ConditionKind for Terrain {
 pub enum PseudoWeather {
     /// Gravity.
     Gravity,
+    /// Magic Room, which makes every Pokémon's item do nothing.
+    MagicRoom(MagicRoom),
     /// Trick Room.
     TrickRoom,
     /// Wonder Room.
@@ -208,13 +211,14 @@ impl PseudoWeather {
         match self {
             Self::Gravity => &gravity::EVENTS,
             Self::WonderRoom => &wonderroom::EVENTS,
-            Self::TrickRoom => &Hooks::NONE,
+            Self::MagicRoom(_) | Self::TrickRoom => &Hooks::NONE,
         }
     }
 
     pub(super) const fn hooks(self) -> &'static ConditionHooks {
         match self {
             Self::Gravity => &gravity::CONDITION,
+            Self::MagicRoom(_) => &magicroom::CONDITION,
             Self::TrickRoom => &trickroom::CONDITION,
             Self::WonderRoom => &wonderroom::CONDITION,
         }
@@ -225,6 +229,7 @@ impl ConditionKind for PseudoWeather {
     fn id(&self) -> &'static str {
         match self {
             Self::Gravity => "gravity",
+            Self::MagicRoom(_) => "magicroom",
             Self::TrickRoom => "trickroom",
             Self::WonderRoom => "wonderroom",
         }
@@ -233,6 +238,14 @@ impl ConditionKind for PseudoWeather {
     fn effect(&self) -> Effect {
         Effect::Move(MoveId::new(self.id()).expect("every pseudo-weather is a move"))
     }
+}
+
+/// Magic Room's state: the Pokémon whose move started it, Showdown's `source`, which its
+/// lines name as it starts and ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct MagicRoom {
+    /// The Pokémon whose move started it.
+    pub source: PokemonId,
 }
 
 /// When a condition on the field acts at the end of the turn: Showdown's
@@ -274,6 +287,12 @@ mod tests {
         }
         for pseudo_weather in [
             PseudoWeather::Gravity,
+            PseudoWeather::MagicRoom(MagicRoom {
+                source: PokemonId {
+                    side: crate::SideId::P1,
+                    index: 0,
+                },
+            }),
             PseudoWeather::TrickRoom,
             PseudoWeather::WonderRoom,
         ] {

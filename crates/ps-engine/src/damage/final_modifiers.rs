@@ -6,7 +6,7 @@
 //! Metronome's condition's), the target's (`onSourceModifyDamage`, such as Solid Rock's
 //! or a berry that halves a hit, which is eaten as it's asked), anyone's on the field
 //! (`onAnyModifyDamage`, such as Friend Guard's) and each side's conditions'
-//! (`onAnyModifyDamage`, Reflect's and Light Screen's, `screens.rs`). A tie between
+//! (`onAnyModifyDamage`, the screens', such as Reflect's, `screens.rs`). A tie between
 //! them is settled by the hit's `damage-order` roll. Each multiplier is chained, and
 //! `damage.rs` applies the result once.
 

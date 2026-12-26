@@ -5,10 +5,9 @@
 //! Ball (`effects/items/ironball.rs`) keep a Pokémon on the ground, checked in that
 //! order. Otherwise Flying types, Levitate or Eelevate, Magnet Rise
 //! (`moves/magnetrise.rs`) and an Air Balloon (`effects/items/airballoon.rs`), in that
-//! order, keep it off the ground. Showdown also checks Smack Down and Telekinesis, and
-//! ignores the Iron Ball or Air Balloon of a Pokémon whose item does nothing, as under
-//! Klutz, Embargo or Magic Room. None of those is ported, so a battle stops before any
-//! can be in play.
+//! order, keep it off the ground. An Iron Ball or Air Balloon whose holder ignores its
+//! item, as under Klutz or Magic Room, does nothing (`ignored_items.rs`). Showdown also
+//! checks Smack Down and Telekinesis, which aren't ported.
 
 use crate::battle::Battle;
 use crate::moves::{ingrain, magnetrise};
