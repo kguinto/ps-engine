@@ -57,7 +57,8 @@ fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     }
     let commanding = commanding::is_commanding(battle, holder);
     let ally = ally.filter(|&ally| {
-        base_species(battle, holder) == "Tatsugiri" && base_species(battle, ally) == "Dondozo"
+        commanding::base_species_name(battle, holder) == "Tatsugiri"
+            && commanding::base_species_name(battle, ally) == "Dondozo"
     });
     let Some(ally) = ally else {
         if commanding {
@@ -87,12 +88,4 @@ fn check(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
     ];
     battle.add(LineKind::Activate, args);
     commanding::start(battle, holder, ally)
-}
-
-/// The base species of a Pokémon's base forme, as Showdown's
-/// `pokemon.baseSpecies.baseSpecies`.
-fn base_species(battle: &Battle<'_>, pokemon: PokemonId) -> &'static str {
-    let id = battle.state.pokemon(pokemon).base_species();
-    let species = &battle.patch.pokedex[id.data_id()];
-    species.base_species.as_deref().unwrap_or(&species.name)
 }

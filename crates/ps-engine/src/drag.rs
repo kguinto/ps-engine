@@ -11,8 +11,8 @@
 //! and stop it, without the move failing; the first to stop it ends the event. Commander's
 //! conditions (`conditions/commanding.rs`), at 2, stop it saying nothing, and make a
 //! status move such as Roar fail, `-fail`, as their handler gives `false` where the
-//! others give `null`. Showdown asks again just before dragging the target out (`dragIn`), once it
-//! has picked who comes in: the target may have taken an ability that stops it since, as
+//! others give `null`. Showdown asks again just before dragging the target out
+//! (`dragIn`), once it has picked who comes in: the target may have taken an ability that stops it since, as
 //! Wandering Spirit's swap after the hit can give it Guard Dog.
 //!
 //! No two ported handlers can tie: a Pokémon has one ability, no item in Champions

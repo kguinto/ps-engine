@@ -27,12 +27,10 @@ pub(crate) const EVENTS: Hooks = Hooks {
             if battle.state.position(tatsugiri).is_none() || battle.fainted(tatsugiri) {
                 return Ok(());
             }
-            let id = battle.state.pokemon(tatsugiri).base_species();
-            let species = &battle.patch.pokedex[id.data_id()];
-            if species.base_species.as_deref().unwrap_or(&species.name) != "Tatsugiri" {
+            if commanding::base_species_name(battle, tatsugiri) != "Tatsugiri" {
                 return Ok(());
             }
-            let stat = match species.forme.as_deref() {
+            let stat = match commanding::base_forme(battle, tatsugiri).forme.as_deref() {
                 Some("Droopy") => BoostStat::Def,
                 Some("Stretchy") => BoostStat::Spe,
                 _ => BoostStat::Atk,

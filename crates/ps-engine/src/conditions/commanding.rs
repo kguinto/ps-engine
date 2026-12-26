@@ -120,6 +120,20 @@ pub(crate) fn commander_of(battle: &Battle<'_>, pokemon: PokemonId) -> Option<Po
         .map(|state| state.source)
 }
 
+/// The species data of a Pokémon's base forme, as Showdown's `pokemon.baseSpecies`, whose
+/// base species Commander checks and whose form Order Up reads.
+pub(crate) fn base_forme(battle: &Battle<'_>, pokemon: PokemonId) -> &'static ps_data::Species {
+    let id = battle.state.pokemon(pokemon).base_species();
+    battle.patch.pokedex[id.data_id()]
+}
+
+/// The base species of a Pokémon's base forme, as Showdown's
+/// `pokemon.baseSpecies.baseSpecies`.
+pub(crate) fn base_species_name(battle: &Battle<'_>, pokemon: PokemonId) -> &'static str {
+    let species = base_forme(battle, pokemon);
+    species.base_species.as_deref().unwrap_or(&species.name)
+}
+
 /// Puts `tatsugiri` inside `dondozo`'s mouth: `commanding` on the one, then `commanded`
 /// on the other, whose start raises its stats.
 ///
