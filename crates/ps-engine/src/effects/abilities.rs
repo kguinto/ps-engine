@@ -29,6 +29,7 @@ mod colorchange;
 mod competitive;
 mod compoundeyes;
 mod contact_status;
+mod contact_through_protect;
 mod contrary;
 mod corrosion;
 mod costar;
@@ -58,6 +59,7 @@ mod flamebody;
 mod flashfire;
 mod flowerveil;
 mod fluffy;
+mod forecast;
 mod forewarn;
 mod friendguard;
 mod frisk;
@@ -299,6 +301,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "eelevate" => eelevate::HOOKS,
         "effectspore" => effectspore::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
+        "piercingdrill" | "unseenfist" => contact_through_protect::HOOKS,
         "electromorphosis" => electromorphosis::HOOKS,
         "emergencyexit" => emergencyexit::HOOKS,
         "fairyaura" => fairyaura::HOOKS,
@@ -308,6 +311,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "flashfire" => flashfire::HOOKS,
         "flowerveil" => flowerveil::HOOKS,
         "fluffy" => fluffy::HOOKS,
+        "forecast" => forecast::HOOKS,
         "forewarn" => forewarn::HOOKS,
         "friendguard" => friendguard::HOOKS,
         "frisk" => frisk::HOOKS,

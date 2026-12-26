@@ -1,11 +1,7 @@
-//! Ties each condition on a Pokémon ([`Volatile`]) to its hook tables: what it does at
-//! the moments the event runner runs, its own handlers (its end of the turn, its end and
-//! whether Baton Pass passes it on), and what it does once it has run out. A new
-//! condition adds a line here for each table it has, beside its variant in `volatile.rs`
-//! and its id in `volatile_ids.rs`.
+//! What each condition on a Pokémon ([`Volatile`]) does: the hook tables each variant is
+//! tied to, for the event runner and for the condition's own life (when it acts at the end
+//! of the turn, how it ends), and what it does as it runs out that can fail.
 
-use super::ConditionHooks;
-use super::Volatile;
 use super::choicelock;
 use super::confusion;
 use super::flinch;
@@ -16,6 +12,7 @@ use super::metronome;
 use super::partiallytrapped;
 use super::stall;
 use super::trapped;
+use super::{ConditionHooks, Volatile};
 use crate::effects::Hooks;
 use crate::moves::allyswitch;
 use crate::moves::aquaring;
@@ -35,6 +32,7 @@ use crate::moves::focusenergy;
 use crate::moves::focuspunch;
 use crate::moves::followme;
 use crate::moves::gastroacid;
+use crate::moves::glaiverush;
 use crate::moves::helpinghand;
 use crate::moves::imprison;
 use crate::moves::ingrain;
@@ -42,15 +40,18 @@ use crate::moves::kingsshield;
 use crate::moves::leechseed;
 use crate::moves::lockon;
 use crate::moves::magnetrise;
+use crate::moves::minimize;
 use crate::moves::noretreat;
 use crate::moves::octolock;
 use crate::moves::perishsong;
 use crate::moves::protect;
 use crate::moves::roost;
+use crate::moves::saltcure;
 use crate::moves::smackdown;
 use crate::moves::spikyshield;
 use crate::moves::stockpile;
 use crate::moves::substitute;
+use crate::moves::syrupbomb;
 use crate::moves::taunt;
 use crate::moves::throatchop;
 use crate::moves::torment;
@@ -81,6 +82,7 @@ impl Volatile {
             Self::Flinch(_) => &flinch::EVENTS,
             Self::FocusPunch(_) => &focuspunch::EVENTS,
             Self::Gem(_) => &gem::EVENTS,
+            Self::GlaiveRush(_) => &glaiverush::EVENTS,
             Self::HealBlock(_) => &healblock::EVENTS,
             Self::HelpingHand(_) => &helpinghand::EVENTS,
             Self::Imprison(_) => &imprison::EVENTS,
@@ -89,6 +91,7 @@ impl Volatile {
             Self::LockOn(_) => &lockon::EVENTS,
             Self::LockedMove(_) => &lockedmove::EVENTS,
             Self::Metronome(_) => &metronome::EVENTS,
+            Self::Minimize(_) => &minimize::EVENTS,
             Self::MustRecharge(_) => &recharge::EVENTS,
             Self::PartiallyTrapped(_) => &partiallytrapped::EVENTS,
             Self::PhantomForce(_) => &semi_invulnerable::PHANTOM_FORCE_EVENTS,
@@ -97,6 +100,7 @@ impl Volatile {
             Self::KingsShield(_) => &kingsshield::EVENTS,
             Self::SpikyShield(_) => &spikyshield::EVENTS,
             Self::Substitute(_) => &substitute::EVENTS,
+            Self::SyrupBomb(_) => &syrupbomb::EVENTS,
             Self::Taunt(_) => &taunt::EVENTS,
             Self::ThroatChop(_) => &throatchop::EVENTS,
             Self::Torment(_) => &torment::EVENTS,
@@ -142,10 +146,12 @@ impl Volatile {
             Self::AquaRing(_) => &aquaring::CONDITION,
             Self::GastroAcid(_) => &gastroacid::CONDITION,
             Self::Gem(_) => &gem::HOOKS,
+            Self::GlaiveRush(_) => &glaiverush::CONDITION,
             Self::HealBlock(_) => &healblock::CONDITION,
             Self::HelpingHand(_) => &helpinghand::CONDITION,
             Self::Imprison(_) => &imprison::CONDITION,
             Self::Metronome(_) => &metronome::HOOKS,
+            Self::Minimize(_) => &minimize::CONDITION,
             Self::Ingrain(_) => &ingrain::CONDITION,
             Self::NoRetreat(_) => &noretreat::CONDITION,
             Self::Octolock(_) => &octolock::CONDITION,
@@ -161,10 +167,12 @@ impl Volatile {
             | Self::Protect(_)
             | Self::SpikyShield(_) => &protect::CONDITION,
             Self::Roost(_) => &roost::CONDITION,
+            Self::SaltCure(_) => &saltcure::CONDITION,
             Self::SmackDown(_) => &smackdown::CONDITION,
             Self::Stall(_) => &stall::HOOKS,
             Self::Stockpile(_) => &stockpile::CONDITION,
             Self::Substitute(_) => &substitute::CONDITION,
+            Self::SyrupBomb(_) => &syrupbomb::CONDITION,
             Self::Taunt(_) => &taunt::CONDITION,
             Self::Torment(_) => &torment::CONDITION,
             Self::ThroatChop(_) => &throatchop::CONDITION,

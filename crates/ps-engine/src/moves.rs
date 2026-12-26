@@ -105,6 +105,7 @@ pub(crate) mod followme;
 mod freezedry;
 pub(crate) mod futuresight;
 pub(crate) mod gastroacid;
+pub(crate) mod glaiverush;
 mod grassyglide;
 mod gravapple;
 pub(crate) mod gravity;
@@ -139,6 +140,7 @@ pub(crate) mod magicroom;
 mod magneticflux;
 pub(crate) mod magnetrise;
 mod meanlook;
+pub(crate) mod minimize;
 mod mistyexplosion;
 mod moonlight;
 pub(crate) mod noretreat;
@@ -168,6 +170,7 @@ mod roleplay;
 pub(crate) mod roost;
 mod round;
 pub(crate) mod safeguard;
+pub(crate) mod saltcure;
 mod shedtail;
 mod shellsidearm;
 mod side_condition;
@@ -200,6 +203,7 @@ pub(crate) mod substitute;
 mod suckerpunch;
 mod superfang;
 mod swallow;
+pub(crate) mod syrupbomb;
 pub(crate) mod tailwind;
 pub(crate) mod taunt;
 mod teatime;
@@ -234,6 +238,7 @@ use attack_hooks::attack_hooks;
 pub(crate) use attack_hooks::{AttackHooks, Instead};
 pub(crate) use listed_boosts::{boosts, changes};
 pub(crate) use own_events::{Charge, charge, events, prepare_hit, stopped_by_own_check};
+pub(crate) use protect::HitProtect;
 pub(crate) use usable::{IgnoredImmunity, Usable, partially_traps, usable};
 
 use crate::battle::Battle;
@@ -304,6 +309,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "lightscreen" => lightscreen::HOOKS,
         "magicpowder" => soak::MAGIC_POWDER,
         "lockon" => lockon::HOOKS,
+        "minimize" => minimize::HOOKS,
         "magicroom" => magicroom::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,

@@ -64,6 +64,7 @@ impl Battle<'_> {
     pub(crate) fn start_active_move(&mut self, user: PokemonId, id: MoveId) {
         let ability = self.state.pokemon(user).ability().as_str();
         let ignores_abilities = BREAKERS.contains(&ability);
+        self.protect_bypassed.clear();
         self.active_move = Some(ActiveMove {
             user,
             id,
@@ -80,6 +81,7 @@ impl Battle<'_> {
     /// happens only as a move is used. Whether it `infiltrates` is decided by the move
     /// landing, as Future Sight's is by its user's Infiltrator.
     pub(crate) fn start_landing_move(&mut self, user: PokemonId, id: MoveId, infiltrates: bool) {
+        self.protect_bypassed.clear();
         self.active_move = Some(ActiveMove {
             user,
             id,
@@ -100,6 +102,7 @@ impl Battle<'_> {
     /// Ends the move being used, as Showdown's `clearActiveMove`.
     pub(crate) fn clear_active_move(&mut self) {
         self.active_move = None;
+        self.protect_bypassed.clear();
     }
 
     /// Whether a move being used now ignores this Pokémon's ability, whatever it is:

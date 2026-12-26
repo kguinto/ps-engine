@@ -221,6 +221,7 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::Block => "-block",
         LineKind::SingleMove => "-singlemove",
         LineKind::SingleTurn => "-singleturn",
+        LineKind::ZBroken => "-zbroken",
         LineKind::VolatileStart => "-start",
         LineKind::VolatileEnd => "-end",
         LineKind::MustRecharge => "-mustrecharge",

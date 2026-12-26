@@ -34,8 +34,8 @@ use crate::battle::Battle;
 use crate::effects::{Hooks, TryBoost};
 use crate::event_runner;
 use crate::{
-    Arg, BoostStat, Effect, EffectMoment, Handler, LineKind, Moment, PokemonId, Question, Stage,
-    StepError,
+    Arg, BoostStat, Effect, EffectMoment, Handler, LineKind, Moment, MoveId, PokemonId, Question,
+    Stage, StepError,
 };
 
 /// A change to stats that the target's effects may alter before it's made.
@@ -48,6 +48,10 @@ pub(crate) struct Attempt {
     pub source: Option<PokemonId>,
     /// What caused it.
     pub effect: Effect,
+    /// Whether it's the condition of the move `effect` names that causes it, as Syrup
+    /// Bomb's, rather than the move itself: Showdown's effect is then the condition, which
+    /// has no side effects.
+    pub by_condition: bool,
 }
 
 impl Attempt {
@@ -57,6 +61,9 @@ impl Attempt {
         let Effect::Move(id) = self.effect else {
             return false;
         };
+        if self.by_condition {
+            return false;
+        }
         let data = battle.patch.moves[id.as_str()];
         data.secondary.is_some() || data.secondaries.is_some()
     }
@@ -101,7 +108,7 @@ impl Battle<'_> {
         } else {
             Said::Plain
         };
-        self.boost_as(target, changes, source, effect, said)
+        self.boost_as(target, changes, source, effect, said, false)
     }
 
     /// Raises or lowers a Pokémon's stats through its own ability, which it causes
@@ -113,7 +120,7 @@ impl Battle<'_> {
         changes: &[(BoostStat, i8)],
         effect: Effect,
     ) -> Result<bool, StepError> {
-        self.boost_as(target, changes, Some(target), effect, Said::Own)
+        self.boost_as(target, changes, Some(target), effect, Said::Own, false)
     }
 
     /// Raises or lowers stats as a change `source` causes to `target` as part of what
@@ -127,7 +134,26 @@ impl Battle<'_> {
         source: PokemonId,
         effect: Effect,
     ) -> Result<bool, StepError> {
-        self.boost_as(target, changes, Some(source), effect, Said::Own)
+        self.boost_as(target, changes, Some(source), effect, Said::Own, false)
+    }
+
+    /// Raises or lowers stats as a move's condition does on its own, caused by `source`,
+    /// as Syrup Bomb's lowers its holder's Speed at the end of each turn: Showdown's
+    /// `boost` with the condition as the effect. A stat that can't go any further still
+    /// gets a line, and Clear Body says it kept a drop out.
+    ///
+    /// # Errors
+    ///
+    /// As [`Battle::boost`].
+    pub(crate) fn boost_by_move_condition(
+        &mut self,
+        target: PokemonId,
+        changes: &[(BoostStat, i8)],
+        source: PokemonId,
+        id: MoveId,
+    ) -> Result<bool, StepError> {
+        let effect = Effect::Move(id);
+        self.boost_as(target, changes, Some(source), effect, Said::Plain, true)
     }
 
     fn boost_as(
@@ -137,6 +163,7 @@ impl Battle<'_> {
         source: Option<PokemonId>,
         effect: Effect,
         said: Said,
+        by_condition: bool,
     ) -> Result<bool, StepError> {
         if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
             return Ok(false);
@@ -158,6 +185,7 @@ impl Battle<'_> {
             changes: changes.to_vec(),
             source,
             effect,
+            by_condition,
         };
         change_boost(self, target, &mut attempt)?;
         // Showdown's `getCappedBoost` leaves out a change of 0 as asked, and caps the rest

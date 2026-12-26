@@ -22,8 +22,9 @@ use crate::state::{Progress, TurnCounts};
 use crate::trace::Recorder;
 use crate::use_move::MoveAction;
 use crate::{
-    Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId, PokemonRef,
-    Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag, patch_data,
+    AbilityId, Arg, BattleState, EffectName, Line, LineKind, LogEntry, Moment, MoveId, PokemonId,
+    PokemonRef, Position, Question, RollId, Rolls, StepError, StepOutput, StoppedStep, Tag,
+    patch_data,
 };
 
 /// A battle partway through a step.
@@ -66,6 +67,14 @@ pub(crate) struct Battle<'a> {
     /// The move being used, whose user's Mold Breaker may make others' abilities do
     /// nothing (`broken_abilities.rs`).
     pub active_move: Option<ActiveMove>,
+    /// The targets whose protection the move being used got through by its user's
+    /// ability, each with the ability, as Unseen Fist does: Showdown's `bypassProtect` in
+    /// the move's hit data (`moves/protect.rs`), which weakens the hit (`damage.rs`).
+    pub protect_bypassed: Vec<(PokemonId, AbilityId)>,
+    /// A Pokémon whose Cloud Nine is ending, which no longer suppresses the weather while
+    /// everyone reacts to the change: Showdown's `abilityState.ending`
+    /// (`effective_weather.rs`).
+    pub weather_suppression_ending: Option<PokemonId>,
 }
 
 impl<'a> Battle<'a> {
@@ -98,6 +107,8 @@ impl<'a> Battle<'a> {
             switching_out: Vec::new(),
             recorder: Recorder::new(trace),
             active_move: None,
+            protect_bypassed: Vec::new(),
+            weather_suppression_ending: None,
         }
     }
 

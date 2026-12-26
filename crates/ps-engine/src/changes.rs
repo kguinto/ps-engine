@@ -144,9 +144,9 @@ impl Battle<'_> {
         weather: Weather,
         source: PokemonId,
         effect: Effect,
-    ) -> bool {
+    ) -> Result<bool, StepError> {
         if self.state.field.weather_is(weather) {
-            return false;
+            return Ok(false);
         }
         let rock = match weather {
             Weather::RainDance => "damprock",
@@ -158,8 +158,8 @@ impl Battle<'_> {
         self.start_weather(weather, turns);
         let args = self.started_by(Arg::Effect(weather.effect()), source, effect);
         self.add(LineKind::Weather, args);
-        self.weather_changed();
-        true
+        self.weather_changed()?;
+        Ok(true)
     }
 
     /// Sets the terrain, as Showdown's `setTerrain`, from an ability or a move, then
