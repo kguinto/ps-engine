@@ -75,6 +75,8 @@ impl Battle<'_> {
         let times_attacked = copied.times_attacked();
         let boosts = *copied.boosts();
         let ability = copied.ability();
+        // Checked before anything changes, so an error leaves the battle as it was.
+        self.check_ported(ability)?;
         let patch = self.patch;
         let moves = copied
             .moves()
@@ -129,7 +131,6 @@ impl Battle<'_> {
         if self.state.pokemon(user).hp() == 0 {
             return Ok(());
         }
-        self.check_ported(ability)?;
         self.end_ability(user)?;
         self.write_ability(user, ability);
         self.number_ability(user);
