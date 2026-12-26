@@ -1,6 +1,7 @@
 //! A move action moved to the front of the turn's queue by another move: Showdown's
-//! `prioritizeAction`. Round moves up the next Pokémon to use Round, and Instruct adds an
-//! action for its target to use its last move again.
+//! `prioritizeAction`. Round moves up the next Pokémon to use Round, After You its
+//! target's move (`queued_move.rs`), and Instruct adds an action for its target to use
+//! its last move again.
 //!
 //! While a move is being used, the battle holds the move actions still to come in the
 //! order the queue was last sorted ([`Battle::queue`], set by `turn.rs`). A move that
@@ -12,15 +13,15 @@
 //! An action Round moved up comes from Round, Showdown's `sourceEffect` for it: its `move`
 //! line ends `[from] move: Round`, Round's power reads it (`moves/round.rs`), and it
 //! inherits Round's `ignoreAbility`, so it ignores abilities if the Pokémon that moved it
-//! up has Mold Breaker (`use_move.rs`). Instruct's comes from nothing, so it's used as if
-//! chosen. The mark is part of the saved queue when a turn stops partway, as for Emergency
+//! up has Mold Breaker (`use_move.rs`). After You's and Instruct's come from nothing, so
+//! they're used as if chosen: After You's loses any `[from]` Round had given it. The mark is part of the saved queue when a turn stops partway, as for Emergency
 //! Exit (`state.rs`).
 
 use serde::{Deserialize, Serialize};
 
-use crate::MoveId;
 use crate::battle::Battle;
 use crate::use_move::{Chosen, MoveAction};
+use crate::{MoveId, PokemonId};
 
 /// How an action was moved up: by the move it comes from, as its active move was then.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,7 +54,25 @@ impl Battle<'_> {
             by: Some(by),
             ignores_abilities,
         });
+        // Showdown's order of 3 replaces Quash's 201 (`quashed.rs`).
+        action.0.quashed = false;
         self.queue.insert(0, action);
+        true
+    }
+
+    /// Moves a Pokémon's first move action still to come to the front of the queue, from
+    /// nothing, as After You does. Gives whether it had one.
+    pub(crate) fn move_up_action_of(&mut self, pokemon: PokemonId) -> bool {
+        let Some(place) = self.queued_move(pokemon) else {
+            return false;
+        };
+        let (mut action, fraction) = self.queue.remove(place);
+        action.moved_up = Some(MovedUp {
+            by: None,
+            ignores_abilities: false,
+        });
+        action.quashed = false;
+        self.queue.insert(0, (action, fraction));
         true
     }
 
