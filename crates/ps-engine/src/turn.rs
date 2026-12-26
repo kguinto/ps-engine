@@ -299,8 +299,7 @@ pub(crate) fn order(
             // Recharge has priority 0.
             let (priority, what) = match action.id {
                 Chosen::Move(id) => {
-                    let data = battle.patch.moves[id.as_str()];
-                    let priority = move_priority::modified(battle, action.user, data)?;
+                    let priority = move_priority::modified(battle, action.user, id)?;
                     (priority, Some(Effect::Move(id)))
                 }
                 Chosen::Recharge => (0, None),

@@ -78,7 +78,7 @@ impl Battle<'_> {
 
     /// Records the ties among everyone on the field by recorded speed, which Showdown
     /// meets where it sorts them all to run an event on each (`eachEvent`) and the engine
-    /// has nothing to roll for, since nothing ported reacts.
+    /// has nothing to roll for, since no tie among those that react can change anything.
     pub(crate) fn trace_field_ties(&mut self, name: RollId) {
         if !self.recorder.on {
             return;

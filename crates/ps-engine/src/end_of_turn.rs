@@ -339,6 +339,10 @@ fn act(battle: &mut Battle<'_>, waiting: Waiting) -> Result<Acted, StepError> {
                 return Err(error);
             }
             if !battle.count_down(at) {
+                // A terrain running out changes the terrain, which effects react to.
+                if at == At::Terrain {
+                    battle.terrain_changed()?;
+                }
                 return Ok(Acted::RanOut);
             }
             if let Some(run) = residual.run {

@@ -10,8 +10,8 @@
 //!
 //! `ModifyPriority` is asked each time the moves still to come are sorted, as Showdown's
 //! `getActionSpeed` asks it, from the move's own priority, as Prankster raises a status
-//! move's. Showdown asks the move's own `onModifyPriority` first, with `singleEvent`;
-//! no ported move has one. A recharge has no move, and no ported handler changes its
+//! move's. Showdown asks the move's own `onModifyPriority` first, alone, with
+//! `singleEvent`, as Grassy Glide's raises it on Grassy Terrain. A recharge has no move, and no ported handler changes its
 //! priority of 0, so it isn't asked.
 //!
 //! Each comes from its effect's hook table ([`Hooks::fractional_priority`],
@@ -36,7 +36,9 @@ use ps_data::Move;
 use crate::battle::Battle;
 use crate::effects::Hooks;
 use crate::event_runner::{self, Found};
-use crate::{Handler, PokemonId, StepError};
+use crate::moves;
+use crate::trace::Bearer;
+use crate::{Effect, Handler, MoveId, PokemonId, StepError};
 
 /// What an effect makes of the fraction of priority its holder's move gets this turn,
 /// and its priority: higher goes first.
@@ -98,10 +100,19 @@ pub(crate) fn fractional(battle: &mut Battle<'_>, user: PokemonId) -> Result<i8,
 pub(crate) fn modified(
     battle: &mut Battle<'_>,
     user: PokemonId,
-    data: &Move,
+    id: MoveId,
 ) -> Result<i8, StepError> {
-    let found = handlers(battle, user, Handler::ModifyPriority, modify_hook);
+    let data = battle.patch.moves[id.as_str()];
     let mut priority = data.priority;
+    if let Some(own) = own(id) {
+        let effect = Effect::Move(id);
+        let holder = Bearer::Pokemon(user);
+        battle.run_single_event(effect, holder, Handler::ModifyPriority, |battle| {
+            priority = (own.run)(battle, user, data, priority).unwrap_or(priority);
+            Ok(())
+        })?;
+    }
+    let found = handlers(battle, user, Handler::ModifyPriority, modify_hook);
     battle.run_untied_event(found, |battle, handler| {
         Ok(modify(battle, handler, user, data, &mut priority))
     })?;
@@ -111,16 +122,25 @@ pub(crate) fn modified(
 /// A move's priority as Showdown last worked it out for its user, read as it hits, as
 /// Psychic Terrain does: [`modified`]'s handlers, asked again in the same order without
 /// the trace.
-pub(crate) fn as_used(battle: &Battle<'_>, user: PokemonId, data: &Move) -> i8 {
+pub(crate) fn as_used(battle: &Battle<'_>, user: PokemonId, id: MoveId) -> i8 {
+    let data = battle.patch.moves[id.as_str()];
+    let mut priority = data.priority;
+    if let Some(own) = own(id) {
+        priority = (own.run)(battle, user, data, priority).unwrap_or(priority);
+    }
     let mut found = handlers(battle, user, Handler::ModifyPriority, modify_hook);
     found.sort_by_key(|found| found.place);
-    let mut priority = data.priority;
     for handler in &found {
         if modify(battle, handler, user, data, &mut priority).is_break() {
             break;
         }
     }
     priority
+}
+
+/// A move's own `ModifyPriority` hook, if it has one.
+fn own(id: MoveId) -> Option<ModifyPriority> {
+    moves::events(id).modify_priority
 }
 
 /// Picks a `ModifyPriority` hook out of a hook table.

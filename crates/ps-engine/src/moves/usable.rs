@@ -35,6 +35,10 @@ pub(crate) struct Usable {
     /// `onModifyMove` can change (`moves/shellsidearm.rs`). Everything that asks whether
     /// a move is physical or special as it's used reads it here.
     pub category: MoveCategory,
+    /// Who it's aimed at: Showdown's `move.target`, from its data, which its own
+    /// `onModifyMove` can change, as Expanding Force's makes it hit both foes on Psychic
+    /// Terrain. It's then aimed again (`use_move.rs`).
+    pub target: MoveTarget,
     /// The ability that changed its type and powers it up for that, as Pixilate does to
     /// a Normal move: Showdown's `typeChangerBoosted`, which the ability's `onBasePower`
     /// checks.
@@ -198,6 +202,7 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         attack: attack_hooks,
         kind: (!struggle::is(id)).then_some(data.r#type),
         category: data.category,
+        target: data.target,
         type_changer: None,
         // Showdown fills it in as it loads the move, so Scrappy finds a status move's
         // already ignoring every type's.
