@@ -35,6 +35,7 @@
 //! naming it when it's used.
 
 mod acrobatics;
+mod acupressure;
 mod assurance;
 mod aurawheel;
 pub(crate) mod auroraveil;
@@ -48,6 +49,8 @@ pub(crate) mod brickbreak;
 mod bugbite;
 pub(crate) mod charge;
 pub(crate) mod chillyreception;
+mod clangoroussoul;
+mod clearsmog;
 pub(crate) mod comeuppance;
 mod copycat;
 mod corrosivegas;
@@ -65,6 +68,7 @@ pub(crate) mod endure;
 mod entrainment;
 pub(crate) mod facade;
 mod fakeout;
+mod fellstinger;
 mod ficklebeam;
 mod finalgambit;
 mod flail;
@@ -97,6 +101,7 @@ pub(crate) mod lightscreen;
 pub(crate) mod lockon;
 mod lowkick;
 pub(crate) mod magicroom;
+mod magneticflux;
 pub(crate) mod magnetrise;
 mod meanlook;
 mod moonlight;
@@ -107,6 +112,7 @@ pub(crate) mod perishsong;
 mod pollenpuff;
 mod poltergeist;
 pub(crate) mod protect;
+mod psychup;
 mod ragefist;
 mod ragingbull;
 mod recycle;
@@ -124,10 +130,12 @@ mod skillswap;
 mod sleeptalk;
 mod snore;
 mod spite;
+mod stageswap;
 pub(crate) mod stealthrock;
 mod steelbeam;
 mod stompingtantrum;
 mod storedpower;
+mod strengthsap;
 pub(crate) mod struggle;
 mod stuffcheeks;
 pub(crate) mod substitute;
@@ -139,6 +147,7 @@ mod terrain;
 pub(crate) mod thief;
 pub(crate) mod throatchop;
 mod thunder;
+mod topsyturvy;
 pub(crate) mod torment;
 pub(crate) mod toxicspikes;
 mod triattack;
@@ -296,6 +305,7 @@ const LISTED_ORDER: [(&str, &[BoostStat]); 2] = [
 /// What a ported move does beyond its data, or `None` if it has no code in Showdown.
 fn hooks(id: MoveId) -> Option<MoveHooks> {
     Some(match id.as_str() {
+        "acupressure" => acupressure::HOOKS,
         "auroraveil" => auroraveil::HOOKS,
         "batonpass" => batonpass::HOOKS,
         "bellydrum" => bellydrum::HOOKS,
@@ -325,6 +335,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "magicroom" => magicroom::HOOKS,
         "magnetrise" => magnetrise::HOOKS,
         "block" | "meanlook" => meanlook::HOOKS,
+        "clangoroussoul" => clangoroussoul::HOOKS,
         "moonlight" => moonlight::MOONLIGHT,
         "morningsun" => moonlight::MORNING_SUN,
         "painsplit" => painsplit::HOOKS,
@@ -356,12 +367,18 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "trickroom" => trickroom::HOOKS,
         "electricterrain" => terrain::ELECTRIC,
         "grassyterrain" => terrain::GRASSY,
+        "guardswap" => stageswap::GUARD_SWAP,
+        "magneticflux" => magneticflux::HOOKS,
         "mistyterrain" => terrain::MISTY,
+        "powerswap" => stageswap::POWER_SWAP,
         "psychicterrain" => terrain::PSYCHIC,
+        "psychup" => psychup::HOOKS,
         "raindance" => weather::RAIN_DANCE,
         "sunnyday" => weather::SUNNY_DAY,
         "sandstorm" => weather::SANDSTORM,
         "snowscape" => weather::SNOWSCAPE,
+        "strengthsap" => strengthsap::HOOKS,
+        "topsyturvy" => topsyturvy::HOOKS,
         "wonderroom" => wonderroom::HOOKS,
         "wish" => wish::HOOKS,
         "worryseed" => worryseed::HOOKS,
@@ -388,6 +405,7 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "covet" => thief::COVET,
         "crushgrip" => crushgrip::CRUSH_GRIP,
         "direclaw" => direclaw::HOOKS,
+        "clearsmog" => clearsmog::HOOKS,
         "dragonenergy" | "eruption" | "waterspout" => dragonenergy::HOOKS,
         "electroball" => electroball::HOOKS,
         "endeavor" => endeavor::HOOKS,
@@ -428,10 +446,10 @@ fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "tripleaxel" => tripleaxel::HOOKS,
         "watershuriken" => watershuriken::HOOKS,
         "weatherball" => weatherball::HOOKS,
-        // Moves whose only code is their own `BasePower` or `Effectiveness` handler
-        // (`events`).
-        "barbbarrage" | "facade" | "ficklebeam" | "flyingpress" | "freezedry" | "gravapple"
-        | "lashout" | "venoshock" => AttackHooks::NONE,
+        // Moves whose only code is their own handler for an event (`events`), such as
+        // `BasePower`, `Effectiveness` or `AfterMoveSecondarySelf`.
+        "barbbarrage" | "facade" | "fellstinger" | "ficklebeam" | "flyingpress" | "freezedry"
+        | "gravapple" | "lashout" | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }
@@ -474,6 +492,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "endeavor" => &endeavor::EVENTS,
         "facade" => &facade::EVENTS,
         "fakeout" => &fakeout::FAKE_OUT_EVENTS,
+        "fellstinger" => &fellstinger::EVENTS,
         "ficklebeam" => &ficklebeam::EVENTS,
         "firstimpression" => &fakeout::FIRST_IMPRESSION_EVENTS,
         "flyingpress" => &flyingpress::EVENTS,

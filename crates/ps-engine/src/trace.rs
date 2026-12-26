@@ -291,6 +291,8 @@ pub enum Handler {
     Effectiveness,
     /// The effect's holder's stats have just been changed, or asked to: `onAfterBoost`.
     AfterBoost,
+    /// A foe's stats have just been changed, or asked to: `onFoeAfterBoost`.
+    FoeAfterBoost,
     /// The effect's holder's stats are about to change, before the cap: `onChangeBoost`.
     ChangeBoost,
     /// One of the effect's holder's stats has just changed: `onAfterEachBoost`.
@@ -505,6 +507,7 @@ impl Handler {
             Self::Flinch => "onFlinch",
             Self::Effectiveness => "onEffectiveness",
             Self::AfterBoost => "onAfterBoost",
+            Self::FoeAfterBoost => "onFoeAfterBoost",
             Self::ChangeBoost => "onChangeBoost",
             Self::AfterEachBoost => "onAfterEachBoost",
             Self::AnyModifyBoost => "onAnyModifyBoost",

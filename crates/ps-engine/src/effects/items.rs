@@ -27,6 +27,7 @@ mod lightclay;
 mod megastones;
 mod mentalherb;
 mod metronome;
+mod mirrorherb;
 mod normalgem;
 mod oranberry;
 mod orbs;
@@ -77,6 +78,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "lightclay" => lightclay::HOOKS,
         "mentalherb" => mentalherb::HOOKS,
         "metronome" => metronome::HOOKS,
+        "mirrorherb" => mirrorherb::HOOKS,
         "muscleband" => categoryboosters::MUSCLE_BAND,
         "normalgem" => normalgem::HOOKS,
         "oranberry" => oranberry::HOOKS,

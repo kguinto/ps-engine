@@ -7,8 +7,8 @@
 //! change it. It fails if the ally has it already. The condition adds to its holder's
 //! critical-hit stage (`damage.rs`), and lasts while its holder is on the field.
 //!
-//! Showdown's condition also fails to start on a Pokémon with Focus Energy's, and Psych
-//! Up and Costar copy it; none of those are ported.
+//! Psych Up copies it, silently (`moves/psychup.rs`). Showdown's condition also fails to
+//! start on a Pokémon with Focus Energy's, and Costar copies it; neither is ported.
 //!
 //! In Champions the move has the sound flag, which will matter once Soundproof is
 //! ported: it keeps sound moves from landing, an ally's included.

@@ -83,6 +83,9 @@ impl BattleState {
             Change::AbilityState { pokemon, to, .. } => {
                 self.pokemon_mut(pokemon.id).set_ability_state(*to);
             }
+            Change::ItemState { pokemon, to, .. } => {
+                self.pokemon_mut(pokemon.id).set_item_state(*to);
+            }
             Change::ItemUsedUp { pokemon, .. } | Change::ItemLost { pokemon, .. } => {
                 self.pokemon_mut(pokemon.id).lose_item();
             }

@@ -217,7 +217,12 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         allies: Vec::new(),
         source: None,
         added_secondaries: Vec::new(),
-        boosts: super::boosts(data),
+        // Clangorous Soul makes its own changes, in its code.
+        boosts: if super::clangoroussoul::is(id) {
+            Vec::new()
+        } else {
+            super::boosts(data)
+        },
     })
 }
 

@@ -12,15 +12,16 @@
 //! `TakeItem`, and checks such as Fling's for something to throw fail. Items that are
 //! read rather than used, as by Knock Off or Mega Evolution, work as usual.
 //!
-//! As it starts, Showdown also runs each active Pokémon's item's `onEnd`. In Champions
-//! only Mirror Herb has one, which forgets the stat changes it was about to copy; none
-//! can be waiting by the time a move is used, so it changes nothing. Persistent, which
-//! makes it last longer, isn't in Champions.
+//! As it starts, Showdown also runs the `onEnd` of the item of each Pokémon on the field
+//! that hasn't fainted, ignored or not. In Champions only Mirror Herb has one, which
+//! forgets the raises it was about to copy (`copied_boosts.rs`). Persistent, which makes
+//! it last longer, isn't in Champions.
 
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionKind, EffectState, MagicRoom, PseudoWeather};
+use crate::copied_boosts::ItemState;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind};
 
@@ -46,9 +47,24 @@ pub(super) const HOOKS: MoveHooks = MoveHooks {
             Arg::of(battle.pokemon_arg(user)),
         ];
         battle.add(LineKind::FieldStart, args);
+        end_items(battle);
         Ok(true)
     },
 };
+
+/// Runs the items' `onEnd` as it starts: Mirror Herb forgets what it noted.
+fn end_items(battle: &mut Battle<'_>) {
+    for (_, holder) in battle.state.active() {
+        let pokemon = battle.state.pokemon(holder);
+        if pokemon.hp() > 0
+            && pokemon
+                .item()
+                .is_some_and(|item| item.as_str() == "mirrorherb")
+        {
+            battle.update_item_state(holder, |state| *state = ItemState::NONE);
+        }
+    }
+}
 
 /// What the condition does beyond making items do nothing.
 pub(crate) const CONDITION: ConditionHooks = ConditionHooks {
