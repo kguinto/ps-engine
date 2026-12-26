@@ -207,6 +207,8 @@ fn land(battle: &mut Battle<'_>, slot: Position, state: FutureMove) -> Result<()
         source: None,
         bounced: None,
         boosts: Vec::new(),
+        tracks_target: data.tracks_target == Some(true),
+        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
     };
     battle.start_landing_move(source, id(), infiltrates);
     let name = Effect::Move(id()).name();

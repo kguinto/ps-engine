@@ -191,6 +191,7 @@ mod status_immunity;
 mod status_move;
 mod step;
 mod suppressed_abilities;
+mod swap_position;
 mod switch_in;
 mod switch_out;
 mod switch_request;

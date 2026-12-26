@@ -161,11 +161,12 @@ pub enum Change {
         /// Who, as it was before it left.
         pokemon: PokemonRef,
     },
-    /// A side's lineup was chosen at team preview.
+    /// A side's lineup was chosen at team preview, or two of its Pokémon on the field
+    /// swapped places, as Ally Switch makes them.
     Lineup {
         /// Whose.
         side: SideId,
-        /// The Pokémon it brought, by their place in the team, its leads first.
+        /// The Pokémon it brought, by their place in the team, those on the field first.
         lineup: Vec<u8>,
     },
     /// A Pokémon changed forme, as it does when it Mega Evolves. Its ability and recorded

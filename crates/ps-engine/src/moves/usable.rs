@@ -83,6 +83,13 @@ pub(crate) struct Usable {
     /// its data, which its own `onModifyMove` can change, as Growth's doubles them in sun
     /// (`moves/growth.rs`). A status move makes them as it hits (`status_move.rs`).
     pub boosts: Vec<(BoostStat, i8)>,
+    /// Whether it keeps its target, so nothing draws it elsewhere: Showdown's
+    /// `tracksTarget`, from its data, as Snipe Shot's, which Stalwart's `onModifyMove`
+    /// sets (`move_drawing.rs`).
+    pub tracks_target: bool,
+    /// Whether it gets past a substitute: its `bypasssub` flag, as sound moves have, which
+    /// Champions' Stalwart's `onModifyMove` sets (`moves/substitute.rs`).
+    pub bypasses_sub: bool,
 }
 
 /// Which types' immunities a move ignores: Showdown's `ignoreImmunity`.
@@ -242,6 +249,8 @@ pub(crate) fn usable(battle: &Battle<'_>, id: MoveId) -> Result<Usable, StepErro
         } else {
             super::boosts(data)
         },
+        tracks_target: data.tracks_target == Some(true),
+        bypasses_sub: data.flags.contains(&ps_data::MoveFlag::Bypasssub),
     })
 }
 

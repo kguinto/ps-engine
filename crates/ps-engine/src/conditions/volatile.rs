@@ -10,6 +10,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::AllySwitch;
 use super::Attract;
 use super::BanefulBunker;
 use super::Bounce;
@@ -31,6 +32,7 @@ use super::Flinch;
 use super::Fling;
 use super::Fly;
 use super::FocusEnergy;
+use super::FollowMe;
 use super::GastroAcid;
 use super::Gem;
 use super::HelpingHand;
@@ -46,6 +48,7 @@ use super::PartiallyTrapped;
 use super::PerishSong;
 use super::PhantomForce;
 use super::Protect;
+use super::RagePowder;
 use super::SpikyShield;
 use super::Stall;
 #[cfg(doc)]
@@ -69,6 +72,7 @@ use super::partiallytrapped;
 use super::stall;
 use super::trapped;
 use crate::effects::Hooks;
+use crate::moves::allyswitch;
 use crate::moves::attract;
 use crate::moves::banefulbunker;
 use crate::moves::charge;
@@ -80,6 +84,7 @@ use crate::moves::encore;
 use crate::moves::endure;
 use crate::moves::fling;
 use crate::moves::focusenergy;
+use crate::moves::followme;
 use crate::moves::gastroacid;
 use crate::moves::helpinghand;
 use crate::moves::imprison;
@@ -101,6 +106,8 @@ use crate::{effects, recharge, semi_invulnerable, two_turn};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
 pub enum Volatile {
+    /// It used Ally Switch, and notes the odds against the next use in a row working.
+    AllySwitch(AllySwitch),
     /// It's infatuated, and may not move for love of the Pokémon that infatuated it.
     Attract(Attract),
     /// It used Baneful Bunker: moves that Protect blocks don't reach it this turn, and
@@ -137,6 +144,8 @@ pub enum Volatile {
     FlashFire(FlashFire),
     /// It's throwing its item with Fling, which it loses once the move has hit.
     Fling(Fling),
+    /// It used Follow Me, and draws foes' moves to itself this turn.
+    FollowMe(FollowMe),
     /// It flinched, and can't move this turn.
     Flinch(Flinch),
     /// It's in the air in the middle of Fly, and most moves miss it.
@@ -187,6 +196,9 @@ pub enum Volatile {
     SolarBlade(Charging),
     /// It used Protect, and moves that Protect blocks don't reach it this turn.
     Protect(Protect),
+    /// It used Rage Powder, and draws foes' moves to itself this turn, unless they're
+    /// immune to powder.
+    RagePowder(RagePowder),
     /// It used Spiky Shield: moves that Protect blocks don't reach it this turn, and one
     /// that touches it hurts its user.
     SpikyShield(SpikyShield),
@@ -288,6 +300,8 @@ impl Volatile {
             Self::Fling(_) => &fling::CONDITION,
             Self::Flinch(_) => &flinch::HOOKS,
             Self::FocusEnergy(_) => &focusenergy::CONDITION,
+            Self::FollowMe(_) | Self::RagePowder(_) => &followme::CONDITION,
+            Self::AllySwitch(_) => &allyswitch::CONDITION,
             Self::GastroAcid(_) => &gastroacid::CONDITION,
             Self::Gem(_) => &gem::HOOKS,
             Self::HelpingHand(_) => &helpinghand::CONDITION,

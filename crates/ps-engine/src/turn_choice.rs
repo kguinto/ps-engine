@@ -318,6 +318,7 @@ fn read_slot(
         mega,
         moved_up: None,
         quashed: false,
+        original_target: None,
     })
 }
 
@@ -366,6 +367,7 @@ fn struggle(user: PokemonId) -> MoveAction {
         mega: false,
         moved_up: None,
         quashed: false,
+        original_target: None,
     }
 }
 
@@ -396,6 +398,7 @@ fn read_locked(
             mega: false,
             moved_up: None,
             quashed: false,
+            original_target: None,
         }),
         SlotChoice::Switch(_) => unreachable!("switches are read by `read_switch`"),
         SlotChoice::Pass => Err(invalid("it can't pass while it can act".to_owned())),
