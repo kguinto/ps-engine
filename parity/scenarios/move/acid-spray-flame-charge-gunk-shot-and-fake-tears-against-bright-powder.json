@@ -1,0 +1,174 @@
+{
+  "about": "Against Bright Powder and Double Team, Acid Spray, Flame Charge, Gunk Shot and Fake Tears each miss at least once. Acid Spray always lowers Special Defense by two stages and Flame Charge always raises its user's Speed; Gunk Shot's 30% chance to poison goes each way. The three attacks roll for a critical hit both ways, with Super Luck and a Scope Lens",
+  "subjects": [
+    "move:acidspray",
+    "move:flamecharge",
+    "move:gunkshot",
+    "move:faketears"
+  ],
+  "expect": [
+    "|move|p1a: Salazzle|Acid Spray|p2a: Swampert|[miss]",
+    "|move|p1a: Salazzle|Flame Charge|p2a: Swampert|[miss]",
+    "|move|p1a: Salazzle|Gunk Shot|p2a: Swampert|[miss]",
+    "|move|p1a: Salazzle|Fake Tears|p2a: Swampert|[miss]",
+    "|-status|p2a: Swampert|psn",
+    "|move|p1a: Salazzle|Acid Spray|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Salazzle|Acid Spray|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|move|p1a: Salazzle|Flame Charge|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Salazzle|Flame Charge|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2",
+    "|move|p1a: Salazzle|Gunk Shot|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|-crit|p2a: Swampert",
+    "|move|p1a: Salazzle|Gunk Shot|p2a: Swampert\n|-resisted|p2a: Swampert|1\n|split|p2"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000004",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "salazzle",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": "scopelens",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "acidspray",
+            "flamecharge",
+            "gunkshot",
+            "faketears"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "swampert",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "brightpowder",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "doubleteam",
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 4"
+    },
+    {
+      "p1": "move 3",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 4",
+      "p2": "move 3"
+    }
+  ]
+}

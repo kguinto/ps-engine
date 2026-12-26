@@ -1,0 +1,144 @@
+{
+  "about": "Crabhammer (95% accuracy) and Cross Poison have a higher critical-hit ratio, which with Super Luck makes it one in two, so each rolls for a critical hit both ways. Crabhammer misses at least once, and Cross Poison's 10% chance to poison goes each way",
+  "subjects": [
+    "move:crabhammer",
+    "move:crosspoison"
+  ],
+  "expect": [
+    "|move|p1a: Gliscor|Crabhammer|p2a: Goodra|[miss]",
+    "|-status|p2a: Goodra|psn",
+    "|move|p1a: Gliscor|Cross Poison|p2a: Goodra\n|-crit|p2a: Goodra",
+    "|move|p1a: Gliscor|Cross Poison|p2a: Goodra\n|split|p2",
+    "|move|p1a: Gliscor|Crabhammer|p2a: Goodra\n|-resisted|p2a: Goodra|1\n|-crit|p2a: Goodra",
+    "|move|p1a: Gliscor|Crabhammer|p2a: Goodra\n|-resisted|p2a: Goodra|1\n|split|p2"
+  ],
+  "regulation": "M-D",
+  "game_type": "singles",
+  "patch": null,
+  "seed": "sodium,00000000000000000000000000000003",
+  "players": [
+    {
+      "name": "Red",
+      "team": [
+        {
+          "nickname": null,
+          "species": "gliscor",
+          "gender": "M",
+          "shiny": false,
+          "ability": "superluck",
+          "item": null,
+          "nature": "serious",
+          "stat_points": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "spa": 0,
+            "spd": 0,
+            "spe": 0
+          },
+          "moves": [
+            "crabhammer",
+            "crosspoison"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blue",
+      "team": [
+        {
+          "nickname": null,
+          "species": "goodra",
+          "gender": "M",
+          "shiny": false,
+          "ability": "honeygather",
+          "item": "leftovers",
+          "nature": "serious",
+          "stat_points": {
+            "hp": 32,
+            "atk": 0,
+            "def": 32,
+            "spa": 0,
+            "spd": 32,
+            "spe": 0
+          },
+          "moves": [
+            "recover",
+            "slackoff",
+            "roost"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": [
+    {
+      "p1": "team 1",
+      "p2": "team 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 1"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 2"
+    },
+    {
+      "p1": "move 1",
+      "p2": "move 3"
+    },
+    {
+      "p1": "move 2",
+      "p2": "move 1"
+    }
+  ]
+}
