@@ -11,7 +11,7 @@ use ps_data::SelfSwitch;
 use super::lifecycle::At;
 use super::{ConditionKind, EffectState, StartOrder, Volatile, Writer};
 use crate::battle::Battle;
-use crate::moves::gastroacid;
+use crate::moves::{gastroacid, powertrick};
 use crate::trace::{Bearer, ConditionChange};
 use crate::{Effect, Handler, MoveId, PokemonId};
 
@@ -21,7 +21,7 @@ impl Battle<'_> {
     /// condition on it that can be passed on, or Shed Tail's substitute alone. The copies
     /// go in the order the originals started, and aren't numbered. Showdown then runs
     /// each copy's `Copy` handler, which of the conditions in Champions only Gastro Acid
-    /// has (`moves/gastroacid.rs`).
+    /// (`moves/gastroacid.rs`) and Power Trick (`moves/powertrick.rs`) have.
     pub(crate) fn copy_volatiles(&mut self, from: PokemonId, to: PokemonId, passed: SelfSwitch) {
         let shed_tail = passed == SelfSwitch::ShedTail;
         if !shed_tail {
@@ -47,17 +47,22 @@ impl Battle<'_> {
                 ..state.clone()
             })
             .collect();
-        let mut gastro_acid = false;
+        let ids: Vec<&'static str> = copies.iter().map(|copy| copy.condition.id()).collect();
         for copy in copies {
             let id = copy.condition.id();
-            gastro_acid |= id == "gastroacid";
             self.state.volatiles_mut(to, Writer::new()).push(copy);
             self.trace_condition(At::Volatile(to, id), ConditionChange::Copied);
         }
-        if gastro_acid {
-            let effect = Effect::Move(MoveId::new("gastroacid").expect("a move"));
+        // Then each copy's `Copy` handler, in the same order.
+        for id in ids {
+            let on_copy: fn(&mut Battle<'_>, PokemonId) = match id {
+                "gastroacid" => gastroacid::copied,
+                powertrick::ID => powertrick::swap,
+                _ => continue,
+            };
+            let effect = Effect::Move(MoveId::new(id).expect("a move"));
             self.trace_handler(effect, Bearer::Pokemon(to), Handler::Copy);
-            gastroacid::copied(self, to);
+            on_copy(self, to);
         }
     }
 }

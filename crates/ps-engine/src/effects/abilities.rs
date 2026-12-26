@@ -217,6 +217,7 @@ mod thickfat;
 mod torrent;
 mod toughclaws;
 mod toxicboost;
+mod toxicdebris;
 mod trace;
 mod transistor;
 mod turboblaze;
@@ -461,6 +462,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "torrent" => torrent::HOOKS,
         "toughclaws" => toughclaws::HOOKS,
         "toxicboost" => toxicboost::HOOKS,
+        "toxicdebris" => toxicdebris::HOOKS,
         "trace" => trace::HOOKS,
         "transistor" => transistor::HOOKS,
         "turboblaze" => turboblaze::HOOKS,

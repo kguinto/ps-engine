@@ -66,6 +66,10 @@ pub(crate) struct Battle<'a> {
     /// The move being used, whose user's Mold Breaker may make others' abilities do
     /// nothing (`broken_abilities.rs`).
     pub active_move: Option<ActiveMove>,
+    /// Whom the attack being used reached, once the steps of a hit are done: Showdown's
+    /// `hitTargets`, which Sparkling Aria's `onAfterMove` reads
+    /// (`moves/sparklingaria.rs`). `None` until an attack gets that far in the action.
+    pub hit_targets: Option<Vec<PokemonId>>,
 }
 
 impl<'a> Battle<'a> {
@@ -98,6 +102,7 @@ impl<'a> Battle<'a> {
             switching_out: Vec::new(),
             recorder: Recorder::new(trace),
             active_move: None,
+            hit_targets: None,
         }
     }
 

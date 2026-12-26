@@ -5,12 +5,12 @@
 
 use super::{
     AllySwitch, AquaRing, Attract, BanefulBunker, Bounce, Charge, ChillyReception, ChoiceLock,
-    Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer, Encore, Endure, FlashFire,
-    Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe, GastroAcid, Gem, HealBlock, HelpingHand,
-    Imprison, Ingrain, KingsShield, LeechSeed, LockOn, LockedMove, MagnetRise, Metronome,
-    MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, Protect, RagePowder, Roost,
-    SmackDown, SpikyShield, Stall, Stockpile, Substitute, Taunt, ThroatChop, Torment, Trapped,
-    Trapper, TwoTurnMove, Unburden, Uproar, Yawn, metronome,
+    Confusion, Curse, DestinyBond, Dig, Disable, Dive, DragonCheer, Electrify, Encore, Endure,
+    FlashFire, Flinch, Fling, Fly, FocusEnergy, FocusPunch, FollowMe, GastroAcid, Gem, HealBlock,
+    HelpingHand, Imprison, Ingrain, KingsShield, LeechSeed, LockOn, LockedMove, MagnetRise,
+    Metronome, MustRecharge, PartiallyTrapped, PerishSong, PhantomForce, PowerTrick, Protect,
+    RagePowder, Roost, SmackDown, SparklingAria, SpikyShield, Stall, Stockpile, Substitute, Taunt,
+    ThroatChop, Torment, Trapped, Trapper, TwoTurnMove, Unburden, Uproar, Yawn, metronome,
 };
 use super::{ConditionKind, ConditionState, Volatile};
 use crate::{AbilityId, ConditionId, Effect, MoveId};
@@ -35,6 +35,7 @@ impl ConditionKind for Volatile {
             Self::Disable(_) => "disable",
             Self::DragonCheer(_) => "dragoncheer",
             Self::ElectroShot(_) => "electroshot",
+            Self::Electrify(_) => "electrify",
             Self::Encore(_) => "encore",
             Self::Endure(_) => "endure",
             Self::FlashFire(_) => "flashfire",
@@ -65,10 +66,12 @@ impl ConditionKind for Volatile {
             Self::SkyAttack(_) => "skyattack",
             Self::SolarBeam(_) => "solarbeam",
             Self::SolarBlade(_) => "solarblade",
+            Self::PowerTrick(_) => "powertrick",
             Self::Protect(_) => "protect",
             Self::RagePowder(_) => "ragepowder",
             Self::Roost(_) => "roost",
             Self::SmackDown(_) => "smackdown",
+            Self::SparklingAria(_) => "sparklingaria",
             Self::SpikyShield(_) => "spikyshield",
             Self::Stall(_) => "stall",
             Self::Stockpile(_) => "stockpile",
@@ -119,6 +122,7 @@ impl ConditionKind for Volatile {
             | Self::Dive(_)
             | Self::DragonCheer(_)
             | Self::ElectroShot(_)
+            | Self::Electrify(_)
             | Self::Encore(_)
             | Self::Endure(_)
             | Self::Fling(_)
@@ -138,12 +142,14 @@ impl ConditionKind for Volatile {
             | Self::MirrorCoat(_)
             | Self::PerishSong(_)
             | Self::PhantomForce(_)
+            | Self::PowerTrick(_)
             | Self::Protect(_)
             | Self::RagePowder(_)
             | Self::Roost(_)
             | Self::SpikyShield(_)
             | Self::SkyAttack(_)
             | Self::SmackDown(_)
+            | Self::SparklingAria(_)
             | Self::SolarBeam(_)
             | Self::SolarBlade(_)
             | Self::Stockpile(_)
@@ -206,6 +212,7 @@ states!(
     Disable,
     Dive,
     DragonCheer,
+    Electrify,
     Encore,
     Endure,
     FlashFire,
@@ -230,10 +237,12 @@ states!(
     PartiallyTrapped,
     PerishSong,
     PhantomForce,
+    PowerTrick,
     Protect,
     RagePowder,
     Roost,
     SmackDown,
+    SparklingAria,
     SpikyShield,
     Stall,
     Substitute,

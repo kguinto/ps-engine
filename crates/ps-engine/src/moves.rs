@@ -84,6 +84,7 @@ mod doodle;
 pub(crate) mod dragoncheer;
 mod dragonenergy;
 mod eeriespell;
+pub(crate) mod electrify;
 mod electroball;
 pub(crate) mod encore;
 mod endeavor;
@@ -147,6 +148,7 @@ mod payback;
 pub(crate) mod perishsong;
 mod pollenpuff;
 mod poltergeist;
+pub(crate) mod powertrick;
 pub(crate) mod protect;
 mod psychup;
 mod quash;
@@ -176,6 +178,7 @@ pub(crate) mod smackdown;
 mod snore;
 mod soak;
 mod solarbeam;
+pub(crate) mod sparklingaria;
 pub(crate) mod spikes;
 pub(crate) mod spikyshield;
 mod spite;
@@ -271,6 +274,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "defog" => defog::HOOKS,
         "destinybond" => destinybond::HOOKS,
         "disable" => disable::HOOKS,
+        "electrify" => electrify::HOOKS,
         "encore" => encore::HOOKS,
         "doodle" => doodle::HOOKS,
         "dragoncheer" => dragoncheer::HOOKS,
@@ -309,6 +313,7 @@ fn hooks(id: MoveId) -> Option<MoveHooks> {
         "painsplit" => painsplit::HOOKS,
         "partingshot" => partingshot::HOOKS,
         "perishsong" => perishsong::HOOKS,
+        "powertrick" => powertrick::HOOKS,
         "detect" | "protect" => protect::HOOKS,
         "recycle" => recycle::HOOKS,
         "reflect" => reflect::HOOKS,

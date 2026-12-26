@@ -62,6 +62,7 @@ impl Battle<'_> {
     /// Starts `id` being used by `user`, which ignores others' breakable abilities if
     /// its user has Mold Breaker, Teravolt or Turboblaze.
     pub(crate) fn start_active_move(&mut self, user: PokemonId, id: MoveId) {
+        self.hit_targets = None;
         let ability = self.state.pokemon(user).ability().as_str();
         let ignores_abilities = BREAKERS.contains(&ability);
         self.active_move = Some(ActiveMove {

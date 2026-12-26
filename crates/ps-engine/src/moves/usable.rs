@@ -337,7 +337,8 @@ fn side_effects_ported(data: &Move, self_coded: bool) -> bool {
                 may_flinch
                     && (volatile == "flinch"
                         || volatile == "confusion"
-                        || volatile == crate::conditions::healblock::ID)
+                        || volatile == crate::conditions::healblock::ID
+                        || volatile == super::sparklingaria::ID)
             })
             && effect.self_.as_ref().is_none_or(|own| {
                 own.handlers.is_none()

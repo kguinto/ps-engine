@@ -205,10 +205,10 @@ pub(super) fn attack_hooks(id: MoveId) -> Option<AttackHooks> {
         "watershuriken" => super::watershuriken::HOOKS,
         "weatherball" => super::weatherball::HOOKS,
         // Moves whose only code is their own handler for an event (`events`), such as
-        // `BasePower`, `Effectiveness` or `AfterMoveSecondarySelf`.
+        // `BasePower`, `Effectiveness`, `AfterMove` or `AfterMoveSecondarySelf`.
         "barbbarrage" | "expandingforce" | "facade" | "fellstinger" | "ficklebeam"
         | "flyingpress" | "freezedry" | "gravapple" | "grassyglide" | "lashout"
-        | "mistyexplosion" | "venoshock" => AttackHooks::NONE,
+        | "mistyexplosion" | "sparklingaria" | "venoshock" => AttackHooks::NONE,
         _ => return None,
     })
 }
