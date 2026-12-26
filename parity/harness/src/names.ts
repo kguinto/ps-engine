@@ -11,7 +11,9 @@
 // "t3:p2a:sitrusberry:try-eat-item:effect-order", and those that may change how much a
 // Pokémon is healed, after it and what heals it: "t3:p1a:drain:try-heal:effect-order".
 // Those that check whether a move can be used, as Damp does, are named after the use:
-// "t3:p1a:explosion:try-move:effect-order", and those that may stop it before it's used,
+// "t3:p1a:explosion:try-move:effect-order", as are those that react as a move aimed at a
+// side is about to act, as Soundproof does to Heal Bell:
+// "t3:p1a:healbell:try-hit-side:effect-order", and those that may stop it before it's used,
 // as a foe's Imprison does, after the use it would be:
 // "t3:p1a:nastyplot:before-move:effect-order". Those that may stop a status or condition
 // starting on a Pokémon are named after it and what would start:
@@ -458,6 +460,9 @@ export class Names {
         } else if (event === 'TryMove' && use) {
           // Named after the use, which was counted as it started, as the engine counts it.
           name = `${use.name}:try-move:effect-order`;
+        } else if (event === 'TryHitSide' && use) {
+          // Named after the use, as for TryMove.
+          name = `${use.name}:try-hit-side:effect-order`;
         } else if (event === 'AfterMoveSecondary' && use) {
           // Once an attack's hits are done, named after the use, as for TryMove.
           name = `${use.name}:after-move-secondary:effect-order`;
@@ -569,12 +574,13 @@ export class Names {
         // The engine settles these by effect, as one Pokémon can have several in the list.
         const question = name.slice(name.lastIndexOf(':') + 1);
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
-        // and the engine's event runner settles TryEatItem's, TryHeal's, BeforeMove's, MoveAborted's,
-        // AfterMove's, AfterMoveSecondary's, AfterUseItem's, SetStatus's, TryAddVolatile's,
-        // TryBoost's and AfterBoost's by effect as well.
+        // and the engine's event runner settles TryEatItem's, TryHeal's, TryHitSide's,
+        // BeforeMove's, MoveAborted's, AfterMove's, AfterMoveSecondary's, AfterUseItem's,
+        // SetStatus's, TryAddVolatile's, TryBoost's and AfterBoost's by effect as well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
+          name.endsWith(':try-hit-side:effect-order') ||
           name.endsWith(':before-move:effect-order') ||
           name.endsWith(':move-aborted:effect-order') ||
           name.endsWith(':after-move:effect-order') ||

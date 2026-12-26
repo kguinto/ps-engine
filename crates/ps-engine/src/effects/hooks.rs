@@ -63,6 +63,10 @@ pub(crate) struct Hooks {
     /// Anyone is about to use a move, once the log says it was used: Showdown's
     /// `onAnyTryMove`, as Damp has, run by the event runner (`try_move.rs`).
     pub any_try_move: Option<crate::try_move::TryMove>,
+    /// A foe of its holder is about to use a move, once the log says it was used:
+    /// Showdown's `onFoeTryMove`, as Armor Tail has, run by the event runner
+    /// (`try_move.rs`).
+    pub foe_try_move: Option<crate::try_move::TryMove>,
     /// A move is aimed at its holder, once the log says it was used: Showdown's
     /// `onDeductPP`, run by the event runner (`pp.rs`), which may take more PP.
     pub deduct_pp: Option<crate::pp::DeductPp>,
@@ -217,6 +221,10 @@ pub(crate) struct Hooks {
     /// Showdown's `onTryHit`, before type immunity, run by the event runner
     /// (`try_hit.rs`).
     pub try_hit: Option<crate::try_hit::TryHit>,
+    /// A move aimed at a side or a team is about to act, and the first Pokémon it's aimed at
+    /// is its holder or an ally: Showdown's `onAllyTryHitSide`, run by the event runner
+    /// (`try_hit_side.rs`), as Soundproof answers Heal Bell.
+    pub ally_try_hit_side: Option<crate::try_hit_side::AllyTryHitSide>,
     /// The stats of its holder or a Pokémon beside it are about to change: Showdown's
     /// `onAllyTryBoost`. Called with the holder; the attempt names whose stats change.
     pub ally_try_boost: Option<TryBoost>,
@@ -372,6 +380,7 @@ impl Hooks {
         move_aborted: None,
         try_move: None,
         any_try_move: None,
+        foe_try_move: None,
         deduct_pp: None,
         update: None,
         residual: None,
@@ -426,6 +435,7 @@ impl Hooks {
         modify_secondaries: None,
         source_modify_secondaries: None,
         try_hit: None,
+        ally_try_hit_side: None,
         ally_try_boost: None,
         redirect: None,
         after_use_item: None,

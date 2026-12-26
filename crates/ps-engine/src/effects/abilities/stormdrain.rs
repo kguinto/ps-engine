@@ -3,8 +3,8 @@
 //! or it's immune if that can't go higher.
 //!
 //! Drawing a move is Showdown's `onAnyRedirectTarget` (`targets.rs`); taking it is its
-//! `onTryHit`, before type immunity (`try_hit.rs`). Mold Breaker would ignore it, but
-//! isn't ported.
+//! `onTryHit`, before type immunity (`try_hit.rs`). Mold Breaker's moves ignore
+//! both (`broken_abilities.rs`).
 
 use crate::TypeName;
 use crate::effects::Hooks;

@@ -6,7 +6,7 @@
 //! the status, plain poison for toxic, and as a sandstorm is about to hurt a Pokémon
 //! (`spreadDamage`, `conditions/weather.rs`), with the weather, and as Effect Spore is
 //! about to act on an attacker (`effects/abilities/effectspore.rs`), with powder, which
-//! no ported effect makes anyone immune to: Overcoat would. The types' immunity,
+//! Overcoat makes its holder immune to. The types' immunity,
 //! which Showdown checks first, stays with each caller (`type_chart.rs`), and only if
 //! the Pokémon's types don't make it immune is the event asked. Its handlers
 //! (Showdown's `onImmunity`) come from the Pokémon's own effects, its side's conditions

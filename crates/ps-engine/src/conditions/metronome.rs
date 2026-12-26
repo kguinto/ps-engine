@@ -64,6 +64,7 @@ fn try_move(
     battle: &mut Battle<'_>,
     _: Bearer,
     user: PokemonId,
+    _: Option<PokemonId>,
     usable: &Usable,
 ) -> Result<bool, StepError> {
     let pokemon = battle.state.pokemon(user);

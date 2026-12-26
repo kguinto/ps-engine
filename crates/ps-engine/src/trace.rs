@@ -239,6 +239,9 @@ pub enum Handler {
     AnyAfterMega,
     /// Anyone is about to use a move, after its `move` line: `onAnyTryMove`.
     AnyTryMove,
+    /// A foe of the effect's holder is about to use a move, after its `move` line:
+    /// `onFoeTryMove`.
+    FoeTryMove,
     /// The effect's holder used a move: `onAfterMove`.
     AfterMove,
     /// The end of the turn: `onResidual`.
@@ -249,6 +252,9 @@ pub enum Handler {
     SideResidual,
     /// A move checks whether it can hit: `onTryHit`.
     TryHit,
+    /// A move aimed at a side or a team checks whether it can act there, which the
+    /// effect's holder or an ally is the first aimed at: `onAllyTryHitSide`.
+    AllyTryHitSide,
     /// A move is about to be used, after its `move` line: `onTryMove`, the move's own or
     /// its user's effects'.
     TryMove,
@@ -485,6 +491,7 @@ impl Handler {
             Self::AnyAfterMove => "onAnyAfterMove",
             Self::AnyAfterMega => "onAnyAfterMega",
             Self::AnyTryMove => "onAnyTryMove",
+            Self::FoeTryMove => "onFoeTryMove",
             Self::TryMove => "onTryMove",
             Self::MoveAborted => "onMoveAborted",
             Self::DeductPp => "onDeductPP",
@@ -496,6 +503,7 @@ impl Handler {
             Self::FieldResidual => "onFieldResidual",
             Self::SideResidual => "onSideResidual",
             Self::TryHit => "onTryHit",
+            Self::AllyTryHitSide => "onAllyTryHitSide",
             Self::Hit => "onHit",
             Self::DamagingHit => "onDamagingHit",
             Self::SourceDamagingHit => "onSourceDamagingHit",

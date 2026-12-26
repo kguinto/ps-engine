@@ -12,6 +12,7 @@ mod aftermath;
 mod analytic;
 mod angerpoint;
 mod anticipation;
+mod armortail;
 mod aromaveil;
 mod auraguard;
 mod battlearmor;
@@ -19,6 +20,7 @@ mod battlebond;
 mod berserk;
 mod bigpecks;
 mod blaze;
+mod bulletproof;
 mod cheekpouch;
 mod chlorophyll;
 mod clearbody;
@@ -42,6 +44,7 @@ mod dragonsmaw;
 mod drizzle;
 mod drought;
 mod dryskin;
+mod eartheater;
 mod eelevate;
 mod effectspore;
 mod electricsurge;
@@ -58,6 +61,7 @@ mod forewarn;
 mod friendguard;
 mod frisk;
 mod furcoat;
+mod goodasgold;
 mod gooey;
 mod grasspelt;
 mod grassysurge;
@@ -105,6 +109,8 @@ mod mirrorarmor;
 mod modifier_checks;
 mod moldbreaker;
 mod moody;
+mod motordrive;
+mod move_guard;
 mod moxie;
 mod multiscale;
 mod mummy;
@@ -114,6 +120,7 @@ mod normal_type_change;
 mod oblivious;
 mod one_status;
 mod opportunist;
+mod overcoat;
 mod overgrow;
 mod owntempo;
 mod parentalbond;
@@ -126,11 +133,13 @@ mod poisonpoint;
 mod poisontouch;
 mod prankster;
 mod pressure;
+mod priority_guard;
 mod protean;
 mod psychicsurge;
 mod punkrock;
 mod purepower;
 mod purifyingsalt;
+mod queenlymajesty;
 mod quickfeet;
 mod raindish;
 mod raise_when_hit;
@@ -148,6 +157,7 @@ mod sandrush;
 mod sandspit;
 mod sandstream;
 mod sandveil;
+mod sapsipper;
 mod scrappy;
 mod screencleaner;
 mod seedsower;
@@ -166,6 +176,7 @@ mod snowcloak;
 mod snowwarning;
 mod solarpower;
 mod solidrock;
+mod soundproof;
 mod specialorder;
 mod speedboost;
 mod spicyspray;
@@ -194,6 +205,7 @@ mod symbiosis;
 mod synchronize;
 mod tangledfeet;
 mod technician;
+mod telepathy;
 mod teravolt;
 mod thermalexchange;
 mod thickfat;
@@ -209,6 +221,7 @@ mod unnerve;
 mod vitalspirit;
 mod voltabsorb;
 mod wanderingspirit;
+mod waterabsorb;
 mod waterbubble;
 mod watercompaction;
 mod waterveil;
@@ -223,8 +236,10 @@ pub(crate) use sheerforce::drops_side_effects;
 pub use unburden::Unburden;
 pub(crate) use unburden::{CONDITION as UNBURDEN_CONDITION, EVENTS as UNBURDEN_EVENTS};
 
-use absorb::{absorb, raise_special_attack};
+use absorb::{absorb, heal_quarter, raise_attack, raise_special_attack, raise_speed};
 use modifier_checks::{PINCH_PRIORITY, flagged, pinch, plus_or_minus, sunny};
+use move_guard::keep_off;
+use priority_guard::guard;
 use raise_when_hit::raise_when_hit;
 
 use super::Hooks;
@@ -242,6 +257,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "analytic" => analytic::HOOKS,
         "angerpoint" => angerpoint::HOOKS,
         "anticipation" => anticipation::HOOKS,
+        "armortail" => armortail::HOOKS,
         "aromaveil" => aromaveil::HOOKS,
         "auraguard" => auraguard::HOOKS,
         "battlearmor" => battlearmor::HOOKS,
@@ -249,6 +265,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "berserk" => berserk::HOOKS,
         "bigpecks" => bigpecks::HOOKS,
         "blaze" => blaze::HOOKS,
+        "bulletproof" => bulletproof::HOOKS,
         "cheekpouch" => cheekpouch::HOOKS,
         "chlorophyll" => chlorophyll::HOOKS,
         "clearbody" => clearbody::HOOKS,
@@ -271,6 +288,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "drizzle" => drizzle::HOOKS,
         "drought" => drought::HOOKS,
         "dryskin" => dryskin::HOOKS,
+        "eartheater" => eartheater::HOOKS,
         "eelevate" => eelevate::HOOKS,
         "effectspore" => effectspore::HOOKS,
         "electricsurge" => electricsurge::HOOKS,
@@ -287,6 +305,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "friendguard" => friendguard::HOOKS,
         "frisk" => frisk::HOOKS,
         "furcoat" => furcoat::HOOKS,
+        "goodasgold" => goodasgold::HOOKS,
         "gooey" => gooey::HOOKS,
         "grasspelt" => grasspelt::HOOKS,
         "grassysurge" => grassysurge::HOOKS,
@@ -334,6 +353,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "mirrorarmor" => mirrorarmor::HOOKS,
         "moldbreaker" => moldbreaker::HOOKS,
         "moody" => moody::HOOKS,
+        "motordrive" => motordrive::HOOKS,
         "moxie" => moxie::HOOKS,
         "multiscale" => multiscale::HOOKS,
         "naturalcure" => naturalcure::HOOKS,
@@ -341,6 +361,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "noguard" => noguard::HOOKS,
         "oblivious" => oblivious::HOOKS,
         "opportunist" => opportunist::HOOKS,
+        "overcoat" => overcoat::HOOKS,
         "overgrow" => overgrow::HOOKS,
         "owntempo" => owntempo::HOOKS,
         "parentalbond" => parentalbond::HOOKS,
@@ -358,6 +379,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "punkrock" => punkrock::HOOKS,
         "purepower" => purepower::HOOKS,
         "purifyingsalt" => purifyingsalt::HOOKS,
+        "queenlymajesty" => queenlymajesty::HOOKS,
         "quickfeet" => quickfeet::HOOKS,
         "raindish" => raindish::HOOKS,
         "rattled" => rattled::HOOKS,
@@ -374,6 +396,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "sandspit" => sandspit::HOOKS,
         "sandstream" => sandstream::HOOKS,
         "sandveil" => sandveil::HOOKS,
+        "sapsipper" => sapsipper::HOOKS,
         "scrappy" => scrappy::HOOKS,
         "screencleaner" => screencleaner::HOOKS,
         "seedsower" => seedsower::HOOKS,
@@ -392,6 +415,7 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "snowwarning" => snowwarning::HOOKS,
         "solarpower" => solarpower::HOOKS,
         "solidrock" => solidrock::HOOKS,
+        "soundproof" => soundproof::HOOKS,
         "specialorder" => specialorder::HOOKS,
         "speedboost" => speedboost::HOOKS,
         "spicyspray" => spicyspray::HOOKS,
@@ -399,6 +423,8 @@ pub(super) fn hooks(id: &str) -> Option<Hooks> {
         "stall" => stall::HOOKS,
         "stamina" => stamina::HOOKS,
         "stancechange" => stancechange::HOOKS,
+        "telepathy" => telepathy::HOOKS,
+        "waterabsorb" => waterabsorb::HOOKS,
         "static" => r#static::HOOKS,
         "steadfast" => steadfast::HOOKS,
         "steelyspirit" => steelyspirit::HOOKS,
