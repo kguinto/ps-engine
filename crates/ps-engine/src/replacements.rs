@@ -109,7 +109,11 @@ pub(crate) fn play(
         .iter()
         .map(|id| (*id, battle.state.pokemon(*id).hp()))
         .collect();
+    // With nothing left of the turn, Showdown's queue is empty once their `runSwitch`
+    // actions are taken from it.
+    battle.nothing_queued = rest.as_ref().is_none_or(|rest| rest.turn_ended);
     switch_in::run(battle, &entering)?;
+    battle.nothing_queued = false;
     if battle.state.ended() {
         return Ok(());
     }

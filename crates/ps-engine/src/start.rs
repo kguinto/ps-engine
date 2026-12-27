@@ -132,6 +132,9 @@ pub(crate) fn begin(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), St
             send_out::come_in(battle, id, send_out::Entry::Switch)?;
         }
     }
+    // Showdown's queue is empty once the leads' `runSwitch` actions are taken from it.
+    battle.nothing_queued = true;
     switch_in::run(battle, &leads)?;
+    battle.nothing_queued = false;
     next_turn::begin(battle)
 }

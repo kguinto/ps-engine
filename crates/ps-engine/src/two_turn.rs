@@ -277,7 +277,8 @@ pub(crate) fn aimed_at(pokemon: &Pokemon) -> Option<Position> {
 
 /// Brings a Pokémon down from Fly or Bounce, as Gravity does as it starts and Smack
 /// Down does as it hits (`moves/smackdown.rs`): both conditions go, and its move this
-/// turn is canceled if it hasn't moved yet. Says whether it was up.
+/// turn is canceled if it hasn't moved yet, only the first if it has two to come, as
+/// Showdown's `cancelMove` does. Says whether it was up.
 pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
     let volatiles = battle.state.pokemon(pokemon).volatiles();
     let up = if volatiles.get::<Bounce>().is_some() {
@@ -288,8 +289,11 @@ pub(crate) fn bring_down(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
         return false;
     };
     battle.remove_condition(At::Volatile(pokemon, up));
-    // Showdown's `queue.cancelMove`: `turn.rs` drops the move of whoever isn't pending.
-    battle.pending.retain(|id| *id != pokemon);
+    // Showdown's `queue.cancelMove`, which cancels only the first of its moves still to
+    // come: `turn.rs` drops it once it's no longer pending.
+    if let Some(place) = battle.pending.iter().position(|id| *id == pokemon) {
+        battle.pending.remove(place);
+    }
     battle.remove_condition(At::Volatile(pokemon, ID));
     true
 }
