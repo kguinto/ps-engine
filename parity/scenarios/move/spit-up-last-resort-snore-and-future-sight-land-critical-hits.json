@@ -1,5 +1,5 @@
 {
-  "about": "With Focus Energy and Super Luck, Spit Up after Stockpile, Last Resort once its user has used its other moves, Snore while its user is asleep from Spore, and Future Sight two turns later each land a critical hit, and Snore's target doesn't flinch",
+  "about": "With Focus Energy and Super Luck, Spit Up after Stockpile, Last Resort once its user has used its other moves, Snore while its user is asleep from Yawn, and Future Sight two turns later each land a critical hit, and Snore's target doesn't flinch",
   "subjects": [
     "move:futuresight",
     "move:lastresort",
@@ -81,7 +81,7 @@
             "spe": 0
           },
           "moves": [
-            "spore",
+            "yawn",
             "recover",
             "slackoff",
             "roost"
@@ -107,7 +107,7 @@
             "recover",
             "slackoff",
             "roost",
-            "softboiled"
+            "milkdrink"
           ]
         }
       ]
@@ -120,11 +120,11 @@
     },
     {
       "p1": "move 1, move 1",
-      "p2": "move 2, move 1"
+      "p2": "move 1 2, move 1"
     },
     {
       "p1": "move 2, move 2 2",
-      "p2": "move 1 2, move 2"
+      "p2": "move 2, move 2"
     },
     {
       "p1": "move 3 2, move 3 2",
@@ -132,7 +132,7 @@
     },
     {
       "p1": "move 4 2, move 1",
-      "p2": "move 4, move 4"
+      "p2": "move 4, move 4 -2"
     }
   ]
 }

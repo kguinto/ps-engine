@@ -1,5 +1,5 @@
 {
-  "about": "Electric Terrain and Safeguard would both stop Spore",
+  "about": "Electric Terrain and Safeguard would both stop Sing",
   "subjects": [
     "move:electricterrain",
     "move:safeguard"
@@ -21,7 +21,7 @@
           "item": null,
           "nature": "serious",
           "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["nastyplot", "spore"]
+          "moves": ["nastyplot", "sing"]
         },
         {
           "nickname": null,
