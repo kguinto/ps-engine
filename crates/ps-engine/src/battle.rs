@@ -83,6 +83,11 @@ pub(crate) struct Battle<'a> {
     /// `runSwitch` waiting next in its queue, which Commander waits for
     /// (`effects/abilities/commander.rs`).
     pub awaiting_switch_in: bool,
+    /// Pokémon are coming in with nothing of the turn left after them, at the start of
+    /// the battle or as the last replacements come in at the end of a turn, so Showdown
+    /// has no action left in its queue: see [`Battle::queue_empty`]. Set only while
+    /// their effects of coming in run, and cleared right after.
+    pub nothing_queued: bool,
 }
 
 impl<'a> Battle<'a> {
@@ -119,7 +124,15 @@ impl<'a> Battle<'a> {
             protect_bypassed: Vec::new(),
             weather_suppression_ending: None,
             awaiting_switch_in: false,
+            nothing_queued: false,
         }
+    }
+
+    /// Whether Showdown's queue has no action left, as Cud Chew asks (`queue.peek()`):
+    /// at the end of the turn, which its moment tells, and while Pokémon come in with
+    /// nothing of the turn left after them, as at the start of the battle.
+    pub(crate) fn queue_empty(&self) -> bool {
+        matches!(self.moment, Moment::EndStep(_) | Moment::End) || self.nothing_queued
     }
 
     /// How many entries the log has so far.

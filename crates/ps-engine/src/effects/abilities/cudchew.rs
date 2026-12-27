@@ -2,10 +2,12 @@
 //!
 //! As its holder eats a berry (Showdown's `onEatItem`, `held_items.rs`), it keeps the
 //! berry in its state (`ability_state.berry`) and counts 2 ends of turn
-//! (`ability_state.counter`), or 1 if the berry was eaten at the end of a turn, when
-//! Showdown has no action left in its queue, so it's eaten again at the end of the next
-//! turn either way. A berry its holder took from another with Bug Bite or Pluck isn't
-//! kept. A berry Showdown makes its holder eat by itself, as Fling does, is.
+//! (`ability_state.counter`), or 1 if Showdown has no action left in its queue
+//! ([`Battle::queue_empty`](crate::battle::Battle::queue_empty)): at the end of a turn,
+//! as the last replacements come in after it, and as the battle starts. So a berry
+//! eaten then is eaten again at the end of the next turn, as one eaten during a turn
+//! is. A berry its holder took from another with Bug Bite or Pluck isn't kept. A berry
+//! Showdown makes its holder eat by itself, as Fling does, is.
 //!
 //! At the end of each turn (`onResidual`, order 28 and sub-order 2, `end_of_turn.rs`),
 //! if it keeps a berry and its holder has HP left, it counts down, and once it reaches
@@ -16,23 +18,20 @@
 //! the count again, as for any berry, but then the berry is forgotten, as Showdown
 //! deletes it afterwards. The state goes as the holder leaves the field or its ability
 //! changes.
-//!
-//! Showdown's queue is also empty as the last Pokémon to come in at the end of a turn
-//! does, and as the battle starts; a berry eaten then is counted from 2 here.
 
 use crate::battle::Battle;
 use crate::effects::{Eating, Hooks, Residual};
-use crate::{AbilityId, Arg, Effect, LineKind, Moment, PokemonId, StepError, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PokemonId, StepError, Tag};
 
 pub(super) const HOOKS: Hooks = Hooks {
     eat_item: Some(|battle, holder, berry, eating| {
         if battle.patch.items[berry.as_str()].is_berry != Some(true) || eating.stolen {
             return Ok(());
         }
-        let ending_turn = matches!(battle.moment, Moment::EndStep(_) | Moment::End);
+        let counter = if battle.queue_empty() { 1 } else { 2 };
         battle.update_ability_state(holder, |state| {
             state.berry = Some(berry);
-            state.counter = if ending_turn { 1 } else { 2 };
+            state.counter = counter;
         });
         Ok(())
     }),
