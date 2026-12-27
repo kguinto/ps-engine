@@ -10,9 +10,10 @@
 //! the move's id (`[from] highjumpkick`), and Magic Guard stops it, as it isn't a move's
 //! damage (`hp_loss.rs`). The Showdown each patch before 2026.6.17 is checked against
 //! names Axe Kick's crash after High Jump Kick's condition (`[from] highjumpkick`), as
-//! its data copied High Jump Kick's. Emergency Exit is asked after the crash (`emergency_exit.rs`).
-//! Axe Kick's chance to confuse is in its data (`side_effects.rs`), and Reckless powers
-//! these moves up (`effects/abilities/reckless.rs`).
+//! its data copied High Jump Kick's. Emergency Exit is asked after the crash
+//! (`emergency_exit.rs`). Axe Kick's chance to confuse is in its data
+//! (`side_effects.rs`), and Reckless powers these moves up
+//! (`effects/abilities/reckless.rs`).
 
 use super::AttackHooks;
 use crate::battle::Battle;

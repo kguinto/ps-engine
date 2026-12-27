@@ -5,8 +5,9 @@
 //! set as if by its own move, saying so, or not at all if the side can't take more:
 //! three layers of Spikes, or Stealth Rock already there. Champions runs that even if the
 //! user has fainted by then (`one_hit.rs`), but in the Showdown each patch before
-//! 2026.6.17 is checked against, their own handler then does nothing. A hit a substitute takes does the same, as
-//! their `onAfterSubDamage`, but only while the user has HP left (`moves/substitute.rs`).
+//! 2026.6.17 is checked against, their own handler then does nothing. A hit a
+//! substitute takes does the same, as their `onAfterSubDamage`, but only while the user
+//! has HP left (`moves/substitute.rs`).
 //! Their data gives them an empty side effect, so Sheer Force boosts them, and then
 //! neither happens.
 
