@@ -113,6 +113,7 @@ pub(crate) fn play(
     // actions are taken from it.
     battle.nothing_queued = rest.as_ref().is_none_or(|rest| rest.turn_ended);
     switch_in::run(battle, &entering)?;
+    battle.nothing_queued = false;
     if battle.state.ended() {
         return Ok(());
     }

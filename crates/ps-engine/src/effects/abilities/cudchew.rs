@@ -5,8 +5,9 @@
 //! (`ability_state.counter`), or 1 if Showdown has no action left in its queue
 //! ([`Battle::queue_empty`](crate::battle::Battle::queue_empty)): at the end of a turn,
 //! as the last replacements come in after it, and as the battle starts. So a berry
-//! eaten then is eaten again at the end of the next turn, as one eaten during a turn is. A berry its holder took from another with Bug Bite or Pluck isn't
-//! kept. A berry Showdown makes its holder eat by itself, as Fling does, is.
+//! eaten then is eaten again at the end of the next turn, as one eaten during a turn
+//! is. A berry its holder took from another with Bug Bite or Pluck isn't kept. A berry
+//! Showdown makes its holder eat by itself, as Fling does, is.
 //!
 //! At the end of each turn (`onResidual`, order 28 and sub-order 2, `end_of_turn.rs`),
 //! if it keeps a berry and its holder has HP left, it counts down, and once it reaches

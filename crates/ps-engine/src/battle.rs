@@ -85,7 +85,8 @@ pub(crate) struct Battle<'a> {
     pub awaiting_switch_in: bool,
     /// Pokémon are coming in with nothing of the turn left after them, at the start of
     /// the battle or as the last replacements come in at the end of a turn, so Showdown
-    /// has no action left in its queue: see [`Battle::queue_empty`].
+    /// has no action left in its queue: see [`Battle::queue_empty`]. Set only while
+    /// their effects of coming in run, and cleared right after.
     pub nothing_queued: bool,
 }
 
