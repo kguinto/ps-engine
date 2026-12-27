@@ -3,11 +3,11 @@
   "subjects": ["move:electricterrain", "ability:levitate"],
   "expect": [
     "|-fieldstart|move: Electric Terrain|[from] ability: Electric Surge|[of] p1a: Pincurchin",
-    "|-status|p1b: Flygon|slp|[from] move: Spore"
+    "|-status|p1b: Flygon|slp|[from] move: Sing"
   ],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000007",
   "players": [
     {
       "name": "Red",
@@ -48,7 +48,7 @@
           "item": null,
           "nature": "serious",
           "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["spore"]
+          "moves": ["sing"]
         },
         {
           "nickname": null,
