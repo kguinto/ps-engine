@@ -51,7 +51,9 @@
 //! field's handlers have no position, and no Speed, so they only tie with each other: a
 //! tie among the others is named whether or not the field has a handler too, and a tie
 //! between two of the field's stops the battle, as the recordings can't name it, unless
-//! its order can't change the battle (see below).
+//! its order can't change the battle (see below). No Champions battle reaches the
+//! second: the only event in which two field conditions can tie has no roll name
+//! (`settle_ties` says why).
 //!
 //! A few events, `Invulnerability` among them, Showdown sorts by order and priority alone,
 //! with no shuffle, keeping tied handlers in the order they were found:
@@ -607,12 +609,32 @@ impl Battle<'_> {
         if groups.is_empty() {
             return Ok(order);
         }
+        // An event with no roll name is run that way because no two of its handlers in
+        // Champions can tie, or only a pair whose order can't matter, which its caller
+        // lets through (`order_cannot_matter`). Each caller's module says why, from the
+        // handlers Showdown's Champions data has for the event. So this is a guard: a tie
+        // here would be a handler ported later without a roll name for its event.
         let Some(name) = name else {
             let handler = found[groups[0][0]].handler.showdown_name();
             return Err(StepError::Unported(Cow::Owned(format!(
                 "a tie between `{handler}` handlers, which have no roll name"
             ))));
         };
+        // The field's handlers have no holder to name. No Champions battle ties two of
+        // them in an event with a roll name. Showdown gives every field condition the
+        // field as its holder, so no Speed, and sub-order 5 to the weather and to every
+        // pseudo-weather, but 0 to a terrain, whose effect type has none
+        // (`findFieldEventHandlers` and `resolvePriority` in `sim/battle.ts`), so only a
+        // weather and pseudo-weathers can tie, and only at the same priority in the same
+        // event. Of those in Champions, Trick Room and Magic Room have no handler for any
+        // event this runs, Fairy Lock only `onTrapPokemon`, the weather only its
+        // damage and defense changes and the sun's `onImmunity`, and Gravity
+        // `onBeforeMove`, `onDisableMove`, `onModifyAccuracy` and `onModifyMove`, Wonder
+        // Room only `onModifyMove` (`data/moves.ts`, `data/conditions.ts`; the Champions
+        // mod changes none of them). So the one event with two is `ModifyMove`, which
+        // has no roll name (`modify_move.rs`). The rest ended with the primal weathers,
+        // Echoed Voice, Ion Deluge, Mud Sport and Water Sport, none of them in
+        // Champions (`parity/coverage-excluded.toml`).
         let mut named = Vec::with_capacity(groups.len());
         for group in &groups {
             let group_named = group

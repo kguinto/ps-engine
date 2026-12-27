@@ -182,7 +182,7 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
         battle.resolve_hit_faints(attack.user)?;
         // Whom the last hit reached, which the effects that act once it's done ask.
         let reached: Vec<PokemonId> = last.iter().map(|&(target, _)| target).collect();
-        let none_to_one = last.iter().any(|&(_, damage)| damage == 0);
+        let none_to_one = moves::struggle::costs_without_damage(battle, hit_any, &last);
         // Then, as in Showdown, the targets keep their records, even one that fainted,
         // and count the hits for Rage Fist: Dragon Darts aimed at two hit each once.
         let times = if each_once { 1 } else { u16::from(done) };
@@ -196,7 +196,8 @@ pub(crate) fn run(battle: &mut Battle<'_>, attack: &Attack<'_>) -> Result<bool, 
             battle.add(LineKind::HitCount, args);
         }
         // Showdown takes it only when the hits did damage (`totalDamage`), or for Struggle
-        // when the last did none to a target: a hit that did none isn't a failed move.
+        // when the last did none to a target: a hit that did none isn't a failed move. That
+        // has changed between patches (`moves/struggle.rs`).
         drain_and_recoil::recoil(battle, attack.user, attack.usable, total, none_to_one)?;
         // A one-hit knockout move says so once its target has fainted.
         if data.ohko.is_some() && battle.state.pokemon(attack.targets[0]).hp() == 0 {

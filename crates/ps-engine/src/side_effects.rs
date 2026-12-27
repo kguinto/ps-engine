@@ -303,14 +303,29 @@ pub(crate) fn give_random_status(
     hit: &Hit<'_>,
     statuses: [StatusId; 3],
 ) -> Result<(), StepError> {
+    let status = random_status(battle, hit, statuses)?;
+    let effect = Effect::Move(hit.usable.id);
+    battle.try_set_status_by_code(hit.target, status, hit.user, effect)?;
+    Ok(())
+}
+
+/// Picks one of `statuses` at random for the hit's side effect, named after the hit
+/// (`t1:p1a:triattack:p2a:status`), as Showdown's `sample`.
+///
+/// # Errors
+///
+/// If the pick can't be made.
+pub(crate) fn random_status(
+    battle: &mut Battle<'_>,
+    hit: &Hit<'_>,
+    statuses: [StatusId; 3],
+) -> Result<StatusId, StepError> {
     let list = statuses.map(|status| RollValue::Pick(Pick::Status(status)));
     let name = hit.roll(battle, Question::Status);
     let RollValue::Pick(Pick::Status(status)) = battle.dice.sample(name, &list)? else {
         unreachable!("only statuses are listed");
     };
-    let effect = Effect::Move(hit.usable.id);
-    battle.try_set_status_by_code(hit.target, status, hit.user, effect)?;
-    Ok(())
+    Ok(status)
 }
 
 /// Changes the user's stats, or the target's, as a side effect: nothing is said of a

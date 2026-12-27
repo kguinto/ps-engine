@@ -28,8 +28,8 @@
 //! such as Rough Skin and Air Balloon, and Counter's and Mirror Coat's conditions, which
 //! note the hit (`moves/counter.rs`), then the attack's own code for after hurting
 //! them, as Knock Off's, then the `EmergencyExit` event for the user, with its HP from
-//! before the targets reacted (`emergency_exit.rs`), and last the check for effects
-//! waiting to act.
+//! before the targets reacted (`emergency_exit.rs`), then, before 2026.6.17, Steel
+//! Beam's cost (`moves/steelbeam.rs`), and last the check for effects waiting to act.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -168,6 +168,8 @@ pub(crate) fn hit(
         .filter_map(|(hit, amount)| amount.map(|amount| (hit, amount)))
         .collect();
     after_damage(battle, attack, &damaged)?;
+    // Before 2026.6.17, Steel Beam's cost comes here, once (`moves/steelbeam.rs`).
+    moves::steelbeam::pay_if_owed(battle, attack.user)?;
     battle.check_waiting_in_move(attack, number, None)?;
     Ok(Some(
         damaged
@@ -322,7 +324,12 @@ fn run_move_effects(
 /// has `onSourceHit`, `onAllyHit`, `onFoeHit` or `onAnyHit`. Those with an `onHit` of
 /// their own are two abilities, Anger Point and Own Tempo, and the conditions of Focus
 /// Punch and Beak Blast, which only a Pokémon about to use that move has, so no two
-/// can tie, and no roll is named.
+/// can tie, and no roll is named. Champions' Encore can change a Pokémon's move after
+/// one of those conditions has started, starting the other's, but only into a move the
+/// Pokémon knows, and only Toucannon learns Beak Blast, which can't learn Focus Punch
+/// (ps-data's learnsets, as Showdown's Champions learnsets). Showdown's Protect-like
+/// conditions have an `onHit` too, but it acts only on Z-Moves and Max Moves, which
+/// Champions doesn't have.
 ///
 /// # Errors
 ///
