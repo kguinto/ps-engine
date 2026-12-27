@@ -9,10 +9,15 @@
 //! Pokémon, none of the move's other targets rolls for accuracy ([`took`]).
 //!
 //! The condition raises its holder's Attack or Special Attack for a Fire move by half,
-//! at priority 5 (`damage/stats.rs`). In Champions it doesn't check that its holder still
-//! has Flash Fire, and losing the ability doesn't end it: it lasts while its holder is
-//! on the field, goes, saying nothing, when it leaves, and isn't passed on by Baton Pass
-//! (Showdown's `noCopy`). Mold Breaker would ignore the ability, but isn't ported.
+//! at priority 5 (`damage/stats.rs`). From patch 2026.12.2, Champions' own version
+//! doesn't check that its holder still has Flash Fire, and losing the ability doesn't
+//! end it: it lasts while its holder is on the field, goes, saying nothing, when it
+//! leaves, and isn't passed on by Baton Pass (Showdown's `noCopy`). The Showdown each
+//! earlier patch is checked against has only the base game's: the boost needs its holder
+//! to have the ability working, as Showdown's `hasAbility`, and the ability's `onEnd`
+//! (`ability_end.rs`) ends the condition, saying `-end|…|ability: Flash Fire|[silent]`,
+//! whenever the ability ends, as its holder switches out or faints too. Mold Breaker
+//! would ignore the ability, but isn't ported.
 //!
 //! It also holds the state struct [`FlashFire`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -20,11 +25,11 @@
 use crate::Visibility;
 use crate::arithmetic::Modifier;
 use crate::battle::Battle;
-use crate::conditions::{ConditionHooks, Volatile};
+use crate::conditions::{At, ConditionHooks, Volatile};
 use crate::effects::{Hooks, ModifyStat};
 use crate::moves::Usable;
 use crate::try_hit::TryHit;
-use crate::{Arg, PokemonId, TypeName};
+use crate::{AbilityId, Arg, Effect, LineKind, PatchId, PokemonId, Tag, TypeName};
 use serde::{Deserialize, Serialize};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -53,8 +58,39 @@ pub(super) const HOOKS: Hooks = Hooks {
             )
         },
     }),
+    end: Some(|battle, holder, _| {
+        if battle.state.patch() >= CHAMPIONS_FROM
+            || battle
+                .state
+                .pokemon(holder)
+                .volatiles()
+                .get::<FlashFire>()
+                .is_none()
+        {
+            return Ok(());
+        }
+        let args = vec![
+            battle.pokemon_arg(holder),
+            Arg::Effect(flash_fire()),
+            Arg::Tag(Tag::Silent, None),
+        ];
+        battle.add(LineKind::VolatileEnd, args);
+        battle.remove_condition(At::Volatile(holder, "flashfire"));
+        Ok(())
+    }),
     ..Hooks::NONE
 };
+
+/// The first patch with Champions' own Flash Fire.
+const CHAMPIONS_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 12,
+    day: 2,
+};
+
+fn flash_fire() -> Effect {
+    Effect::Ability(AbilityId::new("flashfire").expect("an ability"))
+}
 
 /// What the condition does beyond the boost: it lasts until its holder leaves, and
 /// Baton Pass leaves it behind.
@@ -76,7 +112,11 @@ pub(crate) const EVENTS: Hooks = Hooks {
 
 const BOOST: ModifyStat = ModifyStat {
     priority: 5,
-    run: |_, _, hit| Ok((hit.kind() == Some(TypeName::Fire)).then_some(Modifier::ONE_AND_A_HALF)),
+    run: |battle, holder, hit| {
+        let works =
+            battle.state.patch() >= CHAMPIONS_FROM || battle.ability_works(holder, "flashfire");
+        Ok((works && hit.kind() == Some(TypeName::Fire)).then_some(Modifier::ONE_AND_A_HALF))
+    },
 };
 
 /// Whether a target's Flash Fire took a move it stopped, which makes the move unable to
