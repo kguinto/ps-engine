@@ -17,7 +17,14 @@
 //! Handlers at the same priority, such as a drainer's Ripen and its target's Liquid Ooze,
 //! are put in order by the recorded speed of their holders, and a tie is settled by the
 //! roll named after the Pokémon to be healed and what heals it, counted each time this
-//! is asked: `t3:p1a:drain:try-heal:effect-order`.
+//! is asked: `t3:p1a:drain:try-heal:effect-order`. A Pokémon that isn't on the field has
+//! no position to name the roll after, so the event has no roll name then. The only
+//! handlers in Champions that can tie are Ripen's and Liquid Ooze's (Big Root's has a
+//! priority of its own, Heal Block's condition a sub-order of its own, and no side's or
+//! field's condition has one), and their order can't change the battle: Ripen acts only on
+//! a heal by Leftovers or a berry, and Liquid Ooze only on one by draining, Leech Seed or
+//! Strength Sap, so whichever runs first, the other does nothing. That tie then runs in
+//! the order found ([`Battle::run_untied_event_but_for`]).
 
 use std::ops::ControlFlow;
 
@@ -27,7 +34,7 @@ use crate::changes::HealedBy;
 use crate::effects::{Hooks, TryHeal};
 use crate::event_runner;
 use crate::roll_name::Stage;
-use crate::{EffectMoment, Handler, Moment, PokemonId, Question, StepError};
+use crate::{AbilityId, Effect, EffectMoment, Handler, Moment, PokemonId, Question, StepError};
 
 type TryHealRun = fn(&mut Battle<'_>, PokemonId, &Healing) -> Result<Option<HealChange>, StepError>;
 
@@ -115,8 +122,32 @@ impl Battle<'_> {
                 let name = self.count_at(moment, Question::EffectOrder);
                 self.run_event(name, found, run)?;
             }
-            None => self.run_untied_event(found, run)?,
+            None => self.run_untied_event_but_for(found, order_cannot_matter, run)?,
         }
         Ok(modifier.apply(healing.amount))
+    }
+}
+
+/// Whether a tie between `effects`, with no roll to settle it, can run in the order found:
+/// only Ripen's and Liquid Ooze's, which never act on the same heal (see the module doc).
+fn order_cannot_matter(effects: &[Effect]) -> bool {
+    let ripen = Effect::Ability(AbilityId::new("ripen").expect("an ability"));
+    let ooze = Effect::Ability(AbilityId::new("liquidooze").expect("an ability"));
+    matches!(effects, [a, b] if (*a, *b) == (ripen, ooze) || (*a, *b) == (ooze, ripen))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_ripen_and_liquid_ooze_may_tie_in_the_order_found() {
+        let ability = |id| Effect::Ability(AbilityId::new(id).expect("an ability"));
+        let (ripen, ooze) = (ability("ripen"), ability("liquidooze"));
+        assert!(order_cannot_matter(&[ripen, ooze]));
+        assert!(order_cannot_matter(&[ooze, ripen]));
+        assert!(!order_cannot_matter(&[ripen, ripen]));
+        assert!(!order_cannot_matter(&[ripen, ooze, ripen]));
+        assert!(!order_cannot_matter(&[ripen, ability("pressure")]));
     }
 }

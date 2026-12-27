@@ -19,10 +19,14 @@
 //! `false`. Showdown says nothing here unless the caller asks, and no caller the engine
 //! has does.
 //!
-//! No ported handlers can tie: a Pokémon has one ability, and its ability and the
+//! No ported handlers can tie: a Pokémon has one ability, it is in the middle of Dig or
+//! Dive but never both (`semi_invulnerable.rs`), and its ability, that condition and the
 //! field's weather have different sub-orders. So the event has no roll name
-//! ([`Battle::run_untied_event`]). Showdown also asks allies', foes' and everyone's
-//! handlers (`onAllyImmunity` and the like), which no effect in Champions has.
+//! ([`Battle::run_untied_event`]). In Showdown Magnet Rise's condition answers too, for
+//! Ground, and ties with Dig's or Dive's, but their order can't matter, as each answers
+//! for something different and neither says anything; the engine works Magnet Rise's out
+//! where it checks who is grounded (`grounded.rs`). Showdown also asks allies', foes' and
+//! everyone's handlers (`onAllyImmunity` and the like), which no effect in Champions has.
 
 use std::ops::ControlFlow;
 
