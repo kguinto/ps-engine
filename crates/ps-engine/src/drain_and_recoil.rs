@@ -10,10 +10,17 @@
 //! substitute took (`moves/substitute.rs`). Then the `EmergencyExit` event runs for the
 //! user (`emergency_exit.rs`). Draining heals by a share of each hit's
 //! damage, as Showdown's `heal` for `drain`.
+//!
+//! The Showdown each patch before 2026.6.17 is checked against has no
+//! `applyRecoilDamage`: a hit on a substitute takes only a move's recoil from what it
+//! took, Steel Beam's cost comes from its own mark at its first hit, or after the move
+//! (`moves/steelbeam.rs`), and Struggle's comes after the hits whatever damage they did,
+//! once any hit didn't fail (`moves/struggle.rs`).
 
 use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
+use crate::moves::steelbeam::COST_AFTER_HITS_FROM;
 use crate::{ConditionId, Effect, MoveId, PokemonId, StepError, emergency_exit};
 
 /// The cost to an attack's user of `dealt` damage, if the move has one and the damage
@@ -42,6 +49,10 @@ pub(crate) fn recoil(
     if struggle {
         crate::moves::struggle::recoil(battle, user);
     } else if data.mind_blown_recoil == Some(true) {
+        // Before then, it's taken at the first hit (`moves/steelbeam.rs`).
+        if battle.state.patch() < COST_AFTER_HITS_FROM {
+            return Ok(());
+        }
         half_hp_recoil(battle, user, usable.id)?;
     } else if let Some((numerator, denominator)) = data.recoil {
         let amount = hp_share_rounded(dealt, numerator, denominator);
@@ -53,6 +64,15 @@ pub(crate) fn recoil(
         return Ok(());
     }
     emergency_exit::after_user_damage(battle, user, before)
+}
+
+/// Whether a hit on a substitute costs the attack's user its recoil from what the
+/// substitute took: always for a move with recoil, and for Steel Beam and Struggle from
+/// 2026.6.17.
+pub(crate) fn taken_from_substitute(battle: &Battle<'_>, usable: &Usable) -> bool {
+    let data = usable.data;
+    let own = data.struggle_recoil == Some(true) || data.mind_blown_recoil == Some(true);
+    !own || battle.state.patch() >= COST_AFTER_HITS_FROM
 }
 
 /// Hurts an attack's user by half its maximum HP, rounded, as Steel Beam does. Showdown
