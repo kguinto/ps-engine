@@ -131,15 +131,15 @@ pub(crate) fn run(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepEr
             None,
         );
     }
-    after_mega(battle)
+    after_mega(battle, user)
 }
 
 /// Showdown's `AfterMega` event, run by the event runner: the effects of everyone on the
 /// field that haven't fainted that act after anyone Mega Evolves (`onAnyAfterMega`), as
-/// White Herb checks again. Nothing in Champions has an `onAfterMega` of its own. Ties are
-/// settled by the roll named after the moment, as the harness names it.
-/// Opportunist, Mirror Herb and Eject Pack have one too, but none is ported.
-fn after_mega(battle: &mut Battle<'_>) -> Result<(), StepError> {
+/// White Herb checks again, each called with its holder and `user`, the Pokémon that Mega
+/// Evolved. Nothing in Champions has an `onAfterMega` of its own. Ties are settled by the
+/// roll named after the moment, as the harness names it.
+fn after_mega(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
     let name = battle.count_moment(Question::EffectOrder);
     let mut found = Vec::new();
     for (_, holder) in battle.state.active() {
@@ -159,7 +159,7 @@ fn after_mega(battle: &mut Battle<'_>) -> Result<(), StepError> {
     }
     battle.run_event(name, found, |battle, handler| {
         let (hook, holder) = handler.hook;
-        (hook.run)(battle, holder)?;
+        (hook.run)(battle, holder, user)?;
         Ok(ControlFlow::Continue(()))
     })
 }

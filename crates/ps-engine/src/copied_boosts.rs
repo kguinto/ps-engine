@@ -16,7 +16,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::battle::Battle;
 use crate::stat_changes::Attempt;
 use crate::{AbilityId, BoostStat, Effect, ItemId};
 
@@ -128,22 +127,6 @@ pub(crate) fn to_copy(attempt: &Attempt) -> bool {
         Effect::Move(_) | Effect::Condition(_) => false,
     };
     !copier
-}
-
-impl Battle<'_> {
-    /// Whether anything stops a Mirror Herb's copied raises being made as Showdown makes
-    /// them. Showdown names as their cause whoever the event that made them was about,
-    /// which the engine doesn't keep, and that only counts when Contrary turns them into
-    /// drops and a Flower Veil beside the holder might keep them out.
-    pub(crate) fn copied_drops_unsure(&self, holder: crate::PokemonId) -> bool {
-        let contrary = AbilityId::new("contrary").expect("an ability");
-        let flower_veil = AbilityId::new("flowerveil").expect("an ability");
-        self.state.pokemon(holder).ability() == contrary
-            && self
-                .allies_and_self(holder)
-                .into_iter()
-                .any(|ally| self.state.pokemon(ally).ability() == flower_veil)
-    }
 }
 
 #[cfg(test)]

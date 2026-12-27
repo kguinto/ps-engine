@@ -24,7 +24,7 @@
 use std::ops::ControlFlow;
 
 use crate::battle::Battle;
-use crate::effects::{Hook, Hooks};
+use crate::effects::{AnyHook, Hooks};
 use crate::event_runner;
 use crate::moves::{self, Usable};
 use crate::trace::Bearer;
@@ -45,7 +45,7 @@ pub(crate) struct AfterMove {
 #[derive(Clone, Copy)]
 enum Found {
     Own(AfterMove),
-    Any(Hook, PokemonId),
+    Any(AnyHook, PokemonId),
 }
 
 /// Runs the `AfterMove` event once `user` has used `usable`, settling ties with the roll
@@ -104,7 +104,7 @@ pub(crate) fn run(
     battle.run_event(name, found, |battle, handler| {
         match handler.hook {
             Found::Own(hook) => (hook.run)(battle, user, usable)?,
-            Found::Any(hook, holder) => (hook.run)(battle, holder)?,
+            Found::Any(hook, holder) => (hook.run)(battle, holder, user)?,
         }
         Ok(ControlFlow::Continue(()))
     })

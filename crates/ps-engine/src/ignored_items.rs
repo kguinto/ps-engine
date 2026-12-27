@@ -24,11 +24,12 @@ use crate::PokemonId;
 use crate::battle::Battle;
 
 impl Battle<'_> {
-    /// Whether a Pokémon ignores its item: it's off the field, Magic Room is there, or it
-    /// has Klutz that isn't suppressed. Showdown's `ignoringItem`, which is the same for
-    /// Fling's check.
+    /// Whether a Pokémon ignores its item: it's off the field or not active there
+    /// (`revival.rs`), Magic Room is there, or it has Klutz that isn't suppressed.
+    /// Showdown's `ignoringItem`, which is the same for Fling's check.
     pub(crate) fn ignoring_item(&self, holder: PokemonId) -> bool {
         self.state.position(holder).is_none()
+            || self.inactive_in_slot == Some(holder)
             || crate::moves::magicroom::on(self)
             || self.ability_works(holder, "klutz")
     }

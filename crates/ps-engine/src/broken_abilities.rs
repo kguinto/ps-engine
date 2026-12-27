@@ -117,10 +117,12 @@ impl Battle<'_> {
     }
 
     /// Whether this Pokémon's ability does nothing now: it's suppressed, as by Gastro Acid
-    /// (`suppressed_abilities.rs`), or it's breakable and a move being used ignores it.
+    /// (`suppressed_abilities.rs`), it isn't active in its slot (`revival.rs`), or it's
+    /// breakable and a move being used ignores it.
     pub(crate) fn ability_ignored(&self, holder: PokemonId) -> bool {
         let ability = self.state.pokemon(holder).ability();
         self.ability_suppressed(holder)
+            || self.inactive_in_slot == Some(holder)
             || (self.suppressing_ability(holder)
                 && self.ability_has(ability, AbilityFlag::Breakable))
     }

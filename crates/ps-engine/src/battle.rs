@@ -83,6 +83,16 @@ pub(crate) struct Battle<'a> {
     /// `runSwitch` waiting next in its queue, which Commander waits for
     /// (`effects/abilities/commander.rs`).
     pub awaiting_switch_in: bool,
+    /// Actions of their own that moves bring with them when Encore changes a Pokémon's
+    /// move partway through the turn, each with its user, to run once the current action
+    /// is over: Showdown's `beforeTurnMove` and `priorityChargeMove` actions, which its
+    /// `changeAction` puts at the front of the queue (`moves/encore.rs`).
+    pub charges_to_come: Vec<(PokemonId, MoveId)>,
+    /// A Pokémon Revival Blessing brought back in the slot it fainted in, while the end of
+    /// the turn runs before it switches back in: Showdown keeps it there with HP but with
+    /// `isActive` false, so it's named without its position, its ability and item do
+    /// nothing, and nothing changes its HP or stats (`revival.rs`).
+    pub inactive_in_slot: Option<PokemonId>,
 }
 
 impl<'a> Battle<'a> {
@@ -119,6 +129,8 @@ impl<'a> Battle<'a> {
             protect_bypassed: Vec::new(),
             weather_suppression_ending: None,
             awaiting_switch_in: false,
+            charges_to_come: Vec::new(),
+            inactive_in_slot: None,
         }
     }
 
@@ -158,7 +170,10 @@ impl<'a> Battle<'a> {
             id,
             looks_like,
             species,
-            position: self.state.position(id).filter(|_| !self.fainted(id)),
+            position: self
+                .state
+                .position(id)
+                .filter(|_| !self.fainted(id) && self.inactive_in_slot != Some(id)),
         }
     }
 
