@@ -217,6 +217,8 @@ mod turn_history;
 mod two_turn;
 mod type_chart;
 mod use_move;
+#[cfg(any(test, feature = "variant-examples"))]
+pub mod variant_examples;
 mod weight;
 
 pub use ability_state::AbilityState;
