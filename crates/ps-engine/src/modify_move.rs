@@ -14,9 +14,17 @@
 //! them: the move's own `onModifyType`, its own `onModifyMove`, everyone else's
 //! `onModifyType`, then everyone else's `onModifyMove`.
 //!
-//! No ported handler run here can tie with another: the user's ability and the field's
-//! condition never tie, as their sub-orders differ, and only one field condition
-//! answers here. So the event has no roll name ([`Battle::run_untied_event`]). A handler
+//! The event has no roll name. The user's ability and the field's conditions never tie,
+//! as their sub-orders differ. Two field conditions answer here, Gravity and Wonder
+//! Room, and with both up they tie on every move: same priority, no Speed, sub-order 5,
+//! which Showdown shuffles. Their order can't change the battle, so the tie needs no
+//! roll: they run in the order found, and neither goes in the trace
+//! ([`Battle::run_untied_event_but_for`]). Gravity's handler acts only on a move with
+//! the `gravity` flag, and Wonder Room's only on one with `overrideOffensiveStat`, which
+//! only Body Press has, and Body Press has no `gravity` flag: so the two never act on
+//! the same move, and whichever runs first, the other does nothing. Any other tie here,
+//! such as between two of the user's conditions, still stops the battle, naming the
+//! event. A handler
 //! may stop the move, as Gravity's and Throat Chop's stop a move another move calls
 //! (`called_move.rs`), which their `onBeforeMove` would have stopped had it been chosen:
 //! the move then ends with no `move` line. Some other effects' `onModifyMove`, which change the move without saying
@@ -28,6 +36,7 @@
 use std::ops::ControlFlow;
 
 use crate::battle::Battle;
+use crate::conditions::{ConditionKind, PseudoWeather};
 use crate::effects::Hooks;
 use crate::event_runner;
 use crate::modify_type;
@@ -95,7 +104,7 @@ pub(crate) fn run(
         hook,
     ));
     let mut goes_on = true;
-    battle.run_untied_event(found, |battle, handler| {
+    battle.run_untied_event_but_for(found, order_cannot_matter, |battle, handler| {
         if (handler.hook)(battle, handler.holder, user, target, usable)? {
             Ok(ControlFlow::Continue(()))
         } else {
@@ -104,4 +113,29 @@ pub(crate) fn run(
         }
     })?;
     Ok(goes_on)
+}
+
+/// Whether a tie between `effects` can run in the order found: only Gravity's and Wonder
+/// Room's, which never act on the same move (see the module doc).
+fn order_cannot_matter(effects: &[Effect]) -> bool {
+    let gravity = PseudoWeather::Gravity.effect();
+    let wonder_room = PseudoWeather::WonderRoom.effect();
+    matches!(effects, [a, b] if (*a, *b) == (gravity, wonder_room) || (*a, *b) == (wonder_room, gravity))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_gravity_and_wonder_room_may_tie_in_the_order_found() {
+        let gravity = PseudoWeather::Gravity.effect();
+        let wonder_room = PseudoWeather::WonderRoom.effect();
+        let fairy_lock = PseudoWeather::FairyLock.effect();
+        assert!(order_cannot_matter(&[gravity, wonder_room]));
+        assert!(order_cannot_matter(&[wonder_room, gravity]));
+        assert!(!order_cannot_matter(&[gravity, fairy_lock]));
+        assert!(!order_cannot_matter(&[gravity, wonder_room, fairy_lock]));
+        assert!(!order_cannot_matter(&[gravity, gravity]));
+    }
 }

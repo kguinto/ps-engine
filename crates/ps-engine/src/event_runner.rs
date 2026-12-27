@@ -50,7 +50,8 @@
 //! The roll's value names each tied handler by its holder's position and its effect. The
 //! field's handlers have no position, and no Speed, so they only tie with each other: a
 //! tie among the others is named whether or not the field has a handler too, and a tie
-//! between two of the field's stops the battle, as the recordings can't name it.
+//! between two of the field's stops the battle, as the recordings can't name it, unless
+//! its order can't change the battle (see below).
 //!
 //! A few events, `Invulnerability` among them, Showdown sorts by order and priority alone,
 //! with no shuffle, keeping tied handlers in the order they were found:
@@ -82,8 +83,11 @@
 //! sorted with anything, so it can't tie ([`Battle::run_single_event`]). A move gives
 //! its handlers in the same hook table as every other effect (`moves::events`).
 //!
-//! An event none of whose ported handlers can tie yet, such as `ModifyMove`, has no roll
-//! name, and runs with [`Battle::run_untied_event`].
+//! An event none of whose ported handlers can tie yet has no roll name, and runs with
+//! [`Battle::run_untied_event`]. One whose only possible tie can't change the battle,
+//! such as `ModifyMove`'s between two field conditions that never act on the same move,
+//! runs with [`Battle::run_untied_event_but_for`], which keeps that tie in the order
+//! found and stops at any other.
 
 use std::borrow::Cow;
 use std::cmp::Ordering;
@@ -417,13 +421,13 @@ impl Battle<'_> {
         found: Vec<Found<T>>,
         run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
     ) -> Result<(), StepError> {
-        self.run_sorted(Some(name), found, run)
+        self.run_sorted(Some(name), found, |_| false, run)
     }
 
     /// Runs the handlers of an event none of whose ported handlers can tie, as
-    /// [`Battle::run_event`] does but with no roll to name: such as `ModifyMove`, where
-    /// no two ported handlers can tie (`modify_move.rs`). The harness has no name for
-    /// Showdown's shuffle there either (`names.ts` records it as unnamed). A handler added
+    /// [`Battle::run_event`] does but with no roll to name, such as `ModifyType`
+    /// (`modify_type.rs`). The harness has no name for Showdown's shuffle in such an
+    /// event either (`names.ts` records it as unnamed). A handler added
     /// later that can tie with another has to name the event's roll and use
     /// [`Battle::run_event`].
     ///
@@ -435,7 +439,27 @@ impl Battle<'_> {
         found: Vec<Found<T>>,
         run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
     ) -> Result<(), StepError> {
-        self.run_sorted(None, found, run)
+        self.run_sorted(None, found, |_| false, run)
+    }
+
+    /// Runs the handlers of an event with no roll name, as [`Battle::run_untied_event`]
+    /// does, except that a tie among effects for which `order_cannot_matter` is true runs
+    /// in the order the handlers were found, with no roll and nothing in the trace. It's
+    /// for a tie whose order can't change the battle, as no move is acted on by more than
+    /// one of the tied handlers: the caller says why. Any other tie still stops the
+    /// battle, naming the event.
+    ///
+    /// # Errors
+    ///
+    /// If a handler returns one, or if two handlers tie other than as
+    /// `order_cannot_matter` allows, naming the event.
+    pub(crate) fn run_untied_event_but_for<T>(
+        &mut self,
+        found: Vec<Found<T>>,
+        order_cannot_matter: impl Fn(&[Effect]) -> bool,
+        run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
+    ) -> Result<(), StepError> {
+        self.run_sorted(None, found, order_cannot_matter, run)
     }
 
     /// Runs one effect's own handler for an event, as Showdown's `singleEvent` does: alone,
@@ -534,11 +558,12 @@ impl Battle<'_> {
         &mut self,
         name: Option<RollId>,
         mut found: Vec<Found<T>>,
+        order_cannot_matter: impl Fn(&[Effect]) -> bool,
         mut run: impl FnMut(&mut Self, &Found<T>) -> Result<ControlFlow<()>, StepError>,
     ) -> Result<(), StepError> {
         // Stable, so the likeliest order of a tie is the order the handlers were found.
         found.sort_by_key(|f| f.place);
-        let order = self.settle_ties(name, &found)?;
+        let order = self.settle_ties(name, &found, order_cannot_matter)?;
         if let Some(name) = name.filter(|_| found.len() > 1) {
             self.trace_order(name, |battle| {
                 order
@@ -561,16 +586,22 @@ impl Battle<'_> {
     }
 
     /// The order to run sorted handlers in, by their indexes, with each group of tied
-    /// ones put in order by the event's roll, if it has one.
+    /// ones put in order by the event's roll, if it has one. A group whose effects
+    /// `order_cannot_matter` lets through stays in the order found.
     fn settle_ties<T>(
         &mut self,
         name: Option<RollId>,
         found: &[Found<T>],
+        order_cannot_matter: impl Fn(&[Effect]) -> bool,
     ) -> Result<Vec<usize>, StepError> {
         let mut order: Vec<usize> = (0..found.len()).collect();
         let groups: Vec<Vec<usize>> = order
             .chunk_by(|&a, &b| found[a].place == found[b].place)
             .filter(|group| group.len() > 1)
+            .filter(|group| {
+                let effects: Vec<Effect> = group.iter().map(|&i| found[i].effect).collect();
+                !order_cannot_matter(&effects)
+            })
             .map(<[usize]>::to_vec)
             .collect();
         if groups.is_empty() {
@@ -731,6 +762,42 @@ mod tests {
             })
             .unwrap();
         assert_eq!(order, [2, 1]);
+    }
+
+    #[test]
+    fn a_tie_whose_order_cannot_matter_runs_in_the_order_found_and_any_other_stops() {
+        let state = crate::sample_battle::holding("leftovers");
+        let mut battle = Battle::new(&state, crate::Rolls::likeliest(), false);
+        let holder = Bearer::Pokemon(PokemonId {
+            side: SideId::P1,
+            index: 0,
+        });
+        let condition = |id| Effect::Condition(crate::ConditionId::new(id).expect("a condition"));
+        let lockedmove = condition("lockedmove");
+        let only_lockedmove = |effects: &[Effect]| effects.iter().all(|&e| e == lockedmove);
+        let tied = vec![
+            found(holder, lockedmove, 80, 1),
+            found(holder, lockedmove, 80, 2),
+            found(holder, condition("mustrecharge"), 50, 3),
+        ];
+        let mut order = Vec::new();
+        battle
+            .run_untied_event_but_for(tied, only_lockedmove, |_, handler| {
+                order.push(handler.hook);
+                Ok(ControlFlow::Continue(()))
+            })
+            .unwrap();
+        assert_eq!(order, [1, 2, 3]);
+        let other = vec![
+            found(holder, lockedmove, 80, 1),
+            found(holder, condition("mustrecharge"), 80, 2),
+        ];
+        let result = battle
+            .run_untied_event_but_for(other, only_lockedmove, |_, _| Ok(ControlFlow::Continue(())));
+        assert!(
+            matches!(&result, Err(StepError::Unported(why)) if why.contains("`onLockMove`")),
+            "{result:?}"
+        );
     }
 
     #[test]
