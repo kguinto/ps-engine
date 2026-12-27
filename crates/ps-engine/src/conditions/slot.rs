@@ -22,6 +22,7 @@ use crate::{ConditionId, Effect, MoveId, PokemonId, Position};
 /// A condition on a slot, named by the move that makes it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum SlotCondition {
     /// Revival Blessing's, on its user's slot while its player chooses whom to revive.
     RevivalBlessing(RevivalBlessing),

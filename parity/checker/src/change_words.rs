@@ -3,7 +3,10 @@
 //!
 //! A change is worded as who it's about and what happened, so a line can give them as
 //! fields of their own (`wording.rs` has the line format). [`change_words`] names every
-//! [`Change`] with no catch-all, so a new variant doesn't build until it's worded here.
+//! [`Change`]. The enum is `#[non_exhaustive]`, so its match needs a catch-all, which
+//! words a change it doesn't know by its `Debug` output; the tests make sure none falls
+//! through to it, by wording one change of every kind from the engine's
+//! `variant-examples` feature.
 //! [`engine_events`](crate::engine_events) uses the names to turn the engine's trace into
 //! the viewer's events.
 
@@ -41,18 +44,20 @@ pub fn holder_name(holder: &Holder) -> Option<String> {
 /// A change, as who it's about and what happened: `p2a`, `atk 0 → -1`. A change about a
 /// side says `p1`, and one about no one in particular, `field`.
 ///
-/// Every kind of change is named here, with no catch-all, so that a new one has to be
-/// worded before the checker builds.
+/// A kind of change the checker doesn't know yet is worded by its `Debug` output, about
+/// no one; the tests fail if there is one.
 #[must_use]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each kind of change, with no catch-all"
-)]
 pub fn change_words(change: &Change) -> (String, String) {
+    known_change_words(change).unwrap_or_else(|| (String::new(), format!("{change:?}")))
+}
+
+/// What [`change_words`] says, or `None` for a kind of change it doesn't word yet.
+#[allow(clippy::too_many_lines, reason = "one arm for each kind of change")]
+fn known_change_words(change: &Change) -> Option<(String, String)> {
     let who = |pokemon: &PokemonRef| holder_name(&Holder::Pokemon(*pokemon)).unwrap_or_default();
     let move_or_none =
         |id: Option<ps_engine::MoveId>| id.map_or("none".to_owned(), |id| id.to_string());
-    match change {
+    Some(match change {
         Change::Boost {
             pokemon,
             stat,
@@ -251,7 +256,9 @@ pub fn change_words(change: &Change) -> (String, String) {
         Change::AttackedBy { pokemon, attackers } => {
             (who(pokemon), format!("attacked by {attackers:?}"))
         }
-    }
+        // A kind added to the engine since; the tests say which.
+        _ => return None,
+    })
 }
 
 /// Stats other than HP, in a few words: `atk 120, def 95, spa 80, spd 95, spe 100`.
@@ -260,4 +267,18 @@ fn stats_words(stats: &StatsTable) -> String {
         "atk {}, def {}, spa {}, spd {}, spe {}",
         stats.atk, stats.def, stats.spa, stats.spd, stats.spe
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_change_is_worded() {
+        let unworded: Vec<Change> = ps_engine::variant_examples::changes()
+            .into_iter()
+            .filter(|change| known_change_words(change).is_none())
+            .collect();
+        assert!(unworded.is_empty(), "no words for {unworded:?}");
+    }
 }
