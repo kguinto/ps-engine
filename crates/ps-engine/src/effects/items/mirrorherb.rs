@@ -8,15 +8,15 @@
 //! `-boost|p1a: Snorlax|atk|2|[from] item: Mirror Herb`, then it's gone, as any item used
 //! up (`held_items.rs`).
 //!
-//! Showdown names as the raises' cause whoever the event that used the item was about,
-//! which the engine doesn't keep. That only counts when the holder's Contrary turns them
-//! into drops and a Flower Veil beside it might keep them out, so the battle stops then.
-
-use std::borrow::Cow;
+//! Showdown names as the raises' cause whoever the event that used the item was about:
+//! the holder itself for `onAnySwitchIn` and `onResidual`, which run from its
+//! `fieldEvent`, the move's user for `onAnyAfterMove`, and the Pokémon that Mega Evolved
+//! for `onAnyAfterMega`. That counts when the holder's Contrary turns them into drops:
+//! a Flower Veil beside a Grass-type holder keeps out drops caused by anyone else.
 
 use crate::battle::Battle;
 use crate::copied_boosts;
-use crate::effects::{Hook, Hooks, Residual};
+use crate::effects::{AnyHook, Hook, Hooks, Residual};
 use crate::{Effect, ItemId, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -28,41 +28,38 @@ pub(super) const HOOKS: Hooks = Hooks {
         }
         Ok(())
     }),
+    // Showdown runs these two from `fieldEvent`, about the holder itself.
     any_switch_in: Some(Hook {
         priority: -3,
-        run: make,
+        run: |battle, holder| make(battle, holder, holder),
     }),
-    any_after_move: Some(Hook {
+    any_after_move: Some(AnyHook {
         priority: 0,
         run: make,
     }),
-    any_after_mega: Some(Hook {
+    any_after_mega: Some(AnyHook {
         priority: 0,
         run: make,
     }),
     residual: Some(Residual {
         order: 29,
         sub_order: 8,
-        run: make,
+        run: |battle, holder| make(battle, holder, holder),
     }),
     ..Hooks::NONE
 };
 
-/// Uses the item to make the raises copied, if any is noted.
-fn make(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), StepError> {
+/// Uses the item to make the raises copied, if any is noted, naming as their cause
+/// `about`, the Pokémon the moment that used it is about.
+fn make(battle: &mut Battle<'_>, holder: PokemonId, about: PokemonId) -> Result<(), StepError> {
     let copied = battle.state.pokemon(holder).item_state.copied;
     if copied.is_empty() {
         return Ok(());
-    }
-    if battle.copied_drops_unsure(holder) {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "Mirror Herb's raises turned into drops by Contrary beside Flower Veil",
-        )));
     }
     if !battle.use_item(holder) {
         return Ok(());
     }
     let mirror_herb = Effect::Item(ItemId::new("mirrorherb").expect("an item"));
-    battle.boost(holder, copied.changes(), Some(holder), mirror_herb, false)?;
+    battle.boost(holder, copied.changes(), Some(about), mirror_herb, false)?;
     battle.use_up_item(holder)
 }

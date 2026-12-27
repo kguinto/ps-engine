@@ -116,7 +116,12 @@ impl Battle<'_> {
         let amount = self.try_heal(target, Some(source), by, amount)?;
         let pokemon = self.state.pokemon(target);
         let (hp, max) = (u32::from(pokemon.hp()), u32::from(pokemon.stats().hp));
-        if amount == 0 || hp == 0 || hp >= max || self.state.position(target).is_none() {
+        if amount == 0
+            || hp == 0
+            || hp >= max
+            || self.state.position(target).is_none()
+            || self.inactive_in_slot == Some(target)
+        {
             return Ok(0);
         }
         let healed = (hp + amount).min(max);

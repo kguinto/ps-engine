@@ -165,7 +165,10 @@ impl Battle<'_> {
         said: Said,
         by_condition: bool,
     ) -> Result<bool, StepError> {
-        if self.state.pokemon(target).hp() == 0 || self.state.position(target).is_none() {
+        if self.state.pokemon(target).hp() == 0
+            || self.state.position(target).is_none()
+            || self.inactive_in_slot == Some(target)
+        {
             return Ok(false);
         }
         // Showdown's `foePokemonLeft` counts a foe out of HP until it has fainted, so a

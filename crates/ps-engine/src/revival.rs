@@ -23,19 +23,23 @@
 //! and sorts the queue before it does, as it does before any move. The switch is like
 //! any chosen one, Pursuit's chance included, with its effects on coming in.
 //!
-//! Not supported: reviving a Pokémon on the field with no move left in the turn, when
-//! Showdown's queued switch would come after the end of the turn, and passing, which
-//! Showdown accepts only when the side has no one else to bring in.
+//! With no move left in the turn, Showdown's queued switch comes after the end of the
+//! turn, which runs with the Pokémon in its place but not active: it's named without
+//! its position, and its ability and item do nothing, nor does anything change its HP or
+//! stats.
+//!
+//! Not supported: passing, which Showdown accepts only when the side has no one else to
+//! bring in.
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::conditions::At;
 use crate::send_out;
-use crate::state::RestOfTurn;
+use crate::state::{Progress, RestOfTurn};
 use crate::{
     Arg, Choices, Effect, LineKind, Moment, PokemonId, Position, Question, SideChoice, SideId,
-    SlotChoice, StepError, self_switch, switch_in, turn,
+    SlotChoice, StepError, end_of_turn, next_turn, self_switch, switch_in, turn,
 };
 
 /// Whether the turn is waiting for whom to revive with Revival Blessing.
@@ -82,6 +86,9 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
         return Ok(());
     }
     if let Some(position) = battle.state.position(revived) {
+        if rest.queue.moves.is_empty() {
+            return come_back_after_turn(battle, revived, position);
+        }
         come_back(battle, &rest, revived, position)?;
         if battle.state.ended() {
             return Ok(());
@@ -91,24 +98,57 @@ pub(crate) fn play(battle: &mut Battle<'_>, choices: &Choices) -> Result<(), Ste
 }
 
 /// Switches a Pokémon revived where it fainted back in, as Showdown's queued
-/// `instaswitch` for it. The queue is sorted first, as before any move, though the
-/// switch goes first whatever the order.
+/// `instaswitch` for it, with moves still to come. The queue is sorted first, as before
+/// any move, though the switch goes first whatever the order.
 fn come_back(
     battle: &mut Battle<'_>,
     rest: &RestOfTurn,
     revived: PokemonId,
     position: Position,
 ) -> Result<(), StepError> {
-    // Showdown sorts only when a move is next. Without one, the switch would come after
-    // the end of the turn.
-    if rest.queue.moves.is_empty() {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "Revival Blessing on a Pokémon still on the field, as the turn's last move",
-        )));
-    }
     battle.update_speed()?;
     battle.count_moment(Question::SwitchOrder);
     turn::order(battle, &rest.queue.moves)?;
+    switch_back(battle, revived, position)
+}
+
+/// Plays the end of the turn, then switches a Pokémon revived where it fainted back in,
+/// when no move is left in the turn. Showdown's `addChoice` puts the `instaswitch` at the
+/// end of its queue, after the turn's `residual` action, and nothing sorts the queue,
+/// which Showdown does only before a move. The end of the turn runs with the Pokémon
+/// still in its slot, but not active (`Battle::inactive_in_slot`). Since an
+/// `instaswitch` comes next, Showdown checks for neither waiting effects nor Emergency
+/// Exit after the end of the turn, only for faints once the Pokémon is back in.
+fn come_back_after_turn(
+    battle: &mut Battle<'_>,
+    revived: PokemonId,
+    position: Position,
+) -> Result<(), StepError> {
+    battle.inactive_in_slot = Some(revived);
+    let ended = end_of_turn::run(battle);
+    battle.inactive_in_slot = None;
+    ended?;
+    if battle.state.ended() {
+        return Ok(());
+    }
+    switch_back(battle, revived, position)?;
+    if battle.state.ended() {
+        return Ok(());
+    }
+    if let Some(slots) = battle.mark_for_replacement() {
+        battle.state.progress = Progress::Switch(slots);
+        return Ok(());
+    }
+    next_turn::begin(battle)
+}
+
+/// The switch of a Pokémon revived where it fainted, back in to its own place, like any
+/// chosen one, Pursuit's chance included, with its effects on coming in.
+fn switch_back(
+    battle: &mut Battle<'_>,
+    revived: PokemonId,
+    position: Position,
+) -> Result<(), StepError> {
     battle.moment = Moment::After(position);
     // Pursuit's chance, then the check for waiting effects after it.
     battle.check_waiting()?;
@@ -201,6 +241,13 @@ fn read(
     }
     match revived {
         Some(id) => Ok(id),
+        // Reachable, as when everyone the side has left is on the field, but not ported.
+        // Showdown's `choosePass` takes it as a `pass` action, which does nothing: the
+        // user keeps its `switchFlag` and its slot the `revivalblessing` condition, whose
+        // `duration` nothing counts down, so `runAction` asks again after every action
+        // that follows, the end of the turn included, until the side revives someone or
+        // the user faints (`sim/side.ts`, `sim/battle.ts`). The engine would have to keep
+        // the revival waiting across actions and turns, in its saved state.
         None if passed => Err(StepError::Unported(Cow::Borrowed(
             "passing on Revival Blessing",
         ))),

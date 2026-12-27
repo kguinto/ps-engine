@@ -4,7 +4,7 @@
 //! run; the types of the entries are in `signatures.rs`, or beside their runner.
 
 use super::{
-    AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, BasePower,
+    AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, AnyHook, BasePower,
     ChangeBoost, Damage, DamagingHit, DisableMove, Eat, EatItem, End, HitReaction, Hook, LockMove,
     ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat, Residual, TakeItem, Trap,
     TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
@@ -36,10 +36,10 @@ pub(crate) struct Hooks {
     pub any_switch_in: Option<Hook>,
     /// Anyone has used a move: Showdown's `onAnyAfterMove`, run by the event runner
     /// (`after_move.rs`).
-    pub any_after_move: Option<Hook>,
+    pub any_after_move: Option<AnyHook>,
     /// Anyone has just Mega Evolved: Showdown's `onAnyAfterMega`, as White Herb checks
     /// again (`mega.rs`).
-    pub any_after_mega: Option<Hook>,
+    pub any_after_mega: Option<AnyHook>,
     /// Its holder's ally has just fainted, after its `faint` line: Showdown's
     /// `onAllyFaint`, in the `Faint` event (`faint.rs`). Called with the holder and the
     /// Pokémon that fainted.

@@ -38,7 +38,7 @@ pub(crate) use abilities::{UNBURDEN_CONDITION, UNBURDEN_EVENTS};
 pub(crate) use hooks::Hooks;
 pub(crate) use items::{halves_a_hit, mental_herb_flung_at, white_herb_flung_at};
 pub(crate) use signatures::{
-    AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, BasePower,
+    AddedSecondary, AfterBoost, AfterEachBoost, AfterSubDamage, AfterUseItem, AnyHook, BasePower,
     ChangeBoost, Damage, DamagingHit, DisableMove, Eat, EatItem, Eating, End, HitReaction, Hook,
     LockMove, ModifierResult, ModifyAccuracy, ModifyCritRatio, ModifyDamage, ModifyStat,
     PowerSoFar, Residual, TakeItem, Trap, TrapPokemon, TryBoost, TryEatItem, TryHeal, WeatherHook,
