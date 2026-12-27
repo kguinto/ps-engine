@@ -191,7 +191,12 @@ impl Battle<'_> {
         cause: Cause,
     ) -> Result<Outcome, StepError> {
         let pokemon = self.state.pokemon(target);
-        if pokemon.hp() == 0 || self.state.position(target).is_none() {
+        // Showdown gives no status to a Pokémon off the field, or one Revival Blessing
+        // brought back that isn't active yet (`Battle::inactive_in_slot`).
+        if pokemon.hp() == 0
+            || self.state.position(target).is_none()
+            || self.inactive_in_slot == Some(target)
+        {
             return Ok(Outcome::Failed);
         }
         let Cause {

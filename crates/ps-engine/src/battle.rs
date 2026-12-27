@@ -87,6 +87,15 @@ pub(crate) struct Battle<'a> {
     /// move partway through the turn, each with its user, to run once the current action
     /// is over: Showdown's `beforeTurnMove` and `priorityChargeMove` actions, which its
     /// `changeAction` puts at the front of the queue (`moves/encore.rs`).
+    ///
+    /// They aren't kept in saved state, since no switch request can come between
+    /// Encore's action and theirs. Showdown asks for one after an action only if a
+    /// Pokémon has its `switchFlag` set (`runAction` in `sim/battle.ts`; fainted ones
+    /// are flagged only by `checkFainted`, once the queue is empty). Encore is a status
+    /// move with no `selfSwitch`, no contact, no damage and no stat change, so its
+    /// action sets none: Eject Button needs a damaging move, Emergency Exit damage, and
+    /// Eject Pack a stat lowered. Nor can a Pokémon faint in it, so the battle can't end
+    /// before they run.
     pub charges_to_come: Vec<(PokemonId, MoveId)>,
     /// A Pokémon Revival Blessing brought back in the slot it fainted in, while the end of
     /// the turn runs before it switches back in: Showdown keeps it there with HP but with
