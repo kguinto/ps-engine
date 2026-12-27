@@ -52,6 +52,16 @@ export function sporeResult(result: unknown): string {
   return r < 30 ? 'psn' : 'nothing';
 }
 
+/**
+ * Forewarn's pick among the strongest moves, a move and the foe that has it, such as
+ * `closecombat:b`: the foe by its position's letter, as `outcomes.ts` writes a Pokémon, so two
+ * foes with the same move are different answers, as they are in the engine.
+ */
+export function forewarnPick(result: unknown): string {
+  const [move, foe] = result as [{ id: string }, Pokemon];
+  return `${move.id}:${foe.getSlot().slice(-1)}`;
+}
+
 /** Moody raises a stat, then lowers another, but skips the raise when every stat is at +6. */
 export const moody: Choosing = {
   questions: ['raises', 'lowers'],
@@ -81,7 +91,7 @@ export const HANDLER_ROLLS: Record<string, HandlerRoll> = {
   'ability:effectspore': { question: 'result', answer: sporeResult },
   'ability:flamebody': 'activates',
   // Which of the strongest moves to reveal: a move and its user.
-  'ability:forewarn': { question: 'move', answer: r => (r as [{ id: string }])[0].id },
+  'ability:forewarn': { question: 'move', answer: forewarnPick },
   'ability:harvest': 'activates',
   'ability:healer': 'activates',
   'ability:moody': moody,

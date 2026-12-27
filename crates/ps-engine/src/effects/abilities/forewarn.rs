@@ -9,16 +9,15 @@
 //!
 //! Showdown picks at random among the strongest: it lists each move with its user, foes
 //! from the left and each foe's moves in order, and samples the list, by the roll named
-//! after the holder, `t3:p1a:forewarn:move`. The answer is the move, as the harness gives
-//! it, so two foes with the same strongest move make one answer twice as likely. The
-//! number drawn tells which of them it names, as in Showdown, but a caller who sets the
-//! answer by name gets the first.
+//! after the holder, `t3:p1a:forewarn:move`. The answer is the move with its user's
+//! position, so when two foes have the same strongest move, each is an answer of its own
+//! that a caller can set by name.
 
 use crate::battle::Battle;
 use crate::effects::{Hook, Hooks};
 use crate::{
-    AbilityId, Arg, Effect, EffectMoment, LineKind, Moment, MoveId, Pick, PokemonId, Question,
-    RollId, RollValue,
+    AbilityId, Arg, Effect, EffectMoment, LineKind, Moment, MoveId, Pick, Question, RollId,
+    RollValue,
 };
 use ps_data::MoveCategory;
 
@@ -27,9 +26,12 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: 0,
         run: |battle, holder| {
             let forewarn = Effect::Ability(AbilityId::new("forewarn").expect("an ability"));
-            let mut strongest: Vec<(MoveId, PokemonId)> = Vec::new();
+            let mut strongest: Vec<RollValue> = Vec::new();
             let mut power = 1;
             for foe in battle.foes(holder) {
+                let Some(position) = battle.state.position(foe) else {
+                    continue;
+                };
                 for slot in battle.state.pokemon(foe).moves() {
                     let this = warning_power(battle, slot.id);
                     if this > power {
@@ -37,7 +39,8 @@ pub(super) const HOOKS: Hooks = Hooks {
                         power = this;
                     }
                     if this == power {
-                        strongest.push((slot.id, foe));
+                        let id = slot.id;
+                        strongest.push(RollValue::Pick(Pick::MoveOf { position, id }));
                     }
                 }
             }
@@ -60,11 +63,12 @@ pub(super) const HOOKS: Hooks = Hooks {
                 occurrence: battle.count_use(position, effect),
                 question: Question::Move,
             };
-            let list: Vec<RollValue> = strongest
-                .iter()
-                .map(|(id, _)| RollValue::Pick(Pick::Move(*id)))
-                .collect();
-            let (id, foe) = strongest[battle.dice.sample_place(name, &list)?];
+            let RollValue::Pick(Pick::MoveOf { position, id }) =
+                battle.dice.sample(name, &strongest)?
+            else {
+                unreachable!("Forewarn picks from moves of foes");
+            };
+            let foe = battle.state.at(position).expect("a foe is there");
             let args = vec![
                 battle.pokemon_arg(holder),
                 Arg::KindedEffect(forewarn),
