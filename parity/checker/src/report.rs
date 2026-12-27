@@ -317,7 +317,7 @@ mod tests {
         let before: Status = serde_json::from_str(old).unwrap();
         assert!(before.ported.is_empty());
         let mut after = status(MATCH, 1);
-        after.ported = crate::ported_counts::now();
+        after.ported = crate::ported_counts::now(&[]);
         let page = after.comparison(&before);
         assert!(
             page.contains("| Effects with code | not measured | "),
@@ -328,6 +328,25 @@ mod tests {
             page.contains("| &emsp;Abilities | not measured | "),
             "{page}"
         );
+    }
+
+    #[test]
+    fn a_status_from_before_effects_were_split_by_champions_still_compares() {
+        // As `status.json` was written before `not_in_champions` was added to the counts.
+        let old = r#"{
+            "scenarios": {"a": "match"},
+            "random": {"battles": 10, "matched": 1, "average": 0, "stopped_by": {}},
+            "ported": {"ability": {"ported": 5, "quiet": 1, "unported": 4}}
+        }"#;
+        let before: Status = serde_json::from_str(old).unwrap();
+        let mut after = status(MATCH, 1);
+        after.ported = crate::ported_counts::now(&[]);
+        let page = after.comparison(&before);
+        assert!(
+            page.contains("| &emsp;Abilities | 5 ported, 1 quiet, of 10 | "),
+            "{page}"
+        );
+        assert!(page.contains(" in Champions (0 more not in Champions) |"));
     }
 
     #[test]
@@ -373,7 +392,7 @@ mod tests {
         assert!(page.contains("| Random battles matched | 1 of 10 | 3 of 10 |"));
         assert!(page.contains("| 0.0% | 20.5% |"));
         // Ported effects weren't counted before; what stops scenarios is from the verdicts.
-        after.ported = crate::ported_counts::now();
+        after.ported = crate::ported_counts::now(&[]);
         let page = after.comparison(&before);
         assert!(page.contains("#### Effects ported"));
         assert!(page.contains(crate::ported_counts::EXPLANATION));

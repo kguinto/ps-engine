@@ -117,7 +117,7 @@
             "recover",
             "slackoff",
             "roost",
-            "softboiled"
+            "milkdrink"
           ]
         }
       ]
@@ -138,7 +138,7 @@
     },
     {
       "p1": "move 3 2, move 3 2",
-      "p2": "move 2, move 4"
+      "p2": "move 2, move 4 -2"
     },
     {
       "p1": "move 4 2, move 4 2",

@@ -2,7 +2,7 @@
   "about": "Natural Cure cures a sleeping Pokémon as it switches out",
   "subjects": ["ability:naturalcure", "condition:slp"],
   "expect": [
-    "|-status|p1a: Starmie|slp|[from] move: Spore",
+    "|-status|p1a: Starmie|slp|[from] move: Sleep Powder",
     "|-curestatus|p1a: Starmie|slp|[from] ability: Natural Cure|[silent]"
   ],
   "regulation": "M-D",
@@ -94,7 +94,7 @@
             "spe": 0
           },
           "moves": [
-            "spore",
+            "sleeppowder",
             "nastyplot"
           ]
         },

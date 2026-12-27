@@ -1,5 +1,5 @@
 {
-  "about": "Sweet Veil and Electric Terrain would both stop Spore",
+  "about": "Sweet Veil and Electric Terrain would both stop Sing",
   "subjects": [
     "ability:sweetveil",
     "move:electricterrain"
@@ -7,7 +7,7 @@
   "expect": ["|-fieldstart|move: Electric Terrain|[from] ability: Electric Surge|[of] p1b: Pincurchin", "|-block|p2a: Snorlax|ability: Sweet Veil|[of] p2b: Slurpuff"],
   "regulation": "M-D",
   "patch": null,
-  "seed": "sodium,00000000000000000000000000000001",
+  "seed": "sodium,00000000000000000000000000000007",
   "players": [
     {
       "name": "Red",
@@ -21,7 +21,7 @@
           "item": null,
           "nature": "serious",
           "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["spore"]
+          "moves": ["sing"]
         },
         {
           "nickname": null,

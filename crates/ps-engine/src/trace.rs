@@ -51,8 +51,8 @@
 //! **The trace is unstable until the engine's first release.** Its events' names and
 //! shapes may change between versions before then, and will grow as the engine plays
 //! more: show it, but don't store it or parse it for logic. The enums are
-//! `#[non_exhaustive]`, except [`Change`], which the parity viewer words without a
-//! catch-all.
+//! `#[non_exhaustive]`. The parity checker words every [`Change`]: its tests run one of
+//! each, from the `variant-examples` feature, through its wording.
 
 mod change;
 mod handler;

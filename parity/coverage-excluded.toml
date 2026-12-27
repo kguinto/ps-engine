@@ -157,6 +157,8 @@ kind = "not-in-champions"
 reason = "no Pokémon in ps-data learns the move"
 effects = [
   "move:powershift",
+  "move:softboiled",
+  "move:spore",
 ]
 
 [[excluded]]

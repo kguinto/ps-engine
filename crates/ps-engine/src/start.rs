@@ -18,16 +18,29 @@ use std::borrow::Cow;
 use crate::battle::Battle;
 use crate::state::Progress;
 use crate::{
-    Arg, Choices, GameType, LineKind, PokemonId, SideId, StepError, next_turn, send_out, switch_in,
-    team_choice,
+    Arg, Choices, GameType, LineKind, PatchId, PokemonId, SideId, StepError, next_turn, send_out,
+    switch_in, team_choice,
 };
 
-/// The rules every Champions format has had, and the lines they write.
+/// The rules every Champions format has had.
 const RULESET: [&str; 3] = ["Flat Rules", "VGC Timer", "Open Team Sheets"];
-const RULE_LINES: [&str; 2] = [
-    "Species Clause: Limit one of each Pokemon",
-    "Item Clause: Limit 1 of each item",
-];
+/// The first patch whose Showdown writes Species Clause's line without the accent on
+/// "Pokémon".
+const PLAIN_SPECIES_CLAUSE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
+
+/// The lines the rules write, as the Showdown `patch` is checked against writes them.
+fn rule_lines(patch: PatchId) -> [&'static str; 2] {
+    let species_clause = if patch < PLAIN_SPECIES_CLAUSE_FROM {
+        "Species Clause: Limit one of each Pokémon"
+    } else {
+        "Species Clause: Limit one of each Pokemon"
+    };
+    [species_clause, "Item Clause: Limit 1 of each item"]
+}
 
 /// Writes the header and team preview, and asks each side for its team.
 pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
@@ -67,7 +80,7 @@ pub(crate) fn preview(battle: &mut Battle<'_>) -> Result<(), StepError> {
     }
     battle.add(LineKind::Gen, vec![Arg::Number(9)]);
     battle.add(LineKind::Tier, vec![Arg::Text(name.into_owned().into())]);
-    for rule in RULE_LINES {
+    for rule in rule_lines(battle.state.patch()) {
         battle.add(LineKind::Rule, vec![Arg::Text(rule.into())]);
     }
     battle.add(LineKind::ClearPoke, Vec::new());

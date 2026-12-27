@@ -196,8 +196,12 @@ folders `start`, `turn`, `attack` and `choice`) and for effects (`ability`, `ite
 `parity/checker/src/scenario_kinds.rs`, or the check fails.
 
 Both also count the effects that Showdown has code for (`crates/ps-engine/effects-with-code.txt`)
-by kind, as the engine has them: ported, quiet (nothing to do yet in the battles it can play)
-or unported. `status.json` keeps those counts. Then they rank the `unported: …` reasons by how
+by kind. Those that Champions has are counted as the engine has them: ported, quiet (nothing
+to do yet in the battles it can play) or unported. The rest, those that
+`parity/coverage-excluded.toml` excludes as a whole for any reason but `left-out`, are
+counted apart as not in Champions, even one the engine has. A `left-out` effect is in
+Champions, since a battle can reach it, so it's a gap until it's ported. `status.json` keeps
+those counts. Then they rank the `unported: …` reasons by how
 many scenarios stop at each, which shows what one port would let the most scenarios go
 further. The page has every reason. The comment has the top 10 now and the top 10 before, so
 a reason that a change clears shows going to 0.

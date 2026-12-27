@@ -141,6 +141,7 @@ pub enum RollTarget {
 /// The parts of an effect around what it does: of a move as it's about to be used, after
 /// its hits, or stopped before it was used, and of an item once it has been used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
 pub enum Stage {
     /// After the last hit.
     AfterHits,

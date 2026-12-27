@@ -88,6 +88,7 @@ use super::Yawn;
 /// A condition on a Pokémon, named as Showdown names it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum Volatile {
     /// It used Ally Switch, and notes the odds against the next use in a row working.
     AllySwitch(AllySwitch),

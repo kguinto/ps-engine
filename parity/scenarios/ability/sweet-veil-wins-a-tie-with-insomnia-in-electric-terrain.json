@@ -1,5 +1,5 @@
 {
-  "about": "Insomnia and an ally's Sweet Veil of the same speed would both stop Spore's sleep, as would Electric Terrain, which has no Speed and goes last: the two abilities tie, and Sweet Veil goes first",
+  "about": "Insomnia and an ally's Sweet Veil of the same speed would both stop Sing's sleep, as would Electric Terrain, which has no Speed and goes last: the two abilities tie, and Sweet Veil goes first",
   "subjects": [
     "ability:insomnia",
     "ability:sweetveil"
@@ -21,7 +21,7 @@
           "item": null,
           "nature": "serious",
           "stat_points": { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 },
-          "moves": ["spore"]
+          "moves": ["sing"]
         },
         {
           "nickname": null,
