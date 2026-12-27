@@ -196,7 +196,7 @@ mod spitup;
 mod stageswap;
 mod statsplit;
 pub(crate) mod stealthrock;
-mod steelbeam;
+pub(crate) mod steelbeam;
 mod steelroller;
 pub(crate) mod stickyweb;
 pub(crate) mod stockpile;

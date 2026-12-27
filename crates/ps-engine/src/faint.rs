@@ -19,6 +19,9 @@
 //! one of these, as by Destiny Bond, faints in the same resolution, and the win is
 //! checked afterwards even where it wouldn't have been. A move such as Explosion queues
 //! its user to faint just after its `move` line, before it hits anyone (`self_destruct`).
+//! Damage Showdown deals with `instafaint`, as Steel Beam's cost in the Showdown each
+//! patch before 2026.6.17 is checked against, resolves the queue at once, starting with
+//! the last queued (`instafaint`).
 //!
 //! Each Pokémon is queued with who made it run out of HP and whether a move did, as
 //! Showdown's `faint` keeps its source and effect; a Pokémon already queued keeps the
@@ -169,6 +172,23 @@ impl Battle<'_> {
             self.after_faint(last, length)?;
         }
         Ok(())
+    }
+
+    /// Showdown's `damage` with `instafaint`, once `id` has lost HP from `before`: if
+    /// that left it with none, the faint queue is resolved at once, the last queued
+    /// first, and the win checked.
+    ///
+    /// # Errors
+    ///
+    /// If an effect acting as a Pokémon faints returns one.
+    pub(crate) fn instafaint(&mut self, id: PokemonId, before: u16) -> Result<(), StepError> {
+        if before == 0 || self.state.pokemon(id).hp() != 0 {
+            return Ok(());
+        }
+        if let Some(last) = self.faint_queue.pop() {
+            self.faint_queue.insert(0, last);
+        }
+        self.resolve_faints(true, false)
     }
 
     /// Showdown's `Faint` event for a Pokémon that has just fainted: its own effects that

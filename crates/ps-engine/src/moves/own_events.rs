@@ -9,8 +9,8 @@ use super::{
     counter, destinybond, endeavor, expandingforce, facade, fakeout, fellstinger, ficklebeam,
     fling, flyingpress, focuspunch, freezedry, grassyglide, gravapple, growth, icespinner,
     knockoff, lashout, lastresort, leechseed, meanlook, mistyexplosion, orderup, ragingbull,
-    rapidspin, shellsidearm, solarbeam, sparklingaria, spitup, steelroller, struggle, terrainpulse,
-    trick, venoshock, weatherball, worryseed,
+    rapidspin, shellsidearm, solarbeam, sparklingaria, spitup, steelbeam, steelroller, struggle,
+    terrainpulse, trick, venoshock, weatherball, worryseed,
 };
 use crate::battle::Battle;
 use crate::effects::Hooks;
@@ -88,6 +88,7 @@ pub(crate) fn events(id: MoveId) -> &'static Hooks {
         "solarbeam" | "solarblade" => &solarbeam::EVENTS,
         "sparklingaria" => &sparklingaria::EVENTS,
         "spitup" => &spitup::EVENTS,
+        "steelbeam" => &steelbeam::EVENTS,
         "steelroller" => &steelroller::EVENTS,
         "switcheroo" | "trick" => &trick::EVENTS,
         "terrainpulse" => &terrainpulse::EVENTS,
