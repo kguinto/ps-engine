@@ -104,6 +104,13 @@ pub enum Pick {
     TeamMember(u8),
     /// A move.
     Move(MoveId),
+    /// A move of whoever is in a position, such as the foe's move that Forewarn names.
+    MoveOf {
+        /// Whose move it is.
+        position: Position,
+        /// The move.
+        id: MoveId,
+    },
     /// A type.
     Type(TypeName),
     /// A stat.

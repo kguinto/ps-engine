@@ -352,7 +352,8 @@ questions! {
     Activates = "activates",
     /// What does it do?
     Result = "result",
-    /// Which move?
+    /// Which move? Answered with the move, or with the move and whose it is when it can
+    /// be one of several Pokémon's, as Forewarn's.
     Move = "move",
     /// Which stat does it raise?
     Raises = "raises",
