@@ -5,11 +5,11 @@
 //! damage, rounded to the nearest, halves up, and at least 1, `[from] Recoil`; for Steel
 //! Beam (`mindBlownRecoil`), half its user's maximum HP, rounded, from a condition named
 //! after the move. It runs once after the last hit with all the damage the hits did
-//! (`attack.rs`), or for Struggle after a last hit that did no damage to a target it
-//! reached, and also at once for a hit that a substitute took, with what the
+//! (`attack.rs`), or, from 2026.9.9, for Struggle after a last hit that did no damage to
+//! a target it reached, and also at once for a hit that a substitute took, with what the
 //! substitute took (`moves/substitute.rs`). Then the `EmergencyExit` event runs for the
-//! user (`emergency_exit.rs`). Draining heals by a share of each hit's
-//! damage, as Showdown's `heal` for `drain`.
+//! user (`emergency_exit.rs`). Draining heals by a share of each hit's damage, as
+//! Showdown's `heal` for `drain`.
 //!
 //! The Showdown each patch before 2026.6.17 is checked against has no
 //! `applyRecoilDamage`: a hit on a substitute takes only a move's recoil from what it
@@ -21,7 +21,16 @@ use crate::arithmetic::hp_share_rounded;
 use crate::battle::Battle;
 use crate::moves::Usable;
 use crate::moves::steelbeam::COST_AFTER_HITS_FROM;
-use crate::{ConditionId, Effect, MoveId, PokemonId, StepError, emergency_exit};
+use crate::{ConditionId, Effect, MoveId, PatchId, PokemonId, StepError, emergency_exit};
+
+/// The first patch whose Showdown takes Steel Beam's and Struggle's recoil at once from a
+/// hit on a substitute, as a move's recoil, rather than leaving it to the move's own
+/// code.
+const SUBSTITUTE_RECOIL_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
 
 /// The cost to an attack's user of `dealt` damage, if the move has one and the damage
 /// isn't 0: Showdown's `applyRecoilDamage`. Struggle costs it even for no damage when
@@ -68,11 +77,11 @@ pub(crate) fn recoil(
 
 /// Whether a hit on a substitute costs the attack's user its recoil from what the
 /// substitute took: always for a move with recoil, and for Steel Beam and Struggle from
-/// 2026.6.17.
+/// [`SUBSTITUTE_RECOIL_FROM`].
 pub(crate) fn taken_from_substitute(battle: &Battle<'_>, usable: &Usable) -> bool {
     let data = usable.data;
     let own = data.struggle_recoil == Some(true) || data.mind_blown_recoil == Some(true);
-    !own || battle.state.patch() >= COST_AFTER_HITS_FROM
+    !own || battle.state.patch() >= SUBSTITUTE_RECOIL_FROM
 }
 
 /// Hurts an attack's user by half its maximum HP, rounded, as Steel Beam does. Showdown

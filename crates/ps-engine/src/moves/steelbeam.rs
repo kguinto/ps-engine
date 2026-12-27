@@ -9,13 +9,12 @@
 //! The Showdown each patch before 2026.6.17 is checked against takes the cost elsewhere,
 //! once, and with `instafaint`, so a user it leaves with no HP faints at once, before
 //! anyone queued to faint before it (`faint.rs`): when Steel Beam knocks out its
-//! target's side's last Pokémon and the cost its user's, the target's side wins. The
-//! move keeps a mark that the
-//! cost is owed (`mindBlownRecoil`), which `TryMove` stopping the move takes away. A hit
-//! that doesn't fail takes the cost straight after it, before the check for effects
-//! waiting to act (`one_hit.rs`), even a hit on a substitute or one that did no damage.
-//! Otherwise, as when it misses or has nobody to aim at, its `onAfterMove` takes it,
-//! unless Parental Bond has made it hit twice.
+//! target's side's last Pokémon and the cost its user's, the target's side wins. The move
+//! keeps a mark that the cost is owed (`mindBlownRecoil`), which `TryMove` stopping the
+//! move takes away. A hit that doesn't fail takes the cost straight after it, before the
+//! check for effects waiting to act (`one_hit.rs`), even a hit on a substitute or one
+//! that did no damage. Otherwise, as when it misses or has nobody to aim at, its
+//! `onAfterMove` takes it, unless Parental Bond has made it hit twice.
 
 use super::AttackHooks;
 use crate::after_move::AfterMove;

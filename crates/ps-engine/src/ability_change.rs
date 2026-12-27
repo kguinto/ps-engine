@@ -18,9 +18,9 @@
 //! (`failskillswap`). The log says `-activate|p1a: Alakazam|Skill Swap|Drought|Honey
 //! Gather|[of] p2a: Torkoal`, naming the abilities only between foes; between allies
 //! they're left blank, and Showdown adds a hint saying why, though not the Showdown each
-//! patch before 2026.6.17 is checked against. Both old abilities end, the
-//! user's first, both new ones are set, and both start, the target's first. Two
-//! Pokémon with the same ability still swap, as only older generations stop that.
+//! patch before 2026.6.17 is checked against. Both old abilities end, the user's first,
+//! both new ones are set, and both start, the target's first. Two Pokémon with the same
+//! ability still swap, as only older generations stop that.
 //!
 //! A new ability doesn't start while its holder is under Gastro Acid, unless it can't be
 //! suppressed (`suppressed_abilities.rs`), as Showdown's `singleEvent` leaves out a

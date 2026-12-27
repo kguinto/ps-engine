@@ -11,17 +11,17 @@
 //! It's aimed at a foe at random, even when it's chosen with no target in doubles, as
 //! Showdown's `getTarget` ignores the target of a move aimed at random (`targets.rs`).
 //!
-//! Once it has done damage, or its last hit has done none to a target it reached, as when
-//! Disguise takes the hit, its user loses a quarter of its maximum HP, rounded, and at
-//! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. That goes through
-//! Showdown's `directDamage`, not `damage`, so nothing that stops damage, such as Rock
-//! Head, stops it, and the log says `[from] recoil`. A hit on a substitute takes it at
-//! once, as other recoil (`moves/substitute.rs`).
+//! Once it has done damage, its user loses a quarter of its maximum HP, rounded, and at
+//! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. From 2026.9.9, its
+//! last hit doing none to a target it reached costs the same, as when Disguise takes the
+//! hit. That goes through Showdown's `directDamage`, not `damage`, so nothing that stops
+//! damage, such as Rock Head, stops it, and the log says `[from] recoil`. From 2026.6.17,
+//! a hit on a substitute takes it at once, as other recoil (`moves/substitute.rs`).
 //!
-//! In the Showdown 2026.6.17 is checked against, a hit that did no damage costs nothing.
-//! In the one each patch before it is checked against, the recoil comes after the hits
-//! once any of them didn't fail, whatever damage they did, and a hit on a substitute
-//! doesn't take it at once (`drain_and_recoil.rs`).
+//! In the Showdown 2026.6.17 is checked against, only damage costs it: a hit that did no
+//! damage costs nothing. In the one each patch before it is checked against, the recoil
+//! comes after the hits once any of them didn't fail, whatever damage they did, and a hit
+//! on a substitute doesn't take it at once (`drain_and_recoil.rs`).
 
 use super::AttackHooks;
 use crate::arithmetic::hp_share_rounded;
@@ -32,8 +32,8 @@ use crate::moves::Usable;
 use crate::trace::Bearer;
 use crate::{Arg, Effect, LineKind, MoveId, PatchId, PokemonId, StepError};
 
-/// The first patch whose Showdown takes the recoil only for damage, or a hit that did
-/// none to a target, rather than for any hit that didn't fail.
+/// The first patch whose Showdown takes the recoil only for damage, rather than for any
+/// hit that didn't fail.
 const ONLY_FOR_DAMAGE_FROM: PatchId = PatchId {
     year: 2026,
     month: 6,

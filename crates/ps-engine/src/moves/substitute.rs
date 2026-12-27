@@ -15,14 +15,13 @@
 //! `hits_substitute` says which. A status move fails at it, with `-fail` and `[still]`,
 //! as Showdown's damage calculation gives it no damage. An attack's damage is worked
 //! out as usual and taken from the substitute instead, at most what it has left
-//! (`take_hit`): the substitute says
-//! `-activate|p2a: Snorlax|move: Substitute|[damage]`, or ends (`-end|…|Substitute`),
-//! after `-ohko` for a one-hit knockout move. The attack's recoil comes from that damage
-//! at once, except Steel Beam's and Struggle's before 2026.6.17
-//! (`drain_and_recoil.rs`), and draining heals by it, rounded up. Then the target's effects that react
-//! to a hit on its substitute act (`AfterSubDamage`, through the event runner), as an
-//! Air Balloon pops. The target is then left out of the rest of the hit: no damage
-//! line, side effects or anything that reacts to damage.
+//! (`take_hit`): the substitute says `-activate|p2a: Snorlax|move: Substitute|[damage]`,
+//! or ends (`-end|…|Substitute`), after `-ohko` for a one-hit knockout move. The attack's
+//! recoil comes from that damage at once, except Steel Beam's and Struggle's before
+//! 2026.6.17 (`drain_and_recoil.rs`), and draining heals by it, rounded up. Then the
+//! target's effects that react to a hit on its substitute act (`AfterSubDamage`, through
+//! the event runner), as an Air Balloon pops. The target is then left out of the rest of
+//! the hit: no damage line, side effects or anything that reacts to damage.
 //! The condition lasts until it's broken or its holder leaves the field. As it starts, it
 //! ends any partial trapping on its holder, silently (`conditions/partiallytrapped.rs`).
 //!
