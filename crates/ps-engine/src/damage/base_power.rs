@@ -127,6 +127,12 @@ pub(super) fn starting_power(battle: &mut Battle<'_>, hit: &Hit<'_>) -> Result<u
         Some(power) => power(battle, hit)?,
         None => hit.usable.data.base_power,
     };
+    // No Champions battle reaches this. Of the `basePowerCallback`s of Champions' moves,
+    // the ones with a floor give at least 1 (Gyro Ball's `+ 1`, Crush Grip's and Hard
+    // Press's `|| 1`, a table's or weight's lowest entry, Beat Up's `5 +`), Eruption's,
+    // Water Spout's and Dragon Energy's share is above 0 for a user with HP left and is
+    // clamped to 1, and Spit Up's `false` with nothing stored never comes, as its `onTry`
+    // fails first.
     if power == 0 {
         return Err(StepError::Unported(Cow::Borrowed(
             "an attack whose own code works out a power of 0",

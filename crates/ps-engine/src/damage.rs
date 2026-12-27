@@ -159,6 +159,10 @@ fn calculate(
         Some(Damage::Fixed(amount)) => return Ok((amount, false)),
         None => {}
     }
+    // No Champions battle reaches this: every attack in ps-data with no base power is a
+    // one-hit knockout move, has a set amount, or has its own code for its damage
+    // (Counter, Endeavor, Super Fang...) or its power (Grass Knot, Gyro Ball, Beat Up,
+    // Fling...), all handled above or by its power hook.
     if data.base_power == 0 && hit.usable.attack.and_then(|hooks| hooks.power).is_none() {
         return Err(unported("an attack with no base power"));
     }

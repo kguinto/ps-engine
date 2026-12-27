@@ -234,7 +234,15 @@ impl<'a> Battle<'a> {
     /// takes back out.
     pub(crate) fn attr_last_move(&mut self, tag: Tag, value: Option<Arg>) -> Result<(), StepError> {
         // Showdown takes an `-anim` line back out for `[still]`, which would move every
-        // later line's place in the trace.
+        // later line's place in the trace. No Champions battle reaches it: only Dragon
+        // Darts' later hit and a charge skipped in sun or rain (Solar Beam, Solar Blade,
+        // Electro Shot) write an `-anim`, and Power Herb and Spectral Thief aren't in
+        // Champions. After Dragon Darts' `-anim` the hit's target has already passed the
+        // type check, and nothing between its hits can make it immune; after a skipped
+        // charge, none of those moves has an `onTry` or `onPrepareHit` that fails, and no
+        // `onTryHit` in Champions returns `false` for an attack (absorbing abilities and
+        // protection return `null`). Showdown's `getSpreadDamage` `-fail` can't happen at
+        // all, as it sets `damage[i]` to `undefined` just before testing it for `false`.
         if tag == Tag::Still
             && let Some(LogEntry::Line(line)) = self.last_move_line.and_then(|i| self.log.get(i))
             && line.kind == LineKind::Anim

@@ -107,6 +107,8 @@ pub(crate) fn run(
         match try_primary_hit::run(battle, &event)? {
             Struck::Target => hit.push(target),
             Struck::Failed => {}
+            // Unreachable: Showdown's Substitute takes no hit from a status move, which
+            // gets no damage from `getDamage` and fails there (`moves/substitute.rs`).
             Struck::Substitute => {
                 return Err(StepError::Unported(Cow::Borrowed(
                     "a status move that hits a substitute in `TryPrimaryHit`",

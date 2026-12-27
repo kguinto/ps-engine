@@ -90,7 +90,9 @@ pub(crate) fn pick(
 ///
 /// # Errors
 ///
-/// If there's nobody there, which Showdown never has once a battle has started.
+/// If there's nobody there, which Showdown never has once a battle has started: a side
+/// always brings at least one Pokémon, which fills the left position, and one that
+/// faints there keeps it until it's replaced.
 pub(crate) fn on_the_left(battle: &Battle<'_>, user: PokemonId) -> Result<PokemonId, StepError> {
     battle
         .state
