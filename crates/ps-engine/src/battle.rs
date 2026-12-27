@@ -83,6 +83,25 @@ pub(crate) struct Battle<'a> {
     /// `runSwitch` waiting next in its queue, which Commander waits for
     /// (`effects/abilities/commander.rs`).
     pub awaiting_switch_in: bool,
+    /// Actions of their own that moves bring with them when Encore changes a Pokémon's
+    /// move partway through the turn, each with its user, to run once the current action
+    /// is over: Showdown's `beforeTurnMove` and `priorityChargeMove` actions, which its
+    /// `changeAction` puts at the front of the queue (`moves/encore.rs`).
+    ///
+    /// They aren't kept in saved state, since no switch request can come between
+    /// Encore's action and theirs. Showdown asks for one after an action only if a
+    /// Pokémon has its `switchFlag` set (`runAction` in `sim/battle.ts`; fainted ones
+    /// are flagged only by `checkFainted`, once the queue is empty). Encore is a status
+    /// move with no `selfSwitch`, no contact, no damage and no stat change, so its
+    /// action sets none: Eject Button needs a damaging move, Emergency Exit damage, and
+    /// Eject Pack a stat lowered. Nor can a Pokémon faint in it, so the battle can't end
+    /// before they run.
+    pub charges_to_come: Vec<(PokemonId, MoveId)>,
+    /// A Pokémon Revival Blessing brought back in the slot it fainted in, while the end of
+    /// the turn runs before it switches back in: Showdown keeps it there with HP but with
+    /// `isActive` false, so it's named without its position, its ability and item do
+    /// nothing, and nothing changes its HP or stats (`revival.rs`).
+    pub inactive_in_slot: Option<PokemonId>,
     /// Pokémon are coming in with nothing of the turn left after them, at the start of
     /// the battle or as the last replacements come in at the end of a turn, so Showdown
     /// has no action left in its queue: see [`Battle::queue_empty`]. Set only while
@@ -124,6 +143,8 @@ impl<'a> Battle<'a> {
             protect_bypassed: Vec::new(),
             weather_suppression_ending: None,
             awaiting_switch_in: false,
+            charges_to_come: Vec::new(),
+            inactive_in_slot: None,
             nothing_queued: false,
         }
     }
@@ -171,7 +192,10 @@ impl<'a> Battle<'a> {
             id,
             looks_like,
             species,
-            position: self.state.position(id).filter(|_| !self.fainted(id)),
+            position: self
+                .state
+                .position(id)
+                .filter(|_| !self.fainted(id) && self.inactive_in_slot != Some(id)),
         }
     }
 

@@ -214,7 +214,7 @@ impl Battle<'_> {
     ) -> Result<u32, StepError> {
         // Showdown writes the line even for no damage, but takes none from a Pokémon
         // with no HP left, or one that isn't on the field.
-        if self.state.pokemon(target).hp() == 0 {
+        if self.state.pokemon(target).hp() == 0 || self.inactive_in_slot == Some(target) {
             return Ok(0);
         }
         let Some(position) = self.state.position(target) else {

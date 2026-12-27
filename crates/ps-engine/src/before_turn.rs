@@ -45,23 +45,39 @@ pub(crate) fn run(battle: &mut Battle<'_>, actions: &[MoveAction]) -> Result<(),
     // Stable, so a tie keeps the order the moves were chosen in.
     chosen.sort_by_key(|&(speed, _, _, _)| -speed);
     for (_, user, id, hook) in chosen {
-        let Some(at) = battle.state.position(user) else {
-            continue;
-        };
-        if battle.fainted(user) {
-            continue;
-        }
-        battle.moment = Moment::After(at);
-        battle.run_single_event(
-            Effect::Move(id),
-            Bearer::Pokemon(user),
-            Handler::BeforeTurnCallback,
-            |battle| {
-                hook(battle, user, id);
-                Ok(())
-            },
-        )?;
-        battle.check_waiting()?;
+        run_one(battle, user, id, hook)?;
     }
     Ok(())
+}
+
+/// Runs one move's hook for its user, if the user is on the field and hasn't fainted,
+/// then checks for waiting effects, as Showdown's `beforeTurnMove` action does. Encore
+/// can give a Pokémon such an action partway through the turn (`moves/encore.rs`).
+///
+/// # Errors
+///
+/// If a waiting effect needs something that isn't ported.
+pub(crate) fn run_one(
+    battle: &mut Battle<'_>,
+    user: PokemonId,
+    id: MoveId,
+    hook: BeforeTurn,
+) -> Result<(), StepError> {
+    let Some(at) = battle.state.position(user) else {
+        return Ok(());
+    };
+    if battle.fainted(user) {
+        return Ok(());
+    }
+    battle.moment = Moment::After(at);
+    battle.run_single_event(
+        Effect::Move(id),
+        Bearer::Pokemon(user),
+        Handler::BeforeTurnCallback,
+        |battle| {
+            hook(battle, user, id);
+            Ok(())
+        },
+    )?;
+    battle.check_waiting()
 }

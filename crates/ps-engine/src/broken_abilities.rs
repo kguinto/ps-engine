@@ -29,6 +29,10 @@ use crate::{MoveId, PokemonId};
 /// its whole use and that effects other than the move's own read: Fairy Aura's and
 /// Infiltrator's.
 #[derive(Clone, Copy, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate mark Showdown keeps on the active move"
+)]
 pub(crate) struct ActiveMove {
     /// Who uses it.
     pub user: PokemonId,
@@ -53,6 +57,10 @@ pub(crate) struct ActiveMove {
     /// (`effects/abilities/berserk.rs`). Set once its hits are about to start
     /// (`attack.rs`).
     pub multihit: bool,
+    /// Whether Steel Beam's cost is still owed: Showdown's `mindBlownRecoil`, from its
+    /// data, which the Showdown each patch before 2026.6.17 is checked against clears
+    /// once the cost is taken, or once `TryMove` stops the move (`moves/steelbeam.rs`).
+    pub recoil_owed: bool,
 }
 
 /// The abilities whose holder's moves ignore others' breakable abilities.
@@ -74,6 +82,7 @@ impl Battle<'_> {
             infiltrates: false,
             category: self.patch.moves[id.as_str()].category,
             multihit: false,
+            recoil_owed: self.patch.moves[id.as_str()].mind_blown_recoil == Some(true),
         });
     }
 
@@ -91,6 +100,7 @@ impl Battle<'_> {
             infiltrates,
             category: self.patch.moves[id.as_str()].category,
             multihit: false,
+            recoil_owed: false,
         });
     }
 
@@ -117,10 +127,12 @@ impl Battle<'_> {
     }
 
     /// Whether this Pokémon's ability does nothing now: it's suppressed, as by Gastro Acid
-    /// (`suppressed_abilities.rs`), or it's breakable and a move being used ignores it.
+    /// (`suppressed_abilities.rs`), it isn't active in its slot (`revival.rs`), or it's
+    /// breakable and a move being used ignores it.
     pub(crate) fn ability_ignored(&self, holder: PokemonId) -> bool {
         let ability = self.state.pokemon(holder).ability();
         self.ability_suppressed(holder)
+            || self.inactive_in_slot == Some(holder)
             || (self.suppressing_ability(holder)
                 && self.ability_has(ability, AbilityFlag::Breakable))
     }

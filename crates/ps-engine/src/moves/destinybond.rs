@@ -18,6 +18,9 @@
 //! foe goes straight to 0 HP, as Showdown's `faint`, and faints in the same resolution
 //! of the faint queue, with no cause of its own. A partner's move, the holder's own, or
 //! damage that isn't a move's, such as poison's at the end of the turn, does nothing.
+//! In the Showdown each patch before 2026.9.9 is checked against, a foe already at 0 HP,
+//! as one that used Explosion, gets the `-activate` line too, though it can't faint
+//! twice.
 //!
 //! It also holds the state struct [`DestinyBond`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
@@ -29,8 +32,16 @@ use crate::conditions::{At, ConditionHooks, Volatile};
 use crate::effects::Hooks;
 use crate::move_aborted::MoveAborted;
 use crate::move_checks::BeforeMove;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PatchId, PokemonId, StepError};
 use serde::{Deserialize, Serialize};
+
+/// The first patch whose Showdown passes over a foe already at 0 HP as its holder
+/// faints.
+const SPENT_FOE_SPARED_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 /// Its id, which its condition shares.
 const ID: &str = "destinybond";
@@ -105,14 +116,20 @@ pub(crate) const EVENTS: Hooks = Hooks {
             return Ok(());
         };
         // Showdown's `onFaint` starts with `!source?.hp`, so a foe already at 0 HP, as
-        // one fainting from its own recoil, gets no `-activate` line.
-        if battle.state.pokemon(source).hp() == 0 || source.side == holder.side {
+        // one fainting from its own recoil, gets no `-activate` line. Before
+        // `SPENT_FOE_SPARED_FROM` it starts with `!source`, and the line is written.
+        let spent = battle.state.pokemon(source).hp() == 0;
+        if (spent && battle.state.patch() >= SPENT_FOE_SPARED_FROM) || source.side == holder.side {
             return Ok(());
         }
         if !cause.by_move || cause.future_move {
             return Ok(());
         }
         battle.add_activate(holder, Arg::Effect(effect()));
+        // Showdown's `faint` does nothing to a Pokémon already fainted or queued to.
+        if spent {
+            return Ok(());
+        }
         battle.set_hp(source, 0);
         battle.queue_faint(source, None, false);
         Ok(())

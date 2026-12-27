@@ -15,8 +15,10 @@
 //! Showdown's `changeAction` does, aimed at a foe at random rather than where the old
 //! one was. The new action is placed again as the queue is next sorted, by the encored
 //! move's priority, and gets its own fraction of priority, which may roll Quick Claw
-//! (`move_priority.rs`). Showdown's `onOverrideAction`, which elsewhere changes the move
-//! as it's used, is taken away in Champions.
+//! (`move_priority.rs`). If the encored move does something of its own before the
+//! turn's moves, as Focus Punch and Counter do, that happens next, once Encore's action
+//! is over ([`run_charges`]). Showdown's `onOverrideAction`, which elsewhere changes the
+//! move as it's used, is taken away in Champions.
 //!
 //! While it's there, as each turn starts, every other move of its holder is disabled:
 //! Showdown's `onDisableMove`, in the `DisableMove` event (`disable_move.rs`), so the
@@ -32,8 +34,6 @@
 //! It also holds the state struct [`Encore`], which the matching variant of
 //! [`Volatile`](crate::conditions::Volatile) wraps.
 
-use std::borrow::Cow;
-
 use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
 
@@ -44,7 +44,7 @@ use crate::effects::Hooks;
 use crate::move_priority;
 use crate::trace::Bearer;
 use crate::use_move::Chosen;
-use crate::{Arg, ItemId, LineKind, MoveId, PokemonId, StepError, Visibility};
+use crate::{Arg, ItemId, LineKind, Moment, MoveId, PokemonId, StepError, Visibility};
 
 /// Its id, as the move's and the condition's.
 const ID: &str = "encore";
@@ -169,11 +169,13 @@ fn encored(battle: &Battle<'_>, pokemon: PokemonId) -> Option<MoveId> {
 /// Showdown would replace it too, but having to recharge stops the new move the same way
 /// before anything else can.
 ///
+/// If the encored move does something of its own before the turn's moves, as Focus
+/// Punch and Counter do, the new action brings that with it, to run once Encore's action
+/// is over ([`run_charges`]).
+///
 /// # Errors
 ///
-/// If the encored move does something of its own before the turn's moves, which the new
-/// action would do partway through the turn and isn't ported, or the roll for Quick Claw
-/// can't be made.
+/// If the roll for Quick Claw can't be made.
 fn change_action(
     battle: &mut Battle<'_>,
     target: PokemonId,
@@ -195,9 +197,7 @@ fn change_action(
         return Ok(());
     }
     if super::events(encored).before_turn.is_some() || super::charge(encored).is_some() {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "move: Encore changing a move to one with its own action before the turn's moves",
-        )));
+        battle.charges_to_come.push((target, encored));
     }
     let fraction = move_priority::fractional(battle, target, Chosen::Move(encored))?;
     let (action, old_fraction) = &mut battle.queue[place];
@@ -208,6 +208,32 @@ fn change_action(
     // A new action, as Showdown's `changeAction` makes, with no mark from Quash.
     action.quashed = false;
     *old_fraction = fraction;
+    Ok(())
+}
+
+/// Runs what the moves Encore changed to this action do before the turn's moves, as
+/// Showdown's `changeAction` does: its `resolveAction` gives the new move its
+/// `beforeTurnMove` or `priorityChargeMove` action as at the start of the turn, and
+/// `insertChoice` puts them, with the move, at the front of the queue, since their order
+/// comes before any move's. They run next, each followed by the check for waiting
+/// effects, before the queue is sorted again for the next move (`before_turn.rs`,
+/// `priority_charge.rs`).
+///
+/// # Errors
+///
+/// If a waiting effect needs something that isn't ported.
+pub(crate) fn run_charges(battle: &mut Battle<'_>) -> Result<(), StepError> {
+    for (user, id) in std::mem::take(&mut battle.charges_to_come) {
+        if let Some(hook) = super::events(id).before_turn {
+            crate::before_turn::run_one(battle, user, id, hook)?;
+        } else if let Some(charge) = super::charge(id) {
+            let Some(at) = battle.state.position(user) else {
+                continue;
+            };
+            battle.moment = Moment::After(at);
+            crate::priority_charge::run(battle, user, charge)?;
+        }
+    }
     Ok(())
 }
 

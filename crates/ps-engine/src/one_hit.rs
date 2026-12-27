@@ -28,8 +28,8 @@
 //! such as Rough Skin and Air Balloon, and Counter's and Mirror Coat's conditions, which
 //! note the hit (`moves/counter.rs`), then the attack's own code for after hurting
 //! them, as Knock Off's, then the `EmergencyExit` event for the user, with its HP from
-//! before the targets reacted (`emergency_exit.rs`), and last the check for effects
-//! waiting to act.
+//! before the targets reacted (`emergency_exit.rs`), then, before 2026.6.17, Steel
+//! Beam's cost (`moves/steelbeam.rs`), and last the check for effects waiting to act.
 
 use std::borrow::Cow;
 use std::ops::ControlFlow;
@@ -164,6 +164,8 @@ pub(crate) fn hit(
         .filter_map(|(hit, amount)| amount.map(|amount| (hit, amount)))
         .collect();
     after_damage(battle, attack, &damaged)?;
+    // Before 2026.6.17, Steel Beam's cost comes here, once (`moves/steelbeam.rs`).
+    moves::steelbeam::pay_if_owed(battle, attack.user)?;
     battle.check_waiting_in_move(attack, number, None)?;
     Ok(Some(
         damaged

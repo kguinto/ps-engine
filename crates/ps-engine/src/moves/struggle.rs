@@ -11,12 +11,17 @@
 //! It's aimed at a foe at random, even when it's chosen with no target in doubles, as
 //! Showdown's `getTarget` ignores the target of a move aimed at random (`targets.rs`).
 //!
-//! Once it has done damage, or its last hit has done none to a target it reached, as when
-//! Disguise takes the hit, its user loses a quarter of its maximum HP, rounded, and at
-//! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. That goes through
-//! Showdown's `directDamage`, not `damage`, so nothing that stops damage, such as Rock
-//! Head, stops it, and the log says `[from] recoil`. A hit on a substitute takes it at
-//! once, as other recoil (`moves/substitute.rs`).
+//! Once it has done damage, its user loses a quarter of its maximum HP, rounded, and at
+//! least 1, as Showdown's `applyRecoilDamage` for `struggleRecoil`. From 2026.9.9, its
+//! last hit doing none to a target it reached costs the same, as when Disguise takes the
+//! hit. That goes through Showdown's `directDamage`, not `damage`, so nothing that stops
+//! damage, such as Rock Head, stops it, and the log says `[from] recoil`. From 2026.6.17,
+//! a hit on a substitute takes it at once, as other recoil (`moves/substitute.rs`).
+//!
+//! In the Showdown 2026.6.17 is checked against, only damage costs it: a hit that did no
+//! damage costs nothing. In the one each patch before it is checked against, the recoil
+//! comes after the hits once any of them didn't fail, whatever damage they did, and a hit
+//! on a substitute doesn't take it at once (`drain_and_recoil.rs`).
 
 use super::AttackHooks;
 use crate::arithmetic::hp_share_rounded;
@@ -25,7 +30,23 @@ use crate::effects::Hooks;
 use crate::modify_move::ModifyMove;
 use crate::moves::Usable;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PatchId, PokemonId, StepError};
+
+/// The first patch whose Showdown takes the recoil only for damage, rather than for any
+/// hit that didn't fail.
+const ONLY_FOR_DAMAGE_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
+
+/// The first patch whose Showdown takes the recoil again after a last hit that did no
+/// damage to a target it reached.
+const FOR_NO_DAMAGE_AGAIN_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 /// Its id.
 pub(crate) fn id() -> MoveId {
@@ -62,6 +83,24 @@ fn announce(
 ) -> Result<bool, StepError> {
     battle.add_activate(user, Arg::Effect(Effect::Move(usable.id)));
     Ok(true)
+}
+
+/// Whether Struggle costs its recoil after hits that did no damage: when its last hit
+/// reached a target and did it none, `last` holding whom it did damage to and how
+/// much; in 2026.6.17, never; and before, once any hit didn't fail (`hit_any`).
+pub(crate) fn costs_without_damage(
+    battle: &Battle<'_>,
+    hit_any: bool,
+    last: &[(PokemonId, u32)],
+) -> bool {
+    let patch = battle.state.patch();
+    if patch < ONLY_FOR_DAMAGE_FROM {
+        hit_any
+    } else if patch < FOR_NO_DAMAGE_AGAIN_FROM {
+        false
+    } else {
+        last.iter().any(|&(_, damage)| damage == 0)
+    }
 }
 
 /// Takes Struggle's recoil from its user: a quarter of its maximum HP, rounded, at least

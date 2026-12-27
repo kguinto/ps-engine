@@ -11,7 +11,7 @@
 
 use crate::battle::Battle;
 use crate::copied_boosts;
-use crate::effects::{Hook, Hooks, Residual};
+use crate::effects::{AnyHook, Hook, Hooks, Residual};
 use crate::{AbilityId, Effect, PokemonId, StepError};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -29,13 +29,13 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: -3,
         run: make,
     }),
-    any_after_move: Some(Hook {
+    any_after_move: Some(AnyHook {
         priority: 0,
-        run: make,
+        run: |battle, holder, _| make(battle, holder),
     }),
-    any_after_mega: Some(Hook {
+    any_after_mega: Some(AnyHook {
         priority: 0,
-        run: make,
+        run: |battle, holder, _| make(battle, holder),
     }),
     residual: Some(Residual {
         order: 29,

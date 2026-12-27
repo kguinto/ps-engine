@@ -243,6 +243,7 @@ pub(crate) fn use_inner(
     let stopped = stopped_on_try(battle, &mut usable, user, &aim, target, try_move_name)?;
     if let Some(result) = stopped {
         move_result::finish(battle, user, result);
+        moves::steelbeam::stopped(battle);
     }
     let goes_on = stopped.is_none();
     if goes_on && aim.shown.is_some() {
