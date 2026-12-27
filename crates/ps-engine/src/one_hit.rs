@@ -316,7 +316,12 @@ fn run_move_effects(
 /// has `onSourceHit`, `onAllyHit`, `onFoeHit` or `onAnyHit`. Those with an `onHit` of
 /// their own are two abilities, Anger Point and Own Tempo, and the conditions of Focus
 /// Punch and Beak Blast, which only a Pokémon about to use that move has, so no two
-/// can tie, and no roll is named.
+/// can tie, and no roll is named. Champions' Encore can change a Pokémon's move after
+/// one of those conditions has started, starting the other's, but only into a move the
+/// Pokémon knows, and only Toucannon learns Beak Blast, which can't learn Focus Punch
+/// (ps-data's learnsets, as Showdown's Champions learnsets). Showdown's Protect-like
+/// conditions have an `onHit` too, but it acts only on Z-Moves and Max Moves, which
+/// Champions doesn't have.
 ///
 /// # Errors
 ///
