@@ -219,8 +219,7 @@ pub(crate) fn play_moves(
         use_move::run(battle, action)?;
         actions = std::mem::take(&mut battle.queue);
         drag::run(battle)?;
-        // A move can cancel others still to come, as Gravity does a Pokémon's in the air.
-        actions.retain(|(action, _)| battle.pending.contains(&action.user));
+        actions = keep_pending(battle, actions);
         // Showdown clears the active move once Pokémon it forced out are dragged out.
         battle.end_action_move();
         if battle.after_action()? || self_switch::stop(battle, at, &actions)? {
@@ -249,6 +248,29 @@ pub(crate) fn play_moves(
         return Ok(());
     }
     next_turn::begin(battle)
+}
+
+/// The moves still to come that are still pending, once a move may have canceled some:
+/// a Pokémon dragged out loses all of its own (`drag.rs`), as Showdown's `cancelAction`
+/// does, and one Gravity brings down loses the first, as its `cancelMove` does
+/// (`two_turn.rs`). A Pokémon has as many moves to come as it's pending for, so the
+/// first of its moves beyond that, in the queue's order, are the ones canceled.
+fn keep_pending(battle: &Battle<'_>, actions: Vec<(MoveAction, i8)>) -> Vec<(MoveAction, i8)> {
+    let mut kept: Vec<(MoveAction, i8)> = Vec::with_capacity(actions.len());
+    for entry in actions.into_iter().rev() {
+        let user = entry.0.user;
+        let pending = battle.pending.iter().filter(|id| **id == user).count();
+        if kept
+            .iter()
+            .filter(|(action, _)| action.user == user)
+            .count()
+            < pending
+        {
+            kept.push(entry);
+        }
+    }
+    kept.reverse();
+    kept
 }
 
 /// The switches in the order they'll be made, fastest first by the Speed of the Pokémon

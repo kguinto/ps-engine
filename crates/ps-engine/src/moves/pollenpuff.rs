@@ -9,7 +9,9 @@
 //! Heal Block stops it at an ally (`conditions/healblock.rs`): on its user, once its
 //! `move` line is written, as its `onTryMove`, which fails the move; on the ally, as it
 //! would heal, as Heal Block's `onTryHeal`. Either way the move line gets `[still]`, and
-//! the user says `cant|p1a: Vileplume|move: Heal Block|Pollen Puff`.
+//! the user says `cant|p1a: Vileplume|move: Heal Block|Pollen Puff`. The heal is
+//! Showdown's `heal`, so every `TryHeal` handler is asked (`try_heal.rs`), though only
+//! Heal Block's acts on it: Big Root, Liquid Ooze and Ripen act on other heals.
 
 use super::AttackHooks;
 use crate::arithmetic::hp_share;
@@ -23,7 +25,7 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
         if target.is_none_or(|target| target.side != user.side) || !healblock::has(battle, user) {
             return Ok(None);
         }
-        blocked(battle, user)?;
+        blocked_line(battle, user)?;
         Ok(Some(MoveResult::Failed))
     }),
     hit: Some(|battle, user, target| {
@@ -31,29 +33,22 @@ pub(super) const HOOKS: AttackHooks = AttackHooks {
             return Ok(());
         }
         let pokemon = battle.state.pokemon(target);
-        let (hp, max) = (pokemon.hp(), pokemon.stats().hp);
-        if hp == 0 || hp >= max {
-            return Ok(());
+        let max = pokemon.stats().hp;
+        // Heal Block's `onTryHeal` says so only for an ally that could be healed.
+        let blocked = healblock::has(battle, target) && pokemon.hp() != max;
+        // Showdown heals at least 1, and its line names no cause, as for any move.
+        let id = MoveId::new("pollenpuff").expect("Pollen Puff is a move");
+        let healed = battle.heal(target, hp_share(max, 1, 2), (Effect::Move(id), user))?;
+        if healed == 0 && blocked {
+            return blocked_line(battle, user);
         }
-        if healblock::has(battle, target) {
-            return blocked(battle, user);
-        }
-        // Showdown heals at least 1.
-        let amount = hp_share(max, 1, 2);
-        let healed = (u32::from(hp) + amount).min(u32::from(max));
-        battle.set_hp(
-            target,
-            u16::try_from(healed).expect("it's at most the maximum"),
-        );
-        let args = vec![battle.pokemon_arg(target), Arg::Hp(battle.hp_info(target))];
-        battle.add_with_hp(target, LineKind::Heal, args);
         Ok(())
     }),
     ..AttackHooks::NONE
 };
 
 /// Heal Block stops the move: `[still]` on its `move` line, and the user says so.
-fn blocked(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
+fn blocked_line(battle: &mut Battle<'_>, user: PokemonId) -> Result<(), StepError> {
     battle.attr_last_move(Tag::Still, None)?;
     let id = MoveId::new("pollenpuff").expect("Pollen Puff is a move");
     let args = vec![
