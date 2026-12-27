@@ -11,14 +11,16 @@
 //!
 //! As it ends because its holder faints or takes another ability, it says so silently,
 //! `-end` with the same `fallen` (`onEnd`, `ability_end.rs`). Switching out ends it with
-//! nothing said.
+//! nothing said, as does ending with no count. The Showdown each patch before 2026.6.17
+//! is checked against says it every time the ability ends, switching out too, and with
+//! no count names it `fallenundefined`.
 
 use std::borrow::Cow;
 
 use crate::ability_end::Ending;
 use crate::arithmetic::Modifier;
 use crate::effects::{BasePower, Hook, Hooks};
-use crate::{AbilityId, Arg, Effect, LineKind, Tag};
+use crate::{AbilityId, Arg, Effect, LineKind, PatchId, Tag};
 
 /// The power, in 4096ths, for each count of fallen Pokémon: Showdown's `powMod`.
 const POWER: [u32; 6] = [4096, 4506, 4915, 5325, 5734, 6144];
@@ -58,7 +60,8 @@ pub(super) const HOOKS: Hooks = Hooks {
     }),
     end: Some(|battle, holder, ending| {
         let fallen = battle.state.pokemon(holder).ability_state.fallen;
-        if ending == Ending::CalledBack || fallen == 0 {
+        let always = battle.state.patch() < QUIET_END_FROM;
+        if !always && (ending == Ending::CalledBack || fallen == 0) {
             return Ok(());
         }
         let args = vec![
@@ -72,8 +75,21 @@ pub(super) const HOOKS: Hooks = Hooks {
     ..Hooks::NONE
 };
 
-/// How Showdown names the count in its log: `fallen` and the number, such as `fallen2`.
+/// The first patch whose Showdown says nothing as the ability ends with its holder
+/// switching out, or with no count.
+const QUIET_END_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
+
+/// How Showdown names the count in its log: `fallen` and the number, such as `fallen2`,
+/// or `fallenundefined` with no count, which only the Showdown of patches before
+/// [`QUIET_END_FROM`] writes.
 fn fallen_arg(fallen: u8) -> Arg {
+    if fallen == 0 {
+        return Arg::Text(Cow::Borrowed("fallenundefined"));
+    }
     Arg::Text(Cow::Owned(format!("fallen{fallen}")))
 }
 
