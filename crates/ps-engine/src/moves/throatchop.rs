@@ -34,7 +34,7 @@ use crate::{Arg, Effect, LineKind, MoveId, PokemonId, Tag};
 use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
 
-fn effect() -> Effect {
+pub(crate) fn effect() -> Effect {
     Effect::Move(MoveId::new("throatchop").expect("Throat Chop is a move"))
 }
 
