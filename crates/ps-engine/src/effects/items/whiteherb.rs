@@ -9,7 +9,7 @@
 //! used up ([`flung_at`]).
 
 use crate::battle::Battle;
-use crate::effects::{Hook, Hooks, Residual};
+use crate::effects::{AnyHook, Hook, Hooks, Residual};
 use crate::{Arg, BoostStat, LineKind, PokemonId, StepError, Tag};
 
 pub(super) const HOOKS: Hooks = Hooks {
@@ -23,13 +23,13 @@ pub(super) const HOOKS: Hooks = Hooks {
         priority: -2,
         run: check,
     }),
-    any_after_move: Some(Hook {
+    any_after_move: Some(AnyHook {
         priority: 0,
-        run: check,
+        run: |battle, holder, _| check(battle, holder),
     }),
-    any_after_mega: Some(Hook {
+    any_after_mega: Some(AnyHook {
         priority: 0,
-        run: check,
+        run: |battle, holder, _| check(battle, holder),
     }),
     residual: Some(Residual {
         order: 29,

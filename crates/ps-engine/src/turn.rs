@@ -225,6 +225,10 @@ pub(crate) fn play_moves(
         if battle.after_action()? || self_switch::stop(battle, at, &actions)? {
             return Ok(());
         }
+        // Encore may have given a move an action of its own to come first. Neither return
+        // above can come after Encore's action, which flags no one to switch out and
+        // makes no one faint, so none is lost (`Battle::charges_to_come`).
+        crate::moves::encore::run_charges(battle)?;
     }
 
     let before = emergency_exit::hp_of_active(battle);
