@@ -18,7 +18,8 @@
 //!   (`moves/struggle.rs`);
 //! - the move, chosen before Disable started, is stopped as its holder goes to use it,
 //!   `cant|p1a: Dragapult|Disable|Body Slam`, taking no PP: Showdown's `onBeforeMove`,
-//!   at priority 7 (`move_checks.rs`).
+//!   at priority 7 (`move_checks.rs`). From 2026.6.17, Champions' own lets a move that
+//!   can't be used twice in a row through, as Gigaton Hammer used through Instruct.
 //!
 //! Cursed Body starts it too ([`start`]).
 //!
@@ -31,8 +32,17 @@ use crate::battle::Battle;
 use crate::conditions::{At, ConditionHooks, ConditionResidual, Volatile};
 use crate::effects::Hooks;
 use crate::trace::Bearer;
-use crate::{Arg, Effect, LineKind, MoveId, PokemonId, StepError};
+use crate::{Arg, Effect, LineKind, MoveId, PatchId, PokemonId, StepError};
+use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
+
+/// The first patch whose Showdown has Champions' own `onBeforeMove` for Disable, which
+/// doesn't stop a move that can't be used twice in a row.
+const CANT_USE_TWICE_PASSES_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 6,
+    day: 17,
+};
 
 fn id() -> MoveId {
     MoveId::new("disable").expect("Disable is a move")
@@ -170,6 +180,14 @@ fn disables(battle: &Battle<'_>, pokemon: PokemonId, chosen: MoveId) -> bool {
 /// Stops the disabled move as its holder goes to use it, and says so.
 fn stops_move(battle: &mut Battle<'_>, user: PokemonId, chosen: MoveId) -> bool {
     if !disables(battle, user, chosen) {
+        return false;
+    }
+    // Champions' own `onBeforeMove` lets a move that can't be used twice in a row through.
+    if battle.state.patch() >= CANT_USE_TWICE_PASSES_FROM
+        && battle.patch.moves[chosen.as_str()]
+            .flags
+            .contains(&MoveFlag::Cantusetwice)
+    {
         return false;
     }
     let args = vec![
