@@ -11,7 +11,7 @@
 //!
 //! As it ends because its holder faints or takes another ability, it says so silently,
 //! `-end` with the same `fallen` (`onEnd`, `ability_end.rs`). Switching out ends it with
-//! nothing said, as does ending with no count. The Showdown each patch before 2026.6.17
+//! nothing said, as does ending with no count. The Showdown each patch before 2026.9.9
 //! is checked against says it every time the ability ends, switching out too, and with
 //! no count names it `fallenundefined`.
 
@@ -79,8 +79,8 @@ pub(super) const HOOKS: Hooks = Hooks {
 /// switching out, or with no count.
 const QUIET_END_FROM: PatchId = PatchId {
     year: 2026,
-    month: 6,
-    day: 17,
+    month: 9,
+    day: 9,
 };
 
 /// How Showdown names the count in its log: `fallen` and the number, such as `fallen2`,

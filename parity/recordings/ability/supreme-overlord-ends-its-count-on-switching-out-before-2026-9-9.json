@@ -1,6 +1,6 @@
 {
 "showdown": "9e03ca09633b5348007b3f82ac44fc7fb303efb1",
-"scenario": "51d4651ab98590c95f319aa39ccbb7b3cf505a3e6e1a2db156eeeaad0c74c921",
+"scenario": "de633b864126aeeac12bddad85ece9c3bd97b7a8fc469dc6657ded70bbf1b85f",
 "winner": null,
 "setup": {"turn":0,"weather":{},"terrain":{},"field":{},"sides":[{"conditions":{},"slots":[{}],"pokemon":[{"species":"kingambit","position":null,"hp":175,"maxhp":175,"status":null,"item":null,"ability":"supremeoverlord","types":["Dark","Steel"],"stats":{"atk":155,"def":140,"spa":80,"spd":105,"spe":70},"boosts":{},"speed":70,"volatiles":{},"moves":[["irondefense",16,16]]},{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"thickfat","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["irondefense",16,16]]}]},{"conditions":{},"slots":[{}],"pokemon":[{"species":"snorlax","position":null,"hp":235,"maxhp":235,"status":null,"item":null,"ability":"thickfat","types":["Normal"],"stats":{"atk":130,"def":85,"spa":85,"spd":130,"spe":50},"boosts":{},"speed":50,"volatiles":{},"moves":[["irondefense",16,16]]}]}],"orders":{"weather":0,"terrain":0,"field":{},"sides":[{"conditions":{},"slots":[{}],"pokemon":[{"status":0,"ability":0,"item":0,"volatiles":{}},{"status":0,"ability":0,"item":0,"volatiles":{}}]},{"conditions":{},"slots":[{}],"pokemon":[{"status":0,"ability":0,"item":0,"volatiles":{}}]}]}},
 "steps": [
