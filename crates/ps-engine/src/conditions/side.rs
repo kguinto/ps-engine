@@ -34,6 +34,7 @@ pub(crate) type SwitchIn = fn(&mut Battle<'_>, PokemonId) -> Result<(), StepErro
 /// A condition on a side, named by the move that makes it, with its own state.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum SideCondition {
     /// Aurora Veil, which weakens physical and special attacks on the side.
     AuroraVeil(AuroraVeil),

@@ -192,6 +192,7 @@ impl ConditionKind for Terrain {
 /// makes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "id", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum PseudoWeather {
     /// Fairy Lock, which stops every Pokémon switching out.
     FairyLock,

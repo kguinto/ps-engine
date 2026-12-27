@@ -122,6 +122,7 @@ pub struct HpInfo {
 /// An extra detail on a line. In Showdown's log these are in brackets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Tag {
     /// What caused it.
     From,

@@ -36,9 +36,11 @@ use crate::{
 
 /// A write to the battle's state, made through one of the engine's operations.
 ///
-/// Unlike the other trace enums it isn't `#[non_exhaustive]`, so that the parity viewer's
-/// wording names every change and a new one can't go unworded.
+/// Like the other trace enums it's `#[non_exhaustive]`. The parity viewer still has to
+/// word every change: its tests word one of each, from the `variant-examples` feature,
+/// and fail on one that falls through to its catch-all.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Change {
     /// A stat stage.
     Boost {

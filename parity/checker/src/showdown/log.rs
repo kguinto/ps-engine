@@ -123,7 +123,7 @@ fn arg(arg: &Arg, kind: LineKind, state: &BattleState, half: Half) -> Result<Str
                 }
                 Some(other) => Some(self::arg(other, kind, state, half)?),
             };
-            let tag = tag_name(*tag);
+            let tag = tag_name(*tag).ok_or_else(|| format!("how Showdown writes {tag:?}"))?;
             value.map_or_else(|| format!("[{tag}]"), |value| format!("[{tag}] {value}"))
         }
         Arg::Species(species) => text::species(*species),
@@ -156,8 +156,10 @@ pub(crate) const fn stat_name(stat: BoostStat) -> &'static str {
     }
 }
 
-const fn tag_name(tag: Tag) -> &'static str {
-    match tag {
+/// A tag as Showdown writes it in brackets, or `None` for one the checker doesn't know
+/// yet: the tests fail if there is one.
+const fn tag_name(tag: Tag) -> Option<&'static str> {
+    Some(match tag {
         Tag::From => "from",
         Tag::Of => "of",
         Tag::Silent => "silent",
@@ -181,7 +183,9 @@ const fn tag_name(tag: Tag) -> &'static str {
         Tag::Premajor => "premajor",
         Tag::Weak => "weak",
         Tag::Ability => "ability",
-    }
+        // A tag added to the engine since.
+        _ => return None,
+    })
 }
 
 /// The name Showdown gives a kind of line.
@@ -259,4 +263,18 @@ fn kind(kind: LineKind) -> Result<&'static str, String> {
         LineKind::SwapSideConditions => "-swapsideconditions",
         other => return Err(format!("how Showdown writes a {other:?} line")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_tag_is_named() {
+        let unnamed: Vec<Tag> = ps_engine::variant_examples::tags()
+            .into_iter()
+            .filter(|tag| tag_name(*tag).is_none())
+            .collect();
+        assert!(unnamed.is_empty(), "no names for {unnamed:?}");
+    }
 }

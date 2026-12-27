@@ -204,7 +204,7 @@ fn check_all(
         status: Status {
             scenarios,
             random,
-            ported: ported_counts::now(),
+            ported: ported_counts::now(&parity_files::exclusions(&files.repo)?),
         },
         problems,
         mismatches,
@@ -237,6 +237,10 @@ mod tests {
         fn new(test: &str) -> Self {
             let repo = Self(Folder::new(&format!("gate-{test}")));
             repo.write("parity/versions.toml", include_str!("../../versions.toml"));
+            repo.write(
+                "parity/coverage-excluded.toml",
+                include_str!("../../coverage-excluded.toml"),
+            );
             repo.write("parity/scenarios/turn/example.json", SCENARIO);
             repo.write("parity/recordings/turn/example.json", RECORDING);
             repo.run(&Mode::Write).1.unwrap();
