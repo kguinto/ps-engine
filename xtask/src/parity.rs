@@ -30,7 +30,7 @@ use crate::{coverage, harness, repo, root, showdown};
 
 /// How many random battles there are. They're made from their numbers, so they don't
 /// have to be kept in the repo.
-const RANDOM_BATTLES: &str = "1000";
+pub(crate) const RANDOM_BATTLES: &str = "1000";
 
 /// Records the named scenarios, or every scenario and the random battles, and then
 /// measures what they all exercise.
@@ -106,13 +106,13 @@ fn record_scenarios(versions: &str, scenarios: &[PathBuf]) -> Result<(), String>
 }
 
 /// How many processes to record with.
-fn cores() -> usize {
+pub(crate) fn cores() -> usize {
     thread::available_parallelism().map_or(1, usize::from)
 }
 
 /// Runs `work` for each part at the same time, giving it the part, counted from 0, and how
 /// many there are. Every part finishes, even if another fails.
-fn in_parts(
+pub(crate) fn in_parts(
     parts: usize,
     work: impl Fn(usize, usize) -> Result<(), String> + Sync,
 ) -> Result<(), String> {

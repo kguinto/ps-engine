@@ -129,8 +129,7 @@ impl BattleFiles {
                     "there's no random battle {number}: run `cargo xtask parity record`"
                 ));
             }
-            let battle: Battle = read_json(&path)?;
-            return Ok((battle.scenario, battle.recording));
+            return read_battle(&path);
         }
         let path = self.repo.scenario(name);
         if !path.exists() {
@@ -153,9 +152,9 @@ impl BattleFiles {
             return Ok(None);
         };
         let check = |path: &PathBuf| {
-            let battle: Battle = read_json(path)?;
+            let (scenario, recording) = read_battle(path)?;
             let name = path.file_stem().unwrap_or_default().to_string_lossy();
-            let outcome = self.check(&battle.scenario, &battle.recording)?;
+            let outcome = self.check(&scenario, &recording)?;
             Ok((name.into_owned(), outcome))
         };
         threads::each(&paths, check)
@@ -217,6 +216,17 @@ impl BattleFiles {
         }
         Ok(())
     }
+}
+
+/// A random battle's file, as the harness saves it: the scenario it made up, and its
+/// recording. New random battles, from `cargo xtask parity explore`, are saved the same way.
+///
+/// # Errors
+///
+/// If it can't be read.
+pub fn read_battle(path: &Path) -> Result<(Scenario, Recording), String> {
+    let battle: Battle = read_json(path)?;
+    Ok((battle.scenario, battle.recording))
 }
 
 fn hash(text: &str) -> String {

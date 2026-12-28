@@ -9,6 +9,10 @@
 //! and can compare them with another run's, to show the engine gives the same results in
 //! every process and on every machine. `fingerprint.rs` in the library says how.
 //!
+//! `explore` checks the new random battles `cargo xtask parity explore` played, and writes
+//! its report, which `explore_report.rs` in the library describes. `keep` saves one of them
+//! as a scenario, to cut down by hand.
+//!
 //! The other commands are for the parity viewer, and `cargo xtask parity` runs them:
 //!
 //! - `view` lays out one scenario or random battle, from a trace the harness made, and
@@ -24,10 +28,11 @@ use std::io::IsTerminal;
 use std::path::Path;
 use std::process::ExitCode;
 
-use parity::battle_files::BattleFiles;
+use parity::battle_files::{BattleFiles, read_battle};
 use parity::coverage::Coverage;
 use parity::disk::{json_files, read_json, write_file};
 use parity::engine_events::ChangeLevel;
+use parity::explore_report::{Played, Report};
 use parity::fingerprint::Fingerprints;
 use parity::gate::{self, Mode};
 use parity::pages;
@@ -39,6 +44,8 @@ use parity::view::{self, About, View};
 const USAGE: &str = "\
 usage: parity check [--write | --compare <before folder> <reports folder>]
        parity fingerprint <file> [--same-as <file>]
+       parity explore <battles folder> <report folder> <first> <last>
+       parity keep <battle.json> <scenario.json>
        parity view <scenario> <trace.json> <view.json>
        parity render <view.json> [--step <n>] [--changes log|player|all]
        parity pages <folder> <scenario>...
@@ -61,6 +68,10 @@ fn main() -> ExitCode {
         ["fingerprint", file, "--same-as", other] => {
             fingerprint(Path::new(file), Some(Path::new(other)))
         }
+        ["explore", battles, reports, first, last] => {
+            explore(Path::new(battles), Path::new(reports), first, last)
+        }
+        ["keep", battle, scenario] => keep(Path::new(battle), Path::new(scenario)),
         ["view", name, trace, output] => view(name, trace, output),
         ["render", input, ref options @ ..] => render(input, options),
         ["pages", folder, ref names @ ..] if !names.is_empty() => {
@@ -121,6 +132,58 @@ fn fingerprint(file: &Path, other: Option<&Path>) -> Result<(), String> {
         return Ok(());
     }
     Err(parity::fingerprint::describe(&differences, other))
+}
+
+/// Checks the new random battles in a folder, numbered from `first` to `last`, and writes
+/// what differs, grouped, as `report.md` and `report.json` in `reports`. Prints the
+/// markdown too.
+fn explore(battles: &Path, reports: &Path, first: &str, last: &str) -> Result<(), String> {
+    let number = |text: &str| -> Result<u32, String> {
+        text.parse()
+            .map_err(|_| format!("not a battle's number: {text}"))
+    };
+    let (first, last) = (number(first)?, number(last)?);
+    let files = BattleFiles::find()?;
+    let paths = json_files(battles)?;
+    let check = |path: &std::path::PathBuf| -> Result<Played, String> {
+        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+        let (scenario, recording) = read_battle(path)?;
+        let outcome = files.check(&scenario, &recording)?;
+        Ok(Played {
+            number: number(&stem)?,
+            seed: scenario.seed,
+            steps: recording.steps.len(),
+            verdict: outcome.verdict,
+            step: outcome.step,
+        })
+    };
+    let played = threads::each(&paths, check)
+        .into_iter()
+        .collect::<Result<Vec<_>, String>>()?;
+    let report = Report::new(first, last, &played);
+    let markdown = report.to_markdown();
+    write_file(&reports.join("report.json"), &report.to_json())?;
+    write_file(&reports.join("report.md"), &markdown)?;
+    print!("{markdown}");
+    Ok(())
+}
+
+/// Saves a new random battle as a scenario, to cut down by hand: the same teams, seed and
+/// choices, so it records as the same battle. Its `about` says where it came from and
+/// where it first goes wrong, and it expects nothing yet.
+fn keep(battle: &Path, scenario_file: &Path) -> Result<(), String> {
+    if scenario_file.exists() {
+        return Err(format!("{} is already there", scenario_file.display()));
+    }
+    let (mut scenario, recording) = read_battle(battle)?;
+    let outcome = BattleFiles::find()?.check(&scenario, &recording)?;
+    let number = battle.file_stem().unwrap_or_default().to_string_lossy();
+    scenario.about = format!(
+        "New random battle {number}, to cut down by hand. On the engine: {}",
+        outcome.verdict.headline()
+    );
+    let json = serde_json::to_string_pretty(&scenario).expect("a scenario can be written");
+    write_file(scenario_file, &(json + "\n"))
 }
 
 /// Lays out a scenario, or a random battle such as `random/0279`, with its trace.
