@@ -89,11 +89,16 @@ pub(crate) fn move_data(battle: &Battle<'_>, effect: Effect) -> Option<&'static 
 /// `effect.effectType === 'Move' && !effect.secondaries`, which decides whether some
 /// effects that stop a status say so. A side's condition named after the move that set
 /// it, as Toxic Spikes poisoning a Pokémon coming in, is a condition to Showdown, not a
-/// move.
+/// move. Showdown asks the move in use, so side effects added to it count, as Fling's
+/// from the item it throws.
 pub(crate) fn plain_move(battle: &Battle<'_>, effect: Effect) -> bool {
-    move_data(battle, effect).is_some_and(|data| {
-        data.secondary.is_none() && data.secondaries.is_none() && data.side_condition.is_none()
-    })
+    let added = battle
+        .active_move
+        .is_some_and(|active| active.secondaries_added && effect == Effect::Move(active.id));
+    !added
+        && move_data(battle, effect).is_some_and(|data| {
+            data.secondary.is_none() && data.secondaries.is_none() && data.side_condition.is_none()
+        })
 }
 
 /// The status a move's data gives, if the effect is such a move: Showdown's

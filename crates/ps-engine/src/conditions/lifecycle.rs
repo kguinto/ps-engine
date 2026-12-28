@@ -20,11 +20,11 @@
 //!
 //! Ending a condition takes it away, then runs its end handler, except that a
 //! pseudo-weather's end handler runs first, as Showdown's `removePseudoWeather` does.
-//! Counting conditions down at the end of the turn is in `countdown.rs`. A Pokémon
-//! leaving the field
-//! loses its conditions with no handler ([`Battle::leave_field`]), as Showdown's
-//! `clearVolatile` does, and frees any Pokémon it trapped with a move such as Mean Look
-//! (`trapped.rs`).
+//! Neither ending nor taking away a condition, as Showdown's `removeVolatile` does it,
+//! touches a Pokémon with no HP left. Counting conditions down at the end of the turn is
+//! in `countdown.rs`. A Pokémon leaving the field loses its conditions with no handler
+//! ([`Battle::leave_field`]), as Showdown's `clearVolatile` does, and frees any Pokémon it
+//! trapped with a move such as Mean Look (`trapped.rs`).
 
 use super::{
     ConditionHooks, ConditionKind, ConditionValue, Conditions, EffectState, PseudoWeather,
@@ -249,8 +249,23 @@ impl Battle<'_> {
         }
     }
 
+    /// Takes a condition off a Pokémon with HP left, without its end handler, if it's
+    /// there: Showdown's `removeVolatile` for a condition whose end handler the caller
+    /// runs itself. Like `removeVolatile`, it does nothing to a Pokémon with no HP. Says
+    /// whether it took it. Where Showdown deletes a condition directly, with no such
+    /// check, the engine uses [`Battle::remove_condition`].
+    pub(crate) fn remove_volatile(&mut self, pokemon: PokemonId, id: &'static str) -> bool {
+        let at = At::Volatile(pokemon, id);
+        if self.state.pokemon(pokemon).hp() == 0 || self.find_condition(at).is_none() {
+            return false;
+        }
+        self.remove_condition(at);
+        true
+    }
+
     /// Takes a condition away without its end handler, if it's there, as when using Trick
-    /// Room again ends it, or a Pokémon recharges. The caller writes any line.
+    /// Room again ends it, or a Pokémon recharges. The caller writes any line. Unlike
+    /// [`Battle::remove_volatile`], it takes one from a Pokémon with no HP too.
     pub(crate) fn remove_condition(&mut self, at: At) {
         let Some(was) = self.find_condition(at) else {
             return;
@@ -290,8 +305,14 @@ impl Battle<'_> {
     /// Showdown's `removeVolatile` and the like, as Mental Herb ends Taunt. A
     /// pseudo-weather's end handler runs first, while it's still there, as Showdown's
     /// `removePseudoWeather` runs `FieldEnd`, so Magic Room's can name who started it.
-    /// Says whether it was there.
+    /// A condition on a Pokémon with no HP left stays, as `removeVolatile` leaves it: the
+    /// Pokémon loses it with no handler as it faints. Says whether it ended.
     pub(crate) fn end_condition(&mut self, at: At) -> bool {
+        if let At::Volatile(pokemon, _) = at
+            && self.state.pokemon(pokemon).hp() == 0
+        {
+            return false;
+        }
         let Some(was) = self.find_condition(at) else {
             return false;
         };

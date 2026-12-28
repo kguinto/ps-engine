@@ -23,7 +23,7 @@
 use super::MoveHooks;
 use crate::Visibility;
 use crate::battle::Battle;
-use crate::conditions::{At, ConditionHooks, Volatile};
+use crate::conditions::{ConditionHooks, Volatile};
 use crate::status_guards::Refusal;
 use crate::{Arg, BoostStat, Effect, LineKind, MoveId, PokemonId, StepError};
 use serde::{Deserialize, Serialize};
@@ -103,7 +103,7 @@ pub(crate) fn layers(battle: &Battle<'_>, pokemon: PokemonId) -> u8 {
 
 /// Uses up what a Pokémon has stored, if it has any, as Showdown's
 /// `removeVolatile('stockpile')`: the condition ends, then the stats it moved are moved
-/// back, and it says so.
+/// back, and it says so. A Pokémon with no HP left, as after Life Orb's recoil, keeps it.
 ///
 /// # Errors
 ///
@@ -112,7 +112,9 @@ pub(crate) fn use_up(battle: &mut Battle<'_>, holder: PokemonId) -> Result<(), S
     let Some(&state) = battle.state.pokemon(holder).volatiles().get::<Stockpile>() else {
         return Ok(());
     };
-    battle.remove_condition(At::Volatile(holder, ID));
+    if !battle.remove_volatile(holder, ID) {
+        return Ok(());
+    }
     let changes: Vec<(BoostStat, i8)> = [(BoostStat::Def, state.def), (BoostStat::Spd, state.spd)]
         .into_iter()
         .filter(|&(_, stages)| stages != 0)

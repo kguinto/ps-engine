@@ -576,7 +576,8 @@ export class Names {
         // One Pokémon's effects can tie in the Damage, DisableMove and trapping events too,
         // and the engine's event runner settles TryEatItem's, TryHeal's, TryHitSide's,
         // BeforeMove's, MoveAborted's, AfterMove's, AfterMoveSecondary's, AfterUseItem's,
-        // SetStatus's, TryAddVolatile's, TryBoost's and AfterBoost's by effect as well.
+        // SetStatus's, TryAddVolatile's, TryBoost's, AfterBoost's and AfterMega's by effect
+        // as well.
         const byEffect =
           HIT_QUESTIONS.has(question) ||
           name.endsWith(':try-move:effect-order') ||
@@ -592,6 +593,7 @@ export class Names {
           event === 'AfterUseItem' ||
           event === 'TryBoost' ||
           event === 'AfterBoost' ||
+          event === 'AfterMega' ||
           event in STARTING_STAGES ||
           event in TRAP_MOMENTS;
         const named = positioned(handlers, groups);
@@ -719,7 +721,9 @@ export class Names {
       inserting = false;
       const action = choice as Action;
       const aimed = Boolean(action.targetLoc);
+      const resolving = this.#resolving;
       this.#targetDrawn = false;
+      this.#resolving = true;
 
       try {
         const actions = run();
@@ -731,6 +735,7 @@ export class Names {
         return actions;
       } finally {
         inserting = before;
+        this.#resolving = resolving;
       }
     });
 
@@ -777,6 +782,13 @@ export class Names {
 
   #actionTargetRandom = false;
 
+  /**
+   * Whether an action is being worked out, as when choices are made, or when Encore
+   * changes a foe's action inside its own move. A target picked then is the action's,
+   * named when it's used (`#randomTargets`), not the move being used's.
+   */
+  #resolving = false;
+
   /** A target picked before the move it's for has started. */
   #early: { move: string; target: string; spread: boolean } | null = null;
 
@@ -784,6 +796,14 @@ export class Names {
     const id = `t${this.#battle.turn}:${use.name}:${spread ? 'shown-target' : 'target'}`;
     // Showdown can pick more than once; the last one counts.
     this.named[id] = { pick: { position: target } };
+  }
+
+  /** The use a move stopped before it's used would have been, without counting it. */
+  #unusedUse(user: Pokemon, move: string): Use {
+    const slot = user.getSlot();
+    const n = this.#peek(`${slot}:${move}`);
+    const name = n > 1 ? `${slot}:${move}#${n}` : `${slot}:${move}`;
+    return { user: slot, move, name, stage: null };
   }
 
   #watchMoves() {
@@ -807,6 +827,10 @@ export class Names {
 
       const use = this.#uses.at(-1);
       const spread = SPREAD.has(kind);
+
+      if (this.#resolving) {
+        return target;
+      }
 
       if (use?.move === id) {
         this.#setTarget(use, target.getSlot(), spread);
@@ -837,7 +861,7 @@ export class Names {
       return picked;
     });
 
-    wrap(battle.actions, 'runMove', (run, _move: never, user: Pokemon) => {
+    wrap(battle.actions, 'runMove', (run, move: never, user: Pokemon, targetLoc: number) => {
       // A move can be used inside another one, through Dancer.
       const before = { last: this.#lastUse, early: this.#early };
       this.#lastUse = null;
@@ -852,12 +876,18 @@ export class Names {
         // named.
         const early = this.#early as { move?: string; target: string; spread: boolean } | null;
 
+        // A spread move's foe picked as the choice was made is named the same way, if
+        // nothing picked another since, as the engine picks the foe for the `move` line
+        // as the move is aimed, before what can stop it. A move aimed at one Pokémon
+        // picks nobody there, so its pick isn't named. `useMove` names either otherwise.
+        const { id, target: kind } = battle.dex.moves.get(move);
+        const chosen =
+          this.#actionTargetRandom && SPREAD.has(kind) ? user.getAtLoc(targetLoc) : null;
+
         if (early?.move !== undefined && battle.dex.moves.get(early.move).exists) {
-          const slot = user.getSlot();
-          const n = this.#peek(`${slot}:${early.move}`);
-          const name = n > 1 ? `${slot}:${early.move}#${n}` : `${slot}:${early.move}`;
-          const use: Use = { user: slot, move: early.move, name, stage: null };
-          this.#setTarget(use, early.target, early.spread);
+          this.#setTarget(this.#unusedUse(user, early.move), early.target, early.spread);
+        } else if (isPokemon(chosen)) {
+          this.#setTarget(this.#unusedUse(user, id), chosen.getSlot(), true);
         }
 
         this.#lastUse = before.last;
