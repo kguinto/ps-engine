@@ -16,9 +16,9 @@
 //!   Glimmora waits, and asks Red again, in a request that survives saving and loading
 //!   too, and passing then brings Glimmora back in after the end of the turn; reviving
 //!   instead brings Glimmora back in ahead of Snorlax's move.
-//! - `a_move_aimed_at_the_foe_waiting_in_its_slot_is_not_supported`: passing once more
-//!   with Red's Snorlax's Body Slam aimed at Blue's waiting Glimmora is refused with a
-//!   named `Unported` error before the move line.
+//! - `roar_aimed_at_the_foe_waiting_in_its_slot_is_not_supported`: passing once more
+//!   with Red's Snorlax's Roar aimed at Blue's waiting Glimmora is refused with a named
+//!   `Unported` error after the move line, as it would hit.
 //! - `reviving_together_with_the_partner_through_copycat_is_not_supported`: Red asked
 //!   again together with its own other Pokémon, which copied Revival Blessing with
 //!   Copycat. Refused with a named `Unported` error only after the move, so Copycat and
@@ -341,16 +341,13 @@ fn passing_again_while_the_foe_revives_where_it_fainted() {
 }
 
 #[test]
-fn a_move_aimed_at_the_foe_waiting_in_its_slot_is_not_supported() {
-    // Red's Snorlax aims Body Slam at Blue's Glimmora, which faints in its slot before
-    // the request. Blue revives it while Red passes, and Red passes once more, so the
-    // Body Slam goes at Glimmora while it waits in its slot, not active, where Showdown's
-    // damage fails.
+fn roar_aimed_at_the_foe_waiting_in_its_slot_is_not_supported() {
+    // Red's Snorlax aims Roar at Blue's Glimmora, which faints in its slot before the
+    // request. Blue revives it while Red passes, and Red passes once more, so Roar goes
+    // at Glimmora while it waits in its slot, not active, where Showdown would mark it
+    // to be forced out.
     let state = both_asked(
-        (
-            set("snorlax", &["bodyslam"], 0),
-            using(0, Some(Position::P2B)),
-        ),
+        (set("snorlax", &["roar"], 0), using(0, Some(Position::P2B))),
         false,
     );
     let state = play(
@@ -369,14 +366,14 @@ fn a_move_aimed_at_the_foe_waiting_in_its_slot_is_not_supported() {
     .map(|_| ())
     .unwrap_err();
     assert!(
-        !moves_logged(&stopped.log).contains(&Some("bodyslam")),
-        "refused before the move line: {:?}",
+        moves_logged(&stopped.log).contains(&Some("roar")),
+        "refused once the move hits: {:?}",
         stopped.log
     );
     match stopped.error {
         StepError::Unported(what) => assert_eq!(
             what,
-            "a move aimed at a Pokémon revived with Revival Blessing that waits in its slot to switch back in"
+            "a move such as Roar aimed at a Pokémon revived with Revival Blessing that waits in its slot to switch back in"
         ),
         other => panic!("not supported yet: {other:?}"),
     }

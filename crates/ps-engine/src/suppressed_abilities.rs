@@ -37,11 +37,13 @@ impl Battle<'_> {
     }
 
     /// Whether a Pokémon has an ability and it isn't suppressed, as Showdown's
-    /// `hasAbility`: it's on the field, and not under Gastro Acid. `id` is the ability's
-    /// id, compared as text.
+    /// `hasAbility`: it's active on the field, not revived in its slot and waiting there
+    /// to switch back in (`Battle::inactive_in_slot`), and not under Gastro Acid. `id` is
+    /// the ability's id, compared as text.
     pub(crate) fn ability_works(&self, holder: PokemonId, id: &str) -> bool {
         self.state.pokemon(holder).ability().as_str() == id
             && self.state.position(holder).is_some()
+            && !self.inactive_in_slot.contains(&holder)
             && !self.ability_suppressed(holder)
     }
 }

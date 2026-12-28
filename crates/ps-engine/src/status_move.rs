@@ -15,6 +15,12 @@
 //! Sweet Scent says it failed against a substitute before it lowers the other target's
 //! evasion. A move aimed at the field or a side acts once, and nothing reacts to it.
 //!
+//! A Pokémon revived in its slot that waits there to switch back in isn't active, and
+//! Showdown refuses to change its stats, which makes a move such as Charm fail loudly
+//! there, to heal it, or to give it a status, but a condition such as Yawn's starts on
+//! it, unnumbered (`conditions/lifecycle.rs`), until it switches in. A move such as Roar
+//! aimed at it stops the battle instead.
+//!
 //! A move that confuses fails, `-fail`, once it has acted on every target, if the
 //! confusion failed loudly at one, as at a target confused already, and the move did
 //! nothing at any: Flatter that raised its target's Special Attack hasn't failed.
@@ -194,8 +200,18 @@ fn apply(
 ) -> Result<Applied, StepError> {
     let id = usable.id;
     // Showdown's `boost` gives `null` when no stat changed, which counts as having done
-    // nothing unless the move does something else.
+    // nothing unless the move does something else, but `false` for a Pokémon revived in
+    // its slot that waits there to switch back in, which isn't active, and the move then
+    // fails loudly.
     let boosts = !usable.boosts.is_empty();
+    let waiting = battle.inactive_in_slot.contains(&target);
+    // Showdown's `forceSwitch` would mark a Pokémon that isn't active yet to be forced
+    // out, which the engine doesn't model.
+    if waiting && usable.data.force_switch == Some(true) {
+        return Err(StepError::Unported(Cow::Borrowed(
+            "a move such as Roar aimed at a Pokémon revived with Revival Blessing that waits in its slot to switch back in",
+        )));
+    }
     let boosted =
         boosts && battle.boost(target, &usable.boosts, Some(user), Effect::Move(id), false)?;
     // Something that changes counts as having done something, whatever else did nothing.
@@ -210,10 +226,12 @@ fn apply(
             return Ok(Applied::Quiet);
         }
         // Showdown rounds to the nearest, halves up, and doesn't clamp. Effects may stop
-        // the heal, as Heal Block does (`try_heal.rs`), and the move then fails.
+        // the heal, as Heal Block does (`try_heal.rs`), and the move then fails, as it
+        // does at a Pokémon waiting in its slot, which Showdown's `heal` refuses after
+        // its effects have been asked.
         let amount = round_fraction(max, numerator, denominator);
         let amount = battle.try_heal(target, Some(user), Effect::Move(id).into(), amount)?;
-        if amount == 0 {
+        if amount == 0 || waiting {
             fail(battle, user)?;
             return Ok(Applied::Quiet);
         }
@@ -232,7 +250,9 @@ fn apply(
         did = true;
     }
     // Showdown counts a move that tried nothing as having done something.
-    let mut applied = if boosts && !did {
+    let mut applied = if boosts && !did && waiting {
+        Applied::Failed
+    } else if boosts && !did {
         Applied::Quiet
     } else {
         Applied::Did

@@ -2553,13 +2553,6 @@ blocks = [
 
 [[excluded]]
 kind = "cant-happen"
-reason = "a target is dropped before secondaries only when it becomes immune to a Ground move between hits, and no Ground move that hits more than once has a secondary effect: Bone Rush has none, and Parental Bond doesn't double Earthquake or Bulldoze while the target's ally is on the field"
-blocks = [
-  { effect = "engine:actions", callback = "secondaries", code = 'continue;' },
-]
-
-[[excluded]]
-kind = "cant-happen"
 reason = "a locked Pokémon always recorded a target place for its last move, since only an ally-only move with no ally records none, and such moves don't lock"
 blocks = [
   { effect = "engine:side", callback = "chooseMove", code = '|| 0' },

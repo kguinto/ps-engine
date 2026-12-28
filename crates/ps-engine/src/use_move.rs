@@ -34,6 +34,13 @@
 //! line names whom it was aimed at, or `null` for nobody. A move that lands in a later
 //! turn, as Future Sight does, keeps a target that has fainted (`targets.rs`).
 //!
+//! A move can be aimed at a Pokémon revived in its slot that waits there to switch back
+//! in (`Battle::inactive_in_slot`): it has HP, so nothing aims the move elsewhere, and
+//! it's named without its position, as off the field. The move goes through every step
+//! of a hit against it, accuracy included, but it isn't active, so an attack works out
+//! its damage without hurting it (`one_hit.rs`), and a status move can't change its
+//! stats (`status_move.rs`).
+//!
 //! A move that fails or misses changes the `move` line already written: Showdown adds
 //! `[still]` or `[miss]` to it, and `[still]` hides its target. A spread move adds
 //! `[spread]` and the positions it hit.
@@ -47,8 +54,6 @@
 //!
 //! Rolls during a move are named after its user's position, the move, and how many
 //! times that position has used it this turn: `t1:p2a:spite:p1a:accuracy`.
-
-use std::borrow::Cow;
 
 use ps_data::MoveFlag;
 use serde::{Deserialize, Serialize};
@@ -246,18 +251,6 @@ pub(crate) fn use_inner(
     // Lightning Rod and Storm Drain draw a move by its type, which `ModifyType` may have
     // just changed.
     move_drawing::draw(battle, user, &usable, &mut aim)?;
-    // A Pokémon revived where it fainted, waiting in its slot through a move after a pass
-    // (`both_revivals.rs`), is in it but not active, and Showdown's `spreadDamage` fails
-    // against it, which the engine doesn't model.
-    if aim
-        .targets
-        .iter()
-        .any(|t| battle.inactive_in_slot.contains(t))
-    {
-        return Err(StepError::Unported(Cow::Borrowed(
-            "a move aimed at a Pokémon revived with Revival Blessing that waits in its slot to switch back in",
-        )));
-    }
     write_move_line(battle, user, &usable, &aim, locked);
     say_drawn(battle, &aim);
     if !locked {

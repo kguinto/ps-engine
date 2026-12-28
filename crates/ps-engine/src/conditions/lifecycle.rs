@@ -164,7 +164,9 @@ impl Battle<'_> {
     }
 
     /// Starts a condition on a Pokémon, which it doesn't have yet. It's numbered if the
-    /// Pokémon is on the field.
+    /// Pokémon is active on the field, as Showdown's `initEffectState` numbers it, so not
+    /// if it was revived in its slot and waits there to switch back in
+    /// (`Battle::inactive_in_slot`).
     pub(crate) fn start_volatile(
         &mut self,
         pokemon: PokemonId,
@@ -172,7 +174,8 @@ impl Battle<'_> {
         duration: Option<u8>,
     ) {
         let (id, hooks) = (condition.id(), condition.hooks());
-        let on_field = self.state.position(pokemon).is_some();
+        let on_field =
+            self.state.position(pokemon).is_some() && !self.inactive_in_slot.contains(&pokemon);
         let state = self.new_state(condition, duration, hooks, on_field);
         self.state.volatiles_mut(pokemon, Writer::new()).push(state);
         self.trace_condition(At::Volatile(pokemon, id), ConditionChange::Started);
