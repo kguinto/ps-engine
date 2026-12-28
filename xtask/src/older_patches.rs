@@ -6,7 +6,8 @@
 //! build with its own patch's regulation, so a rule only one regulation has shows on one side.
 //! They're compared by hash, as the check does, so a change to only a comment or to spacing
 //! counts as it does there. The effects are the pinned ps-data's, which has every patch's: an
-//! older build lacks some, such as an ability added since, and those are skipped and named.
+//! older build lacks some, such as an ability added since, and those are skipped and named,
+//! and their functions are counted and listed apart from the newest's other functions.
 //!
 //! For each older patch that's built, it prints how many functions are the same, the functions
 //! that differ, and those that only one side has, then links to GitHub's diff between the two
@@ -80,7 +81,7 @@ impl Difference {
             (format!("only in {older}"), &self.only_older),
             (format!("only in {newest}"), &self.only_newest),
             (
-                format!("absent from {older}'s build, so only in {newest}"),
+                format!("functions of effects absent from {older}'s build, so only in {newest}"),
                 &self.of_absent,
             ),
         ] {
@@ -127,9 +128,15 @@ pub fn compare() -> Result<(), String> {
         };
         let (older, absent) = showdown_changes::list_skipping_absent(&dir, &version.regulation)?;
         let difference = Difference::between(&older, &newest, &absent);
+        let absent_effects = match absent.len() {
+            0 => "effects".to_owned(),
+            1 => "the 1 effect".to_owned(),
+            n => format!("the {n} effects"),
+        };
         println!(
-            "{patch} ({}, {}) against {newest_patch} ({}, {}): {} the same, {} differ, {} only in \
-             {patch}, {} only in {newest_patch}, {} of effects absent from {patch}'s build",
+            "{patch} ({}, {}) against {newest_patch} ({}, {}), in functions: {} the same, {} \
+             differ, {} only in {patch}, {} only in {newest_patch}, {} in {absent_effects} \
+             absent from {patch}'s build",
             version.regulation,
             showdown::short(&dir),
             newest_version.regulation,
@@ -142,7 +149,7 @@ pub fn compare() -> Result<(), String> {
         );
         if !absent.is_empty() {
             println!(
-                "absent from {patch}'s build, so skipped: {}",
+                "effects absent from {patch}'s build, so skipped: {}",
                 absent.join(", ")
             );
         }
@@ -220,7 +227,8 @@ mod tests {
         assert_eq!(
             difference.report("4.11", "12.2"),
             "differ:\n  item:a: changed\nonly in 4.11:\n  item:b: old, older\nonly in 12.2:\n  \
-             item:c: new\nabsent from 4.11's build, so only in 12.2:\n  item:d: added\n"
+             item:c: new\nfunctions of effects absent from 4.11's build, so only in 12.2:\n  \
+             item:d: added\n"
         );
     }
 }

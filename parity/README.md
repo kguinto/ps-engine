@@ -99,16 +99,17 @@ checked against. A change to how Showdown builds its JavaScript also changes has
 port again and write the file.
 
 `--older` compares the same functions between each older patch's build and the newest's, by
-hash, each listed with its own patch's regulation, so the maintainer can say of each
-difference whether the game changed or Showdown was fixed. For each patch it gives how many are
+hash, each listed with its own patch's regulation, so the maintainer can say of each difference
+whether the game changed or Showdown was fixed. For each patch it gives how many functions are
 the same, names those that differ and those only one side has, links to GitHub's diff between
-the commits, and writes each of those functions into `.cache/parity/older-patch-changes/<patch>/`,
-the older build's under `before` and the newest's under `after`, for `git diff --no-index`.
-The effects listed are the pinned ps-data's, which has every patch's, so an older build lacks
-some, such as an ability added since: they're skipped and named, and their functions are listed
-apart from the newest's other functions that the older build doesn't have. It's a report: it fails only if a build can't be listed, and it leaves
-`showdown-code.txt` alone. Builds that aren't there are named; `cargo xtask showdown fetch all`
-builds them.
+the commits, and writes each of those functions into
+`.cache/parity/older-patch-changes/<patch>/`, the older build's under `before` and the newest's
+under `after`, for `git diff --no-index`. The effects listed are the pinned ps-data's, which
+has every patch's, so an older build lacks some, such as an ability added since: they're
+skipped and named, and their functions are counted and listed apart from the newest's other
+functions that the older build doesn't have. It's a report: it fails only if a build can't be
+listed, and it leaves `showdown-code.txt` alone. Builds that aren't there are named;
+`cargo xtask showdown fetch all` builds them.
 
 Three changes in this repo change what's listed, so the check fails after them until
 `cargo xtask parity showdown-changes --write` is run, once the port of each function it names
@@ -136,10 +137,10 @@ Two rarer changes do the same:
   patch:** another commit is another build to compare, and another regulation has other rules,
   whose handlers are new or gone.
 
-Only the newest patch's build is compared: older patches' commits are pinned, so their code
-can't change. Recording everything runs the check too, so CI fails if the newest build's code
-isn't as the file says. Comparing an older patch's build doesn't work yet, because the effects
-come from the pinned ps-data, which has some that an older build lacks (#67).
+The check compares only the newest patch's build: older patches' commits are pinned, so their
+code can't change. Recording everything runs the check too, so CI fails if the newest build's
+code isn't as the file says. To see how an older patch's build differs from the newest's, use
+`--older`, above.
 
 ### Random numbers
 
