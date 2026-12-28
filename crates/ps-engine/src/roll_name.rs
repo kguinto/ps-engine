@@ -319,6 +319,11 @@ questions! {
     RevivalOrder = "revival-order",
     /// Who Mega Evolves first?
     MegaOrder = "mega-order",
+    /// How many of the actions already queued that are tied with a new one go ahead of
+    /// it? Showdown's `insertChoice` picks its place among them at random, which decides
+    /// something only for White Herb's queued checks before 2026.6.17, as they run
+    /// before the queue is sorted again (`event_actions.rs`). A number, from 0.
+    EventPlace = "event-place",
     /// Who shows their charge-up message first?
     ChargeOrder = "charge-order",
     /// Who moves next?

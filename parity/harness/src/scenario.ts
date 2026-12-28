@@ -90,7 +90,10 @@ export interface Scenario {
 
 /** The result of a named roll, in the same form as the engine's `RollValue`. */
 export type RollValue =
-  { order: string[] } | { effect_order: [string, string][] } | { pick: { position: string } };
+  | { order: string[] }
+  | { effect_order: [string, string][] }
+  | { pick: { position: string } }
+  | { number: number };
 
 /** A tie that the engine's roll names don't cover. */
 export interface UnnamedTie {
