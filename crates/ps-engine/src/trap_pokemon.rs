@@ -3,7 +3,8 @@
 //! Showdown's `runEvent('TrapPokemon')` and `runEvent('MaybeTrapPokemon')` in `endTurn`.
 //!
 //! Ingrain traps its holder openly (`moves/ingrain.rs`), and so do a move such as Mean
-//! Look (`conditions/trapped.rs`) and partial trapping while the move's user is on the
+//! Look (`conditions/trapped.rs`), No Retreat's condition before 2026.9.9
+//! (`moves/noretreat.rs`), and partial trapping while the move's user is on the
 //! field (`conditions/partiallytrapped.rs`): Showdown's `onTrapPokemon`. A foe's Shadow
 //! Tag traps every Pokémon on the field next to it, which in doubles is every foe,
 //! unless that Pokémon has Shadow Tag too (`effects/abilities/shadowtag.rs`):
@@ -36,8 +37,9 @@ use std::ops::ControlFlow;
 use crate::battle::Battle;
 use crate::effects::{Hooks, Trap, TrapPokemon};
 use crate::event_runner::{self, Found};
+use crate::moves::noretreat;
 use crate::pokemon::Trapping;
-use crate::{Handler, Moment, PokemonId, Question, StepError, TypeName};
+use crate::{Effect, Handler, Moment, MoveId, PokemonId, Question, StepError, TypeName};
 
 /// Whether a Pokémon is trapped this turn, and whether its player is told it might be
 /// (Showdown's `trapped` and `maybeTrapped`), as the events' handlers leave them.
@@ -146,6 +148,11 @@ fn handlers(
         ));
     }
     found.extend(event_runner::on_field(&battle.state, own_handler, hook));
+    // No Retreat's condition has an `onTrapPokemon` only before 2026.9.9.
+    if !noretreat::traps_itself(battle) {
+        let condition = Effect::Move(MoveId::new("noretreat").expect("No Retreat is a move"));
+        found.retain(|handler| handler.effect != condition);
+    }
     found
 }
 

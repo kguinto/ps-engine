@@ -95,6 +95,7 @@ impl Volatile {
             Self::HelpingHand(_) => &helpinghand::EVENTS,
             Self::Imprison(_) => &imprison::EVENTS,
             Self::Ingrain(_) => &ingrain::EVENTS,
+            Self::NoRetreat(_) => &noretreat::EVENTS,
             Self::Octolock(_) => &octolock::CONDITION_EVENTS,
             Self::LockOn(_) => &lockon::EVENTS,
             Self::LockedMove(_) => &lockedmove::EVENTS,

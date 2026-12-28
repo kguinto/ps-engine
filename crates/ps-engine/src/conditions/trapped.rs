@@ -6,7 +6,9 @@
 //! that's trapped already, nor if either Pokémon has fainted: Showdown's `addVolatile`
 //! with a linked condition. No effect in Champions keeps either condition off
 //! (`TryAddVolatile`), so none is asked, and no type is immune to it: the moves keep it
-//! off a Ghost type themselves, as Mean Look's `onTryImmunity` does.
+//! off a Ghost type themselves, as Mean Look's `onTryImmunity` does. Before 2026.9.9 the
+//! type chart makes a Ghost type immune to `trapped` instead, so it isn't started on
+//! one, silently, and the moves don't check ([`moves_check_ghosts`]).
 //!
 //! As each turn starts, `trapped` traps its holder openly, unless it's a Ghost type: its
 //! `onTrapPokemon`, in the `TrapPokemon` event (`trap_pokemon.rs`). Neither condition
@@ -30,11 +32,34 @@ use super::{At, ConditionHooks, Volatile};
 use crate::Visibility;
 use crate::battle::Battle;
 use crate::effects::{Hooks, Trap};
-use crate::{Arg, PokemonId};
+use crate::trap_pokemon::can_be_trapped;
+use crate::{Arg, PatchId, PokemonId};
 use serde::{Deserialize, Serialize};
 
 const TRAPPED_ID: &str = "trapped";
 const TRAPPER_ID: &str = "trapper";
+
+/// The first patch whose Showdown leaves a Ghost type's immunity to `trapped` to the
+/// moves that start it (`runTrappingImmunity`), rather than to the type chart.
+const MOVES_CHECK_GHOSTS_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
+
+/// Whether the moves that start `trapped` keep it off a Ghost type themselves, as they
+/// do from [`MOVES_CHECK_GHOSTS_FROM`]. Before then the type chart does, so `trapped`
+/// doesn't start on one ([`start`]).
+pub(crate) fn moves_check_ghosts(battle: &Battle<'_>) -> bool {
+    battle.state.patch() >= MOVES_CHECK_GHOSTS_FROM
+}
+
+/// Whether the type chart keeps `trapped` off a Pokémon: a Ghost type, before
+/// [`MOVES_CHECK_GHOSTS_FROM`]. Showdown's `addVolatile` checks it after the rest, saying
+/// nothing.
+fn immune(battle: &Battle<'_>, pokemon: PokemonId) -> bool {
+    !moves_check_ghosts(battle) && !can_be_trapped(battle, pokemon)
+}
 
 /// What `trapped` does beyond trapping its holder: nothing. It lasts until it's unlinked.
 pub(crate) const TRAPPED: ConditionHooks = ConditionHooks {
@@ -63,12 +88,14 @@ pub(crate) const TRAPPER: ConditionHooks = ConditionHooks {
 };
 
 /// Traps `target`, as `source`'s move asks, and says whether it did: Showdown's
-/// `target.addVolatile('trapped', source, move, 'trapper')`.
+/// `target.addVolatile('trapped', source, move, 'trapper')`. Before 2026.9.9 it does
+/// nothing to a Ghost type ([`moves_check_ghosts`]).
 pub(crate) fn start(battle: &mut Battle<'_>, target: PokemonId, source: PokemonId) -> bool {
     let pokemon = battle.state.pokemon(target);
     if pokemon.hp() == 0
         || battle.state.pokemon(source).hp() == 0
         || pokemon.volatiles().contains(TRAPPED_ID)
+        || immune(battle, target)
     {
         return false;
     }
@@ -86,8 +113,9 @@ pub(crate) fn start(battle: &mut Battle<'_>, target: PokemonId, source: PokemonI
 }
 
 /// Traps `pokemon` with no link to another Pokémon, and says whether it did: Showdown's
-/// `addVolatile('trapped')` from No Retreat. It does nothing to a Pokémon trapped that way
-/// already, or that has fainted.
+/// `addVolatile('trapped')` from No Retreat, from 2026.9.9. It does nothing to a Pokémon
+/// trapped that way already, or that has fainted. From then on the type chart keeps no
+/// type off `trapped` ([`moves_check_ghosts`]), so a Ghost type is trapped too.
 pub(crate) fn start_unlinked(battle: &mut Battle<'_>, pokemon: PokemonId) -> bool {
     let state = battle.state.pokemon(pokemon);
     if state.hp() == 0 || state.volatiles().contains(TRAPPED_ID) {

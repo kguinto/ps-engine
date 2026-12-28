@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 
 use ps_engine::{
     AbilityId, Arg, BattleSpec, BattleState, CalculationStep, Choices, Effect, GameType, Gender,
-    ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Odds, PlayerSpec, PokemonId, PokemonSet,
-    Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId, SlotChoice,
-    SpeciesId, StatsTable, StepOutput, Tag, TraceEvent, step,
+    ItemId, Line, LineKind, LogEntry, MoveId, NatureId, Odds, PatchId, PlayerSpec, PokemonId,
+    PokemonSet, Position, RegulationId, Rest, RollId, RollValue, Rolls, SideChoice, SideId,
+    SlotChoice, SpeciesId, StatsTable, StepError, StepOutput, Tag, TraceEvent, step,
 };
 
 fn set(species: &str, item: Option<&str>, moves: &[&str]) -> PokemonSet {
@@ -625,4 +625,67 @@ fn metronome_starts_counting_again_after_protect_blocks_the_move() {
     );
     // Quick Attack didn't work last turn, as Showdown's `null`, so the count is back to 0.
     assert!(!boosted(&outputs[3]));
+}
+
+#[test]
+fn white_herb_before_2026_6_17_is_unported() {
+    // Before 2026.6.17, Champions' White Herb queues its check after every move as an
+    // action of the turn, which the engine doesn't have, so the first move stops it.
+    let player = |name: &str, team: Vec<PokemonSet>| PlayerSpec {
+        name: name.to_owned(),
+        team,
+    };
+    let state = BattleState::new(&BattleSpec {
+        regulation: RegulationId::new("M-A").unwrap(),
+        patch: Some(PatchId {
+            year: 2026,
+            month: 4,
+            day: 11,
+        }),
+        game_type: GameType::Doubles,
+        players: [
+            player(
+                "Red",
+                vec![
+                    set("snorlax", Some("whiteherb"), &["amnesia"]),
+                    set("umbreon", None, &["calmmind"]),
+                ],
+            ),
+            player(
+                "Blue",
+                vec![
+                    set("venusaur", None, &["growth"]),
+                    set("pelipper", None, &["roost"]),
+                ],
+            ),
+        ],
+    })
+    .unwrap();
+    let preview = step(&state, &Choices::none(), Rolls::likeliest()).unwrap();
+    let team = || Some(SideChoice::Team(vec![0, 1]));
+    let teams = Choices {
+        p1: team(),
+        p2: team(),
+    };
+    let state = step(&preview.state, &teams, Rolls::likeliest())
+        .unwrap()
+        .state;
+    let slot = || SlotChoice::Move {
+        index: 0,
+        target: None,
+        mega: false,
+    };
+    let choices = Choices {
+        p1: Some(SideChoice::Slots(vec![slot(), slot()])),
+        p2: Some(SideChoice::Slots(vec![slot(), slot()])),
+    };
+    let error = step(&state, &choices, Rolls::likeliest())
+        .unwrap_err()
+        .error;
+    assert_eq!(
+        error,
+        StepError::Unported(
+            "White Herb's check after a move queued as an action, before 2026.6.17".into()
+        )
+    );
 }
