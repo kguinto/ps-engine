@@ -144,6 +144,21 @@ impl Repo {
     pub(crate) fn versions(&self) -> PathBuf {
         self.root.join("parity/versions.toml")
     }
+
+    /// Each function of Showdown's that a Champions battle can reach, with a hash of its
+    /// source and the commit it was last checked against. Written by
+    /// `cargo xtask parity showdown-changes --write`.
+    #[must_use]
+    pub fn showdown_code(&self) -> PathBuf {
+        self.root.join("parity/showdown-code.txt")
+    }
+
+    /// Where `cargo xtask parity showdown-changes` puts the source of each function that
+    /// changed, before and after, to compare.
+    #[must_use]
+    pub fn showdown_changes(&self) -> PathBuf {
+        self.root.join(".cache/parity/showdown-changes")
+    }
 }
 
 #[cfg(test)]

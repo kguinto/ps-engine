@@ -109,6 +109,26 @@ pub fn short(dir: &Path) -> String {
     name.chars().take(7).collect()
 }
 
+/// The newest patch's version: its commit, its regulation and where it's built, if it is.
+pub fn newest() -> Result<(Version, PathBuf), String> {
+    let versions = Versions::read(&repo())?;
+    let (_, version) = versions
+        .iter()
+        .last()
+        .ok_or("versions.toml lists no patch")?;
+    let dir = directory(&version.commit);
+    if !dir.join(DONE).exists() {
+        return Err("the newest Showdown isn't built: run `cargo xtask showdown fetch`".to_owned());
+    }
+    Ok((version.clone(), dir))
+}
+
+/// The finished build of a commit, if there is one, whether or not a patch lists it.
+pub fn built_commit(commit: &str) -> Option<PathBuf> {
+    let dir = directory(commit);
+    dir.join(DONE).exists().then_some(dir)
+}
+
 fn directory(commit: &str) -> PathBuf {
     root().join(".cache/showdown").join(commit)
 }

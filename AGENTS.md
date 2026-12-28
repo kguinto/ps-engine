@@ -23,6 +23,7 @@ but much else isn't supported yet.
 | `parity/recordings` | What Showdown did in each scenario. Written by `parity/harness`; never edit them by hand |
 | `parity/coverage-excluded.toml` | Showdown's code that no Champions battle can reach, or that the maintainer left out for now, so it isn't counted. Everything else is: ask before adding to it |
 | `parity/versions.toml` | Which version of Showdown each game patch is checked against |
+| `parity/showdown-code.txt` | Each function of Showdown's that a Champions battle can reach, with a hash of its source and the commit it was last checked against, so a change in Showdown shows. Written by `cargo xtask parity showdown-changes --write`; never edit it by hand |
 | `xtask` | Development commands, run as `cargo xtask <command>` |
 | `.cache/parity/status` | How parity stands, made from the rest, so never committed: `status.md` and `status.json` (how much matches), written by `cargo xtask parity check --write`; `exercised.json` (which code of effects, and of Showdown's battle engine, the scenarios run, which ways their rolls went, and what they miss; random battles don't count, except for the damage roll) and `verified.json` (the same from only the scenarios the engine matches), written by `cargo xtask parity coverage`. CI makes them for every commit and keeps them as the `parity-status-<commit>` artifact; the site shows `main`'s as its [status page](https://ps-engine-parity.pages.dev/status.html) |
 | `.github/scripts` | Scripts that CI's workflows run |
@@ -79,6 +80,8 @@ cargo xtask parity check --write                        # and update status.md a
 cargo xtask parity check --compare <before> <folder>  # and write reports, as CI does
 cargo xtask parity check --wasm                         # the same, as WebAssembly, with Wasmtime
 cargo xtask parity fingerprint <file> [--same-as <file>]  # hash all the engine gives back, to compare runs
+cargo xtask parity showdown-changes [<folder>]          # whether Showdown's code changed since it was checked
+cargo xtask parity showdown-changes --write [<effect>...]  # accept it, once the port is checked again
 cargo xtask parity explore <count> [--from <n>] [--minutes <m>]  # new random battles, grouped by first difference
 cargo xtask parity keep <number> <scenario>             # save one of them as a scenario, to cut down
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
