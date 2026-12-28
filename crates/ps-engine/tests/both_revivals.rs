@@ -10,8 +10,11 @@
 //!   both again survives saving and loading the state as JSON, then both revive.
 //! - `two_revived_where_they_fainted_at_once_switch_back_in_after_the_turn`: both revive a
 //!   Pokémon that fainted in its slot, and both switch back in after the end of the turn.
-//! - `passing_again_while_the_foe_revives_where_it_fainted_is_not_supported`: refused
-//!   with a named `Unported` error before anything happens.
+//! - `passing_again_while_the_foe_revives_where_it_fainted`: Red is asked again while
+//!   Blue's revived Glimmora waits in its slot, in a request that survives saving and
+//!   loading. Passing once more, with Red's Snorlax still to move, is refused with a named
+//!   `Unported` error before anything happens; reviving brings Glimmora back in ahead of
+//!   Snorlax's move.
 //! - `reviving_together_with_the_partner_through_copycat_is_not_supported`: Red asked
 //!   again together with its own other Pokémon, which copied Revival Blessing with
 //!   Copycat. Refused with a named `Unported` error only after the move, so Copycat and
@@ -138,14 +141,14 @@ fn both_asked(red_third: (PokemonSet, SlotChoice), blue_faints_first: bool) -> B
     }
 }
 
-/// Answers the request asking both sides whom to revive, which the engine refuses as
-/// not supported yet, and checks it did so before writing or changing anything.
-fn unported(state: &BattleState, p1: SlotChoice, p2: SlotChoice) -> String {
+/// Answers a request with a choice the engine refuses as not supported yet, and checks
+/// it did so before writing or changing anything.
+fn unported(state: &BattleState, p1: Option<SlotChoice>, p2: Option<SlotChoice>) -> String {
     let stopped = step(
         state,
         &Choices {
-            p1: Some(slots(&[p1])),
-            p2: Some(slots(&[p2])),
+            p1: p1.map(|choice| slots(&[choice])),
+            p2: p2.map(|choice| slots(&[choice])),
         },
         Rolls::likeliest(),
     )
@@ -250,17 +253,80 @@ fn two_revived_where_they_fainted_at_once_switch_back_in_after_the_turn() {
 }
 
 #[test]
-fn passing_again_while_the_foe_revives_where_it_fainted_is_not_supported() {
+fn passing_again_while_the_foe_revives_where_it_fainted() {
     // Blue's Glimmora uses Memento on the second turn, and faints in its slot before the
-    // request.
+    // request. Red passes again while Blue revives it, so Red is asked again, alone,
+    // while Blue's Glimmora waits in its slot, off the field, a request that survives
+    // saving and loading.
     let state = both_asked(snorlax(), false);
+    let state = play(
+        &state,
+        Some(slots(&[SlotChoice::Pass])),
+        Some(slots(&[SlotChoice::Switch(1)])),
+    );
+    let Phase::Awaiting(requests) = state.phase() else {
+        panic!("the battle goes on");
+    };
+    assert!(
+        matches!(
+            (&requests.p1, &requests.p2),
+            (Request::Switch { .. }, Request::Wait { .. })
+        ),
+        "Red is asked again whom to revive: {requests:?}"
+    );
     assert_eq!(
-        unported(&state, SlotChoice::Pass, SlotChoice::Switch(1)),
-        "a revival passed on again while a Pokémon revived with Revival Blessing waits to switch back in"
+        state.at(Position::P2B),
+        None,
+        "Blue's Glimmora is off the field"
+    );
+    let saved = serde_json::to_string(&state).unwrap();
+    let loaded: BattleState = serde_json::from_str(&saved).unwrap();
+    assert_eq!(loaded, state);
+    // Passing once more would play Red's Snorlax's move while Glimmora waits.
+    assert_eq!(
+        unported(&loaded, Some(SlotChoice::Pass), None),
+        "a move while a Pokémon revived with Revival Blessing waits in its slot to switch back in"
+    );
+    // Reviving Red's own Glimmora, which fainted on the first turn, off the field:
+    // Blue's Glimmora switches back in ahead of Red's Snorlax's move, and the turn ends.
+    let next = step(
+        &loaded,
+        &Choices {
+            p1: Some(slots(&[SlotChoice::Switch(2)])),
+            p2: None,
+        },
+        Rolls::likeliest(),
+    )
+    .unwrap();
+    // Both counted in the log without its spacers, as `moves_logged` counts.
+    let switch_back = next
+        .log
+        .iter()
+        .filter(|entry| !matches!(entry, LogEntry::Line(line) if line.kind == LineKind::Spacer))
+        .position(|entry| {
+            matches!(entry, LogEntry::Split { secret, .. } if secret.kind == LineKind::Switch)
+        })
+        .expect("Blue's Glimmora switches back in");
+    let snorlax_moves = moves_logged(&next.log)
+        .iter()
+        .position(|id| *id == Some("nastyplot"))
+        .expect("Red's Snorlax moves");
+    assert!(
+        switch_back < snorlax_moves,
+        "the switch back in comes first: {:?}",
+        next.log
+    );
+    assert!(
+        next.state.at(Position::P2B).is_some(),
+        "Glimmora is back in"
+    );
+    assert!(
+        matches!(next.state.phase(), Phase::Awaiting(requests) if matches!(requests.p1, Request::Move { .. })),
+        "the next turn starts: {:?}",
+        next.state.phase()
     );
 }
 
-/// The moves named in a log's `move` lines, in order, with any other line as `None`.
 fn moves_logged(log: &[LogEntry]) -> Vec<Option<&str>> {
     log.iter()
         .filter(|entry| !matches!(entry, LogEntry::Line(line) if line.kind == LineKind::Spacer))
