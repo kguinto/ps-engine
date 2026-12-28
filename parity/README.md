@@ -75,6 +75,7 @@ cargo xtask parity showdown-changes              # against the newest patch's bu
 cargo xtask parity showdown-changes <folder>     # against another build, such as Showdown's latest
 cargo xtask parity showdown-changes --write      # accept every change, once the port is checked
 cargo xtask parity showdown-changes --write ability:intimidate engine:battle  # or only these
+cargo xtask parity showdown-changes --older      # how each older patch's build differs from the newest's
 ```
 
 The functions are those coverage measures (see [What the scenarios test](#what-the-scenarios-test)):
@@ -96,6 +97,18 @@ it writes both versions of each into `.cache/parity/showdown-changes/`, for
 only changes when `--write` accepts a new hash, so it says which version the port was last
 checked against. A change to how Showdown builds its JavaScript also changes hashes: check the
 port again and write the file.
+
+`--older` compares the same functions between each older patch's build and the newest's, by
+hash, each listed with its own patch's regulation, so the maintainer can say of each
+difference whether the game changed or Showdown was fixed. For each patch it gives how many are
+the same, names those that differ and those only one side has, links to GitHub's diff between
+the commits, and writes each of those functions into `.cache/parity/older-patch-changes/<patch>/`,
+the older build's under `before` and the newest's under `after`, for `git diff --no-index`.
+The effects listed are the pinned ps-data's, which has every patch's, so an older build lacks
+some, such as an ability added since: they're skipped and named, and their functions are listed
+apart from the newest's other functions that the older build doesn't have. It's a report: it fails only if a build can't be listed, and it leaves
+`showdown-code.txt` alone. Builds that aren't there are named; `cargo xtask showdown fetch all`
+builds them.
 
 Three changes in this repo change what's listed, so the check fails after them until
 `cargo xtask parity showdown-changes --write` is run, once the port of each function it names

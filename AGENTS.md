@@ -82,6 +82,7 @@ cargo xtask parity check --wasm                         # the same, as WebAssemb
 cargo xtask parity fingerprint <file> [--same-as <file>]  # hash all the engine gives back, to compare runs
 cargo xtask parity showdown-changes [<folder>]          # whether Showdown's code changed since it was checked
 cargo xtask parity showdown-changes --write [<effect>...]  # accept it, once the port is checked again
+cargo xtask parity showdown-changes --older              # how each older patch's build differs from the newest's
 cargo xtask parity explore <count> [--from <n>] [--minutes <m>]  # new random battles, grouped by first difference
 cargo xtask parity keep <number> <scenario>             # save one of them as a scenario, to cut down
 cargo xtask parity view attack/life-orb [--html]        # a battle step by step, to see why it differs
