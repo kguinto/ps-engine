@@ -2,8 +2,9 @@
 //! Switch and Flip Turn: Showdown's `switchFlag` and its mid-turn switch request.
 //!
 //! An attack with `selfSwitch` that hits marks its user to switch out, if the user
-//! still has HP and its side has someone to bring in. A user that faints before its
-//! action is over doesn't switch, as Showdown's `faint` clears the mark.
+//! still has HP and its side has someone to bring in (before patch 2026.9.9, whether or
+//! not anyone can come in). A user that faints before its action is over doesn't
+//! switch, as Showdown's `faint` clears the mark.
 //!
 //! Once the move's action is over, after the check for waiting effects that ends every
 //! action, Showdown asks the user's player who comes in, and the other player waits
@@ -44,15 +45,26 @@ use crate::state::TurnQueue;
 use crate::switch_request::{self, Ending};
 use crate::turn;
 use crate::use_move::MoveAction;
-use crate::{MoveId, PokemonId, Position, StepError};
+use crate::{MoveId, PatchId, PokemonId, Position, StepError};
+
+/// The first patch whose Showdown marks a Pokémon to switch out by its own move only if
+/// its side has someone to bring in (`runMoveEffects`).
+const MARKED_ONLY_IF_REPLACED_FROM: PatchId = PatchId {
+    year: 2026,
+    month: 9,
+    day: 9,
+};
 
 impl Battle<'_> {
     /// Marks a Pokémon to switch out once its move's action is over, if it still has HP
     /// and its side has someone to bring in, unless it's a Dondozo with a Tatsugiri
-    /// inside its mouth through Commander (`conditions/commanding.rs`).
+    /// inside its mouth through Commander (`conditions/commanding.rs`). Before patch
+    /// 2026.9.9, Showdown marks it with no one to bring in too, and drops the mark only
+    /// once the action is over (`switch_request.rs`), so for the rest of the action it
+    /// counts as leaving, as to Symbiosis.
     pub(crate) fn switch_out(&mut self, user: PokemonId, id: MoveId) {
         if self.state.pokemon(user).hp() > 0
-            && self.can_bring_in(user.side)
+            && (self.can_bring_in(user.side) || self.state.patch() < MARKED_ONLY_IF_REPLACED_FROM)
             && commanding::commander_of(self, user).is_none()
         {
             self.mark_switching_out(user, Some(id));
