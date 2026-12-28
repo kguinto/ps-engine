@@ -17,35 +17,34 @@
 //! moves, which neither set off an Eject Button nor do damage for Emergency Exit, and
 //! Eject Pack isn't in any regulation. A Round moves up only another Round.
 //!
+//! A revival with Revival Blessing, or a pass on it, can also come while they wait: a
+//! player who passed on it earlier in the turn is asked again in the switch request, as
+//! when Golisopod's Life Orb takes it to half HP after its Round moved up its partner's,
+//! and Emergency Exit asks for a switch, or alone, after the Round that moved the other
+//! up. Showdown's newcomer comes in, then the revival, and the newcomers' effects still
+//! wait behind the Round (`revival.rs`). A Pokémon revived where it fainted is sorted
+//! against the Round (`switch_back.rs`). A pass is no action, so the Round goes
+//! next, and the player is asked again after it, with the effects still waiting, which
+//! the state keeps for that request (`RestOfTurn::entering`).
+//!
 //! While the effects wait, the engine refuses with `Unported`:
-//! - a switch request, as from the Round moved up hitting Golisopod: Showdown's next
-//!   `runSwitch` would gather the newcomers of both switches;
+//! - any other switch request, as from the Round moved up hitting Golisopod: Showdown's
+//!   next `runSwitch` would gather the newcomers of both switches;
 //! - a Pokémon forced out, as by the newcomer's Red Card: Showdown runs `runSwitch` for
 //!   the one dragged in inside the move, and it gathers the waiting one;
 //! - a newcomer that fainted or left before its effects run;
 //! - a Pokémon with Commander on the field, which waits for `runSwitch` only while it's
-//!   next in the queue, not behind a move;
-//! - a revival with Revival Blessing, or a pass on it, in or after the switch request
-//!   ([`no_revival`]).
+//!   next in the queue, not behind a move.
 //!
-//! The last is reachable: a player who passed on Revival Blessing earlier in the turn is
-//! asked again with the foe's switch, as when Golisopod's Life Orb takes it to half HP
-//! after its Round moved up its partner's, and Emergency Exit asks for a switch.
-//! Showdown's newcomer comes in, then the revival, which queues the switch back in of a
-//! Pokémon revived where it fainted at the end of the queue (order 3). Sorted before the
-//! next move, that switch and the Round moved up, also order 3, go by Speed, with a tie
-//! settled at random. The newcomers' effects come once both are over, together.
-//! `revival.rs` would run them right after the revival, so it refuses instead.
-//!
-//! So nothing stops the turn while they wait, and they aren't kept in saved state: the
-//! step that brought the Pokémon in runs their effects.
+//! Apart from that request, nothing stops the turn while they wait, so they aren't kept
+//! in saved state otherwise: the step that brought the Pokémon in runs their effects.
 
 use std::borrow::Cow;
 
 use crate::battle::Battle;
 use crate::state::{RestOfTurn, TurnQueue};
 use crate::use_move::MoveAction;
-use crate::{PokemonId, StepError, emergency_exit, switch_in, turn};
+use crate::{PokemonId, StepError, emergency_exit, revival, switch_in, turn};
 
 /// Whether the effects of `entering`, which have just come in partway through the turn,
 /// wait behind a move moved up in `rest`, what's left of the turn. If so, they're kept
@@ -65,13 +64,32 @@ pub(crate) fn defer(
     if rest.turn_ended || !turn::moved_up_to_come(&rest.queue.moves) {
         return Ok(false);
     }
-    // Can't happen: a Pokémon waits in its slot to switch back in only after a revival
-    // played with a move moved up still to come, which `no_revival` refuses, since nothing
-    // that comes in moves a move up.
+    // Can't happen: a Pokémon waits in its slot here only after a revival whose foe's
+    // newcomers' effects asked for a switch (`revival.rs`). Their effects run only with no
+    // move moved up to come, and nothing in that request or after it moves one up. One
+    // revived behind a move moved up switches back in before the effects run
+    // (`switch_back.rs`).
     if !battle.inactive_in_slot.is_empty() {
         return Err(unported(
             "a Pokémon revived with Revival Blessing waiting to switch back in",
         ));
+    }
+    keep(battle, entering)?;
+    Ok(true)
+}
+
+/// Keeps the effects of `entering`, which have just come in, waiting behind a move moved
+/// up still to come, with those of any already waiting, as Showdown's `runSwitch` actions
+/// wait in its queue: for newcomers before a revival or a pass on it (`revival.rs`), and
+/// for a Pokémon revived where it fainted that switches back in ahead of the move
+/// (`switch_back.rs`).
+///
+/// # Errors
+///
+/// `Unported` with a Pokémon with Commander on the field, as the module doc says.
+pub(crate) fn keep(battle: &mut Battle<'_>, entering: &[PokemonId]) -> Result<(), StepError> {
+    if entering.is_empty() {
+        return Ok(());
     }
     let commander = battle
         .state
@@ -81,8 +99,8 @@ pub(crate) fn defer(
     if commander {
         return Err(unported("a Pokémon with Commander on the field"));
     }
-    battle.switch_ins_waiting = entering.to_vec();
-    Ok(true)
+    battle.switch_ins_waiting.extend_from_slice(entering);
+    Ok(())
 }
 
 /// Before the next action of the turn, `actions` being the moves still to come: runs
@@ -143,31 +161,29 @@ pub(crate) fn no_drag(battle: &Battle<'_>) -> Result<(), StepError> {
     Err(unported("a Pokémon forced out"))
 }
 
-/// Once the action of a move moved up has asked for a switch: refuses if effects wait.
+/// Once the action of a move moved up has asked for a switch: if effects wait, keeps
+/// them in the state for a player who passed on Revival Blessing and is asked again,
+/// alone, whom to revive, as Showdown's `runSwitch` stays in its queue through the
+/// request (`RestOfTurn::entering`), and refuses any other request.
 ///
 /// # Errors
 ///
-/// `Unported` if so.
-pub(crate) fn no_request(battle: &Battle<'_>) -> Result<(), StepError> {
+/// `Unported` for any other request.
+pub(crate) fn through_request(battle: &mut Battle<'_>) -> Result<(), StepError> {
     if battle.switch_ins_waiting.is_empty() {
         return Ok(());
     }
-    Err(unported("a switch request"))
-}
-
-/// Before a revival with Revival Blessing, or a pass on it, is played with `queue` the
-/// rest of the turn: refuses if a move moved up is still to come, as the module doc says.
-///
-/// # Errors
-///
-/// `Unported` if so.
-pub(crate) fn no_revival(queue: &TurnQueue) -> Result<(), StepError> {
-    if !turn::moved_up_to_come(&queue.moves) {
-        return Ok(());
+    if !revival::waiting(battle) {
+        return Err(unported("a switch request"));
     }
-    Err(unported(
-        "a revival by Revival Blessing, or a pass on it, before them",
-    ))
+    let entering = std::mem::take(&mut battle.switch_ins_waiting);
+    let rest = battle
+        .state
+        .rest_of_turn
+        .as_mut()
+        .expect("the turn waits for Revival Blessing");
+    rest.entering.extend(entering);
+    Ok(())
 }
 
 fn unported(what: &str) -> StepError {
